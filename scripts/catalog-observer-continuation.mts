@@ -272,6 +272,7 @@ interface BatchReport {
     deferred: number;
     capacity_blocked: boolean;
     requests: number;
+    identity_bound: number;
   };
   reciprocal_mod_sources?: {
     enrolled: number;
@@ -396,6 +397,7 @@ export async function continueCatalogBatches<
         observed: (readmeProgress?.observed ?? 0) + readme.observed,
         with_sources: (readmeProgress?.with_sources ?? 0) + readme.with_sources,
         ambiguous: (readmeProgress?.ambiguous ?? 0) + readme.ambiguous,
+        identity_bound: (readmeProgress?.identity_bound ?? 0) + readme.identity_bound,
         absent: (readmeProgress?.absent ?? 0) + readme.absent,
         held: (readmeProgress?.held ?? 0) + readme.held,
         unavailable: (readmeProgress?.unavailable ?? 0) + readme.unavailable,

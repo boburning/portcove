@@ -1943,6 +1943,14 @@ an accepted destination nor an ambiguous provider, or a repository without
 a README, is recorded as absence within that search. The rule only reads the
 README.
 
+An accepted listing can name a GitHub project and a separate download site,
+workflow, store, or release repository. The project README still gets its own
+descriptive observation. The observer checks the exact public project slug
+and repository ID, then reads the README by that ID. Related listings with
+the same separate project share that lookup and its evidence. A reused slug
+holds the old association until its identity is resolved. Project-only
+observation leaves the declared acquisition source intact.
+
 Each hosted opportunity gives this lane up to a sixth of the GitHub request
 allowance, one request per repository. Repositories never assessed go first.
 Completed results are renewed after six to eight days, spread by repository

@@ -408,6 +408,122 @@ void test("subjects group listings by the exact repository they name", () => {
   );
 });
 
+void test("mixed download channels share one README scope and explicit project holds withdraw old portals", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { catalogObservationSources } = await import("./catalog-upstream-observer.mts");
+  const { recordReadmeProjectAttempt } = await import("./readme-project-sources.mts");
+  const { readmeProjects } = await import("./readme-mod-sources.mts");
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const listing = { id: "first", project_url: "https://github.com/owner/project" };
+  const other = { ...listing, id: "second", release_url: "https://example.org/downloads" };
+  const listings = [listing, other];
+  const catalog = { ports: [] };
+  const sources = catalogObservationSources({ ...catalog, listings }).sources;
+  const [source] = sources;
+  assert.ok(source);
+  const [subject] = readmeModSubjects(
+    sources,
+    { [source.key]: { repository_id: 55 } },
+    readmeProjects(listings, sources),
+  );
+  assert.deepEqual(subject?.port_ids, ["first", "second"]);
+  const proof = {
+    state: "observed" as const,
+    repository_id: 55,
+    path: "README.md",
+    blob: "a".repeat(40),
+    destinations: [
+      {
+        rule: "provider-item-community" as const,
+        site: "nexus_mods" as const,
+        name: "Nexus Mods",
+        url: "https://www.nexusmods.com/project",
+      },
+    ],
+    ambiguities: [],
+  };
+  const progress = recordReadmeModAttempt(subject, proof, undefined, now, 6);
+  const project = firstPartyListingModDefaults(
+    catalog,
+    listings,
+    {
+      sources: { [source.key]: { repository: "owner/project", repository_id: 55 } },
+      readme_mod_sources: { 55: progress },
+    },
+    new Set(),
+    now,
+  );
+  assert.deepEqual(project(listing, undefined), []);
+  assert.deepEqual(project(other, undefined), []);
+
+  const separate = { slug: "owner/project", port_ids: [other.id] };
+  const acceptable = {
+    ...proof,
+    destinations: [
+      {
+        rule: "provider-community" as const,
+        site: "mod_io" as const,
+        name: "mod.io",
+        url: "https://mod.io/g/project",
+      },
+    ],
+  };
+  const available = recordReadmeProjectAttempt(separate, undefined, 55, acceptable, now, 6);
+  const observed = firstPartyListingModDefaults(
+    catalog,
+    [other],
+    {
+      sources: {},
+      readme_project_sources: { "owner/project": available },
+    },
+    new Set(),
+    now,
+  );
+  const previous = { ...other, mod_portals: observed(other, undefined) };
+  assert.equal(previous.mod_portals.length, 1);
+  const holdCheckpoint = {
+    sources: {},
+    readme_project_sources: {
+      "owner/project": {
+        repository_id: null,
+        progress: null,
+        next_due_at: new Date(now + 60_000).toISOString(),
+        reason: "repository-binding-unresolved",
+      },
+    },
+  };
+  const ordinary = { ...other, release_url: "https://github.com/owner/project/releases" };
+  for (const current of [other, ordinary]) {
+    const held = firstPartyListingModDefaults(catalog, [current], holdCheckpoint, new Set(), now);
+    assert.deepEqual(held(current, previous), []);
+  }
+  const changedAt = now + 1000;
+  for (const urls of [[], ["https://mod.io/g/replacement"]]) {
+    const changed = recordReadmeProjectAttempt(
+      separate,
+      available,
+      55,
+      { ...acceptable, destinations: urls.map((url) => ({ ...acceptable.destinations[0]!, url })) },
+      changedAt,
+      6,
+    );
+    const after = firstPartyListingModDefaults(
+      catalog,
+      [ordinary],
+      {
+        sources: {},
+        readme_project_sources: { "owner/project": changed },
+      },
+      new Set(),
+      changedAt,
+    );
+    assert.deepEqual(
+      after(ordinary, previous).map(({ url }) => url),
+      urls,
+    );
+  }
+});
+
 void test("README portals project once, after authored, bound and definition sources", async () => {
   const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
   const { catalogObservationSources } = await import("./catalog-upstream-observer.mts");

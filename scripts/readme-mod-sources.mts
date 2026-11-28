@@ -549,35 +549,77 @@ export async function observeReadmeModSources(
   };
 }
 
-/** Group listings by the exact repository each names as its project. */
+function readmeProjectSlug(listing: unknown) {
+  if (
+    !isRecord(listing) ||
+    typeof listing.project_url !== "string" ||
+    usesScummvmEngine({ listing })
+  )
+    return undefined;
+  try {
+    const slug = githubRepository(listing.project_url);
+    return slug &&
+      /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/u.test(slug)
+      ? slug
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function readmeProjects(listings: readonly unknown[], sources: readonly ObservableSource[]) {
+  const projects = new Map<string, { slug: string; port_ids: string[]; releaseScope: boolean }>();
+  for (const listing of listings) {
+    if (!isRecord(listing) || typeof listing.id !== "string") continue;
+    const slug = readmeProjectSlug(listing);
+    if (!slug) continue;
+    const key = slug.toLowerCase();
+    const project = projects.get(key) ?? { slug, port_ids: [], releaseScope: false };
+    project.port_ids.push(listing.id);
+    projects.set(key, project);
+  }
+  for (const source of sources) {
+    if ((source.provider ?? "github") !== "github") continue;
+    const slug = source.repository.toLowerCase();
+    const project = projects.get(slug);
+    if (
+      project &&
+      source.ports.some((port) => readmeProjectSlug(port.listing)?.toLowerCase() === slug)
+    )
+      project.releaseScope = true;
+  }
+  for (const project of projects.values()) project.port_ids.sort();
+  return projects;
+}
+
+/** Group all exact project consumers together even if some use other download channels. */
 export function readmeModSubjects(
   sources: readonly ObservableSource[],
   identities: Readonly<Record<string, { repository_id: number | null }>>,
+  projects = readmeProjects(
+    sources.flatMap((source) => source.ports.flatMap(({ listing }) => (listing ? [listing] : []))),
+    sources,
+  ),
 ): ReadmeModSubject[] {
   const byId = new Map<number, { slug: string; ports: Set<string> }>();
+  const bySlug = new Map<string, number>();
   const conflicted = new Set<number>();
   for (const source of sources) {
     if ((source.provider ?? "github") !== "github") continue;
     const id = identities[source.key]?.repository_id;
     if (!id) continue;
-    const ports = source.ports.filter((port) => {
-      if (!port.listing || typeof port.listing.project_url !== "string") return false;
-      if (usesScummvmEngine({ listing: port.listing })) return false;
-      try {
-        return (
-          githubRepository(port.listing.project_url)?.toLowerCase() ===
-          source.repository.toLowerCase()
-        );
-      } catch {
-        return false;
-      }
-    });
-    if (!ports.length) continue;
+    const slug = source.repository.toLowerCase();
+    const project = projects.get(slug);
+    if (!project?.releaseScope) continue;
     const entry = byId.get(id);
-    if (entry && entry.slug.toLowerCase() !== source.repository.toLowerCase()) conflicted.add(id);
-    const next = entry ?? { slug: source.repository, ports: new Set<string>() };
-    for (const port of ports) next.ports.add(port.id);
-    byId.set(id, next);
+    if (entry && entry.slug.toLowerCase() !== slug) conflicted.add(id);
+    const existingId = bySlug.get(slug);
+    if (existingId !== undefined && existingId !== id) {
+      conflicted.add(existingId);
+      conflicted.add(id);
+    }
+    bySlug.set(slug, id);
+    byId.set(id, { slug: source.repository, ports: new Set(project.port_ids) });
   }
   return [...byId]
     .filter(([id]) => !conflicted.has(id))

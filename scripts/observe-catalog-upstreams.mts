@@ -57,6 +57,7 @@ import {
   observeReciprocalThunderstoreDocument,
 } from "./port-upstream-facts.mts";
 import { observeReadmeModSources } from "./readme-mod-sources.mts";
+import { readmeProjectIdentity } from "./readme-project-sources.mts";
 import {
   launcherRootBatchSize,
   launcherRootQuery,
@@ -716,6 +717,20 @@ export async function runCatalogUpstreams(
                 subject.community,
                 readBoundModMetadata(subject.slug, account),
               ),
+            readmeProjectId: async (slug, account) => {
+              const metadata = await readBoundModMetadata(
+                slug,
+                account,
+                false,
+                readmeModMetadata,
+              )(`repos/${slug}`);
+              if (metadata.status !== "observed" && metadata.reason !== "provider-not-found")
+                throw new ObservationFailure(
+                  "provider-transport",
+                  "Could not verify the README project repository",
+                );
+              return readmeProjectIdentity(metadata.body, slug);
+            },
             observeReadmeMods: (subject, account) =>
               observeReadmeModSources(
                 { id: subject.repository_id, slug: subject.slug },
@@ -967,7 +982,8 @@ export async function runCatalogUpstreams(
         acceptedProgress ||
         (result.report.launcher_mod_sources?.attempted ?? 0) > 0 ||
         (result.report.reciprocal_mod_sources?.attempted ?? 0) > 0 ||
-        (!!readme && readme.observed + readme.held + readme.unavailable > 0) ||
+        (!!readme &&
+          readme.observed + readme.held + readme.unavailable + readme.identity_bound > 0) ||
         catalogPositionAdvanced(beforePosition, catalogProgressPosition(result.checkpoint)),
     };
   });
