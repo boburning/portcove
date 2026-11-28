@@ -6,11 +6,12 @@ import { requestAutomaticInstalledUpdateCheck } from "../port-updates/use-update
 /** The first check waits until the workspace is up, so it never delays startup. */
 const firstCheckMilliseconds = 15_000;
 /**
- * About every six hours while Portcove keeps running. An unchanged signed listing
- * target is renewed from about 10 KB of authenticated metadata without being read
- * again, so frequent checks cost little until the publisher changes it.
+ * About every twelve hours while Portcove keeps running. An unchanged signed
+ * listing target is renewed from about 10 KB of authenticated metadata without
+ * being read again; a changed one (most publications, as observations refresh)
+ * is read in full, so this interval also bounds download volume.
  */
-const checkIntervalMilliseconds = 6 * 60 * 60 * 1000;
+const checkIntervalMilliseconds = 12 * 60 * 60 * 1000;
 /** How long to wait while another task is using the library. */
 const busyRetryMilliseconds = 60_000;
 const requestSettleMilliseconds = 1_500;
@@ -62,7 +63,7 @@ export function resetAutomaticCatalogCheck() {
 
 /**
  * Schedules the official catalog refresh: once shortly after a library has
- * loaded, then about every six hours while Portcove runs. Core owns the player's
+ * loaded, then about every twelve hours while Portcove runs. Core owns the player's
  * choice, the trust check, one-at-a-time refresh and keeping the current
  * catalog on failure; this hook only asks for checks. Checks never overlap,
  * wait while another task is using the library, and fail quietly: the result
