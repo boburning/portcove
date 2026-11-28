@@ -4928,9 +4928,14 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
     JSON.stringify(h.options.config),
   );
   await writeFile(catalog, JSON.stringify(h.input));
+  const gameBananaRequests: string[] = [];
   const runtime = {
     root,
     deadline: h.options.now!() + 500000,
+    gameBananaFetch: (async (input) => {
+      gameBananaRequests.push(new Request(input).url);
+      return new Response(null, { status: 503 });
+    }) as typeof fetch,
     now: h.options.now!,
     inspectCatalog: async () =>
       new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
@@ -4958,6 +4963,17 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
   };
   const result = await runCatalogOpportunity(["--cli", cli], runtime);
   assert.ok(result.batches > 1);
+  assert.deepEqual(gameBananaRequests, [
+    "https://gamebanana.com/apiv11/Game/Index?_nPage=1&_nPerpage=50",
+  ]);
+  const gameBanana = { requests: 1, indexed: null, sections: null, exception: "unavailable" };
+  assert.deepEqual(result.report.gamebanana_sections, gameBanana);
+  const summary: unknown = JSON.parse(
+    await readFile(path.join(result.handoff_directory, "summary.json"), "utf8"),
+  );
+  assert.ok(isRecord(summary));
+  assert.deepEqual(summary.gamebanana_sections, gameBanana);
+  assert.equal(result.checkpoint.gamebanana_sections?.exception, "unavailable");
   assert.equal(result.report.pending_source_keys.length, 0);
   assert.equal(
     await readFile(path.join(root, "work/upstream-observer/catalog/checkpoint.json"), "utf8"),

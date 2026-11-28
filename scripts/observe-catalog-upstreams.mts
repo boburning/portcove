@@ -1163,6 +1163,7 @@ export async function runCatalogOpportunity(
               format: 1,
               kind: "catalog-observation-batch",
               offline_policy_only: offlinePolicyOnly,
+              gamebanana_sections: batch.report.gamebanana_sections,
               launcher_mod_sources: batch.report.launcher_mod_sources,
               reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
               readme_mod_sources: batch.report.readme_mod_sources,
@@ -1204,6 +1205,9 @@ export async function runCatalogOpportunity(
         coverage:
           "partial diagnostic export; full obligations remain in current checkpoint and catalog",
         checkpoint_sha256: observationHash(result.checkpoint),
+        ...(result.report.gamebanana_sections
+          ? { gamebanana_sections: result.report.gamebanana_sections }
+          : {}),
         bounded_batches: result.batches,
         offline_policy_completed_sources: offlinePolicyCompleted,
         total_sources: result.report.total_sources,
