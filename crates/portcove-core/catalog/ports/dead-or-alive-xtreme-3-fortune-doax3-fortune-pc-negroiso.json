@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dead-or-alive-xtreme-3-fortune-doax3-fortune-pc-negroiso",
+    "project_url": "https://github.com/negroISO/doax3-fortune-pc",
+    "name": "Dead or Alive Xtreme 3: Fortune / doax3-fortune-pc",
+    "summary": "Experimental DOAX3 Fortune CUSA04555 1.19 Windows/Vulkan source port. Bring your own game data; optional NR, no frame generation.",
+    "issue_number": 8684,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-or-alive-xtreme-3-fortune",
+      "evidence_urls": [
+        "https://github.com/negroISO/doax3-fortune-pc"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Dead or Alive Xtreme 3: Fortune"
+  }
+}

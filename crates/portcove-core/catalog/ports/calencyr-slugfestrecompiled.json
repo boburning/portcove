@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "calencyr-slugfestrecompiled",
+    "project_url": "https://github.com/CalenCyr/SlugfestRecompiled",
+    "name": "Ken Griffey Jr.'s Slugfest (N64) / SlugfestRecompiled (CalenCyr)",
+    "summary": "Native PC port of Ken Griffey Jr.'s Slugfest (N64) via static recompilation",
+    "issue_number": 9037,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ken-griffey-jr-s-slugfest",
+      "evidence_urls": [
+        "https://github.com/CalenCyr/SlugfestRecompiled"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Ken Griffey Jr.'s Slugfest"
+  }
+}

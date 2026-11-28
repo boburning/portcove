@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "fallout-2-vault13",
+    "project_url": "https://github.com/pingw33n/vault13",
+    "name": "Fallout 2 / vault13 (pingw33n)",
+    "summary": "Reimplementation of Fallout 2 engine",
+    "issue_number": 7326,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "fallout-2",
+      "evidence_urls": [
+        "https://github.com/pingw33n/vault13"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Fallout 2"
+  }
+}

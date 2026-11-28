@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kof-2000-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/The-King-of-Fighters-2000-Recomp",
+    "name": "The King of Fighters 2000 / omegakatana92",
+    "summary": "Native static recompilation of The King of Fighters 2000 (Neo Geo). Source only; you supply your own ROMs and BIOS.",
+    "issue_number": 5999,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-king-of-fighters-2000",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/The-King-of-Fighters-2000-Recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "The King of Fighters 2000"
+  }
+}

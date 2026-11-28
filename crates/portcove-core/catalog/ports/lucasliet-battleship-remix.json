@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lucasliet-battleship-remix",
+    "project_url": "https://github.com/lucasliet/BattleShip-remix",
+    "name": "Super Smash Bros. (Smash Remix) (N64) / BattleShip-remix (lucasliet)",
+    "summary": "A smashin' remixed port for PC, Mac, Linux, Nintendo Switch and PS5!",
+    "issue_number": 9015,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-smash-remix",
+      "evidence_urls": [
+        "https://github.com/lucasliet/BattleShip-remix"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Super Smash Bros. (Smash Remix)"
+  }
+}

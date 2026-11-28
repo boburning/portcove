@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kanapitsas-natif-half-life-2-with-episodes-steam-linux-elf-arm64",
+    "project_url": "https://github.com/kanapitsas/portal2-recomp",
+    "name": "Half-Life 2 (including Episode One, Episode Two, Lost Coast) / Natif ARM64 static recomp (kanapitsas)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 4751,
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "multi-game",
+    "reason": "The upstream route covers more than one distinct original game (Half-Life 2 (including Episode One, Episode Two, Lost Coast) / Natif ARM64 static recomp (kanapitsas)), so a single original-game identity would misstate its scope. Review again if the upstream separates them.",
+    "evidence_urls": [
+      "https://github.com/kanapitsas/portal2-recomp"
+    ]
+  }
+}

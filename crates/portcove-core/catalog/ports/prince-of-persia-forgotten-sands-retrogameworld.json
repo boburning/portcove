@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "prince-of-persia-forgotten-sands-retrogameworld",
+    "project_url": "https://github.com/retrogameworld/Forgotten-Sands-Recompiled",
+    "name": "Prince of Persia: The Forgotten Sands (Xbox 360) / Forgotten Sands Recompiled",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8784,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "prince-of-persia-the-forgotten-sands",
+      "evidence_urls": [
+        "https://github.com/retrogameworld/Forgotten-Sands-Recompiled"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Prince of Persia: The Forgotten Sands"
+  }
+}

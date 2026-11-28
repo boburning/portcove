@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-kuf-recomp",
+    "project_url": "https://github.com/apexJCL/kuf-recomp",
+    "name": "Kingdom Under Fire: Heroes (original Xbox) / kuf-recomp (apexJCL)",
+    "summary": "Kingdom Under Fire: Heroes — xbox recomp (bring your own game)",
+    "issue_number": 8931,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "kingdom-under-fire-heroes",
+      "evidence_urls": [
+        "https://github.com/apexJCL/kuf-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Kingdom Under Fire: Heroes"
+  }
+}

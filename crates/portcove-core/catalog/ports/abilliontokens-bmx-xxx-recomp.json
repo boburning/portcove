@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "abilliontokens-bmx-xxx-recomp",
+    "project_url": "https://github.com/abilliontokens/bmx-xxx-recomp",
+    "name": "BMX XXX (original Xbox) / bmx-xxx-recomp (abilliontokens)",
+    "summary": "An unofficial native PC port of the original Xbox release of BMX XXX (USA), produced by statically recompiling the game's x86 XBE with the XboxXBERecomp SDK. Windows uses Direct3D 12 and XAudio2; Linux is a native Vulkan and SDL3 build, no Wine. No game code or assets: bring your own disc.",
+    "issue_number": 8881,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "bmx-xxx",
+      "evidence_urls": [
+        "https://github.com/abilliontokens/bmx-xxx-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "BMX XXX"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "cerroverb-espgaluda2-recomp",
+    "project_url": "https://github.com/cerroverb/espgaluda2-recomp",
+    "name": "Espgaluda II Black Label (Xbox 360) / espgaluda2-recomp (cerroverb)",
+    "summary": "Native Linux recompilation of Espgaluda II Black Label (Xbox 360) using ReXGlue",
+    "issue_number": 4009,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "espgaluda-ii-black-label",
+      "evidence_urls": [
+        "https://github.com/cerroverb/espgaluda2-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Espgaluda II Black Label"
+  }
+}

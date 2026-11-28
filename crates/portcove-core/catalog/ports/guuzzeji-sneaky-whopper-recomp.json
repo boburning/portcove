@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "guuzzeji-sneaky-whopper-recomp",
+    "project_url": "https://github.com/Guuzzeji/sneaky-whopper-recomp",
+    "name": "Sneak King (original Xbox) / sneaky-whopper-recomp (Guuzzeji)",
+    "summary": "Burger King: Sneak King (original Xbox) statically recompiled into a native Windows PC port, plus an experimental WebAssembly browser build. No emulator. Bring your own disc. For the memes.",
+    "issue_number": 8940,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sneak-king",
+      "evidence_urls": [
+        "https://github.com/Guuzzeji/sneaky-whopper-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Sneak King"
+  }
+}

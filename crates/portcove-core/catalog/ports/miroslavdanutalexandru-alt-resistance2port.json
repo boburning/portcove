@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "miroslavdanutalexandru-alt-resistance2port",
+    "project_url": "https://github.com/miroslavdanutalexandru-alt/Resistance2Port",
+    "name": "Resistance 2 (PS3) / Resistance2Port (miroslavdanutalexandru-alt)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8849,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "resistance-2",
+      "evidence_urls": [
+        "https://github.com/miroslavdanutalexandru-alt/Resistance2Port"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Resistance 2"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gta-stories-batinium-combined-runtime",
+    "project_url": "https://github.com/batinium/gta-stories-recompiled",
+    "name": "Grand Theft Auto: Liberty City Stories and Vice City Stories (PS2) / GTA Stories Recompiled",
+    "summary": "GTA Liberty City Stories and Vice City Stories recompiled for PC (Windows, Mac) and Android, joined into one world, with a mod loader. Unofficial fan project: bring your own discs.",
+    "issue_number": 8791,
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "multi-game",
+    "reason": "The upstream route covers more than one distinct original game (Grand Theft Auto: Liberty City Stories and Vice City Stories (PS2) / GTA Stories Recompiled), so a single original-game identity would misstate its scope. Review again if the upstream separates them.",
+    "evidence_urls": [
+      "https://github.com/batinium/gta-stories-recompiled"
+    ]
+  }
+}

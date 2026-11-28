@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "formula-one-05-kevinl50-native",
+    "project_url": "https://github.com/KevinL50-sysadmin/F1-05-PC",
+    "name": "Formula One 05 (PS2) / F1 05 PC",
+    "summary": "Native Windows port of Formula One 05 (PS2, PAL) by static recompilation. GPU rendering, available on RecompLauncher. Free fan project, not affiliated; bring your own disc.",
+    "issue_number": 8795,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "formula-one-05",
+      "evidence_urls": [
+        "https://github.com/KevinL50-sysadmin/F1-05-PC"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Formula One 05"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "resident-evil-jmingardi-recomp",
+    "project_url": "https://github.com/jmingardi/REcomp",
+    "name": "Resident Evil (original PlayStation USA) / REcomp (jmingardi)",
+    "summary": "Experimental native Windows x64 recompilation of Resident Evil (PS1, USA SLUS-00170), powered by PSXRecomp. Build locally from your own disc.",
+    "issue_number": 9106,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil",
+      "evidence_urls": [
+        "https://github.com/jmingardi/REcomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Resident Evil"
+  }
+}

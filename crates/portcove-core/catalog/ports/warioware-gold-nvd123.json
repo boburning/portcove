@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "warioware-gold-nvd123",
+    "project_url": "https://github.com/nvd123-YT/WarioWareGoldRecomp",
+    "name": "WarioWare Gold (WarioWareGoldRecomp) / WarioWareGoldRecomp",
+    "summary": "Recomp of WarioWare Gold",
+    "issue_number": 6670,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "warioware-gold-wariowaregoldrecomp",
+      "evidence_urls": [
+        "https://github.com/nvd123-YT/WarioWareGoldRecomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "WarioWare Gold (WarioWareGoldRecomp)"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tiptup300-thenewt64risrecomp",
+    "project_url": "https://github.com/Tiptup300/TheNewT64risRecomp",
+    "name": "The New Tetris (N64) / TheNewT64risRecomp (Tiptup300)",
+    "summary": "This is a static recomplication of the N64 game created by H20",
+    "issue_number": 9024,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-new-tetris",
+      "evidence_urls": [
+        "https://github.com/Tiptup300/TheNewT64risRecomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "The New Tetris"
+  }
+}

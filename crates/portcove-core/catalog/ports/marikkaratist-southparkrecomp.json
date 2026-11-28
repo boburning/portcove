@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "marikkaratist-southparkrecomp",
+    "project_url": "https://github.com/marikkaratist/SouthParkRecomp",
+    "name": "South Park (N64) / SouthParkRecomp (marikkaratist)",
+    "summary": "South Park (N64) static recompilation for PC: N64Recomp + N64ModernRuntime + RT64",
+    "issue_number": 9014,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "south-park",
+      "evidence_urls": [
+        "https://github.com/marikkaratist/SouthParkRecomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "South Park"
+  }
+}

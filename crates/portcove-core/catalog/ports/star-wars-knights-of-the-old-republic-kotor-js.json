@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-knights-of-the-old-republic-kotor-js",
+    "project_url": "https://github.com/KobaltBlu/KotOR.js",
+    "name": "Star Wars: Knights of the Old Republic / KotOR.js (KobaltBlu)",
+    "summary": "A remake of the Odyssey Game Engine that powered KotOR I & II written in JavaScript",
+    "issue_number": 6975,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-knights-of-the-old-republic",
+      "evidence_urls": [
+        "https://github.com/KobaltBlu/KotOR.js"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Star Wars: Knights of the Old Republic"
+  }
+}

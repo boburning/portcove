@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "abuse-abuse-1996-antrad",
+    "project_url": "https://github.com/antrad/Abuse_1996",
+    "name": "Abuse / Abuse_1996",
+    "summary": "SDL2 port of Abuse by Crack dot Com",
+    "issue_number": 8686,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "abuse",
+      "evidence_urls": [
+        "https://github.com/antrad/Abuse_1996"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Abuse"
+  }
+}

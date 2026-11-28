@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "grand-theft-auto-1997-carnage3d",
+    "project_url": "https://github.com/codenamecpp/carnage3d",
+    "name": "Grand Theft Auto (1997) / Carnage3D (codenamecpp)",
+    "summary": "Reimplementation of Grand Theft Auto 1 [GTA1]",
+    "issue_number": 6968,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "grand-theft-auto-1997",
+      "evidence_urls": [
+        "https://github.com/codenamecpp/carnage3d"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Grand Theft Auto (1997)"
+  }
+}

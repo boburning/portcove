@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-blinx2-recomp",
+    "project_url": "https://github.com/apexJCL/blinx2-recomp",
+    "name": "Blinx 2: Masters of Time & Space (original Xbox) / blinx2-recomp (apexJCL)",
+    "summary": "BLiNX 2 recompilation effort using xbox’s recomp tools",
+    "issue_number": 8912,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "blinx-2-masters-of-time-and-space",
+      "evidence_urls": [
+        "https://github.com/apexJCL/blinx2-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Blinx 2: Masters of Time & Space"
+  }
+}

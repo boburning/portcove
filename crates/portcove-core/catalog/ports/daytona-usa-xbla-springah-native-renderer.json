@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "daytona-usa-xbla-springah-native-renderer",
+    "project_url": "https://github.com/springah/daytona_recomp",
+    "name": "Daytona USA (Xbox 360 XBLA) / Daytona ReXGlue (springah)",
+    "summary": "Daytona USA (Xbox 360/XBLA) static recompilation for PC, Steam Deck & macOS -- native D3D12/Vulkan renderer, no emulation at runtime",
+    "issue_number": 8769,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "daytona-usa",
+      "evidence_urls": [
+        "https://github.com/springah/daytona_recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Daytona USA"
+  }
+}

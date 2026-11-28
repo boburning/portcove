@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "silhouette-mirage-ijezabella-psxrecomp",
+    "project_url": "https://github.com/ijezabella/silhouette-mirage-recomp",
+    "name": "Silhouette Mirage / PSXRecomp (ijezabella)",
+    "summary": "A PlayStation 1 recompilation of Silhouette Mirage, built with PSXRecomp, with optional cheat support",
+    "issue_number": 9103,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "silhouette-mirage",
+      "evidence_urls": [
+        "https://github.com/ijezabella/silhouette-mirage-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Silhouette Mirage"
+  }
+}

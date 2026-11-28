@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-kart-wii-retro-rewind-driftdroid",
+    "project_url": "https://github.com/dorPXP/driftdroid",
+    "name": "Mario Kart Wii (Retro Rewind) / DriftDroid (dorPXP)",
+    "summary": "A feature rich Android Port of Mario Kart Wii and Retro Rewind, fast and cool.",
+    "issue_number": 6982,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-kart-wii-retro-rewind",
+      "evidence_urls": [
+        "https://github.com/dorPXP/driftdroid"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Kart Wii (Retro Rewind)"
+  }
+}

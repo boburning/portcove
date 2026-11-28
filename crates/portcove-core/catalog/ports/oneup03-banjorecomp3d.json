@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "oneup03-banjorecomp3d",
+    "project_url": "https://github.com/oneup03/BanjoRecomp3D",
+    "name": "Banjo-Kazooie (N64) / BanjoRecomp3D (oneup03)",
+    "summary": "PC Port of Banjo-Kazooie made using N64: Recompiled (Windows/Linux/Mac)",
+    "issue_number": 9031,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "banjo-kazooie",
+      "evidence_urls": [
+        "https://github.com/oneup03/BanjoRecomp3D"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Banjo-Kazooie"
+  }
+}

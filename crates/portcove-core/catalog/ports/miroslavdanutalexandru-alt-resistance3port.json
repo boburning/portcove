@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "miroslavdanutalexandru-alt-resistance3port",
+    "project_url": "https://github.com/miroslavdanutalexandru-alt/Resistance3Port",
+    "name": "Resistance 3 (PS3) / Resistance3Port (miroslavdanutalexandru-alt)",
+    "summary": "Native PC static recompilation port of Resistance 3 (PS3)",
+    "issue_number": 8873,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "resistance-3",
+      "evidence_urls": [
+        "https://github.com/miroslavdanutalexandru-alt/Resistance3Port"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Resistance 3"
+  }
+}

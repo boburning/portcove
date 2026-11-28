@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "starcraft-64-starcraft64-recomp",
+    "project_url": "https://github.com/n0madic/StarCraft64-recomp",
+    "name": "StarCraft 64 / StarCraft 64 native port (n0madic)",
+    "summary": "Native port of StarCraft 64",
+    "issue_number": 7147,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "starcraft-64",
+      "evidence_urls": [
+        "https://github.com/n0madic/StarCraft64-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "StarCraft 64"
+  }
+}

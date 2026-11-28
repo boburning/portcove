@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "isifire-azurikrecomp",
+    "project_url": "https://github.com/isifire/AzurikRecomp",
+    "name": "Azurik: Rise of Perathia (original Xbox) / AzurikRecomp (isifire)",
+    "summary": "Experimental Azurik Xbox recompilation for Windows. Requires your own compatible ISO/XISO or extracted game.",
+    "issue_number": 8886,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "azurik-rise-of-perathia",
+      "evidence_urls": [
+        "https://github.com/isifire/AzurikRecomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Azurik: Rise of Perathia"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "crash-bandicoot-ps1-wurlyfox-c1",
+    "project_url": "https://github.com/wurlyfox/c1",
+    "name": "Crash Bandicoot (PS1) / C1 (wurlyfox)",
+    "summary": "Port of Crash Bandicoot to C",
+    "issue_number": 8703,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "crash-bandicoot",
+      "evidence_urls": [
+        "https://github.com/wurlyfox/c1"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Crash Bandicoot"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sonic-unleashed-koels-macos",
+    "project_url": "https://github.com/koels/UnleashedRecomp-macOS",
+    "name": "Sonic Unleashed (Xbox 360) / Unleashed Recompiled macOS (koels)",
+    "summary": "Unofficial macOS-focused fork of Unleashed Recompiled: native Apple silicon, Retina, fullscreen and in-game updates. AI-assisted. Bring your own copy of the game.",
+    "issue_number": 8776,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sonic-unleashed",
+      "evidence_urls": [
+        "https://github.com/koels/UnleashedRecomp-macOS"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Sonic Unleashed"
+  }
+}

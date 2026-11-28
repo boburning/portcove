@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "oneup03-donkey-kong-64-3d",
+    "project_url": "https://github.com/oneup03/Donkey-Kong-64-3D",
+    "name": "Donkey Kong 64 (N64) / Donkey-Kong-64-3D (oneup03)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 9030,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "donkey-kong-64",
+      "evidence_urls": [
+        "https://github.com/oneup03/Donkey-Kong-64-3D"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Donkey Kong 64"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "depressobbq-mtc-recomp",
+    "project_url": "https://github.com/depressobbq/mtc-recomp",
+    "name": "Magical Tetris Challenge (N64) / mtc-recomp (depressobbq)",
+    "summary": "a static recomp of Magical Tetris Challenge for the n64",
+    "issue_number": 9040,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "magical-tetris-challenge",
+      "evidence_urls": [
+        "https://github.com/depressobbq/mtc-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Magical Tetris Challenge"
+  }
+}

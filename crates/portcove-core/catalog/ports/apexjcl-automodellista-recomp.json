@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-automodellista-recomp",
+    "project_url": "https://github.com/apexJCL/automodellista-recomp",
+    "name": "Auto Modellista (original Xbox) / automodellista-recomp (apexJCL)",
+    "summary": "Auto Modellista — xbox recomp",
+    "issue_number": 8893,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "auto-modellista",
+      "evidence_urls": [
+        "https://github.com/apexJCL/automodellista-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Auto Modellista"
+  }
+}

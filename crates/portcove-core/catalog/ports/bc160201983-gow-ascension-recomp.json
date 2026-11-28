@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bc160201983-gow-ascension-recomp",
+    "project_url": "https://github.com/bc160201983/GoW-Ascension-Recomp",
+    "name": "God of War: Ascension (PS3) / GoW-Ascension-Recomp (bc160201983)",
+    "summary": "Static recompilation of God of War: Ascension (PS3) to native Windows. Bring your own game. Single player and community online multiplayer.",
+    "issue_number": 8853,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-ascension",
+      "evidence_urls": [
+        "https://github.com/bc160201983/GoW-Ascension-Recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "God of War: Ascension"
+  }
+}

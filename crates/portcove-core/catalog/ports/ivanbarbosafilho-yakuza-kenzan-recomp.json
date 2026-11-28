@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ivanbarbosafilho-yakuza-kenzan-recomp",
+    "project_url": "https://github.com/IvanBarbosaFilho/Yakuza-Kenzan-Recomp",
+    "name": "Like a Dragon: Kenzan! (PS3) / Yakuza-Kenzan-Recomp (IvanBarbosaFilho)",
+    "summary": "Unofficial native PC port of Ryu ga Gotoku Kenzan! (PS3, BLJM60064) for Linux and Windows. Statically recompiled with ps3recomp and rendered with Vulkan, with the English fan translation, 30/60/120 FPS options and a launcher that installs from your own copy of the game. No game files included.",
+    "issue_number": 8851,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "like-a-dragon-kenzan",
+      "evidence_urls": [
+        "https://github.com/IvanBarbosaFilho/Yakuza-Kenzan-Recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Like a Dragon: Kenzan!"
+  }
+}

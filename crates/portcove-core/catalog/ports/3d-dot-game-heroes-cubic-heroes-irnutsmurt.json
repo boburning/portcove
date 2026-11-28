@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "3d-dot-game-heroes-cubic-heroes-irnutsmurt",
+    "project_url": "https://github.com/irnutsmurt/Cubic.Heroes",
+    "name": "3D Dot Game Heroes (PS3 USA) / Cubic.Heroes (irnutsmurt)",
+    "summary": "Native PC port (Windows/Linux) of the US PS3 version of 3D Dot Game Heroes via static recompilation. Bring your own legally acquired disc; no game data included.",
+    "issue_number": 8705,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "3d-dot-game-heroes",
+      "evidence_urls": [
+        "https://github.com/irnutsmurt/Cubic.Heroes"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "3D Dot Game Heroes"
+  }
+}

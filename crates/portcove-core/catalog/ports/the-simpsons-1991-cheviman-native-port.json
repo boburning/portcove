@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-simpsons-1991-cheviman-native-port",
+    "project_url": "https://github.com/cheviman/simpsons-port",
+    "name": "The Simpsons (1991 arcade) / cheviman native port — Arcade & Mr. Plow Edition",
+    "summary": "The port: both games from the player's ROM set on Windows, Linux, macOS, the Switch, Android, iOS and the Anbernic, and The Simpsons' console: the Konami presentation, the menu on the TV, the character choice, WIDE, the Konami code, STEREO and Bart's orange shirt",
+    "issue_number": 8704,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-simpsons",
+      "evidence_urls": [
+        "https://github.com/cheviman/simpsons-port"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "The Simpsons"
+  }
+}

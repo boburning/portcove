@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "spitzdano-aidynrechronicled",
+    "project_url": "https://github.com/spitzdano/AidynReChronicled",
+    "name": "Aidyn Chronicles: The First Mage (N64) / AidynReChronicled (spitzdano)",
+    "summary": "Aidyn Chronicles: The First Mage (N64) as a native Linux and Windows game: HD and widescreen, newly painted art, smooth frame rates, quicksaves and Aidyn Patch / Aidyn Plus support. Bring your own ROM.",
+    "issue_number": 9036,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "aidyn-chronicles-the-first-mage",
+      "evidence_urls": [
+        "https://github.com/spitzdano/AidynReChronicled"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Aidyn Chronicles: The First Mage"
+  }
+}

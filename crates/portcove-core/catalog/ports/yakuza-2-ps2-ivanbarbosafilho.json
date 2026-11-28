@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "yakuza-2-ps2-ivanbarbosafilho",
+    "project_url": "https://github.com/IvanBarbosaFilho/Yakuza-2---PC-Port",
+    "name": "Yakuza 2 (PS2) / Yakuza 2 PC Port (IvanBarbosaFilho)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8788,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "yakuza-2",
+      "evidence_urls": [
+        "https://github.com/IvanBarbosaFilho/Yakuza-2---PC-Port"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Yakuza 2"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gravity-rush-remastered-grr-pc-rodrigojacarei",
+    "project_url": "https://github.com/rodrigojacarei/grr_pc",
+    "name": "Gravity Rush Remastered / grr_pc",
+    "summary": "Native PC port of Gravity Rush Remastered (CUSA01130) for Linux and Windows",
+    "issue_number": 8694,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "gravity-rush-remastered",
+      "evidence_urls": [
+        "https://github.com/rodrigojacarei/grr_pc"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Gravity Rush Remastered"
+  }
+}

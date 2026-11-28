@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hk21x-50cent-recomp",
+    "project_url": "https://github.com/hk21x/50cent-recomp",
+    "name": "50 Cent: Bulletproof (original Xbox) / 50cent-recomp (hk21x)",
+    "summary": "Recompilation of 50 Cent Bulletproof from an Xbox/PS2 original to Native PC Port.",
+    "issue_number": 8964,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "50-cent-bulletproof",
+      "evidence_urls": [
+        "https://github.com/hk21x/50cent-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "50 Cent: Bulletproof"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "chinatown-wars-psp-official-kryo",
+    "project_url": "https://github.com/official-kryo-to/ctw-native",
+    "name": "Chinatown Wars PSP / official-kryo-to CTW Native",
+    "summary": "Bringing GTA: Chinatown Wars to native PC with your own game files.",
+    "issue_number": 5612,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "chinatown-wars-psp",
+      "evidence_urls": [
+        "https://github.com/official-kryo-to/ctw-native"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Chinatown Wars PSP"
+  }
+}

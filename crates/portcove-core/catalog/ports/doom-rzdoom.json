@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "doom-rzdoom",
+    "project_url": "https://github.com/atsb/RZDoom",
+    "name": "Doom / RZDoom",
+    "summary": "RZDoom - The ZDoom you know and love, only better.",
+    "issue_number": 6088,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "doom",
+      "evidence_urls": [
+        "https://github.com/atsb/RZDoom"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Doom"
+  }
+}

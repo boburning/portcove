@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "haydenmc-knife-edge-recomp",
+    "project_url": "https://github.com/haydenmc/knife-edge-recomp",
+    "name": "Knife Edge: Nose Gunner (N64) / knife-edge-recomp (haydenmc)",
+    "summary": "An LLM-generated recomp of the N64 game \"Knife Edge: Nose Gunner\"",
+    "issue_number": 9034,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "knife-edge-nose-gunner",
+      "evidence_urls": [
+        "https://github.com/haydenmc/knife-edge-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Knife Edge: Nose Gunner"
+  }
+}

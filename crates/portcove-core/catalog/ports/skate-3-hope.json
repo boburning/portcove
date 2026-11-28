@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "skate-3-hope",
+    "project_url": "https://github.com/jaypolanco96/HOPE",
+    "name": "Skate 3 / HOPE",
+    "summary": "HOPE — Hills, Ollies, Pavement, Expression. PC-focused Skate3Recomp update and Windows launcher, based on mchughalex/skate3recomp.",
+    "issue_number": 5991,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "skate-3",
+      "evidence_urls": [
+        "https://github.com/jaypolanco96/HOPE"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Skate 3"
+  }
+}

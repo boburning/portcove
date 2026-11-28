@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gravity-rush-gravityrush-pc-lucapazienza",
+    "project_url": "https://github.com/LucaPazienza/gravityrush_pc",
+    "name": "Gravity Rush / gravityrush_pc",
+    "summary": "Gravity Rush PC Native Port A community-driven project aiming to bring Gravity Rush to PC as a native port, building upon the technical foundation and approach of the God of War PC port. The goal is to make the game run natively on PC while preserving its original gameplay, unique gravity mechanics, and artistic vision.",
+    "issue_number": 8673,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "gravity-rush",
+      "evidence_urls": [
+        "https://github.com/LucaPazienza/gravityrush_pc"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Gravity Rush"
+  }
+}

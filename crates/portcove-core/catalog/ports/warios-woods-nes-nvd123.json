@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "warios-woods-nes-nvd123",
+    "project_url": "https://github.com/nvd123-YT/WariosWoodsNESRecomp",
+    "name": "Wario's Woods (NES) / nvd123",
+    "summary": "Recompilation of Wario's Woods for NES",
+    "issue_number": 5973,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "warios-woods-nes",
+      "evidence_urls": [
+        "https://github.com/nvd123-YT/WariosWoodsNESRecomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Wario's Woods (NES)"
+  }
+}

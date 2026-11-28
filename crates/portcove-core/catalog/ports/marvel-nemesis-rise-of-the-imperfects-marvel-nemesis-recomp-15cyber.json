@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "marvel-nemesis-rise-of-the-imperfects-marvel-nemesis-recomp-15cyber",
+    "project_url": "https://github.com/15Cyber/marvel-nemesis-recomp",
+    "name": "Marvel Nemesis: Rise of the Imperfects / marvel-nemesis-recomp",
+    "summary": "My unofficial Windows port of Marvel Nemesis: Rise of the Imperfects: Survival, 21:9, PC Settings and local Versus. Prebuilt EXE; bring your own game. Built on XboxXBERecomp with OpenAI Codex and Anthropic Claude AI assistance.",
+    "issue_number": 8682,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "marvel-nemesis-rise-of-the-imperfects",
+      "evidence_urls": [
+        "https://github.com/15Cyber/marvel-nemesis-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Marvel Nemesis: Rise of the Imperfects"
+  }
+}

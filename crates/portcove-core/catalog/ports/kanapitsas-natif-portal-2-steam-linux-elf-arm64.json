@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kanapitsas-natif-portal-2-steam-linux-elf-arm64",
+    "project_url": "https://github.com/kanapitsas/portal2-recomp",
+    "name": "Portal 2 / Natif ARM64 static recomp (kanapitsas)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 4750,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "portal-2-steam-original",
+      "evidence_urls": [
+        "https://github.com/kanapitsas/portal2-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Portal 2 (Steam original)"
+  }
+}

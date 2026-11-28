@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dungeon-siege-siegefx",
+    "project_url": "https://github.com/codingncaffeine/SiegeFX",
+    "name": "Dungeon Siege / SiegeFX",
+    "summary": "Open-source reimplementation of Dungeon Siege (2002) in C#/.NET 10, for Windows and Linux. Loads original game data, ships none. Spells, leveling, audio, save/load all in.",
+    "issue_number": 5714,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dungeon-siege",
+      "evidence_urls": [
+        "https://github.com/codingncaffeine/SiegeFX"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Dungeon Siege"
+  }
+}

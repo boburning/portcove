@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "amped-2-re-amped2-nico-d-eu",
+    "project_url": "https://github.com/Nico-D-eu/RE-Amped2",
+    "name": "Amped 2 / RE-Amped2",
+    "summary": "Amped 2 (Xbox, 2003) as a native Windows, Linux and Android/arm64 game: a static recompilation built from your own disc. Unofficial fan project.",
+    "issue_number": 8695,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "amped-2",
+      "evidence_urls": [
+        "https://github.com/Nico-D-eu/RE-Amped2"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Amped 2"
+  }
+}

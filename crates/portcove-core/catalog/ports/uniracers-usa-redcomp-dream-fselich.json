@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "uniracers-usa-redcomp-dream-fselich",
+    "project_url": "https://github.com/fselich/redcomp-dream",
+    "name": "Uniracers (USA) / redcomp-dream",
+    "summary": "Native recompilation of Uniracers (USA) with widescreen and quality-of-life features",
+    "issue_number": 8693,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "uniracers-usa",
+      "evidence_urls": [
+        "https://github.com/fselich/redcomp-dream"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Uniracers (USA)"
+  }
+}

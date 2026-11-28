@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "emergency-call-ambulance-native",
+    "project_url": "https://github.com/thefixinhixon/emergency-call-ambulance-recomp",
+    "name": "Emergency Call Ambulance / native recomp",
+    "summary": "Static recompilation of Sega's Emergency Call Ambulance (Model 3, 1999) to native x86-64 for Linux and Windows, built on Supermodel",
+    "issue_number": 6553,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "emergency-call-ambulance",
+      "evidence_urls": [
+        "https://github.com/thefixinhixon/emergency-call-ambulance-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Emergency Call Ambulance"
+  }
+}

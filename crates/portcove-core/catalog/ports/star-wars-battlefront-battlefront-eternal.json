@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-battlefront-battlefront-eternal",
+    "project_url": "https://github.com/centrevilletech/battlefront-eternal",
+    "name": "Star Wars: Battlefront / Battlefront Eternal",
+    "summary": "Battlefront Eternal: a fan-made engine for Star Wars: Battlefront (2004), written in Rust, with Battlefront II (2005) planned. Bring your own game files. GPL-3.0-only.",
+    "issue_number": 5853,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-battlefront",
+      "evidence_urls": [
+        "https://github.com/centrevilletech/battlefront-eternal"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Star Wars: Battlefront"
+  }
+}

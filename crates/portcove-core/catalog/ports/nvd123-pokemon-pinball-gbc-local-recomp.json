@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nvd123-pokemon-pinball-gbc-local-recomp",
+    "project_url": "https://github.com/nvd123-YT/PokemonPinballRecompiled",
+    "name": "Pokémon Pinball / nvd123 GB recomp launcher",
+    "summary": "test to see just how fast a fully playable recomp can be created! game boy color game POKEMON PINBALL",
+    "issue_number": 5192,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-pinball-game-boy-color",
+      "evidence_urls": [
+        "https://github.com/nvd123-YT/PokemonPinballRecompiled"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Pokémon Pinball (Game Boy Color)"
+  }
+}

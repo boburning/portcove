@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "danielgomesvieira2000-body-harvest-recomp",
+    "project_url": "https://github.com/danielgomesvieira2000/body-harvest-recomp",
+    "name": "Body Harvest (N64) / body-harvest-recomp (danielgomesvieira2000)",
+    "summary": "Body Harvest: Recompiled - a native PC port of Body Harvest (N64) built with N64Recomp, RT64 and RecompFrontend. Bring your own ROM.",
+    "issue_number": 9009,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "body-harvest",
+      "evidence_urls": [
+        "https://github.com/danielgomesvieira2000/body-harvest-recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Body Harvest"
+  }
+}
