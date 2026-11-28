@@ -83,6 +83,36 @@ function mountedRowsMatchMeasurements(
   });
 }
 
+function measureMountedDestination(
+  collection: HTMLElement,
+  rowIndex: number | undefined,
+  measure: (row: HTMLDivElement) => void,
+) {
+  const row =
+    rowIndex === undefined
+      ? undefined
+      : collection.querySelector<HTMLDivElement>(`[data-collection-row="${rowIndex}"]`);
+  if (rowIndex !== undefined && !row) return undefined;
+  const measuredRows = new Set(
+    collection.querySelectorAll<HTMLDivElement>("[data-collection-row]"),
+  );
+  for (const mountedRow of measuredRows) measure(mountedRow);
+  return { row, measuredRows };
+}
+
+function positionMeasuredDestination(
+  row: HTMLDivElement | null | undefined,
+  target: CollectionDestination,
+  getGroupKey: () => string | undefined,
+  getOwner: () => HTMLElement | null,
+  workspace: () => HTMLElement | null,
+): (() => boolean) | undefined {
+  if (target.viewportTop !== undefined && row)
+    return alignMountedAnchor(row, getGroupKey(), target.originKey, target.viewportTop, getOwner);
+  if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
+  return undefined;
+}
+
 // Intercept Tab only when the logical next card is missing from the mounted rows.
 function unmountedTabDestination(
   collection: HTMLElement,
@@ -453,9 +483,7 @@ export function VirtualCollectionRows({
     queryKey,
   ]);
 
-  const mount = useCallback(async (target: CollectionDestination, current: () => boolean) => {
-    const element = root.current;
-    if (!element) return false;
+  const beginMount = useCallback((current: () => boolean) => {
     const epoch = intent.current;
     const token = ++work.current;
     mounting.current = token;
@@ -469,85 +497,110 @@ export function VirtualCollectionRows({
       requested.generation === model.current.generation &&
       requested.queryKey === model.current.queryKey &&
       current();
-    while (eligible() && !model.current.ready)
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    if (!eligible()) {
+    const release = () => {
       if (mounting.current === token) mounting.current = 0;
-      return false;
-    }
-    const accepted = model.current;
-    const valid = () => eligible() && accepted.structure === model.current.structure;
-    const index = discoverDestinationIndex(accepted.groups, target);
-    if (index < 0 && (target.originKey || target.portId || target.groupKey)) {
-      if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
-      if (mounting.current === token) mounting.current = 0;
-      return valid();
-    }
-    if (index >= 0) accepted.onMountDestination?.(accepted.groups[index]!, target);
-    const rowIndex = index < 0 ? undefined : Math.floor(index / latest.current.geometry.columns);
-    setDestinationPin(index < 0 ? undefined : accepted.groups[index]!.id);
-    // A retained viewport anchor already specifies the desired position. Pin and
-    // measure it first; an intermediate index reveal can move a pointer target
-    // between press and release during ordinary focus/layout feedback.
-    if (rowIndex !== undefined) {
-      if (target.viewportTop === undefined)
-        latest.current.virtualizer.scrollToIndex(rowIndex, { align: "auto" });
-    } else if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
-    // Acknowledge only a connected, measured row. The route owner rechecks its token afterwards.
-    try {
-      while (valid()) {
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        if (!valid()) break;
-        const row =
-          rowIndex === undefined
-            ? undefined
-            : element.querySelector<HTMLDivElement>(`[data-collection-row="${rowIndex}"]`);
-        if (rowIndex !== undefined && !row) continue;
-        const measuredRows = new Set(
-          element.querySelectorAll<HTMLDivElement>("[data-collection-row]"),
-        );
-        for (const mountedRow of measuredRows)
-          latest.current.virtualizer.measureElement(mountedRow);
-        latest.current.virtualizer.cancelScroll();
-        // Measurement changes TanStack's model before React commits the matching
-        // row position. Read the anchor only after that measured commit.
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        if (!valid()) break;
-        if (row && !row.isConnected) continue;
-        let aligned: (() => boolean) | undefined;
-        if (target.viewportTop !== undefined && row) {
-          aligned = alignMountedAnchor(
-            row,
-            accepted.groups[index]?.id,
-            target.originKey,
-            target.viewportTop,
-            () => latest.current.geometry.owner,
-          );
-        } else if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        if (!valid()) break;
-        // Scrolling can mount estimated neighbors above a reading card but
-        // inside the viewport, where default edge anchoring will not compensate
-        // their first measurements. Wait for the whole mounted window's actual
-        // sizes and React positions before acknowledging the specific anchor.
-        const { virtualizer, geometry } = latest.current;
-        const measuredWindow = mountedRowsMatchMeasurements(
-          element,
-          measuredRows,
-          virtualizer.getVirtualItems(),
-          geometry.margin,
-        );
-        if (measuredWindow && (!row || row.isConnected) && (!aligned || aligned())) return true;
-      }
-      return false;
-    } finally {
-      if (mounting.current === token) mounting.current = 0;
+    };
+    const finish = () => {
+      release();
       if (work.current === token) latest.current.virtualizer.cancelScroll();
       requestAnimationFrame(() => {
         if (mounted.current && work.current === token) setDestinationPin(undefined);
       });
-    }
+    };
+    return { eligible, release, finish };
   }, []);
+
+  const planMountedDestination = useCallback(
+    (target: CollectionDestination, eligible: () => boolean) => {
+      const accepted = model.current;
+      const valid = () => eligible() && accepted.structure === model.current.structure;
+      const index = discoverDestinationIndex(accepted.groups, target);
+      if (index < 0 && (target.originKey || target.portId || target.groupKey)) {
+        if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
+        return { kind: "missing", valid } as const;
+      }
+      if (index >= 0) accepted.onMountDestination?.(accepted.groups[index]!, target);
+      const rowIndex = index < 0 ? undefined : Math.floor(index / latest.current.geometry.columns);
+      setDestinationPin(index < 0 ? undefined : accepted.groups[index]!.id);
+      // A retained viewport anchor already specifies the desired position. Pin and
+      // measure it first; an intermediate index reveal can move a pointer target
+      // between press and release during ordinary focus/layout feedback.
+      if (rowIndex !== undefined) {
+        if (target.viewportTop === undefined)
+          latest.current.virtualizer.scrollToIndex(rowIndex, { align: "auto" });
+      } else if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
+      return {
+        kind: "measure",
+        valid,
+        rowIndex,
+        getGroupKey: () => accepted.groups[index]?.id,
+      } as const;
+    },
+    [],
+  );
+
+  const mount = useCallback(
+    async (target: CollectionDestination, current: () => boolean) => {
+      const element = root.current;
+      if (!element) return false;
+      const { eligible, release, finish } = beginMount(current);
+      while (eligible() && !model.current.ready)
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (!eligible()) {
+        release();
+        return false;
+      }
+      const plan = planMountedDestination(target, eligible);
+      if (plan.kind === "missing") {
+        release();
+        return plan.valid();
+      }
+      const { valid, rowIndex, getGroupKey } = plan;
+      // Acknowledge only a connected, measured row. The route owner rechecks its token afterwards.
+      try {
+        while (valid()) {
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          if (!valid()) break;
+          const measurement = measureMountedDestination(element, rowIndex, (mountedRow) =>
+            latest.current.virtualizer.measureElement(mountedRow),
+          );
+          if (!measurement) continue;
+          const { row, measuredRows } = measurement;
+          latest.current.virtualizer.cancelScroll();
+          // Measurement changes TanStack's model before React commits the matching
+          // row position. Read the anchor only after that measured commit.
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          if (!valid()) break;
+          if (row && !row.isConnected) continue;
+          const aligned = positionMeasuredDestination(
+            row,
+            target,
+            getGroupKey,
+            () => latest.current.geometry.owner,
+            workspace,
+          );
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          if (!valid()) break;
+          // Scrolling can mount estimated neighbors above a reading card but
+          // inside the viewport, where default edge anchoring will not compensate
+          // their first measurements. Wait for the whole mounted window's actual
+          // sizes and React positions before acknowledging the specific anchor.
+          const { virtualizer, geometry } = latest.current;
+          const measuredWindow = mountedRowsMatchMeasurements(
+            element,
+            measuredRows,
+            virtualizer.getVirtualItems(),
+            geometry.margin,
+          );
+          if (measuredWindow && (!row || row.isConnected) && (!aligned || aligned())) return true;
+        }
+        return false;
+      } finally {
+        finish();
+      }
+    },
+    [beginMount, planMountedDestination],
+  );
 
   useLayoutEffect(() => {
     const element = root.current;
