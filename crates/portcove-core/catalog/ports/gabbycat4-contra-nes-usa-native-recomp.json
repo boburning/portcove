@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Contra"
+    "original_game_title": "Contra",
+    "artwork": {
+      "game_id": 186207,
+      "cover_id": 325008,
+      "image_id": "co6ys0",
+      "image_sha256": "e1e992d6f8c2bbb6589c0b91605a7b4ed7fd7fa9f5ae9e9266281fc009f6cd63",
+      "game_slug": "contra--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

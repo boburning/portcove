@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98"],
       "source_editions": []
     },
-    "original_game_title": "Tecmo World Cup '98"
+    "original_game_title": "Tecmo World Cup '98",
+    "artwork": {
+      "game_id": 62478,
+      "cover_id": 455367,
+      "image_id": "co9rd3",
+      "image_sha256": "049b73b006e8cb4ff94afff19858308a620495104b77857a4769ef927c1a6c87",
+      "game_slug": "tecmo-world-cup-98",
+      "match_kind": "underlying-game"
+    }
   }
 }

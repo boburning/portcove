@@ -139,6 +139,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 93220,
+      "cover_id": 433933,
+      "image_id": "co9atp",
+      "image_sha256": "2f162464c96d67afec98474a2420fc95a11986f336f61a7dc68773012db62132",
+      "game_slug": "cubis-2",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

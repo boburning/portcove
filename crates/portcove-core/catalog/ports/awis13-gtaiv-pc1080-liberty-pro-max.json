@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Awis13/liberty-pro-max"],
       "source_editions": []
     },
-    "original_game_title": "Grand Theft Auto IV"
+    "original_game_title": "Grand Theft Auto IV",
+    "artwork": {
+      "game_id": 731,
+      "cover_id": 120955,
+      "image_id": "co2lbv",
+      "image_sha256": "825900005ccd2fa5425ea4cd5bba013efafe50cc9bce8daf3a9c75b9acb2e7f3",
+      "game_slug": "grand-theft-auto-iv",
+      "match_kind": "underlying-game"
+    }
   }
 }

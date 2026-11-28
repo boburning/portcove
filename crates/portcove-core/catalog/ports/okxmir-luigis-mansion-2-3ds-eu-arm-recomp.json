@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Okxmir/luigis-mansion-2-recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Luigi's Mansion 2"
+    "original_game_title": "Luigi's Mansion 2",
+    "artwork": {
+      "game_id": 2476,
+      "cover_id": 180847,
+      "image_id": "co3vjj",
+      "image_sha256": "09b9ef01a2b6172b09703e30fc89069c63d2646b10956f6c3c9df378d90ebc4e",
+      "game_slug": "luigi-s-mansion-dark-moon",
+      "match_kind": "underlying-game"
+    }
   }
 }

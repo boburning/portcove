@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "The Last of Us Remastered"
+    "original_game_title": "The Last of Us Remastered",
+    "artwork": {
+      "game_id": 6036,
+      "cover_id": 279388,
+      "image_id": "co5zks",
+      "image_sha256": "680ab6e27971f635ed6d01aa1de7681f44148fe9b623cc05d6b809a82a72ebcc",
+      "game_slug": "the-last-of-us-remastered",
+      "match_kind": "underlying-game"
+    }
   }
 }

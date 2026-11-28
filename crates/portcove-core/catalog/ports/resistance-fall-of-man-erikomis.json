@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resistance: Fall of Man"
+    "original_game_title": "Resistance: Fall of Man",
+    "artwork": {
+      "game_id": 1278,
+      "cover_id": 107734,
+      "image_id": "co2b4m",
+      "image_sha256": "2982db38bc73f8dda1253e03bd7ba58af49cc78144c745102f81149a5a6d14ac",
+      "game_slug": "resistance-fall-of-man",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jake-r-r-w/crash_bash_decomp"],
       "source_editions": []
     },
-    "original_game_title": "Crash Bash"
+    "original_game_title": "Crash Bash",
+    "artwork": {
+      "game_id": 1195,
+      "cover_id": 536229,
+      "image_id": "cobhr9",
+      "image_sha256": "592438aa03778419ab4a304c959f730e0fd7ef1c08d26fddbb2e81726ba9353d",
+      "game_slug": "crash-bash",
+      "match_kind": "underlying-game"
+    }
   }
 }

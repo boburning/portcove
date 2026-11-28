@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Yoshi's Island"
+    "original_game_title": "Yoshi's Island",
+    "artwork": {
+      "game_id": 1073,
+      "cover_id": 120069,
+      "image_id": "co2kn9",
+      "image_sha256": "84e5fd5a56fdc2918c183f34bbd91799dd303363325fc4770e7784893ef68d93",
+      "game_slug": "super-mario-world-2-yoshi-s-island",
+      "match_kind": "underlying-game"
+    }
   }
 }

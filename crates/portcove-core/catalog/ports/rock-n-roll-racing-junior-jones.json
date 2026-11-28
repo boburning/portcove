@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rock n' Roll Racing"
+    "original_game_title": "Rock n' Roll Racing",
+    "artwork": {
+      "game_id": 6564,
+      "cover_id": 171134,
+      "image_id": "co3o1q",
+      "image_sha256": "84aba77ed39e42ace5d41c44b17462ee1a86bb85a02471e18ddbb5cfcb4c77b3",
+      "game_slug": "rock-n-roll-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Darkstalkers-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Darkstalkers: The Night Warriors"
+    "original_game_title": "Darkstalkers: The Night Warriors",
+    "artwork": {
+      "game_id": 20009,
+      "cover_id": 126019,
+      "image_id": "co2p8j",
+      "image_sha256": "15d4f8473b3defb7823d573f449c45df1015888aa53169173d6ff9dfc446d2fc",
+      "game_slug": "darkstalkers-the-night-warriors",
+      "match_kind": "underlying-game"
+    }
   }
 }

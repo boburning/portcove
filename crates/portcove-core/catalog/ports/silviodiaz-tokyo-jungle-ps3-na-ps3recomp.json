@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tokyo Jungle"
+    "original_game_title": "Tokyo Jungle",
+    "artwork": {
+      "game_id": 7467,
+      "cover_id": 200285,
+      "image_id": "co4ajh",
+      "image_sha256": "57617790eaa9c016d71bb472e07582c364bb46657a124b4a9485648e8642ad02",
+      "game_slug": "tokyo-jungle",
+      "match_kind": "underlying-game"
+    }
   }
 }

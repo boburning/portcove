@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/alox-dev/redbound"],
       "source_editions": []
     },
-    "original_game_title": "Bounce Evolution"
+    "original_game_title": "Bounce Evolution",
+    "artwork": {
+      "game_id": 331773,
+      "cover_id": 438976,
+      "image_id": "co9eps",
+      "image_sha256": "dc4761865e8395bc8dffddd72301a730c5cbb0e65d3d686ff275e790081fc1bc",
+      "game_slug": "bounce-evolution",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -69860,6 +69860,14 @@
               "instruction": "The player stores settings.dat beside its executable. When replacing a copy, preserve that file, the complete working folder and the separate LW2/LineWars2 preferences folder."
             }
           ]
+        },
+        "artwork": {
+          "game_id": 69230,
+          "cover_id": 52474,
+          "image_id": "btvrahd7axhmxievuupa",
+          "image_sha256": "bca5ae0e85bdd6818a45ad0ce8ff6f7edcb9b2067b2c8f8885708bff4e5b8a98",
+          "game_slug": "linewars-ii",
+          "match_kind": "underlying-game"
         }
       }
     },
@@ -85574,6 +85582,14 @@
               "instruction": "You and upstream own the external copy's data: Windows %APPDATA%\\wl4\\wl4.sav and settings.cfg; the Windows user registry entry for the original ROM path; Linux ~/.local/share/biorhythmicstudios/warioland4/ and ~/.config/biorhythmicstudios/warioland4/ (or your XDG overrides). Back up these locations separately; registration does not migrate or certify their compatibility."
             }
           ]
+        },
+        "artwork": {
+          "game_id": 1699,
+          "cover_id": 89061,
+          "image_id": "co1wpx",
+          "image_sha256": "59b67ad9a1505219dc3adebed936fe80a6e19c0a2feca7c1c5bc187849392965",
+          "game_slug": "wario-land-4",
+          "match_kind": "underlying-game"
         }
       }
     },

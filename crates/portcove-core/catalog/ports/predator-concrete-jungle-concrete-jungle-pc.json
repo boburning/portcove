@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Predator: Concrete Jungle"
+    "original_game_title": "Predator: Concrete Jungle",
+    "artwork": {
+      "game_id": 5986,
+      "cover_id": 420261,
+      "image_id": "co909x",
+      "image_sha256": "a8dc8efbeed9db9f1b34a02fccfab7a4654b4a9cdbb35224994c73efd3c66f45",
+      "game_slug": "predator-concrete-jungle",
+      "match_kind": "underlying-game"
+    }
   }
 }

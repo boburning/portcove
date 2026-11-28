@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Samurai Shodown II"
+    "original_game_title": "Samurai Shodown II",
+    "artwork": {
+      "game_id": 19986,
+      "cover_id": 128609,
+      "image_id": "co2r8h",
+      "image_sha256": "eebc750d25da3cfdcecdc8331dd94139d800b431b29d80855331d6ecaefc6916",
+      "game_slug": "samurai-shodown-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

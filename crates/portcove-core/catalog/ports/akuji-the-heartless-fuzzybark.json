@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Akuji the Heartless"
+    "original_game_title": "Akuji the Heartless",
+    "artwork": {
+      "game_id": 4145,
+      "cover_id": 256496,
+      "image_id": "co5hww",
+      "image_sha256": "82b872c5f73e1c77f586f70f2c3390cdc0565eba67734b3287291035c9f93d2d",
+      "game_slug": "akuji-the-heartless",
+      "match_kind": "underlying-game"
+    }
   }
 }

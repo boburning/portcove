@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWF No Mercy"
+    "original_game_title": "WWF No Mercy",
+    "artwork": {
+      "game_id": 3644,
+      "cover_id": 576138,
+      "image_id": "coccju",
+      "image_sha256": "cdab11b8b0c86e6bcc4d8c63b0b0b818db938bce4bda0363396aaa0034c803eb",
+      "game_slug": "wwf-no-mercy",
+      "match_kind": "underlying-game"
+    }
   }
 }

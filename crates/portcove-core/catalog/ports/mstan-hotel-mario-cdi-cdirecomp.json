@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mstan/HotelMarioRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Hotel Mario"
+    "original_game_title": "Hotel Mario",
+    "artwork": {
+      "game_id": 8535,
+      "cover_id": 84745,
+      "image_id": "co1te1",
+      "image_sha256": "ad51cb009f668f663e1718221d6a1555b7bc2ae5eecd36238820a43f39c6397f",
+      "game_slug": "hotel-mario",
+      "match_kind": "underlying-game"
+    }
   }
 }

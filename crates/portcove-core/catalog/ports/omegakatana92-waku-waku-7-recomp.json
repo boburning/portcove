@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Waku Waku 7"
+    "original_game_title": "Waku Waku 7",
+    "artwork": {
+      "game_id": 27593,
+      "cover_id": 175698,
+      "image_id": "co3rki",
+      "image_sha256": "e65606f85ef1671ae5e871f45310b924654385dd67b38b22c04153f09fa55011",
+      "game_slug": "waku-waku-7",
+      "match_kind": "underlying-game"
+    }
   }
 }

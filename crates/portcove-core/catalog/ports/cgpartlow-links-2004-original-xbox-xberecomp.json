@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Links 2004"
+    "original_game_title": "Links 2004",
+    "artwork": {
+      "game_id": 5902,
+      "cover_id": 513192,
+      "image_id": "coazzc",
+      "image_sha256": "7b918569d8cbf9cde222e4f73c05014a5da8d583a5003b1e7d07cad24cb9bf70",
+      "game_slug": "links-2004",
+      "match_kind": "underlying-game"
+    }
   }
 }

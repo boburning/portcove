@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Robotron 64"
+    "original_game_title": "Robotron 64",
+    "artwork": {
+      "game_id": 79669,
+      "cover_id": 196945,
+      "image_id": "co47yp",
+      "image_sha256": "fbd17a085923bfc815df7d1c75a5803d55f0c94d02cfd908674cf052096555cf",
+      "game_slug": "robotron-64",
+      "match_kind": "underlying-game"
+    }
   }
 }

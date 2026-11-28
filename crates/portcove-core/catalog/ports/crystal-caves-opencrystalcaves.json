@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenCrystalCaves/OpenCrystalCaves"],
       "source_editions": []
     },
-    "original_game_title": "Crystal Caves"
+    "original_game_title": "Crystal Caves",
+    "artwork": {
+      "game_id": 8483,
+      "cover_id": 126789,
+      "image_id": "co2ptx",
+      "image_sha256": "7370695fa7910ba08f4c15649223bb60b9be43e3049122f854e6df1ff76c352f",
+      "game_slug": "crystal-caves",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ghost Rider"
+    "original_game_title": "Ghost Rider",
+    "artwork": {
+      "game_id": 6420,
+      "cover_id": 78895,
+      "image_id": "co1ovj",
+      "image_sha256": "014092c3cd2c4873966cd0b04522addc7ffa4515d3cba617e7dc0376c9f13e6b",
+      "game_slug": "ghost-rider",
+      "match_kind": "underlying-game"
+    }
   }
 }

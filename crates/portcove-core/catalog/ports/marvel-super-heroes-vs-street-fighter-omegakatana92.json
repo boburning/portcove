@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Marvel Super Heroes vs. Street Fighter"
+    "original_game_title": "Marvel Super Heroes vs. Street Fighter",
+    "artwork": {
+      "game_id": 8245,
+      "cover_id": 397212,
+      "image_id": "co8iho",
+      "image_sha256": "88f1404da9207cdadf53d855fac4979340bd64618ec9107745142de9d086a67a",
+      "game_slug": "marvel-super-heroes-vs-street-fighter",
+      "match_kind": "underlying-game"
+    }
   }
 }

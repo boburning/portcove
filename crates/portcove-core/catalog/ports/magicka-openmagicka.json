@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/vogster/OpenMagicka"],
       "source_editions": []
     },
-    "original_game_title": "Magicka"
+    "original_game_title": "Magicka",
+    "artwork": {
+      "game_id": 2042,
+      "cover_id": 81354,
+      "image_id": "co1qru",
+      "image_sha256": "f99f901b6ba26f9472655931c24d5d7cea45e6bf7318d4f011871910d83a904a",
+      "game_slug": "magicka",
+      "match_kind": "underlying-game"
+    }
   }
 }

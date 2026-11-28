@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 4238,
+      "cover_id": 114662,
+      "image_id": "co2gh2",
+      "image_sha256": "3dbd0ad50f829f12a35deed428badcd79ce796b73e70d62beaa82dae7990fc5d",
+      "game_slug": "super-street-fighter-ii-turbo",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

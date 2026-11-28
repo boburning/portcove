@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenIGI/OpenIGI"],
       "source_editions": []
     },
-    "original_game_title": "I.G.I. 2: Covert Strike"
+    "original_game_title": "I.G.I. 2: Covert Strike",
+    "artwork": {
+      "game_id": 8559,
+      "cover_id": 81949,
+      "image_id": "co1r8d",
+      "image_sha256": "b5b44464f5bc11d6c4af81672b269266d95968a9a0de57b42431039cfeeb60b5",
+      "game_slug": "i-dot-g-i-dot-2-covert-strike",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Matterfall"
+    "original_game_title": "Matterfall",
+    "artwork": {
+      "game_id": 14364,
+      "cover_id": 90908,
+      "image_id": "co1y58",
+      "image_sha256": "d0dd39bdb1687542475a1de6b63b117afaac4fedefc2781499412aefc883c77d",
+      "game_slug": "matterfall",
+      "match_kind": "underlying-game"
+    }
   }
 }

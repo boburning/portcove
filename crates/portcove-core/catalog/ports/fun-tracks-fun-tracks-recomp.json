@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Karlos-fr/fun-tracks-recomp-releases"],
       "source_editions": []
     },
-    "original_game_title": "Fun Tracks"
+    "original_game_title": "Fun Tracks",
+    "artwork": {
+      "game_id": 7139,
+      "cover_id": 106427,
+      "image_id": "co2a4b",
+      "image_sha256": "0e87d500a778c4c9dbe8ac47754c9b287805eafec0e03c668f70819745fd6557",
+      "game_slug": "ignition",
+      "match_kind": "underlying-game"
+    }
   }
 }

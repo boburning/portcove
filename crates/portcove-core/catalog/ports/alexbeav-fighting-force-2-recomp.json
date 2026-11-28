@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fighting Force 2"
+    "original_game_title": "Fighting Force 2",
+    "artwork": {
+      "game_id": 11615,
+      "cover_id": 277243,
+      "image_id": "co5xx7",
+      "image_sha256": "f998c4a060bba0b73bbeef72bc765d24802ec5e33e421801ac5a73c31645e889",
+      "game_slug": "fighting-force-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

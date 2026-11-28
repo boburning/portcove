@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sonukumar-87/gow3_mac_port"],
       "source_editions": []
     },
-    "original_game_title": "God of War III Remastered"
+    "original_game_title": "God of War III Remastered",
+    "artwork": {
+      "game_id": 19959,
+      "cover_id": 166769,
+      "image_id": "co3koh",
+      "image_sha256": "b75a236dc303cac768b4d0b561202b0c751611a88232b6a9c80f616d33558d29",
+      "game_slug": "god-of-war-iii-remastered",
+      "match_kind": "underlying-game"
+    }
   }
 }

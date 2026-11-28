@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/TheWWWorm/abyssal"],
       "source_editions": []
     },
-    "original_game_title": "Deep 3D: Submarine Odyssey"
+    "original_game_title": "Deep 3D: Submarine Odyssey",
+    "artwork": {
+      "game_id": 338047,
+      "cover_id": 448559,
+      "image_id": "co9m3z",
+      "image_sha256": "d4f1b8a92051c1d8a48466525306c3bd3416592758292a0a7361f95f9730a24c",
+      "game_slug": "deep-3d-submarine-odyssey",
+      "match_kind": "underlying-game"
+    }
   }
 }

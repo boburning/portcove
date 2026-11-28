@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/CapsLock4284/DonPachi-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "DonPachi"
+    "original_game_title": "DonPachi",
+    "artwork": {
+      "game_id": 1665,
+      "cover_id": 365747,
+      "image_id": "co7u7n",
+      "image_sha256": "f4df29011189b6c0f7e9a07293057d2e9126a91bd6912c6fb554689f7e50a0f7",
+      "game_slug": "donpachi",
+      "match_kind": "underlying-game"
+    }
   }
 }

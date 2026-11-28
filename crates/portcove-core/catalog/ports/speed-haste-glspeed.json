@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jval1972/Speed"],
       "source_editions": []
     },
-    "original_game_title": "Speed Haste"
+    "original_game_title": "Speed Haste",
+    "artwork": {
+      "game_id": 340881,
+      "cover_id": 452371,
+      "image_id": "co9p1v",
+      "image_sha256": "34e6afea674b1bf306e4e15bddc3ee0dbc7e258b7bef9499f8ba5d463176012e",
+      "game_slug": "speed-haste",
+      "match_kind": "underlying-game"
+    }
   }
 }

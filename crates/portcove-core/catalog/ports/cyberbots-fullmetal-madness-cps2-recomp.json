@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 43820,
+      "cover_id": 474978,
+      "image_id": "coa6hu",
+      "image_sha256": "fe97d0b3afb48963a4946a9f60d20a07b11f146d94f79d2f3b86fbc51a965bcb",
+      "game_slug": "cyberbots-fullmetal-madness",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

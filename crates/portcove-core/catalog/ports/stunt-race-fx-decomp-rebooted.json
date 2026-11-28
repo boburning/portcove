@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Stunt Race FX"
+    "original_game_title": "Stunt Race FX",
+    "artwork": {
+      "game_id": 28509,
+      "cover_id": 344638,
+      "image_id": "co7dxa",
+      "image_sha256": "e211c9ea617cf44ae6e6eb9385e9bbad82fcd65a3039c289ed2b3f5f2e6a293f",
+      "game_slug": "stunt-race-fx",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ghost Squad"
+    "original_game_title": "Ghost Squad",
+    "artwork": {
+      "game_id": 4890,
+      "cover_id": 300146,
+      "image_id": "co6fle",
+      "image_sha256": "70a063532e005bdde6b7829722086994c14c323f36a8770882bfd2067bc1c002",
+      "game_slug": "ghost-squad",
+      "match_kind": "underlying-game"
+    }
   }
 }

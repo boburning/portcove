@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resident Evil: The Darkside Chronicles"
+    "original_game_title": "Resident Evil: The Darkside Chronicles",
+    "artwork": {
+      "game_id": 497,
+      "cover_id": 135609,
+      "image_id": "co2wmx",
+      "image_sha256": "98e50542af559f65167da12f2cc33a11bf769408f7368b05d417e2933ba5c1b4",
+      "game_slug": "resident-evil-the-darkside-chronicles",
+      "match_kind": "underlying-game"
+    }
   }
 }

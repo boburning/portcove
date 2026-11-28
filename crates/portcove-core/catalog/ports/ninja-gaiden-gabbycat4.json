@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ninja Gaiden"
+    "original_game_title": "Ninja Gaiden",
+    "artwork": {
+      "game_id": 210484,
+      "cover_id": 233463,
+      "image_id": "co5053",
+      "image_sha256": "a29a041d973526224c64d9d0a3cfd89ccc9d1651a2f6046216163bd2fe086cf5",
+      "game_slug": "ninja-gaiden--5",
+      "match_kind": "underlying-game"
+    }
   }
 }

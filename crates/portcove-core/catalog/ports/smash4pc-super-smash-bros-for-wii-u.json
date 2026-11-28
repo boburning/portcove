@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Smash Bros. for Wii U"
+    "original_game_title": "Super Smash Bros. for Wii U",
+    "artwork": {
+      "game_id": 9602,
+      "cover_id": 94749,
+      "image_id": "co213x",
+      "image_sha256": "ea34a5049159774e7257914eb6fcbdad17ba0fc9171dd413841f6b9ad283fedd",
+      "game_slug": "super-smash-bros-for-wii-u",
+      "match_kind": "underlying-game"
+    }
   }
 }

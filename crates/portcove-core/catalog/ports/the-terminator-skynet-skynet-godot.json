@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/nautilusbits/skynet-godot"],
       "source_editions": []
     },
-    "original_game_title": "The Terminator: SkyNET"
+    "original_game_title": "The Terminator: SkyNET",
+    "artwork": {
+      "game_id": 8414,
+      "cover_id": 597806,
+      "image_id": "coct9q",
+      "image_sha256": "bedbe539fac93183b5dfeffaf3234e83b4e87f79cd257f7062a87701850caf3e",
+      "game_slug": "the-terminator-skynet",
+      "match_kind": "underlying-game"
+    }
   }
 }

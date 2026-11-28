@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "The Legend of Spyro: A New Beginning"
+    "original_game_title": "The Legend of Spyro: A New Beginning",
+    "artwork": {
+      "game_id": 1582,
+      "cover_id": 91686,
+      "image_id": "co1yqu",
+      "image_sha256": "434196d958bf69c2dbc2a70740fe214bd93481e3fd5ed6cde7d911a5b0ce5725",
+      "game_slug": "the-legend-of-spyro-a-new-beginning",
+      "match_kind": "underlying-game"
+    }
   }
 }

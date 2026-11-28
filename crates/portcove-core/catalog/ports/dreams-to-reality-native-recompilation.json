@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jlagedo/dreams-to-reality-re"],
       "source_editions": []
     },
-    "original_game_title": "Dreams to Reality"
+    "original_game_title": "Dreams to Reality",
+    "artwork": {
+      "game_id": 43742,
+      "cover_id": 268935,
+      "image_id": "co5rif",
+      "image_sha256": "e6bc34070039c478a064448cf89a73e5142effd4614cba08864496b50b0e949a",
+      "game_slug": "dreams-to-reality",
+      "match_kind": "underlying-game"
+    }
   }
 }

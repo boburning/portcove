@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/hojoworks/likethewind"],
       "source_editions": []
     },
-    "original_game_title": "Power Drift"
+    "original_game_title": "Power Drift",
+    "artwork": {
+      "game_id": 12719,
+      "cover_id": 396329,
+      "image_id": "co8ht5",
+      "image_sha256": "2800e7162b609c4572bbab75c661e2ff8ad3e0d793f098a54293eac1b2f53233",
+      "game_slug": "power-drift",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/themuffinator/FnQ3"],
       "source_editions": []
     },
-    "original_game_title": "Quake III Arena"
+    "original_game_title": "Quake III Arena",
+    "artwork": {
+      "game_id": 355,
+      "cover_id": 91135,
+      "image_id": "co1ybj",
+      "image_sha256": "f094b2e1ec1f592270f0b301127ad750f19f843c61bf9d5c36e16133343304f5",
+      "game_slug": "quake-iii-arena",
+      "match_kind": "underlying-game"
+    }
   }
 }

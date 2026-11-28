@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gumshoe"
+    "original_game_title": "Gumshoe",
+    "artwork": {
+      "game_id": 18834,
+      "cover_id": 190360,
+      "image_id": "co42vs",
+      "image_sha256": "20a817f1096e28a7d68068923fb5c368e0f15e029955e83d53370722bd1b48bb",
+      "game_slug": "gumshoe",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Uncharted Waters: New Horizons"
+    "original_game_title": "Uncharted Waters: New Horizons",
+    "artwork": {
+      "game_id": 102810,
+      "cover_id": 468514,
+      "image_id": "coa1ia",
+      "image_sha256": "9d835553d12314d5e9cdc889aa5d7b06c2bf2c169066edbe611578624d278da7",
+      "game_slug": "uncharted-waters-new-horizons--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

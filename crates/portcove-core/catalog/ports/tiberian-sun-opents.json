@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenTS-Developers/OpenTS"],
       "source_editions": []
     },
-    "original_game_title": "Command & Conquer: Tiberian Sun"
+    "original_game_title": "Command & Conquer: Tiberian Sun",
+    "artwork": {
+      "game_id": 340,
+      "cover_id": 384404,
+      "image_id": "co88lw",
+      "image_sha256": "cc966d88f2832ca6f7b4809ea4c98074769f9ee9cabb545b9a2c3130d8d4671a",
+      "game_slug": "command-conquer-tiberian-sun",
+      "match_kind": "underlying-game"
+    }
   }
 }

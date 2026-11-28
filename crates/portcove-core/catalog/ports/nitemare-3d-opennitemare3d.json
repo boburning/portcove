@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/BBQGiraffe/OpenNitemare3D"],
       "source_editions": []
     },
-    "original_game_title": "Nitemare 3D"
+    "original_game_title": "Nitemare 3D",
+    "artwork": {
+      "game_id": 50139,
+      "cover_id": 164268,
+      "image_id": "co3ir0",
+      "image_sha256": "cfaba50f025985d812b657c39948f2c57e4dbc3acee7fcf68eca9826d696ebce",
+      "game_slug": "nitemare-3d",
+      "match_kind": "underlying-game"
+    }
   }
 }

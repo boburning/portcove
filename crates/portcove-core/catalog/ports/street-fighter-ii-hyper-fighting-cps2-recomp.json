@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 20878,
+      "cover_id": 130587,
+      "image_id": "co2srf",
+      "image_sha256": "c89c5ed586be09b3e708e59374bf7f01b1b043124bb02c0816c23133b78a7ddf",
+      "game_slug": "street-fighter-ii-turbo-hyper-fighting",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

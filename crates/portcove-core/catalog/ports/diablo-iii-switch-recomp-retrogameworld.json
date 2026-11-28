@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Diablo III: Eternal Collection"
+    "original_game_title": "Diablo III: Eternal Collection",
+    "artwork": {
+      "game_id": 90628,
+      "cover_id": 110782,
+      "image_id": "co2dha",
+      "image_sha256": "db82f30d65a34cba89310f97c8cb8ee1a3d206a249bd967f7e34cbfdddd82491",
+      "game_slug": "diablo-iii-eternal-collection",
+      "match_kind": "underlying-game"
+    }
   }
 }

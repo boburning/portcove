@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/RaccoonRecomp/ResidentEvilOutbreakRecompiled"],
       "source_editions": []
     },
-    "original_game_title": "Resident Evil Outbreak"
+    "original_game_title": "Resident Evil Outbreak",
+    "artwork": {
+      "game_id": 972,
+      "cover_id": 134989,
+      "image_id": "co2w5p",
+      "image_sha256": "699dcde274fd49d4b7b7cc670b8a1d4554adc35e73b636612f48e6721867fff1",
+      "game_slug": "resident-evil-outbreak",
+      "match_kind": "underlying-game"
+    }
   }
 }

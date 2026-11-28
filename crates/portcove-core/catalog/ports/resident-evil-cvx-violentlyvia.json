@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ViolentlyVia/recvx-pc"],
       "source_editions": []
     },
-    "original_game_title": "Resident Evil Code: Veronica X"
+    "original_game_title": "Resident Evil Code: Veronica X",
+    "artwork": {
+      "game_id": 24369,
+      "cover_id": 134779,
+      "image_id": "co2vzv",
+      "image_sha256": "116af5d59a8459585ff058f9eb5185abeaa3dd06c6365927827d6ba719e66e6c",
+      "game_slug": "resident-evil-code-veronica-x",
+      "match_kind": "underlying-game"
+    }
   }
 }

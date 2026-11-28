@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Army of Two: The Devil's Cartel"
+    "original_game_title": "Army of Two: The Devil's Cartel",
+    "artwork": {
+      "game_id": 1832,
+      "cover_id": 123420,
+      "image_id": "co2n8c",
+      "image_sha256": "bd459bef247ef0189c0b758036cc31444f6b900c3f662f267a8eeeb87b971d95",
+      "game_slug": "army-of-two-the-devil-s-cartel",
+      "match_kind": "underlying-game"
+    }
   }
 }

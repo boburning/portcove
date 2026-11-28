@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jeddhor/EC7Wolf"],
       "source_editions": []
     },
-    "original_game_title": "Corridor 7: Alien Invasion"
+    "original_game_title": "Corridor 7: Alien Invasion",
+    "artwork": {
+      "game_id": 8689,
+      "cover_id": 161607,
+      "image_id": "co3gp3",
+      "image_sha256": "a969094cb09217cc79d4be3c41e1325e0fc52299baf622b6efb862b3626fc0bd",
+      "game_slug": "corridor-7-alien-invasion",
+      "match_kind": "underlying-game"
+    }
   }
 }

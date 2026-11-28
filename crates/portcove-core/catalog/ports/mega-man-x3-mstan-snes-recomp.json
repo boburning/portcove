@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mega Man X3"
+    "original_game_title": "Mega Man X3",
+    "artwork": {
+      "game_id": 1743,
+      "cover_id": 240670,
+      "image_id": "co55pa",
+      "image_sha256": "b4ac388197ffe5209a0ab61738b6e986970742725aecab564a8035cbb0d870ac",
+      "game_slug": "mega-man-x3",
+      "match_kind": "underlying-game"
+    }
   }
 }

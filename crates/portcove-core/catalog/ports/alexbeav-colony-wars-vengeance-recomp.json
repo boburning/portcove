@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Colony Wars: Vengeance"
+    "original_game_title": "Colony Wars: Vengeance",
+    "artwork": {
+      "game_id": 8281,
+      "cover_id": 98215,
+      "image_id": "co23s7",
+      "image_sha256": "957cfe6b441706158a410111ed429569b0beb6f2044c83a03d573f41c26ad1f1",
+      "game_slug": "colony-wars-vengeance",
+      "match_kind": "underlying-game"
+    }
   }
 }

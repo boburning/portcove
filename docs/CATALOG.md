@@ -2129,7 +2129,15 @@ narrow that match when supplied. An independently established positive IGDB
 `game_id` and exact `slug` may pin a known identity. These are proposal inputs,
 not admission authority. Original-title lookup requires one exact eligible match
 in the complete bounded result set; undeclared editions, ambiguity, sequels and
-truncated results remain fallback. All supplied identity facts must agree before
+truncated results remain fallback. When several exact-title games remain, the
+listing's reviewed `source_editions[].system` values are mapped to IGDB platform
+IDs and keep only games released on one of those systems. This tie-break is used
+only when exactly one game remains; it never admits a game that the exact
+identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
+hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
+systems, an IGDB entry typed as a Port whose platforms include none of them is
+refused, because it describes a separate system release. All supplied identity
+facts must agree before
 image acquisition. A coverless port falls through to its identified original game.
 Missing, ambiguous, mismatched or
 unusable assets produce specific nonblocking cover exceptions and generated

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fracture"
+    "original_game_title": "Fracture",
+    "artwork": {
+      "game_id": 6996,
+      "cover_id": 227031,
+      "image_id": "co4v6f",
+      "image_sha256": "357166dc25a69c4ececdfdc0275f521e333e4de3cd2a3296c8aff65dcf2cf1ef",
+      "game_slug": "fracture",
+      "match_kind": "underlying-game"
+    }
   }
 }

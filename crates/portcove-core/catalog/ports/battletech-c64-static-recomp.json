@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "BattleTech: The Crescent Hawk's Inception"
+    "original_game_title": "BattleTech: The Crescent Hawk's Inception",
+    "artwork": {
+      "game_id": 11949,
+      "cover_id": 90498,
+      "image_id": "co1xtu",
+      "image_sha256": "4155993d40a4bae387e1ad3bcafc051a3061e5963b7e4c3e63cc44a11972b048",
+      "game_slug": "battletech-the-crescent-hawks-inception",
+      "match_kind": "underlying-game"
+    }
   }
 }

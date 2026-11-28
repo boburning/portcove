@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "deSPIRIA"
+    "original_game_title": "deSPIRIA",
+    "artwork": {
+      "game_id": 92865,
+      "cover_id": 429674,
+      "image_id": "co97je",
+      "image_sha256": "a9e4e75605629b5c2db97a9644f5a3dd9b1d08e7471d49a05486c0229a831928",
+      "game_slug": "despiria",
+      "match_kind": "underlying-game"
+    }
   }
 }

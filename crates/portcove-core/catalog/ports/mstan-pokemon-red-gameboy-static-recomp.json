@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Red"
+    "original_game_title": "Pokémon Red",
+    "artwork": {
+      "game_id": 1561,
+      "cover_id": 266332,
+      "image_id": "co5pi4",
+      "image_sha256": "1efe996b56d4e3af47ac342358b7a55f2fcc95d362b5dd1a87eb3153c9be16a8",
+      "game_slug": "pokemon-red-version",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rogue Galaxy"
+    "original_game_title": "Rogue Galaxy",
+    "artwork": {
+      "game_id": 11292,
+      "cover_id": 101658,
+      "image_id": "co26fu",
+      "image_sha256": "713a80ec54097ebdfd00eef8f2766c6e9be13090c521648539c7389ecf0dad65",
+      "game_slug": "rogue-galaxy",
+      "match_kind": "underlying-game"
+    }
   }
 }

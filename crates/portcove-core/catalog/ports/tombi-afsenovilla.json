@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tombi!"
+    "original_game_title": "Tombi!",
+    "artwork": {
+      "game_id": 4097,
+      "cover_id": 240797,
+      "image_id": "co55st",
+      "image_sha256": "dbb5c9b3f514e60b2ebf41394319c9b68b44bc2ff36e9a1b81e61eb86de4382a",
+      "game_slug": "tomba",
+      "match_kind": "underlying-game"
+    }
   }
 }

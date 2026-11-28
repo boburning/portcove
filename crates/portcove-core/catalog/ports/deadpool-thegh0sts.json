@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Deadpool"
+    "original_game_title": "Deadpool",
+    "artwork": {
+      "game_id": 1919,
+      "cover_id": 230415,
+      "image_id": "co4xsf",
+      "image_sha256": "962f0f41b356c8229666f02ecefb126169b55d779f0dfbfc2f3f7cbb2f960166",
+      "game_slug": "deadpool",
+      "match_kind": "underlying-game"
+    }
   }
 }

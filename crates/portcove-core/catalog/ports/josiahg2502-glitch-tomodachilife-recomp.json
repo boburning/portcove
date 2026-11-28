@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tomodachi Life: Living the Dream"
+    "original_game_title": "Tomodachi Life: Living the Dream",
+    "artwork": {
+      "game_id": 337036,
+      "cover_id": 531013,
+      "image_id": "cobdqd",
+      "image_sha256": "eaa5ab3451530ae4851571c6c1750d73f03ef95bc74ec881f4c99b9cb7824632",
+      "game_slug": "tomodachi-life-living-the-dream",
+      "match_kind": "underlying-game"
+    }
   }
 }

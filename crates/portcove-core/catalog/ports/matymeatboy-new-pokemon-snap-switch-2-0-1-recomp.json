@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "New Pokémon Snap"
+    "original_game_title": "New Pokémon Snap",
+    "artwork": {
+      "game_id": 135142,
+      "cover_id": 125085,
+      "image_id": "co2oil",
+      "image_sha256": "b97296aae8a056842922f2eedd59e4971c12406d9c17294ecc614ddb89273665",
+      "game_slug": "new-pokemon-snap",
+      "match_kind": "underlying-game"
+    }
   }
 }

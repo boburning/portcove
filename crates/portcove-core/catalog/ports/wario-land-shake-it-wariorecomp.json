@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wario Land: Shake It!"
+    "original_game_title": "Wario Land: Shake It!",
+    "artwork": {
+      "game_id": 1702,
+      "cover_id": 88988,
+      "image_id": "co1wnw",
+      "image_sha256": "c7c4fe50528e613b462764dae5af17d910c6b055a55a443c49e63c54fc67c459",
+      "game_slug": "wario-land-shake-it",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Afro Samurai"
+    "original_game_title": "Afro Samurai",
+    "artwork": {
+      "game_id": 5478,
+      "cover_id": 198320,
+      "image_id": "co490w",
+      "image_sha256": "51d74b5117849586e46bc6fcd1ece6674686bf23ef8a2272efa71dce5a59c02a",
+      "game_slug": "afro-samurai",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/crspytopgn/opensgolf"],
       "source_editions": []
     },
-    "original_game_title": "Sid Meier's SimGolf"
+    "original_game_title": "Sid Meier's SimGolf",
+    "artwork": {
+      "game_id": 869,
+      "cover_id": 122866,
+      "image_id": "co2msy",
+      "image_sha256": "b6a26f9a96fd3d623bd9806c33c0d418daffb6a918bdecb509126617e77651bf",
+      "game_slug": "sid-meier-s-simgolf",
+      "match_kind": "underlying-game"
+    }
   }
 }

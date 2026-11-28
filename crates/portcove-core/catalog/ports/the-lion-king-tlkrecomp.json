@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "The Lion King"
+    "original_game_title": "The Lion King",
+    "artwork": {
+      "game_id": 3166,
+      "cover_id": 284686,
+      "image_id": "co63ny",
+      "image_sha256": "8e13ef9792186696ef856f4b8db3da5a9a4161aefe7fa66dcbca35579f8d3514",
+      "game_slug": "the-lion-king",
+      "match_kind": "underlying-game"
+    }
   }
 }

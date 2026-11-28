@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/skynettx/raptor"],
       "source_editions": []
     },
-    "original_game_title": "Raptor: Call of the Shadows"
+    "original_game_title": "Raptor: Call of the Shadows",
+    "artwork": {
+      "game_id": 9082,
+      "cover_id": 118650,
+      "image_id": "co2jju",
+      "image_sha256": "ba7387affb91be0d4794872a277d26eccbc1ff36ab9ae309ff294a04625dd2fe",
+      "game_slug": "raptor-call-of-the-shadows",
+      "match_kind": "underlying-game"
+    }
   }
 }

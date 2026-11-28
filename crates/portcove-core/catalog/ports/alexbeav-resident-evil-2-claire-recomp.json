@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resident Evil 2"
+    "original_game_title": "Resident Evil 2",
+    "artwork": {
+      "game_id": 880,
+      "cover_id": 134748,
+      "image_id": "co2vz0",
+      "image_sha256": "210952b5ff430f2c586457f8daee62729c05bce922b7f112c714565005741a85",
+      "game_slug": "resident-evil-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

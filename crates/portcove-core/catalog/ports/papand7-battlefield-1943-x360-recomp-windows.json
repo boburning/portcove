@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/papand7/Battlefield-Recompilation-Project"],
       "source_editions": []
     },
-    "original_game_title": "Battlefield 1943"
+    "original_game_title": "Battlefield 1943",
+    "artwork": {
+      "game_id": 351,
+      "cover_id": 77583,
+      "image_id": "co1nv3",
+      "image_sha256": "b22b57af6ce0ef042876fc6bfcfe1b3a75b9d9320b65c1f03892329a141d0c2f",
+      "game_slug": "battlefield-1943",
+      "match_kind": "underlying-game"
+    }
   }
 }

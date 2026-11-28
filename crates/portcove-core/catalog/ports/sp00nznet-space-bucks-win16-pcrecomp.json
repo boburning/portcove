@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/spacebucks-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Space Bucks"
+    "original_game_title": "Space Bucks",
+    "artwork": {
+      "game_id": 71731,
+      "cover_id": 53917,
+      "image_id": "ibh21xpvoynhk8cgqmlp",
+      "image_sha256": "d39c6e9a27241e500337182e1af532a23a489301104f576846062a3074577723",
+      "game_slug": "space-bucks",
+      "match_kind": "underlying-game"
+    }
   }
 }

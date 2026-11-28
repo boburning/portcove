@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Otogi: Myth of Demons"
+    "original_game_title": "Otogi: Myth of Demons",
+    "artwork": {
+      "game_id": 5975,
+      "cover_id": 197939,
+      "image_id": "co48qb",
+      "image_sha256": "16f4b35ff8af9b5830d0e5d591a448beef9585c919497832de44ef2c672961a2",
+      "game_slug": "otogi-myth-of-demons",
+      "match_kind": "underlying-game"
+    }
   }
 }

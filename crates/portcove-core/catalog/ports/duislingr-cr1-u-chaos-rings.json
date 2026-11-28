@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DuIslingr/CR1-U"],
       "source_editions": []
     },
-    "original_game_title": "Chaos Rings"
+    "original_game_title": "Chaos Rings",
+    "artwork": {
+      "game_id": 38898,
+      "cover_id": 44267,
+      "image_id": "jbp3jbiyoys40fm5m5zk",
+      "image_sha256": "4055ce42109bd422ebeb72e00c6875d5f5de6d5c7e3086e70cc3a62bcac42472",
+      "game_slug": "chaos-rings",
+      "match_kind": "underlying-game"
+    }
   }
 }

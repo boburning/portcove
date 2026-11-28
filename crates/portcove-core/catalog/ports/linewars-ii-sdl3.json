@@ -75,7 +75,15 @@
           ]
         }
       }
-    ]
+    ],
+    "artwork": {
+      "game_id": 69230,
+      "cover_id": 52474,
+      "image_id": "btvrahd7axhmxievuupa",
+      "image_sha256": "bca5ae0e85bdd6818a45ad0ce8ff6f7edcb9b2067b2c8f8885708bff4e5b8a98",
+      "game_slug": "linewars-ii",
+      "match_kind": "underlying-game"
+    }
   },
   "external_registration_v1": true,
   "integration": {

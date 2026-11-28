@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tony Hawk's Pro Skater 2X"
+    "original_game_title": "Tony Hawk's Pro Skater 2X",
+    "artwork": {
+      "game_id": 47325,
+      "cover_id": 114135,
+      "image_id": "co2g2f",
+      "image_sha256": "2248412298d5879e34c6b507bed5623c905da00a1927809cfc68a3f2b39eb5c7",
+      "game_slug": "tony-hawks-pro-skater-2x",
+      "match_kind": "underlying-game"
+    }
   }
 }

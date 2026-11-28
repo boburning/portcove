@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
       "source_editions": []
     },
-    "original_game_title": "Strife"
+    "original_game_title": "Strife",
+    "artwork": {
+      "game_id": 5570,
+      "cover_id": 128897,
+      "image_id": "co2rgh",
+      "image_sha256": "77463b86f8c9aaae3fdc649eb9b5ae6b772e909cb57f868cff80adcaec65ccb2",
+      "game_slug": "strife",
+      "match_kind": "underlying-game"
+    }
   }
 }

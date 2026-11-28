@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Aidyn Chronicles: The First Mage"
+    "original_game_title": "Aidyn Chronicles: The First Mage",
+    "artwork": {
+      "game_id": 2850,
+      "cover_id": 449969,
+      "image_id": "co9n75",
+      "image_sha256": "672d62ba40f8273db0ff7c5463cf2a2e45b50441ed0ea8b760cc49e589b2b626",
+      "game_slug": "aidyn-chronicles-the-first-mage",
+      "match_kind": "underlying-game"
+    }
   }
 }

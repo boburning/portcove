@@ -69,6 +69,7 @@ import {
   createIgdbInspector,
   createCoreImageValidator,
   hashCoreImageValidatorFile,
+  originalPlatformHints,
   readArtworkJson,
   readArtworkInput,
 } from "./inspect-igdb-artwork.mts";
@@ -428,6 +429,7 @@ function artworkCatalog(
       const companion = isRecord(presentation) ? presentation.companion_cover : undefined;
       const game = listing.original_game;
       const edition = game?.source_editions.length === 1 ? game.source_editions[0] : undefined;
+      const hints = originalPlatformHints(game);
       const regionalCoverEdition =
         igdb_regional_cover && edition?.system && game?.id
           ? observationHash([game.id, edition.id, edition.system])
@@ -438,6 +440,7 @@ function artworkCatalog(
         project_url: listing.project_url,
         ...(igdb_regional_cover ? { igdb_regional_cover } : {}),
         ...(regionalCoverEdition ? { regional_cover_edition: regionalCoverEdition } : {}),
+        ...(hints.length ? { original_platform_hint_ids: hints } : {}),
         ...(listing.original_game_title
           ? {
               underlying_game: {

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ratatouille"
+    "original_game_title": "Ratatouille",
+    "artwork": {
+      "game_id": 78482,
+      "cover_id": 384962,
+      "image_id": "co891e",
+      "image_sha256": "be9655ab0564c5d5935b27d3d9d02e9d839a4b6b3ee5b3782f0d0a3c6ff361ae",
+      "game_slug": "ratatouille--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

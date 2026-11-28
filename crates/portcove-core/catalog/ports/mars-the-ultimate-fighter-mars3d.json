@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jval1972/Mars3D"],
       "source_editions": []
     },
-    "original_game_title": "Mars - The Ultimate Fighter"
+    "original_game_title": "Mars - The Ultimate Fighter",
+    "artwork": {
+      "game_id": 159197,
+      "cover_id": 162013,
+      "image_id": "co3h0d",
+      "image_sha256": "4677e7ca787692a4ab270bee14a225060e3408a207e4744aeb56bff209cfb93a",
+      "game_slug": "mars-3d",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Juiced 2: Hot Import Nights"
+    "original_game_title": "Juiced 2: Hot Import Nights",
+    "artwork": {
+      "game_id": 7024,
+      "cover_id": 78914,
+      "image_id": "co1ow2",
+      "image_sha256": "c676fd09ed77c13b4803a14edadfd6d24bda2d997307f5a6376d994efddf06d3",
+      "game_slug": "juiced-2-hot-import-nights",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/gascarcella/ddcb-pc_port"],
       "source_editions": []
     },
-    "original_game_title": "Digimon Digital Card Battle"
+    "original_game_title": "Digimon Digital Card Battle",
+    "artwork": {
+      "game_id": 44819,
+      "cover_id": 198844,
+      "image_id": "co49fg",
+      "image_sha256": "4896b11db72daa9b815ac97be3d76733bf40dba6fde0ae02e0350fb3700f2b64",
+      "game_slug": "digimon-digital-card-battle",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Kirby's Dream Course"
+    "original_game_title": "Kirby's Dream Course",
+    "artwork": {
+      "game_id": 3656,
+      "cover_id": 521254,
+      "image_id": "cob67a",
+      "image_sha256": "0bf44ddca36fb450a43ab2f21cb0a8df8e5014752c90631bbf79e0e65f781447",
+      "game_slug": "kirby-s-dream-course",
+      "match_kind": "underlying-game"
+    }
   }
 }

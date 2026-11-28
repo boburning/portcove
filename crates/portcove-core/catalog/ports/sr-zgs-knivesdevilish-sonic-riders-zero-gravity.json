@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/KnivesDevilish/SR-ZGS"],
       "source_editions": []
     },
-    "original_game_title": "Sonic Riders: Zero Gravity"
+    "original_game_title": "Sonic Riders: Zero Gravity",
+    "artwork": {
+      "game_id": 5168,
+      "cover_id": 93154,
+      "image_id": "co1zvm",
+      "image_sha256": "d48cb1e35838d26f8bdbb6a48e6a4042f19c08fb5f1984466956ab774687d20f",
+      "game_slug": "sonic-riders-zero-gravity",
+      "match_kind": "underlying-game"
+    }
   }
 }

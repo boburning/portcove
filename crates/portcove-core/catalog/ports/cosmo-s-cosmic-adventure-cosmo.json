@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/digows/cosmo"],
       "source_editions": []
     },
-    "original_game_title": "Cosmo's Cosmic Adventure"
+    "original_game_title": "Cosmo's Cosmic Adventure",
+    "artwork": {
+      "game_id": 8484,
+      "cover_id": 225143,
+      "image_id": "co4tpz",
+      "image_sha256": "7034ea3a5da1ea990248ed1e39d28d4702ce6afd30b0f37a0d9afc177d952f66",
+      "game_slug": "cosmos-cosmic-adventure",
+      "match_kind": "underlying-game"
+    }
   }
 }

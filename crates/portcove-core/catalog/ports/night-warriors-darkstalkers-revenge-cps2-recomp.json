@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 20010,
+      "cover_id": 393315,
+      "image_id": "co8fhf",
+      "image_sha256": "eb65d54ff24f3cb2a1a3f262d0504c2d238c68f582a067def3dfe5ec254a3e2c",
+      "game_slug": "night-warriors-darkstalkers-revenge",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gears of War 3"
+    "original_game_title": "Gears of War 3",
+    "artwork": {
+      "game_id": 492,
+      "cover_id": 106345,
+      "image_id": "co2a21",
+      "image_sha256": "9d52d23bb2122aa4484bf3d971ecffea246fcced40234bae059106a95f950f40",
+      "game_slug": "gears-of-war-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

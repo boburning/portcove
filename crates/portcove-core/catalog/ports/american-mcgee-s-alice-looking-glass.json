@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/looking-glass-project/LookingGlass"],
       "source_editions": []
     },
-    "original_game_title": "American McGee's Alice"
+    "original_game_title": "American McGee's Alice",
+    "artwork": {
+      "game_id": 337,
+      "cover_id": 108741,
+      "image_id": "co2bwl",
+      "image_sha256": "af2560160b2dd639f42da6cf1e67c5c6d43a7c63cb821a8e5e4a011ceb78cdf2",
+      "game_slug": "american-mcgee-s-alice",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mario Tennis"
+    "original_game_title": "Mario Tennis",
+    "artwork": {
+      "game_id": 3406,
+      "cover_id": 297501,
+      "image_id": "co6djx",
+      "image_sha256": "65065cf264306c33d2cb1563c3700492ac5c450565c5294d6c9d0cd45a60d19a",
+      "game_slug": "mario-tennis",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Resident Evil: Director's Cut"
+    "original_game_title": "Resident Evil: Director's Cut",
+    "artwork": {
+      "game_id": 23377,
+      "cover_id": 134914,
+      "image_id": "co2w3m",
+      "image_sha256": "6cac70a4c3f894d037e9a510f27ac4d63c0a49ba7e3ffef47b6723b6b681edbe",
+      "game_slug": "resident-evil-directors-cut",
+      "match_kind": "underlying-game"
+    }
   }
 }

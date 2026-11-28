@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "OutRunners"
+    "original_game_title": "OutRunners",
+    "artwork": {
+      "game_id": 39574,
+      "cover_id": 265663,
+      "image_id": "co5ozj",
+      "image_sha256": "1ce1c18bdb185179ca652ff2ff469dd797a77438e5147c1305cd4b8147abec84",
+      "game_slug": "outrunners",
+      "match_kind": "underlying-game"
+    }
   }
 }

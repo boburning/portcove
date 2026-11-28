@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Mario Odyssey"
+    "original_game_title": "Super Mario Odyssey",
+    "artwork": {
+      "game_id": 26758,
+      "cover_id": 76371,
+      "image_id": "co1mxf",
+      "image_sha256": "5ccd15456fc6ab74eba1c578cf3dc80adbfc7cf73a48fbe2dea3ecd710e077ca",
+      "game_slug": "super-mario-odyssey",
+      "match_kind": "underlying-game"
+    }
   }
 }

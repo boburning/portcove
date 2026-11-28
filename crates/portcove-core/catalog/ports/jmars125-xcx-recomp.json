@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Xenoblade Chronicles X: Definitive Edition"
+    "original_game_title": "Xenoblade Chronicles X: Definitive Edition",
+    "artwork": {
+      "game_id": 321048,
+      "cover_id": 524559,
+      "image_id": "cob8r3",
+      "image_sha256": "2c30be3dbe03d4289dea4125112bcdaddeb4b4f1a3cf0a95d74ca56ae53c8af1",
+      "game_slug": "xenoblade-chronicles-x-definitive-edition",
+      "match_kind": "underlying-game"
+    }
   }
 }

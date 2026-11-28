@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Turok: Dinosaur Hunter"
+    "original_game_title": "Turok: Dinosaur Hunter",
+    "artwork": {
+      "game_id": 1321,
+      "cover_id": 418589,
+      "image_id": "co8yzh",
+      "image_sha256": "d51269fe67527570a2fac654cca072f2d759f28f84bcf6e9969d89f602156d94",
+      "game_slug": "turok-dinosaur-hunter",
+      "match_kind": "underlying-game"
+    }
   }
 }

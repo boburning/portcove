@@ -94,6 +94,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 6704,
+      "cover_id": 294008,
+      "image_id": "co6auw",
+      "image_sha256": "3278c5c999a04505b9702c867f3b802d5fbd1ed92ece3a9d8870579a8c04ac9b",
+      "game_slug": "street-fighter-alpha-3",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

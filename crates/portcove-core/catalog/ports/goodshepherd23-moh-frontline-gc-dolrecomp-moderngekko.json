@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Medal of Honor: Frontline"
+    "original_game_title": "Medal of Honor: Frontline",
+    "artwork": {
+      "game_id": 1309,
+      "cover_id": 140996,
+      "image_id": "co30sk",
+      "image_sha256": "69ba1c92b934b0c937b687f38a978b6e2eb757b88c44af3a6f7985a531daa896",
+      "game_slug": "medal-of-honor-frontline",
+      "match_kind": "underlying-game"
+    }
   }
 }

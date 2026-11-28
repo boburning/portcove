@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Turok: Evolution"
+    "original_game_title": "Turok: Evolution",
+    "artwork": {
+      "game_id": 1329,
+      "cover_id": 79189,
+      "image_id": "co1p3p",
+      "image_sha256": "dfd7488e73dd0cefc3cc9657d4810c70371352caf7b9fffd0d13cf084e8a5e10",
+      "game_slug": "turok-evolution",
+      "match_kind": "underlying-game"
+    }
   }
 }

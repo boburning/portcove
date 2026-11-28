@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Real Bout Fatal Fury"
+    "original_game_title": "Real Bout Fatal Fury",
+    "artwork": {
+      "game_id": 39520,
+      "cover_id": 333296,
+      "image_id": "co7568",
+      "image_sha256": "acdf58915c392dd7276a2255f40f8488d175a245fc8ee33b515482136d8cacfa",
+      "game_slug": "real-bout-fatal-fury",
+      "match_kind": "underlying-game"
+    }
   }
 }

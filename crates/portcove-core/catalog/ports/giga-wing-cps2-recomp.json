@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 9162,
+      "cover_id": 187272,
+      "image_id": "co40i0",
+      "image_sha256": "e41846ee038aee5713b8e9ea7c2997c88af4802160110b7099cf0c6c5e82f683",
+      "game_slug": "giga-wing",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

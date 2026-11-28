@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Galaxy Angel II: Mugen Kairou no Kagi"
+    "original_game_title": "Galaxy Angel II: Mugen Kairou no Kagi",
+    "artwork": {
+      "game_id": 203465,
+      "cover_id": 225051,
+      "image_id": "co4tnf",
+      "image_sha256": "8b4767adfe96b870f1a9598f82a2995c6b98f3fcdd9d441c2e9bd08a4c3b6bb1",
+      "game_slug": "galaxy-angel-ii-key-to-the-infinite-corridor",
+      "match_kind": "underlying-game"
+    }
   }
 }

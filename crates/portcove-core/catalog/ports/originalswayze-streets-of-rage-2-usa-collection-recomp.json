@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Streets of Rage 2"
+    "original_game_title": "Streets of Rage 2",
+    "artwork": {
+      "game_id": 1653,
+      "cover_id": 199319,
+      "image_id": "co49sn",
+      "image_sha256": "5eabbebc27c0e3240ca4107ef641bbbc13231db8beba68af95a0e432f6870708",
+      "game_slug": "streets-of-rage-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/LiquidAzir/animal-crossing-vr"],
       "source_editions": []
     },
-    "original_game_title": "Animal Crossing"
+    "original_game_title": "Animal Crossing",
+    "artwork": {
+      "game_id": 2655,
+      "cover_id": 182255,
+      "image_id": "co3wmn",
+      "image_sha256": "ffcc4b01733a1028a338e1d15263a040686f9da84ca9d05b8f484494c22c0575",
+      "game_slug": "animal-crossing",
+      "match_kind": "underlying-game"
+    }
   }
 }

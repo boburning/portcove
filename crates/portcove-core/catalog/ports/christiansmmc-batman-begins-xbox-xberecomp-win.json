@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Batman Begins"
+    "original_game_title": "Batman Begins",
+    "artwork": {
+      "game_id": 3063,
+      "cover_id": 123452,
+      "image_id": "co2n98",
+      "image_sha256": "5b1636871d85e69cd92716299c53d0cee71e80054986328d0275687f3080d0df",
+      "game_slug": "batman-begins",
+      "match_kind": "underlying-game"
+    }
   }
 }

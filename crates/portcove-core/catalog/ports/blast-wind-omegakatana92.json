@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Blast Wind"
+    "original_game_title": "Blast Wind",
+    "artwork": {
+      "game_id": 45413,
+      "cover_id": 281991,
+      "image_id": "co61l3",
+      "image_sha256": "9a852779cc287e362307d54d1b493e3dcea0dc7e17814b762a1da412863a06da",
+      "game_slug": "blast-wind",
+      "match_kind": "underlying-game"
+    }
   }
 }

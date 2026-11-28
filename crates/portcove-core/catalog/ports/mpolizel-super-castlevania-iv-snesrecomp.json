@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Castlevania IV"
+    "original_game_title": "Super Castlevania IV",
+    "artwork": {
+      "game_id": 1124,
+      "cover_id": 93792,
+      "image_id": "co20dc",
+      "image_sha256": "8f287dad0dceb3bdc8cb60d3444597155b3f61745fc7558b33b6f48c14949f58",
+      "game_slug": "super-castlevania-iv",
+      "match_kind": "underlying-game"
+    }
   }
 }

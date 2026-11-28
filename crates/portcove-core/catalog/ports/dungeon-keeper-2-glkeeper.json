@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/codenamecpp/GLKeeper"],
       "source_editions": []
     },
-    "original_game_title": "Dungeon Keeper 2"
+    "original_game_title": "Dungeon Keeper 2",
+    "artwork": {
+      "game_id": 36,
+      "cover_id": 96742,
+      "image_id": "co22na",
+      "image_sha256": "bac5c0718c4a6b119c684b18286e34887a79b8a5bd7ac0f0992473472a61753c",
+      "game_slug": "dungeon-keeper-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

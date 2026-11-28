@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/PauloUbirajara/asuras-wrath-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Asura's Wrath"
+    "original_game_title": "Asura's Wrath",
+    "artwork": {
+      "game_id": 5495,
+      "cover_id": 198505,
+      "image_id": "co4961",
+      "image_sha256": "b79f9b49a93b168efa249e328f9cdf16cbc43e23c07fa4f11ef9e8bd6b0cf48e",
+      "game_slug": "asura-s-wrath",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Metroid Prime 3: Corruption"
+    "original_game_title": "Metroid Prime 3: Corruption",
+    "artwork": {
+      "game_id": 1111,
+      "cover_id": 527279,
+      "image_id": "cobaun",
+      "image_sha256": "9dfe9ecda41cccc0b204b7816a3307677ff122c74ba82ba18b7a080b4b917e8d",
+      "game_slug": "metroid-prime-3-corruption",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Midnight Club 3: DUB Edition Remix"
+    "original_game_title": "Midnight Club 3: DUB Edition Remix",
+    "artwork": {
+      "game_id": 22583,
+      "cover_id": 69282,
+      "image_id": "co1hgi",
+      "image_sha256": "f2d6a9b9d849f756d7d21154b6cde9973806416ceb7e5a49ccf353658df95368",
+      "game_slug": "midnight-club-3-dub-edition-remix",
+      "match_kind": "underlying-game"
+    }
   }
 }

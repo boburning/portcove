@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Open-SWR/Open-SWR"],
       "source_editions": []
     },
-    "original_game_title": "Star Wars: Rebellion"
+    "original_game_title": "Star Wars: Rebellion",
+    "artwork": {
+      "game_id": 151,
+      "cover_id": 118843,
+      "image_id": "co2jp7",
+      "image_sha256": "21c4929e5e34efeb844fa41989ea4c23f3c7c97463fcb9767f165ce8188c0da0",
+      "game_slug": "star-wars-rebellion",
+      "match_kind": "underlying-game"
+    }
   }
 }

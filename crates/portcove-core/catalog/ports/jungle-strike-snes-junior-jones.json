@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Jungle Strike"
+    "original_game_title": "Jungle Strike",
+    "artwork": {
+      "game_id": 4368,
+      "cover_id": 262903,
+      "image_id": "co5muv",
+      "image_sha256": "d2090288b6a2058f53ab8e7489d9d78d783b4bd907bb74921cc5ab8c97c2c393",
+      "game_slug": "jungle-strike",
+      "match_kind": "underlying-game"
+    }
   }
 }

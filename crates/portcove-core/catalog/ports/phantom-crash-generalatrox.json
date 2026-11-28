@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Phantom Crash"
+    "original_game_title": "Phantom Crash",
+    "artwork": {
+      "game_id": 5980,
+      "cover_id": 138311,
+      "image_id": "co2ypz",
+      "image_sha256": "d3339779b57d24fda3ce31131eaf9154a1417036836a7ba62afe4b74817d0a31",
+      "game_slug": "phantom-crash",
+      "match_kind": "underlying-game"
+    }
   }
 }

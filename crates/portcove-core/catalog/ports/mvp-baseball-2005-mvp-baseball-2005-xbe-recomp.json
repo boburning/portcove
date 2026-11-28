@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "MVP Baseball 2005"
+    "original_game_title": "MVP Baseball 2005",
+    "artwork": {
+      "game_id": 796,
+      "cover_id": 575526,
+      "image_id": "cocc2u",
+      "image_sha256": "2e44018be9aabbb6066016be7c29eb27d13fa367840e859beb2a724070b68c75",
+      "game_slug": "mvp-baseball-2005",
+      "match_kind": "underlying-game"
+    }
   }
 }

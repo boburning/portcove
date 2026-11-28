@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/nautilusbits/mdk-godot"],
       "source_editions": []
     },
-    "original_game_title": "MDK"
+    "original_game_title": "MDK",
+    "artwork": {
+      "game_id": 219,
+      "cover_id": 100005,
+      "image_id": "co255x",
+      "image_sha256": "1419a475923b58ac1c10e48944b6dff9744b2afb9825a095d42426113fbcd61b",
+      "game_slug": "mdk",
+      "match_kind": "underlying-game"
+    }
   }
 }

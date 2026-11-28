@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Conan"
+    "original_game_title": "Conan",
+    "artwork": {
+      "game_id": 9006,
+      "cover_id": 135210,
+      "image_id": "co2wbu",
+      "image_sha256": "628d0b91fc81f6122d700a857d54b512da1f781a087d2f8ec199074eda692581",
+      "game_slug": "conan--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

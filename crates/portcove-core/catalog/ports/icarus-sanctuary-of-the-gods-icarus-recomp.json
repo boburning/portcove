@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ACR-GD/icarus-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Icarus: Sanctuary of the Gods"
+    "original_game_title": "Icarus: Sanctuary of the Gods",
+    "artwork": {
+      "game_id": 69768,
+      "cover_id": 463165,
+      "image_id": "co9xdp",
+      "image_sha256": "d580bf6bb83b57285212b3bbf2c3a2f02fcbc01c7f8598a32f52e1ee08f96a62",
+      "game_slug": "icarus-sanctuary-of-the-gods",
+      "match_kind": "underlying-game"
+    }
   }
 }

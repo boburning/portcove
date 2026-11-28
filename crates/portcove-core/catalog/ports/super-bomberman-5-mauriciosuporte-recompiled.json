@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Super Bomberman 5"
+    "original_game_title": "Super Bomberman 5",
+    "artwork": {
+      "game_id": 38387,
+      "cover_id": 135090,
+      "image_id": "co2w8i",
+      "image_sha256": "444a9c4121865652a5110c5cebc4e2b10263555975088d50e40b634389a289ee",
+      "game_slug": "super-bomberman-5",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/openOMSI-org/openOMSI"],
       "source_editions": []
     },
-    "original_game_title": "OMSI 2"
+    "original_game_title": "OMSI 2",
+    "artwork": {
+      "game_id": 50232,
+      "cover_id": 128155,
+      "image_id": "co2qvv",
+      "image_sha256": "08aa4c6445f2c5db99615f75b80be029351e36a1517f92c409ff1eeaea0a6464",
+      "game_slug": "omsi-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -63,6 +63,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 187532,
+      "cover_id": 260369,
+      "image_id": "co5kwh",
+      "image_sha256": "81d97faa55089442a6add4a3b3ab602e575ce33c9bd72cbf1d699f9fc637989b",
+      "game_slug": "sekai-to-sekai-no-mannaka-de",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

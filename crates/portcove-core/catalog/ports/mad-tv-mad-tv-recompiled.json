@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/dennisbohn/madtv-recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Mad TV"
+    "original_game_title": "Mad TV",
+    "artwork": {
+      "game_id": 14719,
+      "cover_id": 381104,
+      "image_id": "co8628",
+      "image_sha256": "3e1d6466c70a9fa3a534539a03040898e34ca87ab6c5d186e707b928014c8bc3",
+      "game_slug": "mad-tv",
+      "match_kind": "underlying-game"
+    }
   }
 }

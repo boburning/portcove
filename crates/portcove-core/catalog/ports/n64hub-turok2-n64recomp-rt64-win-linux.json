@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Turok 2: Seeds of Evil"
+    "original_game_title": "Turok 2: Seeds of Evil",
+    "artwork": {
+      "game_id": 1326,
+      "cover_id": 139636,
+      "image_id": "co2zqs",
+      "image_sha256": "c99a75efdfb95c8f6ce49eb3b11e874e2c24f0d7212bc983122897444327f484",
+      "game_slug": "turok-2-seeds-of-evil",
+      "match_kind": "underlying-game"
+    }
   }
 }

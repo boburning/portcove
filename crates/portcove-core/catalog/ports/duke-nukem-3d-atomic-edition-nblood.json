@@ -57,6 +57,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 342,
+      "cover_id": 91005,
+      "image_id": "co1y7x",
+      "image_sha256": "8c04ef5da0d94761f148f784e5887ad8fe314a7dbea0a03320bd5d5cac971abb",
+      "game_slug": "duke-nukem-3d",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

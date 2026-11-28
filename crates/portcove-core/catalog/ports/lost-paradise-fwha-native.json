@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Fwha/Lost-Paradise"],
       "source_editions": []
     },
-    "original_game_title": "Fist of the North Star: Lost Paradise"
+    "original_game_title": "Fist of the North Star: Lost Paradise",
+    "artwork": {
+      "game_id": 55112,
+      "cover_id": 246681,
+      "image_id": "co5ac9",
+      "image_sha256": "f9baa102bfbc51b00d071b3876e22767e3ee581e77e5844a781d6de689d59200",
+      "game_slug": "fist-of-the-north-star-lost-paradise",
+      "match_kind": "underlying-game"
+    }
   }
 }

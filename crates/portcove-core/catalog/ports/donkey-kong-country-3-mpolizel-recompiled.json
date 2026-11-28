@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Donkey Kong Country 3"
+    "original_game_title": "Donkey Kong Country 3",
+    "artwork": {
+      "game_id": 1094,
+      "cover_id": 94883,
+      "image_id": "co217n",
+      "image_sha256": "f4e13f77be3f1695208fb6de7e5ad3cc902e95e75505315bf183d1373d29648c",
+      "game_slug": "donkey-kong-country-3-dixie-kong-s-double-trouble",
+      "match_kind": "underlying-game"
+    }
   }
 }

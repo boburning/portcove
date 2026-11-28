@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mario Kart World"
+    "original_game_title": "Mario Kart World",
+    "artwork": {
+      "game_id": 338067,
+      "cover_id": 525897,
+      "image_id": "cob9s9",
+      "image_sha256": "8e7d571003da38b03fe25072f38b2d76d31743b93a0d4c9838e1c0394d83927a",
+      "game_slug": "mario-kart-world",
+      "match_kind": "underlying-game"
+    }
   }
 }

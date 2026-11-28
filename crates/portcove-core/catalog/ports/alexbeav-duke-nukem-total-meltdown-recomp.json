@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Duke Nukem: Total Meltdown"
+    "original_game_title": "Duke Nukem: Total Meltdown",
+    "artwork": {
+      "game_id": 44885,
+      "cover_id": 155300,
+      "image_id": "co3btw",
+      "image_sha256": "8f0b6cad5d2bb06558949b456b122141d4b0778d9d1eef3b2ca717bb37098cc9",
+      "game_slug": "duke-nukem-total-meltdown",
+      "match_kind": "underlying-game"
+    }
   }
 }

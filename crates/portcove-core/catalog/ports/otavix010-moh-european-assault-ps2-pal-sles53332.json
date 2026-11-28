@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Medal of Honor: European Assault"
+    "original_game_title": "Medal of Honor: European Assault",
+    "artwork": {
+      "game_id": 1311,
+      "cover_id": 276329,
+      "image_id": "co5x7t",
+      "image_sha256": "c8ffe0ead6d4370ef54cc7647de8e57a91bacb281b10e1036c6c934f0cf8c439",
+      "game_slug": "medal-of-honor-european-assault",
+      "match_kind": "underlying-game"
+    }
   }
 }
