@@ -6468,7 +6468,9 @@ most likely because its runs wait for approval: a reconfirmation proposed at
 `no-progress` (the run's deadlines left work pending and it settled nothing:
 with no identity or byte bound, a whole shard could not finish one
 identity), `backlog-growing` (shard deadlines left more identities pending
-than in the previous run), `withdrawal-held` (see below),
+than in the previous run and the worker has no complete evidence that the
+previous pending identities cleared while other work settled),
+`withdrawal-held` (see below),
 `repository-identity-changed`, `rule-version-changed` (the facts parser,
 generator or Core filename rule version changed since the previous run),
 `observer-coverage-dropped` (an identity the previous run's observer covered
