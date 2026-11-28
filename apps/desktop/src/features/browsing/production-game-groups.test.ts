@@ -53,28 +53,34 @@ const stagedLeaves = import.meta.glob<{ port: PortDefinition }>(
   { eager: true, import: "default" },
 );
 
+function authoredIdentity(id: string) {
+  const embeddedPort = canonicalDefinitions.ports.find((port) => port.id === id);
+  const listing = canonicalDirectory.listings.find((row) => row.id === id);
+  return {
+    game: (embeddedPort?.presentation?.original_game ?? listing?.original_game)?.id,
+    title: embeddedPort
+      ? embeddedPort.presentation?.original_game_title
+      : listing?.original_game_title,
+    existing: embeddedPort !== undefined || listing !== undefined,
+  };
+}
+
 function indexedDefinitionExpectation(id: string) {
+  const declaration = authoredIdentity(id);
   const approvedAddition = Object.entries(expected.selected_definition_entries).find(
     ([key]) => key === id,
   )?.[1];
-  const embeddedPort = canonicalDefinitions.ports.find((port) => port.id === id);
-  const listing = canonicalDirectory.listings.find((row) => row.id === id);
-  const declaredGame = embeddedPort?.presentation?.original_game ?? listing?.original_game;
-  const declaredTitle = embeddedPort
-    ? embeddedPort.presentation?.original_game_title
-    : listing?.original_game_title;
-  const game = approvedAddition?.game_id ?? declaredGame?.id;
-  const title = approvedAddition?.game_title ?? declaredTitle;
+  const game = approvedAddition?.game_id ?? declaration.game;
   const project = Object.hasOwn(expected.project_entries, id);
   const family = Object.entries(reviewed).find(([key]) => key === game)?.[1];
   const members = project ? [id] : (approvedAddition?.family_port_ids ?? family ?? [id]);
   return {
     game,
-    title,
+    title: approvedAddition?.game_title ?? declaration.title,
     project,
     groupId: project ? `port:${id}` : `game:${game}`,
     members: [...members].sort(),
-    existing: embeddedPort !== undefined || listing !== undefined,
+    existing: declaration.existing,
     introducedProfiles: id === "chameleon-twist-jp-recompiled" ? ["chameleon-twist-jp"] : [],
   };
 }
