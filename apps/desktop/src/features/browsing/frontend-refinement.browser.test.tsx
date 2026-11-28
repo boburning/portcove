@@ -129,6 +129,17 @@ it.each(
     await page.screenshot({
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-1440.png`,
     });
+    const popup = dialog.element() as HTMLElement;
+    const closeButton = dialog.getByRole("button", { name: "Close", exact: true }).element();
+    const chooseAlternative = dialog.getByRole("button", {
+      name: "Choose Harbor Alternative",
+      exact: true,
+    });
+    chooseAlternative.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const popupTop = popup.getBoundingClientRect().top;
+    expect(popup.scrollTop).toBe(0);
+    expect(closeButton.getBoundingClientRect().top).toBeGreaterThanOrEqual(popupTop);
+
     await page.viewport(740, 900);
     document.documentElement.style.fontSize = "130%";
     await expect
