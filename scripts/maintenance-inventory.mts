@@ -2499,15 +2499,17 @@ export async function collect(options: {
   const hostedIntake = options.hostedIntake
     ? await hostedIntakeObservation(options.hostedIntake)
     : undefined;
-  const receiptFence =
+  const receiptFenceReason =
     hostedIntake && options.intakeReceiptRevision !== undefined
-      ? !hostedIntake.failed &&
-        !hostedIntake.gaps.length &&
-        hostedIntake.revision === options.intakeReceiptRevision
-        ? "verified"
-        : "deferred"
+      ? hostedIntake.failed
+        ? "observation_failed"
+        : hostedIntake.gaps.length
+          ? "observation_incomplete"
+          : hostedIntake.revision !== options.intakeReceiptRevision
+            ? "revision_mismatch"
+            : undefined
       : undefined;
-  if (hostedIntake && receiptFence === "deferred") retainHostedIntakeHandoffs(hostedIntake);
+  if (hostedIntake && receiptFenceReason) retainHostedIntakeHandoffs(hostedIntake);
   if (options.publication && !options.all)
     throw new MaintenanceStoreError("Publication collection requires --all");
   const publicationRead = options.publication
@@ -2832,7 +2834,10 @@ export async function collect(options: {
             : hostedIntake.gaps.length
               ? "partial"
               : "complete",
-          ...(receiptFence ? { receipt_fence: receiptFence } : {}),
+          ...(options.intakeReceiptRevision !== undefined
+            ? { receipt_fence: receiptFenceReason ? "deferred" : "verified" }
+            : {}),
+          ...(receiptFenceReason ? { receipt_fence_reason: receiptFenceReason } : {}),
           requests: hostedIntake.expected,
           facts: hostedIntake.facts.size,
           gaps: hostedIntake.gaps.length,

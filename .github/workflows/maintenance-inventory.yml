@@ -432,6 +432,11 @@ jobs:
                               "failed_source_count": len(failed_sources),
                               "core_gaps": core_gaps,
                           }
+                      hosted_intake = collected.get("hosted_intake")
+                      if isinstance(hosted_intake, dict) and hosted_intake.get("receipt_fence") == "deferred":
+                          reason = hosted_intake.get("receipt_fence_reason")
+                          if reason in ("observation_failed", "observation_incomplete", "revision_mismatch"):
+                              collection["hosted_intake_fence_reason"] = reason
           times = {}
           if (evidence_dir / "step-times.tsv").is_file():
               for line in (evidence_dir / "step-times.tsv").read_text().splitlines():
