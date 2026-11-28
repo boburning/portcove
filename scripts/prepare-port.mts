@@ -69,6 +69,7 @@ import {
   createIgdbInspector,
   createCoreImageValidator,
   hashCoreImageValidatorFile,
+  originalPlatformHints,
   readArtworkJson,
   readArtworkInput,
 } from "./inspect-igdb-artwork.mts";
@@ -438,6 +439,9 @@ function artworkCatalog(
         project_url: listing.project_url,
         ...(igdb_regional_cover ? { igdb_regional_cover } : {}),
         ...(regionalCoverEdition ? { regional_cover_edition: regionalCoverEdition } : {}),
+        ...(originalPlatformHints(game).length
+          ? { original_platform_hint_ids: originalPlatformHints(game) }
+          : {}),
         ...(listing.original_game_title
           ? {
               underlying_game: {

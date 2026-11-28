@@ -56,6 +56,8 @@ export interface ArtworkPort extends Record<string, unknown> {
   igdb_regional_cover?: IgdbRegionalCover;
   /** Exact game, edition and system from the maintained port record. */
   regional_cover_edition?: string;
+  /** IGDB platforms of the reviewed source editions; only separates exact-title ties. */
+  original_platform_hint_ids?: number[];
   presentation?: ({ artwork?: unknown } & Record<string, unknown>) | null;
 }
 export interface ArtworkCatalog extends Record<string, unknown> {
@@ -79,6 +81,63 @@ export function assertPreparedArtwork(
   }
 }
 
+/** Catalog source-system slugs and their IGDB platform IDs, checked against
+ * `/v4/platforms` on 2026-11-28. Arcade boards share IGDB's Arcade platform. */
+const igdbPlatformBySystem: ReadonlyMap<string, number> = new Map([
+  ["linux", 3],
+  ["nintendo-64", 4],
+  ["wii", 5],
+  ["pc", 6],
+  ["windows", 6],
+  ["playstation", 7],
+  ["playstation-2", 8],
+  ["playstation-3", 9],
+  ["xbox", 11],
+  ["xbox-360", 12],
+  ["dos", 13],
+  ["ms-dos", 13],
+  ["macos", 14],
+  ["nes", 18],
+  ["super-nintendo", 19],
+  ["nintendo-ds", 20],
+  ["nintendo-gamecube", 21],
+  ["game-boy-color", 22],
+  ["dreamcast", 23],
+  ["game-boy-advance", 24],
+  ["mega-drive-genesis", 29],
+  ["sega-saturn", 32],
+  ["game-boy", 33],
+  ["playstation-portable", 38],
+  ["wii-u", 41],
+  ["playstation-4", 48],
+  ["arcade", 52],
+  ["capcom-cps-1", 52],
+  ["capcom-cps-2", 52],
+  ["konami-viper", 52],
+  ["konami-arcade", 52],
+  ["namco-system-22", 52],
+  ["namco-super-system-22", 52],
+  ["sega-system-multi-32", 52],
+  ["taito-f3", 52],
+  ["apple-ii", 75],
+  ["sega-cd", 78],
+  ["neo-geo-mvs", 79],
+  ["neo-geo", 79],
+  ["nintendo-switch", 130],
+  ["nintendo-64dd", 416],
+]);
+
+/** Tie-break platforms for a reviewed original game's declared source editions. */
+export function originalPlatformHints(original: unknown): number[] {
+  if (!isRecord(original) || !Array.isArray(original.source_editions)) return [];
+  const ids = new Set<number>();
+  for (const edition of original.source_editions) {
+    const id = isRecord(edition) ? igdbPlatformBySystem.get(String(edition.system)) : undefined;
+    if (id !== undefined) ids.add(id);
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
 interface DeclaredIdentity {
   kind: IgdbArtworkMatch;
   game_id: number | null;
@@ -87,6 +146,8 @@ interface DeclaredIdentity {
   evidence_url: string;
   project_url: string | null;
   platform_ids: number[];
+  /** Separates otherwise equal exact matches; never required and never widens a match. */
+  platform_hint_ids?: number[];
   edition: string | null;
   localization?: { id: number; region_id: number };
 }
@@ -307,6 +368,16 @@ function declaredIdentity(
   const platforms = value.platform_ids ?? [];
   if (!Array.isArray(platforms) || platforms.length > 16 || !platforms.every(positiveId))
     throw new Error("Artwork original-game platforms are invalid.");
+  const hints = value.platform_hint_ids ?? [];
+  if (
+    kind !== "underlying-game" ||
+    !Array.isArray(hints) ||
+    hints.length > 16 ||
+    !hints.every(positiveId)
+  ) {
+    if (value.platform_hint_ids !== undefined)
+      throw new Error("Artwork original-game platform hints are invalid.");
+  }
   if (value.game_id == null && (kind === "port" ? !projectUrl : !platforms.length && !projectUrl))
     throw new Error(
       "Name matching requires attributable upstream project or original-game platform facts.",
@@ -326,6 +397,9 @@ function declaredIdentity(
     evidence_url: artworkEvidenceUrl(value.evidence_url),
     project_url: projectUrl,
     platform_ids: platforms,
+    ...(Array.isArray(hints) && hints.length && value.game_id == null
+      ? { platform_hint_ids: [...new Set(hints as number[])].sort((a, b) => a - b) }
+      : {}),
     edition: value.edition ?? null,
     ...(isRecord(value.localization) &&
     positiveId(value.localization.id) &&
@@ -436,7 +510,18 @@ function identifiedGame(
   if (matches.length >= 21) return { reason: "identity-query-incomplete" };
   if (values.length === 0) return { reason: "identity-not-found" };
   if (declared.game_id != null && matches.length !== 1) return { reason: "identity-not-unique" };
-  const eligible = values.filter((game) => matchesIdentity(game, declared));
+  const exact = values.filter((game) => matchesIdentity(game, declared));
+  // Several exact-title games: keep only those released on a reviewed source
+  // system. The hint never admits a game the exact rules refused.
+  const hinted =
+    exact.length > 1 && declared.platform_hint_ids?.length
+      ? exact.filter(
+          (game) =>
+            Array.isArray(game.platforms) &&
+            declared.platform_hint_ids!.some((id) => game.platforms!.includes(id)),
+        )
+      : [];
+  const eligible = hinted.length === 1 ? hinted : exact;
   const game = eligible.length === 1 ? eligible[0] : undefined;
   return game
     ? { game }
@@ -617,8 +702,18 @@ function selectOriginalCover(
     exceptions.push(exception("underlying-game", cover.reason));
     return null;
   }
+  const hints = port.original_platform_hint_ids;
+  const declaration =
+    !cover.review &&
+    isRecord(cover.declaration) &&
+    cover.declaration.game_id == null &&
+    cover.declaration.platform_hint_ids === undefined &&
+    Array.isArray(hints) &&
+    hints.length
+      ? { ...cover.declaration, platform_hint_ids: hints }
+      : cover.declaration;
   return selectCover(
-    cover.declaration,
+    declaration,
     "underlying-game",
     context,
     exceptions,

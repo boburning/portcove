@@ -2159,3 +2159,60 @@ void test("explicit cover review revalidates only the retained original even whe
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+void test("reviewed source systems separate exact-title original games without widening a match", async () => {
+  const { prepareCatalogArtwork, originalPlatformHints } =
+    await import("./inspect-igdb-artwork.mts");
+  assert.deepEqual(
+    originalPlatformHints({
+      source_editions: [{ system: "xbox" }, { system: "capcom-cps-2" }, { system: "unknown" }],
+    }),
+    [11, 52],
+  );
+  const port = (id: string, hints?: number[]) => ({
+    id,
+    name: `${id} port`,
+    project_url: `https://github.com/example/${id}`,
+    underlying_game: {
+      names: ["Shared Title"],
+      project_url: `https://github.com/example/${id}`,
+      evidence_url: `https://github.com/example/${id}`,
+    },
+    ...(hints ? { original_platform_hint_ids: hints } : {}),
+  });
+  const game = (id: number, platforms: number[]) => ({
+    id,
+    name: "Shared Title",
+    slug: `shared-title-${id}`,
+    platforms,
+    cover: { id, image_id: `co${id}` },
+  });
+  const result = await prepareCatalogArtwork(
+    {
+      ports: [port("hinted", [11]), port("unhinted"), port("both", [6, 11]), port("absent", [8])],
+    },
+    {
+      acceptedCatalog: { ports: [] },
+      inspectGame: async ({ names }) =>
+        names[0] === "Shared Title" ? [game(1, [6]), game(2, [11, 12])] : [],
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const outcome = (index: number) => requiredFixture(result.records[index]);
+  assert.equal(outcome(0).reason, "exact-original-game-cover");
+  assert.equal(
+    requiredFixture(requiredFixture(result.catalog.ports[0]).presentation).artwork?.game_id,
+    2,
+  );
+  for (const index of [1, 2, 3]) {
+    assert.equal(outcome(index).reason, "generated-fallback");
+    assert.ok(outcome(index).exceptions.some(({ reason }) => reason === "identity-not-unique"));
+  }
+});
