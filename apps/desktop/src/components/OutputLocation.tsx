@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import { AlertTriangle, FolderOpen, HardDrive, RotateCcw, ShieldCheck } from "lucide-react";
 import { desktopApi } from "../api";
@@ -314,7 +315,6 @@ function BoundOutputLocationControl({
 
   const apply = async () => {
     if (!preview) return;
-    focusReturn.current = "review";
     const reviewed = preview;
     const currentRequest = ++request.current;
     setPending("apply");
@@ -331,6 +331,8 @@ function BoundOutputLocationControl({
             generation,
           );
       if (request.current !== currentRequest) return;
+      // A confirmed reset removes the library-default trigger on this render.
+      focusReturn.current = "review";
       setLocation(result);
       setDraft(result.configured_output_directory ?? result.effective_output_directory);
       setPreview(undefined);
@@ -360,66 +362,26 @@ function BoundOutputLocationControl({
     (focusReturn.current === "reset" ? resetButton.current : null) ?? reviewButton.current;
 
   const controlsDisabled =
-    Boolean(busy) || pending === "load" || pending === "pick" || pending === "apply";
-  const source = location ? outputSourceLabel(location.selection_source) : "Location not loaded";
+    !location || Boolean(busy) || pending === "load" || pending === "pick" || pending === "apply";
+  const browseDisabled = controlsDisabled || pending === "review";
   return (
     <section
       className="output-location-control my-5 grid gap-3 rounded-pc-lg border border-pc-border bg-[var(--color-bg-subtle)] p-4"
       data-focus-group
       aria-labelledby={`output-location-${portId}`}
     >
-      <div className="output-location-heading flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="eyebrow mb-1 text-[length:var(--text-xs)] font-bold tracking-[0.16em] text-[var(--color-primary-text)]">
-            STORAGE LOCATION
-          </p>
-          <h3 id={`output-location-${portId}`} className="m-0 flex items-center gap-2 text-base">
-            <Icon glyph={HardDrive} />
-            Install folder
-          </h3>
-        </div>
-        <span
-          className={`output-location-source rounded-full px-2 py-1 text-xs font-bold ${location?.selection_source === "port_setting" ? "custom bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground" : "inherited bg-[var(--color-bg-inset)] text-[var(--color-text-secondary)]"}`}
-        >
-          {source}
-        </span>
-      </div>
-      {location ? (
-        <code
-          ref={currentFolder}
-          tabIndex={-1}
-          dir="ltr"
-          className={outputCodeClass}
-          title={location.effective_output_directory}
-        >
-          {location.effective_output_directory}
-        </code>
-      ) : (
-        <p className="m-0 rounded-pc-md bg-[var(--color-bg-inset)] p-2 text-xs text-[var(--color-interactive-text)]">
-          {pending === "load" ? "Loading current folder…" : "Current folder unavailable"}
-        </p>
-      )}
-      {!location && (
-        <ActionRow>
-          <Button
-            ref={captureRetryButton}
-            data-focusable
-            variant="outline"
-            type="button"
-            aria-busy={pending === "load"}
-            focusableWhenDisabled={pending === "load"}
-            onClick={() => {
-              if (pending === "load") return;
-              setPending("load");
-              setError(undefined);
-              loadLocation(true);
-            }}
-          >
-            <Icon glyph={RotateCcw} />
-            {pending === "load" ? "Reading current folder…" : "Retry current folder"}
-          </Button>
-        </ActionRow>
-      )}
+      <CurrentOutputFolder
+        portId={portId}
+        location={location}
+        folderRef={currentFolder}
+        retryRef={captureRetryButton}
+        loading={pending === "load"}
+        onRetry={() => {
+          setPending("load");
+          setError(undefined);
+          loadLocation(true);
+        }}
+      />
       {location && (
         <CurrentOutputDestination
           preview={currentPreview}
@@ -445,14 +407,14 @@ function BoundOutputLocationControl({
             id={`output-location-path-${portId}`}
             data-focusable
             value={draft}
-            disabled={!location || controlsDisabled}
+            disabled={controlsDisabled}
             onChange={(event) => invalidate(event.target.value)}
           />
           <Button
             data-focusable
             variant="outline"
             type="button"
-            disabled={!location || controlsDisabled || pending === "review"}
+            disabled={browseDisabled}
             onClick={() => {
               void pick();
             }}
@@ -467,7 +429,7 @@ function BoundOutputLocationControl({
           ref={reviewButton}
           data-focusable
           variant="primary"
-          disabled={!location || controlsDisabled || !draft.trim()}
+          disabled={controlsDisabled || !draft.trim()}
           onClick={() => {
             void review(draft);
           }}
@@ -479,7 +441,7 @@ function BoundOutputLocationControl({
             ref={resetButton}
             data-focusable
             variant="outline"
-            disabled={controlsDisabled || pending === "review"}
+            disabled={browseDisabled}
             onClick={() => {
               void review(null);
             }}
@@ -510,6 +472,77 @@ function BoundOutputLocationControl({
       )}
       <OutputLocationStatus result={relocationResult} status={relocationStatus} error={error} />
     </section>
+  );
+}
+
+function CurrentOutputFolder({
+  portId,
+  location,
+  folderRef,
+  retryRef,
+  loading,
+  onRetry,
+}: {
+  portId: string;
+  location: PortOutputLocation | undefined;
+  folderRef: Ref<HTMLElement>;
+  retryRef: Ref<HTMLButtonElement>;
+  loading: boolean;
+  onRetry: () => void;
+}) {
+  const source = location ? outputSourceLabel(location.selection_source) : "Location not loaded";
+  return (
+    <>
+      <div className="output-location-heading flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow mb-1 text-[length:var(--text-xs)] font-bold tracking-[0.16em] text-[var(--color-primary-text)]">
+            STORAGE LOCATION
+          </p>
+          <h3 id={`output-location-${portId}`} className="m-0 flex items-center gap-2 text-base">
+            <Icon glyph={HardDrive} />
+            Install folder
+          </h3>
+        </div>
+        <span
+          className={`output-location-source rounded-full px-2 py-1 text-xs font-bold ${location?.selection_source === "port_setting" ? "custom bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground" : "inherited bg-[var(--color-bg-inset)] text-[var(--color-text-secondary)]"}`}
+        >
+          {source}
+        </span>
+      </div>
+      {location ? (
+        <code
+          ref={folderRef}
+          tabIndex={-1}
+          dir="ltr"
+          className={outputCodeClass}
+          title={location.effective_output_directory}
+        >
+          {location.effective_output_directory}
+        </code>
+      ) : (
+        <>
+          <p className="m-0 rounded-pc-md bg-[var(--color-bg-inset)] p-2 text-xs text-[var(--color-interactive-text)]">
+            {loading ? "Loading current folder…" : "Current folder unavailable"}
+          </p>
+          <ActionRow>
+            <Button
+              ref={retryRef}
+              data-focusable
+              variant="outline"
+              type="button"
+              aria-busy={loading}
+              focusableWhenDisabled={loading}
+              onClick={() => {
+                if (!loading) onRetry();
+              }}
+            >
+              <Icon glyph={RotateCcw} />
+              {loading ? "Reading current folder…" : "Retry current folder"}
+            </Button>
+          </ActionRow>
+        </>
+      )}
+    </>
   );
 }
 
