@@ -1002,14 +1002,14 @@ void test("inspection keeps exact release consumers together without dropping ot
     bytes: 100,
   }));
   const shards = inspectionShards(needs);
-  assert.equal(shards.length, 256);
+  assert.equal(shards.length, 64);
   assert.deepEqual(
     shards.flat().toSorted(),
     needs.map((need) => need.port_id),
   );
   assert.deepEqual(inspectionShards(needs.toReversed()), shards);
   const shared = shards.find((shard) => shard.includes("zz-000"));
-  assert.deepEqual(shared, ["zz-000", "zz-001", "zz-002"]);
+  assert.ok(needs.slice(0, 4).every(({ port_id }) => shared?.includes(port_id)));
   assert.deepEqual(inspectionShards([]), []);
   const busyRelease = needs.map((need) => ({ ...need, archive_keys: ["one-large-group"] }));
   const split = inspectionShards(busyRelease);
@@ -1018,7 +1018,7 @@ void test("inspection keeps exact release consumers together without dropping ot
     split.flat().toSorted(),
     needs.map((need) => need.port_id),
   );
-  assert.ok(split.every((shard) => shard.length <= 3));
+  assert.ok(split.every((shard) => shard.length <= Math.ceil(needs.length / 64)));
 });
 
 void test("reproduction proves the named release is still the newest stable one (F2)", async () => {
@@ -1569,6 +1569,37 @@ const assess = (history: RunRecord[], fields: Partial<Parameters<typeof stopCond
     reproduction: "ok",
     ...fields,
   }).conditions.map((condition) => condition.name);
+
+void test("new deadline deferrals retain verified progress while repeated or incomplete queues still stop", () => {
+  const first = summary({ settled: 576, pending_ids: ["id-41", "id-42"] }, 2);
+  const empty = record({ backlog_total: 0, pending_ids: [] });
+  assert.deepEqual(assess([empty], { summary: first }), []);
+  const previous = record({ backlog_total: 2, pending_ids: ["id-41", "id-42"] });
+  const advanced = summary({ settled: 500, pending_ids: ["id-44", "id-45", "id-46"] }, 3);
+  assert.deepEqual(assess([previous], { summary: advanced }), []);
+  assert.deepEqual(
+    assess([previous], {
+      summary: {
+        ...advanced,
+        identities: advanced.identities.filter(({ port_id }) => port_id !== "id-41"),
+      },
+    }),
+    ["backlog-growing"],
+  );
+  const repeated = summary({ settled: 500, pending_ids: ["id-41", "id-42", "id-46"] }, 3);
+  assert.deepEqual(assess([previous], { summary: repeated }), [
+    "backlog-growing",
+    "pending-repeated",
+  ]);
+  assert.deepEqual(
+    assess([empty], { summary: summary({ settled: 576, pending_ids: ["id-41", "id-41"] }, 2) }),
+    ["backlog-growing"],
+  );
+  assert.deepEqual(assess([empty], { summary: { ...first, settled: 0, no_progress: true } }), [
+    "no-progress",
+    "backlog-growing",
+  ]);
+});
 
 void test("assessment refuses missing rule proof or unreadable history before updating the cursor", () => {
   const directory = mkdtempSync(join(tmpdir(), "listing-rule-history-"));

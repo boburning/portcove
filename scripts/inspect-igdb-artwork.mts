@@ -126,6 +126,15 @@ const igdbPlatformBySystem: ReadonlyMap<string, readonly number[]> = new Map([
   ["neo-geo", [79, 80]],
   ["nintendo-switch", [130]],
   ["nintendo-64dd", [416]],
+  ["nintendo-wii", [5]],
+  ["amiga", [16]],
+  ["sega-32x", [30]],
+  ["ios", [39]],
+  ["triforce", [52]],
+  ["sega-master-system", [64]],
+  ["neo-geo-aes", [80]],
+  ["amiga-cd32", [114]],
+  ["nintendo-switch-2", [508]],
 ]);
 
 /** Tie-break platforms for a reviewed original game's declared source editions. */

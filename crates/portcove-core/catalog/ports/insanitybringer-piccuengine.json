@@ -52,7 +52,16 @@
         "https://github.com/InsanityBringer/PiccuEngine/blob/v1.3.0-proto4/docs/readme.md",
         "https://github.com/InsanityBringer/PiccuEngine"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "descent-3-pc-1-4",
+          "title": "Descent 3 (PC, patched to 1.4)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/InsanityBringer/PiccuEngine/blob/4627d77e8fe8bd94961f4d577efb7558a3aa6305/docs/readme.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

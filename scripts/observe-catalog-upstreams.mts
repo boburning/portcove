@@ -56,6 +56,8 @@ import {
   observeLauncherModPortals,
   observeReciprocalThunderstoreDocument,
 } from "./port-upstream-facts.mts";
+import { observeReadmeModSources } from "./readme-mod-sources.mts";
+import { readmeProjectIdentity } from "./readme-project-sources.mts";
 import {
   launcherRootBatchSize,
   launcherRootQuery,
@@ -82,7 +84,7 @@ function launcherModMetadataUrl(url: URL) {
   if (url.origin !== "https://api.github.com" || url.username || url.password) return false;
   const endpoint = url.pathname + url.search;
   return (
-    /^\/repositories\/[1-9][0-9]*(?:\/commits\?per_page=1|\/git\/trees\/[a-f0-9]{40}|\/contents\/recomplauncher\.json\?ref=[a-f0-9]{40})?$/u.test(
+    /^\/repositories\/[1-9][0-9]*(?:\/readme|\/commits\?per_page=1|\/git\/trees\/[a-f0-9]{40}|\/contents\/recomplauncher\.json\?ref=[a-f0-9]{40})?$/u.test(
       endpoint,
     ) ||
     (/^\?ref=[a-f0-9]{40}$/u.test(url.search) &&
@@ -240,6 +242,12 @@ export function hostedLauncherModRequestLimit(total: number) {
   return Math.floor(total / 10);
 }
 
+/** README mod sources take one request per repository. A sixth of the hosted
+ * allowance backfills the catalog within a day and then renews it weekly. */
+export function hostedReadmeModRequestLimit(total: number) {
+  return Math.floor(total / 6);
+}
+
 export async function runCatalogUpstreams(
   args: string[],
   runtime: {
@@ -254,6 +262,7 @@ export async function runCatalogUpstreams(
     launcherRootAvailability?: LauncherRootAvailability;
     launcherModRequestLimit?: number;
     reciprocalModRequestLimit?: number;
+    readmeModRequestLimit?: number;
     inspectCatalog?: typeof inspectCatalogDefinitions;
     repositoryMetadata?: (repository: string) => Promise<GitHubMetadataResponse>;
     log?: (value: string) => void;
@@ -323,6 +332,13 @@ export async function runCatalogUpstreams(
     observationToken,
     runtime.observer?.signal,
   );
+  // A README of up to 256 KiB arrives base64-encoded inside its JSON envelope.
+  const readmeModMetadata = repositoryMetadataReader(
+    Math.min(512 * 1024, config.budget.response_bytes),
+    githubScope,
+    observationToken,
+    runtime.observer?.signal,
+  );
   let launcherRoots = new Map<string, unknown>();
   const launcherRootAvailability = runtime.launcherRootAvailability ?? {};
   const launcherRootToken = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
@@ -333,13 +349,14 @@ export async function runCatalogUpstreams(
         Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
       >,
       useLauncherRoots = false,
+      reader = launcherModMetadata,
     ) =>
     async (endpoint: string) => {
       if (useLauncherRoots && launcherRoots.has(endpoint))
         return { status: "observed", body: launcherRoots.get(endpoint) } as const;
       account.admitRequest();
       try {
-        const response = await launcherModMetadata(slug, endpoint);
+        const response = await reader(slug, endpoint);
         account.observeResponse(
           new Response(null, { headers: Object.fromEntries(response.headers) }),
         );
@@ -448,6 +465,9 @@ export async function runCatalogUpstreams(
       ...(runtime.reciprocalModRequestLimit === undefined
         ? {}
         : { reciprocalModRequestLimit: runtime.reciprocalModRequestLimit }),
+      ...(runtime.readmeModRequestLimit === undefined
+        ? {}
+        : { readmeModRequestLimit: runtime.readmeModRequestLimit }),
       ...(runtime.modProviderRegistryFetch
         ? { modProviderRegistryFetch: runtime.modProviderRegistryFetch }
         : {}),
@@ -582,7 +602,11 @@ export async function runCatalogUpstreams(
                     account: Pick<
                       Required<ObserveOptions>,
                       "admitRequest" | "consumeResponseBytes"
-                    > & { settleRequest: (points: number | null) => void; availableBytes: number },
+                    > & {
+                      settleRequest: (points: number | null) => void;
+                      availableBytes: number;
+                      timeoutMs: number;
+                    },
                   ) => {
                     const quota = launcherRootAvailability.rate;
                     if (
@@ -598,7 +622,10 @@ export async function runCatalogUpstreams(
                     const sample = repositories.slice(0, launcherRootBatchSize);
                     const launcherRootClient = createGitHubClient({
                       credential: { kind: "explicit", token: observationToken },
-                      deadline: githubScope.deadline,
+                      deadline: Math.min(
+                        githubScope.deadline,
+                        performance.now() + account.timeoutMs,
+                      ),
                       maxBytes: Math.min(
                         256 * 1024,
                         config.budget.response_bytes,
@@ -645,8 +672,14 @@ export async function runCatalogUpstreams(
                         },
                       });
                       const envelope: unknown = response.data;
-                      if (response.status === 200 && isRecord(envelope) && !envelope.errors)
+                      if (response.status === 200 && isRecord(envelope) && !envelope.errors) {
                         launcherRoots = verifiedLauncherRootReads(sample, envelope.data);
+                        return new Set(
+                          sample
+                            .filter(({ id }) => launcherRoots.has(`repositories/${id}`))
+                            .map(({ id }) => id),
+                        );
+                      }
                     } catch (error) {
                       // GraphQL and REST have separate primary limits. The
                       // shared client still applies any secondary deferral.
@@ -683,6 +716,25 @@ export async function runCatalogUpstreams(
                 subject.document,
                 subject.community,
                 readBoundModMetadata(subject.slug, account),
+              ),
+            readmeProjectId: async (slug, account) => {
+              const metadata = await readBoundModMetadata(
+                slug,
+                account,
+                false,
+                readmeModMetadata,
+              )(`repos/${slug}`);
+              if (metadata.status !== "observed" && metadata.reason !== "provider-not-found")
+                throw new ObservationFailure(
+                  "provider-transport",
+                  "Could not verify the README project repository",
+                );
+              return readmeProjectIdentity(metadata.body, slug);
+            },
+            observeReadmeMods: (subject, account) =>
+              observeReadmeModSources(
+                { id: subject.repository_id, slug: subject.slug },
+                readBoundModMetadata(subject.slug, account, false, readmeModMetadata),
               ),
           }
         : {}),
@@ -919,6 +971,7 @@ export async function runCatalogUpstreams(
       };
     await atomicJson(path.join(handoffDirectory, "summary.json"), summary);
     (runtime.log ?? console.log)(JSON.stringify(summary));
+    const readme = result.report.readme_mod_sources;
     return {
       ...result,
       summary,
@@ -929,6 +982,8 @@ export async function runCatalogUpstreams(
         acceptedProgress ||
         (result.report.launcher_mod_sources?.attempted ?? 0) > 0 ||
         (result.report.reciprocal_mod_sources?.attempted ?? 0) > 0 ||
+        (!!readme &&
+          readme.observed + readme.held + readme.unavailable + readme.identity_bound > 0) ||
         catalogPositionAdvanced(beforePosition, catalogProgressPosition(result.checkpoint)),
     };
   });
@@ -1028,6 +1083,7 @@ export async function runCatalogOpportunity(
       runtime.requestCeiling ?? hostedRequestCeiling(process.env.GITHUB_EVENT_NAME);
     let launcherRequestsRemaining = hostedLauncherModRequestLimit(maxRequests);
     let reciprocalRequestsRemaining = Math.min(maxRequests, 12);
+    let readmeRequestsRemaining = hostedReadmeModRequestLimit(maxRequests);
     const launcherRootAvailability: LauncherRootAvailability = {};
     const result = await continueCatalogBatches(
       async (excluded, requestLimit) => {
@@ -1042,6 +1098,7 @@ export async function runCatalogOpportunity(
             hostedLauncherModRequestLimit(config.budget.requests),
           ),
           reciprocalModRequestLimit: Math.min(reciprocalRequestsRemaining, requestLimit),
+          readmeModRequestLimit: Math.min(readmeRequestsRemaining, requestLimit),
           observer: {
             ...runtime.observer,
             githubScope,
@@ -1085,6 +1142,11 @@ export async function runCatalogOpportunity(
           }
           launcherRequestsRemaining -= batch.report.launcher_mod_sources?.requests ?? 0;
           reciprocalRequestsRemaining -= batch.report.reciprocal_mod_sources?.requests ?? 0;
+          if (batch.report.readme_mod_sources?.capacity_blocked) {
+            readmeRequestsRemaining = 0;
+          } else {
+            readmeRequestsRemaining -= batch.report.readme_mod_sources?.requests ?? 0;
+          }
           (runtime.log ?? console.log)(
             JSON.stringify({
               format: 1,
@@ -1092,6 +1154,7 @@ export async function runCatalogOpportunity(
               offline_policy_only: offlinePolicyOnly,
               launcher_mod_sources: batch.report.launcher_mod_sources,
               reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
+              readme_mod_sources: batch.report.readme_mod_sources,
               requests: batch.report.requests,
               response_bytes: batch.report.response_bytes_charged,
               completed: batch.report.completed_source_keys.length,

@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "twisted-metal-iii",
       "evidence_urls": ["https://github.com/jcoker85/TwistedMetal1234Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "twisted-metal-iii-playstation-usa-scus94249-rev1",
+          "title": "Twisted Metal III (PlayStation, USA, SCUS-94249 Rev1)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/jcoker85/TwistedMetal1234Recomp/blob/18687e80d2d08adc6d56e052303ec6d0fec81dfb/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

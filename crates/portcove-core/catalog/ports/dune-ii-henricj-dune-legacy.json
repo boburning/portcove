@@ -59,7 +59,16 @@
       "format_version": 1,
       "id": "dune-ii",
       "evidence_urls": ["https://github.com/henricj/dunelegacy"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dune-ii-pc",
+          "title": "Dune II (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/henricj/dunelegacy/blob/13d30a31be6a0eaaa23760733854d1f624d73ec1/README.md#getting-started"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

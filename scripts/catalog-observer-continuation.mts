@@ -259,6 +259,21 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
+  readme_mod_sources?: {
+    enrolled: number;
+    ports: number;
+    attempted: number;
+    observed: number;
+    with_sources: number;
+    ambiguous: number;
+    absent: number;
+    held: number;
+    unavailable: number;
+    deferred: number;
+    capacity_blocked: boolean;
+    requests: number;
+    identity_bound: number;
+  };
   reciprocal_mod_sources?: {
     enrolled: number;
     ambiguous: number;
@@ -274,7 +289,7 @@ interface BatchReport {
     complete: number;
     deferred: number;
     requests: number;
-    graphql?: { requests: number; points: number; unknown_points: number };
+    graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms?: number };
   };
   pending_source_keys: string[];
   attempted_source_keys: string[];
@@ -331,6 +346,7 @@ export async function continueCatalogBatches<
   let failureBytes = 0;
   let launcherProgress: BatchReport["launcher_mod_sources"];
   let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
+  let readmeProgress: BatchReport["readme_mod_sources"];
   let providerCapacity: BatchReport["provider_capacity"];
   let unknownResponseSizes: number | undefined;
   let notify = false,
@@ -373,6 +389,21 @@ export async function continueCatalogBatches<
         observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
         requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
       };
+    const readme = result.report.readme_mod_sources;
+    if (readme)
+      readmeProgress = {
+        ...readme,
+        attempted: (readmeProgress?.attempted ?? 0) + readme.attempted,
+        observed: (readmeProgress?.observed ?? 0) + readme.observed,
+        with_sources: (readmeProgress?.with_sources ?? 0) + readme.with_sources,
+        ambiguous: (readmeProgress?.ambiguous ?? 0) + readme.ambiguous,
+        identity_bound: (readmeProgress?.identity_bound ?? 0) + readme.identity_bound,
+        absent: (readmeProgress?.absent ?? 0) + readme.absent,
+        held: (readmeProgress?.held ?? 0) + readme.held,
+        unavailable: (readmeProgress?.unavailable ?? 0) + readme.unavailable,
+        capacity_blocked: Boolean(readmeProgress?.capacity_blocked || readme.capacity_blocked),
+        requests: (readmeProgress?.requests ?? 0) + readme.requests,
+      };
     if (launcher) {
       const previous = launcherProgress?.graphql;
       const current = launcher.graphql;
@@ -387,6 +418,7 @@ export async function continueCatalogBatches<
                 requests: (previous?.requests ?? 0) + (current?.requests ?? 0),
                 points: (previous?.points ?? 0) + (current?.points ?? 0),
                 unknown_points: (previous?.unknown_points ?? 0) + (current?.unknown_points ?? 0),
+                elapsed_ms: (previous?.elapsed_ms ?? 0) + (current?.elapsed_ms ?? 0),
               },
             }
           : {}),
@@ -413,7 +445,8 @@ export async function continueCatalogBatches<
     const more =
       result.report.pending_source_keys.some((key) => !excluded.has(key)) ||
       (!!launcher && launcher.requests > 0 && launcher.deferred > 0) ||
-      (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0);
+      (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0) ||
+      (!!readme && !readme.capacity_blocked && readme.requests > 0 && readme.deferred > 0);
     if (
       !more ||
       !result.made_progress ||
@@ -436,6 +469,7 @@ export async function continueCatalogBatches<
           ...(providerCapacity ? { provider_capacity: providerCapacity } : {}),
           ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
           ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
+          ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
           attempted_source_keys: [...attempted],
           completed_source_keys: [...completed],
           failures: [...failures.values()],

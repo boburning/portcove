@@ -58,7 +58,17 @@
         "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md",
         "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "uncharted-2-among-thieves-playstation-4-nathan-drake-collection-cusa02344",
+          "title": "Uncharted 2: Among Thieves (PS4 Nathan Drake Collection, CUSA02344)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+            "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

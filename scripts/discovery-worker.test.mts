@@ -163,16 +163,41 @@ void test(
     store.finish(second, "partial", {
       committed: { sent_bytes: 4000, received_bytes: 1000 },
     });
+    const primaryForecast = {
+      state_bytes: Buffer.byteLength('{"cursor": 2}'),
+      record_bytes: 0,
+      // Neon meters only response bytes; what a commit sends is not counted.
+      previous_transfer_bytes: 1000,
+    };
     assert.deepEqual(
-      queryJson(environment, discoveryTransferForecastQuery),
-      {
-        state_bytes: Buffer.byteLength(JSON.stringify({ cursor: 2 }).replace(":", ": ")),
-        record_bytes: 0,
-        // Neon meters only response bytes; what a commit sends is not counted.
-        previous_transfer_bytes: 1000,
-      },
+      queryJson(environment, discoveryTransferForecastQuery("primary")),
+      primaryForecast,
       "the forecast reads measured state and the recent runs' transfer",
     );
+    const other = { ...lease("4"), scope: "other" };
+    const otherRecord = { id: 1, padding: "x".repeat(20_000) };
+    store.acquire(other, options);
+    store.commit(other, 0, {
+      ...options,
+      state: { padding: "x".repeat(10_000), leads: { external: { hints: { key: { id: 1 } } } } },
+      observations: [],
+      watches: [],
+      leadRecords: [otherRecord],
+    });
+    store.finish(other, "complete", { committed: { received_bytes: 50_000 } });
+    assert.deepEqual(
+      queryJson(environment, discoveryTransferForecastQuery("primary")),
+      primaryForecast,
+      "another scope cannot affect the reservation even when it uses the same runner",
+    );
+    const otherForecast = queryJson(environment, discoveryTransferForecastQuery("other")) as {
+      state_bytes: number;
+      record_bytes: number;
+      previous_transfer_bytes: number;
+    };
+    assert.ok(otherForecast.state_bytes > 10_000);
+    assert.ok(otherForecast.record_bytes > 20_000);
+    assert.equal(otherForecast.previous_transfer_bytes, 50_000);
     assert.equal(store.acquire(lease("3"), options).revision, 3, "finish releases the lease");
 
     assert.throws(
@@ -1663,8 +1688,11 @@ void test(
       1,
     );
     assert.deepEqual(
-      (queryJson(environment, discoveryTransferForecastQuery) as { record_bytes: number })
-        .record_bytes > 0,
+      (
+        queryJson(environment, discoveryTransferForecastQuery("primary")) as {
+          record_bytes: number;
+        }
+      ).record_bytes > 0,
       true,
     );
 
@@ -1935,6 +1963,13 @@ void test(
         leadRecords: records,
       });
       store.finish(owner, "complete", {});
+    }
+
+    for (const pageBytes of [undefined, 128_000]) {
+      const complete = readDiscoverySnapshot(authoritative, "primary", pageBytes);
+      assert.equal(complete.outcome, "read");
+      assert.deepEqual(complete.state, { leads: { external: { hints } } });
+      assert.deepEqual(complete.records, records);
     }
 
     const tail = entries.at(-1)!;
@@ -2341,5 +2376,30 @@ void test(
       /5 scope\/repository records, 2 with prior upstream or intake evidence/u,
     );
     assert.equal(count(environment, "discovery_lead_records"), 5);
+
+    const rawStatus = discoveryStatusQuery({ attempts: 5 });
+    const boundedStatus = (responseBytes: number) =>
+      discoveryStatusQuery({ attempts: 5, responseBytes });
+    const current = runSql(environment, rawStatus).trimEnd();
+    const currentBytes = Buffer.byteLength(current);
+    assert.equal(runSql(environment, boundedStatus(currentBytes)).trimEnd(), current);
+    assert.deepEqual(queryJson(environment, boundedStatus(currentBytes - 1)), {
+      required_bytes: currentBytes,
+    });
+    runSql(
+      environment,
+      `INSERT INTO portcove_maintenance.discovery_watches
+        (provider, provider_id, reason, generation, status, evidence_sha256, wake,
+         updated_attempt_id, updated_at)
+      VALUES ('github', '42', 'no-native-package', 1, 'due', '${hex("c")}',
+        repeat('é', 200), '${owner.attempt}', '2026-11-24T00:00:00Z');`,
+    );
+    const updated = runSql(environment, rawStatus).trimEnd();
+    const updatedBytes = Buffer.byteLength(updated);
+    assert.ok(updatedBytes > currentBytes + 400, "the new due watch expands the snapshot");
+    assert.deepEqual(queryJson(environment, boundedStatus(currentBytes)), {
+      required_bytes: updatedBytes,
+    });
+    assert.equal(runSql(environment, boundedStatus(updatedBytes)).trimEnd(), updated);
   },
 );

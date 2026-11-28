@@ -55669,7 +55669,24 @@
             "https://github.com/ripleyXLR8/atlantis-native",
             "https://github.com/ripleyXLR8/atlantis-native/blob/44ad4d0f9c1ccd449c6d895ee6a7bf4f798d3df7/README.md"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "atlantis-the-lost-tales-pc-retail-cd",
+              "title": "Atlantis: The Lost Tales (PC retail CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+              ]
+            },
+            {
+              "id": "atlantis-the-lost-tales-pc-gog",
+              "title": "Atlantis: The Lost Tales (PC GOG edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -58297,7 +58314,32 @@
             "https://github.com/OpenFodder/openfodder/blob/5eb41362f72fcedf2b1dffed397a7a8edf9a6305/README.md",
             "https://github.com/OpenFodder/openfodder"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "cannon-fodder-pc-dos-cd",
+              "title": "Cannon Fodder (DOS CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenFodder/openfodder/blob/5eb41362f72fcedf2b1dffed397a7a8edf9a6305/INSTALL.md"
+              ]
+            },
+            {
+              "id": "cannon-fodder-amiga",
+              "title": "Cannon Fodder (Amiga)",
+              "system": "amiga",
+              "evidence_urls": [
+                "https://github.com/OpenFodder/openfodder/blob/5eb41362f72fcedf2b1dffed397a7a8edf9a6305/INSTALL.md"
+              ]
+            },
+            {
+              "id": "cannon-fodder-amiga-cd32",
+              "title": "Cannon Fodder (Amiga CD32)",
+              "system": "amiga-cd32",
+              "evidence_urls": [
+                "https://github.com/OpenFodder/openfodder/blob/5eb41362f72fcedf2b1dffed397a7a8edf9a6305/INSTALL.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -60054,7 +60096,24 @@
             "https://github.com/CorsixTH/CorsixTH/wiki/Getting-Started",
             "https://github.com/CorsixTH/CorsixTH"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "theme-hospital-pc-retail",
+              "title": "Theme Hospital (PC retail)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/CorsixTH/CorsixTH/blob/ac94918c5018f4ba415ad79af60ae8f7289f854f/README.txt"
+              ]
+            },
+            {
+              "id": "theme-hospital-pc-demo",
+              "title": "Theme Hospital (PC demo)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/CorsixTH/CorsixTH/blob/ac94918c5018f4ba415ad79af60ae8f7289f854f/README.txt"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -64295,7 +64354,16 @@
             "https://github.com/Erick194/DoomIIRPG-RE#readme",
             "https://github.com/Erick194/DoomIIRPG-RE"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "doom-ii-rpg-ios",
+              "title": "Doom II RPG (iOS)",
+              "system": "ios",
+              "evidence_urls": [
+                "https://github.com/Erick194/DoomIIRPG-RE/blob/ba6227d82c4f70ec46453c803ce2ded1b519b1fc/src/Main.cpp"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -64386,7 +64454,17 @@
             "https://github.com/Erick194/DoomRPG-RE#readme",
             "https://github.com/Erick194/DoomRPG-RE"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "doom-rpg-brew",
+              "title": "Doom RPG (BREW)",
+              "system": "brew",
+              "evidence_urls": [
+                "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/README.md",
+                "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/src/Main.c"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -67147,7 +67225,24 @@
             "https://github.com/ihhub/fheroes2",
             "https://github.com/ihhub/fheroes2/tree/2685c2188b541660f1ce261b554c3e92f79b1775"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "heroes-of-might-and-magic-ii-pc",
+              "title": "Heroes of Might and Magic II (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ihhub/fheroes2/blob/ca8bad22bee0d20fe1b3f78d92076c6e70d49316/docs/INSTALL.md"
+              ]
+            },
+            {
+              "id": "heroes-of-might-and-magic-ii-pc-demo",
+              "title": "Heroes of Might and Magic II (PC demo)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ihhub/fheroes2/blob/ca8bad22bee0d20fe1b3f78d92076c6e70d49316/docs/INSTALL.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://github.com/ihhub/fheroes2/tree/2685c2188b541660f1ce261b554c3e92f79b1775",
@@ -68108,7 +68203,16 @@
             "https://github.com/InsanityBringer/PiccuEngine/blob/v1.3.0-proto4/docs/readme.md",
             "https://github.com/InsanityBringer/PiccuEngine"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "descent-3-pc-1-4",
+              "title": "Descent 3 (PC, patched to 1.4)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/InsanityBringer/PiccuEngine/blob/4627d77e8fe8bd94961f4d577efb7558a3aa6305/docs/readme.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -68378,7 +68482,16 @@
             "https://github.com/isledecomp/isle-portable/blob/continuous/README.md",
             "https://github.com/isledecomp/isle-portable"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "lego-island-pc-1-1-english",
+              "title": "LEGO Island (PC, English 1.1)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/isledecomp/isle-portable/blob/5273a9b9862b56d969601001dd97b37937f0ed14/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -68573,7 +68686,32 @@
             "https://github.com/ja2-stracciatella/ja2-stracciatella",
             "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/11e9430b67d788b73f7a57d22166e8b500c23dab/README.md"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "jagged-alliance-2-pc",
+              "title": "Jagged Alliance 2 (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+              ]
+            },
+            {
+              "id": "jagged-alliance-2-pc-russian-buka",
+              "title": "Jagged Alliance 2: Agonia Vlasty (PC BUKA edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+              ]
+            },
+            {
+              "id": "jagged-alliance-2-pc-russian-gold",
+              "title": "Jagged Alliance 2 Gold (PC Russian edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -69370,7 +69508,16 @@
             "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/v0.14.0/README.md",
             "https://github.com/YuutaTsubasa/ChaotixRecompiled"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "knuckles-chaotix-sega-32x-japan-usa",
+              "title": "Knuckles’ Chaotix (Sega 32X, Japan/USA)",
+              "system": "sega-32x",
+              "evidence_urls": [
+                "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/f5ce29f1325fa75d4f1abfe2aad5a27e1808404b/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -73568,7 +73715,17 @@
             "https://github.com/OpenLoco/OpenLoco#readme",
             "https://github.com/OpenLoco/OpenLoco"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "chris-sawyers-locomotion-pc",
+              "title": "Chris Sawyer’s Locomotion (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenLoco/OpenLoco/blob/8e26b282063e619e70e8eea5ce4f6b047951185f/README.md",
+                "https://store.steampowered.com/app/356430/"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -73684,7 +73841,56 @@
             "https://docs.openrct2.io/en/latest/",
             "https://github.com/OpenRCT2/OpenRCT2"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "rollercoaster-tycoon-2-pc-original-cd",
+              "title": "RollerCoaster Tycoon 2 (PC original CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            },
+            {
+              "id": "rollercoaster-tycoon-2-pc-triple-thrill-pack",
+              "title": "RollerCoaster Tycoon 2 (PC Triple Thrill Pack CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            },
+            {
+              "id": "rollercoaster-tycoon-2-pc-gog",
+              "title": "RollerCoaster Tycoon 2 (PC GOG edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            },
+            {
+              "id": "rollercoaster-tycoon-2-pc-steam",
+              "title": "RollerCoaster Tycoon 2 (PC Steam edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            },
+            {
+              "id": "rollercoaster-tycoon-2-pc-discord-nitro",
+              "title": "RollerCoaster Tycoon 2 (PC Discord Nitro edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            },
+            {
+              "id": "rollercoaster-tycoon-2-pc-cd-projekt-polish-cd",
+              "title": "RollerCoaster Tycoon 2 (PC CD Projekt Polish CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -79913,7 +80119,16 @@
             "https://github.com/darkuni/starwars-arcade-recomp/releases/tag/V1.1.0b",
             "https://github.com/darkuni/starwars-arcade-recomp"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "star-wars-atari-arcade-rev-2",
+              "title": "Star Wars (Atari arcade, revision 2)",
+              "system": "arcade",
+              "evidence_urls": [
+                "https://github.com/darkuni/starwars-arcade-recomp/blob/df540960302ba42df26b2432986b6df92af97c6a/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -80479,7 +80694,24 @@
             "https://github.com/elyosh/OpenXW/blob/6ab86085a8285eb8dd12637c2bb81164dc234ff4/README.md",
             "https://github.com/elyosh/OpenXW"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "star-wars-x-wing-pc-1994-collectors-cd-rom",
+              "title": "Star Wars: X-Wing Collector’s CD-ROM (DOS, 1994)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/elyosh/OpenXW/blob/d4874876796208c758ca6408b09f2d525aaa27b1/README.md"
+              ]
+            },
+            {
+              "id": "star-wars-x-wing-pc-1998",
+              "title": "Star Wars: X-Wing Collector Series (Windows, 1998)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/elyosh/OpenXW/blob/d4874876796208c758ca6408b09f2d525aaa27b1/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -80599,7 +80831,16 @@
             "https://github.com/elyosh/OpenXvT/blob/ed6e2c41e0cb2ba2413dd57dea269faad99fb685/README.md",
             "https://github.com/elyosh/OpenXvT"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "star-wars-x-wing-vs-tie-fighter-balance-of-power-pc",
+              "title": "Star Wars: X-Wing vs. TIE Fighter with Balance of Power (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/elyosh/OpenXvT/blob/b118400227ecea36bea430ac9e0572ee1ded00b1/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -80704,7 +80945,16 @@
             "https://github.com/OpenReliant/openreliant/blob/v0.20.0/docs/guide/installation.md",
             "https://github.com/OpenReliant/openreliant"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "starlancer-pc-retail-cd",
+              "title": "StarLancer (PC retail CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenReliant/openreliant/blob/973b8567a22f0a0c871ca4fbb7c36adb6c68cfc5/docs/guide/installation.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -83359,7 +83609,24 @@
             "https://openmw.readthedocs.io/en/latest/manuals/installation/index.html",
             "https://github.com/OpenMW/openmw"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "the-elder-scrolls-iii-morrowind-pc-retail-cd",
+              "title": "The Elder Scrolls III: Morrowind (PC retail CD)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenMW/openmw/blob/25bff44632816f41ea5d23bc2612fc388fc9ace6/docs/source/manuals/installation/install-game-files.rst"
+              ]
+            },
+            {
+              "id": "the-elder-scrolls-iii-morrowind-pc-game-of-the-year",
+              "title": "The Elder Scrolls III: Morrowind (PC Game of the Year Edition)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenMW/openmw/blob/25bff44632816f41ea5d23bc2612fc388fc9ace6/docs/source/manuals/installation/install-game-files.rst"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -83446,7 +83713,24 @@
             "https://github.com/freeserf/freeserf/blob/v0.5/README.md",
             "https://github.com/freeserf/freeserf"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "the-settlers-pc-dos",
+              "title": "The Settlers (DOS)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md"
+              ]
+            },
+            {
+              "id": "the-settlers-amiga",
+              "title": "The Settlers (Amiga)",
+              "system": "amiga",
+              "evidence_urls": [
+                "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://github.com/freeserf/freeserf/blob/v0.5/README.md",
@@ -84162,7 +84446,16 @@
             "https://openxcom.org/",
             "https://github.com/OpenXcom/OpenXcom"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "ufo-enemy-unknown-x-com-ufo-defense-pc",
+              "title": "UFO: Enemy Unknown / X-COM: UFO Defense (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenXcom/OpenXcom/blob/4a4bae5fa2e5a09282928e84943fc84b093e34ff/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -85428,7 +85721,18 @@
             "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/releases/tag/v1.2.256",
             "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "wipeout-playstation-usa",
+              "system": "playstation",
+              "title": "WipEout (PlayStation, USA)",
+              "evidence_urls": [
+                "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/wipeout-phantom-edition.json",
+                "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/blob/1d0141ebc6594902c7de176d034529a763079ed2/README.md",
+                "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/releases/tag/v1.2.256"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -85799,7 +86103,16 @@
             "https://github.com/Erick194/WolfensteinRPG-RE/blob/a17066018269ff973968002ba7dd4130fcba99db/README.md",
             "https://github.com/Erick194/WolfensteinRPG-RE"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "wolfenstein-rpg-ios",
+              "title": "Wolfenstein RPG (iOS)",
+              "system": "ios",
+              "evidence_urls": [
+                "https://github.com/Erick194/WolfensteinRPG-RE/blob/a17066018269ff973968002ba7dd4130fcba99db/src/Main.cpp"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -86067,7 +86380,17 @@
             "https://openxcom.org/",
             "https://github.com/OpenXcom/OpenXcom"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "x-com-terror-from-the-deep-pc",
+              "title": "X-COM: Terror from the Deep (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/OpenXcom/OpenXcom/blob/4a4bae5fa2e5a09282928e84943fc84b093e34ff/README.md",
+                "https://github.com/OpenXcom/OpenXcom/blob/4a4bae5fa2e5a09282928e84943fc84b093e34ff/bin/TFTD/README.txt"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [

@@ -45,7 +45,56 @@
         "https://github.com/lxnis/Order1886-PC",
         "https://github.com/IgorAugustoHH/The-Order-1886-PC-Port"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-order-1886-playstation-4-cusa00035",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00035)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        },
+        {
+          "id": "the-order-1886-playstation-4-cusa00070",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00070)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        },
+        {
+          "id": "the-order-1886-playstation-4-cusa00076",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00076)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        },
+        {
+          "id": "the-order-1886-playstation-4-cusa00100",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00100)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        },
+        {
+          "id": "the-order-1886-playstation-4-cusa00670",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00670)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        },
+        {
+          "id": "the-order-1886-playstation-4-cusa00785",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00785)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+          ]
+        }
+      ]
     },
     "artwork": {
       "game_id": 3048,

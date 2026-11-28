@@ -64,7 +64,24 @@
         "https://github.com/hedge-dev/UnleashedRecomp/tree/325e4d34a0adaa34808b7212594c0f25b88bfb96",
         "https://github.com/hedge-dev/UnleashedRecomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sonic-unleashed-xbox-360-us-matching-tu",
+          "title": "Sonic Unleashed (Xbox 360, USA, matching-region Title Update)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/hedge-dev/UnleashedRecomp/blob/4d0ca156021e67ff9412d0ec3c1beb34bcee5b8a/README.md"
+          ]
+        },
+        {
+          "id": "sonic-unleashed-xbox-360-eu-matching-tu",
+          "title": "Sonic Unleashed (Xbox 360, Europe, matching-region Title Update)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/hedge-dev/UnleashedRecomp/blob/4d0ca156021e67ff9412d0ec3c1beb34bcee5b8a/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sonic Unleashed"
   }

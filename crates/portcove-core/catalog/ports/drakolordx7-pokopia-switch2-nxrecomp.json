@@ -13,10 +13,13 @@
       "evidence_urls": ["https://github.com/drakolordx7/pokopia-recomp"],
       "source_editions": [
         {
-          "id": "pokemon-pokopia-nintendo-switch",
-          "title": "Pokémon Pokopia (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/drakolordx7/pokopia-recomp"]
+          "id": "pokemon-pokopia-nintendo-switch-2",
+          "title": "Pokémon Pokopia (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/Pokemon-Pokopia-2915161.html",
+            "https://github.com/drakolordx7/switch2-recomp/blob/5339bf85b05e84c34a7f18d8a43db1de1f1692b2/README.md"
+          ]
         }
       ]
     },

@@ -41,7 +41,16 @@
       "format_version": 1,
       "id": "the-order-1886",
       "evidence_urls": ["https://github.com/mateussmeneses/theorder1886-port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-order-1886-playstation-4-cusa00035",
+          "title": "The Order: 1886 (PlayStation 4, CUSA00035)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/saxons-kicks/theorder1886-port/blob/4270135b99a32788b2fa4429fe85b76f38e2d5c9/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

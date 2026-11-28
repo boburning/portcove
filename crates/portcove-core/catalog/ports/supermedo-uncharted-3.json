@@ -58,7 +58,26 @@
         "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md",
         "https://github.com/Supermedo/uncharted_pc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "uncharted-3-drakes-deception-playstation-4-nathan-drake-collection-cusa02343",
+          "title": "Uncharted 3: Drake’s Deception (PS4 Nathan Drake Collection, CUSA02343)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+            "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+          ]
+        },
+        {
+          "id": "uncharted-3-drakes-deception-playstation-4-nathan-drake-collection-cusa02320",
+          "title": "Uncharted 3: Drake’s Deception (PS4 Nathan Drake Collection, CUSA02320)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+            "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

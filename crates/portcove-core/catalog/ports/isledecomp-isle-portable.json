@@ -36,7 +36,16 @@
         "https://github.com/isledecomp/isle-portable/blob/continuous/README.md",
         "https://github.com/isledecomp/isle-portable"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "lego-island-pc-1-1-english",
+          "title": "LEGO Island (PC, English 1.1)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/isledecomp/isle-portable/blob/5273a9b9862b56d969601001dd97b37937f0ed14/README.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

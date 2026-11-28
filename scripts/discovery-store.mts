@@ -183,7 +183,7 @@ const seedTables = {
   leads: { table: "discovery_lead_records", key: "lead_id", value: "record" },
 } as const;
 type SeedRowKind = keyof typeof seedTables;
-const seedPageRowLimit = 4096;
+const discoveryPageRowLimit = 4096;
 
 /** Local PostgreSQL computes fingerprints from the actual seed values, using
  * the same jsonb serialization as production. The seed is not authoritative:
@@ -225,7 +225,7 @@ function loadSeedRows(
             octet_length(to_json(${key}::text)::text) + octet_length(${value}::text) + 72 AS byte_size
           FROM ${relation} WHERE scope = ${sqlLiteral(scope)} ${cursor}
           -- Use the primary-key collation so the index can supply a bounded prefix.
-          ORDER BY ${key} LIMIT ${seedPageRowLimit}
+          ORDER BY ${key} LIMIT ${discoveryPageRowLimit}
         ), sized AS (
           SELECT ${key}, ${value},
             sum(byte_size + 2) OVER (ORDER BY ${key}) AS running,
@@ -388,27 +388,39 @@ function loadExternalHints(environment: NodeJS.ProcessEnv, scope: string, pageBy
     const output = runSql(
       environment,
       `SET TRANSACTION READ ONLY;
-      WITH ordered AS (
-        SELECT hint_key, hint, sum(octet_length(hint::text) + octet_length(to_jsonb(hint_key)::text) + 16)
-          OVER (ORDER BY hint_key COLLATE "C") AS running
+      WITH entries AS (
+        SELECT hint_key, hint
         FROM portcove_maintenance.discovery_external_hints WHERE scope = ${sqlLiteral(scope)}
-          ${after === undefined ? "" : `AND hint_key COLLATE "C" > ${sqlLiteral(after)} COLLATE "C"`}
-      ) SELECT coalesce(json_agg(json_build_array(hint_key, hint) ORDER BY hint_key COLLATE "C"), '[]')::text
-      FROM ordered WHERE running <= ${pageBytes} OR hint_key = (SELECT min(hint_key COLLATE "C") FROM ordered);`,
+          ${after === undefined ? "" : `AND hint_key > ${sqlLiteral(after)}`}
+        -- Match the primary key's collation for both the cursor and the prefix.
+        ORDER BY hint_key LIMIT ${discoveryPageRowLimit}
+      ), ordered AS (
+        SELECT hint_key, hint, sum(octet_length(hint::text) + octet_length(to_jsonb(hint_key)::text) + 16)
+          OVER (ORDER BY hint_key) AS running
+        FROM entries
+      ) SELECT coalesce(json_agg(json_build_array(hint_key, hint) ORDER BY hint_key), '[]')::text
+      FROM ordered WHERE running <= ${pageBytes} OR hint_key = (SELECT min(hint_key) FROM ordered);`,
       { timeoutMs: 300_000 },
     ).trim();
     bytes += Buffer.byteLength(output);
     const page: unknown = JSON.parse(output);
     if (!Array.isArray(page)) throw new MaintenanceStoreError("Malformed discovery hints");
-    if (!page.length) return { rows: Object.fromEntries(Object.entries(rows)), bytes };
+    if (!page.length) {
+      // Page in primary-key order to use the index, then preserve the former
+      // byte order for consumers of the assembled hint dictionary.
+      const ordered = Object.entries(rows).sort(([left], [right]) =>
+        Buffer.compare(Buffer.from(left), Buffer.from(right)),
+      );
+      return { rows: Object.fromEntries(ordered), bytes };
+    }
     for (const row of page) {
       if (
         !Array.isArray(row) ||
         typeof row[0] !== "string" ||
         !isRecord(row[1]) ||
-        (after !== undefined && Buffer.compare(Buffer.from(row[0]), Buffer.from(after)) <= 0)
+        Object.hasOwn(rows, row[0])
       )
-        throw new MaintenanceStoreError("Discovery hints are not ordered by key");
+        throw new MaintenanceStoreError("Malformed or duplicate discovery hint");
       after = row[0];
       rows[after] = row[1];
     }
@@ -688,8 +700,9 @@ export function postgresDiscoveryStore(
             }),
           bytes: incremental.bytes + verify(),
         };
-      // Read in pages by key, so the stored lead set is bounded by the database
-      // rather than by one client read.
+      // Limit the indexed prefix before sizing its JSON values. The next
+      // query resumes after the last returned key, even when the byte cap
+      // returned fewer rows than the prefix contains.
       const records: unknown[] = [];
       let bytes = 0;
       let after = 0;
@@ -697,13 +710,16 @@ export function postgresDiscoveryStore(
         const output = runSql(
           environment,
           `SET TRANSACTION READ ONLY;
-           WITH ordered AS (
+           WITH entries AS (
+             SELECT lead_id, record FROM portcove_maintenance.discovery_lead_records
+             WHERE scope = ${sqlLiteral(scope)} AND lead_id > ${after}
+             ORDER BY lead_id LIMIT ${discoveryPageRowLimit}
+           ), ordered AS (
              SELECT lead_id, record,
-               sum(octet_length(record::text)) OVER (ORDER BY lead_id) AS running
-             FROM portcove_maintenance.discovery_lead_records
-             WHERE scope = ${sqlLiteral(scope)} AND lead_id > ${after})
+               sum(octet_length(record::text) + 2) OVER (ORDER BY lead_id) AS running
+             FROM entries)
            SELECT coalesce(json_agg(record ORDER BY lead_id), '[]')::text FROM ordered
-           WHERE running <= ${pageBytes} OR lead_id = (SELECT min(lead_id) FROM ordered);`,
+           WHERE running <= ${pageBytes} - 2 OR lead_id = (SELECT min(lead_id) FROM ordered);`,
           { timeoutMs: 300_000 },
         ).trim();
         bytes += Buffer.byteLength(output);
@@ -812,8 +828,11 @@ export function readDiscoverySnapshot(
 }
 
 /** Read-only status export for the hosted researcher and the maintenance report. */
-export function discoveryStatusQuery(limits: { attempts: number }) {
-  return `SET TRANSACTION READ ONLY;
+export function discoveryStatusQuery(limits: { attempts: number; responseBytes?: number }) {
+  const { responseBytes } = limits;
+  if (responseBytes !== undefined && (!Number.isSafeInteger(responseBytes) || responseBytes <= 0))
+    throw new RangeError("Invalid discovery status response bound");
+  return `SET TRANSACTION READ ONLY;${responseBytes === undefined ? "" : "\nSET LOCAL client_encoding = 'UTF8';"}
 WITH upstream_seen AS (
   -- Positive historical observations, not a fresh complete owner inventory.
   SELECT DISTINCT j->>'repository_id' AS id
@@ -857,8 +876,8 @@ WITH upstream_seen AS (
       ELSE 'other' END AS signal,
     upstream_seen, verified_intake, prepared_intake
   FROM lead_signals
-)
-SELECT json_build_object(
+)${responseBytes === undefined ? "\nSELECT " : ", status AS MATERIALIZED (\nSELECT "}
+json_build_object(
   'lead_reconciliation', json_build_object(
     'scope', 'Retained repository-level research signals only; no current canonical ownership, game scope, new intake or eligibility claim',
     'coverage', 'retained-only',
@@ -920,5 +939,12 @@ SELECT json_build_object(
           ORDER BY o.first_seen_at DESC LIMIT 1) AS repository
       FROM portcove_maintenance.discovery_watches w WHERE w.status = 'due'
       ORDER BY w.updated_at, w.provider_id) d), '[]'))
-)::text;`;
+)::text${
+    responseBytes === undefined
+      ? ""
+      : ` AS payload)
+SELECT CASE WHEN bytes <= ${responseBytes} THEN payload
+  ELSE json_build_object('required_bytes', bytes)::text END
+FROM status CROSS JOIN LATERAL (SELECT octet_length(convert_to(payload, 'UTF8')) AS bytes) size`
+  };`;
 }

@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "gundam-versus",
       "evidence_urls": ["https://github.com/johnnygentoo/gvport"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gundam-versus-playstation-4-na-cusa08790-v100-update113",
+          "title": "Gundam Versus (PlayStation 4, North America, CUSA08790 base 1.00 + update 1.13)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/johnnygentoo/gvport/blob/7451f6b45912562b9b4a873c1b629ae60a90b1c5/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

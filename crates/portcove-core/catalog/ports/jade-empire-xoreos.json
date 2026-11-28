@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "jade-empire",
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "jade-empire-pc",
+          "title": "Jade Empire (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/jade/jade.cpp"
+          ]
+        }
+      ]
     },
     "original_game_title": "Jade Empire",
     "artwork": {

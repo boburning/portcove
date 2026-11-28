@@ -380,5 +380,5 @@ fn exact_registry_filename_refuses_a_wrong_role_package() {
         "ExtremeGRecompiled-v1.0.0-Linux-X64-Release-source.zip",
     )
     .unwrap_err();
-    assert!(error.details.get("route_hold").is_none(), "{error:?}");
+    assert!(!error.details.contains_key("route_hold"), "{error:?}");
 }

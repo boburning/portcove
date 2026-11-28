@@ -129,6 +129,18 @@ it.each(
     await page.screenshot({
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-1440.png`,
     });
+    const popup = dialog.element() as HTMLElement;
+    const closeButton = dialog.getByRole("button", { name: "Close", exact: true }).element();
+    const chooseAlternative = dialog.getByRole("button", {
+      name: "Choose Harbor Alternative",
+      exact: true,
+    });
+    chooseAlternative.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const popupTop = popup.getBoundingClientRect().top;
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
+    expect(popup.scrollTop).toBe(0);
+    expect(closeButton.getBoundingClientRect().top).toBeGreaterThanOrEqual(popupTop);
+
     await page.viewport(740, 900);
     document.documentElement.style.fontSize = "130%";
     await expect
@@ -166,8 +178,30 @@ it.each(
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-scrolled.png`,
     });
 
+    await page.viewport(240, 420);
+    document.documentElement.style.fontSize = "200%";
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("auto");
+    choice.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const zoomedChoiceBounds = choice.element().getBoundingClientRect();
+    expect(zoomedChoiceBounds.top).toBeGreaterThanOrEqual(0);
+    expect(zoomedChoiceBounds.bottom).toBeLessThanOrEqual(420);
+
+    (choice.element() as HTMLButtonElement).focus({ preventScroll: true });
+    document.documentElement.style.fontSize = "130%";
+    await page.viewport(740, 900);
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
+    await expect.element(choice).toHaveFocus();
+    await expect
+      .poll(() => {
+        const reviewBounds = pane.getBoundingClientRect();
+        const focusedBounds = choice.element().getBoundingClientRect();
+        return focusedBounds.top >= reviewBounds.top && focusedBounds.bottom <= reviewBounds.bottom;
+      })
+      .toBe(true);
+
     await page.viewport(360, 300);
     await expect.poll(() => getComputedStyle(pane).overflowY).toBe("visible");
+    expect(getComputedStyle(popup).overflowY).toBe("auto");
     expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth + 1);
     choice.element().scrollIntoView({ block: "center" });
     const shortChoiceBounds = choice.element().getBoundingClientRect();

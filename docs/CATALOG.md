@@ -517,6 +517,9 @@ contains a link. Signed publication requires Preview 20 or later with verified
 support for the format being published. Compatibility exports below format 16
 omit the links. A later snapshot can update or withdraw a link without
 changing the game package or installation.
+The publisher also adds mod destinations that a listing's own upstream README
+designates, under the
+[README mod source rules](UPSTREAM-OBSERVATIONS.md#upstream-readme-mod-sources).
 A generated default can survive a provider outage across a verified GitHub
 rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different
@@ -3933,7 +3936,7 @@ Use an exact `integration.mod_provider_bindings` scope with an already reviewed
 loader. Shipwright declares its GameBanana game ID and Zelda 64: Recompiled
 declares its Thunderstore community. Ordinary projects, files and compatible
 updates within those scopes use the existing provider selectors. Retained
-package references can still replay their original compiled binding. When an
+package references can still replay their original recorded binding. When an
 indexed provider selection expires or is withdrawn, new provider operations
 wait for a current authenticated selection. Use the
 [indexed definition binding contract](DEFINITION-DELIVERY.md#reviewed-mod-provider-bindings)
@@ -6476,7 +6479,9 @@ most likely because its runs wait for approval: a reconfirmation proposed at
 `no-progress` (the run's deadlines left work pending and it settled nothing:
 with no identity or byte bound, a whole shard could not finish one
 identity), `backlog-growing` (shard deadlines left more identities pending
-than in the previous run), `withdrawal-held` (see below),
+than in the previous run and the worker has no complete evidence that the
+previous pending identities cleared while other work settled),
+`withdrawal-held` (see below),
 `repository-identity-changed`, `rule-version-changed` (the facts parser,
 generator or Core filename rule version changed since the previous run),
 `observer-coverage-dropped` (an identity the previous run's observer covered

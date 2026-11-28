@@ -52,7 +52,24 @@
         "https://github.com/freeserf/freeserf/blob/v0.5/README.md",
         "https://github.com/freeserf/freeserf"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-settlers-pc-dos",
+          "title": "The Settlers (DOS)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md"
+          ]
+        },
+        {
+          "id": "the-settlers-amiga",
+          "title": "The Settlers (Amiga)",
+          "system": "amiga",
+          "evidence_urls": [
+            "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

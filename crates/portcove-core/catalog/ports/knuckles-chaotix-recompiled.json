@@ -36,7 +36,16 @@
         "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/v0.14.0/README.md",
         "https://github.com/YuutaTsubasa/ChaotixRecompiled"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "knuckles-chaotix-sega-32x-japan-usa",
+          "title": "Knuckles’ Chaotix (Sega 32X, Japan/USA)",
+          "system": "sega-32x",
+          "evidence_urls": [
+            "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/f5ce29f1325fa75d4f1abfe2aad5a27e1808404b/README.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

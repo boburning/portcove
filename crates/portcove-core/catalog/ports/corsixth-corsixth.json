@@ -55,7 +55,24 @@
         "https://github.com/CorsixTH/CorsixTH/wiki/Getting-Started",
         "https://github.com/CorsixTH/CorsixTH"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "theme-hospital-pc-retail",
+          "title": "Theme Hospital (PC retail)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/CorsixTH/CorsixTH/blob/ac94918c5018f4ba415ad79af60ae8f7289f854f/README.txt"
+          ]
+        },
+        {
+          "id": "theme-hospital-pc-demo",
+          "title": "Theme Hospital (PC demo)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/CorsixTH/CorsixTH/blob/ac94918c5018f4ba415ad79af60ae8f7289f854f/README.txt"
+          ]
+        }
+      ]
     }
   },
   "listing_inherit_asset_hints": ["linux-x86-64"],

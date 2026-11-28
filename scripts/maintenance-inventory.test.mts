@@ -602,6 +602,15 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     evidence.run ?? "",
     /"status": os\.environ\["INTAKE_RECEIPT_OUTCOME"\] or "unavailable"/u,
   );
+  assert.match(
+    evidence.run ?? "",
+    /if reason in \("observation_failed", "observation_incomplete", "revision_mismatch"\):\s+collection\["hosted_intake_fence_reason"\] = reason/u,
+  );
+  const evidenceUpload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.ok(collect!.steps.indexOf(evidence) < collect!.steps.indexOf(evidenceUpload));
+  assert.ok(collect!.steps.indexOf(evidenceUpload) < collect!.steps.indexOf(fence));
   assert.ok(
     collect!.steps.some((step) => step.name === "Retain the backup for independent restore proof"),
   );
@@ -3244,12 +3253,35 @@ void test(
       "hosted-intake:older-queue",
     );
     assert.equal(changedQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(changedQueue.hosted_intake?.receipt_fence_reason, "revision_mismatch");
     assert.equal(changedQueue.hosted_intake?.coverage, "partial");
     assert.equal(
       operations().find(({ id }) => id === plan("hosted-intake-holds", 40, 2))?.state,
       "planned",
       "collector must preserve the original plan while the executor lacks the exact receipt",
     );
+    const incompleteQueue = await collectWith(
+      [
+        request(10),
+        {
+          request_comment: 40,
+          withdrawn: false,
+          superseded_by: [],
+          error: { code: "operation_failed", message: "invalid receipt fixture" },
+        },
+      ],
+      "linux-x86-64",
+      "hosted-intake:older-queue",
+    );
+    assert.equal(incompleteQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(incompleteQueue.hosted_intake?.receipt_fence_reason, "observation_incomplete");
+    const unavailableQueue = await collectWith(
+      new Error("credential unavailable"),
+      "linux-x86-64",
+      "hosted-intake:older-queue",
+    );
+    assert.equal(unavailableQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(unavailableQueue.hosted_intake?.receipt_fence_reason, "observation_failed");
     const legacy = { ...proof, checkpoint_required: false };
     assert.deepEqual(
       (

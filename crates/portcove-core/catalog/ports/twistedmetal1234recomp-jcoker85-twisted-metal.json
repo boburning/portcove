@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "twisted-metal",
       "evidence_urls": ["https://github.com/jcoker85/TwistedMetal1234Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "twisted-metal-playstation-usa-scus94304",
+          "title": "Twisted Metal (PlayStation, USA, SCUS-94304)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/jcoker85/TwistedMetal1234Recomp/blob/18687e80d2d08adc6d56e052303ec6d0fec81dfb/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

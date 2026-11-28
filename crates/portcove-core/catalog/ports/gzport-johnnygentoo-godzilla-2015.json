@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "godzilla-2015",
       "evidence_urls": ["https://github.com/johnnygentoo/gzport"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "godzilla-2015-playstation-4-na-cusa02046-v100-update101",
+          "title": "GODZILLA (2015) (PlayStation 4, North America, CUSA02046 base 1.00 + update 1.01)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/johnnygentoo/gzport/blob/8c8b5a2dcadd6c2d9dbeee30e7d4d0262915287b/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

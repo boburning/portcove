@@ -59,7 +59,24 @@
         "https://github.com/HayatoG/tlg_pc",
         "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-last-guardian-playstation-4-us-cusa03627-update0103",
+          "title": "The Last Guardian (PlayStation 4, USA, CUSA03627, update 01.03)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
+          ]
+        },
+        {
+          "id": "the-last-guardian-playstation-4-eu-cusa03745-update0103",
+          "title": "The Last Guardian (PlayStation 4, Europe, CUSA03745, update 01.03)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

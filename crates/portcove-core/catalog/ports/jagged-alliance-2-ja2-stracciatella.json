@@ -51,7 +51,32 @@
         "https://github.com/ja2-stracciatella/ja2-stracciatella",
         "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/11e9430b67d788b73f7a57d22166e8b500c23dab/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "jagged-alliance-2-pc",
+          "title": "Jagged Alliance 2 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+          ]
+        },
+        {
+          "id": "jagged-alliance-2-pc-russian-buka",
+          "title": "Jagged Alliance 2: Agonia Vlasty (PC BUKA edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+          ]
+        },
+        {
+          "id": "jagged-alliance-2-pc-russian-gold",
+          "title": "Jagged Alliance 2 Gold (PC Russian edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

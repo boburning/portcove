@@ -36,7 +36,16 @@
         "https://github.com/OpenReliant/openreliant/blob/v0.20.0/docs/guide/installation.md",
         "https://github.com/OpenReliant/openreliant"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "starlancer-pc-retail-cd",
+          "title": "StarLancer (PC retail CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenReliant/openreliant/blob/973b8567a22f0a0c871ca4fbb7c36adb6c68cfc5/docs/guide/installation.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

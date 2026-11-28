@@ -7,6 +7,25 @@ import {
   type ReciprocalModSubject,
 } from "./reciprocal-mod-progress.mts";
 import {
+  readmeModSubjects,
+  readmeProjects,
+  recordReadmeModAttempt,
+  validateReadmeModProgress,
+  type ReadmeModObservation,
+  type ReadmeModProgress,
+  type ReadmeModSubject,
+} from "./readme-mod-sources.mts";
+import {
+  readmeProjectSubject,
+  readmeProjectPinConflicts,
+  readmeRepositoryPins,
+  maxReadmeProjectRows,
+  newestBoundReadmeProgress,
+  recordReadmeProjectAttempt,
+  validateReadmeProjectProgress,
+  type ReadmeProjectProgress,
+} from "./readme-project-sources.mts";
+import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
@@ -60,6 +79,7 @@ import {
   selectLauncherModAssessmentWork,
   validateFirstPartyModProgress,
 } from "./upstream-launcher-mod-progress.mts";
+import { launcherRootBatchSize } from "./launcher-mod-root-batch.mts";
 import {
   modProviderRegistryDue,
   observeModProviderRegistry,
@@ -255,6 +275,9 @@ export interface CatalogObserverCheckpoint {
   provider_capacities?: Record<string, ProviderCapacity>;
   mod_provider_registry?: ModProviderRegistryProgress;
   reciprocal_mod_sources?: Record<string, ReciprocalModProgress>;
+  /** Keyed by GitHub repository ID; one README read serves every listing of that repository. */
+  readme_mod_sources?: Record<string, ReadmeModProgress>;
+  readme_project_sources?: Record<string, ReadmeProjectProgress>;
   launcher_mod_sources?: Record<string, FirstPartyModProgress>;
   /** Historical provenance only; never a successful observation/freshness clock. */
   baseline?: {
@@ -444,6 +467,10 @@ export function validateCatalogObserverCheckpoint(
     validateFirstPartyModProgress(value.launcher_mod_sources, now);
   if (value.reciprocal_mod_sources !== undefined)
     validateReciprocalModProgress(value.reciprocal_mod_sources, now);
+  if (value.readme_mod_sources !== undefined)
+    validateReadmeModProgress(value.readme_mod_sources, now);
+  if (value.readme_project_sources !== undefined)
+    validateReadmeProjectProgress(value.readme_project_sources, now);
   if (value.baseline !== undefined) {
     const baseline = value.baseline;
     if (
@@ -643,8 +670,9 @@ export interface CatalogObservationOptions extends Pick<
     account: Required<Pick<ObserveOptions, "admitRequest" | "consumeResponseBytes">> & {
       settleRequest: (points: number | null) => void;
       availableBytes: number;
+      timeoutMs: number;
     },
-  ) => Promise<void>;
+  ) => Promise<ReadonlySet<number> | void>;
   observeLauncherMods?: (
     repository: LauncherModRepository,
     account: Required<
@@ -658,6 +686,19 @@ export interface CatalogObservationOptions extends Pick<
     >,
   ) => Promise<ReciprocalThunderstoreObservation>;
   reciprocalModRequestLimit?: number;
+  observeReadmeMods?: (
+    subject: ReadmeModSubject,
+    account: Required<
+      Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+    >,
+  ) => Promise<ReadmeModObservation>;
+  readmeModRequestLimit?: number;
+  readmeProjectId?: (
+    slug: string,
+    account: Required<
+      Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+    >,
+  ) => Promise<number | undefined>;
   launcherModRequestLimit?: number;
   projectProvider?: (portId: string, observation: Record<string, unknown>) => Promise<unknown>;
   exportProvider?: (
@@ -975,6 +1016,10 @@ export async function advanceCatalogObservations(
   ).map(({ source }) => source);
   const earlyTurns = new Set(pending.filter(earlyTurn).map((source) => source.key));
   const earlyTurnCount = earlyTurns.size;
+  const forecastRequestMs = () =>
+    sampledRequests
+      ? sampledCostMs / sampledRequests
+      : template.budget.duration_ms / template.budget.requests;
   const capacity = () =>
     state.provider_retry_at && Date.parse(state.provider_retry_at) > now()
       ? 0
@@ -985,12 +1030,7 @@ export async function advanceCatalogObservations(
               ? template.budget.requests - requests
               : remaining - Math.max(1, Math.ceil((providerLimit ?? remaining) * 0.05)),
             requestCeiling - requests,
-            Math.floor(
-              (deadline - now()) /
-                (sampledRequests
-                  ? sampledCostMs / sampledRequests
-                  : template.budget.duration_ms / template.budget.requests),
-            ),
+            Math.floor((deadline - now()) / forecastRequestMs()),
           ),
         );
   const admitRequest = (resource: "core" | "graphql" = "core") => {
@@ -1022,7 +1062,7 @@ export async function advanceCatalogObservations(
         complete: number;
         deferred: number;
         requests: number;
-        graphql?: { requests: number; points: number; unknown_points: number };
+        graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms: number };
       }
     | undefined;
   const observeLauncherMods = options.observeLauncherMods;
@@ -1074,38 +1114,63 @@ export async function advanceCatalogObservations(
     }
     const reviewed = due.filter(({ port_id }) => gameScopes.has(port_id));
     const unresolved = due.filter(({ port_id }) => !gameScopes.has(port_id));
-    const work = selectLauncherModAssessmentWork(
-      reviewed,
-      unresolved,
-      progress,
-      launcherAttempts,
-      lastReviewed,
-      lastUnresolved,
+    const plan = (limit: number) =>
+      selectLauncherModAssessmentWork(
+        reviewed,
+        unresolved,
+        progress,
+        limit,
+        lastReviewed,
+        lastUnresolved,
+      );
+    const work = plan(launcherAttempts);
+    let prepared: ReadonlySet<number> | void = undefined;
+    const fallbackRequests = work.length * 4;
+    const rootQueryTimeoutMs = Math.min(
+      5000,
+      Math.floor(deadline - now() - fallbackRequests * forecastRequestMs()),
     );
     // An optional query must leave every selected subject's original REST
     // allowance available even if no GraphQL root can be used.
-    if (options.prepareLauncherModReads && work.length > 1 && launcherBudget > work.length * 4) {
+    if (
+      options.prepareLauncherModReads &&
+      work.length > 1 &&
+      launcherBudget > fallbackRequests &&
+      rootQueryTimeoutMs > 0
+    ) {
       const launcherReport = launcherModSummary;
+      const baseline = new Set(work.map(({ port_id }) => port_id));
+      const additional = plan(Math.min(launcherRootBatchSize, launcherBudget - 1))
+        .filter(({ port_id }) => !baseline.has(port_id))
+        .slice(0, Math.max(0, launcherRootBatchSize - work.length));
       try {
-        await options.prepareLauncherModReads(
-          work.map(({ repository_id, slug }) => ({ id: repository_id, slug })),
+        prepared = await options.prepareLauncherModReads(
+          [...work, ...additional]
+            .slice(0, launcherRootBatchSize)
+            .map(({ repository_id, slug }) => ({ id: repository_id, slug })),
           {
             admitRequest: () => admitRequest("graphql"),
             consumeResponseBytes,
             settleRequest: (points) => {
-              sampleRequestLatency();
               const summary = (launcherReport.graphql ??= {
                 requests: 0,
                 points: 0,
                 unknown_points: 0,
+                elapsed_ms: 0,
               });
               summary.requests++;
+              summary.elapsed_ms += Math.max(0, now() - requestStartedAt);
               if (points === null) summary.unknown_points++;
               else summary.points += points;
             },
             availableBytes: template.budget.total_bytes - operationBytes,
+            timeoutMs: rootQueryTimeoutMs,
           },
         );
+        // A verified root can need only its exact manifest blob. Extra turns
+        // with an incomplete root remain due for their ordinary REST slot.
+        if (prepared)
+          work.push(...additional.filter(({ repository_id }) => prepared?.has(repository_id)));
       } catch (cause) {
         if (
           !(cause instanceof ObservationFailure) ||
@@ -1116,10 +1181,12 @@ export async function advanceCatalogObservations(
       }
     }
     for (const subject of work) {
+      const required = prepared?.has(subject.repository_id) ? 1 : 4;
       if (
         options.signal?.aborted ||
         operationBytes >= template.budget.total_bytes ||
-        capacity() < 4
+        capacity() < required ||
+        requests - requestsBeforeLauncher + required > launcherBudget
       )
         break;
       let result: LauncherModObservation;
@@ -1331,6 +1398,277 @@ export async function advanceCatalogObservations(
         reciprocalModSummary.observed = 0;
       }
     }
+  }
+  let readmeModSummary:
+    | {
+        enrolled: number;
+        ports: number;
+        attempted: number;
+        observed: number;
+        with_sources: number;
+        ambiguous: number;
+        absent: number;
+        held: number;
+        unavailable: number;
+        deferred: number;
+        capacity_blocked: boolean;
+        identity_bound: number;
+        requests: number;
+      }
+    | undefined;
+  let stagedReadme:
+    | {
+        old: Record<string, ReadmeModProgress>;
+        progress: Record<string, ReadmeModProgress>;
+        attempts: {
+          key: string;
+          previous: ReadmeModProgress | undefined;
+          change: number;
+          result: ReadmeModObservation;
+        }[];
+      }
+    | undefined;
+  const stagedReadmeProjects = new Map<string, ReadmeProjectProgress>();
+  let readmeProjectRequests = 0;
+  let currentReadmeProjects = new Set<string>();
+  let readmeProjectsDue = 0;
+  let readmeProjectsEnrolled = 0;
+  let readmeProjectPorts = 0;
+  if (options.observeReadmeMods && !offlinePolicyOnly) {
+    const projects = readmeProjects(
+      isRecord(catalog) && Array.isArray(catalog.listings) ? catalog.listings : [],
+      sources,
+    );
+    currentReadmeProjects = new Set(projects.keys());
+    const prior = state.readme_project_sources ?? {};
+    const releasePins = readmeRepositoryPins(state.sources);
+    const separateProjects = [...projects].filter(([, project]) => !project.releaseScope);
+    const dueProjects = separateProjects
+      .filter(([slug, project]) => {
+        const entry = prior[slug];
+        return (
+          !entry ||
+          Date.parse(entry.next_due_at) <= now() ||
+          (entry.progress &&
+            entry.repository_id !== null &&
+            entry.progress.binding !== readmeProjectSubject(project, entry.repository_id).binding)
+        );
+      })
+      .sort(
+        ([a], [b]) =>
+          (prior[a]?.next_due_at ?? "").localeCompare(prior[b]?.next_due_at ?? "") ||
+          a.localeCompare(b),
+      );
+    readmeProjectsEnrolled = separateProjects.length;
+    readmeProjectPorts = separateProjects.reduce(
+      (sum, [, project]) => sum + project.port_ids.length,
+      0,
+    );
+    readmeProjectsDue = dueProjects.length;
+    const beforeProjects = requests;
+    // A small per-batch share within the existing README request allowance
+    // keeps both the ordinary and the separate-project cohorts moving.
+    const projectLimit = Math.min(8, options.readmeModRequestLimit ?? 0);
+    const account = { admitRequest, observeResponse, consumeResponseBytes };
+    const lookupProject = options.readmeProjectId;
+    if (lookupProject)
+      for (const [slug, project] of dueProjects) {
+        if (
+          options.signal?.aborted ||
+          capacity() < 2 ||
+          deadline - now() < 1000 ||
+          requests - beforeProjects + 2 > projectLimit
+        )
+          break;
+        const retained = prior[slug];
+        const releaseId = releasePins.get(slug);
+        const pinnedId = retained?.repository_id ?? releaseId;
+        const transferred =
+          pinnedId != null
+            ? newestBoundReadmeProgress(
+                readmeProjectSubject(project, pinnedId),
+                retained?.progress,
+                state.readme_mod_sources?.[String(pinnedId)],
+              )
+            : undefined;
+        const previous: ReadmeProjectProgress | undefined =
+          pinnedId != null
+            ? {
+                repository_id: pinnedId,
+                progress: transferred ?? null,
+                reason: transferred ? transferred.reason : "project-readme-deferred",
+                next_due_at: transferred?.next_due_at ?? new Date(now()).toISOString(),
+              }
+            : retained;
+        if (readmeProjectPinConflicts(releaseId, retained?.repository_id)) {
+          stagedReadmeProjects.set(
+            slug,
+            recordReadmeProjectAttempt(
+              project,
+              previous,
+              undefined,
+              { state: "held", reason: "project-repository-id-conflict" },
+              now(),
+              template.cadence_hours,
+            ),
+          );
+          continue;
+        }
+        let id: number | undefined;
+        let result: ReadmeModObservation = {
+          state: "held",
+          reason: "repository-binding-unresolved",
+        };
+        try {
+          id = await lookupProject(project.slug, account);
+          if (
+            id !== undefined &&
+            (previous?.repository_id == null || id === previous.repository_id)
+          )
+            result = await options.observeReadmeMods(readmeProjectSubject(project, id), account);
+        } catch (cause) {
+          if (!(cause instanceof ObservationFailure)) throw cause;
+          if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+          if (partialProgressRules.includes(cause.rule)) {
+            // Keep the exact project pin even if its subsequent document read
+            // could not start. A later slug occupant cannot replace this ID.
+            if (id !== undefined && previous?.repository_id == null)
+              stagedReadmeProjects.set(slug, {
+                repository_id: id,
+                progress: null,
+                reason: "project-readme-deferred",
+                next_due_at: new Date(now()).toISOString(),
+              });
+            break;
+          }
+          result = { state: "unavailable", reason: cause.rule };
+        }
+        stagedReadmeProjects.set(
+          slug,
+          recordReadmeProjectAttempt(project, previous, id, result, now(), template.cadence_hours),
+        );
+      }
+    readmeProjectRequests = requests - beforeProjects;
+    const subjects = readmeModSubjects(sources, state.sources, projects).filter(
+      (subject) =>
+        !readmeProjectPinConflicts(
+          releasePins.get(subject.slug.toLowerCase()),
+          prior[subject.slug.toLowerCase()]?.repository_id,
+        ),
+    );
+    const old = state.readme_mod_sources ?? {};
+    const progress: Record<string, ReadmeModProgress> = Object.fromEntries(
+      subjects.flatMap((subject) => {
+        const key = String(subject.repository_id);
+        const retained = newestBoundReadmeProgress(
+          subject,
+          old[key],
+          prior[subject.slug.toLowerCase()]?.progress,
+        );
+        return retained ? [[key, retained]] : [];
+      }),
+    );
+    // Moving a listing between acquisition channels can precede its next
+    // README request. Retain exact project evidence until the new lane has
+    // stored an equally recent assessment.
+    for (const [slug, project] of separateProjects) {
+      const previous = prior[slug];
+      const releaseId = releasePins.get(slug);
+      const id = previous ? previous.repository_id : releaseId;
+      if (id == null || readmeProjectPinConflicts(releaseId, id)) continue;
+      const key = String(id);
+      const retained = old[key];
+      if (
+        progress[key] ||
+        !retained ||
+        retained.binding !== readmeProjectSubject(project, id).binding ||
+        (previous?.progress && previous.progress.last_attempt_at >= retained.last_attempt_at)
+      )
+        continue;
+      progress[key] = retained;
+    }
+    const due = subjects
+      .filter(({ repository_id }) => {
+        const entry = progress[String(repository_id)];
+        return (
+          !entry ||
+          Date.parse(entry.next_due_at) <= now() ||
+          (entry.outcome === "observed" && entry.last_success?.proof.ambiguities === undefined)
+        );
+      })
+      .sort(
+        (a, b) =>
+          (progress[String(a.repository_id)]?.last_attempt_at ?? "").localeCompare(
+            progress[String(b.repository_id)]?.last_attempt_at ?? "",
+          ) || a.repository_id - b.repository_id,
+      );
+    readmeModSummary = {
+      enrolled: subjects.length + readmeProjectsEnrolled,
+      ports: subjects.reduce(
+        (total, subject) => total + subject.port_ids.length,
+        readmeProjectPorts,
+      ),
+      attempted: stagedReadmeProjects.size,
+      observed: 0,
+      with_sources: 0,
+      ambiguous: 0,
+      absent: 0,
+      held: 0,
+      unavailable: 0,
+      deferred: due.length + readmeProjectsDue,
+      capacity_blocked: false,
+      identity_bound: 0,
+      requests: 0,
+    };
+    const requestsBefore = requests;
+    const attempts: NonNullable<typeof stagedReadme>["attempts"] = [];
+    const initialRetryBytes = Buffer.byteLength(JSON.stringify(state.provider_retry_at));
+    let progressBytes = Buffer.byteLength(
+      JSON.stringify({ ...state, readme_mod_sources: progress }),
+    );
+    let progressRows = Object.keys(progress).length;
+    // One README read per repository. The lane has its own allowance so the
+    // backfill cannot starve release observation.
+    const opportunities = Math.max(
+      0,
+      Math.floor(options.readmeModRequestLimit ?? 0) - readmeProjectRequests,
+    );
+    for (const subject of due.slice(0, opportunities)) {
+      if (options.signal?.aborted || capacity() < 1 || deadline - now() < 1000) break;
+      let result: ReadmeModObservation;
+      try {
+        result = await options.observeReadmeMods(subject, {
+          admitRequest,
+          observeResponse,
+          consumeResponseBytes,
+        });
+      } catch (cause) {
+        if (!(cause instanceof ObservationFailure)) throw cause;
+        if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+        if (partialProgressRules.includes(cause.rule)) break;
+        result = { state: "unavailable", reason: cause.rule };
+      }
+      readmeModSummary.attempted++;
+      const key = String(subject.repository_id);
+      const previous = progress[key];
+      const next = recordReadmeModAttempt(subject, result, previous, now(), template.cadence_hours);
+      const change =
+        Buffer.byteLength(JSON.stringify(next)) +
+        (previous
+          ? -Buffer.byteLength(JSON.stringify(previous))
+          : Buffer.byteLength(JSON.stringify(key)) + (progressRows ? 2 : 1));
+      const retryChange =
+        Buffer.byteLength(JSON.stringify(state.provider_retry_at)) - initialRetryBytes;
+      progress[key] = next;
+      attempts.push({ key, previous, change, result });
+      progressBytes += change;
+      if (!previous) progressRows++;
+      // Required completion may shrink the controller. Keep this result but
+      // stop further requests until we can measure the final checkpoint.
+      if (progressBytes + retryChange > catalogCheckpointByteLimit) break;
+    }
+    readmeModSummary.requests = requests - requestsBefore + readmeProjectRequests;
+    stagedReadme = { old, progress, attempts };
   }
   const projectBound = async (
     port: ObservablePort,
@@ -2420,6 +2758,98 @@ export async function advanceCatalogObservations(
       });
     }
   }
+  // README requests have their own early allowance, while required source
+  // checkpoints and the retained registry get first use of the shared storage.
+  if (stagedReadme && readmeModSummary && !options.signal?.aborted) {
+    const { old, progress, attempts } = stagedReadme;
+    let bytes = Buffer.byteLength(JSON.stringify({ ...state, readme_mod_sources: progress }));
+    while (bytes > catalogCheckpointByteLimit && attempts.length) {
+      const { key, previous, change } = attempts.pop()!;
+      if (previous) progress[key] = previous;
+      else delete progress[key];
+      bytes -= change;
+      readmeModSummary.capacity_blocked = true;
+    }
+    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
+      validateReadmeModProgress(progress, now());
+      state.readme_mod_sources = progress;
+      await commitCheckpoint();
+    }
+    for (const { result } of attempts) {
+      readmeModSummary.deferred--;
+      if (result.state === "observed") {
+        readmeModSummary.observed++;
+        if (result.destinations.length) readmeModSummary.with_sources++;
+        if (result.ambiguities?.length) readmeModSummary.ambiguous++;
+        else if (!result.destinations.length) readmeModSummary.absent++;
+      } else {
+        readmeModSummary[result.state]++;
+      }
+    }
+    const priorProjects = state.readme_project_sources ?? {};
+    const projectProgress = Object.fromEntries(
+      Object.entries(priorProjects).filter(
+        ([slug, row]) => row.repository_id !== null || currentReadmeProjects.has(slug),
+      ),
+    );
+    let projectsChanged = Object.keys(projectProgress).length !== Object.keys(priorProjects).length;
+    let projectRows = Object.keys(projectProgress).length;
+    let projectBytes = stagedReadmeProjects.size
+      ? Buffer.byteLength(JSON.stringify({ ...state, readme_project_sources: projectProgress }))
+      : 0;
+    for (const [slug, next] of stagedReadmeProjects) {
+      const prior = priorProjects[slug];
+      const change =
+        Buffer.byteLength(JSON.stringify(next)) +
+        (prior
+          ? -Buffer.byteLength(JSON.stringify(prior))
+          : Buffer.byteLength(JSON.stringify(slug)) + (projectRows ? 2 : 1));
+      if (
+        projectBytes + change > catalogCheckpointByteLimit ||
+        (!prior && projectRows >= maxReadmeProjectRows)
+      ) {
+        readmeModSummary.capacity_blocked = true;
+        break;
+      }
+      projectProgress[slug] = next;
+      projectBytes += change;
+      if (!prior) projectRows++;
+      projectsChanged = true;
+      if (!next.progress && next.repository_id !== null) {
+        readmeModSummary.identity_bound++;
+        continue;
+      }
+      readmeModSummary.deferred--;
+      const proof = next.progress?.last_success?.proof;
+      if (next.reason === null && proof) {
+        readmeModSummary.observed++;
+        if (proof.destinations.length) readmeModSummary.with_sources++;
+        if (proof.ambiguities?.length) readmeModSummary.ambiguous++;
+        else if (!proof.destinations.length) readmeModSummary.absent++;
+      } else if (
+        next.progress?.outcome === "held" ||
+        next.reason === "repository-binding-unresolved" ||
+        next.reason === "project-repository-id-conflict"
+      ) {
+        readmeModSummary.held++;
+      } else {
+        readmeModSummary.unavailable++;
+      }
+    }
+    if (projectsChanged) {
+      validateReadmeProjectProgress(projectProgress, now());
+      state.readme_project_sources = projectProgress;
+      await commitCheckpoint();
+    }
+    if (readmeModSummary.capacity_blocked)
+      failures.push({
+        source: "readme-mod-sources",
+        repository: "github.com",
+        rule: "checkpoint-size",
+        details:
+          "README progress was retained up to capacity. Deferred entries remain due after checkpoint space becomes available.",
+      });
+  }
   return {
     checkpoint: state,
     notify_exception: notifyException,
@@ -2451,6 +2881,7 @@ export async function advanceCatalogObservations(
       },
       ...(launcherModSummary ? { launcher_mod_sources: launcherModSummary } : {}),
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
+      ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
       ...(state.mod_provider_registry
         ? {
             mod_provider_registry: {

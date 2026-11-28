@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "bust-a-groove",
       "evidence_urls": ["https://github.com/brankomatija/BustAGrooveRecompiled-Releases"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bust-a-groove-playstation-usa-scus94263",
+          "title": "Bust A Groove (PlayStation, USA, SCUS-94263)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/brankomatija/BustAGrooveRecompiled-Releases/blob/34c80ff796d3258ce016c25df7020327b9009d53/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

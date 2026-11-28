@@ -6,6 +6,22 @@ import {
 } from "./first-party-mod-portal.mts";
 import { admittedGithubRepositoryId, observedModPortalPrefix } from "./catalog-authoring.mts";
 import { isRecord } from "./runtime-values.mts";
+import {
+  isReadmeModPortal,
+  readmeModPortalPrefix,
+  readmeModPortals,
+  readmeModSubjects,
+  readmeProjects,
+  validateReadmeModProgress,
+  type ReadmeModProgress,
+} from "./readme-mod-sources.mts";
+import {
+  readmeProjectSubject,
+  newestBoundReadmeProgress,
+  readmeProjectPinConflicts,
+  readmeRepositoryPins,
+  validateReadmeProjectProgress,
+} from "./readme-project-sources.mts";
 import { observationHash } from "./upstream-observer.mts";
 import { catalogObservationSources } from "./catalog-upstream-observer.mts";
 import {
@@ -30,7 +46,7 @@ type RegistryCommunity = NonNullable<
 >["communities"][number];
 type Portal = {
   id: string;
-  site: "community_site";
+  site: "community_site" | "nexus_mods" | "mod_io" | "mod_db";
   url: string;
   name: string;
   instructions: string;
@@ -99,7 +115,8 @@ function isGenerated(portal: unknown): boolean {
     isRecord(portal) &&
     typeof portal.id === "string" &&
     (portal.id.startsWith(observedModPortalPrefix) ||
-      portal.id.startsWith(observedLauncherModPortalPrefix))
+      portal.id.startsWith(observedLauncherModPortalPrefix) ||
+      portal.id.startsWith(readmeModPortalPrefix))
   );
 }
 
@@ -431,7 +448,10 @@ export function firstPartyListingModDefaults(
       entry,
     ]),
   );
-  return (listing: Record<string, unknown>, previous: Record<string, unknown> | undefined) => {
+  const designated = (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
     const generated = direct(listing, previous);
     if (
       typeof listing.id !== "string" ||
@@ -482,4 +502,142 @@ export function firstPartyListingModDefaults(
       return [...generated, next];
     return generated;
   };
+
+  const readmeRaw = state?.readme_mod_sources;
+  if (readmeRaw !== undefined) validateReadmeModProgress(readmeRaw, now);
+  const readmeProgress = readmeRaw;
+  const projectReadme = state?.readme_project_sources;
+  if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
+  const projects = readmeProjects(listings, sources);
+  const releasePins = readmeRepositoryPins(state?.sources);
+  const readmeSubjects = new Map(
+    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
+      subject.port_ids.map((portId) => [portId, subject] as const),
+    ),
+  );
+  const heldReadmeListings = new Set<string>();
+  const separateSubjects = new Map<
+    string,
+    {
+      subject: ReturnType<typeof readmeProjectSubject> | null;
+      progress: ReadmeModProgress | null | undefined;
+    }
+  >();
+  for (const [slug, project] of projects) {
+    const progress = projectReadme?.[slug];
+    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
+      for (const id of project.port_ids) heldReadmeListings.add(id);
+      continue;
+    }
+    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
+    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
+    if (!progress && pinnedId == null) continue;
+    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
+    for (const id of project.port_ids)
+      separateSubjects.set(id, { subject, progress: progress?.progress });
+  }
+  // Sources the port's definition already offers. Core matches those by ID
+  // only, so the same page must not arrive twice under another ID.
+  const declared = new Map<string, { urls: Set<string>; hosts: Set<string> }>();
+  for (const port of catalog.ports as unknown[]) {
+    if (!isRecord(port) || typeof port.id !== "string" || !Array.isArray(port.mod_sources))
+      continue;
+    const urls = new Set<string>();
+    const hosts = new Set<string>();
+    for (const entry of port.mod_sources as unknown[]) {
+      const source = isRecord(entry) && isRecord(entry.source) ? entry.source : undefined;
+      if (!source) continue;
+      if (source.kind === "quaddicted") hosts.add("www.quaddicted.com");
+      if (typeof source.url === "string") urls.add(comparableUrl(source.url));
+    }
+    declared.set(port.id, { urls, hosts });
+  }
+  return (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
+    const generated = designated(listing, previous);
+    if (typeof listing.id !== "string" || excluded.has(listing.id)) return generated;
+    const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
+    const room = 8 - authored.length - generated.length;
+    if (room <= 0) return generated;
+    const subject = readmeSubjects.get(listing.id);
+    let candidates: Portal[];
+    const separate = separateSubjects.get(listing.id);
+    if (heldReadmeListings.has(listing.id)) {
+      candidates = [];
+    } else if (separate) {
+      candidates = separate.subject
+        ? readmeModPortals(
+            separate.subject,
+            newestBoundReadmeProgress(
+              separate.subject,
+              separate.progress,
+              readmeProgress?.[String(separate.subject.repository_id)],
+            ),
+            now,
+          )
+        : [];
+    } else if (subject && (readmeProgress !== undefined || projectReadme !== undefined)) {
+      candidates = readmeModPortals(
+        subject,
+        newestBoundReadmeProgress(
+          subject,
+          readmeProgress?.[String(subject.repository_id)],
+          projectReadme?.[subject.slug.toLowerCase()]?.progress,
+        ),
+        now,
+      );
+    } else if (state && readmeProgress !== undefined) {
+      candidates = [];
+    } else {
+      // Without a readable checkpoint, keep only what was already signed for
+      // this same listing, project and original game.
+      candidates =
+        previous?.id === listing.id &&
+        previous.project_url === listing.project_url &&
+        observationHash(previous.original_game ?? null) ===
+          observationHash(listing.original_game ?? null)
+          ? listingPortals(previous).filter(isReadmeModPortal)
+          : [];
+    }
+    if (!candidates.length) return generated;
+    const taken = new Set<string>();
+    const providers = new Set(bindings.get(listing.id));
+    const definition = declared.get(listing.id);
+    for (const portal of [...authored, ...generated]) {
+      if (!isRecord(portal) || typeof portal.url !== "string") continue;
+      taken.add(comparableUrl(portal.url));
+      const host = URL.parse(portal.url)?.hostname;
+      if (host === "thunderstore.io" || host === "gamebanana.com")
+        providers.add(host.split(".")[0]!);
+    }
+    const additions: Portal[] = [];
+    for (const portal of candidates) {
+      const url = comparableUrl(portal.url);
+      const host = URL.parse(portal.url)?.hostname ?? "";
+      // One browsing provider community per listing: an authored, bound or
+      // otherwise generated community for that provider takes priority.
+      const provider =
+        host === "thunderstore.io" ? "thunderstore" : host === "gamebanana.com" ? "gamebanana" : "";
+      if (
+        taken.has(url) ||
+        (provider && providers.has(provider)) ||
+        definition?.urls.has(url) ||
+        definition?.hosts.has(host)
+      )
+        continue;
+      taken.add(url);
+      if (provider) providers.add(provider);
+      additions.push(portal);
+      if (additions.length === room) break;
+    }
+    return additions.length ? [...generated, ...additions] : generated;
+  };
+}
+
+function comparableUrl(value: string) {
+  const url = URL.parse(value);
+  if (!url) return value;
+  return `${url.hostname.toLowerCase()}${url.pathname.replace(/\/+$/u, "")}`;
 }
