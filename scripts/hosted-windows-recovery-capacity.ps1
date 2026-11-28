@@ -75,7 +75,7 @@ try {
         filesystem = $volume.FileSystem
     } | ConvertTo-Json
     & node @compile $test -- --ignored --exact 2>&1 |
-        Tee-Object -Variable output | ForEach-Object { Write-Host $_ }
+        Tee-Object -Variable output
     $status = $LASTEXITCODE
     if ($status -ne 0 -or -not ($output -match "^test $test \.\.\. ok$") -or
         -not ($output -match '^test result: ok\. 1 passed; 0 failed;')) {
@@ -88,6 +88,6 @@ try {
         if ($image.ImagePath -ine $imagePath) { throw 'Image identity changed before cleanup.' }
         if ($image.Attached) { Dismount-DiskImage -ImagePath $imagePath | Out-Null }
         if ((Get-DiskImage -ImagePath $imagePath).Attached) { throw 'The test image is still attached.' }
-        Write-Host 'The owned recovery test image is detached.'
+        Write-Output 'The owned recovery test image is detached.'
     }
 }
