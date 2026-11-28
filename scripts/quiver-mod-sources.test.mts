@@ -107,6 +107,12 @@ void test("both catalog indexes form one observation of curated apps", async () 
   );
   assert.equal(changed.progress.exception, "catalog-changed");
   assert.deepEqual(changed.progress.last_complete, result.progress.last_complete);
+  const repeated = await observeQuiverModSources(
+    result.progress,
+    options(catalog(apps, [status[0], status[0], status[2]])),
+  );
+  assert.equal(repeated.progress.exception, "catalog-changed");
+  assert.deepEqual(repeated.progress.last_complete, result.progress.last_complete);
   const limited = await observeQuiverModSources(
     result.progress,
     options(async () => ({ status: 429, retryAfter: "2026-12-30T00:00:00.000Z" })),

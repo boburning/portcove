@@ -4929,11 +4929,17 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
   );
   await writeFile(catalog, JSON.stringify(h.input));
   const gameBananaRequests: string[] = [];
+  const quiverRequests: string[] = [];
+  const reports: unknown[] = [];
   const runtime = {
     root,
     deadline: h.options.now!() + 500000,
     gameBananaFetch: (async (input) => {
       gameBananaRequests.push(new Request(input).url);
+      return new Response(null, { status: 503 });
+    }) as typeof fetch,
+    quiverFetch: (async (input) => {
+      quiverRequests.push(new Request(input).url);
       return new Response(null, { status: 503 });
     }) as typeof fetch,
     now: h.options.now!,
@@ -4959,7 +4965,9 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
         bodyBytes: Buffer.byteLength(JSON.stringify(body)),
       };
     },
-    log: () => {},
+    log: (line: string) => {
+      reports.push(JSON.parse(line));
+    },
   };
   const result = await runCatalogOpportunity(["--cli", cli], runtime);
   assert.ok(result.batches > 1);
@@ -4974,6 +4982,21 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
   assert.ok(isRecord(summary));
   assert.deepEqual(summary.gamebanana_sections, gameBanana);
   assert.equal(result.checkpoint.gamebanana_sections?.exception, "unavailable");
+  assert.deepEqual(quiverRequests, [
+    "https://api.quiverlauncher.com/api/v1/apps?limit=100&sort=added",
+  ]);
+  assert.equal(result.checkpoint.quiver_mod_sources?.exception, "unavailable");
+  const quiver = { requests: 1, catalog_apps: null, curated: null, exception: "unavailable" };
+  assert.deepEqual(result.report.quiver_mod_sources, quiver);
+  assert.deepEqual(summary.quiver_mod_sources, quiver);
+  assert.deepEqual(
+    reports.flatMap((report) =>
+      isRecord(report) && report.kind === "catalog-observation-batch" && report.quiver_mod_sources
+        ? [report.quiver_mod_sources]
+        : [],
+    ),
+    [quiver],
+  );
   assert.equal(result.report.pending_source_keys.length, 0);
   assert.equal(
     await readFile(path.join(root, "work/upstream-observer/catalog/checkpoint.json"), "utf8"),

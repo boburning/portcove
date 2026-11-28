@@ -142,16 +142,20 @@ export async function observeQuiverModSources(
   if ("failure" in status) return failure(status.failure, status.retryAfter);
   // Both indexes describe the same catalog, or neither is complete evidence.
   const appIds = new Set(apps.items.map(({ id }) => id as string));
+  const statusIds = new Set<string>();
   const repositories = new Map<string, string>();
   for (const entry of status.items) {
+    const id = entry.id as string;
+    statusIds.add(id);
     if (entry.provider !== "github" || typeof entry.repository !== "string") continue;
     const slug = entry.repository.toLowerCase();
-    if (repository.test(slug)) repositories.set(entry.id as string, slug);
+    if (repository.test(slug)) repositories.set(id, slug);
   }
   if (
     appIds.size !== apps.items.length ||
-    status.items.length !== apps.items.length ||
-    !status.items.every(({ id }) => appIds.has(id as string))
+    statusIds.size !== status.items.length ||
+    statusIds.size !== appIds.size ||
+    status.items.some(({ id }) => !appIds.has(id as string))
   )
     return failure("catalog-changed");
   const curated: QuiverCuratedApp[] = [];

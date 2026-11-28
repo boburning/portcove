@@ -297,6 +297,12 @@ interface BatchReport {
     sections: number | null;
     exception: string | null;
   };
+  quiver_mod_sources?: {
+    requests: number;
+    catalog_apps: number | null;
+    curated: number | null;
+    exception: string | null;
+  };
   pending_source_keys: string[];
   attempted_source_keys: string[];
   completed_source_keys: string[];
@@ -354,6 +360,7 @@ export async function continueCatalogBatches<
   let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
   let readmeProgress: BatchReport["readme_mod_sources"];
   let gameBananaSections: BatchReport["gamebanana_sections"];
+  let quiverModSources: BatchReport["quiver_mod_sources"];
   let providerCapacity: BatchReport["provider_capacity"];
   let unknownResponseSizes: number | undefined;
   let notify = false,
@@ -387,8 +394,9 @@ export async function continueCatalogBatches<
     notify ||= result.notify_exception;
     requests += result.report.requests;
     bytes += result.report.response_bytes_charged;
-    // The hosted opportunity reserves this provider read for its first batch.
+    // The hosted opportunity reserves these provider reads for its first batch.
     gameBananaSections = result.report.gamebanana_sections ?? gameBananaSections;
+    quiverModSources = result.report.quiver_mod_sources ?? quiverModSources;
     const launcher = result.report.launcher_mod_sources;
     const reciprocal = result.report.reciprocal_mod_sources;
     if (reciprocal)
@@ -477,6 +485,7 @@ export async function continueCatalogBatches<
             : { unknown_response_size_requests: unknownResponseSizes }),
           ...(providerCapacity ? { provider_capacity: providerCapacity } : {}),
           ...(gameBananaSections ? { gamebanana_sections: gameBananaSections } : {}),
+          ...(quiverModSources ? { quiver_mod_sources: quiverModSources } : {}),
           ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
           ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
           ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
