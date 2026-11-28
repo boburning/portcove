@@ -145,24 +145,12 @@ function listingRecordingLines(report: SteamGridDbListingReport): string[] {
   return lines;
 }
 
-export function SteamGridDbSettings({
-  generation,
-  keySetup,
-}: {
-  generation: number;
-  keySetup?: {
-    onConfigured: (status: SteamGridDbKeyStatus) => void;
-    onCancel: () => void;
-  };
-}) {
-  const { t } = useAppTranslation("settings");
-  const contextualInputId = useId();
-  const keyInputId = keySetup ? contextualInputId : "steamgriddb-api-key";
-  const setupHeading = useRef<HTMLHeadingElement>(null);
-  const contextual = keySetup !== undefined;
-  useLayoutEffect(() => {
-    if (contextual) setupHeading.current?.focus();
-  }, [contextual]);
+interface KeySetup {
+  onConfigured: (status: SteamGridDbKeyStatus) => void;
+  onCancel: () => void;
+}
+
+function useSteamGridDbKey(keySetup: KeySetup | undefined) {
   const [status, setStatus] = useState<SteamGridDbKeyStatus>();
   const [reading, setReading] = useState(true);
   const [statusFailure, setStatusFailure] = useState<string>();
@@ -171,15 +159,6 @@ export function SteamGridDbSettings({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
-  const stored = useSyncExternalStore(
-    subscribeListingCheck,
-    () => listingCheck,
-    () => listingCheck,
-  );
-  const current = stored.generation === generation ? stored : undefined;
-  const checking = current?.checking ?? false;
-  const summary = current?.summary;
-  const artwork = useArtworkCache();
   // Key status belongs to the device; image checks remain library-generation bound.
   // A retired mount cannot publish into its successor, including StrictMode replay.
   const owner = useRef({ active: true, pending: true });
@@ -257,10 +236,87 @@ export function SteamGridDbSettings({
       if (scope.active) setBusy(false);
     }
   };
+  const save = () =>
+    run(async () => {
+      if (keySetup) {
+        const scope = owner.current;
+        const current = await desktopApi.steamGridDbKeyStatus();
+        if (current.configured || !scope.active) return current;
+      }
+      return desktopApi.setSteamGridDbKey(key);
+    }, "SteamGridDB key saved. Use Find on SteamGridDB in a game's artwork settings.");
+  const remove = () =>
+    run(
+      () => desktopApi.clearSteamGridDbKey(),
+      "SteamGridDB key removed from this device. Images you already chose stay in your library.",
+    );
+
+  return {
+    status,
+    reading,
+    statusFailure,
+    hasReread: statusRequest > 0,
+    key,
+    setKey,
+    busy,
+    message,
+    error,
+    clearError: () => setError(undefined),
+    controlsDisabled,
+    keyInput,
+    removeButton,
+    reread,
+    save,
+    remove,
+  };
+}
+
+export function SteamGridDbSettings({
+  generation,
+  keySetup,
+}: {
+  generation: number;
+  keySetup?: KeySetup;
+}) {
+  const { t } = useAppTranslation("settings");
+  const contextualInputId = useId();
+  const keyInputId = keySetup ? contextualInputId : "steamgriddb-api-key";
+  const setupHeading = useRef<HTMLHeadingElement>(null);
+  const contextual = keySetup !== undefined;
+  useLayoutEffect(() => {
+    if (contextual) setupHeading.current?.focus();
+  }, [contextual]);
+  const {
+    status,
+    reading,
+    statusFailure,
+    hasReread,
+    key,
+    setKey,
+    busy,
+    message,
+    error,
+    clearError,
+    controlsDisabled,
+    keyInput,
+    removeButton,
+    reread,
+    save,
+    remove,
+  } = useSteamGridDbKey(keySetup);
+  const stored = useSyncExternalStore(
+    subscribeListingCheck,
+    () => listingCheck,
+    () => listingCheck,
+  );
+  const current = stored.generation === generation ? stored : undefined;
+  const checking = current?.checking ?? false;
+  const summary = current?.summary;
+  const artwork = useArtworkCache();
   const check = async () => {
     if (listingCheck.generation === generation && listingCheck.checking) return;
     setListingCheck({ generation, checking: true });
-    setError(undefined);
+    clearError();
     let next: ListingCheckState = { generation, checking: false };
     try {
       const report = await desktopApi.checkSteamGridDbListings(generation);
@@ -332,16 +388,7 @@ export function SteamGridDbSettings({
               variant="primary"
               size="sm"
               disabled={controlsDisabled || !key.trim()}
-              onClick={() =>
-                void run(async () => {
-                  if (keySetup) {
-                    const scope = owner.current;
-                    const current = await desktopApi.steamGridDbKeyStatus();
-                    if (current.configured || !scope.active) return current;
-                  }
-                  return desktopApi.setSteamGridDbKey(key);
-                }, "SteamGridDB key saved. Use Find on SteamGridDB in a game's artwork settings.")
-              }
+              onClick={() => void save()}
             >
               Save key
             </Button>
@@ -362,12 +409,7 @@ export function SteamGridDbSettings({
           variant="outline"
           size="sm"
           disabled={controlsDisabled}
-          onClick={() =>
-            void run(
-              () => desktopApi.clearSteamGridDbKey(),
-              "SteamGridDB key removed from this device. Images you already chose stay in your library.",
-            )
-          }
+          onClick={() => void remove()}
         >
           Remove key
         </Button>
@@ -401,7 +443,7 @@ export function SteamGridDbSettings({
           )}
         </div>
       )}
-      {(statusFailure !== undefined || statusRequest > 0) && (
+      {(statusFailure !== undefined || hasReread) && (
         <Button
           data-focusable
           variant="outline"
