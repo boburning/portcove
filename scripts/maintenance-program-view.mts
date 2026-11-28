@@ -831,8 +831,11 @@ export const authorityKinds: readonly AuthorityKind[] = [
     kind: "provider-binding-table",
     description: "Compiled tables binding a port identity to a mod provider's game identity.",
     detector: `\`const *_BINDINGS: &[(&str, ...)]\` tables in ${coreSource}/**/*.rs`,
-    retired: false,
-    members: [{ name: "COMMUNITY_BINDINGS" }, { name: "GAMEBANANA_BINDINGS" }],
+    retired: true,
+    members: [
+      { name: "COMMUNITY_BINDINGS", retired: true },
+      { name: "GAMEBANANA_BINDINGS", retired: true },
+    ],
     detect(root, context) {
       const files: string[] = [];
       const identities = new Set<string>();
