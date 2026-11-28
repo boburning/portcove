@@ -1167,6 +1167,7 @@ export async function runCatalogOpportunity(
               kind: "catalog-observation-batch",
               offline_policy_only: offlinePolicyOnly,
               gamebanana_sections: batch.report.gamebanana_sections,
+              quiver_mod_sources: batch.report.quiver_mod_sources,
               launcher_mod_sources: batch.report.launcher_mod_sources,
               reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
               readme_mod_sources: batch.report.readme_mod_sources,
@@ -1210,6 +1211,9 @@ export async function runCatalogOpportunity(
         checkpoint_sha256: observationHash(result.checkpoint),
         ...(result.report.gamebanana_sections
           ? { gamebanana_sections: result.report.gamebanana_sections }
+          : {}),
+        ...(result.report.quiver_mod_sources
+          ? { quiver_mod_sources: result.report.quiver_mod_sources }
           : {}),
         bounded_batches: result.batches,
         offline_policy_completed_sources: offlinePolicyCompleted,
