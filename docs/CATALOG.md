@@ -520,6 +520,8 @@ changing the game package or installation.
 The publisher also adds mod destinations that a listing's own upstream README
 designates, under the
 [README mod source rules](UPSTREAM-OBSERVATIONS.md#upstream-readme-mod-sources).
+It also adds GameBanana sections that exactly identify a port, under the
+[GameBanana port section rules](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections).
 A generated default can survive a provider outage across a verified GitHub
 rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different

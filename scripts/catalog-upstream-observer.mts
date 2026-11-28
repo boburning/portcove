@@ -7,6 +7,14 @@ import {
   type ReciprocalModSubject,
 } from "./reciprocal-mod-progress.mts";
 import {
+  comparableTitle,
+  gameBananaReader,
+  gameBananaSectionsDue,
+  observeGameBananaSections,
+  validateGameBananaSectionsProgress,
+  type GameBananaSectionsProgress,
+} from "./gamebanana-port-sections.mts";
+import {
   readmeModSubjects,
   readmeProjects,
   recordReadmeModAttempt,
@@ -285,6 +293,8 @@ export interface CatalogObserverCheckpoint {
   readme_mod_sources?: Record<string, ReadmeModProgress>;
   readme_project_sources?: Record<string, ReadmeProjectProgress>;
   readme_gitlab_projects?: Record<string, ReadmeProjectProgress>;
+  /** GameBanana's index and candidate section profiles; see gamebanana-port-sections.mts. */
+  gamebanana_sections?: GameBananaSectionsProgress;
   launcher_mod_sources?: Record<string, FirstPartyModProgress>;
   /** Historical provenance only; never a successful observation/freshness clock. */
   baseline?: {
@@ -476,6 +486,8 @@ export function validateCatalogObserverCheckpoint(
     validateReciprocalModProgress(value.reciprocal_mod_sources, now);
   if (value.readme_mod_sources !== undefined)
     validateReadmeModProgress(value.readme_mod_sources, now);
+  if (value.gamebanana_sections !== undefined)
+    validateGameBananaSectionsProgress(value.gamebanana_sections, now);
   if (value.readme_project_sources !== undefined)
     validateReadmeProjectProgress(value.readme_project_sources, now);
   if (value.readme_gitlab_projects !== undefined)
@@ -674,6 +686,8 @@ export interface CatalogObservationOptions extends Pick<
   scheduledPrioritySources?: ReadonlySet<string>;
   providerFetch?: typeof fetch;
   modProviderRegistryFetch?: typeof fetch;
+  /** GameBanana's public API. Its requests never count against GitHub's quota. */
+  gameBananaFetch?: typeof fetch;
   prepareLauncherModReads?: (
     repositories: readonly LauncherModRepository[],
     account: Required<Pick<ObserveOptions, "admitRequest" | "consumeResponseBytes">> & {
@@ -1320,6 +1334,60 @@ export async function advanceCatalogObservations(
         details: "A registry retry deadline would exceed the checkpoint envelope.",
       });
     }
+  }
+  let gameBananaSummary:
+    | {
+        requests: number;
+        indexed: number | null;
+        sections: number | null;
+        exception: string | null;
+      }
+    | undefined;
+  // A weekly read of GameBanana's index and candidate profiles. It has its own
+  // provider and retry clock, so a GameBanana outage stops nothing else.
+  if (
+    options.gameBananaFetch &&
+    !offlinePolicyOnly &&
+    !options.signal?.aborted &&
+    // The complete read takes about a minute; never start one that cannot finish.
+    deadline - now() >= 120_000 &&
+    gameBananaSectionsDue(state.gamebanana_sections, now())
+  ) {
+    const listingNames = new Set<string>();
+    for (const source of sources)
+      for (const port of source.ports)
+        if (port.listing) listingNames.add(comparableTitle(port.listing.name));
+    // Its own 90 s cap keeps a slow provider from consuming the batch that
+    // carries scheduled release work.
+    const laneDeadline = Math.min(deadline - 5000, now() + 90_000);
+    const result = await observeGameBananaSections(state.gamebanana_sections, {
+      now,
+      deadline: laneDeadline,
+      cadenceMs: 7 * 24 * 3600_000,
+      staleAfterMs: 28 * 24 * 3600_000,
+      listingNames,
+      read: gameBananaReader(options.gameBananaFetch, () => laneDeadline - now(), options.signal),
+    });
+    gameBananaSummary = {
+      requests: result.requests,
+      indexed: result.progress.last_complete?.indexed ?? null,
+      sections: result.progress.last_complete?.sections.length ?? null,
+      exception: result.progress.exception,
+    };
+    if (
+      !options.signal?.aborted &&
+      Buffer.byteLength(JSON.stringify({ ...state, gamebanana_sections: result.progress })) <=
+        catalogCheckpointByteLimit
+    ) {
+      state.gamebanana_sections = result.progress;
+      await commitCheckpoint();
+    } else if (!options.signal?.aborted)
+      failures.push({
+        source: "gamebanana-sections",
+        repository: "gamebanana.com",
+        rule: "checkpoint-size",
+        details: "GameBanana section evidence does not fit the checkpoint. Prior evidence remains.",
+      });
   }
   let reciprocalModSummary:
     | {
@@ -3024,6 +3092,7 @@ export async function advanceCatalogObservations(
       ...(launcherModSummary ? { launcher_mod_sources: launcherModSummary } : {}),
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
       ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
+      ...(gameBananaSummary ? { gamebanana_sections: gameBananaSummary } : {}),
       ...(state.mod_provider_registry
         ? {
             mod_provider_registry: {
