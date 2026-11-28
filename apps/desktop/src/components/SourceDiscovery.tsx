@@ -5,7 +5,7 @@ import {
   sourceImportCancelledWithoutChanges,
 } from "../features/source-intake/source-registration-receipt";
 import { countMessage } from "../localization";
-import { useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type Ref, type RefObject } from "react";
 import { desktopApi } from "../api";
 import { pickInstallFolder } from "../file-picker";
 import {
@@ -406,6 +406,53 @@ function useSourceDiscoveryWorkflow(
 
 type Workflow = ReturnType<typeof useSourceDiscoveryWorkflow>;
 
+const matchReviewActions = [
+  ["copy", "Review copy"],
+  ["move", "Review move"],
+  ["use_current_location", "Use files here…"],
+] as const satisfies readonly (readonly [SourceImportMode, string])[];
+
+function SourceMatchRow({
+  candidate,
+  disabled,
+  reviewImport,
+}: {
+  candidate: SourceRecord;
+  disabled: boolean;
+  reviewImport: Workflow["reviewImport"];
+}) {
+  const pathId = useId();
+  return (
+    <div className="source-health-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-pc-border py-4 max-[55rem]:grid-cols-[minmax(0,1fr)]">
+      <div className="min-w-0">
+        <code id={pathId} dir="ltr" className="saved-file-path">
+          {candidate.path}
+        </code>
+        <span>{formatBytes(candidate.size)}</span>
+      </div>
+      <div className="actions flex flex-wrap gap-2">
+        {matchReviewActions.map(([mode, label]) => {
+          const labelId = `${pathId}-${mode}`;
+          return (
+            <Button
+              key={mode}
+              data-focusable
+              variant="outline"
+              disabled={disabled}
+              aria-labelledby={`${labelId} ${pathId}`}
+              onClick={() => {
+                void reviewImport(candidate, mode);
+              }}
+            >
+              <span id={labelId}>{label}</span>
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function DiscoveryResults({
   workflow,
   profiles,
@@ -420,11 +467,10 @@ function DiscoveryResults({
       candidate.inspection.record ? [candidate.inspection.record] : [],
     ) ??
     [];
-  const limits = [
-    ...new Set([...(report?.limits_reached ?? []), ...(inbox?.stats.limits_reached ?? [])]),
-  ];
-  const issues = [...(report?.issues ?? []), ...(inbox?.stats.issues ?? [])];
-  const issuesOmitted = (report?.issues_omitted ?? 0) + (inbox?.stats.issues_omitted ?? 0);
+  const scans = [report, inbox?.stats].filter((scan) => scan !== undefined);
+  const limits = [...new Set(scans.flatMap((scan) => scan.limits_reached ?? []))];
+  const issues = scans.flatMap((scan) => scan.issues ?? []);
+  const issuesOmitted = scans.reduce((count, scan) => count + (scan.issues_omitted ?? 0), 0);
   const limitSource = report ? "folder" : "inbox";
   if (!report && !inbox) return null;
   return (
@@ -449,49 +495,12 @@ function DiscoveryResults({
         </>
       )}
       {candidates.map((candidate) => (
-        <div
-          className="source-health-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-pc-border py-4 max-[55rem]:grid-cols-[minmax(0,1fr)]"
+        <SourceMatchRow
           key={`${candidate.profile_id}:${candidate.path}`}
-        >
-          <div className="min-w-0">
-            <code dir="ltr" className="saved-file-path">
-              {candidate.path}
-            </code>
-            <span>{formatBytes(candidate.size)}</span>
-          </div>
-          <div className="actions flex flex-wrap gap-2">
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={Boolean(busy) || registered === candidate.path}
-              onClick={() => {
-                void reviewImport(candidate, "copy");
-              }}
-            >
-              Review copy
-            </Button>
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={Boolean(busy) || registered === candidate.path}
-              onClick={() => {
-                void reviewImport(candidate, "move");
-              }}
-            >
-              Review move
-            </Button>
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={Boolean(busy) || registered === candidate.path}
-              onClick={() => {
-                void reviewImport(candidate, "use_current_location");
-              }}
-            >
-              Use files here…
-            </Button>
-          </div>
-        </div>
+          candidate={candidate}
+          disabled={Boolean(busy) || registered === candidate.path}
+          reviewImport={reviewImport}
+        />
       ))}
       <PreliminarySourceSelections
         selections={report?.preliminary_selections}

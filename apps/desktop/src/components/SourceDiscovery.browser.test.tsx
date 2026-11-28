@@ -45,13 +45,14 @@ it("opens and scans the Inbox, then applies the exact reviewed import", async ()
     storage_size: 64,
     updated_at: 1,
   };
+  const alternate = { ...candidate, path: "D:/Selected/Backup/game.iso" };
   const report: SourceDiscoveryReport = {
     searched_roots: ["D:/Selected"],
     searched_profiles: [profile.id],
-    candidates: [candidate],
-    entries_examined: 3,
-    files_hashed: 1,
-    hash_bytes: 64,
+    candidates: [candidate, alternate],
+    entries_examined: 4,
+    files_hashed: 2,
+    hash_bytes: 128,
     symlinks_skipped: 0,
     limits_reached: ["entries", "depth", "file_size", "hash_bytes", "candidates"],
     issues: [],
@@ -285,7 +286,7 @@ it("opens and scans the Inbox, then applies the exact reviewed import", async ()
       expect.any(Function),
     );
     expect(document.body.textContent).toContain(
-      "Found 1 exact match. Checked 3 files and folders (64 B of verification data).",
+      "Found 2 exact matches. Checked 4 files and folders (128 B of verification data).",
     );
     expect(document.body.textContent).toContain(
       "Some files weren't checked because this scan reached a limit.",
@@ -314,22 +315,38 @@ it("opens and scans the Inbox, then applies the exact reviewed import", async ()
     await expect
       .element(dialog.getByRole("textbox", { name: "Search folder" }))
       .toHaveValue("D:/Selected");
-    await expect.element(dialog.getByText(candidate.path, { exact: true })).toBeVisible();
+    const alternatePath = dialog.getByText(alternate.path, { exact: true });
+    await expect.element(alternatePath).toBeVisible();
+    for (const { path } of [candidate, alternate]) {
+      for (const action of ["Review copy", "Review move", "Use files here…"]) {
+        expect(
+          dialog.getByRole("button", { name: `${action} ${path}`, exact: true }).elements(),
+        ).toHaveLength(1);
+      }
+    }
+    alternatePath.element().scrollIntoView({ block: "center" });
+    await captureParityState("source-discovery-exact-match-actions");
+    const copyButton = dialog.getByRole("button", {
+      name: `Review copy ${candidate.path}`,
+      exact: true,
+    });
+    const reviewCopy = () => copyButton.click();
     expect(search).toHaveBeenCalledOnce();
     expect(scanInbox).toHaveBeenCalledOnce();
     expect(review).not.toHaveBeenCalled();
     expect(importSource).not.toHaveBeenCalled();
-    await click("Review copy");
+    (copyButton.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
     expect(review).toHaveBeenCalledWith(profile.id, candidate.path, "copy");
     expect(document.body.textContent).toContain("Source changed after discovery");
     await captureParityState("source-discovery-changed-source-fixture");
-    await click("Review copy");
+    await reviewCopy();
     await expect
       .element(dialog.getByRole("alert"))
       .toHaveTextContent("This file changed since the last search. Search the folder again.");
     expect(document.body.querySelector('[aria-label="Source import review"]')).toBeNull();
     expect(importSource).not.toHaveBeenCalled();
-    await click("Review copy");
+    await reviewCopy();
     expect(document.body.textContent).toContain(plan.destination);
     expect(plan.admission_mode).toBe("exact_identity");
     const renderedReview = document.body.querySelector('[aria-label="Source import review"]');
@@ -363,7 +380,7 @@ it("opens and scans the Inbox, then applies the exact reviewed import", async ()
         }),
     );
     await previous.click();
-    await click("Review copy");
+    await reviewCopy();
     await expect
       .element(dialog.getByText("Checking the selected file and destination…"))
       .toBeVisible();
