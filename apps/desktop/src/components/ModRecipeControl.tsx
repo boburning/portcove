@@ -250,29 +250,7 @@ export function ModRecipeControl({
           >
             {t("mods.recipe.review")}
           </h4>
-          <p>{t(plan.can_apply ? "mods.recipe.ready" : "mods.recipe.held")}</p>
-          <p>{t("mods.recipe.platform", { platform: plan.recipe.runtime.platform })}</p>
-          {plan.originals.some((original) => original.status !== "available") && (
-            <div className="grid gap-1">
-              <p>{t("mods.recipe.originalNeeded")}</p>
-              {openGameFiles && (
-                <Button variant="outline" disabled={locked} onClick={openGameFiles}>
-                  {t("mods.recipe.gameFiles")}
-                </Button>
-              )}
-            </div>
-          )}
-          {plan.recipe.packages.length > 0 && (
-            <ul className="list-disc ps-5" aria-label={t("mods.recipe.packages")}>
-              {plan.recipe.packages.map((pack) => (
-                <li key={pack.native_id}>
-                  {t(pack.enabled ? "mods.recipe.enabled" : "mods.recipe.disabled", {
-                    name: pack.native_id,
-                  })}
-                </li>
-              ))}
-            </ul>
-          )}
+          <RecipeReviewSummary plan={plan} locked={locked} openGameFiles={openGameFiles} />
           <RecipeReviewDetails review={review} />
           {!profileId && Boolean(plan.provider_checks?.length) && (
             <p>{t("mods.recipe.providerSetupNeeded")}</p>
@@ -312,28 +290,13 @@ export function ModRecipeControl({
                 {t("mods.recipe.checkProvider", { name: nativeId })}
               </Button>
             ))}
-          {plan.can_apply && needsCode && (
-            <div className="grid gap-1">
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={allowCode}
-                  disabled={locked}
-                  onChange={(event) => setAllowCode(event.currentTarget.checked)}
-                />
-                {t("mods.recipe.allowCode")}
-              </label>
-              <ul className="list-disc ps-5">
-                {plan.code_approval?.map((code) => (
-                  <li key={code.native_id}>
-                    {code.native_id}{" "}
-                    <code className="break-all" dir="ltr">
-                      {code.sha256}
-                    </code>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {plan.can_apply && plan.code_approval && (
+            <RecipeCodeApproval
+              approvals={plan.code_approval}
+              accepted={allowCode}
+              locked={locked}
+              onChange={setAllowCode}
+            />
           )}
           {plan.can_apply && (
             <div className="grid gap-1">
@@ -368,6 +331,83 @@ export function ModRecipeControl({
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+function RecipeReviewSummary({
+  plan,
+  locked,
+  openGameFiles,
+}: {
+  plan: RecipeImportReview["plan"];
+  locked: boolean;
+  openGameFiles: Props["openGameFiles"];
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      <p>{t(plan.can_apply ? "mods.recipe.ready" : "mods.recipe.held")}</p>
+      <p>{t("mods.recipe.platform", { platform: plan.recipe.runtime.platform })}</p>
+      {plan.originals.some((original) => original.status !== "available") && (
+        <div className="grid gap-1">
+          <p>{t("mods.recipe.originalNeeded")}</p>
+          {openGameFiles && (
+            <Button variant="outline" disabled={locked} onClick={openGameFiles}>
+              {t("mods.recipe.gameFiles")}
+            </Button>
+          )}
+        </div>
+      )}
+      {plan.recipe.packages.length > 0 && (
+        <ul className="list-disc ps-5" aria-label={t("mods.recipe.packages")}>
+          {plan.recipe.packages.map((pack) => (
+            <li key={pack.native_id}>
+              {t(pack.enabled ? "mods.recipe.enabled" : "mods.recipe.disabled", {
+                name: pack.native_id,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function RecipeCodeApproval({
+  approvals,
+  accepted,
+  locked,
+  onChange,
+}: {
+  approvals: NonNullable<RecipeImportReview["plan"]["code_approval"]>;
+  accepted: boolean;
+  locked: boolean;
+  onChange: (accepted: boolean) => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  if (approvals.length === 0) return null;
+  return (
+    <div className="grid gap-1">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={accepted}
+          disabled={locked}
+          onChange={(event) => onChange(event.currentTarget.checked)}
+        />
+        {t("mods.recipe.allowCode")}
+      </label>
+      <ul className="list-disc ps-5">
+        {approvals.map((code) => (
+          <li key={code.native_id}>
+            {code.native_id}{" "}
+            <code className="break-all" dir="ltr">
+              {code.sha256}
+            </code>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
