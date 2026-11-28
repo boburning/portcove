@@ -1010,14 +1010,12 @@ impl ReleaseProvider for GitlabReleaseProvider {
                 .iter()
                 .any(|release| release.tag_name.eq_ignore_ascii_case(tag))
             && let Some(url) = exact_release_url(&project_url, tag)
-        {
-            if let Some(release) = self
+            && let Some(release) = self
                 .cached_http_response(url.as_str())
                 .filter(|cached| cached.body.len() <= PROVIDER_JSON_MAX_BYTES)
                 .and_then(|cached| serde_json::from_str::<GitlabRelease>(&cached.body).ok())
-            {
-                releases.insert(0, release);
-            }
+        {
+            releases.insert(0, release);
         }
         let listed = releases
             .iter()
@@ -2878,7 +2876,7 @@ mod tests {
             )],
         )
         .unwrap_err();
-        assert!(error.details.get("route_hold").is_none(), "{error:?}");
+        assert!(!error.details.contains_key("route_hold"), "{error:?}");
     }
 
     /// A neutral link label cannot carry a wrong-role registry file past the
