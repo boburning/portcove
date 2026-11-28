@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { type Ref, useEffect, useId, useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { desktopApi } from "../api";
 import { pickModRecipePath, saveModRecipePath } from "../file-picker";
@@ -19,7 +19,14 @@ type Props = {
   onImported: (message: string) => void;
 };
 
-type RecipeAction = "export" | "open" | "import" | "close" | `provider:${string}`;
+type ProviderAction = `provider:${string}`;
+type RecipeAction = "export" | "open" | "import" | "close" | ProviderAction;
+
+type RecipeActionState = {
+  disabled: boolean;
+  focusableWhenDisabled: boolean;
+  "aria-busy": boolean;
+};
 
 export function ModRecipeControl({
   portId,
@@ -84,7 +91,7 @@ export function ModRecipeControl({
     if (document.activeElement === document.body) reviewHeading.current?.focus();
   }, [pending]);
 
-  function actionState(action: RecipeAction) {
+  function actionState(action: RecipeAction): RecipeActionState {
     const active = pending === action;
     return { disabled: locked, focusableWhenDisabled: active, "aria-busy": active };
   }
@@ -252,44 +259,21 @@ export function ModRecipeControl({
           </h4>
           <RecipeReviewSummary plan={plan} locked={locked} openGameFiles={openGameFiles} />
           <RecipeReviewDetails review={review} />
-          {!profileId && Boolean(plan.provider_checks?.length) && (
-            <p>{t("mods.recipe.providerSetupNeeded")}</p>
-          )}
-          {profileId && (plan.provider_checks?.length ?? 0) > 1 && (
-            <Button
-              variant="outline"
-              {...actionState("provider:all")}
-              onClick={(event) => checkAllProviders(event.currentTarget)}
-            >
-              {t("mods.recipe.checkAllProviders")}
-            </Button>
-          )}
-          {pending === "provider:all" && (
-            <Button
-              ref={pauseTrigger}
-              variant="outline"
-              disabled={pausePending}
-              focusableWhenDisabled
-              onClick={() => {
-                pauseAfterStep.current = true;
-                setPausePending(true);
-                setNotice(t("mods.recipe.finishingStep"));
-              }}
-            >
-              {t("mods.recipe.pauseChecks")}
-            </Button>
-          )}
-          {profileId &&
-            plan.provider_checks?.map((nativeId) => (
-              <Button
-                key={nativeId}
-                variant="outline"
-                {...actionState(`provider:${nativeId}`)}
-                onClick={(event) => checkProvider(nativeId, event.currentTarget)}
-              >
-                {t("mods.recipe.checkProvider", { name: nativeId })}
-              </Button>
-            ))}
+          <RecipeProviderChecks
+            providerChecks={plan.provider_checks}
+            hasProfile={Boolean(profileId)}
+            checkingAll={pending === "provider:all"}
+            pausePending={pausePending}
+            pauseTrigger={pauseTrigger}
+            actionState={actionState}
+            onCheckAll={checkAllProviders}
+            onCheck={checkProvider}
+            onPause={() => {
+              pauseAfterStep.current = true;
+              setPausePending(true);
+              setNotice(t("mods.recipe.finishingStep"));
+            }}
+          />
           {plan.can_apply && plan.code_approval && (
             <RecipeCodeApproval
               approvals={plan.code_approval}
@@ -370,6 +354,68 @@ function RecipeReviewSummary({
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+function RecipeProviderChecks({
+  providerChecks,
+  hasProfile,
+  checkingAll,
+  pausePending,
+  pauseTrigger,
+  actionState,
+  onCheckAll,
+  onCheck,
+  onPause,
+}: {
+  providerChecks: RecipeImportReview["plan"]["provider_checks"];
+  hasProfile: boolean;
+  checkingAll: boolean;
+  pausePending: boolean;
+  pauseTrigger: Ref<HTMLButtonElement>;
+  actionState: (action: ProviderAction) => RecipeActionState;
+  onCheckAll: (trigger: HTMLButtonElement) => void;
+  onCheck: (nativeId: string, trigger: HTMLButtonElement) => void;
+  onPause: () => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {!hasProfile && Boolean(providerChecks?.length) && (
+        <p>{t("mods.recipe.providerSetupNeeded")}</p>
+      )}
+      {hasProfile && (providerChecks?.length ?? 0) > 1 && (
+        <Button
+          variant="outline"
+          {...actionState("provider:all")}
+          onClick={(event) => onCheckAll(event.currentTarget)}
+        >
+          {t("mods.recipe.checkAllProviders")}
+        </Button>
+      )}
+      {checkingAll && (
+        <Button
+          ref={pauseTrigger}
+          variant="outline"
+          disabled={pausePending}
+          focusableWhenDisabled
+          onClick={onPause}
+        >
+          {t("mods.recipe.pauseChecks")}
+        </Button>
+      )}
+      {hasProfile &&
+        providerChecks?.map((nativeId) => (
+          <Button
+            key={nativeId}
+            variant="outline"
+            {...actionState(`provider:${nativeId}`)}
+            onClick={(event) => onCheck(nativeId, event.currentTarget)}
+          >
+            {t("mods.recipe.checkProvider", { name: nativeId })}
+          </Button>
+        ))}
     </>
   );
 }
