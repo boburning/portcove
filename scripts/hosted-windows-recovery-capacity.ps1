@@ -16,6 +16,11 @@ if ($LASTEXITCODE -ne 0 -or $revision -cne $env:GITHUB_SHA) { throw 'Unexpected 
 $changes = & git status --porcelain=v1
 if ($LASTEXITCODE -ne 0 -or $changes) { throw 'The recovery test checkout must be clean.' }
 
+$test = 'library_recovery_bundle::execution::tests::a_full_filesystem_leaves_the_exact_recovery_copy_resumable'
+$compile = @('scripts/run-rust-tests.mts', '--guard-command', 'cargo', 'test', '--locked', '-p', 'portcove-core', '--lib')
+& node @compile --no-run
+if ($LASTEXITCODE -ne 0) { throw 'The Windows recovery test executable could not be prepared.' }
+
 $temp = Get-Item -LiteralPath $env:RUNNER_TEMP
 if (-not $temp.PSIsContainer -or ($temp.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
     $temp.FullName -notmatch '^[A-Za-z]:\\[^"\r\n]+$') { throw 'Unexpected hosted scratch directory.' }
@@ -69,10 +74,9 @@ try {
         available_bytes = $volume.SizeRemaining
         filesystem = $volume.FileSystem
     } | ConvertTo-Json
-    $test = 'library_recovery_bundle::execution::tests::a_full_filesystem_leaves_the_exact_recovery_copy_resumable'
-    $output = @(& node scripts/run-rust-tests.mts --guard-command cargo test --locked -p portcove-core --lib $test -- --ignored --exact 2>&1)
+    & node @compile $test -- --ignored --exact 2>&1 |
+        Tee-Object -Variable output | ForEach-Object { Write-Host $_ }
     $status = $LASTEXITCODE
-    $output | ForEach-Object { Write-Host $_ }
     if ($status -ne 0 -or -not ($output -match "^test $test \.\.\. ok$") -or
         -not ($output -match '^test result: ok\. 1 passed; 0 failed;')) {
         throw 'The exact Windows recovery capacity test did not pass.'

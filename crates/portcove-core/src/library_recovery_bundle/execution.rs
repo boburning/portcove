@@ -1107,11 +1107,14 @@ mod tests {
         let workspace = tempfile::tempdir().unwrap();
         let source = workspace.path().join("library");
         let destination = volume.path().join("bundle");
+        let prefix_path = "user/a-completed.bin";
         let user_file = source.join("user/progress.bin");
         let service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
         let source_id = service.library().identity().unwrap();
         let fixture = vec![0xa5; 2 * 1024 * 1024];
+        let prefix = vec![0x52; 16 * 1024];
         fs::create_dir_all(source.join("user")).unwrap();
+        fs::write(source.join(prefix_path), &prefix).unwrap();
         fs::write(&user_file, &fixture).unwrap();
         let plan = service.plan_library_recovery_bundle(&destination).unwrap();
         drop(service);
@@ -1152,7 +1155,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(capacity_occupied);
-        assert!(copied > 0 && copied < fixture.len() as u64);
+        assert!(copied > prefix.len() as u64 && copied < (prefix.len() + fixture.len()) as u64);
         assert_eq!(error.code, crate::ErrorCode::State);
         #[cfg(target_os = "linux")]
         let disk_full_codes = [libc::ENOSPC];
@@ -1173,7 +1176,13 @@ mod tests {
         let intent = read_creation_intent(stage).unwrap();
         assert_eq!(intent.plan.plan_sha256, plan.plan_sha256);
         assert!(!destination.exists());
-        assert!(!stage.join(PAYLOAD_DIR).join(MANIFEST_FILE).exists());
+        let staged_payload = stage.join(PAYLOAD_DIR);
+        let staged_content = staged_payload.join(CONTENT_DIR);
+        assert!(!staged_payload.join(MANIFEST_FILE).exists());
+        assert!(!staged_content.join("user/progress.bin").exists());
+        let staged_prefix = staged_content.join(prefix_path);
+        assert_eq!(fs::read(&staged_prefix).unwrap(), prefix);
+        let prefix_identity = same_file::Handle::from_path(&staged_prefix).unwrap();
         assert_eq!(fs::read(&user_file).unwrap(), fixture);
 
         drop(reservation);
@@ -1186,6 +1195,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(inspected.bundle_id, resumed.bundle_id);
+        let final_prefix = destination.join(CONTENT_DIR).join(prefix_path);
+        assert_eq!(fs::read(&final_prefix).unwrap(), prefix);
+        assert_eq!(
+            same_file::Handle::from_path(final_prefix).unwrap(),
+            prefix_identity
+        );
         assert_eq!(
             fs::read(destination.join(CONTENT_DIR).join("user/progress.bin")).unwrap(),
             fixture
