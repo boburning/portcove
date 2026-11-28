@@ -170,7 +170,9 @@ describe("port update read owner", () => {
     expect(save).toHaveBeenCalledExactlyOnceWith(false);
     expect(state.automaticRead.enabled).toBe(false);
 
-    await act(async () => pending.resolve({ outcome: "nothing_due", outcomes: [] }));
+    await act(async () =>
+      pending.resolve({ outcome: "nothing_due", outcomes: [], next_due_at: null }),
+    );
     expect(state.automaticRead.enabled).toBe(false);
   });
 
@@ -193,7 +195,9 @@ describe("port update read owner", () => {
     expect(check).toHaveBeenCalledExactlyOnceWith(1, "startup");
 
     await act(async () => preference.resolve(false));
-    await act(async () => pending.resolve({ outcome: "nothing_due", outcomes: [] }));
+    await act(async () =>
+      pending.resolve({ outcome: "nothing_due", outcomes: [], next_due_at: null }),
+    );
     expect(read).toHaveBeenCalledTimes(2);
     expect(state.automaticRead.enabled).toBe(false);
     expect(state.automaticRead.lastAnsweredAt).toBeDefined();
@@ -205,6 +209,7 @@ describe("port update read owner", () => {
     vi.spyOn(desktopApi, "checkInstalledAutomatically").mockResolvedValue({
       outcome: "checked",
       outcomes: [{ port_id: "alpha", ok: false, result: null, error: failureReport() }],
+      next_due_at: null,
     });
     const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
     const alpha = status("alpha", "a".repeat(64));
