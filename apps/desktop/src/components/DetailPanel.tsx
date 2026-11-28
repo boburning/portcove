@@ -2688,7 +2688,8 @@ const SAVED_DISC = "saved";
 function launchDiscSelection(selectableDiscs: number, disc: string) {
   const offerDiscs = selectableDiscs > 1;
   if (!offerDiscs) return undefined;
-  const selected = disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
+  const selected =
+    disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
   return {
     selected,
     value: selected === undefined ? SAVED_DISC : String(selected),
