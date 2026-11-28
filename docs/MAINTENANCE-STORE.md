@@ -901,14 +901,20 @@ publication has been verified.
 
 `--upstream` (with `--all`) adds the `upstream-observations` source.
 
-- **Input:** the checkpoint recovery snapshot of the newest completed
-  `configured-upstream-observer.yml` run on `main` from a natural schedule or a
-  push (`producerEvents`), with a `success` or `failure` conclusion, created in
-  the last 24 hours, that still retains its unexpired
-  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact. Gated
-  push runs and runs whose export did not retain a snapshot are passed over.
-  - The maintained GitHub client reads up to 24 completed runs per producer
-    event and checks candidates newest-first, with at most 56 metadata GETs.
+- **Input:** the newest unexpired checkpoint recovery snapshot from the
+  `configured-upstream-observer.yml` workflow on `main`, for a schedule or a
+  push (`producerEvents`) in the last 24 hours. Completed workflows with a
+  `success` or `failure` conclusion remain eligible. A queued or in-progress
+  workflow is eligible after its exact run attempt has one completed, successful
+  `observe` job. Independent package-drift jobs may still be running.
+  Gated push runs and runs without an
+  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact are
+  passed over. An unverified active job leaves the completed-run path available.
+  - The maintained GitHub client samples up to 32 recent runs across all
+    states and the 24 most recent completed runs per producer event. It checks
+    up to eight active and 24 completed candidates per event, newest first,
+    with at most 90 metadata GETs. Active lookup verifies a complete inventory
+    of at most 32 jobs for the exact run attempt.
     Push runs that handled admission only cannot displace the scheduled window.
     The in-memory artifact transfer uses the observer's sixteen-MiB streaming
     snapshot limit.
