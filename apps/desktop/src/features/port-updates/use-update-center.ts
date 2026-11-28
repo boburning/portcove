@@ -243,8 +243,8 @@ function useAutomaticUpdateChecks<Selection>(
     selection: Selection;
     value: ScheduledRead;
   }>();
-  // Only preference reads started outside a save may change the saved choice in the UI.
-  const preferenceOwner = useRef({ writing: false });
+  // The latest preference request owns the choice, and reads wait for an explicit save.
+  const preferenceOwner = useRef<{ kind: "read" | "write" | "idle" }>({ kind: "idle" });
   const latest = useRef({ automatic, selection, onChecked });
   useLayoutEffect(() => {
     latest.current = { automatic, selection, onChecked };
@@ -253,18 +253,28 @@ function useAutomaticUpdateChecks<Selection>(
   const ready = Boolean(automatic?.ready);
   const request = useRef<((trigger: AutomaticUpdateCheckTrigger) => void) | undefined>(undefined);
 
-  useEffect(() => {
-    let active = true;
-    const owner = preferenceOwner.current;
-    const canRead = () => active && preferenceOwner.current === owner && !owner.writing;
+  const readPreference = useCallback(() => {
+    if (preferenceOwner.current.kind === "write") return;
+    const read = { kind: "read" } as const;
+    preferenceOwner.current = read;
     void desktopApi.automaticInstalledUpdateChecks().then(
-      (value) => canRead() && setEnabledState(value),
-      () => canRead() && setChoiceUnavailable(true),
+      (value) => {
+        if (preferenceOwner.current !== read) return;
+        setEnabledState(value);
+        setChoiceUnavailable(false);
+      },
+      () => {
+        if (preferenceOwner.current === read) setChoiceUnavailable(true);
+      },
     );
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    readPreference();
+    return () => {
+      preferenceOwner.current = { kind: "idle" };
+    };
+  }, [readPreference]);
 
   useEffect(() => {
     if (generation === undefined || !ready) return;
@@ -316,15 +326,8 @@ function useAutomaticUpdateChecks<Selection>(
         const result = await desktopApi.checkInstalledAutomatically(generation!, trigger);
         if (!isCurrent()) return;
         lifetime.failures = 0;
-        if (
-          preferenceOwner.current === owner &&
-          !owner.writing &&
-          result.outcome !== "already_running"
-        ) {
-          preferenceOwner.current = { writing: false };
-          setEnabledState(result.outcome !== "turned_off");
-          setChoiceUnavailable(false);
-        }
+        if (preferenceOwner.current === owner && result.outcome !== "already_running")
+          readPreference();
         if (result.outcome === "checked" || result.outcome === "nothing_due")
           updateRead(startedWith, () => ({
             checking: false,
@@ -383,10 +386,10 @@ function useAutomaticUpdateChecks<Selection>(
       clearInterval(heartbeat);
       window.removeEventListener("online", online);
     };
-  }, [generation, ready]);
+  }, [generation, ready, readPreference]);
 
   const setEnabled = useCallback(async (value: boolean) => {
-    const write = { writing: true };
+    const write = { kind: "write" } as const;
     preferenceOwner.current = write;
     try {
       const saved = await desktopApi.setAutomaticInstalledUpdateChecks(value);
@@ -397,7 +400,7 @@ function useAutomaticUpdateChecks<Selection>(
       }
       return saved;
     } finally {
-      if (preferenceOwner.current === write) preferenceOwner.current = { writing: false };
+      if (preferenceOwner.current === write) preferenceOwner.current = { kind: "idle" };
     }
   }, []);
 

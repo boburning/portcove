@@ -174,6 +174,31 @@ describe("port update read owner", () => {
     expect(state.automaticRead.enabled).toBe(false);
   });
 
+  it("reads the saved choice separately from a scheduled outcome", async () => {
+    vi.useFakeTimers();
+    const preference = deferred<boolean>();
+    const pending = deferred<AutomaticInstalledUpdateCheck>();
+    const read = vi
+      .spyOn(desktopApi, "automaticInstalledUpdateChecks")
+      .mockReturnValueOnce(preference.promise)
+      .mockResolvedValue(false);
+    const check = vi
+      .spyOn(desktopApi, "checkInstalledAutomatically")
+      .mockReturnValue(pending.promise);
+    const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
+    await act(async () => root.render(<Fixture statuses={[]} automatic={automatic} />));
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(firstCheckDelayMilliseconds + jitterMilliseconds),
+    );
+    expect(check).toHaveBeenCalledExactlyOnceWith(1, "startup");
+
+    await act(async () => preference.resolve(false));
+    await act(async () => pending.resolve({ outcome: "nothing_due", outcomes: [] }));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(state.automaticRead.enabled).toBe(false);
+    expect(state.automaticRead.lastAnsweredAt).toBeDefined();
+  });
+
   it("withholds a scheduled readback when the library or installation changes", async () => {
     vi.useFakeTimers();
     vi.spyOn(desktopApi, "automaticInstalledUpdateChecks").mockResolvedValue(true);
