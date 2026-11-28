@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "1944-the-loop-master",
       "evidence_urls": ["https://github.com/omegakatana92/1944-The-Loop-Master-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "1944: The Loop Master (CPS-2, Europe 000620, MAME 1944)",
+          "id": "1944-the-loop-master-cps2-europe-000620",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/1944-The-Loop-Master-Recomp/blob/d0572f89c21aa9ecac8b15fa0547ceb5b77568a3/games/1944/game.cfg"
+          ],
+          "system": "capcom-cps-2"
+        }
+      ]
     },
     "original_game_title": "1944: The Loop Master",
     "artwork": {

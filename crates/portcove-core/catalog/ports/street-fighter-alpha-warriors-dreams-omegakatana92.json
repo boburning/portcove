@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "street-fighter-alpha-warriors-dreams",
       "evidence_urls": ["https://github.com/omegakatana92/Street-Fighter-Alpha-Recomp-"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Street Fighter Alpha (CPS-2, Europe 950727, sfa)",
+          "id": "street-fighter-alpha-warriors-dreams-cps2-sfa",
+          "evidence_urls": [
+            "https://github.com/tmcleroy/cps2recomp/blob/6f3c37f5808268e4525c81f1419f65dca43e6f39/games/sfa/README.md"
+          ],
+          "system": "capcom-cps-2"
+        }
+      ]
     },
     "original_game_title": "Street Fighter Alpha: Warriors Dreams"
   }
