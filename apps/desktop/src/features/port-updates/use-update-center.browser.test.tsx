@@ -4,9 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { page, userEvent } from "vite-plus/test/browser";
 import { desktopApi } from "../../api";
 import { failureReport, portDefinition, portStatus } from "../../test-fixtures";
-import type { InstallRecord, PortStatus, UpdateCheckOutcome } from "../../types";
+import type {
+  AutomaticInstalledUpdateCheck,
+  InstallRecord,
+  PortStatus,
+  UpdateCheckOutcome,
+} from "../../types";
 import { UpdateCenter } from "../../components/UpdateCenter";
-import { useUpdateCenter } from "./use-update-center";
+import { useUpdateCenter, type AutomaticUpdateChecks } from "./use-update-center";
+import { firstCheckDelayMilliseconds, jitterMilliseconds } from "./automatic-update-schedule";
 import { useOperationState } from "../operations/use-operation-state";
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
@@ -93,8 +99,14 @@ describe("port update read owner", () => {
     return await task();
   };
 
-  function Fixture({ statuses }: { statuses: PortStatus[] }) {
-    state = useUpdateCenter(perform, statuses);
+  function Fixture({
+    statuses,
+    automatic,
+  }: {
+    statuses: PortStatus[];
+    automatic?: AutomaticUpdateChecks;
+  }) {
+    state = useUpdateCenter(perform, statuses, automatic);
     return <span>{state.outcomes.map((item) => item.port_id).join(",")}</span>;
   }
 
@@ -134,7 +146,97 @@ describe("port update read owner", () => {
     host.remove();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
     calls.mockReset();
+  });
+
+  it("retains the saved automatic choice when a check that started earlier completes", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<AutomaticInstalledUpdateCheck>();
+    const check = vi
+      .spyOn(desktopApi, "checkInstalledAutomatically")
+      .mockReturnValue(pending.promise);
+    vi.spyOn(desktopApi, "automaticInstalledUpdateChecks").mockResolvedValue(true);
+    const save = vi.spyOn(desktopApi, "setAutomaticInstalledUpdateChecks").mockResolvedValue(false);
+    const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
+    await act(async () => root.render(<Fixture statuses={[]} automatic={automatic} />));
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(firstCheckDelayMilliseconds + jitterMilliseconds),
+    );
+    expect(check).toHaveBeenCalledExactlyOnceWith(1, "startup");
+    await act(async () => {
+      await state.setAutomaticChecks(false);
+    });
+    expect(save).toHaveBeenCalledExactlyOnceWith(false);
+    expect(state.automaticRead.enabled).toBe(false);
+
+    await act(async () =>
+      pending.resolve({ outcome: "nothing_due", outcomes: [], next_due_at: null }),
+    );
+    expect(state.automaticRead.enabled).toBe(false);
+  });
+
+  it("reads the saved choice separately from a scheduled outcome", async () => {
+    vi.useFakeTimers();
+    const preference = deferred<boolean>();
+    const pending = deferred<AutomaticInstalledUpdateCheck>();
+    const read = vi
+      .spyOn(desktopApi, "automaticInstalledUpdateChecks")
+      .mockReturnValueOnce(preference.promise)
+      .mockResolvedValue(false);
+    const check = vi
+      .spyOn(desktopApi, "checkInstalledAutomatically")
+      .mockReturnValue(pending.promise);
+    const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
+    await act(async () => root.render(<Fixture statuses={[]} automatic={automatic} />));
+    await act(async () =>
+      vi.advanceTimersByTimeAsync(firstCheckDelayMilliseconds + jitterMilliseconds),
+    );
+    expect(check).toHaveBeenCalledExactlyOnceWith(1, "startup");
+
+    await act(async () => preference.resolve(false));
+    await act(async () =>
+      pending.resolve({ outcome: "nothing_due", outcomes: [], next_due_at: null }),
+    );
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(state.automaticRead.enabled).toBe(false);
+    expect(state.automaticRead.lastAnsweredAt).toBeDefined();
+  });
+
+  it("withholds a scheduled readback when the library or installation changes", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(desktopApi, "automaticInstalledUpdateChecks").mockResolvedValue(true);
+    vi.spyOn(desktopApi, "checkInstalledAutomatically").mockResolvedValue({
+      outcome: "checked",
+      outcomes: [{ port_id: "alpha", ok: false, result: null, error: failureReport() }],
+      next_due_at: null,
+    });
+    const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
+    const alpha = status("alpha", "a".repeat(64));
+    const replacement = status("alpha", "b".repeat(64));
+    const renderSelection = (statuses: PortStatus[], generation: number) =>
+      act(async () =>
+        root.render(<Fixture statuses={statuses} automatic={{ ...automatic, generation }} />),
+      );
+    const startCheck = () =>
+      act(async () =>
+        vi.advanceTimersByTimeAsync(firstCheckDelayMilliseconds + jitterMilliseconds),
+      );
+    await renderSelection([alpha], 1);
+    await startCheck();
+    expect(state.automaticRead.unfinished).toBe(1);
+
+    await renderSelection([replacement], 1);
+    expect(state.automaticRead.unfinished).toBe(0);
+    expect(state.automaticRead.lastAnsweredAt).toBeUndefined();
+
+    await renderSelection([alpha], 2);
+    await startCheck();
+    expect(state.automaticRead.unfinished).toBe(1);
+    await renderSelection([alpha], 3);
+    expect(state.automaticRead.unfinished).toBe(0);
+    expect(state.automaticRead.lastAnsweredAt).toBeUndefined();
+    expect(state.automaticRead.enabled).toBe(true);
   });
 
   it("passes only fresh outcomes while preserving the read-only refresh contract", async () => {
