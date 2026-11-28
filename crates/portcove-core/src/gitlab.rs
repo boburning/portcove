@@ -1153,8 +1153,13 @@ pub(crate) fn observed_managed_package(
     platform: Platform,
     now: time::OffsetDateTime,
 ) -> Option<crate::release::managed_observation::ObservedManagedPackage> {
+    // The same exclusions as the GitHub observation: reviewed fallbacks and
+    // artifact holds make the live check offer something other than the newest.
     if port.release.provider != ReleaseSource::Gitlab
+        || port.release.curated.contains_key(&platform)
         || port.managed_acquisition_hold.is_some()
+        || crate::acquisition_restriction::EffectiveRestrictions::managed_only(port)
+            .has_artifact_holds(crate::acquisition_restriction::RestrictedOperation::Install)
         || !port.channels.contains(&channel)
         || !port.platforms.contains(&platform)
     {
@@ -1206,9 +1211,6 @@ pub(crate) fn observed_managed_package(
         .releases
         .iter()
         .find(|observed| observed.version == release.tag_name)?;
-    if !observed.assets_complete {
-        return None;
-    }
     let link = choose_link(port, platform, &release.assets.links).ok()?;
     let asset = observed
         .assets
@@ -1471,7 +1473,7 @@ fn digest_from_description(description: &str, asset_name: &str) -> Option<String
     })
 }
 
-fn is_beta_tag(tag: &str) -> bool {
+pub(crate) fn is_beta_tag(tag: &str) -> bool {
     let tag = tag.to_ascii_lowercase();
     [
         "-alpha",

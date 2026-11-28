@@ -32,6 +32,12 @@ fn release_time(value: &str) -> Option<time::OffsetDateTime> {
     time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339).ok()
 }
 
+/// Neither a provider prerelease nor a tag that reads as one: GitLab has no
+/// prerelease flag, so its listings rely on the tag alone.
+fn is_stable(release: &crate::ListingObservedRelease) -> bool {
+    !release.provider_prerelease && !crate::gitlab::is_beta_tag(&release.version)
+}
+
 fn same_tag(left: &str, right: &str) -> bool {
     let normal = |tag: &str| {
         let tag = tag.trim();
@@ -81,7 +87,7 @@ impl PortcoveService {
                 .releases
                 .iter()
                 .find(|release| release.id == download.release_id)
-                .filter(|release| !release.provider_prerelease)
+                .filter(|release| is_stable(release))
                 .and_then(|release| Some((release_time(&release.published_at)?, download)))
         });
         let (since, basis, set_up_tag) = match set_up {
@@ -108,7 +114,7 @@ impl PortcoveService {
         let newest = observation
             .releases
             .iter()
-            .filter(|release| !release.provider_prerelease && applies(release))
+            .filter(|release| is_stable(release) && applies(release))
             .filter(|release| set_up_tag.is_none_or(|tag| !same_tag(&release.version, tag)))
             .filter_map(|release| Some((release_time(&release.published_at)?, release)))
             .filter(|(at, _)| *at > since)
@@ -152,7 +158,7 @@ mod tests {
         }
     }
 
-    /// A user-prepared port with its listing observed showing three releases.
+    /// A user-prepared port with its listing observed showing four releases.
     fn fixture() -> (PortcoveService, PortStatus, tempfile::TempDir) {
         let temporary = tempfile::tempdir().unwrap();
         let library = crate::Library::open(temporary.path().join("library")).unwrap();
@@ -185,6 +191,14 @@ mod tests {
             release_limit: 4,
             releases: vec![
                 release(3, "v3.0.0-rc1", "2026-11-27T00:00:00Z", true, &repository),
+                // A beta by tag alone, as GitLab listings always are.
+                release(
+                    4,
+                    "v2.1.0-beta.1",
+                    "2026-11-24T00:00:00Z",
+                    false,
+                    &repository,
+                ),
                 release(2, "v2.0.0", "2026-11-20T00:00:00Z", false, &repository),
                 release(1, "v1.0.0", "2026-10-01T00:00:00Z", false, &repository),
             ],
@@ -218,7 +232,7 @@ mod tests {
     fn a_registered_copy_learns_of_a_later_stable_release() {
         let (service, status, _temporary) = fixture();
         let notice = service.external_upstream_release(&status).unwrap();
-        // The preview is ignored; v2.0.0 was published after registration.
+        // Both previews are ignored; v2.0.0 was published after registration.
         assert_eq!(notice.version, "v2.0.0");
         assert!(matches!(
             notice.basis,

@@ -353,7 +353,10 @@ impl PortcoveService {
             // The signed definition is the update source: a declared package the
             // installation does not have, and the last check has not seen, is due.
             let declared = port.release.direct.get(&platform)?;
-            let seen = status.last_update_check.as_ref().is_some_and(|snapshot| {
+            // The stored snapshot, not the presented one: presentation can hide
+            // it, and the statuses may predate the check that just ran.
+            let snapshot = self.library().update_snapshot(&status.port_id).ok()?;
+            let seen = snapshot.as_ref().is_some_and(|snapshot| {
                 snapshot
                     .check
                     .release
@@ -670,13 +673,12 @@ mod tests {
             channel_latest_version: None,
             upstream_activity: None,
         };
-        seen.last_update_check = Some(crate::UpdateSnapshot {
-            checked_at: NOW - 60,
-            check: snapshot_check.clone(),
-        });
+        // The stored snapshot decides, even when presentation hides it.
+        library.store_update_snapshot(&snapshot_check).unwrap();
+        seen.last_update_check = None;
         assert_eq!(service.observed_change_at(&seen, now), None);
         snapshot_check.release.asset.sha256 = "4".repeat(64);
-        seen.last_update_check.as_mut().unwrap().check = snapshot_check;
+        library.store_update_snapshot(&snapshot_check).unwrap();
         assert_eq!(service.observed_change_at(&seen, now), Some(NOW));
         // The installed package is the declared one: nothing to bring forward.
         let current = status(&declared.sha256);
