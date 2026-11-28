@@ -93,13 +93,14 @@ impl DueFacts {
         };
         let deferred = self.deferred_until.unwrap_or(i64::MIN);
         // An observation newer than this game's last check asks for an exact
-        // check now. Throttles still apply; the check itself decides the result.
+        // check now. It skips only the success interval: failed-check spacing
+        // and throttles still apply, and the check itself decides the result.
         let latest = self.checked_at.max(self.attempted_at);
         if self
             .observed_change_at
             .is_some_and(|observed| latest.is_none_or(|latest| observed > latest))
         {
-            return deferred;
+            return failed_retry.max(deferred);
         }
         fresh_until.max(failed_retry).max(deferred)
     }
@@ -347,20 +348,58 @@ impl PortcoveService {
         }
         // Cheap catalog checks first; the saved-choice check reads the manifest.
         let port = self.catalog().port(&status.port_id).ok()?;
-        if port.release.provider != crate::ReleaseSource::Github {
+        let platform = crate::Platform::current().ok()?;
+        if port.release.provider == crate::ReleaseSource::DirectManifest {
+            // The signed definition is the update source: a declared package the
+            // installation does not have, and the last check has not seen, is due.
+            let declared = port.release.direct.get(&platform)?;
+            // The stored snapshot, not the presented one: presentation can hide
+            // it, and the statuses may predate the check that just ran.
+            let snapshot = self.library().update_snapshot(&status.port_id).ok()?;
+            let seen = snapshot.as_ref().is_some_and(|snapshot| {
+                snapshot
+                    .check
+                    .release
+                    .asset
+                    .sha256
+                    .eq_ignore_ascii_case(&declared.sha256)
+            });
+            return (!declared
+                .sha256
+                .eq_ignore_ascii_case(&active.artifact.sha256)
+                && !seen)
+                .then_some(now.unix_timestamp());
+        }
+        if !matches!(
+            port.release.provider,
+            crate::ReleaseSource::Github | crate::ReleaseSource::Gitlab
+        ) {
             return None;
         }
         let listing = self.catalog().listing(&status.port_id).ok()?;
         listing.upstream_observation.as_ref()?;
-        let platform = crate::Platform::current().ok()?;
         if !matches!(
             Self::saved_package_variant(port, status.channel, platform, status),
             Ok(None)
         ) {
             return None;
         }
-        let observed =
-            crate::release::observed_managed_package(port, listing, status.channel, platform, now)?;
+        let observed = match port.release.provider {
+            crate::ReleaseSource::Gitlab => crate::gitlab::observed_managed_package(
+                port,
+                listing,
+                status.channel,
+                platform,
+                now,
+            ),
+            _ => crate::release::observed_managed_package(
+                port,
+                listing,
+                status.channel,
+                platform,
+                now,
+            ),
+        }?;
         (!observed
             .sha256
             .eq_ignore_ascii_case(&active.artifact.sha256))
@@ -544,6 +583,106 @@ mod tests {
             },
         });
         assert_eq!(service.observed_change_at(&pinned, now), None);
+    }
+
+    #[test]
+    fn an_observed_change_keeps_failed_check_spacing() {
+        let failed = NOW - 10 * 60;
+        let state = DueFacts {
+            observed_change_at: Some(NOW),
+            ..facts(Some(NOW - HOUR * 2), Some(failed), None)
+        };
+        // A change stamped after the failure is still spaced like a failed check.
+        assert_eq!(
+            state.due_at(Periodic),
+            failed + AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS
+        );
+        assert!(state.due_at(Reconnected) <= NOW);
+    }
+
+    /// A direct-manifest definition is its own update source: a declared package
+    /// the installation lacks, that the last check has not seen, is due now.
+    #[test]
+    fn a_changed_direct_manifest_package_is_due_until_checked() {
+        let now = time::OffsetDateTime::from_unix_timestamp(NOW).unwrap();
+        let temporary = tempfile::tempdir().unwrap();
+        let library = crate::Library::open(temporary.path().join("library")).unwrap();
+        let service = PortcoveService::new(library.clone()).unwrap();
+        let platform = crate::Platform::current().unwrap();
+        let Some(port) = service.catalog().ports().iter().find(|port| {
+            port.release.provider == crate::ReleaseSource::DirectManifest
+                && port.release.direct.contains_key(&platform)
+                && port.channels.contains(&crate::ReleaseChannel::Stable)
+        }) else {
+            // No direct-manifest route for this host platform.
+            return;
+        };
+        let declared = port.release.direct[&platform].clone();
+        let install = |sha256: &str| crate::InstallRecord {
+            id: format!("install-{}", &sha256[..8]),
+            port_id: port.id.clone(),
+            version: "old".into(),
+            path: library
+                .versions_dir()
+                .join(&port.id)
+                .join(format!("install-{}", &sha256[..8])),
+            channel: crate::ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: crate::ArtifactIdentity {
+                asset_name: "old.zip".into(),
+                sha256: sha256.into(),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: std::path::PathBuf::new(),
+            runtime: None,
+        };
+        let status = |sha256: &str| {
+            library.register_install(&install(sha256), true).unwrap();
+            library
+                .status(&port.id, crate::ReleaseChannel::Stable)
+                .unwrap()
+        };
+        let older = status(&"3".repeat(64));
+        assert_eq!(service.observed_change_at(&older, now), Some(NOW));
+        // A check that already saw the declared package settles it.
+        let mut seen = older.clone();
+        let mut snapshot_check = crate::UpdateCheck {
+            port_id: port.id.clone(),
+            channel: crate::ReleaseChannel::Stable,
+            installed_version: Some("old".into()),
+            installed_artifact: None,
+            installed_runtime: None,
+            required_runtime: None,
+            update_available: true,
+            release: crate::ResolvedRelease {
+                version: declared.version.clone(),
+                channel: crate::ReleaseChannel::Stable,
+                published_at: None,
+                asset: crate::ReleaseAsset {
+                    name: "new.zip".into(),
+                    url: declared.url.clone(),
+                    sha256: declared.sha256.clone(),
+                    size: declared.size,
+                },
+                uploader_continuity: None,
+            },
+            exact_release: None,
+            channel_latest_version: None,
+            upstream_activity: None,
+        };
+        // The stored snapshot decides, even when presentation hides it.
+        library.store_update_snapshot(&snapshot_check).unwrap();
+        seen.last_update_check = None;
+        assert_eq!(service.observed_change_at(&seen, now), None);
+        snapshot_check.release.asset.sha256 = "4".repeat(64);
+        library.store_update_snapshot(&snapshot_check).unwrap();
+        assert_eq!(service.observed_change_at(&seen, now), Some(NOW));
+        // The installed package is the declared one: nothing to bring forward.
+        let current = status(&declared.sha256);
+        assert_eq!(service.observed_change_at(&current, now), None);
     }
 
     #[tokio::test]

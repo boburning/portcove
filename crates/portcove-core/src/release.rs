@@ -26,7 +26,7 @@ use crate::{
 };
 
 mod catalog_download;
-mod catalog_download_observation;
+pub(crate) mod catalog_download_observation;
 mod exact;
 #[cfg(any(test, feature = "qualification-fixtures"))]
 mod forbidden_memories_qualification;

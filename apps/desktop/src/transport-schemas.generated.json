@@ -2174,6 +2174,77 @@
         ],
         "type": "object"
       },
+      "ExternalUpstreamBasis": {
+        "description": "What the player's copy is compared against.",
+        "oneOf": [
+          {
+            "description": "The release the player set up from Portcove's guided download.",
+            "properties": {
+              "kind": {
+                "const": "set_up_release",
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tag"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No release identity is known; only when the copy was registered.",
+            "properties": {
+              "kind": {
+                "const": "registration",
+                "type": "string"
+              },
+              "registered_at": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "registered_at"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExternalUpstreamRelease": {
+        "description": "A newer upstream release than an externally owned installation's basis.\nInformational only: it grants no update, replacement or acquisition.",
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/ExternalUpstreamBasis"
+          },
+          "observed_at": {
+            "description": "When the shared observation saw these facts, if it said.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "release_url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "release_url",
+          "basis"
+        ],
+        "type": "object"
+      },
       "FailurePresentation": {
         "properties": {
           "mutation_state": {
@@ -2819,6 +2890,17 @@
                 "type": "null"
               }
             ]
+          },
+          "external_upstream_release": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExternalUpstreamRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an externally owned runtime only: a newer upstream release than the\none it was set up from or registered after, from the signed shared\nobservation. Informational; Portcove never replaces that runtime."
           },
           "last_launched_at": {
             "default": null,
@@ -33627,6 +33709,77 @@
         ],
         "type": "object"
       },
+      "ExternalUpstreamBasis": {
+        "description": "What the player's copy is compared against.",
+        "oneOf": [
+          {
+            "description": "The release the player set up from Portcove's guided download.",
+            "properties": {
+              "kind": {
+                "const": "set_up_release",
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tag"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No release identity is known; only when the copy was registered.",
+            "properties": {
+              "kind": {
+                "const": "registration",
+                "type": "string"
+              },
+              "registered_at": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "registered_at"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExternalUpstreamRelease": {
+        "description": "A newer upstream release than an externally owned installation's basis.\nInformational only: it grants no update, replacement or acquisition.",
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/ExternalUpstreamBasis"
+          },
+          "observed_at": {
+            "description": "When the shared observation saw these facts, if it said.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "release_url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "release_url",
+          "basis"
+        ],
+        "type": "object"
+      },
       "GameSettingChoice": {
         "additionalProperties": false,
         "properties": {
@@ -34908,6 +35061,17 @@
                 "type": "null"
               }
             ]
+          },
+          "external_upstream_release": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExternalUpstreamRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an externally owned runtime only: a newer upstream release than the\none it was set up from or registered after, from the signed shared\nobservation. Informational; Portcove never replaces that runtime."
           },
           "last_launched_at": {
             "default": null,
@@ -84459,6 +84623,77 @@
         ],
         "type": "object"
       },
+      "ExternalUpstreamBasis": {
+        "description": "What the player's copy is compared against.",
+        "oneOf": [
+          {
+            "description": "The release the player set up from Portcove's guided download.",
+            "properties": {
+              "kind": {
+                "const": "set_up_release",
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tag"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No release identity is known; only when the copy was registered.",
+            "properties": {
+              "kind": {
+                "const": "registration",
+                "type": "string"
+              },
+              "registered_at": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "registered_at"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExternalUpstreamRelease": {
+        "description": "A newer upstream release than an externally owned installation's basis.\nInformational only: it grants no update, replacement or acquisition.",
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/ExternalUpstreamBasis"
+          },
+          "observed_at": {
+            "description": "When the shared observation saw these facts, if it said.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "release_url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "release_url",
+          "basis"
+        ],
+        "type": "object"
+      },
       "GameUpdateAcquisition": {
         "properties": {
           "created_at": {
@@ -85942,6 +86177,17 @@
             "type": "null"
           }
         ]
+      },
+      "external_upstream_release": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ExternalUpstreamRelease"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "For an externally owned runtime only: a newer upstream release than the\none it was set up from or registered after, from the signed shared\nobservation. Informational; Portcove never replaces that runtime."
       },
       "last_launched_at": {
         "default": null,

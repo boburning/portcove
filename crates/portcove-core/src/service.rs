@@ -81,6 +81,7 @@ pub use setup_discovery::{SetupLaunchTarget, SetupLaunchTargets};
 mod external_relink;
 mod installation_route_change;
 pub use installation_route_change::{ManagedRouteChangePreview, ManagedRouteChangeResult};
+mod external_upstream;
 #[cfg(test)]
 mod generated_cache_tests;
 mod ghostship_compatibility;
@@ -97,6 +98,7 @@ mod shipwright_persistence_tests;
 mod upstream_managed_setup_mechanism_tests;
 mod user_selected;
 pub(crate) use backups::{BackupDeletionPhase, RestorePhase};
+pub use external_upstream::{ExternalUpstreamBasis, ExternalUpstreamRelease};
 mod advisories;
 mod archive_data_transition;
 mod capabilities;
@@ -3204,6 +3206,7 @@ impl PortcoveService {
             update,
         ];
         crate::acquisition_restriction::assess_port_actions(&self.catalog, &mut status);
+        status.external_upstream_release = self.external_upstream_release(&status);
         if pending_downloads.contains(&status.port_id) {
             for assessment in &mut status.port_actions {
                 if matches!(

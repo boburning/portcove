@@ -3676,8 +3676,12 @@ A fresh signed observation can bring a game's turn forward (see
 [shared observations](UPSTREAM-OBSERVATIONS.md#shared-observations-in-preliminary-package-browsing)):
 when the managed selection rules applied to it pick a package whose provider digest
 differs from the installed SHA-256, and the observation is newer than the game's
-last check, the game is due at once. Throttles still apply, and the live check alone
-decides and records the result.
+last check, the game is due at once. GitLab installations use GitLab's own selection,
+and a direct-manifest installation is due when its signed definition declares a package
+digest it lacks and its last check has not seen. An observed change skips only the
+success interval; failed-check spacing and throttles still apply, and the live check
+alone decides and records the result. Externally owned runtimes are never checked;
+their status may carry an informational `external_upstream_release`.
 
 Desktop schedules these checks from the update-center hook. The first request waits about
 20 seconds (plus up to 30 seconds of jitter) after the workspace loads; later requests

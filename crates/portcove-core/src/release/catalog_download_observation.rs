@@ -116,10 +116,19 @@ pub(super) fn fresh_github_observation(
     listing: &crate::PortListing,
     now: OffsetDateTime,
 ) -> Option<(&crate::ListingUpstreamObservation, OffsetDateTime)> {
+    fresh_observation(listing, "github", now)
+}
+
+/// A complete, fresh signed observation of `listing` from `provider`.
+pub(crate) fn fresh_observation<'a>(
+    listing: &'a crate::PortListing,
+    provider: &str,
+    now: OffsetDateTime,
+) -> Option<(&'a crate::ListingUpstreamObservation, OffsetDateTime)> {
     // Enrichment cannot make a broken optional observation a new prerequisite.
     listing.validate().ok()?;
     let observation = listing.upstream_observation.as_ref()?;
-    if observation.provider != "github"
+    if observation.provider != provider
         || observation.status != crate::ListingObservationStatus::Complete
     {
         return None;
