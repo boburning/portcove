@@ -1426,6 +1426,7 @@ export type OutputDesktopApplicationUpdateProgress =
       phase: "installing";
       [k: string]: unknown;
     };
+export type AutomaticUpdateCheckOutcome = "turned_off" | "already_running" | "nothing_due" | "checked";
 export type OutputDesktopAutomaticSnapshotsEnabled = boolean;
 export type OutputDesktopDatReferenceStatuses = DatReferenceStatus[];
 export type InstallBatchItemState = ("queued" | "running" | "failed" | "cancelled") | "ready" | "held" | "interrupted";
@@ -1760,6 +1761,7 @@ export interface TransportOutputs {
   desktop_application_update_progress: OutputDesktopApplicationUpdateProgress;
   desktop_application_update_status: OutputDesktopApplicationUpdateStatus;
   desktop_artwork_selection_preview: OutputDesktopArtworkSelectionPreview;
+  desktop_automatic_installed_update_check: OutputDesktopAutomaticInstalledUpdateCheck;
   desktop_automatic_snapshots_enabled: OutputDesktopAutomaticSnapshotsEnabled;
   desktop_backup_review: OutputDesktopBackupReview;
   desktop_bootstrap_status: OutputDesktopBootstrapStatus;
@@ -1816,7 +1818,7 @@ export interface TransportOutputs {
   desktop_store_game_installs: OutputStoreGameInstalls;
   desktop_submitted_report: OutputDesktopSubmittedReport;
   desktop_support_bundle_export: OutputDesktopSupportBundleExport;
-  desktop_update_check_outcome: OutputDesktopUpdateCheckOutcome;
+  desktop_update_check_outcome: UpdateCheckOutcome;
   desktop_workspace_snapshot: OutputDesktopWorkspaceSnapshot;
 }
 export interface OutputAbout {
@@ -8414,6 +8416,32 @@ export interface OutputDesktopArtworkSelectionPreview {
   png_base64: string;
   [k: string]: unknown;
 }
+/**
+ * One scheduled check. `outcomes` holds only the games checked now; every game's
+ * durable last result stays in its status.
+ */
+export interface OutputDesktopAutomaticInstalledUpdateCheck {
+  /**
+   * Unix seconds when the next installed game becomes due, if any is installed.
+   */
+  next_due_at: number | null;
+  outcome: AutomaticUpdateCheckOutcome;
+  outcomes: UpdateCheckOutcome[];
+  [k: string]: unknown;
+}
+/**
+ * One game's result in a bulk update check. A `deferred` item was not checked:
+ * a provider allowance or throttle stopped it, its update state is unknown, and
+ * the next bulk check after `deferred.resets_at` starts with it.
+ */
+export interface UpdateCheckOutcome {
+  deferred?: UpdateCheckDeferral | null;
+  error: FailureReport | null;
+  ok: boolean;
+  port_id: string;
+  result: UpdateCheck | null;
+  [k: string]: unknown;
+}
 export interface OutputDesktopBackupReview {
   persistent_data_path: string;
   port_name: string;
@@ -9180,19 +9208,6 @@ export interface SupportBundleSection {
   reasons: SupportBundleReason[];
   records: number | null;
   status: SupportBundleSectionStatus;
-  [k: string]: unknown;
-}
-/**
- * One game's result in a bulk update check. A `deferred` item was not checked:
- * a provider allowance or throttle stopped it, its update state is unknown, and
- * the next bulk check after `deferred.resets_at` starts with it.
- */
-export interface OutputDesktopUpdateCheckOutcome {
-  deferred?: UpdateCheckDeferral | null;
-  error: FailureReport | null;
-  ok: boolean;
-  port_id: string;
-  result: UpdateCheck | null;
   [k: string]: unknown;
 }
 export interface OutputDesktopWorkspaceSnapshot {

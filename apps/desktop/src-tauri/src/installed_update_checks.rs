@@ -3,24 +3,11 @@
 //! running; this adapter forwards the request and shapes the same per-game
 //! outcomes the player's own check returns.
 
-use schemars::JsonSchema;
-use serde::Serialize;
-
 use crate::{
     DesktopResult, DesktopState, blocking_async_service_at_generation, blocking_worker,
-    desktop_contract::UpdateCheckOutcome,
+    desktop_contract::{AutomaticInstalledUpdateCheck, UpdateCheckOutcome},
 };
-use portcove_core::{AutomaticUpdateCheckOutcome, AutomaticUpdateCheckTrigger};
-
-/// One scheduled check. `outcomes` holds only the games checked now; every game's
-/// durable last result stays in its status.
-#[derive(Debug, Serialize, JsonSchema)]
-pub(crate) struct AutomaticInstalledUpdateCheck {
-    pub(crate) outcome: AutomaticUpdateCheckOutcome,
-    pub(crate) outcomes: Vec<UpdateCheckOutcome>,
-    /// Unix seconds when the next installed game becomes due, if any is installed.
-    pub(crate) next_due_at: Option<i64>,
-}
+use portcove_core::AutomaticUpdateCheckTrigger;
 
 pub(crate) fn outcomes(
     results: Vec<(String, portcove_core::Result<portcove_core::UpdateCheck>)>,

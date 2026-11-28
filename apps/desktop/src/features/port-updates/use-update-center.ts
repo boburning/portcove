@@ -262,9 +262,9 @@ function useAutomaticUpdateChecks<Selection>(
       active: boolean;
       running: boolean;
       failures: number;
-      pending?: AutomaticUpdateCheckTrigger;
+      pending: AutomaticUpdateCheckTrigger | undefined;
       timer?: ReturnType<typeof setTimeout>;
-    } = { active: true, running: false, failures: 0 };
+    } = { active: true, running: false, failures: 0, pending: undefined };
     const schedule = (delay: number, trigger: AutomaticUpdateCheckTrigger) => {
       clearTimeout(lifetime.timer);
       lifetime.timer = setTimeout(() => void check(trigger), delay);
