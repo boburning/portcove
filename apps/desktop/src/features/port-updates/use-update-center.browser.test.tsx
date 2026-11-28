@@ -153,7 +153,9 @@ describe("port update read owner", () => {
   it("retains the saved automatic choice when a check that started earlier completes", async () => {
     vi.useFakeTimers();
     const pending = deferred<AutomaticInstalledUpdateCheck>();
-    const check = vi.spyOn(desktopApi, "checkInstalledAutomatically").mockReturnValue(pending.promise);
+    const check = vi
+      .spyOn(desktopApi, "checkInstalledAutomatically")
+      .mockReturnValue(pending.promise);
     vi.spyOn(desktopApi, "automaticInstalledUpdateChecks").mockResolvedValue(true);
     const save = vi.spyOn(desktopApi, "setAutomaticInstalledUpdateChecks").mockResolvedValue(false);
     const automatic = { generation: 1, ready: true, busy: false, refresh: refreshWorkspace };
