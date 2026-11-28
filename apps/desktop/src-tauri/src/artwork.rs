@@ -381,11 +381,11 @@ pub(crate) async fn get_collection_cover_thumbnail(
     .await
 }
 
-#[tauri::command]
 #[allow(
     clippy::too_many_arguments,
     reason = "keep the flat Desktop IPC fields"
 )]
+#[tauri::command]
 pub(crate) async fn get_companion_cover_thumbnail(
     state: tauri::State<'_, DesktopState>,
     port_id: String,
