@@ -125,6 +125,13 @@ fn record_deferrals(library: &str, now: i64, results: &[(String, Result<UpdateCh
                         .filter(|at| *at > now)
                         .unwrap_or(now.saturating_add(ESTIMATED_DEFERRAL_SECONDS));
                     deferred.insert(key, until);
+                } else if reached_no_verdict(error) {
+                    // The durable history does not record these, so space them here
+                    // like a failed check; otherwise the game would stay due at once.
+                    deferred.insert(
+                        key,
+                        now.saturating_add(AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS),
+                    );
                 } else {
                     deferred.remove(&key);
                 }
@@ -134,6 +141,16 @@ fn record_deferrals(library: &str, now: i64, results: &[(String, Result<UpdateCh
             }
         }
     }
+}
+
+/// A failure that is neither a verdict nor a provider throttle: a listing cut short
+/// for another reason, or a check Portcove stopped. The durable attempt history
+/// skips these (`update_check_attempted_at`).
+fn reached_no_verdict(error: &crate::PortcoveError) -> bool {
+    matches!(
+        error.presentation().presentation_key.as_str(),
+        "inventory_incomplete" | "operation_interrupted"
+    )
 }
 
 fn now() -> i64 {
@@ -169,15 +186,18 @@ impl PortcoveService {
     /// `check_updates` already keeps). Results are recorded exactly as a player's
     /// check records them; nothing is downloaded or installed.
     ///
-    /// `allowance` is the provider allowance the caller just observed, if known.
-    /// A scheduled check spends at most half of what remains (by Core's local
-    /// request forecast), so the player's own checks and installs keep the rest;
-    /// games that do not fit stay due and go first after the reset.
+    /// `allowance` reads the GitHub allowance that remains, if the caller can. Core
+    /// asks only while holding the check guard and only when a due game reads
+    /// GitHub. A scheduled check spends at most half of what remains (by Core's
+    /// local request forecast), so the player's own checks and installs keep the
+    /// rest; games that do not fit stay due and go first after the reset.
+    /// Installations Core would refuse to check (a pending setup, or an external
+    /// folder beside the managed one) are left to the player's own check.
     pub async fn check_installed_updates_automatically(
         &self,
         preferences: &crate::HostPreferenceStore,
         trigger: AutomaticUpdateCheckTrigger,
-        allowance: Option<AutomaticCheckAllowance>,
+        allowance: impl AsyncFnOnce() -> Option<AutomaticCheckAllowance>,
     ) -> Result<AutomaticUpdateCheck> {
         if !preferences.automatic_installed_update_checks()? {
             return Ok(AutomaticUpdateCheck {
@@ -194,7 +214,16 @@ impl PortcoveService {
             });
         };
         let library = self.library().identity()?;
-        let installed = self.installed_update_check_targets()?;
+        let installed = self
+            .statuses()?
+            .into_iter()
+            .filter(|status| {
+                status.active.is_some()
+                    && status.external_runtime.is_none()
+                    && self.require_no_pending_setup(&status.port_id).is_ok()
+            })
+            .map(|status| status.port_id)
+            .collect::<Vec<_>>();
         let started = now();
         let facts = self.due_facts(&library, &installed)?;
         let mut due = installed
@@ -210,6 +239,16 @@ impl PortcoveService {
             .map(|(port_id, _)| port_id)
             .collect::<Vec<_>>();
         let mut reserve_reset = None;
+        let reads_github = due.iter().any(|port_id| {
+            self.catalog()
+                .port(port_id)
+                .is_ok_and(|port| port.release.provider == crate::ReleaseSource::Github)
+        });
+        let allowance = if reads_github {
+            allowance().await
+        } else {
+            None
+        };
         if let Some(allowance) = allowance {
             let spendable = allowance.remaining / 2;
             let mut costs = HashMap::new();
@@ -228,7 +267,12 @@ impl PortcoveService {
             let admitted = admitted_prefix(due.len(), spendable, &mut cost_of).await?;
             if admitted < due.len() {
                 due.truncate(admitted);
-                reserve_reset = allowance.resets_at;
+                // Without a reported reset, look again after the usual throttle wait.
+                reserve_reset = Some(
+                    allowance
+                        .resets_at
+                        .unwrap_or(started.saturating_add(ESTIMATED_DEFERRAL_SECONDS)),
+                );
             }
         }
         let next_due = |facts: &[DueFacts]| {
@@ -425,6 +469,35 @@ mod tests {
             )],
         );
         assert!(!deferred_until(library).contains_key("stated"));
+        // A listing cut short without a throttle reached no verdict either: it is
+        // spaced like a failed check instead of staying due at once.
+        let cut_short = crate::PortcoveError::network("cut short").with_known_cause(
+            KnownFailureCause::InventoryIncomplete {
+                provider: FailureProvider::Github,
+                inventory: "release history",
+                read: 1,
+                total: None,
+                resets_at: None,
+                rate_limit: None,
+            },
+        );
+        assert_eq!(
+            cut_short.presentation().presentation_key,
+            "inventory_incomplete"
+        );
+        record_deferrals(library, NOW, &[("partial".into(), Err(cut_short))]);
+        assert_eq!(
+            deferred_until(library).get("partial"),
+            Some(&(NOW + AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS))
+        );
+        record_deferrals(
+            library,
+            NOW,
+            &[(
+                "partial".into(),
+                Err(crate::PortcoveError::network("offline")),
+            )],
+        );
         // Expired deferrals are forgotten.
         record_deferrals(library, NOW + ESTIMATED_DEFERRAL_SECONDS + 1, &[]);
         assert!(deferred_until(library).is_empty());

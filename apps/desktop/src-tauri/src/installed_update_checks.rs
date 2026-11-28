@@ -41,20 +41,21 @@ pub(crate) async fn check_installed_automatically(
     trigger: AutomaticUpdateCheckTrigger,
 ) -> DesktopResult<AutomaticInstalledUpdateCheck> {
     let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
-    // GitHub's allowance report costs no allowance. Without it Core still stops at
-    // the first throttle; with it Core keeps half of what remains for the player.
-    // Core decides; this read only avoids contacting GitHub while checks are off.
-    let wanted = preferences
-        .automatic_installed_update_checks()
-        .unwrap_or(true);
-    let allowance = match crate::github_status_observation(&state) {
-        Ok(status) if wanted => status.await.ok().and_then(|status| status.rate_limit),
-        _ => None,
-    }
-    .map(|limit| portcove_core::AutomaticCheckAllowance {
-        remaining: limit.remaining,
-        resets_at: i64::try_from(limit.resets_at).ok(),
-    });
+    // GitHub's allowance report costs no allowance. Core asks for it only while it
+    // holds the check guard and a due game reads GitHub.
+    let observer = state.inner().clone();
+    let allowance = async move || {
+        let status = crate::github_status_observation(&observer)
+            .ok()?
+            .await
+            .ok()?;
+        status
+            .rate_limit
+            .map(|limit| portcove_core::AutomaticCheckAllowance {
+                remaining: limit.remaining,
+                resets_at: i64::try_from(limit.resets_at).ok(),
+            })
+    };
     blocking_async_service_at_generation(
         state.inner().clone(),
         generation,

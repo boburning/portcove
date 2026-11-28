@@ -467,17 +467,19 @@ function AutomaticCheckSetting({
   const [failed, setFailed] = useState(false);
   const stale = latestSavedCheck > 0 && nowSeconds - latestSavedCheck > staleCheckSeconds;
   const explanation =
-    read.enabled === false
-      ? "Portcove checks only when you choose. Nothing is downloaded or installed automatically."
-      : read.checking
-        ? "Checking installed ports in the background…"
-        : read.failed
-          ? "The last background check could not run. Earlier results stay shown, and Portcove tries again later."
-          : read.unfinished > 0
-            ? `${read.unfinished} ${read.unfinished === 1 ? "port was" : "ports were"} not checked in the background. Earlier results stay shown, and Portcove tries again later.`
-            : stale
-              ? "Saved results are more than a day old. Portcove checks again in the background while it is open and online."
-              : "Portcove checks installed ports in the background while it is open. It never downloads or installs an update without you.";
+    read.enabled === undefined && read.choiceUnavailable
+      ? "Portcove couldn’t read this setting. Your installed ports can still be checked with the button above."
+      : read.enabled === false
+        ? "Portcove checks only when you choose. Nothing is downloaded or installed automatically."
+        : read.checking
+          ? "Checking installed ports in the background…"
+          : read.failed
+            ? "The last background check could not run. Earlier results stay shown, and Portcove tries again later."
+            : read.unfinished > 0
+              ? "Some installed ports were not checked in the background. Earlier results stay shown, and Portcove tries again later."
+              : stale
+                ? "Saved results are more than a day old. Portcove checks again in the background while it is open and online."
+                : "Portcove checks installed ports in the background while it is open. It never downloads or installs an update without you.";
   return (
     <div className="basis-full text-xs leading-[var(--leading-comfortable)] text-pc-muted-foreground">
       <label htmlFor={id} className="flex items-start gap-2">
@@ -500,7 +502,7 @@ function AutomaticCheckSetting({
         />
         <span className="grid gap-0.5">
           <span id={`${id}-label`} className="font-bold text-pc-foreground">
-            Check for updates automatically
+            Check installed ports for updates automatically
           </span>
           <span id={`${id}-description`} role="status">
             {failed ? "Your choice could not be saved. Try again." : explanation}

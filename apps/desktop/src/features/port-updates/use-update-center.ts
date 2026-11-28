@@ -68,6 +68,8 @@ export type AutomaticUpdateChecks = {
 export type AutomaticUpdateRead = {
   /** Undefined until Core's saved choice is read. */
   enabled: boolean | undefined;
+  /** Reading the saved choice failed; it stays undefined. */
+  choiceUnavailable: boolean;
   checking: boolean;
   /** Milliseconds since the epoch of the latest scheduled answer from Core. */
   lastAnsweredAt?: number;
@@ -232,7 +234,8 @@ function useAutomaticUpdateChecks<Selection>(
   onChecked: (result: AutomaticInstalledUpdateCheck, startedWith: Selection) => void,
 ) {
   const [enabled, setEnabledState] = useState<boolean>();
-  const [read, setRead] = useState<Omit<AutomaticUpdateRead, "enabled">>({
+  const [choiceUnavailable, setChoiceUnavailable] = useState(false);
+  const [read, setRead] = useState<Omit<AutomaticUpdateRead, "enabled" | "choiceUnavailable">>({
     checking: false,
     failed: false,
     unfinished: 0,
@@ -249,7 +252,7 @@ function useAutomaticUpdateChecks<Selection>(
     let active = true;
     void desktopApi.automaticInstalledUpdateChecks().then(
       (value) => active && setEnabledState(value),
-      () => undefined,
+      () => active && setChoiceUnavailable(true),
     );
     return () => {
       active = false;
@@ -355,7 +358,7 @@ function useAutomaticUpdateChecks<Selection>(
     return saved;
   }, []);
 
-  return { ...read, enabled, setEnabled } satisfies AutomaticUpdateRead & {
+  return { ...read, enabled, choiceUnavailable, setEnabled } satisfies AutomaticUpdateRead & {
     setEnabled: (value: boolean) => Promise<boolean>;
   };
 }

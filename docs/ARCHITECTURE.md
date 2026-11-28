@@ -3653,12 +3653,16 @@ it off. `check_installed_updates_automatically` refuses without I/O while it is 
 (`already_running`) while another installed-game check runs in the process, and otherwise
 checks only the managed installations that are due: never checked, a last successful
 check older than four hours, or a failed check older than one hour (a `reconnected`
-trigger retries failed checks at once). A provider throttle learned by a scheduled or
-player check keeps the game waiting until the stated reset, or 15 minutes when none was
-stated, while Portcove runs; the durable order is unchanged, so the game goes first after
-the reset. When the adapter supplies the GitHub allowance it just read (`/rate_limit`
-costs no allowance), Core admits the longest oldest-first prefix of due games whose local
-forecast fits half of the remaining allowance, so a scheduled check cannot spend the
+trigger retries failed checks at once). Installations Core would refuse to check (a
+pending setup, or an external folder beside the managed one) are left to the player's own
+check. An installed-game check that a provider throttled keeps the game waiting until the
+stated reset, or 15 minutes when none was stated; a check that reached no verdict for
+another reason (a listing cut short without a throttle, or an interrupted check) waits
+one hour. Both waits last while Portcove runs; the durable order is unchanged, so the
+game goes first afterwards. Only while it holds the check guard and a due game reads
+GitHub, Core asks the adapter for the GitHub allowance (`/rate_limit` costs no allowance)
+and admits the longest oldest-first prefix of due games whose local forecast fits half of
+the remaining allowance, so a scheduled check cannot spend the
 allowance the player's own checks and installs need. The result carries the per-game
 results it recorded and the next due time. The player's "Check installed ports for
 updates" uses the same Core path (`check_installed_updates`): it waits for a scheduled
@@ -3678,7 +3682,7 @@ Updates view explains them. Only successful scheduled results replace rows the p
 looking at, and only for the installation selection the check started with; a failed,
 throttled or incomplete scheduled check never clears a known update or turns a game "up
 to date". Other windows share the process-wide Core guard and durable freshness, so they
-find nothing due rather than asking again. Nothing about these checks leaves the device
+find nothing due and contact no provider. Nothing about these checks leaves the device
 except the provider requests themselves.
 
 What the table does not cover:

@@ -10412,7 +10412,7 @@ mod tests {
             .set_automatic_installed_update_checks(false)
             .unwrap();
         let off = service
-            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, async || None)
             .await
             .unwrap();
         assert_eq!(off.outcome, Outcome::TurnedOff);
@@ -10425,7 +10425,9 @@ mod tests {
         {
             let _running = crate::automatic_update_checks::CHECK_GUARD.lock().await;
             let skipped = service
-                .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+                .check_installed_updates_automatically(&preferences, Trigger::Startup, async || {
+                    None
+                })
                 .await
                 .unwrap();
             assert_eq!(skipped.outcome, Outcome::AlreadyRunning);
@@ -10433,7 +10435,7 @@ mod tests {
         }
 
         let checked = service
-            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, async || None)
             .await
             .unwrap();
         assert_eq!(checked.outcome, Outcome::Checked);
@@ -10461,7 +10463,9 @@ mod tests {
         provider.calls.lock().unwrap().clear();
         for trigger in [Trigger::Periodic, Trigger::Reconnected] {
             let fresh = service
-                .check_installed_updates_automatically(&preferences, trigger, None)
+                .check_installed_updates_automatically(&preferences, trigger, async || {
+                    panic!("the allowance is read only when a GitHub game is due")
+                })
                 .await
                 .unwrap();
             assert_eq!(fresh.outcome, Outcome::NothingDue);
@@ -10480,7 +10484,7 @@ mod tests {
         provider.allowance.store(0, Ordering::SeqCst);
         provider.calls.lock().unwrap().clear();
         let throttled = service
-            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, async || None)
             .await
             .unwrap();
         assert_eq!(throttled.outcome, Outcome::Checked);
@@ -10495,7 +10499,9 @@ mod tests {
         provider.allowance.store(usize::MAX, Ordering::SeqCst);
         provider.calls.lock().unwrap().clear();
         let waiting = service
-            .check_installed_updates_automatically(&preferences, Trigger::Reconnected, None)
+            .check_installed_updates_automatically(&preferences, Trigger::Reconnected, async || {
+                None
+            })
             .await
             .unwrap();
         assert_eq!(waiting.outcome, Outcome::NothingDue);
