@@ -1,7 +1,7 @@
 /**
  * Upstream-observation source for the #4129 maintenance inventory.
  *
- * Consumes the checkpoint recovery snapshot of the newest completed schedule or
+ * Consumes the checkpoint recovery snapshot of the newest eligible schedule or
  * push `main` run of the configured upstream observer that still retains one,
  * bound by run identity, producer source, configuration digest and artifact
  * digest, and validated by the observer's own snapshot reader. Ports are mapped
@@ -40,6 +40,10 @@ const workflowPath = ".github/workflows/configured-upstream-observer.yml";
 const checkpointMember = "catalog/checkpoint.json";
 // Most push runs are gated and never observe, so a day can hold many candidates.
 const candidateLimitPerEvent = 24;
+const recentRunLimitPerEvent = 32;
+const activeCandidateLimitPerEvent = 8;
+const observerJobLimit = 32;
+const completedProducerConclusions = ["success", "failure"];
 // Bounded eight-MiB artifact decoding/validation can exceed sixty seconds on a
 // contended host. This finite CPU/harness budget does not extend provider reads.
 import { observerRecordBudgetMs } from "./observer-snapshot-records.mts";
@@ -609,7 +613,9 @@ async function githubTransport(
       url.pathname.startsWith(`${prefix}/actions/`) &&
       !url.pathname.endsWith("/zip"),
     reserve() {
-      if (++requests > producerEventCount * (1 + candidateLimitPerEvent) + 6)
+      // Two windows per event and one job proof plus an artifact page per active candidate.
+      const readsPerEvent = 2 + candidateLimitPerEvent + 2 * activeCandidateLimitPerEvent;
+      if (++requests > producerEventCount * readsPerEvent + 6)
         throw new MaintenanceStoreError("Upstream-observation lookup exceeded its request budget");
       return { consumeBytes() {}, settle() {} };
     },
@@ -628,8 +634,51 @@ async function githubTransport(
   };
 }
 
+/** An active workflow can contain a completed producer and independent drift jobs. */
+async function observerFinished(run: WorkflowRun, get: UpstreamTransport["read"]) {
+  let inventory: Record<string, unknown>;
+  try {
+    inventory = await get(
+      `actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=${observerJobLimit}`,
+    );
+  } catch {
+    return false;
+  }
+  const { jobs, total_count } = inventory;
+  // This workflow has a fixed, small set of jobs. Treat an incomplete or oversized
+  // inventory as missing proof, so it cannot hide a second job with the same name.
+  if (!Array.isArray(jobs) || jobs.length !== total_count || jobs.length > observerJobLimit)
+    return false;
+  const ids = new Set<number>();
+  const observers: Record<string, unknown>[] = [];
+  for (const job of jobs as unknown[]) {
+    if (
+      !isRecord(job) ||
+      typeof job.id !== "number" ||
+      !Number.isSafeInteger(job.id) ||
+      job.id < 1 ||
+      job.run_id !== run.id ||
+      job.run_attempt !== run.run_attempt ||
+      job.head_sha !== run.head_sha ||
+      typeof job.name !== "string" ||
+      ids.has(job.id)
+    )
+      return false;
+    ids.add(job.id);
+    if (job.name === "observe") observers.push(job);
+  }
+  const job = observers[0];
+  return (
+    observers.length === 1 &&
+    job?.status === "completed" &&
+    typeof job.completed_at === "string" &&
+    Number.isFinite(Date.parse(job.completed_at)) &&
+    job.conclusion === "success"
+  );
+}
+
 /**
- * The newest completed schedule or push `main` observer run that retains its
+ * The newest schedule or push `main` observer run with a completed producer and
  * unexpired checkpoint snapshot, read-only. `readCommitted` returns a file's
  * exact bytes at a commit and throws when the commit or path is unavailable.
  * The transport defaults to the maintained GitHub client and artifact transfer.
@@ -646,37 +695,74 @@ export async function readUpstreamObservations(
   const get = transport.read;
   // Keep each producer window. A burst of admission-only pushes must not
   // displace a scheduled snapshot when the windows are merged newest-first.
+  const newestFirst = (left: WorkflowRun, right: WorkflowRun) =>
+    Date.parse(right.created_at) - Date.parse(left.created_at);
   const runs: WorkflowRun[] = [];
   for (const event of producerEvents) {
-    const window = (
-      await get(
-        `actions/workflows/configured-upstream-observer.yml/runs?event=${event}&branch=main&status=completed&per_page=${candidateLimitPerEvent}`,
-      )
-    ).workflow_runs as WorkflowRun[];
-    if (!Array.isArray(window) || window.length > candidateLimitPerEvent)
-      throw new MaintenanceStoreError("The observer run inventory exceeds its producer window");
-    for (const run of window) {
-      if (
-        run.event !== event ||
-        run.head_branch !== "main" ||
-        run.path !== workflowPath ||
-        run.head_repository?.full_name !== repository ||
-        run.status !== "completed"
-      )
-        throw new MaintenanceStoreError("The observer run inventory names a foreign producer");
-      runs.push(run);
+    const base = `actions/workflows/configured-upstream-observer.yml/runs?event=${event}&branch=main`;
+    const byAttempt = new Map<string, WorkflowRun>();
+    // One recent window samples queued and running work together. A producer can
+    // move between those states while package-drift jobs start and finish.
+    for (const [completedOnly, limit] of [
+      [false, recentRunLimitPerEvent],
+      [true, candidateLimitPerEvent],
+    ] as const) {
+      let response: Record<string, unknown>;
+      try {
+        response = await get(
+          `${base}${completedOnly ? "&status=completed" : ""}&per_page=${limit}`,
+        );
+      } catch (error) {
+        if (!completedOnly) continue;
+        throw error;
+      }
+      const window = response.workflow_runs as WorkflowRun[];
+      if (!Array.isArray(window) || window.length > limit)
+        throw new MaintenanceStoreError("The observer run inventory exceeds its producer window");
+      for (const run of window) {
+        if (
+          run.event !== event ||
+          run.head_branch !== "main" ||
+          run.path !== workflowPath ||
+          run.head_repository?.full_name !== repository ||
+          (completedOnly && run.status !== "completed")
+        )
+          throw new MaintenanceStoreError("The observer run inventory names a foreign producer");
+        if (!["queued", "in_progress", "completed"].includes(run.status)) continue;
+        const key = `${run.id}/${run.run_attempt}`;
+        const prior = byAttempt.get(key);
+        if (prior && prior.head_sha !== run.head_sha)
+          throw new MaintenanceStoreError("The observer run inventory names conflicting sources");
+        // Prefer the completed record if a run finished between the two reads.
+        if (!prior || completedOnly) byAttempt.set(key, run);
+      }
     }
+    const ordered = [...byAttempt.values()].sort(newestFirst);
+    runs.push(
+      ...ordered.filter((run) => run.status === "completed").slice(0, candidateLimitPerEvent),
+      ...ordered.filter((run) => run.status !== "completed").slice(0, activeCandidateLimitPerEvent),
+    );
   }
-  runs.sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at));
+  const ordered = runs.sort(newestFirst);
   // Snapshots are retained for one day and admitted for twenty-four hours.
-  const candidates = runs.filter(
+  const candidates = ordered.filter(
     ({ created_at }) => Date.now() - Date.parse(created_at) <= 24 * 3600000,
   );
   for (const run of candidates) {
-    // A failed run can still carry a complete snapshot; other conclusions never do.
-    if (!["success", "failure"].includes(String(run.conclusion))) continue;
-    if (!/^[a-f0-9]{40}$/u.test(run.head_sha) || !Number.isSafeInteger(run.run_attempt))
+    if (
+      run.status === "completed" &&
+      !completedProducerConclusions.includes(String(run.conclusion))
+    )
+      continue;
+    if (
+      !/^[a-f0-9]{40}$/u.test(run.head_sha) ||
+      !Number.isSafeInteger(run.id) ||
+      run.id < 1 ||
+      !Number.isSafeInteger(run.run_attempt) ||
+      run.run_attempt < 1
+    )
       throw new MaintenanceStoreError("The observer run identity is invalid");
+    if (run.status !== "completed" && !(await observerFinished(run, get))) continue;
     const name = new RegExp(
       `^upstream-observer-checkpoint-([a-f0-9]{64})-${run.id}-${run.run_attempt}$`,
       "u",
@@ -780,7 +866,7 @@ export async function readUpstreamObservations(
     };
   }
   throw new MaintenanceStoreError(
-    `None of the ${candidates.length} newest completed schedule or push main observer runs from the last 24 hours retains an unexpired checkpoint snapshot`,
+    `None of the ${candidates.length} latest schedule or push main observer runs from the last 24 hours retains an unexpired checkpoint snapshot`,
   );
 }
 
