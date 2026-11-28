@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/KunoDemetries/HG"],
       "source_editions": [
         {
-          "id": "haunting-ground-playstation-2",
-          "title": "Haunting Ground (PlayStation 2)",
+          "id": "haunting-ground-playstation-2-slus-21075",
+          "title": "Haunting Ground (PlayStation 2 USA v1.01, SLUS-21075)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/KunoDemetries/HG/blob/d134af4970c15325b075e130d88be3ac17b20890/README.md"

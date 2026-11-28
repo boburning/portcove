@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/Ehren1337/RumbleRacingPC"],
       "source_editions": [
         {
-          "id": "rumble-racing-playstation-2",
-          "title": "Rumble Racing (PlayStation 2)",
+          "id": "rumble-racing-playstation-2-slus-20174",
+          "title": "Rumble Racing (PlayStation 2 USA, SLUS-20174)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/Ehren1337/RumbleRacingPC/blob/ce74962e681994c17c78b2d313bf586b2472a837/README.md"
