@@ -208,10 +208,6 @@ export function ModRecipeControl({
   };
 
   const needsCode = Boolean(plan?.code_approval?.length);
-  const exactProviderChecks = new Set(plan?.provider_checks);
-  const packageProviders = new Map(
-    plan?.recipe.packages.map((pack) => [pack.native_id, pack.provider]),
-  );
   const importRecipe = () => {
     if (!review || !plan?.can_apply || !name.trim() || (needsCode && !allowCode)) return;
     void run("import", async () => {
@@ -240,7 +236,7 @@ export function ModRecipeControl({
       </div>
       {notice && <p role="status">{notice}</p>}
       {failure && <p role="alert">{failure}</p>}
-      {plan && (
+      {review && plan && (
         <section
           ref={reviewSection}
           aria-labelledby={reviewTitle}
@@ -277,79 +273,7 @@ export function ModRecipeControl({
               ))}
             </ul>
           )}
-          <details open={!plan.can_apply}>
-            <summary>{t("mods.recipe.details")}</summary>
-            <ul className="list-disc ps-5">
-              {[plan.runtime, ...plan.originals].map((input, index) => (
-                <li key={JSON.stringify([input.name, index])}>
-                  <strong>{input.name}</strong> {input.detail}
-                </li>
-              ))}
-              {plan.packages.map((input) => {
-                const provider = exactProviderChecks.has(input.name)
-                  ? packageProviders.get(input.name)
-                  : undefined;
-                return (
-                  <li key={input.name}>
-                    <strong>
-                      <bdi>{input.name}</bdi>
-                    </strong>{" "}
-                    {provider?.file ? (
-                      <Trans
-                        t={t}
-                        i18nKey="mods.recipe.providerFile"
-                        components={{
-                          provider: <bdi>{providerName(provider.provider)}</bdi>,
-                          project: <bdi>{provider.project}</bdi>,
-                          file: <bdi>{provider.file}</bdi>,
-                        }}
-                      />
-                    ) : (
-                      input.detail
-                    )}
-                  </li>
-                );
-              })}
-              {[...new Set([...plan.holds, ...plan.recipe.uncaptured])].map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-            {plan.recipe.orderings.map((ordering) => (
-              <div key={ordering.domain} className="mt-2">
-                <p>{t("mods.recipe.order", { domain: ordering.domain })}</p>
-                <ol className="list-decimal ps-5">
-                  {ordering.native_ids.map((id) => (
-                    <li key={id}>{id}</li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-            {Boolean(plan.recipe.settings?.length) && (
-              <div className="mt-2">
-                <p>{t("mods.recipe.settings")}</p>
-                <ul className="list-disc ps-5">
-                  {plan.recipe.settings?.map((setting, index) => (
-                    <li key={JSON.stringify([setting.native_id, setting.option_id])}>
-                      <bdi>
-                        {t("mods.recipe.setting", {
-                          mod: setting.native_id,
-                          option: setting.option_id,
-                        })}
-                      </bdi>
-                      {" · "}
-                      <bdi>{review?.setting_values[index]}</bdi>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <p className="mt-2">
-              {t("mods.recipe.identity")}{" "}
-              <code className="break-all" dir="ltr">
-                {plan.recipe.identity_sha256}
-              </code>
-            </p>
-          </details>
+          <RecipeReviewDetails review={review} />
           {!profileId && Boolean(plan.provider_checks?.length) && (
             <p>{t("mods.recipe.providerSetupNeeded")}</p>
           )}
@@ -445,5 +369,89 @@ export function ModRecipeControl({
         </section>
       )}
     </div>
+  );
+}
+
+function RecipeReviewDetails({ review }: { review: RecipeImportReview }) {
+  const { t } = useAppTranslation("gameSettings");
+  const { plan } = review;
+  const exactProviderChecks = new Set(plan.provider_checks);
+  const packageProviders = new Map(
+    plan.recipe.packages.map((pack) => [pack.native_id, pack.provider]),
+  );
+  return (
+    <details open={!plan.can_apply}>
+      <summary>{t("mods.recipe.details")}</summary>
+      <ul className="list-disc ps-5">
+        {[plan.runtime, ...plan.originals].map((input, index) => (
+          <li key={JSON.stringify([input.name, index])}>
+            <strong>{input.name}</strong> {input.detail}
+          </li>
+        ))}
+        {plan.packages.map((input) => {
+          const provider = exactProviderChecks.has(input.name)
+            ? packageProviders.get(input.name)
+            : undefined;
+          return (
+            <li key={input.name}>
+              <strong>
+                <bdi>{input.name}</bdi>
+              </strong>{" "}
+              {provider?.file ? (
+                <Trans
+                  t={t}
+                  i18nKey="mods.recipe.providerFile"
+                  components={{
+                    provider: <bdi>{providerName(provider.provider)}</bdi>,
+                    project: <bdi>{provider.project}</bdi>,
+                    file: <bdi>{provider.file}</bdi>,
+                  }}
+                />
+              ) : (
+                input.detail
+              )}
+            </li>
+          );
+        })}
+        {[...new Set([...plan.holds, ...plan.recipe.uncaptured])].map((detail) => (
+          <li key={detail}>{detail}</li>
+        ))}
+      </ul>
+      {plan.recipe.orderings.map((ordering) => (
+        <div key={ordering.domain} className="mt-2">
+          <p>{t("mods.recipe.order", { domain: ordering.domain })}</p>
+          <ol className="list-decimal ps-5">
+            {ordering.native_ids.map((id) => (
+              <li key={id}>{id}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      {Boolean(plan.recipe.settings?.length) && (
+        <div className="mt-2">
+          <p>{t("mods.recipe.settings")}</p>
+          <ul className="list-disc ps-5">
+            {plan.recipe.settings?.map((setting, index) => (
+              <li key={JSON.stringify([setting.native_id, setting.option_id])}>
+                <bdi>
+                  {t("mods.recipe.setting", {
+                    mod: setting.native_id,
+                    option: setting.option_id,
+                  })}
+                </bdi>
+                {" · "}
+                <bdi>{review.setting_values[index]}</bdi>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-2">
+        {t("mods.recipe.identity")}{" "}
+        <code className="break-all" dir="ltr">
+          {plan.recipe.identity_sha256}
+        </code>
+      </p>
+    </details>
   );
 }
