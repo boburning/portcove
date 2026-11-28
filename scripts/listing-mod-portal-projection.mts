@@ -768,6 +768,9 @@ export function firstPartyListingModDefaults(
         ? [comparableUrl(entry.url)]
         : [],
     );
+    // A definition source naming a GameBanana game also speaks for the listing.
+    for (const url of definition?.urls ?? [])
+      if (url.startsWith("gamebanana.com/")) existing.push(url);
     const boundGames = boundGameBananaGames.get(listing.id) ?? [];
     const sameIdentity =
       existing.every((url) => url === sectionUrl) && boundGames.every((id) => id === section.id);
