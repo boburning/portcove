@@ -38509,8 +38509,8 @@
           ],
           "source_editions": [
             {
-              "id": "armored-core-playstation",
-              "title": "Armored Core (PlayStation)",
+              "id": "armored-core-playstation-sces-00842",
+              "title": "Armored Core (PlayStation Europe, SCES-00842)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/armored-core-recomp/blob/80060c45a009ed8963e83fbb742eb3ef956cc9fc/game.toml"
@@ -38646,8 +38646,8 @@
           ],
           "source_editions": [
             {
-              "id": "blood-omen-legacy-of-kain-playstation",
-              "title": "Blood Omen: Legacy of Kain (PlayStation)",
+              "id": "blood-omen-legacy-of-kain-playstation-slus-00027",
+              "title": "Blood Omen: Legacy of Kain (PlayStation, SLUS-00027)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/blood-omen-legacy-of-kain-recomp/blob/b289b9c2d7163968aa679dcc0cb40b2ccf7bb053/game.toml"
@@ -38783,8 +38783,8 @@
           ],
           "source_editions": [
             {
-              "id": "digimon-world-2003-playstation",
-              "title": "Digimon World 2003 (PlayStation)",
+              "id": "digimon-world-2003-playstation-sles-03936",
+              "title": "Digimon World 2003 (PlayStation Europe, SLES-03936)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/digimon-world-2003-recomp/blob/cebada963263459d292da7e3dee07b0fbc9f01e9/game.toml"
@@ -38920,8 +38920,8 @@
           ],
           "source_editions": [
             {
-              "id": "duke-nukem-land-of-the-babes-playstation",
-              "title": "Duke Nukem: Land of the Babes (PlayStation)",
+              "id": "duke-nukem-land-of-the-babes-playstation-slus-01002",
+              "title": "Duke Nukem: Land of the Babes (PlayStation USA, SLUS-01002)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/duke-nukem-land-of-the-babes-recomp/blob/bc7f7e4e15f024bf821d58b4216673b3dd47036b/game.toml"
@@ -39057,8 +39057,8 @@
           ],
           "source_editions": [
             {
-              "id": "driver-playstation",
-              "title": "Driver (PlayStation)",
+              "id": "driver-playstation-slus-00842",
+              "title": "Driver (PlayStation, SLUS-00842)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/driver-recomp/blob/8dd843a427386d8d44aeaab4aca783774df95cd8/game.toml"
@@ -39194,8 +39194,8 @@
           ],
           "source_editions": [
             {
-              "id": "duke-nukem-time-to-kill-playstation",
-              "title": "Duke Nukem: Time to Kill (PlayStation)",
+              "id": "duke-nukem-time-to-kill-playstation-slus-00583",
+              "title": "Duke Nukem: Time to Kill (PlayStation USA, SLUS-00583)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/duke-nukem-time-to-kill-recomp/blob/62f7313c39e96a1146967df3beecae06a81df18b/game.toml"
@@ -39331,8 +39331,8 @@
           ],
           "source_editions": [
             {
-              "id": "fade-to-black-playstation",
-              "title": "Fade to Black (PlayStation)",
+              "id": "fade-to-black-playstation-slus-00236",
+              "title": "Fade to Black (PlayStation, SLUS-00236)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/fade-to-black-recomp/blob/25df871d2185eb45ec0e9253b96a2667e2feca6b/game.toml"
@@ -39468,8 +39468,8 @@
           ],
           "source_editions": [
             {
-              "id": "diablo-playstation",
-              "title": "Diablo (PlayStation)",
+              "id": "diablo-playstation-sles-01156",
+              "title": "Diablo (PlayStation Europe, SLES-01156)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/diablo-recomp/blob/1e71257166f6a2c0e087f7a36e0e3bde984132d4/game.toml"
@@ -39897,8 +39897,8 @@
           ],
           "source_editions": [
             {
-              "id": "dino-crisis-2-playstation",
-              "title": "Dino Crisis 2 (PlayStation)",
+              "id": "dino-crisis-2-playstation-slus-01279",
+              "title": "Dino Crisis 2 (PlayStation USA, SLUS-01279)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/dino-crisis-2-recomp/blob/38514024f3a7cea54ff05ae3afdad0929920cb5a/game.toml"
@@ -40042,8 +40042,8 @@
           ],
           "source_editions": [
             {
-              "id": "alien-resurrection-playstation",
-              "title": "Alien Resurrection (PlayStation)",
+              "id": "alien-resurrection-playstation-sles-02913",
+              "title": "Alien Resurrection (PlayStation Europe, SLES-02913)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/alien-resurrection-recomp/blob/38ac885663ca130ae39e05eb5fe2d6ad3ba4e68c/game.toml"
@@ -40187,8 +40187,8 @@
           ],
           "source_editions": [
             {
-              "id": "brave-fencer-musashi-playstation",
-              "title": "Brave Fencer Musashi (PlayStation)",
+              "id": "brave-fencer-musashi-playstation-slus-00726",
+              "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/brave-fencer-musashi-recomp/blob/54ddfe971dfd79134f2593b00dbd9b78ae51536b/game.toml"
@@ -43367,8 +43367,8 @@
           ],
           "source_editions": [
             {
-              "id": "apocalypse-playstation",
-              "title": "Apocalypse (PlayStation)",
+              "id": "apocalypse-playstation-sles-00460",
+              "title": "Apocalypse (PlayStation Europe, SLES-00460)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml"
@@ -43661,8 +43661,8 @@
           ],
           "source_editions": [
             {
-              "id": "armored-core-project-phantasma-playstation",
-              "title": "Armored Core: Project Phantasma (PlayStation)",
+              "id": "armored-core-project-phantasma-playstation-slus-00670",
+              "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/armored-core-project-phantasma-recomp/blob/5f79ffc1515435a2fd5ae318bad4f0159308f54a/game.toml"
@@ -43806,8 +43806,8 @@
           ],
           "source_editions": [
             {
-              "id": "azure-dreams-playstation",
-              "title": "Azure Dreams (PlayStation)",
+              "id": "azure-dreams-playstation-slus-00614",
+              "title": "Azure Dreams (PlayStation, SLUS-00614)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/azure-dreams-recomp/blob/ae54f6e672da42649aa4995bd402c8f54504abfa/game.toml"
@@ -44096,8 +44096,8 @@
           ],
           "source_editions": [
             {
-              "id": "bushido-blade-2-playstation",
-              "title": "Bushido Blade 2 (PlayStation)",
+              "id": "bushido-blade-2-playstation-slus-00663",
+              "title": "Bushido Blade 2 (PlayStation USA, SLUS-00663)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/bushido-blade-2-recomp/blob/e3ce3d204ff143b81c4c545c235be2f335614e2c/game.toml"
@@ -44241,8 +44241,8 @@
           ],
           "source_editions": [
             {
-              "id": "colin-mcrae-rally-2-0-playstation",
-              "title": "Colin McRae Rally 2.0 (PlayStation)",
+              "id": "colin-mcrae-rally-2-0-playstation-slus-01222",
+              "title": "Colin McRae Rally 2.0 (PlayStation USA, SLUS-01222)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/colin-mcrae-rally-2-0-recomp/blob/3aba2be4a6c6f54abfc8818a93891ed3131237d0/game.toml"
@@ -44536,8 +44536,8 @@
           ],
           "source_editions": [
             {
-              "id": "colony-wars-red-sun-playstation",
-              "title": "Colony Wars: Red Sun (PlayStation)",
+              "id": "colony-wars-red-sun-playstation-slus-00866",
+              "title": "Colony Wars: Red Sun (PlayStation USA, SLUS-00866)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/colony-wars-red-sun-recomp/blob/5f1bc05d723de19bf32f2194127705f55a84ef02/game.toml"
@@ -44681,8 +44681,8 @@
           ],
           "source_editions": [
             {
-              "id": "crash-bandicoot-3-warped-playstation",
-              "title": "Crash Bandicoot 3: Warped (PlayStation)",
+              "id": "crash-bandicoot-3-warped-playstation-scus-94244",
+              "title": "Crash Bandicoot 3: Warped (PlayStation USA, SCUS-94244)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/crash-bandicoot-3-warped-recomp/blob/a50db59d0e6f89001ae50857f46af3ec30c39e54/game.toml"
@@ -44825,8 +44825,8 @@
           ],
           "source_editions": [
             {
-              "id": "destruction-derby-2-playstation",
-              "title": "Destruction Derby 2 (PlayStation)",
+              "id": "destruction-derby-2-playstation-scus-94350",
+              "title": "Destruction Derby 2 (PlayStation, SCUS-94350)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/destruction-derby-2-recomp/blob/888d09093702abed87411cd43c28b4a20866dba9/game.toml"
@@ -44970,8 +44970,8 @@
           ],
           "source_editions": [
             {
-              "id": "destruction-derby-raw-playstation",
-              "title": "Destruction Derby Raw (PlayStation)",
+              "id": "destruction-derby-raw-playstation-slus-00912",
+              "title": "Destruction Derby Raw (PlayStation USA, SLUS-00912)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/destruction-derby-raw-recomp/blob/33ab1fb744a1c4fdc48626e2e5dfde17b07667cd/game.toml"
@@ -45262,8 +45262,8 @@
           ],
           "source_editions": [
             {
-              "id": "digimon-world-2-playstation",
-              "title": "Digimon World 2 (PlayStation)",
+              "id": "digimon-world-2-playstation-slus-01193",
+              "title": "Digimon World 2 (PlayStation USA, SLUS-01193)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/digimon-world-2-recomp/blob/d69bcf91b264687854b689408b45f4e999a0dfff/game.toml"
@@ -45407,8 +45407,8 @@
           ],
           "source_editions": [
             {
-              "id": "dragon-ball-z-ultimate-battle-22-playstation",
-              "title": "Dragon Ball Z: Ultimate Battle 22 (PlayStation)",
+              "id": "dragon-ball-z-ultimate-battle-22-playstation-sles-03736",
+              "title": "Dragon Ball Z: Ultimate Battle 22 (PlayStation Europe, SLES-03736)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/dragon-ball-z-ultimate-battle-22-recomp/blob/35c1a67fa2bfe85d2b4e24a0375dc9265f9a9af7/game.toml"
@@ -45850,8 +45850,8 @@
           ],
           "source_editions": [
             {
-              "id": "fighting-force-playstation",
-              "title": "Fighting Force (PlayStation)",
+              "id": "fighting-force-playstation-slus-00433-usa-rev-2",
+              "title": "Fighting Force (PlayStation USA Rev 2, SLUS-00433)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/fighting-force-recomp/blob/afbbbb061e831aa4c9a07ff64ef86ef9467a121a/game.toml"
@@ -46293,8 +46293,8 @@
           ],
           "source_editions": [
             {
-              "id": "future-cop-l-a-p-d-playstation",
-              "title": "Future Cop: L.A.P.D. (PlayStation)",
+              "id": "future-cop-l-a-p-d-playstation-sles-01449",
+              "title": "Future Cop: L.A.P.D. (PlayStation Europe, SLES-01449)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/future-cop-lapd-recomp/blob/96f1fd0e9cc45a58d0d84535bd3a8199af976c23/game.toml"
@@ -46587,8 +46587,8 @@
           ],
           "source_editions": [
             {
-              "id": "g-police-weapons-of-justice-playstation",
-              "title": "G-Police: Weapons of Justice (PlayStation)",
+              "id": "g-police-weapons-of-justice-playstation-slus-00798",
+              "title": "G-Police: Weapons of Justice (PlayStation USA, SLUS-00798)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/g-police-weapons-of-justice-recomp/blob/a12950b697723f7d3568e340f1fa476705e5f644/game.toml"
@@ -46881,8 +46881,8 @@
           ],
           "source_editions": [
             {
-              "id": "ghost-in-the-shell-playstation",
-              "title": "Ghost in the Shell (PlayStation)",
+              "id": "ghost-in-the-shell-playstation-sces-01050",
+              "title": "Ghost in the Shell (PlayStation Europe, SCES-01050)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/ghost-in-the-shell-recomp/blob/f87a10922b1eeb537833961e6d37ec20cc445434/game.toml"
@@ -47175,8 +47175,8 @@
           ],
           "source_editions": [
             {
-              "id": "incredible-crisis-playstation",
-              "title": "Incredible Crisis (PlayStation)",
+              "id": "incredible-crisis-playstation-slus-01225",
+              "title": "Incredible Crisis (PlayStation USA, SLUS-01225)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/alexbeavs-ps1-ports/incredible-crisis-recomp/blob/1dba6057ceff844faaaf21d5952a449ddc2d1aa2/game.toml"
@@ -57469,12 +57469,11 @@
           ],
           "source_editions": [
             {
-              "id": "brave-fencer-musashi-playstation",
-              "title": "Brave Fencer Musashi (PlayStation)",
+              "id": "brave-fencer-musashi-playstation-slus-00726",
+              "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
               "system": "playstation",
               "evidence_urls": [
-                "https://github.com/Blizz127/Brave-Fencer-Musashi-decomp-port/blob/ad71556b44506599fb08e654e28651d81eba7206/README.md",
-                "https://github.com/boburning/portcove/blob/c377dc9dcbba77936992a566be586d7059b26922/crates/portcove-core/catalog/ports/blizz127-brave-fencer-musashi-decomp-port.json"
+                "https://github.com/Blizz127/Brave-Fencer-Musashi-decomp-port/blob/ad71556b44506599fb08e654e28651d81eba7206/README.md"
               ]
             }
           ]
@@ -63148,8 +63147,8 @@
           ],
           "source_editions": [
             {
-              "id": "alien-resurrection-playstation",
-              "title": "Alien Resurrection (PlayStation)",
+              "id": "alien-resurrection-playstation-slus-00633",
+              "title": "Alien Resurrection (PlayStation USA, SLUS-00633)",
               "system": "playstation",
               "evidence_urls": [
                 "https://github.com/DiegoDeDios/AlienReRecomp/blob/59c60ebc171a2e7715122599e4e36d4a91ecd86d/README.md"

@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "duke-nukem-time-to-kill-playstation",
-          "title": "Duke Nukem: Time to Kill (PlayStation)",
+          "id": "duke-nukem-time-to-kill-playstation-slus-00583",
+          "title": "Duke Nukem: Time to Kill (PlayStation USA, SLUS-00583)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/duke-nukem-time-to-kill-recomp/blob/62f7313c39e96a1146967df3beecae06a81df18b/game.toml"

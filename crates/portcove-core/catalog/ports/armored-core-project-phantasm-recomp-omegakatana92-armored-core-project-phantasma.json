@@ -13,10 +13,12 @@
       "evidence_urls": ["https://github.com/omegakatana92/Armored-Core-Project-Phantasm-Recomp"],
       "source_editions": [
         {
-          "id": "armored-core-project-phantasma-playstation",
-          "title": "Armored Core: Project Phantasma (PlayStation)",
+          "id": "armored-core-project-phantasma-playstation-slus-00670",
+          "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
           "system": "playstation",
-          "evidence_urls": ["https://github.com/omegakatana92/Armored-Core-Project-Phantasm-Recomp"]
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Armored-Core-Project-Phantasm-Recomp/blob/f2de65205cc830a8aa11ed646befae01120253ce/README.md"
+          ]
         }
       ]
     },

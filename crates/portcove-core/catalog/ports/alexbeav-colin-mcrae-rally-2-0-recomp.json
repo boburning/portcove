@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "colin-mcrae-rally-2-0-playstation",
-          "title": "Colin McRae Rally 2.0 (PlayStation)",
+          "id": "colin-mcrae-rally-2-0-playstation-slus-01222",
+          "title": "Colin McRae Rally 2.0 (PlayStation USA, SLUS-01222)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/colin-mcrae-rally-2-0-recomp/blob/3aba2be4a6c6f54abfc8818a93891ed3131237d0/game.toml"

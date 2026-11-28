@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "fade-to-black-playstation",
-          "title": "Fade to Black (PlayStation)",
+          "id": "fade-to-black-playstation-slus-00236",
+          "title": "Fade to Black (PlayStation, SLUS-00236)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/fade-to-black-recomp/blob/25df871d2185eb45ec0e9253b96a2667e2feca6b/game.toml"

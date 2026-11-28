@@ -13,10 +13,12 @@
       "evidence_urls": ["https://github.com/saironbusatto/MusashiRecomp"],
       "source_editions": [
         {
-          "id": "brave-fencer-musashi-playstation",
-          "title": "Brave Fencer Musashi (PlayStation)",
+          "id": "brave-fencer-musashi-playstation-slus-00726",
+          "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
           "system": "playstation",
-          "evidence_urls": ["https://github.com/saironbusatto/MusashiRecomp"]
+          "evidence_urls": [
+            "https://github.com/saironbusatto/MusashiRecomp/blob/0f4b389ce82b5c5ecac4a93a0c149cc15ea2384d/README.md"
+          ]
         }
       ]
     },

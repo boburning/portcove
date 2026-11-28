@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "duke-nukem-land-of-the-babes-playstation",
-          "title": "Duke Nukem: Land of the Babes (PlayStation)",
+          "id": "duke-nukem-land-of-the-babes-playstation-slus-01002",
+          "title": "Duke Nukem: Land of the Babes (PlayStation USA, SLUS-01002)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/duke-nukem-land-of-the-babes-recomp/blob/bc7f7e4e15f024bf821d58b4216673b3dd47036b/game.toml"

@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "blood-omen-legacy-of-kain-playstation",
-          "title": "Blood Omen: Legacy of Kain (PlayStation)",
+          "id": "blood-omen-legacy-of-kain-playstation-slus-00027",
+          "title": "Blood Omen: Legacy of Kain (PlayStation, SLUS-00027)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/blood-omen-legacy-of-kain-recomp/blob/b289b9c2d7163968aa679dcc0cb40b2ccf7bb053/game.toml"

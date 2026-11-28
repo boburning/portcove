@@ -63,8 +63,8 @@
       ],
       "source_editions": [
         {
-          "id": "diablo-playstation",
-          "title": "Diablo (PlayStation)",
+          "id": "diablo-playstation-sles-01156",
+          "title": "Diablo (PlayStation Europe, SLES-01156)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/diablo-recomp/blob/1e71257166f6a2c0e087f7a36e0e3bde984132d4/game.toml"

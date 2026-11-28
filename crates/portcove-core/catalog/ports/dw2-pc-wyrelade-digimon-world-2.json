@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/Wyrelade/DW2-PC"],
       "source_editions": [
         {
-          "id": "digimon-world-2-playstation",
-          "title": "Digimon World 2 (PlayStation)",
+          "id": "digimon-world-2-playstation-slus-01193",
+          "title": "Digimon World 2 (PlayStation USA, SLUS-01193)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/Wyrelade/DW2-PC/blob/1dbb32a0332a78d5e9afbe4d26c62d86cc5e3f76/README.md"

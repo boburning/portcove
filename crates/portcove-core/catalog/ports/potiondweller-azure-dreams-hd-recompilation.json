@@ -56,8 +56,8 @@
       ],
       "source_editions": [
         {
-          "id": "azure-dreams-playstation",
-          "title": "Azure Dreams (PlayStation)",
+          "id": "azure-dreams-playstation-slus-00614",
+          "title": "Azure Dreams (PlayStation, SLUS-00614)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/PotionDweller/Azure-Dreams-HD-Recompilation/blob/0081c90ac54704aa92581471b26ee883414dfed9/README.md"

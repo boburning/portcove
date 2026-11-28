@@ -62,8 +62,8 @@
       ],
       "source_editions": [
         {
-          "id": "brave-fencer-musashi-playstation",
-          "title": "Brave Fencer Musashi (PlayStation)",
+          "id": "brave-fencer-musashi-playstation-slus-00726",
+          "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/brave-fencer-musashi-recomp/blob/54ddfe971dfd79134f2593b00dbd9b78ae51536b/game.toml"
