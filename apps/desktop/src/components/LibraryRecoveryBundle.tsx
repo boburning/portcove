@@ -63,6 +63,12 @@ const descriptions = {
   resumeRestore: "Choose the destination folder from the interrupted restore.",
 } satisfies Record<Operation, string>;
 
+const pathLabels = {
+  inspect: "Recovery bundle folder",
+  resumeCreation: "Staging folder",
+  resumeRestore: "Restore destination",
+} satisfies Record<Exclude<Operation, "create">, string>;
+
 const resumeNextSteps = {
   resumeCreation: `Files copied so far stay in the staging folder. If the drive is full, free up space first. Then choose ${titles.resumeCreation}.`,
   resumeRestore: `Files copied so far stay in the restore destination. If the drive is full, free up space first. Then choose ${titles.resumeRestore}.`,
@@ -503,9 +509,6 @@ function RecoveryBundleDialog({
   }
 
   const disabled = Boolean(pending) || transferred;
-  const choosingBundle = operation === "inspect";
-  const reviewingRestore = choosingBundle && verified && !transferred;
-  const resumeOperation = operation === "resumeCreation" || operation === "resumeRestore";
 
   return (
     <Dialog
@@ -535,41 +538,20 @@ function RecoveryBundleDialog({
             {descriptions[operation]} {!verified && bundleAuthority}
           </DialogDescription>
           <NavigationHints />
-          {!transferred && (choosingBundle || resumeOperation) && (
-            <FolderField
-              label={
-                choosingBundle
-                  ? "Recovery bundle folder"
-                  : operation === "resumeCreation"
-                    ? "Staging folder"
-                    : "Restore destination"
-              }
-              value={path}
-              disabled={disabled}
-              fieldRef={firstField}
-              change={editPath}
-              browse={() => chooseFolder(editPath)}
-            />
-          )}
-          {!transferred && (operation === "create" || reviewingRestore) && (
-            <FolderField
-              label={operation === "create" ? "New bundle folder" : "Restore destination"}
-              value={destination}
-              disabled={disabled}
-              fieldRef={operation === "create" ? firstField : restoreDestinationField}
-              invalidDescriptionId={destinationOccupied ? destinationErrorId : undefined}
-              change={editDestination}
-              browse={() =>
-                chooseFolder(
-                  editDestination,
-                  operation === "create"
-                    ? "Portcove Recovery Bundle"
-                    : "Portcove Recovered Library",
-                )
-              }
-              chooseParent
-            />
-          )}
+          <RecoveryFolderFields
+            operation={operation}
+            transferred={transferred}
+            disabled={disabled}
+            hasVerifiedBundle={Boolean(verified)}
+            path={path}
+            destination={destination}
+            firstField={firstField}
+            restoreDestinationField={restoreDestinationField}
+            invalidDescriptionId={destinationOccupied ? destinationErrorId : undefined}
+            editPath={editPath}
+            editDestination={editDestination}
+            chooseFolder={chooseFolder}
+          />
           {destinationOccupied && (
             <ActionReviewFailure
               error={error}
@@ -611,35 +593,17 @@ function RecoveryBundleDialog({
             restored={restored}
           />
         </div>
-        <DialogFooter className="[@media(height>24rem)]:mt-2 [@media(height>24rem)]:pt-4">
-          <Button
-            data-focusable
-            variant="outline"
-            disabled={Boolean(pending) && !copy.event}
-            onClick={dismiss}
-          >
-            {pending && copy.event ? "Hide details" : "Close"}
-          </Button>
-          {pending && copy.copying && (
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={copy.cancelRequested}
-              onClick={() => void copy.cancelCopy()}
-            >
-              Cancel copy
-            </Button>
-          )}
-          {recovery && (
-            <Button
-              data-focusable
-              variant="primary"
-              disabled={Boolean(pending)}
-              onClick={() => resume(recovery)}
-            >
-              {titles[recovery.operation]}
-            </Button>
-          )}
+        <RecoveryDialogFooter
+          operation={operation}
+          path={path}
+          transferred={transferred}
+          disabled={disabled}
+          pending={Boolean(pending)}
+          copy={copy}
+          recovery={recovery}
+          dismiss={dismiss}
+          resume={resume}
+        >
           <RecoveryReviewActions
             operation={operation}
             transferred={transferred}
@@ -657,19 +621,135 @@ function RecoveryBundleDialog({
             verify={verifyBundle}
             reviewOrRestore={reviewOrRestoreBundle}
           />
-          {!transferred && resumeOperation && (
-            <Button
-              data-focusable
-              variant="primary"
-              disabled={disabled || !path.trim()}
-              onClick={() => resume({ operation, path })}
-            >
-              {titles[operation]}
-            </Button>
-          )}
-        </DialogFooter>
+        </RecoveryDialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RecoveryFolderFields({
+  operation,
+  transferred,
+  disabled,
+  hasVerifiedBundle,
+  path,
+  destination,
+  firstField,
+  restoreDestinationField,
+  invalidDescriptionId,
+  editPath,
+  editDestination,
+  chooseFolder,
+}: {
+  operation: Operation;
+  transferred: boolean;
+  disabled: boolean;
+  hasVerifiedBundle: boolean;
+  path: string;
+  destination: string;
+  firstField: RefObject<HTMLInputElement | null>;
+  restoreDestinationField: RefObject<HTMLInputElement | null>;
+  invalidDescriptionId: string | undefined;
+  editPath: (value: string) => void;
+  editDestination: (value: string) => void;
+  chooseFolder: (edit: (value: string) => void, suggestion?: string) => void;
+}) {
+  if (transferred) return null;
+  const creating = operation === "create";
+  return (
+    <>
+      {!creating && (
+        <FolderField
+          label={pathLabels[operation]}
+          value={path}
+          disabled={disabled}
+          fieldRef={firstField}
+          change={editPath}
+          browse={() => chooseFolder(editPath)}
+        />
+      )}
+      {(creating || (operation === "inspect" && hasVerifiedBundle)) && (
+        <FolderField
+          label={creating ? "New bundle folder" : "Restore destination"}
+          value={destination}
+          disabled={disabled}
+          fieldRef={creating ? firstField : restoreDestinationField}
+          invalidDescriptionId={invalidDescriptionId}
+          change={editDestination}
+          browse={() =>
+            chooseFolder(
+              editDestination,
+              creating ? "Portcove Recovery Bundle" : "Portcove Recovered Library",
+            )
+          }
+          chooseParent
+        />
+      )}
+    </>
+  );
+}
+
+function RecoveryDialogFooter({
+  operation,
+  path,
+  transferred,
+  disabled,
+  pending,
+  copy,
+  recovery,
+  dismiss,
+  resume,
+  children,
+}: {
+  operation: Operation;
+  path: string;
+  transferred: boolean;
+  disabled: boolean;
+  pending: boolean;
+  copy: ReturnType<typeof useRecoveryTransfer>;
+  recovery: RecoveryStep | undefined;
+  dismiss: () => void;
+  resume: (target: RecoveryStep) => void;
+  children: ReactNode;
+}) {
+  const resumeOperation = operation === "resumeCreation" || operation === "resumeRestore";
+  return (
+    <DialogFooter className="[@media(height>24rem)]:mt-2 [@media(height>24rem)]:pt-4">
+      <Button data-focusable variant="outline" disabled={pending && !copy.event} onClick={dismiss}>
+        {pending && copy.event ? "Hide details" : "Close"}
+      </Button>
+      {pending && copy.copying && (
+        <Button
+          data-focusable
+          variant="outline"
+          disabled={copy.cancelRequested}
+          onClick={() => void copy.cancelCopy()}
+        >
+          Cancel copy
+        </Button>
+      )}
+      {recovery && (
+        <Button
+          data-focusable
+          variant="primary"
+          disabled={pending}
+          onClick={() => resume(recovery)}
+        >
+          {titles[recovery.operation]}
+        </Button>
+      )}
+      {children}
+      {!transferred && resumeOperation && (
+        <Button
+          data-focusable
+          variant="primary"
+          disabled={disabled || !path.trim()}
+          onClick={() => resume({ operation, path })}
+        >
+          {titles[operation]}
+        </Button>
+      )}
+    </DialogFooter>
   );
 }
 
