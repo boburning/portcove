@@ -415,12 +415,6 @@
         "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/README.md#L3"
       ]
     },
-    "doom-doomxs": {
-      "family": "idgames",
-      "evidence_urls": [
-        "https://github.com/jval1972/DoomXS/blob/6607f7a5ef603ae3297d460e6205262167c6365e/README.md#L2"
-      ]
-    },
     "doom-dsda-doom": {
       "family": "idgames",
       "evidence_urls": [
@@ -432,12 +426,6 @@
       "evidence_urls": [
         "https://github.com/edge-classic/EDGE-classic/blob/9fa39de5066a95c51564590e213e56b36f06b58f/README.md#L4",
         "https://github.com/edge-classic/EDGE-classic/blob/9fa39de5066a95c51564590e213e56b36f06b58f/README.md#L8"
-      ]
-    },
-    "doom-fpcdoom": {
-      "family": "idgames",
-      "evidence_urls": [
-        "https://github.com/jval1972/FPCDoom/blob/0a024df467342449228037d4093ccc5ffdd72e1f/README.md#L2"
       ]
     },
     "doom-helion": {
@@ -573,7 +561,7 @@
     "luanti": {
       "family": "contentdb",
       "evidence_urls": [
-        "https://github.com/luanti-org/luanti/blob/1c47b895996417140f9edba5f6fb090f91c4b1d8/builtin/mainmenu/content/dlg_contentdb.lua"
+        "https://github.com/luanti-org/luanti/blob/1c47b895996417140f9edba5f6fb090f91c4b1d8/builtin/settingtypes.txt#L973"
       ]
     },
     "openra-openra": {
@@ -657,8 +645,7 @@
     "vcmi-vcmi": {
       "family": "vcmi-repository",
       "evidence_urls": [
-        "https://github.com/vcmi/vcmi/blob/2a3172a7e76ddfd537d5f633bbbe7264690bb1b2/docs/Readme.md#L69",
-        "https://github.com/vcmi/vcmi/blob/2a3172a7e76ddfd537d5f633bbbe7264690bb1b2/docs/Readme.md#L71"
+        "https://github.com/vcmi/vcmi/blob/2a3172a7e76ddfd537d5f633bbbe7264690bb1b2/config/schemas/settings.json#L742"
       ]
     },
     "zdoom-gzdoom": {
@@ -673,7 +660,9 @@
     "doom-luminoveau-doom": "study port bundling Freedoom only",
     "doom-nakedlinuxdoom": "no README membership line",
     "doom-the-eternity-engine": "no README membership line found",
-    "quake-miniquake": "no README membership line found"
+    "quake-miniquake": "no README membership line found",
+    "doom-doomxs": "membership line only; no PWAD or DeHackEd loading shown",
+    "doom-fpcdoom": "membership line only; no PWAD or DeHackEd loading shown"
   },
   "ports": [
     {

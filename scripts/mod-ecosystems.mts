@@ -7,6 +7,7 @@
 // which families it belongs to. The generator then derives ordinary listing
 // mod websites, so a new member of a family gains its catalog by declaring
 // membership, and nobody maintains per-port links.
+import { readFileSync } from "node:fs";
 import { isRecord } from "./runtime-values.mts";
 
 export const modEcosystemRegistryName = "mod-ecosystems.json";
@@ -111,6 +112,20 @@ export function checkModEcosystemRegistry(value: unknown): ModEcosystemRegistry 
     }
   }
   return value as unknown as ModEcosystemRegistry;
+}
+
+let committed: ModEcosystemRegistry | undefined;
+/** The reviewed registry committed beside the catalog source. */
+export function committedModEcosystemRegistry() {
+  committed ??= checkModEcosystemRegistry(
+    JSON.parse(
+      readFileSync(
+        new URL(`../crates/portcove-core/catalog/${modEcosystemRegistryName}`, import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
+  return committed;
 }
 
 /** Shape of a record's declaration; family names are checked against the registry later. */

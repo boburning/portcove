@@ -38,6 +38,7 @@ import { isRecord } from "./runtime-values.mts";
 import {
   checkModEcosystemDeclaration,
   checkModEcosystemRegistry,
+  committedModEcosystemRegistry,
   modEcosystemRegistryName,
   projectModEcosystemWebsites,
   type ModEcosystemDeclaration,
@@ -1202,12 +1203,25 @@ export function assembleCatalogRecords(
   shared: unknown,
   inputs: readonly unknown[],
   listingPackageFacts?: unknown,
-  modEcosystems?: ModEcosystemRegistry,
+  /** Defaults to the committed registry; "validation-only" callers never use listings. */
+  modEcosystems?: ModEcosystemRegistry | "validation-only",
 ) {
   if (!isRecord(shared) || Object.hasOwn(shared, "ports") || Object.hasOwn(shared, "listings"))
     throw new Error("Shared catalog source must not contain a second port/listing authority.");
   if (inputs.length > 10000) throw new Error("Catalog source exceeds its bounded record count.");
   const authored = inputs.map((record) => checkedAuthoredPort(record));
+  // Every listing-producing path derives the same family links from one registry.
+  const ecosystems =
+    modEcosystems === "validation-only"
+      ? undefined
+      : (modEcosystems ?? committedModEcosystemRegistry());
+  if (ecosystems) {
+    const known = new Set(ecosystems.families.map(({ id }) => id));
+    for (const record of authored)
+      for (const family of record.mod_ecosystem_v1?.families ?? [])
+        if (!known.has(family))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
+  }
   if (new Set(authored.map((record) => record.listing.id)).size !== authored.length)
     throw new Error("Catalog source has duplicate stable listing IDs.");
   const reviewedOriginalMedia = indexAuthoredOriginalMedia(authored);
@@ -1259,7 +1273,7 @@ export function assembleCatalogRecords(
               projectModEcosystemWebsites(
                 projectReviewedProviderWebsites(record),
                 record,
-                modEcosystems,
+                ecosystems,
               ),
             ),
           ),
@@ -1385,6 +1399,8 @@ export function assembleCatalogRecords(
     catalog,
     directory: { format_version, listings },
     generation,
+    /** The registry these listings were derived with, for later reassembly. */
+    mod_ecosystems: ecosystems,
   };
 }
 
@@ -1443,14 +1459,6 @@ export function readCatalogSource(catalogRoot: string) {
   const modEcosystems = existsSync(ecosystemsPath)
     ? checkModEcosystemRegistry(readRegularJson(ecosystemsPath, 1024 * 1024))
     : undefined;
-  if (modEcosystems) {
-    const known = new Set(modEcosystems.families.map(({ id }) => id));
-    for (const record of records)
-      for (const family of record.mod_ecosystem_v1?.families ?? [])
-        if (!known.has(family))
-          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
-  } else if (records.some((record) => record.mod_ecosystem_v1))
-    throw new Error("mod_ecosystem_v1 declarations need the mod ecosystem registry.");
   return assembleCatalogRecords(
     readRegularJson(join(catalogRoot, catalogSourceNames.shared), 8 * 1024 * 1024),
     records,

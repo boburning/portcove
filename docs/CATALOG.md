@@ -542,7 +542,9 @@ membership, such as a README line saying the port is a Doom source port. The
 generator adds each family's links to the listing's `mod_portals`, after
 authored links and reviewed provider websites. It skips a destination the
 listing or the port's definition sources already offer, and never exceeds eight
-links. `no_observed_mod_portals` suppresses these links. A port gains a family's
+links. `no_observed_mod_portals` suppresses these links. Every path that
+assembles listings, including discovery preparation and the staged coherence
+check, uses this committed registry, so they derive the same links. A port gains a family's
 catalog by declaring membership, and the catalog's own contents stay current at
 its source. The
 [2026-11-28 survey](evidence/mod-ecosystem-survey-2026-11-28.md) records the

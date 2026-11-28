@@ -918,5 +918,5 @@ export function firstPartyListingModDefaults(
 function comparableUrl(value: string) {
   const url = URL.parse(value);
   if (!url) return value;
-  return `${url.hostname.toLowerCase()}${url.pathname.replace(/\/+$/u, "")}`;
+  return `${url.hostname.toLowerCase().replace(/^www\./u, "")}${url.pathname.replace(/\/+$/u, "")}`;
 }

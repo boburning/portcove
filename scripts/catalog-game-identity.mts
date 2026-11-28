@@ -455,6 +455,8 @@ export function applyReviewedGameAssignments(
   assembleCatalogRecords(
     shared,
     records.map((record) => replacements.get(record.listing.id) ?? record),
+    undefined,
+    "validation-only",
   );
   const result = plans.map(({ port_id, before, after }) => ({
     port_id,

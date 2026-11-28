@@ -41,9 +41,9 @@ Mod support falls into five patterns. Each is keyed above the individual port:
 
 ## Engine families declared by this change
 
-49 listings declare a family with commit-pinned README or source evidence:
+47 listings declare a family with commit-pinned README or source evidence:
 
-- **idgames:** 37 classic Doom-engine source ports
+- **idgames:** 35 classic Doom-engine source ports
 - **quaddicted:** 5 single-player Quake 1 engines. Ironwail and vkQuake already
   offer Quaddicted through their typed definition source.
 - **bananas:** 3 OpenTTD listings
@@ -52,8 +52,10 @@ Mod support falls into five patterns. Each is keyed above the individual port:
 - **openra-resource-center:** OpenRA
 - **openrct2-plugins:** OpenRCT2
 
-Held for lack of membership evidence: doom-ascii, Luminoveau Doom,
-NakedLinuxDoom, Eternity and MiniQuake.
+Held for lack of evidence: doom-ascii, Luminoveau Doom, NakedLinuxDoom, Eternity
+and MiniQuake have no membership line; DoomXS and FPCDoom show membership but no
+PWAD or DeHackEd loading. VCMI and Luanti cite the pinned setting that names
+their catalog, because their READMEs do not.
 
 Warzone 2100's addons site now redirects to an archived repository, so it is not
 declared. Doomworld refuses unattended page loads (HTTP 403), but its public

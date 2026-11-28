@@ -43788,15 +43788,6 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
-      "mod_portals": [
-        {
-          "id": "family-idgames",
-          "site": "community_site",
-          "name": "/idgames archive",
-          "url": "https://www.doomworld.com/idgames/",
-          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
-        }
-      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43922,15 +43913,6 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
-      "mod_portals": [
-        {
-          "id": "family-idgames",
-          "site": "community_site",
-          "name": "/idgames archive",
-          "url": "https://www.doomworld.com/idgames/",
-          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
-        }
-      ],
       "platforms": [],
       "availability": "unknown"
     },

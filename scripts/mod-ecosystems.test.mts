@@ -162,3 +162,40 @@ void test("families project once, after authored and declared sources", () => {
     8,
   );
 });
+
+void test("every reassembly derives the same family links or refuses", async () => {
+  const { assembleCatalogRecords, readCatalogSource } = await import("./catalog-authoring.mts");
+  const { observationHash } = await import("./upstream-observer.mts");
+  const source = readCatalogSource("crates/portcove-core/catalog");
+  assert.ok(source.mod_ecosystems);
+  const shared: Record<string, unknown> = structuredClone(source.catalog);
+  delete shared.ports;
+  // Discovery preparation reassembles the authored source this way.
+  const again = assembleCatalogRecords(
+    shared,
+    source.authored,
+    source.generation.facts,
+    source.mod_ecosystems,
+  );
+  assert.equal(
+    observationHash(again.directory.listings),
+    observationHash(source.directory.listings),
+  );
+  // Without an explicit registry, assembly uses the committed one.
+  assert.equal(
+    observationHash(
+      assembleCatalogRecords(shared, source.authored, source.generation.facts).directory.listings,
+    ),
+    observationHash(source.directory.listings),
+  );
+  assembleCatalogRecords(shared, source.authored, source.generation.facts, "validation-only");
+  const unknown = source.authored.map((record) =>
+    record.mod_ecosystem_v1
+      ? { ...record, mod_ecosystem_v1: { ...record.mod_ecosystem_v1, families: ["nope"] } }
+      : record,
+  );
+  assert.throws(
+    () => assembleCatalogRecords(shared, unknown, source.generation.facts, source.mod_ecosystems),
+    /unknown family nope/u,
+  );
+});
