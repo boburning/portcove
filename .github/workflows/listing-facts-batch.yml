@@ -1163,9 +1163,9 @@ jobs:
       # configuration, hooks, attribute files or fsmonitor (no filter, diff
       # or merge driver can run). The downloaded artifacts are data: the
       # patch, its outputs record, the delta, the worker report and the state.
-      - name: Apply the batch in a separate worktree and check it with main's script
+      - name: Bind the retained batch to current main before minting
         id: batch
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: |
           set -euo pipefail
           isolated_git() {
@@ -1175,18 +1175,70 @@ jobs:
               -c core.fsmonitor=false "$@"
           }
           mkdir -p "$RUNNER_TEMP/git-home"
-          patch="$GITHUB_WORKSPACE/work/listing-facts-batch/batch.patch"
-          isolated_git worktree add --quiet --detach "$RUNNER_TEMP/batch" HEAD
+          work="$GITHUB_WORKSPACE/work/listing-facts-batch"
+          patch="$work/batch.patch"
+          record="$work/outputs/outputs.json"
+          base=$(git rev-parse HEAD)
+          test "$base" = "$GITHUB_SHA"
+          isolated_git worktree add --quiet --detach "$RUNNER_TEMP/batch" "$base"
           isolated_git -C "$RUNNER_TEMP/batch" -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             am --quiet --no-verify "$patch"
           commit=$(git -C "$RUNNER_TEMP/batch" rev-parse HEAD)
           # One commit on this run's main; checked from the untouched checkout
           # by main's script, which reads the batch only as Git objects.
-          test "$(git rev-parse "${commit}^")" = "$(git rev-parse HEAD)"
-          node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base HEAD --head "$commit"
+          test "$(git show -s --format=%P "$commit")" = "$base"
+          node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base "$base" --head "$commit"
           node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" outputs-check --revision "$commit" \
-            --record "$GITHUB_WORKSPACE/work/listing-facts-batch/outputs/outputs.json" --patch "$patch"
+            --record "$record" --patch "$patch" --run-id "$GITHUB_RUN_ID" --producer-sha "$base"
+
+          # An old workflow blob cannot be pushed by this App. Recheck the
+          # exact data change against the current protected main before minting.
+          git fetch --no-tags origin refs/heads/main
+          target=$(git rev-parse 'FETCH_HEAD^{commit}')
+          git merge-base --is-ancestor "$base" "$target"
+          if [ "$target" != "$base" ]; then
+            inputs=(
+              crates/portcove-core/catalog/listing-package-facts.generated.json
+              crates/portcove-core/catalog/generated-registration.generated.json
+            )
+            if ! git diff --quiet "$base" "$target" -- "${inputs[@]}" \
+              .node-version package.json pnpm-lock.yaml pnpm-workspace.yaml; then
+              echo '::error::Main changed the batch baseline or locked development tools. Requalify the batch.'
+              exit 1
+            fi
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" delivery-rules-check --base "$base" --head "$target"
+            tree=$(isolated_git merge-tree --write-tree --no-messages "$target" "$commit")
+            git diff --quiet "$commit" "$tree" -- "${inputs[@]}"
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base "$target" --head "$tree"
+            isolated_git worktree add --quiet --detach "$RUNNER_TEMP/main" "$target"
+            mapfile -t allowed < <(node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" allowlist)
+            for file in "${allowed[@]}"; do
+              if git cat-file -e "${tree}:${file}" 2>/dev/null; then
+                git cat-file blob "${tree}:${file}" > "$RUNNER_TEMP/main/${file}"
+              else
+                rm -f "$RUNNER_TEMP/main/${file}"
+              fi
+            done
+            isolated_git -C "$RUNNER_TEMP/main" add -A -- "${allowed[@]}"
+            isolated_git -C "$RUNNER_TEMP/main" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet --no-verify -C "$commit"
+            test "$(git -C "$RUNNER_TEMP/main" rev-parse 'HEAD^{tree}')" = "$tree"
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/main/node_modules"
+            GITHUB_EVENT_NAME=push node "$RUNNER_TEMP/main/scripts/listing-facts-batch.mts" \
+              verify --base "$target" --own-run true --reproduce false
+            node "$RUNNER_TEMP/main/scripts/listing-facts-batch.mts" capacity --output "$work/delivery-capacity.json"
+            jq -e '.ok == true' "$work/delivery-capacity.json" > /dev/null
+            commit=$(git -C "$RUNNER_TEMP/main" rev-parse HEAD)
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" outputs-check --revision "$commit" \
+              --record "$record" --patch "$patch" --run-id "$GITHUB_RUN_ID" --producer-sha "$base"
+          fi
+          test "$(git show -s --format=%P "$commit")" = "$target"
+          if [ "$(git ls-remote --exit-code origin refs/heads/main)" != "$(printf '%s\trefs/heads/main' "$target")" ]; then
+            echo '::error::Main advanced during delivery qualification. The retained batch and cursor are unchanged.'
+            exit 1
+          fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       # The only step that references the App's key, immediately before the
       # first step that needs the token. No `owner` or `repositories` input:
