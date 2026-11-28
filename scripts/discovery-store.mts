@@ -812,8 +812,11 @@ export function readDiscoverySnapshot(
 }
 
 /** Read-only status export for the hosted researcher and the maintenance report. */
-export function discoveryStatusQuery(limits: { attempts: number }) {
-  return `SET TRANSACTION READ ONLY;
+export function discoveryStatusQuery(limits: { attempts: number; responseBytes?: number }) {
+  const { responseBytes } = limits;
+  if (responseBytes !== undefined && (!Number.isSafeInteger(responseBytes) || responseBytes <= 0))
+    throw new RangeError("Invalid discovery status response bound");
+  return `SET TRANSACTION READ ONLY;${responseBytes === undefined ? "" : "\nSET LOCAL client_encoding = 'UTF8';"}
 WITH upstream_seen AS (
   -- Positive historical observations, not a fresh complete owner inventory.
   SELECT DISTINCT j->>'repository_id' AS id
@@ -857,8 +860,8 @@ WITH upstream_seen AS (
       ELSE 'other' END AS signal,
     upstream_seen, verified_intake, prepared_intake
   FROM lead_signals
-)
-SELECT json_build_object(
+)${responseBytes === undefined ? "\nSELECT " : ", status AS MATERIALIZED (\nSELECT "}
+json_build_object(
   'lead_reconciliation', json_build_object(
     'scope', 'Retained repository-level research signals only; no current canonical ownership, game scope, new intake or eligibility claim',
     'coverage', 'retained-only',
@@ -920,5 +923,12 @@ SELECT json_build_object(
           ORDER BY o.first_seen_at DESC LIMIT 1) AS repository
       FROM portcove_maintenance.discovery_watches w WHERE w.status = 'due'
       ORDER BY w.updated_at, w.provider_id) d), '[]'))
-)::text;`;
+)::text${
+    responseBytes === undefined
+      ? ""
+      : ` AS payload)
+SELECT CASE WHEN bytes <= ${responseBytes} THEN payload
+  ELSE json_build_object('required_bytes', bytes)::text END
+FROM status CROSS JOIN LATERAL (SELECT octet_length(convert_to(payload, 'UTF8')) AS bytes) size`
+  };`;
 }
