@@ -329,10 +329,10 @@ function useAutomaticUpdateChecks<Selection>(
       else schedule(next, "periodic");
     }
     const soon = (trigger: AutomaticUpdateCheckTrigger) => {
-      if (lifetime.running) {
-        lifetime.pending = lifetime.pending === "reconnected" ? "reconnected" : trigger;
-        return;
-      }
+      // A pending reconnect keeps its meaning when another request arrives.
+      lifetime.pending = lifetime.pending === "reconnected" ? "reconnected" : trigger;
+      if (lifetime.running) return;
+      trigger = lifetime.pending;
       schedule(
         reconnectSettleMilliseconds + Math.floor(Math.random() * jitterMilliseconds),
         trigger,

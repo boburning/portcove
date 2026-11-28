@@ -32,8 +32,13 @@ pub(crate) fn observed_managed_package(
     platform: Platform,
     now: OffsetDateTime,
 ) -> Option<ObservedManagedPackage> {
+    // Holds and reviewed fallbacks make the live resolver offer something other
+    // than the newest release; the observation cannot reproduce that choice.
     if port.release.provider != crate::ReleaseSource::Github
         || port.release.curated.contains_key(&platform)
+        || port.managed_acquisition_hold.is_some()
+        || EffectiveRestrictions::managed_only(port)
+            .has_artifact_holds(RestrictedOperation::Install)
     {
         return None;
     }
@@ -46,11 +51,13 @@ pub(crate) fn observed_managed_package(
         return None;
     }
     let releases = observed_github_releases(observation)?;
+    // The same platform-stream predicate the live resolver applies.
     let complete = |release: &GithubRelease| {
-        observation
-            .releases
-            .iter()
-            .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
+        native_release_applies_to_platform(port, platform, release)
+            && observation
+                .releases
+                .iter()
+                .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
     };
     let index = select_github_release_index(&releases, port, channel, platform, complete)?;
     let release = &releases[index];

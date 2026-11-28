@@ -3684,7 +3684,7 @@ Desktop schedules these checks from the update-center hook. The first request wa
 follow Core's next due time, at least two minutes and at most an hour apart, with the same
 jitter. An `online` event or a heartbeat gap that shows the computer slept asks again
 after a short settle with the `reconnected` trigger. A scheduled official catalog refresh that
-delivered newer signed data asks again soon. While another library task runs the
+delivered new catalog data asks again soon. While another library task runs the
 request waits a minute. Failures stay quiet and back off exponentially to an hour; the
 Updates view explains them. Only successful scheduled results replace rows the player is
 looking at, and only for the installation selection the check started with; a failed,

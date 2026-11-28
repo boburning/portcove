@@ -1596,8 +1596,9 @@ existing provider read. The observation is never retimed by a local read.
 
 This projection does not enter managed release resolution or update checking.
 One bounded exception schedules work without deciding it: for an installed,
-channel-following managed GitHub installation (no exact pin, hold or saved
-package choice), Core applies the port's own managed release and asset rules to
+channel-following managed GitHub installation (no exact pin, pin hold, saved
+package choice, managed acquisition hold or reviewed-artifact restriction), Core
+applies the port's own managed release, platform-stream and asset rules to
 a complete, fresh signed observation of the port's exact `release.repository`.
 When the selected asset's provider digest differs from the installed package's
 SHA-256, and the observation is newer than the game's last check, the scheduled

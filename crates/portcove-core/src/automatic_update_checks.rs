@@ -345,7 +345,13 @@ impl PortcoveService {
         if active.channel != status.channel {
             return None;
         }
+        // Cheap catalog checks first; the saved-choice check reads the manifest.
         let port = self.catalog().port(&status.port_id).ok()?;
+        if port.release.provider != crate::ReleaseSource::Github {
+            return None;
+        }
+        let listing = self.catalog().listing(&status.port_id).ok()?;
+        listing.upstream_observation.as_ref()?;
         let platform = crate::Platform::current().ok()?;
         if !matches!(
             Self::saved_package_variant(port, status.channel, platform, status),
@@ -353,7 +359,6 @@ impl PortcoveService {
         ) {
             return None;
         }
-        let listing = self.catalog().listing(&status.port_id).ok()?;
         let observed =
             crate::release::observed_managed_package(port, listing, status.channel, platform, now)?;
         (!observed
