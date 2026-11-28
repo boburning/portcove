@@ -54,7 +54,18 @@
         "https://github.com/AsobiCodes/rac-rs/blob/5b1415469460192f9236e9ad7b075e37223d764a/README.md",
         "https://github.com/AsobiCodes/rac-rs"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ratchet-and-clank-playstation-2",
+          "system": "playstation-2",
+          "title": "Ratchet & Clank (PlayStation 2)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/ratchet-clank-2002-ps2-rac-rs.json",
+            "https://github.com/AsobiCodes/rac-rs",
+            "https://github.com/AsobiCodes/rac-rs/blob/5b1415469460192f9236e9ad7b075e37223d764a/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

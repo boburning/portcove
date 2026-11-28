@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "infamous-second-son",
       "evidence_urls": ["https://github.com/kam0n4ik/inFAMOUS-Second-Son-PC-Edition"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "infamous-second-son-playstation-4",
+          "system": "playstation-4",
+          "title": "inFAMOUS Second Son (PlayStation 4)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/infamous-second-son-pc-edition-kam0n4ik-infamous-second-son.json",
+            "https://github.com/kam0n4ik/inFAMOUS-Second-Son-PC-Edition"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

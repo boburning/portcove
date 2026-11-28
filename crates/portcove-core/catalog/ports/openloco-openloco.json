@@ -46,7 +46,17 @@
         "https://github.com/OpenLoco/OpenLoco#readme",
         "https://github.com/OpenLoco/OpenLoco"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "chris-sawyers-locomotion-pc",
+          "title": "Chris Sawyer’s Locomotion (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenLoco/OpenLoco/blob/8e26b282063e619e70e8eea5ce4f6b047951185f/README.md",
+            "https://store.steampowered.com/app/356430/"
+          ]
+        }
+      ]
     }
   },
   "integration": {

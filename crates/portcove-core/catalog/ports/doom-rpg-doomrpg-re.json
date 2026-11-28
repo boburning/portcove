@@ -56,7 +56,17 @@
         "https://github.com/Erick194/DoomRPG-RE#readme",
         "https://github.com/Erick194/DoomRPG-RE"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "doom-rpg-brew",
+          "title": "Doom RPG (BREW)",
+          "system": "brew",
+          "evidence_urls": [
+            "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/README.md",
+            "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/src/Main.c"
+          ]
+        }
+      ]
     }
   },
   "external_registration_v1": true,

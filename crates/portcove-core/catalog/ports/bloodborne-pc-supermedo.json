@@ -53,7 +53,18 @@
         "https://github.com/Supermedo/bloodborne_pc/blob/22a6a3cdada0d1e5b6e8220ef41f1cf847e55453/README.md",
         "https://github.com/Supermedo/bloodborne_pc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bloodborne-playstation-4",
+          "system": "playstation-4",
+          "title": "Bloodborne (PlayStation 4)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/bloodborne-pc-supermedo.json",
+            "https://github.com/Supermedo/bloodborne_pc",
+            "https://github.com/Supermedo/bloodborne_pc/blob/22a6a3cdada0d1e5b6e8220ef41f1cf847e55453/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bloodborne"
   }

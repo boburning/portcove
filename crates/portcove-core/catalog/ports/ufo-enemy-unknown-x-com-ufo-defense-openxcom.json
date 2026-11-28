@@ -65,7 +65,16 @@
       "format_version": 1,
       "id": "ufo-enemy-unknown-x-com-ufo-defense",
       "evidence_urls": ["https://openxcom.org/", "https://github.com/OpenXcom/OpenXcom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ufo-enemy-unknown-x-com-ufo-defense-pc",
+          "title": "UFO: Enemy Unknown / X-COM: UFO Defense (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenXcom/OpenXcom/blob/4a4bae5fa2e5a09282928e84943fc84b093e34ff/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

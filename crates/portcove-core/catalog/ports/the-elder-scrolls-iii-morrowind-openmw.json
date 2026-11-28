@@ -68,7 +68,24 @@
         "https://openmw.readthedocs.io/en/latest/manuals/installation/index.html",
         "https://github.com/OpenMW/openmw"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-elder-scrolls-iii-morrowind-pc-retail-cd",
+          "title": "The Elder Scrolls III: Morrowind (PC retail CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenMW/openmw/blob/25bff44632816f41ea5d23bc2612fc388fc9ace6/docs/source/manuals/installation/install-game-files.rst"
+          ]
+        },
+        {
+          "id": "the-elder-scrolls-iii-morrowind-pc-game-of-the-year",
+          "title": "The Elder Scrolls III: Morrowind (PC Game of the Year Edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenMW/openmw/blob/25bff44632816f41ea5d23bc2612fc388fc9ace6/docs/source/manuals/installation/install-game-files.rst"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
