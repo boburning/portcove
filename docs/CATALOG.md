@@ -6109,6 +6109,15 @@ Each run, in one concurrency group (`listing-facts-batch`):
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
 
+If the independent inspection cache expires, the next deriving run can recover
+inspection receipts from the newest verified proposal in its five most recent
+worker history records. It verifies the appointed App, repository, source workflow and
+facts-table digest from the retained outputs. The current worker uses the
+receipts only when the repository ID, asset digests and parser versions still
+match. It still derives fresh facts and reproduces eligible entries through
+the existing qualification path. An absent or unverified proposal leaves the
+normal inspection path available.
+
 ###### Accumulated observations
 
 The observer is a rotating, bounded batch: each run attempts a slice of the
