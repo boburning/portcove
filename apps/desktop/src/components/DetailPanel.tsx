@@ -4383,31 +4383,102 @@ function DetailFilesSection({
           />
         )}
       </div>
-      <aside className="detail-file-context" aria-label="Installation and file details">
-        <h3>Installation</h3>
-        <p>
-          {model.installReadbackRequired
-            ? "Installation details will appear after the library refreshes"
-            : model.status?.external_runtime
-              ? "External installation"
-              : model.installed
-                ? "Managed by Portcove"
-                : "Not installed"}
-        </p>
-        {!model.managedRouteReadbackRequired &&
-          (model.status?.active?.path || model.status?.external_runtime?.path) && (
-            <p className="wrap-anywhere select-text">
-              {model.status?.active?.path ?? model.status?.external_runtime?.path}
-            </p>
-          )}
-        {model.hasFileObservations && (
-          <details className="detail-file-observations">
-            <summary data-focusable>File matching details</summary>
-            {model.observations}
-          </details>
-        )}
-      </aside>
+      <DetailFileContext model={model} />
     </div>
+  );
+}
+
+function DetailFileContext({ model }: { model: Parameters<typeof DetailBody>[0] }) {
+  return (
+    <aside className="detail-file-context" aria-label="Installation and file details">
+      <h3>Installation</h3>
+      <p>
+        {model.installReadbackRequired
+          ? "Installation details will appear after the library refreshes"
+          : model.status?.external_runtime
+            ? "External installation"
+            : model.installed
+              ? "Managed by Portcove"
+              : "Not installed"}
+      </p>
+      {!model.managedRouteReadbackRequired &&
+        (model.status?.active?.path || model.status?.external_runtime?.path) && (
+          <p className="wrap-anywhere select-text">
+            {model.status?.active?.path ?? model.status?.external_runtime?.path}
+          </p>
+        )}
+      {model.hasFileObservations && (
+        <details className="detail-file-observations">
+          <summary data-focusable>File matching details</summary>
+          {model.observations}
+        </details>
+      )}
+    </aside>
+  );
+}
+
+function DetailManagedInstallation({
+  model,
+  external,
+  reveal,
+}: {
+  model: Parameters<typeof DetailBody>[0];
+  external: boolean;
+  reveal: import("./DetailLayout").RevealDetailSection;
+}) {
+  return (
+    <CurrentStateSummary
+      title={
+        model.managedRouteReadbackRequired
+          ? "Check the current installation"
+          : model.installReadbackRequired
+            ? "Installation finished · awaiting library refresh"
+            : !model.status
+              ? "Installation status unavailable"
+              : model.status.active || model.status.external_runtime
+                ? model.status.external_runtime
+                  ? "External installation"
+                  : "Managed installation"
+                : "No active installation"
+      }
+    >
+      {model.managedRouteReadbackRequired && <p>{managedRouteReadbackGuidance}</p>}
+      {!model.managedRouteReadbackRequired && model.status?.active && (
+        <div className="text-sm wrap-anywhere">
+          <p className="my-1 select-text">{model.status.active.path}</p>
+          <p className="m-0 text-pc-muted-foreground">
+            Portcove manages this installation. Saved-data coverage is shown in Saves & backups.
+          </p>
+        </div>
+      )}
+      {!model.managedRouteReadbackRequired && model.status?.external_runtime && (
+        <div className="text-sm wrap-anywhere">
+          <RuntimeLaunchFacts
+            executable={model.status.external_runtime.executable}
+            workingDirectory={model.status.external_runtime.path}
+            launchArguments={model.status.external_runtime.user_selected?.arguments}
+          />
+          <p className="m-0 text-pc-muted-foreground">
+            You maintain this folder and its updates. Review Saves & backups for any data Portcove
+            can protect.
+          </p>
+          {external && !model.installReadbackRequired && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                reveal("files", "detail-game-actions", {
+                  focus: "[data-external-runtime-next-action]",
+                })
+              }
+            >
+              {usesUserSelectedRuntime(model.port, model.status)
+                ? "Open launch details"
+                : "Open game folder controls"}
+            </Button>
+          )}
+        </div>
+      )}
+    </CurrentStateSummary>
   );
 }
 
@@ -4424,58 +4495,7 @@ function DetailManageSection({
 }) {
   return (
     <>
-      <CurrentStateSummary
-        title={
-          model.managedRouteReadbackRequired
-            ? "Check the current installation"
-            : model.installReadbackRequired
-              ? "Installation finished · awaiting library refresh"
-              : !model.status
-                ? "Installation status unavailable"
-                : model.status.active || model.status.external_runtime
-                  ? model.status.external_runtime
-                    ? "External installation"
-                    : "Managed installation"
-                  : "No active installation"
-        }
-      >
-        {model.managedRouteReadbackRequired && <p>{managedRouteReadbackGuidance}</p>}
-        {!model.managedRouteReadbackRequired && model.status?.active && (
-          <div className="text-sm wrap-anywhere">
-            <p className="my-1 select-text">{model.status.active.path}</p>
-            <p className="m-0 text-pc-muted-foreground">
-              Portcove manages this installation. Saved-data coverage is shown in Saves & backups.
-            </p>
-          </div>
-        )}
-        {!model.managedRouteReadbackRequired && model.status?.external_runtime && (
-          <div className="text-sm wrap-anywhere">
-            <RuntimeLaunchFacts
-              executable={model.status.external_runtime.executable}
-              workingDirectory={model.status.external_runtime.path}
-              launchArguments={model.status.external_runtime.user_selected?.arguments}
-            />
-            <p className="m-0 text-pc-muted-foreground">
-              You maintain this folder and its updates. Review Saves & backups for any data Portcove
-              can protect.
-            </p>
-            {external && !model.installReadbackRequired && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  reveal("files", "detail-game-actions", {
-                    focus: "[data-external-runtime-next-action]",
-                  })
-                }
-              >
-                {usesUserSelectedRuntime(model.port, model.status)
-                  ? "Open launch details"
-                  : "Open game folder controls"}
-              </Button>
-            )}
-          </div>
-        )}
-      </CurrentStateSummary>
+      <DetailManagedInstallation model={model} external={external} reveal={reveal} />
       <ManagementRow
         title="Artwork"
         targetId="detail-artwork"
@@ -4629,6 +4649,134 @@ function DetailConfigurationSection({
   );
 }
 
+function DetailInstalledVersion({
+  model,
+  external,
+}: {
+  model: Parameters<typeof DetailBody>[0];
+  external: boolean;
+}) {
+  if (model.installReadbackRequired) {
+    return (
+      <CurrentStateSummary
+        title={
+          model.managedRouteReadbackRequired
+            ? "Check the current installation"
+            : "Installed version will appear after the library refreshes"
+        }
+      />
+    );
+  }
+
+  const runtime = model.status?.external_runtime;
+  if (runtime) {
+    return (
+      <CurrentStateSummary
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon glyph={ExternalLink} />
+            Updates managed externally
+          </span>
+        }
+      >
+        <p>
+          {runtime.user_selected ? (
+            "Portcove launches the files you registered."
+          ) : (
+            <>
+              Registered version <bdi>{runtime.version}</bdi>.
+            </>
+          )}{" "}
+          You or the upstream launcher maintain this installation.
+        </p>
+        <ProjectLink href={model.port.project_url}>
+          Open upstream project <Icon glyph={ArrowRight} />
+        </ProjectLink>
+      </CurrentStateSummary>
+    );
+  }
+
+  return (
+    <InstallationVersionSummary
+      status={model.status}
+      selectedChannel={model.selectedChannel}
+      portcoveUpdates={!external && model.port.release.provider !== "user-prepared"}
+      action={
+        !external && model.stagedVersion ? (
+          <StagedActivation
+            primary
+            version={model.stagedVersion}
+            busy={model.busy}
+            activate={model.actions.activate}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+
+function DetailManagedVersionControls({ model }: { model: Parameters<typeof DetailBody>[0] }) {
+  return (
+    <>
+      {model.status?.active && <AutomaticSnapshotsSummary generation={model.libraryGeneration} />}
+      <CarriedFilesSummary record={model.status?.carried_files} />
+      {model.installed && model.status && model.actions.exactRelease && (
+        <ExactReleasePreference
+          key={JSON.stringify([
+            model.libraryGeneration,
+            model.port.id,
+            model.status.active?.id,
+            model.status.active?.manifest_sha256,
+            model.selectedChannel,
+            model.status.update_policy,
+            model.status.exact_release,
+          ])}
+          actions={model.actions.exactRelease}
+          status={model.status}
+          busy={Boolean(model.busy)}
+        />
+      )}
+      {model.port.release.provider !== "user-prepared" && (
+        <UpdatesGroup
+          perform={model.perform}
+          port={model.port}
+          status={model.status}
+          installed={model.installed}
+          deferSetupChoices={model.deferSetupChoices}
+          selectedChannel={model.selectedChannel}
+          policy={model.policy}
+          libraryGeneration={model.libraryGeneration}
+          busy={model.busy}
+          actions={model.actions}
+        />
+      )}
+
+      {model.installed && (
+        <ManagementRow
+          title="Previous version"
+          description={
+            model.status?.previous
+              ? `Previous version ${model.status.previous.version}. Review whether it can be restored before switching.`
+              : "No previous version is recorded."
+          }
+        >
+          <VersionRollback
+            status={model.status}
+            busy={model.busy}
+            rollback={model.actions.rollback}
+          />
+        </ManagementRow>
+      )}
+      {model.port.release.provider === "user-prepared" && (
+        <p className="mt-4">
+          You or the upstream launcher manage updates for this installation.{" "}
+          <ProjectLink href={model.port.project_url}>Open upstream project</ProjectLink>
+        </p>
+      )}
+    </>
+  );
+}
+
 function DetailVersionsSection({
   model,
   external,
@@ -4639,115 +4787,8 @@ function DetailVersionsSection({
   return (
     <div className="detail-versions-workspace">
       <div className="detail-version-main">
-        {model.installReadbackRequired ? (
-          <CurrentStateSummary
-            title={
-              model.managedRouteReadbackRequired
-                ? "Check the current installation"
-                : "Installed version will appear after the library refreshes"
-            }
-          />
-        ) : model.status?.external_runtime ? (
-          <CurrentStateSummary
-            title={
-              <span className="inline-flex items-center gap-2">
-                <Icon glyph={ExternalLink} />
-                Updates managed externally
-              </span>
-            }
-          >
-            <p>
-              {model.status.external_runtime.user_selected ? (
-                "Portcove launches the files you registered."
-              ) : (
-                <>
-                  Registered version <bdi>{model.status.external_runtime.version}</bdi>.
-                </>
-              )}{" "}
-              You or the upstream launcher maintain this installation.
-            </p>
-            <ProjectLink href={model.port.project_url}>
-              Open upstream project <Icon glyph={ArrowRight} />
-            </ProjectLink>
-          </CurrentStateSummary>
-        ) : (
-          <InstallationVersionSummary
-            status={model.status}
-            selectedChannel={model.selectedChannel}
-            portcoveUpdates={!external && model.port.release.provider !== "user-prepared"}
-            action={
-              !external && model.stagedVersion ? (
-                <StagedActivation
-                  primary
-                  version={model.stagedVersion}
-                  busy={model.busy}
-                  activate={model.actions.activate}
-                />
-              ) : undefined
-            }
-          />
-        )}
-        {!external && model.status?.active && (
-          <AutomaticSnapshotsSummary generation={model.libraryGeneration} />
-        )}
-        {!external && <CarriedFilesSummary record={model.status?.carried_files} />}
-        {!external && model.installed && model.status && model.actions.exactRelease && (
-          <ExactReleasePreference
-            key={JSON.stringify([
-              model.libraryGeneration,
-              model.port.id,
-              model.status.active?.id,
-              model.status.active?.manifest_sha256,
-              model.selectedChannel,
-              model.status.update_policy,
-              model.status.exact_release,
-            ])}
-            actions={model.actions.exactRelease}
-            status={model.status}
-            busy={Boolean(model.busy)}
-          />
-        )}
-        {!external && model.port.release.provider !== "user-prepared" && (
-          <UpdatesGroup
-            perform={model.perform}
-            port={model.port}
-            status={model.status}
-            installed={model.installed}
-            deferSetupChoices={model.deferSetupChoices}
-            selectedChannel={model.selectedChannel}
-            policy={model.policy}
-            libraryGeneration={model.libraryGeneration}
-            busy={model.busy}
-            actions={model.actions}
-          />
-        )}
-
-        {!external && (
-          <>
-            {model.installed && (
-              <ManagementRow
-                title="Previous version"
-                description={
-                  model.status?.previous
-                    ? `Previous version ${model.status.previous.version}. Review whether it can be restored before switching.`
-                    : "No previous version is recorded."
-                }
-              >
-                <VersionRollback
-                  status={model.status}
-                  busy={model.busy}
-                  rollback={model.actions.rollback}
-                />
-              </ManagementRow>
-            )}
-          </>
-        )}
-        {!external && model.port.release.provider === "user-prepared" && (
-          <p className="mt-4">
-            You or the upstream launcher manage updates for this installation.{" "}
-            <ProjectLink href={model.port.project_url}>Open upstream project</ProjectLink>
-          </p>
-        )}
+        <DetailInstalledVersion model={model} external={external} />
+        {!external && <DetailManagedVersionControls model={model} />}
       </div>
       {!external && model.installed && model.organization && (
         <aside className="detail-version-options" aria-label="Update notice preferences">
