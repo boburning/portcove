@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "super-bomberman-5",
       "evidence_urls": ["https://github.com/MauricioSuporte/SuperBomberman5SNESRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Super Bomberman 5 (Super Nintendo, ROM CRC-32 C25AB56A)",
+          "id": "super-bomberman-5-snes-rom-crc-c25ab56a",
+          "evidence_urls": [
+            "https://github.com/MauricioSuporte/SuperBomberman5SNESRecomp/blob/fea95b2c824819ca68ff32a3e4079af6aa4a99a0/rom_identity.txt"
+          ],
+          "system": "super-nintendo"
+        }
+      ]
     },
     "original_game_title": "Super Bomberman 5"
   }

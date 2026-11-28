@@ -65608,7 +65608,16 @@
             "https://github.com/elraro/atomic-bomberman",
             "https://github.com/elraro/atomic-bomberman/blob/47b4c806778c9e476e44da2d2ebf5d38184e2104/README.md"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "evidence_urls": [
+                "https://github.com/elraro/atomic-bomberman/blob/56b8d69a6cf15878f5ceec9dd9052cb491ff2b81/README.md"
+              ],
+              "id": "atomic-bomberman-windows-1997",
+              "title": "Atomic Bomberman (Windows, 1997)",
+              "system": "windows"
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -68976,7 +68985,16 @@
             "https://github.com/JGRennison/OpenTTD-patches/blob/jgrpp/installation.md",
             "https://github.com/JGRennison/OpenTTD-patches"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "transport-tycoon-deluxe-pc",
+              "title": "Transport Tycoon Deluxe (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/JGRennison/OpenTTD-patches/blob/5d2cfc4c2b5f058cbf731555ce476da6e0efcaf9/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -72048,7 +72066,16 @@
             "https://github.com/mstan/SuperMarioAdvance4Recomp#readme",
             "https://github.com/mstan/SuperMarioAdvance4Recomp"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "title": "Super Mario Advance 4: Super Mario Bros. 3 (USA/Australia, Revision 1)",
+              "id": "super-mario-advance-4-usa-australia-rev-1",
+              "evidence_urls": [
+                "https://github.com/mstan/SuperMarioAdvance4Recomp/blob/638f0ec53e135cd1c07ac95bb6a1c7e6523c1070/baserom.md"
+              ],
+              "system": "game-boy-advance"
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -72844,7 +72871,16 @@
             "https://github.com/OpenSC2K/OpenSC2K/blob/main/docs/install.md",
             "https://github.com/OpenSC2K/OpenSC2K"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "evidence_urls": [
+                "https://github.com/OpenSC2K/OpenSC2K/blob/e99ef12fc245549fe37766ee7269e6a621a26581/docs/install.md"
+              ],
+              "id": "simcity-2000-special-edition-windows-95-1996",
+              "title": "SimCity 2000 Special Edition (Windows 95, 1996)",
+              "system": "windows"
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -77131,7 +77167,16 @@
             "https://github.com/andrei-drexler/ironwail/tree/1eabd0df21130e55d94496c7af177e2dcbed75df",
             "https://github.com/andrei-drexler/ironwail"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "quake-pc",
+              "title": "Quake (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/andrei-drexler/ironwail/blob/1eabd0df21130e55d94496c7af177e2dcbed75df/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://github.com/andrei-drexler/ironwail/tree/1eabd0df21130e55d94496c7af177e2dcbed75df",

@@ -62,7 +62,32 @@
         "https://github.com/OpenDUNE/OpenDUNE/tree/af3f3239eca1073ac9d621286014fba282c1dc5a",
         "https://github.com/OpenDUNE/OpenDUNE"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dune-ii-pc-v1-07-eu",
+          "title": "Dune II (PC, version 1.07, EU data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+          ]
+        },
+        {
+          "id": "dune-ii-pc-v1-07-hs",
+          "title": "Dune II (PC, version 1.07, HS data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+          ]
+        },
+        {
+          "id": "dune-ii-pc-v1-07-us",
+          "title": "Dune II (PC, version 1.07, US data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

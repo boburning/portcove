@@ -77,7 +77,16 @@
         "https://github.com/nxengine/nxengine-evo/tree/761d86db42439d0a37239858d2e024dbc80fe601",
         "https://github.com/nxengine/nxengine-evo"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "cave-story-pc",
+          "title": "Cave Story (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/nxengine/nxengine-evo/blob/761d86db42439d0a37239858d2e024dbc80fe601/src/extract/main.cpp"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
