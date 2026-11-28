@@ -340,9 +340,9 @@
     {
       "source": "crates/portcove-core/src/library_recovery_bundle/execution.rs",
       "test": "a_full_filesystem_leaves_the_exact_recovery_copy_resumable",
-      "reason": "requires a private 80 MiB Linux test filesystem",
+      "reason": "requires a private and bounded test filesystem",
       "package": "portcove-core",
-      "platforms": ["linux"],
+      "platforms": ["linux", "win32"],
       "category": "explicit-acceptance"
     },
     {
