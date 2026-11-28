@@ -1290,28 +1290,16 @@ function currentModSetup(view: ModSetupsView) {
 }
 
 /** Packages in the setup's priority order: the last one wins when two overlap. */
-function ModSetupPackages({
-  selected,
-  disabled,
-  draft,
-  localFiles,
-  queueEdit,
-  setOrder,
-  orderSupported,
-}: {
-  selected: ModSetupView;
-  disabled: boolean;
-  draft: ModDraft;
-  localFiles: LocalModSelection[];
-  queueEdit: (nativeId: string, value: boolean | null | undefined) => void;
-  setOrder: (order: string[] | null) => void;
-  orderSupported: boolean;
-}) {
-  const { t } = useAppTranslation("gameSettings");
-  const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
-  const [editOrder, setEditOrder] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "on" | "off" | "pending">("all");
+type ModPackageFilter = "all" | "on" | "off" | "pending";
+
+function browseModSetupPackages(
+  selected: ModSetupView,
+  draft: ModDraft,
+  localFiles: LocalModSelection[],
+  query: string,
+  filter: ModPackageFilter,
+  editOrder: boolean,
+) {
   const applied = inOverrideOrder(selected);
   const ordered = draft.order ? inOverrideOrder(selected, draft.order) : applied;
   const rank = new Map(applied.map((item, index) => [item.native_id, index]));
@@ -1340,6 +1328,52 @@ function ModSetupPackages({
         }
         return true;
       });
+  return {
+    applied,
+    ordered,
+    rank,
+    term,
+    providerAdditions,
+    localAdditions,
+    hasAdditions,
+    visibleAdditions,
+    visible,
+  };
+}
+
+function ModSetupPackages({
+  selected,
+  disabled,
+  draft,
+  localFiles,
+  queueEdit,
+  setOrder,
+  orderSupported,
+}: {
+  selected: ModSetupView;
+  disabled: boolean;
+  draft: ModDraft;
+  localFiles: LocalModSelection[];
+  queueEdit: (nativeId: string, value: boolean | null | undefined) => void;
+  setOrder: (order: string[] | null) => void;
+  orderSupported: boolean;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
+  const [editOrder, setEditOrder] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ModPackageFilter>("all");
+  const {
+    applied,
+    ordered,
+    rank,
+    term,
+    providerAdditions,
+    localAdditions,
+    hasAdditions,
+    visibleAdditions,
+    visible,
+  } = browseModSetupPackages(selected, draft, localFiles, query, filter, editOrder);
   const move = (index: number, step: number) => {
     const ids = ordered.map((item) => item.native_id);
     const target = index + step;
