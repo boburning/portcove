@@ -661,34 +661,21 @@ export function VirtualCollectionRows({
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey ||
-        navigationScope() !== document
-      )
-        return;
-      const origin = event.target instanceof HTMLElement ? event.target : null;
-      if (fieldOwnsArrows(origin)) return;
-      if (event.key === "Home" || event.key === "End") {
-        if (!workspace()?.contains(origin)) return;
-        const end = event.key === "End";
-        const group = end ? groups.at(-1) : groups[0];
-        if (!group) return;
-        event.preventDefault();
-        const epoch = intent.current;
-        void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
-          if (valid) {
-            if (end) latest.current.virtualizer.scrollToEnd();
-            else scrollWorkspaceTo(workspace(), 0);
-          }
-        });
-        return;
-      }
-      if (event.key !== "Tab" || !origin) return;
+    const moveToEdge = (event: KeyboardEvent, origin: HTMLElement | null) => {
+      if (!workspace()?.contains(origin)) return;
+      const end = event.key === "End";
+      const group = end ? groups.at(-1) : groups[0];
+      if (!group) return;
+      event.preventDefault();
+      const epoch = intent.current;
+      void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
+        if (valid) {
+          if (end) latest.current.virtualizer.scrollToEnd();
+          else scrollWorkspaceTo(workspace(), 0);
+        }
+      });
+    };
+    const moveTab = (event: KeyboardEvent, origin: HTMLElement) => {
       const direction = event.shiftKey ? -1 : 1;
       if (
         event.repeat &&
@@ -720,6 +707,21 @@ export function VirtualCollectionRows({
         .finally(() => {
           if (tabPending.current === move) tabPending.current = undefined;
         });
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        navigationScope() !== document
+      )
+        return;
+      const origin = event.target instanceof HTMLElement ? event.target : null;
+      if (fieldOwnsArrows(origin)) return;
+      if (event.key === "Home" || event.key === "End") moveToEdge(event, origin);
+      else if (event.key === "Tab" && origin) moveTab(event, origin);
     };
     document.addEventListener("keydown", keydown);
     return () => document.removeEventListener("keydown", keydown);
