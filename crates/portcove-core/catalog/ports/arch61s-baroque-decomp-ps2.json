@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Baroque"
+    "original_game_title": "Baroque",
+    "artwork": {
+      "game_id": 4705,
+      "cover_id": 114352,
+      "image_id": "co2g8g",
+      "image_sha256": "f00ca9ff749161b7bb732c555c24d63f59ceee32d0c5ac080473f2a9829843ef",
+      "game_slug": "baroque",
+      "match_kind": "underlying-game"
+    }
   }
 }

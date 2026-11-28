@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "2010 FIFA World Cup South Africa"
+    "original_game_title": "2010 FIFA World Cup South Africa",
+    "artwork": {
+      "game_id": 4655,
+      "cover_id": 327478,
+      "image_id": "co70om",
+      "image_sha256": "bed3f217ed16e02ee3442144e04ec7de7ecb8add1f0a77cf536a1978b5eef12f",
+      "game_slug": "2010-fifa-world-cup-south-africa",
+      "match_kind": "underlying-game"
+    }
   }
 }

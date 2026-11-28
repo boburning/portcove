@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Double Dragon III: The Sacred Stones"
+    "original_game_title": "Double Dragon III: The Sacred Stones",
+    "artwork": {
+      "game_id": 79335,
+      "cover_id": 182544,
+      "image_id": "co3wuo",
+      "image_sha256": "419dabf357e461ab5d13d5fc60f4b8c38cdf65065e571511c6df92ac5cf9d3a1",
+      "game_slug": "double-dragon-iii-the-sacred-stones",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gunslingers"
+    "original_game_title": "Gunslingers",
+    "artwork": {
+      "game_id": 94820,
+      "cover_id": 354124,
+      "image_id": "co7l8s",
+      "image_sha256": "798295497c95b27f5fc652af6b7059dc199ee659e964965f89a1b51985a6e888",
+      "game_slug": "gunslingers--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

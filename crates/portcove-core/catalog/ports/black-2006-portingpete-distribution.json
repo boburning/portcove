@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "BLACK"
+    "original_game_title": "BLACK",
+    "artwork": {
+      "game_id": 5749,
+      "cover_id": 388910,
+      "image_id": "co8c32",
+      "image_sha256": "22a6b13aabf70f235c98cf1b33941a273b4eed5910197212b17d22a366cbd1f4",
+      "game_slug": "black",
+      "match_kind": "underlying-game"
+    }
   }
 }

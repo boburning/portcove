@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Metroid"
+    "original_game_title": "Metroid",
+    "artwork": {
+      "game_id": 1101,
+      "cover_id": 89936,
+      "image_id": "co1xe8",
+      "image_sha256": "80d5dcd64258a80fc379de09f97e2cefeeb3c510aaa60474e976a6fda6684c31",
+      "game_slug": "metroid",
+      "match_kind": "underlying-game"
+    }
   }
 }

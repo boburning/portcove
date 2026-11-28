@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Donald Duck: Goin' Quackers"
+    "original_game_title": "Donald Duck: Goin' Quackers",
+    "artwork": {
+      "game_id": 360,
+      "cover_id": 190682,
+      "image_id": "co434q",
+      "image_sha256": "e6fd93bdb20c2c276c3df12e4ba4de2e43299706f10897d8af6eda878be0e030",
+      "game_slug": "disneys-donald-duck-goin-quackers--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

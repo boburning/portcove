@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Terranigma"
+    "original_game_title": "Terranigma",
+    "artwork": {
+      "game_id": 9633,
+      "cover_id": 101668,
+      "image_id": "co26g4",
+      "image_sha256": "1e71b5e8fa2a01bb689c38f26e8fe8d9abaa9d3bddcf2e5975940a820bf63c57",
+      "game_slug": "terranigma",
+      "match_kind": "underlying-game"
+    }
   }
 }

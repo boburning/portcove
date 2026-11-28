@@ -26,6 +26,14 @@
         }
       ]
     },
-    "original_game_title": "Harry Potter and the Prisoner of Azkaban"
+    "original_game_title": "Harry Potter and the Prisoner of Azkaban",
+    "artwork": {
+      "game_id": 96159,
+      "cover_id": 175384,
+      "image_id": "co3rbs",
+      "image_sha256": "877ca41f3b588fb330d132e9859fd9838b3ed4c74aceca6c07dfeed4610b35da",
+      "game_slug": "harry-potter-and-the-prisoner-of-azkaban--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

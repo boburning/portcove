@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NBA Hangtime"
+    "original_game_title": "NBA Hangtime",
+    "artwork": {
+      "game_id": 3550,
+      "cover_id": 108875,
+      "image_id": "co2c0b",
+      "image_sha256": "a3a9a4cb27cd61787b34104a8d50c7693ed2a42025aeeaece6c25f3ddbe32426",
+      "game_slug": "nba-hangtime",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "God of War II"
+    "original_game_title": "God of War II",
+    "artwork": {
+      "game_id": 551,
+      "cover_id": 157484,
+      "image_id": "co3dik",
+      "image_sha256": "703dd9f748b45c7796c74bb44fc3301b5c2c41229ebe5806637fcf2f2cae3cd1",
+      "game_slug": "god-of-war-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

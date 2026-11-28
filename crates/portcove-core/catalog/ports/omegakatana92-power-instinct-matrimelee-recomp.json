@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Power Instinct Matrimelee"
+    "original_game_title": "Power Instinct Matrimelee",
+    "artwork": {
+      "game_id": 39543,
+      "cover_id": 135980,
+      "image_id": "co2wx8",
+      "image_sha256": "60bd731c2406bf66c946b57fd72e036f1594f75d3df4e599a442b699627cb4b3",
+      "game_slug": "power-instinct-matrimelee",
+      "match_kind": "underlying-game"
+    }
   }
 }

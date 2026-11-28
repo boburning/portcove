@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Aggressive Inline"
+    "original_game_title": "Aggressive Inline",
+    "artwork": {
+      "game_id": 3783,
+      "cover_id": 161028,
+      "image_id": "co3g90",
+      "image_sha256": "c86cbc145bd0c539737549c2640b1334bd17bef62b7b60051130afe9d7428772",
+      "game_slug": "aggressive-inline",
+      "match_kind": "underlying-game"
+    }
   }
 }

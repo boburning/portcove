@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Soul Blade"
+    "original_game_title": "Soul Blade",
+    "artwork": {
+      "game_id": 305428,
+      "cover_id": 389154,
+      "image_id": "co8c9u",
+      "image_sha256": "c0f6ab97fd4585dd002bb254f8e29553ec8cf98f08de0f6d44d07a757055bf1d",
+      "game_slug": "soul-blade--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

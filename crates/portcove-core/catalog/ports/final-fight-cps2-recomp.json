@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 1655,
+      "cover_id": 199610,
+      "image_id": "co4a0q",
+      "image_sha256": "3e4e3833ad38b95f8434e5e2f00178b5d808e76f4668be70a71bb4692a69f7bd",
+      "game_slug": "final-fight",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

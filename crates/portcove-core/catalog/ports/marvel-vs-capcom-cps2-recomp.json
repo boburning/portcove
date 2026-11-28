@@ -93,6 +93,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 8246,
+      "cover_id": 408383,
+      "image_id": "co8r3z",
+      "image_sha256": "3cdc8f9f06ba98c9917549a0092e08139ae4fd272d747e1ad132a58a69ab8022",
+      "game_slug": "marvel-vs-capcom-clash-of-super-heroes",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

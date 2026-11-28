@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Stuntman"
+    "original_game_title": "Stuntman",
+    "artwork": {
+      "game_id": 8267,
+      "cover_id": 112752,
+      "image_id": "co2f00",
+      "image_sha256": "cb1eced8e0667e12fbade7c252f78cfde9e4283484759775a8497875c231925f",
+      "game_slug": "stuntman",
+      "match_kind": "underlying-game"
+    }
   }
 }

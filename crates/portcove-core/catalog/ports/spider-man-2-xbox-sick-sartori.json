@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Spider-Man 2"
+    "original_game_title": "Spider-Man 2",
+    "artwork": {
+      "game_id": 6285,
+      "cover_id": 123558,
+      "image_id": "co2nc6",
+      "image_sha256": "79bb5f4a0a215785c5eac32ac3ad242b63439940fde7e58e3956527e793fb3a8",
+      "game_slug": "spider-man-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

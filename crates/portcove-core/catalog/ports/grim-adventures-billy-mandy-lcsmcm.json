@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "The Grim Adventures of Billy & Mandy"
+    "original_game_title": "The Grim Adventures of Billy & Mandy",
+    "artwork": {
+      "game_id": 2820,
+      "cover_id": 129081,
+      "image_id": "co2rll",
+      "image_sha256": "ba928e414efc91ec4bcaf8d37719b4b0c30bfe99e6783a4dc4665f9d63c9ee7f",
+      "game_slug": "the-grim-adventures-of-billy-mandy",
+      "match_kind": "underlying-game"
+    }
   }
 }

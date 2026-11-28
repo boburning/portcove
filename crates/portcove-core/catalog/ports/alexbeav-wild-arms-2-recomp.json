@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wild Arms 2"
+    "original_game_title": "Wild Arms 2",
+    "artwork": {
+      "game_id": 1678,
+      "cover_id": 288707,
+      "image_id": "co66rn",
+      "image_sha256": "72f3ef4a9b81e4c44258932456a4352c5825112ecae31d2db7e1b423721a2021",
+      "game_slug": "wild-arms-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Star Fox"
+    "original_game_title": "Star Fox",
+    "artwork": {
+      "game_id": 8581,
+      "cover_id": 432448,
+      "image_id": "co99og",
+      "image_sha256": "ffed915ee076b17b762d01a4d9dc528512d4ce5d456134f1cf612a8c86add400",
+      "game_slug": "star-fox",
+      "match_kind": "underlying-game"
+    }
   }
 }

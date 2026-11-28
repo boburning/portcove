@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tekken Tag Tournament"
+    "original_game_title": "Tekken Tag Tournament",
+    "artwork": {
+      "game_id": 289037,
+      "cover_id": 379415,
+      "image_id": "co84rb",
+      "image_sha256": "ce609d53cfcd55a4b3ac25d220fd7873c7a7d56c1fd419373d4937ffeaa0fe2c",
+      "game_slug": "tekken-tag-tournament--1",
+      "match_kind": "underlying-game"
+    }
   }
 }
