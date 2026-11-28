@@ -265,7 +265,12 @@ interface BatchReport {
     attempted: number;
     observed: number;
     with_sources: number;
+    ambiguous: number;
+    absent: number;
+    held: number;
+    unavailable: number;
     deferred: number;
+    capacity_blocked: boolean;
     requests: number;
   };
   reciprocal_mod_sources?: {
@@ -390,6 +395,11 @@ export async function continueCatalogBatches<
         attempted: (readmeProgress?.attempted ?? 0) + readme.attempted,
         observed: (readmeProgress?.observed ?? 0) + readme.observed,
         with_sources: (readmeProgress?.with_sources ?? 0) + readme.with_sources,
+        ambiguous: (readmeProgress?.ambiguous ?? 0) + readme.ambiguous,
+        absent: (readmeProgress?.absent ?? 0) + readme.absent,
+        held: (readmeProgress?.held ?? 0) + readme.held,
+        unavailable: (readmeProgress?.unavailable ?? 0) + readme.unavailable,
+        capacity_blocked: Boolean(readmeProgress?.capacity_blocked || readme.capacity_blocked),
         requests: (readmeProgress?.requests ?? 0) + readme.requests,
       };
     if (launcher) {
@@ -434,7 +444,7 @@ export async function continueCatalogBatches<
       result.report.pending_source_keys.some((key) => !excluded.has(key)) ||
       (!!launcher && launcher.requests > 0 && launcher.deferred > 0) ||
       (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0) ||
-      (!!readme && readme.requests > 0 && readme.deferred > 0);
+      (!!readme && !readme.capacity_blocked && readme.requests > 0 && readme.deferred > 0);
     if (
       !more ||
       !result.made_progress ||

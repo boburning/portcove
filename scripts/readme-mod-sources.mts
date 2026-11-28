@@ -40,6 +40,23 @@ export interface ReadmeModDestination {
   url: string;
 }
 
+const providerIds = [
+  "thunderstore",
+  "gamebanana",
+  "nexus",
+  "moddb",
+  "modio",
+  "workshop",
+  "quaddicted",
+] as const;
+type ProviderId = (typeof providerIds)[number];
+
+interface ReadmeModAmbiguity {
+  provider: ProviderId;
+  /** A pair of validated links is enough to show why the provider did not resolve. */
+  urls: [string, string];
+}
+
 export const readmeModInstructions = {
   port: "The upstream project links here for mods. Check that a mod supports this port before you use it.",
   engine:
@@ -54,8 +71,9 @@ export type ReadmeModObservation =
       repository_id: number;
       path: string;
       blob: string;
-      /** Empty when the README names no recognized mod source. */
       destinations: ReadmeModDestination[];
+      /** Absent in legacy proofs, which did not distinguish ambiguity from absence. */
+      ambiguities?: ReadmeModAmbiguity[];
     };
 type Proof = Extract<ReadmeModObservation, { state: "observed" }>;
 
@@ -122,7 +140,7 @@ const providerHost =
 const slug = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/u;
 const pageSegment = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/u;
 
-type Candidate = ReadmeModDestination & { provider?: string; key: string };
+type Candidate = ReadmeModDestination & { provider?: ProviderId; key: string };
 
 /** Classify one link. `subject` is the README's own repository slug. */
 export function classifyReadmeModLink(
@@ -140,7 +158,7 @@ export function classifyReadmeModLink(
   const provider = (
     site: Site,
     name: string,
-    providerId: string,
+    providerId: ProviderId,
     key: string,
     href: string,
     rule: ReadmeModRule = "provider-community",
@@ -331,11 +349,8 @@ export function classifyReadmeModLink(
   }
 }
 
-/** All accepted mod destinations in one README, in document order. */
-export async function readmeModDestinations(
-  text: string,
-  subject: string,
-): Promise<ReadmeModDestination[]> {
+/** Accepted destinations in document order, with separately held provider groups. */
+export async function assessReadmeModDestinations(text: string, subject: string) {
   const { default: MarkdownIt } = await import("markdown-it");
   const parser = new MarkdownIt("commonmark", { html: true, linkify: true }).enable("linkify");
   const tokens = parser.parse(text, {});
@@ -406,19 +421,27 @@ export async function readmeModDestinations(
   // A README that points at two different communities on one provider does
   // not establish which one belongs to this port. A direct community link
   // outranks communities inferred from individual mod pages.
-  const byProvider = new Map<string, Candidate[]>();
+  const byProvider = new Map<ProviderId, Candidate[]>();
   for (const candidate of found)
     if (candidate.provider) {
       const entries = byProvider.get(candidate.provider) ?? [];
       entries.push(candidate);
       byProvider.set(candidate.provider, entries);
     }
-  const providerChoice = new Map<string, Candidate | null>();
+  const providerChoice = new Map<ProviderId, Candidate>();
+  const ambiguities: ReadmeModAmbiguity[] = [];
   for (const [provider, entries] of byProvider) {
     const direct = entries.filter((entry) => entry.rule === "provider-community");
     const pool = direct.length ? direct : entries;
-    const keys = new Set(pool.map((entry) => entry.key));
-    providerChoice.set(provider, keys.size === 1 ? pool[0]! : null);
+    const first = pool[0]!;
+    const conflicting = pool.find((entry) => entry.key !== first.key);
+    if (conflicting) {
+      const urls: [string, string] =
+        first.url < conflicting.url ? [first.url, conflicting.url] : [conflicting.url, first.url];
+      ambiguities.push({ provider, urls });
+    } else {
+      providerChoice.set(provider, first);
+    }
   }
   const result: ReadmeModDestination[] = [];
   const seen = new Set<string>();
@@ -436,7 +459,7 @@ export async function readmeModDestinations(
     result.push(destination);
     if (result.length === maximumDestinations) break;
   }
-  return result;
+  return { destinations: result, ambiguities };
 }
 
 type ScopeRead = (
@@ -482,6 +505,7 @@ export async function observeReadmeModSources(
       path: "",
       blob: "",
       destinations: [],
+      ambiguities: [],
     };
   if (file.status !== "observed")
     return {
@@ -521,7 +545,7 @@ export async function observeReadmeModSources(
     repository_id: repository.id,
     path: body.path,
     blob: String(body.sha),
-    destinations: await readmeModDestinations(text, repository.slug),
+    ...(await assessReadmeModDestinations(text, repository.slug)),
   };
 }
 
@@ -614,6 +638,45 @@ function validDestination(value: unknown): value is ReadmeModDestination {
   );
 }
 
+function validAmbiguities(
+  value: unknown,
+  destinations: ReadmeModDestination[],
+): value is ReadmeModAmbiguity[] {
+  if (!Array.isArray(value) || value.length > providerIds.length) return false;
+  const context = { modContext: true, subject: "" };
+  const providers = new Set(
+    destinations.map(({ url }) => classifyReadmeModLink(url, context)?.provider),
+  );
+  for (const entry of value) {
+    if (!isRecord(entry) || Object.keys(entry).length !== 2) return false;
+    const provider = providerIds.find((id) => id === entry.provider);
+    if (
+      !provider ||
+      providers.has(provider) ||
+      !Array.isArray(entry.urls) ||
+      entry.urls.length !== 2 ||
+      !entry.urls.every((url: unknown) => typeof url === "string" && url.length <= 256)
+    )
+      return false;
+    const [left, right] = entry.urls as [string, string];
+    const first = classifyReadmeModLink(left, context);
+    const second = classifyReadmeModLink(right, context);
+    if (
+      !first ||
+      !second ||
+      first.url !== left ||
+      second.url !== right ||
+      first.provider !== provider ||
+      second.provider !== provider ||
+      first.key === second.key ||
+      left >= right
+    )
+      return false;
+    providers.add(provider);
+  }
+  return true;
+}
+
 /** The DNS names Core accepts for a declared address (`mod_source::checked_url`). */
 export function publicDnsHost(host: string) {
   const labels = host.split(".");
@@ -662,7 +725,7 @@ export function validateReadmeModProgress(
       Date.parse(success.observed_at) > Date.parse(entry.last_attempt_at) ||
       (entry.outcome === "observed" && success.observed_at !== entry.last_attempt_at) ||
       !isRecord(proof) ||
-      Object.keys(proof).length !== 5 ||
+      Object.keys(proof).length !== (proof.ambiguities === undefined ? 5 : 6) ||
       proof.state !== "observed" ||
       proof.repository_id !== Number(id) ||
       typeof proof.path !== "string" ||
@@ -673,7 +736,10 @@ export function validateReadmeModProgress(
       !Array.isArray(proof.destinations) ||
       proof.destinations.length > maximumDestinations ||
       (proof.blob === "" && proof.destinations.length > 0) ||
-      !proof.destinations.every(validDestination)
+      !proof.destinations.every(validDestination) ||
+      (proof.ambiguities !== undefined &&
+        (!validAmbiguities(proof.ambiguities, proof.destinations) ||
+          (proof.blob === "" && proof.ambiguities.length > 0)))
     )
       throw new Error("Invalid README mod proof");
   }
