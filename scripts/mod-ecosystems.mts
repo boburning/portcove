@@ -114,18 +114,25 @@ export function checkModEcosystemRegistry(value: unknown): ModEcosystemRegistry 
   return value as unknown as ModEcosystemRegistry;
 }
 
-let committed: ModEcosystemRegistry | undefined;
-/** The reviewed registry committed beside the catalog source. */
+let committed: ModEcosystemRegistry | null | undefined;
+/**
+ * The reviewed registry committed beside the catalog source. A tree without
+ * the file (an isolated generator fixture) derives no family links.
+ */
 export function committedModEcosystemRegistry() {
-  committed ??= checkModEcosystemRegistry(
-    JSON.parse(
-      readFileSync(
+  if (committed === undefined) {
+    let text: string | undefined;
+    try {
+      text = readFileSync(
         new URL(`../crates/portcove-core/catalog/${modEcosystemRegistryName}`, import.meta.url),
         "utf8",
-      ),
-    ),
-  );
-  return committed;
+      );
+    } catch (error) {
+      if (!(isRecord(error) && error.code === "ENOENT")) throw error;
+    }
+    committed = text === undefined ? null : checkModEcosystemRegistry(JSON.parse(text));
+  }
+  return committed ?? undefined;
 }
 
 /** Shape of a record's declaration; family names are checked against the registry later. */

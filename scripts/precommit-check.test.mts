@@ -245,6 +245,7 @@ void test("hook fixture runtime dependencies match the independently reviewed mo
       "scripts/json-values.mts",
       "scripts/listing-observation-declaration.mts",
       "scripts/listing-upstream-observation.mts",
+      "scripts/mod-ecosystems.mts",
       "scripts/native-helper-dependencies.mts",
       "scripts/nextest-outcomes.mts",
       "scripts/nextest-skip-routes.mts",
