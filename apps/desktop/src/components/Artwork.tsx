@@ -405,6 +405,39 @@ type ArtworkImageReview = ArtworkReviewTarget & {
       };
 };
 
+function saveReviewedArtwork(
+  review: ArtworkImageReview,
+  slot: ArtworkSlot,
+  framing: ArtworkFraming | null,
+  stillCurrent: () => boolean,
+) {
+  const { owner, portId, revision, source } = review;
+  const edit = { preview_sha256: review.originalSha256, framing };
+  switch (source.kind) {
+    case "local":
+      return owner.change(portId, slot, revision, source.path, stillCurrent, edit);
+    case "provider":
+      return owner.chooseSteamGridDb(
+        portId,
+        slot,
+        revision,
+        source.gameId,
+        source.candidate.id,
+        stillCurrent,
+        edit,
+      );
+    case "selected":
+      return owner.setBackgroundFraming(portId, revision, framing, stillCurrent);
+  }
+}
+
+function artworkSavedMessage(slot: ArtworkSlot, source: ArtworkImageReview["source"]) {
+  if (slot === "detail") return "Background saved.";
+  if (source.kind === "provider")
+    return `SteamGridDB image chosen. Image by ${source.candidate.author.name}; Portcove keeps a local copy.`;
+  return "Local image selected.";
+}
+
 function ArtworkSlotControl({
   port,
   previewPort,
@@ -791,22 +824,8 @@ function ArtworkSlotControl({
     setPending(true);
     setError(undefined);
     try {
-      const edit = { preview_sha256: review.originalSha256, framing };
       const source = review.source;
-      const result =
-        source.kind === "local"
-          ? await cache.change(port.id, slot, review.revision, source.path, stillCurrent, edit)
-          : source.kind === "provider"
-            ? await cache.chooseSteamGridDb(
-                port.id,
-                slot,
-                review.revision,
-                source.gameId,
-                source.candidate.id,
-                stillCurrent,
-                edit,
-              )
-            : await cache.setBackgroundFraming(port.id, review.revision, framing, stillCurrent);
+      const result = await saveReviewedArtwork(review, slot, framing, stillCurrent);
       if (!stillInView()) return;
       if (!result) {
         if (currentIdentity.current.cache !== cache) {
@@ -820,24 +839,16 @@ function ArtworkSlotControl({
       focusDraftTrigger(review, false, currentIdentity.current.cache, initiator);
       setDraft(undefined);
       setFindOpen(false);
-      if (slot === "detail") setMessage("Background saved.");
-      else if (source.kind === "provider") {
-        setMessage(
-          `SteamGridDB image chosen. Image by ${source.candidate.author.name}; Portcove keeps a local copy.`,
-        );
-      } else setMessage("Local image selected.");
+      setMessage(artworkSavedMessage(slot, source));
     } catch (value) {
-      if (stillInView()) {
-        const failure = value as Partial<DesktopError> | null | undefined;
-        if (failure?.code === "conflict" && failure.details?.artwork_preview_changed === "true") {
-          setDraft({ ...review, previewChanged: true });
-          return;
-        }
-        setError(
-          review.source.kind === "provider" ? steamGridDbErrorText(value) : errorText(value),
-        );
-        await refreshCurrent();
+      if (!stillInView()) return;
+      const failure = value as Partial<DesktopError> | null | undefined;
+      if (failure?.code === "conflict" && failure.details?.artwork_preview_changed === "true") {
+        setDraft({ ...review, previewChanged: true });
+        return;
       }
+      setError(review.source.kind === "provider" ? steamGridDbErrorText(value) : errorText(value));
+      await refreshCurrent();
     } finally {
       busy.current = false;
       if (mounted.current) setPending(false);
