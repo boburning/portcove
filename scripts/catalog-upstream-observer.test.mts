@@ -5353,6 +5353,52 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   );
 });
 
+void test("only comparable completed GitHub facts count as material changes", async () => {
+  const h = harness();
+  const listing = { id: "mixed-description", project_url: "https://github.com/owner/shared" };
+  const catalog = { ...h.input, listings: [listing] };
+  const key = catalogObservationSources(catalog).sources.find(
+    (source) => source.repository === "owner/shared",
+  )!.key;
+  const first = await advanceCatalogObservations(catalog, null, h.options);
+  assert.deepEqual(first.report.failures, []);
+  const initial = first.checkpoint.sources[key]!;
+  assert.ok(initial.last_complete_facts_sha256);
+  assert.equal(initial.last_material_facts_change_at, undefined);
+
+  const revised = { ...catalog, listings: [{ ...listing, artwork: [{ image_id: "new-cover" }] }] };
+  h.advanceClock(36 * 3600000);
+  const refresh = await advanceCatalogObservations(revised, first.checkpoint, h.options);
+  assert.deepEqual(refresh.report.failures, []);
+  const reobserved = refresh.checkpoint.sources[key]!;
+  assert.notEqual(reobserved.completed_scope_sha256, initial.completed_scope_sha256);
+  assert.notEqual(reobserved.last_change_at, initial.last_change_at);
+  assert.equal(reobserved.last_complete_facts_sha256, initial.last_complete_facts_sha256);
+  assert.equal(reobserved.last_material_facts_change_at, undefined);
+
+  h.bumpRelease();
+  h.advanceClock(36 * 3600000);
+  const changed = await advanceCatalogObservations(revised, refresh.checkpoint, h.options);
+  assert.deepEqual(changed.report.failures, []);
+  const observed = changed.checkpoint.sources[key]!;
+  assert.notEqual(observed.last_complete_facts_sha256, reobserved.last_complete_facts_sha256);
+  assert.equal(observed.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
+  validateCatalogObserverCheckpoint(changed.checkpoint, h.options.now!());
+
+  const invalid = structuredClone(changed.checkpoint);
+  invalid.sources[key]!.last_material_facts_change_at = "2027-01-01T00:00:00Z";
+  assert.throws(() => validateCatalogObserverCheckpoint(invalid, h.options.now!()), /progress/u);
+
+  h.advanceClock(36 * 3600000);
+  const projectionOnly = await advanceCatalogObservations(catalog, changed.checkpoint, h.options);
+  assert.deepEqual(projectionOnly.report.failures, []);
+  assert.equal(
+    projectionOnly.checkpoint.sources[key]!.last_complete_facts_sha256,
+    observed.last_complete_facts_sha256,
+  );
+  assert.equal(projectionOnly.checkpoint.sources[key]!.last_material_facts_change_at, undefined);
+});
+
 void test("binding diagnostics fit the summary budget without removing source coverage", () => {
   const summary = { source_statuses: ["source"], scope_binding_inputs: { value: "入力" } };
   const bytes = Buffer.byteLength(JSON.stringify(summary));
@@ -5649,6 +5695,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
   const calls: string[] = [];
   let exported: unknown[] = [];
   let providerObservations: Record<string, unknown>[] = [];
+  let archived = false;
   const options: CatalogObservationOptions = {
     ...h.options,
     projectProvider: async () => {
@@ -5685,7 +5732,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
                   file_sha256: "a".repeat(64),
                 },
               ]
-            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived: false };
+            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived };
       return new Response(JSON.stringify(body), {
         headers: { "x-page": "1", "x-per-page": "100", "x-next-page": "" },
       });
@@ -5803,6 +5850,16 @@ void test("GitLab descriptive listings reuse the provider collector and export n
     new Date(h.options.now!()).toISOString(),
   );
   assert.equal(providerObservations[0]?.completed_at, new Date(h.options.now!()).toISOString());
+  const sameFacts = refreshed.checkpoint.sources[key]!;
+  assert.equal(sameFacts.last_material_facts_change_at, undefined);
+
+  archived = true;
+  h.advanceClock(36 * 3600000);
+  const updated = await advanceCatalogObservations(catalog, refreshed.checkpoint, options);
+  assert.deepEqual(updated.report.failures, []);
+  const newFacts = updated.checkpoint.sources[key]!;
+  assert.notEqual(newFacts.last_complete_facts_sha256, sameFacts.last_complete_facts_sha256);
+  assert.equal(newFacts.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
 });
 
 void test("descriptive provider identity refuses arbitrary hosts and reports unsupported observation without release absence", async () => {

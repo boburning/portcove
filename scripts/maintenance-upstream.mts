@@ -462,6 +462,9 @@ export function upstreamFacts(checkpoint: unknown, catalog: unknown, now = Date.
           repository_id: progress.repository_id,
           last_complete_facts_sha256: progress.last_complete_facts_sha256,
           last_change_at: progress.last_change_at,
+          ...(progress.last_material_facts_change_at
+            ? { last_material_facts_change_at: progress.last_material_facts_change_at }
+            : {}),
           exception_key: exceptionKey,
           // Absent in checkpoints written before #4779.
           exception_rule: exceptionKey ? (progress.exception_rule ?? null) : null,
@@ -792,6 +795,7 @@ export interface UpstreamSourceFact {
   repository_id: number | null;
   last_complete_facts_sha256: string | null;
   last_change_at: string | null;
+  last_material_facts_change_at?: string;
   exception_key: string | null;
   exception_rule: string | null;
   catalog_definition_sha256: string | null;
