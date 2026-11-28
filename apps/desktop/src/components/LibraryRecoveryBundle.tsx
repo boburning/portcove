@@ -368,6 +368,131 @@ function RecoveryBundleDialog({
     });
   }
 
+  function reviewOrCopyBundle() {
+    if (creation) {
+      setCreateReceipt(creation);
+      void run("Copying and verifying your library…", async () => {
+        const bundle = await transfer(
+          (current, observe) =>
+            desktopApi.createLibraryRecoveryBundle(
+              creation.destination_root,
+              creation.plan_sha256,
+              current,
+              observe,
+            ),
+          "resumeCreation",
+        );
+        if (
+          bundle.path !== creation.destination_root ||
+          bundle.source_library_id !== creation.source_library_id
+        ) {
+          throw new Error("Portcove could not confirm the reviewed bundle.");
+        }
+        setVerified(bundle);
+      });
+    } else {
+      void run(
+        "Checking library coverage…",
+        async () => {
+          try {
+            setCreation(await desktopApi.planLibraryRecoveryBundle(destination, generation));
+          } catch (failure) {
+            setRecovery(recoveryStep(failure, "resumeCreation"));
+            setCreateReceipt(publishedCreationReadback(failure));
+            throw failure;
+          }
+        },
+        "planCreate",
+      );
+    }
+  }
+
+  function verifyBundle() {
+    void run(
+      "Verifying the bundle…",
+      async () => setVerified(await desktopApi.inspectLibraryRecoveryBundle(path)),
+      "verify",
+    );
+  }
+
+  function reviewOrRestoreBundle(bundle: LibraryRecoveryBundle) {
+    if (restore) {
+      setRestoreReceipt(restore);
+      void run("Restoring and verifying the new library…", async () => {
+        const result = await transfer(
+          (current, observe) =>
+            desktopApi.restoreLibraryRecoveryBundle(
+              restore.bundle.path,
+              restore.destination_root,
+              restore.plan_sha256,
+              current,
+              observe,
+            ),
+          "resumeRestore",
+        );
+        acceptRestoredDestination(result, restore.destination_root);
+      });
+    } else {
+      void run(
+        "Checking the restore destination…",
+        async () => {
+          try {
+            const review = await desktopApi.planLibraryRecoveryRestore(
+              bundle.path,
+              destination,
+              generation,
+            );
+            if (review.bundle.receipt_sha256 !== bundle.receipt_sha256) {
+              setVerified(undefined);
+              throw new Error("The bundle changed. Verify it again before restoring.");
+            }
+            setRestore(review);
+          } catch (failure) {
+            const step = recoveryStep(failure, "resumeRestore");
+            const readback = publishedRestoreReadback(failure);
+            if (
+              (step || readback) &&
+              (errorDetail(failure, "recovery_bundle_id") !== bundle.bundle_id ||
+                errorDetail(failure, "recovery_bundle_path") !== bundle.path ||
+                errorDetail(failure, "recovery_bundle_receipt_sha256") !== bundle.receipt_sha256)
+            ) {
+              setVerified(undefined);
+              throw new Error("The bundle changed. Verify it again before restoring.");
+            }
+            setRecovery(step);
+            setRestoreReceipt(readback);
+            throw failure;
+          }
+        },
+        "planRestore",
+      );
+    }
+  }
+
+  function checkCreatedBundle(receipt: CreationReadback) {
+    void run("Checking the reviewed bundle folder…", async () => {
+      const bundle = await inspectReviewedBundle(receipt);
+      setTransferred(true);
+      setVerified(bundle);
+    });
+  }
+
+  function checkRestoredLibrary(receipt: RestoreReadback) {
+    void run("Checking the reviewed restore destination…", async () => {
+      const expected = receipt.destination_root;
+      try {
+        const result = await readReviewedRestore(receipt);
+        acceptRestoredDestination(result, expected);
+        setTransferred(true);
+        setRecovery(undefined);
+      } catch (failure) {
+        const step = recoveryStep(failure, "resumeRestore");
+        if (!receipt.transfer_id && step?.path === expected) setRecovery(step);
+        throw failure;
+      }
+    });
+  }
+
   function dismiss() {
     if (inFlight.current) {
       if (copy.event) hide();
@@ -468,55 +593,17 @@ function RecoveryBundleDialog({
               showMutationSummary={failure?.action === "operation"}
             />
           )}
-          {createReceipt &&
-            (createReceipt.bundle_id || error !== undefined) &&
-            !recovery &&
-            !verified && (
-              <Button
-                data-focusable
-                variant="outline"
-                className="justify-self-start"
-                aria-disabled={Boolean(pending)}
-                onClick={() =>
-                  void run("Checking the reviewed bundle folder…", async () => {
-                    const bundle = await inspectReviewedBundle(createReceipt);
-                    setTransferred(true);
-                    setVerified(bundle);
-                  })
-                }
-              >
-                {createReceipt.bundle_id
-                  ? "Verify published bundle"
-                  : "Check reviewed bundle again"}
-              </Button>
-            )}
-          {restoreReceipt && (restoreReceipt.transfer_id || error !== undefined) && !restored && (
-            <Button
-              data-focusable
-              variant="outline"
-              className="justify-self-start"
-              aria-disabled={Boolean(pending)}
-              onClick={() =>
-                void run("Checking the reviewed restore destination…", async () => {
-                  const expected = restoreReceipt.destination_root;
-                  try {
-                    const result = await readReviewedRestore(restoreReceipt);
-                    acceptRestoredDestination(result, expected);
-                    setTransferred(true);
-                    setRecovery(undefined);
-                  } catch (failure) {
-                    const step = recoveryStep(failure, "resumeRestore");
-                    if (!restoreReceipt.transfer_id && step?.path === expected) setRecovery(step);
-                    throw failure;
-                  }
-                })
-              }
-            >
-              {restoreReceipt.transfer_id
-                ? "Check restored library"
-                : "Check reviewed restore again"}
-            </Button>
-          )}
+          <RecoveryReadbackActions
+            pending={Boolean(pending)}
+            hasFailure={error !== undefined}
+            recovery={recovery}
+            creation={createReceipt}
+            restore={restoreReceipt}
+            verified={verified}
+            restored={restored}
+            checkCreated={checkCreatedBundle}
+            checkRestored={checkRestoredLibrary}
+          />
           <RecoveryCorrectionDetails
             error={error}
             recovery={recovery}
@@ -553,136 +640,23 @@ function RecoveryBundleDialog({
               {titles[recovery.operation]}
             </Button>
           )}
-          {!transferred && !recovery && !createReceipt?.bundle_id && operation === "create" && (
-            <Button
-              ref={reviewAction}
-              data-focusable
-              variant="primary"
-              disabled={disabled || !destination.trim()}
-              onClick={() => {
-                if (creation) {
-                  setCreateReceipt(creation);
-                  void run("Copying and verifying your library…", async () => {
-                    const bundle = await transfer(
-                      (current, observe) =>
-                        desktopApi.createLibraryRecoveryBundle(
-                          creation.destination_root,
-                          creation.plan_sha256,
-                          current,
-                          observe,
-                        ),
-                      "resumeCreation",
-                    );
-                    if (
-                      bundle.path !== creation.destination_root ||
-                      bundle.source_library_id !== creation.source_library_id
-                    ) {
-                      throw new Error("Portcove could not confirm the reviewed bundle.");
-                    }
-                    setVerified(bundle);
-                  });
-                } else {
-                  void run(
-                    "Checking library coverage…",
-                    async () => {
-                      try {
-                        setCreation(
-                          await desktopApi.planLibraryRecoveryBundle(destination, generation),
-                        );
-                      } catch (failure) {
-                        setRecovery(recoveryStep(failure, "resumeCreation"));
-                        setCreateReceipt(publishedCreationReadback(failure));
-                        throw failure;
-                      }
-                    },
-                    "planCreate",
-                  );
-                }
-              }}
-            >
-              {creation ? "Copy and verify" : "Review bundle creation"}
-            </Button>
-          )}
-          {!transferred && choosingBundle && !verified && (
-            <Button
-              data-focusable
-              variant="primary"
-              disabled={disabled || !path.trim()}
-              onClick={() => {
-                void run(
-                  "Verifying the bundle…",
-                  async () => setVerified(await desktopApi.inspectLibraryRecoveryBundle(path)),
-                  "verify",
-                );
-              }}
-            >
-              Verify bundle
-            </Button>
-          )}
-          {reviewingRestore && !recovery && !restoreReceipt?.transfer_id && (
-            <Button
-              ref={reviewAction}
-              data-focusable
-              variant="primary"
-              disabled={disabled || !destination.trim()}
-              onClick={() => {
-                if (restore) {
-                  setRestoreReceipt(restore);
-                  void run("Restoring and verifying the new library…", async () => {
-                    const result = await transfer(
-                      (current, observe) =>
-                        desktopApi.restoreLibraryRecoveryBundle(
-                          restore.bundle.path,
-                          restore.destination_root,
-                          restore.plan_sha256,
-                          current,
-                          observe,
-                        ),
-                      "resumeRestore",
-                    );
-                    acceptRestoredDestination(result, restore.destination_root);
-                  });
-                } else {
-                  void run(
-                    "Checking the restore destination…",
-                    async () => {
-                      try {
-                        const review = await desktopApi.planLibraryRecoveryRestore(
-                          verified.path,
-                          destination,
-                          generation,
-                        );
-                        if (review.bundle.receipt_sha256 !== verified.receipt_sha256) {
-                          setVerified(undefined);
-                          throw new Error("The bundle changed. Verify it again before restoring.");
-                        }
-                        setRestore(review);
-                      } catch (failure) {
-                        const step = recoveryStep(failure, "resumeRestore");
-                        const readback = publishedRestoreReadback(failure);
-                        if (
-                          (step || readback) &&
-                          (errorDetail(failure, "recovery_bundle_id") !== verified.bundle_id ||
-                            errorDetail(failure, "recovery_bundle_path") !== verified.path ||
-                            errorDetail(failure, "recovery_bundle_receipt_sha256") !==
-                              verified.receipt_sha256)
-                        ) {
-                          setVerified(undefined);
-                          throw new Error("The bundle changed. Verify it again before restoring.");
-                        }
-                        setRecovery(step);
-                        setRestoreReceipt(readback);
-                        throw failure;
-                      }
-                    },
-                    "planRestore",
-                  );
-                }
-              }}
-            >
-              {restore ? "Restore library" : "Review restore"}
-            </Button>
-          )}
+          <RecoveryReviewActions
+            operation={operation}
+            transferred={transferred}
+            disabled={disabled}
+            path={path}
+            destination={destination}
+            reviewAction={reviewAction}
+            recovery={recovery}
+            creationReviewed={Boolean(creation)}
+            creationPublished={Boolean(createReceipt?.bundle_id)}
+            verified={verified}
+            restoreReviewed={Boolean(restore)}
+            restorePublished={Boolean(restoreReceipt?.transfer_id)}
+            reviewOrCopy={reviewOrCopyBundle}
+            verify={verifyBundle}
+            reviewOrRestore={reviewOrRestoreBundle}
+          />
           {!transferred && resumeOperation && (
             <Button
               data-focusable
@@ -696,6 +670,127 @@ function RecoveryBundleDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RecoveryReviewActions({
+  operation,
+  transferred,
+  disabled,
+  path,
+  destination,
+  reviewAction,
+  recovery,
+  creationReviewed,
+  creationPublished,
+  verified,
+  restoreReviewed,
+  restorePublished,
+  reviewOrCopy,
+  verify,
+  reviewOrRestore,
+}: {
+  operation: Operation;
+  transferred: boolean;
+  disabled: boolean;
+  path: string;
+  destination: string;
+  reviewAction: RefObject<HTMLButtonElement | null>;
+  recovery: RecoveryStep | undefined;
+  creationReviewed: boolean;
+  creationPublished: boolean;
+  verified: LibraryRecoveryBundle | undefined;
+  restoreReviewed: boolean;
+  restorePublished: boolean;
+  reviewOrCopy: () => void;
+  verify: () => void;
+  reviewOrRestore: (bundle: LibraryRecoveryBundle) => void;
+}) {
+  if (transferred) return null;
+  return (
+    <>
+      {operation === "create" && !recovery && !creationPublished && (
+        <Button
+          ref={reviewAction}
+          data-focusable
+          variant="primary"
+          disabled={disabled || !destination.trim()}
+          onClick={reviewOrCopy}
+        >
+          {creationReviewed ? "Copy and verify" : "Review bundle creation"}
+        </Button>
+      )}
+      {operation === "inspect" && !verified && (
+        <Button
+          data-focusable
+          variant="primary"
+          disabled={disabled || !path.trim()}
+          onClick={verify}
+        >
+          Verify bundle
+        </Button>
+      )}
+      {operation === "inspect" && verified && !recovery && !restorePublished && (
+        <Button
+          ref={reviewAction}
+          data-focusable
+          variant="primary"
+          disabled={disabled || !destination.trim()}
+          onClick={() => reviewOrRestore(verified)}
+        >
+          {restoreReviewed ? "Restore library" : "Review restore"}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function RecoveryReadbackActions({
+  pending,
+  hasFailure,
+  recovery,
+  creation,
+  restore,
+  verified,
+  restored,
+  checkCreated,
+  checkRestored,
+}: {
+  pending: boolean;
+  hasFailure: boolean;
+  recovery: RecoveryStep | undefined;
+  creation: CreationReadback | undefined;
+  restore: RestoreReadback | undefined;
+  verified: LibraryRecoveryBundle | undefined;
+  restored: string | undefined;
+  checkCreated: (receipt: CreationReadback) => void;
+  checkRestored: (receipt: RestoreReadback) => void;
+}) {
+  return (
+    <>
+      {creation && (creation.bundle_id || hasFailure) && !recovery && !verified && (
+        <Button
+          data-focusable
+          variant="outline"
+          className="justify-self-start"
+          aria-disabled={pending}
+          onClick={() => checkCreated(creation)}
+        >
+          {creation.bundle_id ? "Verify published bundle" : "Check reviewed bundle again"}
+        </Button>
+      )}
+      {restore && (restore.transfer_id || hasFailure) && !restored && (
+        <Button
+          data-focusable
+          variant="outline"
+          className="justify-self-start"
+          aria-disabled={pending}
+          onClick={() => checkRestored(restore)}
+        >
+          {restore.transfer_id ? "Check restored library" : "Check reviewed restore again"}
+        </Button>
+      )}
+    </>
   );
 }
 
