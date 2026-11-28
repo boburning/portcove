@@ -1221,7 +1221,8 @@ function GameUpdateReview({
 
 function gameUpdateSourceSummary(plan: GameUpdatePlan) {
   if (plan.acquisition) return "Portcove will check and reuse the downloaded update.";
-  if (plan.plan.action === "download") return `${formatBytes(plan.plan.download_bytes)} to download`;
+  if (plan.plan.action === "download")
+    return `${formatBytes(plan.plan.download_bytes)} to download`;
   if (plan.plan.action === "blocked_unverified") return "The local copy has not been verified.";
   return "No download; use the verified local release.";
 }
