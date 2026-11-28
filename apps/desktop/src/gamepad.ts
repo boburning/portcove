@@ -283,9 +283,27 @@ export function useGamepadNavigation(onBack: () => void, onNavigate?: (offset: n
   return controller;
 }
 
-let pendingCollectionMove:
-  | { origin: HTMLElement | undefined; direction: NavigationDirection }
-  | undefined;
+type CollectionFocusMove = { origin: HTMLElement | undefined; direction: NavigationDirection };
+
+let pendingCollectionMove: CollectionFocusMove | undefined;
+
+function waitForCollectionFocus(
+  move: CollectionFocusMove,
+  prepare: (current: () => boolean) => Promise<boolean> | undefined,
+) {
+  pendingCollectionMove = move;
+  const current = () => pendingCollectionMove === move && document.activeElement === move.origin;
+  const pending = prepare(current);
+  if (!pending) {
+    pendingCollectionMove = undefined;
+    return false;
+  }
+  void pending.then((valid) => {
+    if (valid && current()) moveFocus(move.direction, true);
+    if (pendingCollectionMove === move) pendingCollectionMove = undefined;
+  });
+  return true;
+}
 function moveFocus(direction: NavigationDirection, prepared = false) {
   const origin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
   if (!prepared) {
@@ -295,22 +313,13 @@ function moveFocus(direction: NavigationDirection, prepared = false) {
       pendingCollectionMove.direction === direction
     )
       return true;
-    const move = { origin, direction };
-    pendingCollectionMove = move;
-    const pending = prepareCollectionMove(
-      origin,
-      direction,
-      () => pendingCollectionMove === move && document.activeElement === origin,
-    );
-    if (pending) {
-      void pending.then((valid) => {
-        if (valid && pendingCollectionMove === move && document.activeElement === origin)
-          moveFocus(direction, true);
-        if (pendingCollectionMove === move) pendingCollectionMove = undefined;
-      });
+    if (
+      waitForCollectionFocus({ origin, direction }, (current) =>
+        prepareCollectionMove(origin, direction, current),
+      )
+    ) {
       return true;
     }
-    pendingCollectionMove = undefined;
   }
   const scope = navigationScope();
   const containingRegion = origin?.closest<HTMLElement>("[data-focus-region]");
@@ -336,24 +345,13 @@ function moveFocus(direction: NavigationDirection, prepared = false) {
   }
   if (target < 0) return false;
   const destination = candidates[target]!;
-  if (!prepared) {
-    const move = { origin, direction };
-    pendingCollectionMove = move;
-    const pending = prepareCollectionEntry(
-      destination,
-      origin,
-      direction,
-      () => pendingCollectionMove === move && document.activeElement === origin,
-    );
-    if (pending) {
-      void pending.then((valid) => {
-        if (valid && pendingCollectionMove === move && document.activeElement === origin)
-          moveFocus(direction, true);
-        if (pendingCollectionMove === move) pendingCollectionMove = undefined;
-      });
-      return true;
-    }
-    pendingCollectionMove = undefined;
+  if (
+    !prepared &&
+    waitForCollectionFocus({ origin, direction }, (current) =>
+      prepareCollectionEntry(destination, origin, direction, current),
+    )
+  ) {
+    return true;
   }
   focusAndReveal(destination);
   return true;
