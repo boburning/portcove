@@ -4729,15 +4729,7 @@ impl PortcoveService {
             .with_cartridge_build_source(source.as_ref())?
             .with_runtime_source(source.as_ref())?;
         let managed = self
-            .managed_preparation(
-                port,
-                &qualification,
-                source,
-                bios,
-                platform,
-                reporter.operation,
-                &mut *reporter.emit,
-            )
+            .managed_preparation(port, &qualification, source, bios, platform, reporter)
             .await?;
         let staged_activation = settings_activation
             || port.adapter == AdapterKind::NativePortable
@@ -5131,8 +5123,7 @@ impl PortcoveService {
         source: Option<SourceRecord>,
         bios: Option<SourceRecord>,
         platform: Platform,
-        operation: &OperationCoordinator,
-        emit: &mut F,
+        reporter: &mut OperationReporter<'_, F>,
     ) -> Result<Option<crate::PsxManagedPreparation>>
     where
         F: FnMut(OperationEvent),
@@ -5175,8 +5166,13 @@ impl PortcoveService {
             .unwrap_or(hint)
             .to_string();
         let toolchain = qualification.psx_toolchain(&port.id)?;
-        let toolchain_root =
-            crate::psx::ensure_toolchain(&self.library, &toolchain, operation, emit).await?;
+        let toolchain_root = crate::psx::ensure_toolchain(
+            &self.library,
+            &toolchain,
+            reporter.operation,
+            &mut *reporter.emit,
+        )
+        .await?;
         let runtime_source_directory = (port.runtime_source_materialization
             == Some(crate::RuntimeSourceMaterialization::PsxRawSet))
         .then(|| port.runtime_source_filename.as_ref().map(PathBuf::from))
@@ -10492,7 +10488,10 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(throttled.outcome, Outcome::Checked);
-        assert_eq!(*provider.calls.lock().unwrap(), [third.clone()]);
+        assert_eq!(
+            provider.calls.lock().unwrap().as_slice(),
+            std::slice::from_ref(&third)
+        );
         assert!(
             throttled.results[0]
                 .1

@@ -1001,6 +1001,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     const MACOS: PackageProgramFilter = PackageProgramFilter {
         ignore_verified_macos_libraries: true,
         classify_linux_programs_by_format: false,

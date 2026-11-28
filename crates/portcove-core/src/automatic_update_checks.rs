@@ -459,7 +459,7 @@ mod tests {
             Some(&(NOW + ESTIMATED_DEFERRAL_SECONDS))
         );
         assert!(!deferred.contains_key("broken"));
-        assert!(deferred_until("another-library").get("stated").is_none());
+        assert!(!deferred_until("another-library").contains_key("stated"));
         // A later ordinary failure is a verdict, not a throttle: it clears the deferral.
         record_deferrals(
             library,

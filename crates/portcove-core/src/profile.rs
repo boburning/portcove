@@ -1640,6 +1640,8 @@ pub(crate) enum ProviderEvidence {
     RequirementsDiffer,
 }
 
+type RecordedProviderEvidence = (Option<ProviderPackageRef>, Vec<ProviderRequirement>);
+
 /// What the port's retained history recorded for a set of exact packages,
 /// read in one pass: each revision that names one of the packages' digests is
 /// parsed once, however many of the packages it holds. Looking each package up
@@ -1647,10 +1649,7 @@ pub(crate) enum ProviderEvidence {
 /// square of the setup's size.
 pub(crate) struct ProviderEvidenceIndex {
     /// (digest, native ID) → each recorded (label, requirements), in history order.
-    recorded: std::collections::HashMap<
-        (String, String),
-        Vec<(Option<ProviderPackageRef>, Vec<ProviderRequirement>)>,
-    >,
+    recorded: std::collections::HashMap<(String, String), Vec<RecordedProviderEvidence>>,
 }
 
 impl ProviderEvidenceIndex {

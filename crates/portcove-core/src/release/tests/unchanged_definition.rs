@@ -2262,7 +2262,7 @@ async fn saved_linux_variant_checks_newer_release_before_skipping_other_platform
     let newer_linux = "Game-hd-3.0.0-linux-x64.zip";
     let (origin, requests, server) = serve_http(vec![
         repository(),
-        releases(&[older.clone()]),
+        releases(std::slice::from_ref(&older)),
         repository(),
         inventory(),
         assets(&[newer_windows]),
@@ -2463,7 +2463,7 @@ async fn saved_package_reads_reviewed_fallback_only_after_latest_exact_exclusion
             unavailable_old.clone(),
         ];
         let latest_assets = releases(&[latest]);
-        let reviewed_assets = releases(&[reviewed.clone()]);
+        let reviewed_assets = releases(std::slice::from_ref(&reviewed));
         let (origin, requests, server) =
             serve_routed_http(3 + usize::from(should_fallback), move |request| {
                 let path = request.lines().next().unwrap();

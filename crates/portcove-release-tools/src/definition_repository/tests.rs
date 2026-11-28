@@ -1526,8 +1526,7 @@ fn legacy_safety_successor_cannot_add_a_repository_bound_listing() {
         portcove_listing_carrier::LEGACY_TARGET,
         &serde_json::to_vec(&next).unwrap(),
     )
-    .err()
-    .expect("plain legacy recovery must also reject repository-bound rows");
+    .expect_err("plain legacy recovery must also reject repository-bound rows");
     assert!(refusal.to_string().contains("repository-bound listing"));
 }
 

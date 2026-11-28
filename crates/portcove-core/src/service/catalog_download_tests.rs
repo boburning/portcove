@@ -237,8 +237,13 @@ async fn pending_downloads_strip_and_reject_directory_only_artwork() {
         .with_listing_document(directory)
         .unwrap();
     assert_eq!(
-        service.catalog.listing(&request.port_id).unwrap().media,
-        [landscape.clone()]
+        service
+            .catalog
+            .listing(&request.port_id)
+            .unwrap()
+            .media
+            .as_slice(),
+        std::slice::from_ref(&landscape)
     );
     let github = GithubFixture::new(archive(), None, None);
     let preview = service
