@@ -1143,6 +1143,94 @@ fn consider_releases(
     None
 }
 
+/// Applies this port's GitLab channel and package rules to a complete, fresh
+/// signed observation of its exact project. It only asks for an earlier exact
+/// check; `None` whenever the observation cannot establish the package.
+pub(crate) fn observed_managed_package(
+    port: &PortDefinition,
+    listing: &crate::PortListing,
+    channel: ReleaseChannel,
+    platform: Platform,
+    now: time::OffsetDateTime,
+) -> Option<crate::release::managed_observation::ObservedManagedPackage> {
+    if port.release.provider != ReleaseSource::Gitlab
+        || port.managed_acquisition_hold.is_some()
+        || !port.channels.contains(&channel)
+        || !port.platforms.contains(&platform)
+    {
+        return None;
+    }
+    let (observation, observed_at) =
+        crate::release::catalog_download_observation::fresh_observation(listing, "gitlab", now)?;
+    if !observation
+        .repository
+        .eq_ignore_ascii_case(&port.release.repository)
+    {
+        return None;
+    }
+    // Observed releases are newest first, as the provider lists them.
+    let releases = observation
+        .releases
+        .iter()
+        .map(|release| GitlabRelease {
+            tag_name: release.version.clone(),
+            name: None,
+            description: String::new(),
+            released_at: Some(release.published_at.clone()),
+            upcoming_release: false,
+            assets: GitlabReleaseAssets {
+                links: release
+                    .assets
+                    .iter()
+                    .map(|asset| GitlabReleaseLink {
+                        id: Some(asset.id),
+                        name: asset.name.clone(),
+                        url: asset.url.clone(),
+                        direct_asset_url: None,
+                        link_type: "package".into(),
+                    })
+                    .collect(),
+            },
+        })
+        .collect::<Vec<_>>();
+    // A Beta choice that falls back to a stable release needs history the
+    // bounded window does not carry.
+    let mut fallback = None;
+    let release = consider_releases(
+        &releases,
+        channel,
+        port.release.rolling_tag.as_deref(),
+        &mut fallback,
+    )?;
+    let observed = observation
+        .releases
+        .iter()
+        .find(|observed| observed.version == release.tag_name)?;
+    if !observed.assets_complete {
+        return None;
+    }
+    let link = choose_link(port, platform, &release.assets.links).ok()?;
+    let asset = observed
+        .assets
+        .iter()
+        .find(|asset| asset.name == link.name)?;
+    Some(
+        crate::release::managed_observation::ObservedManagedPackage {
+            version: release.tag_name.clone(),
+            asset_name: asset.name.clone(),
+            size: asset.size,
+            sha256: asset
+                .sha256
+                .as_deref()
+                .filter(|hash| {
+                    hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })?
+                .to_ascii_lowercase(),
+            observed_at: observed_at.unix_timestamp(),
+        },
+    )
+}
+
 fn exact_release_url(project_url: &str, tag: &str) -> Option<reqwest::Url> {
     let mut url = reqwest::Url::parse(project_url).ok()?;
     url.path_segments_mut().ok()?.extend(["releases", tag]);
@@ -4005,5 +4093,121 @@ mod tests {
         server.join().unwrap();
         assert_eq!(error.code, crate::ErrorCode::Network);
         assert!(error.message.contains("503"));
+    }
+}
+
+#[cfg(test)]
+mod observed_package_tests {
+    use super::*;
+
+    const PROJECT: u64 = 45_678_901;
+    const DIGEST: &str = "5555555555555555555555555555555555555555555555555555555555555555";
+
+    fn now() -> time::OffsetDateTime {
+        time::OffsetDateTime::parse(
+            "2026-11-28T12:00:00Z",
+            &time::format_description::well_known::Rfc3339,
+        )
+        .unwrap()
+    }
+
+    /// A managed GitLab port this platform supports, its listing with a fresh
+    /// complete observation of one stable release, and the selected asset name.
+    fn fixture(tag: &str) -> Option<(PortDefinition, crate::PortListing, String)> {
+        let platform = Platform::current().ok()?;
+        let catalog = crate::Catalog::embedded().unwrap();
+        let port = catalog.ports().iter().find(|port| {
+            port.release.provider == ReleaseSource::Gitlab
+                && port.platforms.contains(&platform)
+                && port.channels.contains(&ReleaseChannel::Stable)
+                && port.managed_acquisition_hold.is_none()
+        })?;
+        let hint = port.release.asset_hints.get(&platform)?.first()?.clone();
+        let name = format!("{hint}.zip");
+        let repository = &port.release.repository;
+        let mut listing = catalog.listing(&port.id).ok()?.clone();
+        listing.upstream_observation = Some(crate::ListingUpstreamObservation {
+            provider: "gitlab".into(),
+            repository: repository.clone(),
+            repository_id: Some(PROJECT),
+            status: crate::ListingObservationStatus::Complete,
+            attempted_at: "2026-11-28T10:00:00Z".into(),
+            observed_at: Some("2026-11-28T10:00:00Z".into()),
+            fresh_until: Some("2026-11-28T22:00:00Z".into()),
+            facts_sha256: Some("b".repeat(64)),
+            release_limit: 4,
+            releases: vec![crate::ListingObservedRelease {
+                id: crate::CatalogDownloadReleaseId::Foreign(
+                    crate::CatalogForeignReleaseId::Gitlab {
+                        project_id: PROJECT,
+                        tag: tag.into(),
+                    },
+                ),
+                version: tag.into(),
+                release_url: format!("https://gitlab.com/{repository}/-/releases/{tag}"),
+                published_at: "2026-11-28T09:00:00Z".into(),
+                provider_prerelease: false,
+                assets_complete: true,
+                assets: vec![crate::ListingObservedAsset {
+                    platform_hints: Vec::new(),
+                    id: 77,
+                    name: name.clone(),
+                    url: format!(
+                        "https://gitlab.com/api/v4/projects/{PROJECT}/packages/generic/release/{tag}/{name}"
+                    ),
+                    size: 9,
+                    sha256: Some(DIGEST.into()),
+                }],
+            }],
+        });
+        listing
+            .validate()
+            .expect("the fixture observation is valid");
+        Some((port.clone(), listing, name))
+    }
+
+    #[test]
+    fn a_fresh_gitlab_observation_selects_the_managed_package() {
+        let Some((port, listing, name)) = fixture("v2.0.0") else {
+            // No GitLab route for this host platform.
+            return;
+        };
+        let platform = Platform::current().unwrap();
+        let package =
+            observed_managed_package(&port, &listing, ReleaseChannel::Stable, platform, now())
+                .unwrap();
+        assert_eq!(package.version, "v2.0.0");
+        assert_eq!(package.asset_name, name);
+        assert_eq!(package.sha256, DIGEST);
+        // Expired, incomplete, another project, or a Beta tag on Stable: no signal.
+        let later = now() + time::Duration::hours(11);
+        assert!(
+            observed_managed_package(&port, &listing, ReleaseChannel::Stable, platform, later)
+                .is_none()
+        );
+        let mut incomplete = listing.clone();
+        incomplete.upstream_observation.as_mut().unwrap().releases[0].assets_complete = false;
+        assert!(
+            observed_managed_package(&port, &incomplete, ReleaseChannel::Stable, platform, now())
+                .is_none()
+        );
+        let mut undigested = listing.clone();
+        undigested.upstream_observation.as_mut().unwrap().releases[0].assets[0].sha256 = None;
+        assert!(
+            observed_managed_package(&port, &undigested, ReleaseChannel::Stable, platform, now())
+                .is_none()
+        );
+        let mut moved = port.clone();
+        moved.release.repository = "someone/else".into();
+        assert!(
+            observed_managed_package(&moved, &listing, ReleaseChannel::Stable, platform, now())
+                .is_none()
+        );
+        if let Some((_, beta, _)) = fixture("v2.1.0-beta.1") {
+            assert!(
+                observed_managed_package(&port, &beta, ReleaseChannel::Stable, platform, now())
+                    .is_none()
+            );
+        }
     }
 }

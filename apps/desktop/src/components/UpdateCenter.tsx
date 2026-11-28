@@ -921,6 +921,9 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     <small className="mt-1 block text-xs text-[var(--color-text-secondary)]">
                       Registered user-prepared runtime
                     </small>
+                    <ExternalUpstreamNotice
+                      release={model.statuses.get(port.id)?.external_upstream_release}
+                    />
                   </div>
                   <div className="update-versions grid min-w-0 grid-cols-2 gap-3.5 max-[65rem]:grid-cols-1 max-[65rem]:gap-2">
                     <div className="update-version min-w-0">
@@ -933,9 +936,15 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     </div>
                   </div>
                   <span className="external-update-action grid justify-items-end gap-3">
-                    <span className={`${updateStateClass} ${updateStateTones.muted}`}>
-                      Updated externally
-                    </span>
+                    {model.statuses.get(port.id)?.external_upstream_release ? (
+                      <span className={`${updateStateClass} ${updateStateTones.available}`}>
+                        Newer upstream release
+                      </span>
+                    ) : (
+                      <span className={`${updateStateClass} ${updateStateTones.muted}`}>
+                        Updated externally
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-pc-interactive-foreground">
                       View game <Icon glyph={ArrowRight} size="sm" />
                     </span>
@@ -947,6 +956,28 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * What the signed shared observation shows upstream published after an
+ * externally owned copy. Informational: Portcove never replaces that copy.
+ */
+function ExternalUpstreamNotice({
+  release,
+}: {
+  release?: PortStatus["external_upstream_release"] | undefined;
+}) {
+  if (!release) return null;
+  const published = formatActivityTime(Date.parse(release.published_at) / 1000);
+  const text =
+    release.basis.kind === "set_up_release"
+      ? `${release.version} was released upstream on ${published}, after the ${release.basis.tag} you set up. Update this copy yourself; Portcove doesn't replace it.`
+      : `${release.version} was released upstream on ${published}, after you added this copy on ${formatActivityTime(release.basis.registered_at)}. If you haven't updated it yet, update it yourself; Portcove doesn't replace it.`;
+  return (
+    <small className="mt-1 block text-xs [overflow-wrap:anywhere] text-[var(--color-text-secondary)]">
+      {text}
+    </small>
   );
 }
 

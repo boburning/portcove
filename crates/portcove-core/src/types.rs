@@ -1732,6 +1732,11 @@ pub struct PortStatus {
     pub readiness: Option<LaunchReadiness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_update_check: Option<UpdateSnapshot>,
+    /// For an externally owned runtime only: a newer upstream release than the
+    /// one it was set up from or registered after, from the signed shared
+    /// observation. Informational; Portcove never replaces that runtime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_upstream_release: Option<crate::ExternalUpstreamRelease>,
     /// Successor-definition policy decisions. Legacy catalog ports retain an empty list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub definition_operations: Vec<crate::DefinitionOperationAssessment>,

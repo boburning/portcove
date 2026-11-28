@@ -131,6 +131,20 @@ export type CatalogForeignReleaseId = {
 export type PreparedSharedPreferencesContract =
   ("regaiden041-windows" | "smb1r-1.1-stable-windows") | "gbrecompiled-windows-v1";
 /**
+ * What the player's copy is compared against.
+ */
+export type ExternalUpstreamBasis =
+  | {
+      kind: "set_up_release";
+      tag: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "registration";
+      registered_at: number;
+      [k: string]: unknown;
+    };
+/**
  * A read-only projection of the existing operation guards for client presentation.
  * An `allowed` result is not an authorization token: execution rechecks current
  * inputs under its own lock and may still require an exact reviewed plan.
@@ -2061,6 +2075,12 @@ export interface PortStatus {
    */
   exact_release_hold?: ExactReleaseHold | null;
   external_runtime?: ExternalRuntimeRecord | null;
+  /**
+   * For an externally owned runtime only: a newer upstream release than the
+   * one it was set up from or registered after, from the signed shared
+   * observation. Informational; Portcove never replaces that runtime.
+   */
+  external_upstream_release?: ExternalUpstreamRelease | null;
   last_launched_at: number | null;
   last_update_check?: UpdateSnapshot | null;
   /**
@@ -2270,6 +2290,21 @@ export interface UserSelectedLaunch {
    * No shell, scripts, environment overrides or hooks are interpreted.
    */
   arguments: string[];
+}
+/**
+ * A newer upstream release than an externally owned installation's basis.
+ * Informational only: it grants no update, replacement or acquisition.
+ */
+export interface ExternalUpstreamRelease {
+  basis: ExternalUpstreamBasis;
+  /**
+   * When the shared observation saw these facts, if it said.
+   */
+  observed_at?: string | null;
+  published_at: string;
+  release_url: string;
+  version: string;
+  [k: string]: unknown;
 }
 export interface UpdateSnapshot {
   check: UpdateCheck;

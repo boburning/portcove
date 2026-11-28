@@ -3419,6 +3419,10 @@ does not update or replace that external runtime. Preserve the offered
 registration/launch/removal boundary and all applicable holds; the declaration
 grants no acquisition, backup, rollback or deletion right. Revisit the policy only
 when an independently justified managed route or changed input warrants it.
+Players still learn of newer upstream releases: Core compares the signed shared
+observation with the release the player set up, or with the registration time,
+and Desktop shows the result as information only (see
+[shared observations](UPSTREAM-OBSERVATIONS.md#shared-observations-in-preliminary-package-browsing)).
 
 A standalone Linux AppImage release may use a version-bearing asset filename.
 When its port declares exactly one AppImage basename and no runtime subdirectory,
