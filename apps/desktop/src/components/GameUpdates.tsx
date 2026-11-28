@@ -1131,8 +1131,6 @@ function GameUpdateReview({
   existingArchive: boolean;
 }) {
   const label = gameUpdateActionLabel(plan, downloadOnly, existingArchive);
-  const archives = [plan.plan.release.asset];
-  if (plan.plan.bundled_runtime) archives.push(plan.plan.bundled_runtime.asset);
   if (!installPlanActionLabel(plan.plan.action))
     return (
       <div className="install-plan mt-[16px] grid grid-cols-1 [align-items:end] gap-[18px] rounded-pc-lg border border-pc-border bg-pc-surface p-[14px] @min-[32rem]/update-review:grid-cols-2">
@@ -1154,15 +1152,7 @@ function GameUpdateReview({
         </strong>{" "}
         · {releaseChannelPresentation(plan.plan.channel).label}
       </p>
-      <p className="mb-[5px]">
-        {plan.acquisition
-          ? "Portcove will check and reuse the downloaded update."
-          : plan.plan.action === "download"
-            ? `${formatBytes(plan.plan.download_bytes)} to download`
-            : plan.plan.action === "blocked_unverified"
-              ? "The local copy has not been verified."
-              : "No download; use the verified local release."}
-      </p>
+      <p className="mb-[5px]">{gameUpdateSourceSummary(plan)}</p>
       {label && (
         <p className="col-span-full mb-[5px]">
           {downloadOnly
@@ -1180,24 +1170,7 @@ function GameUpdateReview({
             : gameUpdateHoldReason(plan)}
         </p>
       ) : null}
-      {(downloadOnly || plan.archive_only_plan_sha256) && plan.plan.action === "download" && (
-        <div className="col-span-full [overflow-wrap:anywhere]">
-          <span className="text-pc-muted-foreground">Archive files</span>
-          <ul className="my-1 space-y-2">
-            {archives.map((asset) => (
-              <li key={JSON.stringify([asset.url, asset.sha256])}>
-                <bdi>{asset.name}</bdi> · {formatBytes(asset.size)}
-                <span className="block text-xs">
-                  Source: <bdi>{archiveSource(asset.url)}</bdi>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {!downloadOnly && (
-            <p>Downloading the archive keeps your installed version and saves as they are.</p>
-          )}
-        </div>
-      )}
+      <GameUpdateArchiveFiles plan={plan} downloadOnly={downloadOnly} />
       {plan.release_notes && (
         <UpdateReleaseNotes notes={plan.release_notes} currentVersion={currentVersion} />
       )}
@@ -1241,6 +1214,44 @@ function GameUpdateReview({
           local fallback at <bdi dir="ltr">{plan.plan.shared_preferences.local_fallback_path}</bdi>{" "}
           remains managed installation data.
         </p>
+      )}
+    </div>
+  );
+}
+
+function gameUpdateSourceSummary(plan: GameUpdatePlan) {
+  if (plan.acquisition) return "Portcove will check and reuse the downloaded update.";
+  if (plan.plan.action === "download") return `${formatBytes(plan.plan.download_bytes)} to download`;
+  if (plan.plan.action === "blocked_unverified") return "The local copy has not been verified.";
+  return "No download; use the verified local release.";
+}
+
+function GameUpdateArchiveFiles({
+  plan,
+  downloadOnly,
+}: {
+  plan: GameUpdatePlan;
+  downloadOnly: boolean;
+}) {
+  if (plan.plan.action !== "download" || (!downloadOnly && !plan.archive_only_plan_sha256))
+    return null;
+  const archives = [plan.plan.release.asset];
+  if (plan.plan.bundled_runtime) archives.push(plan.plan.bundled_runtime.asset);
+  return (
+    <div className="col-span-full [overflow-wrap:anywhere]">
+      <span className="text-pc-muted-foreground">Archive files</span>
+      <ul className="my-1 space-y-2">
+        {archives.map((asset) => (
+          <li key={JSON.stringify([asset.url, asset.sha256])}>
+            <bdi>{asset.name}</bdi> · {formatBytes(asset.size)}
+            <span className="block text-xs">
+              Source: <bdi>{archiveSource(asset.url)}</bdi>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!downloadOnly && (
+        <p>Downloading the archive keeps your installed version and saves as they are.</p>
       )}
     </div>
   );
