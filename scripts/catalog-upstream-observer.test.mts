@@ -2169,6 +2169,88 @@ void test("changing the download channel preserves the verified README project i
   );
 });
 
+void test("GitLab project READMEs share the bounded lane and resume due projects", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: ["one", "two", "three"].map((name) => ({
+      id: name,
+      name,
+      summary: name,
+      project_url: `https://gitlab.com/example/${name}`,
+    })),
+  };
+  const calls: string[] = [];
+  const observe = (prior: unknown) =>
+    advanceCatalogObservations(input, prior, {
+      ...h.options,
+      excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+      readmeModRequestLimit: 8,
+      observeReadmeMods: async () => {
+        throw Error("GitLab must use its own provider");
+      },
+      observeGitlabReadmeProject: async (project, _pin, account) => {
+        account.admitRequest();
+        account.admitRequest();
+        calls.push(project.slug);
+        const id = calls.length;
+        return {
+          id,
+          result: {
+            state: "observed",
+            repository_id: id,
+            path: "",
+            blob: "",
+            destinations: [],
+            ambiguities: [],
+          },
+        };
+      },
+    });
+  const first = await observe(null);
+  assert.equal(first.report.readme_mod_sources?.enrolled, 3);
+  assert.equal(first.report.readme_mod_sources?.absent, 2);
+  assert.equal(first.report.readme_mod_sources?.deferred, 1);
+  assert.equal(first.report.readme_mod_sources?.requests, 4);
+  assert.deepEqual(calls, ["example/one", "example/three"]);
+  const held = await observe({
+    ...first.checkpoint,
+    provider_capacities: {
+      "https://gitlab.com": {
+        remaining: 0,
+        limit: 100,
+        reset_at: new Date(h.options.now!() + 60_000).toISOString(),
+        retry_at: new Date(h.options.now!() + 120_000).toISOString(),
+      },
+    },
+  });
+  assert.equal(held.report.readme_mod_sources?.deferred, 1);
+  assert.equal(held.report.readme_mod_sources?.requests, 0);
+  assert.equal(calls.length, 2);
+  const next = await observe({
+    ...first.checkpoint,
+    provider_retry_at: new Date(h.options.now!() + 60_000).toISOString(),
+  });
+  assert.deepEqual(calls, ["example/one", "example/three", "example/two"]);
+  assert.equal(next.report.readme_mod_sources?.deferred, 0);
+  assert.equal(next.checkpoint.readme_gitlab_projects?.["example/two"]?.repository_id, 3);
+  const small = await advanceCatalogObservations(input, null, {
+    ...h.options,
+    config: { ...h.options.config, budget: { ...h.options.config.budget, requests: 2 } },
+    excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+    readmeModRequestLimit: 8,
+    observeReadmeMods: async () => {
+      throw Error("GitLab must use its own provider");
+    },
+    observeGitlabReadmeProject: async (_project, _pin, account) => {
+      account.admitRequest();
+      account.admitRequest();
+      return { result: { state: "unavailable", reason: "provider-transport" } };
+    },
+  });
+  assert.equal(small.report.readme_mod_sources?.requests, 2);
+});
+
 void test("a full checkpoint retains the fitting README prefix and keeps later subjects due", async () => {
   const h = harness();
   const input = {

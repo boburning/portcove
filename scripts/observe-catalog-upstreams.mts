@@ -58,6 +58,7 @@ import {
 } from "./port-upstream-facts.mts";
 import { observeReadmeModSources } from "./readme-mod-sources.mts";
 import { readmeProjectIdentity } from "./readme-project-sources.mts";
+import { observeGitlabReadmeProject } from "./gitlab-readme-mod-sources.mts";
 import {
   launcherRootBatchSize,
   launcherRootQuery,
@@ -736,6 +737,13 @@ export async function runCatalogUpstreams(
                 { id: subject.repository_id, slug: subject.slug },
                 readBoundModMetadata(subject.slug, account, false, readmeModMetadata),
               ),
+            observeGitlabReadmeProject: (project, pinnedId, account) =>
+              observeGitlabReadmeProject(project, pinnedId, account, {
+                deadline: operationDeadline,
+                now,
+                ...(runtime.providerFetch ? { fetch: runtime.providerFetch } : {}),
+                ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+              }),
           }
         : {}),
       readOriginalRecognition: async (repository, endpoint, account) => {
