@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "cosmos-cosmic-adventure",
       "evidence_urls": ["https://github.com/digows/cosmo"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/digows/cosmo/blob/7844b9126c54f074e643e0d5806c69e1e382d94b/README.md",
+            "https://github.com/digows/cosmo/blob/7844b9126c54f074e643e0d5806c69e1e382d94b/gamedata/README.md"
+          ],
+          "id": "cosmos-cosmic-adventure-forbidden-planet-shareware-episode-1-v1-20",
+          "title": "Cosmo's Cosmic Adventure: Forbidden Planet (PC DOS, shareware Episode 1 v1.20)"
+        }
+      ]
     },
     "original_game_title": "Cosmo's Cosmic Adventure"
   }

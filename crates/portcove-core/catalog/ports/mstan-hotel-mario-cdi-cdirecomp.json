@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "hotel-mario",
       "evidence_urls": ["https://github.com/mstan/HotelMarioRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hotel-mario-philips-cdi-usa-bin-sha1-3cf6069c",
+          "title": "Hotel Mario (Philips CD-i USA, BIN SHA-1 3cf6069c8b1268202f37a562fb552cbf829f0a48)",
+          "system": "philips-cd-i",
+          "evidence_urls": [
+            "https://github.com/mstan/HotelMarioRecomp/blob/d2413c34f0fa1d1d7bac3277b66e41824c05b792/DISC.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hotel Mario"
   }
