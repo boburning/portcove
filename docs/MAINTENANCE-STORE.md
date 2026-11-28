@@ -1250,9 +1250,10 @@ nothing.
   output. A Project hold needs a fresh complete issue read and the catalog's
   canonical link to the open issue. A Core acquisition hold uses its exact port
   identity. Upstream evidence needs an immutable repository identity, fresh
-  collection and complete evidence for that port. Core output must belong to
-  the current verified platform read. Each signal includes the port, date and
-  evidence digest. A signal gives the recorded owner evidence to review and
+  collection with verified membership, and complete evidence for that port.
+  Core output must belong to the current verified platform read and come from
+  a changes-only observation. Each signal includes the port, date and
+  evidence digest. Upstream signals also identify the provider repository. A signal gives the recorded owner evidence to review and
   leaves the hold and its workflow unchanged.
 - Episodes have their own IDs: a condition lifted and later recorded again
   becomes `<id>.1`, so a return to an earlier state stays in history, while an

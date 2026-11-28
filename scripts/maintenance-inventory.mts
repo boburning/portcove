@@ -3128,9 +3128,11 @@ SELECT json_build_object(
         c.sequence > ${reportHistoryLimit} AS earlier_history_available,
         (SELECT json_agg(json_build_object('source', o.source, 'run_id', o.run_id, 'input_revision', o.input_revision,
                  'scope', o.scope, 'observed_at', o.observed_at, 'content_sha256', o.content_sha256,
-                 'absent', o.payload = portcove_maintenance.absent_payload()) ORDER BY o.source)
+                 'absent', o.payload = portcove_maintenance.absent_payload(),
+                 'changes_only', o.changes_only) ORDER BY o.source)
            FROM (SELECT DISTINCT ON (r.source) r.source, ob.run_id, ob.input_revision,
-                        ob.scope, ob.observed_at, ob.content_sha256, ob.payload
+                        ob.scope, ob.observed_at, ob.content_sha256, ob.payload,
+                        r.member_digest IS NOT NULL AND r.coverage IN ('complete', 'partial') AS changes_only
                    FROM portcove_maintenance.observations ob
                    JOIN portcove_maintenance.collection_runs r ON r.run_id = ob.run_id
                    WHERE ob.subject_key = c.port_key AND r.coverage <> 'in_progress'
@@ -3249,6 +3251,8 @@ interface HoldEvidence {
   port_key: string;
   source: "upstream-observations" | "core-capabilities";
   platform?: string;
+  provider?: "github" | "gitlab";
+  repository_id?: number;
   changed_at: string;
   content_sha256: string;
 }
@@ -3269,6 +3273,7 @@ interface HoldEvidenceSubject {
         observed_at: string;
         content_sha256: string;
         absent: boolean;
+        changes_only: boolean;
       }[]
     | null;
 }
@@ -3281,10 +3286,12 @@ export function holdEvidence(
   subjects: readonly HoldEvidenceSubject[],
   {
     completeIssueRead,
+    upstreamMembershipVerified,
     upstreamRead,
     now,
   }: {
     completeIssueRead: boolean;
+    upstreamMembershipVerified: boolean;
     upstreamRead?: { coverage: string; completed_at: string | null } | undefined;
     now: Date;
   },
@@ -3313,6 +3320,7 @@ export function holdEvidence(
     Number.isFinite(time) && time <= nowMs && nowMs - time <= staleSourceHours * 3_600_000;
   const upstreamAt = Date.parse(upstreamRead?.completed_at ?? "");
   const upstreamCurrent =
+    upstreamMembershipVerified &&
     fresh(upstreamAt) &&
     (upstreamRead?.coverage === "complete" || upstreamRead?.coverage === "partial");
 
@@ -3337,6 +3345,7 @@ export function holdEvidence(
             typeof fact.repository_id !== "number" ||
             !Number.isSafeInteger(fact.repository_id) ||
             fact.repository_id <= 0 ||
+            (fact.provider !== "github" && fact.provider !== "gitlab") ||
             fact.exception_key != null ||
             typeof fact.last_change_at !== "string" ||
             !evidenceDigest(fact.last_complete_facts_sha256)
@@ -3347,10 +3356,15 @@ export function holdEvidence(
           const entry: HoldEvidence = {
             port_key: subject.port_key,
             source: "upstream-observations",
-            changed_at: fact.last_change_at,
+            provider: fact.provider,
+            repository_id: fact.repository_id,
+            changed_at: new Date(at).toISOString(),
             content_sha256: fact.last_complete_facts_sha256,
           };
-          evidence.set(`${entry.source}:${entry.changed_at}:${entry.content_sha256}`, entry);
+          evidence.set(
+            `${entry.provider}:${entry.repository_id}:${entry.changed_at}:${entry.content_sha256}`,
+            entry,
+          );
         }
       }
     }
@@ -3367,6 +3381,7 @@ export function holdEvidence(
       );
       if (
         observation?.absent === false &&
+        observation.changes_only === true &&
         evidenceDigest(observation.content_sha256) &&
         Date.parse(observation.observed_at) <= verifiedAt
       ) {
@@ -3374,7 +3389,7 @@ export function holdEvidence(
           port_key: subject.port_key,
           source: "core-capabilities",
           platform,
-          changed_at: observation.observed_at,
+          changed_at: new Date(observation.observed_at).toISOString(),
           content_sha256: observation.content_sha256,
         });
       }
@@ -3398,6 +3413,8 @@ export function holdEvidence(
           left.port_key.localeCompare(right.port_key) ||
           left.source.localeCompare(right.source) ||
           (left.platform ?? "").localeCompare(right.platform ?? "") ||
+          (left.provider ?? "").localeCompare(right.provider ?? "") ||
+          (left.repository_id ?? 0) - (right.repository_id ?? 0) ||
           left.changed_at.localeCompare(right.changed_at) ||
           left.content_sha256.localeCompare(right.content_sha256),
       );
@@ -4038,6 +4055,11 @@ export function buildReport(
   const hostedObserved = (data.runs as { source: string }[]).some(
     ({ source }) => source === "hosted-intake",
   );
+  const managedRouteCoverage = managedRouteObservationCoverage(
+    managedRouteInputs,
+    data.runs,
+    data.upstream_present_members,
+  );
   return {
     format: "portcove-maintenance-inventory",
     format_version: inventoryFormatVersion,
@@ -4101,11 +4123,7 @@ export function buildReport(
           ),
         }
       : {}),
-    managed_route_observation_coverage: managedRouteObservationCoverage(
-      managedRouteInputs,
-      data.runs,
-      data.upstream_present_members,
-    ),
+    managed_route_observation_coverage: managedRouteCoverage,
     freshness: sourceFreshness(data.freshness, now),
     subjects: subjects.map((subject) => {
       const target = subject.identity?.target_key;
@@ -4137,6 +4155,7 @@ export function buildReport(
       const reviewed = holdEvidence(deferralChanges(data.reconsiderations, subjects), subjects, {
         completeIssueRead:
           complete && issueReadAge >= 0 && issueReadAge <= staleSourceHours * 3_600_000,
+        upstreamMembershipVerified: managedRouteCoverage.observer_membership_verified,
         upstreamRead: latestRun("upstream-observations"),
         now,
       });
@@ -4290,7 +4309,7 @@ ${entries
           ),
           ...(entry.material_evidence ?? []).map((evidence) =>
             escapeHtml(
-              `${evidence.port_key}: ${evidence.source === "upstream-observations" ? "Upstream facts changed" : `Core capability output changed (${evidence.platform})`} at ${evidence.changed_at}`,
+              `${evidence.port_key}: ${evidence.source === "upstream-observations" ? `Upstream facts changed (${evidence.provider} repository ${evidence.repository_id})` : `Core capability output changed (${evidence.platform})`} at ${evidence.changed_at}`,
             ),
           ),
         ].join("<br>") ||

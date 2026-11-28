@@ -4062,7 +4062,7 @@ void test("holds and deferrals come only from their owners and episodes stay dis
 void test("technical hold evidence uses only linked, current retained facts without changing owners", () => {
   const now = new Date("2026-11-14T11:30:00Z");
   const created_at = "2026-11-10T00:00:00Z";
-  const changed_at = "2026-11-14T09:00:00Z";
+  const changed_at = "2026-11-14T09:00:00.000Z";
   const verified_at = "2026-11-14T10:00:00Z";
   const upstreamRead = { coverage: "partial", completed_at: verified_at };
   const entry = {
@@ -4096,31 +4096,37 @@ void test("technical hold evidence uses only linked, current retained facts with
     upstream: {
       sources: [
         {
+          provider: "github",
           repository_id: 11,
           last_change_at: changed_at,
           last_complete_facts_sha256: "a".repeat(64),
         },
         {
+          provider: "github",
           repository_id: 12,
           last_change_at: "2026-11-09T09:00:00Z",
           last_complete_facts_sha256: "b".repeat(64),
         },
         {
+          provider: "github",
           repository_id: 13,
           last_change_at: "2026-11-14T12:00:00Z",
           last_complete_facts_sha256: "c".repeat(64),
         },
         {
+          provider: "github",
           repository_id: 14,
           last_change_at: changed_at,
           last_complete_facts_sha256: "raw-upstream-message",
         },
         {
+          provider: "github",
           repository_id: null,
           last_change_at: changed_at,
           last_complete_facts_sha256: "e".repeat(64),
         },
         {
+          provider: "github",
           repository_id: 16,
           exception_key: "unsupported",
           last_change_at: changed_at,
@@ -4137,12 +4143,14 @@ void test("technical hold evidence uses only linked, current retained facts with
         observed_at: changed_at,
         content_sha256: "d".repeat(64),
         absent: false,
+        changes_only: true,
       },
       {
         source: "catalog-records",
         observed_at: changed_at,
         content_sha256: "e".repeat(64),
         absent: false,
+        changes_only: true,
       },
     ],
   };
@@ -4154,6 +4162,7 @@ void test("technical hold evidence uses only linked, current retained facts with
   const held = [entry, heldPort, deferral, { ...entry, status: "satisfied" as const }];
   const observed = holdEvidence(held, [readable, readable, ...other], {
     completeIssueRead: true,
+    upstreamMembershipVerified: true,
     upstreamRead,
     now,
   });
@@ -4168,6 +4177,8 @@ void test("technical hold evidence uses only linked, current retained facts with
     {
       port_key: "port:a",
       source: "upstream-observations",
+      provider: "github",
+      repository_id: 11,
       changed_at,
       content_sha256: "a".repeat(64),
     },
@@ -4179,8 +4190,48 @@ void test("technical hold evidence uses only linked, current retained facts with
     held[3],
   ]);
   assert.deepEqual(
-    holdEvidence(held, [readable], { completeIssueRead: false, upstreamRead, now }),
+    holdEvidence(held, [readable], {
+      completeIssueRead: false,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
     [entry, { ...heldPort, material_evidence: evidence }, held[2], held[3]],
+  );
+  const sample = {
+    ...readable,
+    observations: readable.observations.map((observation) => ({
+      ...observation,
+      changes_only: false,
+    })),
+  };
+  assert.deepEqual(
+    holdEvidence(held, [sample], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[1]] },
+      { ...heldPort, material_evidence: [evidence[1]] },
+      held[2],
+      held[3],
+    ],
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: false,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[0]] },
+      { ...heldPort, material_evidence: [evidence[0]] },
+      held[2],
+      held[3],
+    ],
   );
   const gaps = {
     ...readable,
@@ -4188,13 +4239,19 @@ void test("technical hold evidence uses only linked, current retained facts with
     latest_core_gap: { code: "unavailable" },
   };
   assert.deepEqual(
-    holdEvidence(held, [gaps], { completeIssueRead: true, upstreamRead, now }),
+    holdEvidence(held, [gaps], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
     held,
   );
   const omitted = { ...readable, in_latest_core_run: false };
   assert.deepEqual(
     holdEvidence(held, [omitted], {
       completeIssueRead: true,
+      upstreamMembershipVerified: true,
       upstreamRead: { ...upstreamRead, coverage: "failed" },
       now,
     }),
@@ -4203,6 +4260,7 @@ void test("technical hold evidence uses only linked, current retained facts with
   assert.deepEqual(
     holdEvidence(held, [readable], {
       completeIssueRead: true,
+      upstreamMembershipVerified: true,
       upstreamRead,
       now: new Date("2026-11-16T00:00:00Z"),
     }),
@@ -4522,6 +4580,16 @@ void test(
     assert.match(changedHold?.material_evidence?.[0]?.content_sha256 ?? "", /^[a-f0-9]{64}$/u);
     assert.match(renderHtml(changedReport), /Core capability output changed \(linux-x86-64\)/u);
     assert.ok(rows().every(({ status: value }) => value === "pending"));
+    await collect({
+      cli,
+      ports: ["2ship2harkinian"],
+      environment: store.owner,
+      runner: "same-digest-sample",
+    });
+    const afterSample = buildReport(store.owner).reconsiderations?.find(
+      ({ kind }) => kind === "technical_hold",
+    );
+    assert.equal(afterSample?.material_evidence, undefined);
 
     // A failed owner read resolves nothing.
     issuesFail = true;
