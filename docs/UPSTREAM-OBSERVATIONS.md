@@ -1611,11 +1611,11 @@ publication times are never compared.
 
 A managed GitLab installation uses the same rule with GitLab's own channel and
 package-link selection over a complete, fresh signed GitLab observation of the
-port's exact project, and the same exclusions. A direct-manifest installation needs no observation: the
-signed definition is its update source, so a declared package digest the
-installation lacks, and that its last check has not already seen, makes it due.
-An observed change skips only the success interval; failed-check spacing and
-provider throttles still apply.
+port's exact project, and the same exclusions. A direct-manifest installation
+needs no observation: the signed definition is its update source, so a declared
+package digest the installation lacks, and that its last check has not already
+seen, makes it due. An observed change skips only the success interval;
+failed-check spacing and provider throttles still apply.
 
 An externally owned runtime (a user-prepared route or a registered existing
 installation) is never offered a Portcove update. Its status can instead carry
@@ -1623,10 +1623,10 @@ installation) is never offered a Portcove update. Its status can instead carry
 observation shows after the release the player set up through Portcove's guided
 download, or, without that identity, after the copy was registered. Provider
 prereleases, tags that read as previews (GitLab has no prerelease flag),
-releases with no unhinted asset and no asset hinted for the runtime's platform,
-and undated releases are ignored. Portcove cannot see updates made outside it,
-so Desktop words the notice conditionally. The comparison is local and grants no replacement, acquisition or
-ownership.
+releases with hinted assets but none hinted for the runtime's platform, and
+undated releases are ignored. Portcove cannot see updates made outside it, so
+Desktop words the notice conditionally. The comparison is local and grants no
+replacement, acquisition or ownership.
 Preview and acquisition retain the existing exact upstream candidate,
 checksum/hold, destination, package and publication checks. Offline browsing
 can display fresh retained metadata; offline acquisition retains its normal
