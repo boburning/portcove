@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { desktopApi } from "../../api";
 import type { ListingDeliveryStatus, OfficialCatalogAutomaticRefresh } from "../../types";
+import { requestAutomaticInstalledUpdateCheck } from "../port-updates/use-update-center";
 
 /** The first check waits until the workspace is up, so it never delays startup. */
 const firstCheckMilliseconds = 15_000;
@@ -109,7 +110,11 @@ export function useOfficialCatalogAutoRefresh(
         if (result.outcome === "already_running") next = busyRetryMilliseconds;
         else if (result.outcome !== "turned_off")
           record({ generation, at: Date.now(), kind: "result", result });
-        if (result.outcome === "refreshed") await changed.current();
+        if (result.outcome === "refreshed") {
+          await changed.current();
+          // Newer signed observations can make an installed game due at once.
+          requestAutomaticInstalledUpdateCheck();
+        }
       } catch {
         // A failed check keeps the current catalog; settings shows it and the
         // next scheduled check tries again.

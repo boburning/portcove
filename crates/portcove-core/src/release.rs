@@ -30,6 +30,7 @@ mod catalog_download_observation;
 mod exact;
 #[cfg(any(test, feature = "qualification-fixtures"))]
 mod forbidden_memories_qualification;
+pub(crate) mod managed_observation;
 mod managed_variant;
 mod observation;
 mod uploader_continuity;
@@ -43,6 +44,7 @@ pub(crate) use exact::{
     ExactReleaseQuery, is_published as is_exact_release_published, require_exact_release_route,
     reviewed_forge_exact_release_unsupported,
 };
+pub(crate) use managed_observation::{ObservedManagedPackage, observed_managed_package};
 pub use managed_variant::ManagedPackageVariant;
 pub(crate) use observation::encoded_segment_matches as observed_url_segment_matches;
 pub use observation::{

@@ -1,0 +1,226 @@
+//! Compare a signed shared observation with an installed managed package.
+//!
+//! The observation identifies its publisher, not the package: it can only ask
+//! for an earlier exact check of one game. It never offers, selects, downloads
+//! or installs anything, and it never stands in for the live resolution and
+//! verification that a check, review or acquisition performs.
+use super::catalog_download_observation::{fresh_github_observation, observed_github_releases};
+use super::*;
+use time::OffsetDateTime;
+
+/// The package the managed selection rules pick from a fresh signed observation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ObservedManagedPackage {
+    pub(crate) version: String,
+    pub(crate) asset_name: String,
+    pub(crate) size: u64,
+    /// The provider's digest claim for that asset.
+    pub(crate) sha256: String,
+    /// Unix seconds when the observer saw these facts.
+    pub(crate) observed_at: i64,
+}
+
+/// Applies the managed release and asset rules of `port` to the releases a fresh,
+/// complete GitHub observation of `listing` recorded. `None` whenever the
+/// observation cannot establish a package: another repository, a curated or
+/// unsupported route, an incomplete asset list, a Beta choice the bounded window
+/// cannot settle, an ambiguous asset, or no provider digest.
+pub(crate) fn observed_managed_package(
+    port: &PortDefinition,
+    listing: &crate::PortListing,
+    channel: ReleaseChannel,
+    platform: Platform,
+    now: OffsetDateTime,
+) -> Option<ObservedManagedPackage> {
+    if port.release.provider != ReleaseSource::Github
+        || port.release.curated.contains_key(&platform)
+    {
+        return None;
+    }
+    let (observation, observed_at) = fresh_github_observation(listing, now)?;
+    // A signed observation of another repository never describes this port.
+    if !observation
+        .repository
+        .eq_ignore_ascii_case(&port.release.repository)
+    {
+        return None;
+    }
+    let releases = observed_github_releases(observation)?;
+    let complete = |release: &GithubRelease| {
+        observation
+            .releases
+            .iter()
+            .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
+    };
+    let index = select_github_release_index(&releases, port, channel, platform, complete)?;
+    let release = &releases[index];
+    // A bounded window cannot establish that no newer preview exists.
+    if channel == ReleaseChannel::Beta && !reviewed_is_beta_release(port, platform, release) {
+        return None;
+    }
+    let asset = choose_asset(port, platform, &release.assets).ok()?;
+    Some(ObservedManagedPackage {
+        version: release.tag_name.clone(),
+        asset_name: asset.name.clone(),
+        size: asset.size,
+        sha256: asset.digest.as_deref().and_then(parse_digest)?,
+        observed_at: observed_at.unix_timestamp(),
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    const NOW: OffsetDateTime = datetime!(2026-11-28 12:00 UTC);
+    pub(crate) const DIGEST: &str =
+        "1111111111111111111111111111111111111111111111111111111111111111";
+
+    /// A managed GitHub port this platform's selection rules accept with one of
+    /// a few ordinary package names, and its descriptive listing.
+    pub(crate) fn fixture() -> (PortDefinition, crate::PortListing, String) {
+        let platform = Platform::current().unwrap();
+        let catalog = crate::Catalog::embedded().unwrap();
+        let names = [
+            "Game-windows-x64.zip",
+            "Game-Windows.zip",
+            "Game-win64.zip",
+            "Game-linux-x86_64.AppImage",
+            "Game-x86_64.AppImage",
+            "Game-linux-x64.tar.xz",
+            "Game-Linux.zip",
+            "Game-linux.tar.gz",
+            "Game-macos.zip",
+            "Game-macOS.dmg",
+        ];
+        for port in catalog.ports() {
+            if port.release.provider != ReleaseSource::Github
+                || port.release.curated.contains_key(&platform)
+                || port.release.rolling_tag.is_some()
+                || port.managed_acquisition_hold.is_some()
+                || !port.platforms.contains(&platform)
+                || !port.channels.contains(&ReleaseChannel::Stable)
+            {
+                continue;
+            }
+            let Ok(listing) = catalog.listing(&port.id) else {
+                continue;
+            };
+            for name in names {
+                let asset = GithubAsset {
+                    id: Some(7),
+                    name: name.into(),
+                    browser_download_url: String::new(),
+                    size: 4,
+                    digest: Some(format!("sha256:{DIGEST}")),
+                    uploader: Default::default(),
+                    created_at: None,
+                };
+                if choose_asset(port, platform, std::slice::from_ref(&asset)).is_err() {
+                    continue;
+                }
+                let mut listing = listing.clone();
+                listing.upstream_observation = Some(observation(port, name, Some(DIGEST), true));
+                if listing.validate().is_ok()
+                    && observed_managed_package(
+                        port,
+                        &listing,
+                        ReleaseChannel::Stable,
+                        platform,
+                        NOW,
+                    )
+                    .is_some()
+                {
+                    return (port.clone(), listing, name.into());
+                }
+            }
+        }
+        panic!("the embedded catalog has a managed GitHub port for this platform");
+    }
+
+    pub(crate) fn observation(
+        port: &PortDefinition,
+        asset: &str,
+        digest: Option<&str>,
+        complete: bool,
+    ) -> crate::ListingUpstreamObservation {
+        let repository = &port.release.repository;
+        let tag = "v99.0.0";
+        crate::ListingUpstreamObservation {
+            provider: "github".into(),
+            repository: repository.clone(),
+            repository_id: None,
+            status: crate::ListingObservationStatus::Complete,
+            attempted_at: "2026-11-28T10:00:00Z".into(),
+            observed_at: Some("2026-11-28T10:00:00Z".into()),
+            fresh_until: Some("2026-11-28T22:00:00Z".into()),
+            facts_sha256: Some("a".repeat(64)),
+            release_limit: 4,
+            releases: vec![crate::ListingObservedRelease {
+                id: crate::CatalogDownloadReleaseId::Github(42),
+                version: tag.into(),
+                release_url: format!("https://github.com/{repository}/releases/tag/{tag}"),
+                published_at: "2026-11-28T09:00:00Z".into(),
+                provider_prerelease: false,
+                assets_complete: complete,
+                assets: vec![crate::ListingObservedAsset {
+                    platform_hints: Vec::new(),
+                    id: 7,
+                    name: asset.into(),
+                    url: format!("https://github.com/{repository}/releases/download/{tag}/{asset}"),
+                    size: 4,
+                    sha256: digest.map(str::to_owned),
+                }],
+            }],
+        }
+    }
+
+    #[test]
+    fn a_fresh_observation_selects_the_managed_package_and_its_digest() {
+        let (port, listing, name) = fixture();
+        let platform = Platform::current().unwrap();
+        let package =
+            observed_managed_package(&port, &listing, ReleaseChannel::Stable, platform, NOW)
+                .unwrap();
+        assert_eq!(package.version, "v99.0.0");
+        assert_eq!(package.asset_name, name);
+        assert_eq!(package.size, 4);
+        assert_eq!(package.sha256, DIGEST);
+        assert_eq!(
+            package.observed_at,
+            datetime!(2026-11-28 10:00 UTC).unix_timestamp()
+        );
+    }
+
+    #[test]
+    fn an_observation_that_cannot_establish_the_package_gives_nothing() {
+        let (port, listing, name) = fixture();
+        let platform = Platform::current().unwrap();
+        let observed = |listing: &crate::PortListing, now| {
+            observed_managed_package(&port, listing, ReleaseChannel::Stable, platform, now)
+        };
+        // Expired, or not yet observed.
+        assert!(observed(&listing, datetime!(2026-11-28 22:00 UTC)).is_none());
+        assert!(observed(&listing, datetime!(2026-11-28 09:59 UTC)).is_none());
+        // An incomplete asset list, or no provider digest.
+        let mut incomplete = listing.clone();
+        incomplete.upstream_observation = Some(observation(&port, &name, Some(DIGEST), false));
+        assert!(observed(&incomplete, NOW).is_none());
+        let mut undigested = listing.clone();
+        undigested.upstream_observation = Some(observation(&port, &name, None, true));
+        assert!(observed(&undigested, NOW).is_none());
+        // A signed observation of another repository never describes this port.
+        let mut moved = port.clone();
+        moved.release.repository = "SomeoneElse/Fork".into();
+        assert!(
+            observed_managed_package(&moved, &listing, ReleaseChannel::Stable, platform, NOW)
+                .is_none()
+        );
+        // Failed or partial observations are not used.
+        let mut failed = listing.clone();
+        failed.upstream_observation.as_mut().unwrap().status =
+            crate::ListingObservationStatus::Incomplete;
+        assert!(observed(&failed, NOW).is_none());
+    }
+}

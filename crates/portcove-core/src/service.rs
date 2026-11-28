@@ -3270,7 +3270,7 @@ impl PortcoveService {
             .await
     }
 
-    fn saved_package_variant(
+    pub(crate) fn saved_package_variant(
         port: &PortDefinition,
         channel: ReleaseChannel,
         platform: Platform,

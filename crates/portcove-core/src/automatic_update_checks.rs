@@ -71,6 +71,9 @@ pub(crate) struct DueFacts {
     pub checked_at: Option<i64>,
     pub attempted_at: Option<i64>,
     pub deferred_until: Option<i64>,
+    /// When a fresh signed observation showed a package for this game's channel
+    /// whose provider digest differs from the installed package's.
+    pub observed_change_at: Option<i64>,
 }
 
 impl DueFacts {
@@ -88,9 +91,17 @@ impl DueFacts {
             }
             _ => i64::MIN,
         };
-        fresh_until
-            .max(failed_retry)
-            .max(self.deferred_until.unwrap_or(i64::MIN))
+        let deferred = self.deferred_until.unwrap_or(i64::MIN);
+        // An observation newer than this game's last check asks for an exact
+        // check now. Throttles still apply; the check itself decides the result.
+        let latest = self.checked_at.max(self.attempted_at);
+        if self
+            .observed_change_at
+            .is_some_and(|observed| latest.is_none_or(|latest| observed > latest))
+        {
+            return deferred;
+        }
+        fresh_until.max(failed_retry).max(deferred)
     }
 }
 
@@ -225,7 +236,6 @@ impl PortcoveService {
                     && status.external_runtime.is_none()
                     && self.require_no_pending_setup(&status.port_id).is_ok()
             })
-            .map(|status| status.port_id)
             .collect::<Vec<_>>();
         let started = now();
         let facts = self.due_facts(&library, &installed)?;
@@ -233,7 +243,12 @@ impl PortcoveService {
             .iter()
             .zip(&facts)
             .filter(|(_, facts)| facts.due_at(trigger) <= started)
-            .map(|(port_id, facts)| (port_id.clone(), facts.checked_at.max(facts.attempted_at)))
+            .map(|(status, facts)| {
+                (
+                    status.port_id.clone(),
+                    facts.checked_at.max(facts.attempted_at),
+                )
+            })
             .collect::<Vec<_>>();
         // The order `check_updates` uses, so the reserve keeps the most overdue games.
         due.sort_by_key(|(_, latest)| *latest);
@@ -298,18 +313,53 @@ impl PortcoveService {
         })
     }
 
-    fn due_facts(&self, library: &str, installed: &[String]) -> Result<Vec<DueFacts>> {
+    fn due_facts(&self, library: &str, installed: &[crate::PortStatus]) -> Result<Vec<DueFacts>> {
         let checked_at = self.library().update_checked_at()?;
         let attempted_at = self.library().update_check_attempted_at()?;
         let deferred = deferred_until(library);
+        let now = time::OffsetDateTime::now_utc();
         Ok(installed
             .iter()
-            .map(|port_id| DueFacts {
-                checked_at: checked_at.get(port_id).copied(),
-                attempted_at: attempted_at.get(port_id).copied(),
-                deferred_until: deferred.get(port_id).copied(),
+            .map(|status| DueFacts {
+                checked_at: checked_at.get(&status.port_id).copied(),
+                attempted_at: attempted_at.get(&status.port_id).copied(),
+                deferred_until: deferred.get(&status.port_id).copied(),
+                observed_change_at: self.observed_change_at(status, now),
             })
             .collect())
+    }
+
+    /// When a fresh signed observation selected a package for this installation's
+    /// channel whose provider digest differs from the installed package. Pins,
+    /// saved package choices and anything the observation cannot establish give
+    /// `None`, so those games keep their ordinary schedule.
+    fn observed_change_at(
+        &self,
+        status: &crate::PortStatus,
+        now: time::OffsetDateTime,
+    ) -> Option<i64> {
+        if status.exact_release.is_some() || status.exact_release_hold.is_some() {
+            return None;
+        }
+        let active = status.active.as_ref()?;
+        if active.channel != status.channel {
+            return None;
+        }
+        let port = self.catalog().port(&status.port_id).ok()?;
+        let platform = crate::Platform::current().ok()?;
+        if !matches!(
+            Self::saved_package_variant(port, status.channel, platform, status),
+            Ok(None)
+        ) {
+            return None;
+        }
+        let listing = self.catalog().listing(&status.port_id).ok()?;
+        let observed =
+            crate::release::observed_managed_package(port, listing, status.channel, platform, now)?;
+        (!observed
+            .sha256
+            .eq_ignore_ascii_case(&active.artifact.sha256))
+        .then_some(observed.observed_at)
     }
 }
 
@@ -360,6 +410,7 @@ mod tests {
             checked_at: checked,
             attempted_at: attempted,
             deferred_until: deferred,
+            observed_change_at: None,
         }
     }
 
@@ -398,6 +449,97 @@ mod tests {
         let state = facts(None, None, Some(reset));
         assert_eq!(state.due_at(Periodic), reset);
         assert_eq!(state.due_at(Reconnected), reset);
+    }
+
+    #[test]
+    fn an_observed_package_change_makes_a_game_due_now_once() {
+        let checked = NOW - HOUR;
+        let observed = |at| DueFacts {
+            observed_change_at: Some(at),
+            ..facts(Some(checked), Some(checked), None)
+        };
+        // Observed after the last check: due now, despite the four-hour interval.
+        assert!(observed(checked + 60).due_at(Periodic) <= NOW);
+        // Already covered by a later check: the ordinary interval applies again.
+        assert_eq!(
+            observed(checked - 60).due_at(Periodic),
+            checked + AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS
+        );
+        // A never-checked game was already due; throttles still win.
+        let throttled = DueFacts {
+            observed_change_at: Some(checked + 60),
+            ..facts(Some(checked), Some(checked), Some(NOW + HOUR))
+        };
+        assert_eq!(throttled.due_at(Reconnected), NOW + HOUR);
+    }
+
+    /// The service compares the installed package with the signed observation's
+    /// selection only for an ordinary channel-following installation.
+    #[test]
+    fn an_installation_is_flagged_only_when_the_observed_digest_differs() {
+        use crate::release::managed_observation::tests::{DIGEST, fixture};
+        use time::macros::datetime;
+        let now = datetime!(2026-11-28 12:00 UTC);
+        let (port, listing, name) = fixture();
+        let temporary = tempfile::tempdir().unwrap();
+        let library = crate::Library::open(temporary.path().join("library")).unwrap();
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        let catalog = service.catalog().with_listing_for_test(listing);
+        service.replace_catalog_for_test(catalog);
+        let install = |sha256: &str| crate::InstallRecord {
+            id: format!("install-{sha256}"),
+            port_id: port.id.clone(),
+            version: "v1.0.0".into(),
+            path: library
+                .versions_dir()
+                .join(&port.id)
+                .join(format!("install-{sha256}")),
+            channel: crate::ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: crate::ArtifactIdentity {
+                asset_name: name.clone(),
+                sha256: sha256.into(),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: std::path::PathBuf::new(),
+            runtime: None,
+        };
+        let status = |sha256: &str| {
+            library.register_install(&install(sha256), true).unwrap();
+            library
+                .status(&port.id, crate::ReleaseChannel::Stable)
+                .unwrap()
+        };
+        let older = "2".repeat(64);
+        let changed = status(&older);
+        assert_eq!(
+            service.observed_change_at(&changed, now),
+            Some(datetime!(2026-11-28 10:00 UTC).unix_timestamp())
+        );
+        // The installed bytes are the observed ones: nothing to ask for early.
+        let same = status(DIGEST);
+        assert_eq!(service.observed_change_at(&same, now), None);
+        // A pinned release keeps the ordinary schedule.
+        let mut pinned = changed.clone();
+        pinned.exact_release = Some(crate::ExactReleaseSelection {
+            port_id: port.id.clone(),
+            channel: crate::ReleaseChannel::Stable,
+            platform: crate::Platform::current().unwrap(),
+            version: "v1.0.0".into(),
+            filename: name.clone(),
+            size: 4,
+            sha256: older.clone(),
+            identity: crate::ExactReleaseIdentity::Github {
+                repository_id: 1,
+                release_id: 1,
+                asset_id: 1,
+                commit_sha1: "0".repeat(40),
+            },
+        });
+        assert_eq!(service.observed_change_at(&pinned, now), None);
     }
 
     #[tokio::test]

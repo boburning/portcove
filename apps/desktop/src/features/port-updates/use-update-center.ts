@@ -52,6 +52,16 @@ type UpdateCheckOperation = <T>(
   options?: { refresh?: "workspace" | "activities" | "none"; invalidateDiagnostics?: boolean },
 ) => Promise<T | undefined>;
 
+const automaticCheckRequests = new EventTarget();
+
+/**
+ * Ask for a scheduled installed-game check soon, for example after the catalog
+ * delivered newer signed observations. Core still decides which games are due.
+ */
+export function requestAutomaticInstalledUpdateCheck() {
+  automaticCheckRequests.dispatchEvent(new Event("request"));
+}
+
 /** What the scheduled checks need from the shell; omit to keep checks manual only. */
 export type AutomaticUpdateChecks = {
   /** The selected library; a result for another library is never shown. */
@@ -335,6 +345,8 @@ function useAutomaticUpdateChecks<Selection>(
     );
     const online = () => soon("reconnected");
     window.addEventListener("online", online);
+    const requested = () => soon("periodic");
+    automaticCheckRequests.addEventListener("request", requested);
     // Timers stop while the computer sleeps; a long heartbeat gap means it woke.
     const clock = { beat: Date.now() };
     const heartbeat = setInterval(() => {
@@ -348,6 +360,7 @@ function useAutomaticUpdateChecks<Selection>(
       clearTimeout(lifetime.timer);
       clearInterval(heartbeat);
       window.removeEventListener("online", online);
+      automaticCheckRequests.removeEventListener("request", requested);
     };
   }, [generation, ready]);
 

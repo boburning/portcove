@@ -3672,11 +3672,19 @@ replacement owner. A scheduled check never downloads, stages or activates anythi
 existing `automatic` update policy keeps its meaning ("Install when I run updates") and
 is applied only by an explicit player update run.
 
+A fresh signed observation can bring a game's turn forward (see
+[shared observations](UPSTREAM-OBSERVATIONS.md#shared-observations-in-preliminary-package-browsing)):
+when the managed selection rules applied to it pick a package whose provider digest
+differs from the installed SHA-256, and the observation is newer than the game's
+last check, the game is due at once. Throttles still apply, and the live check alone
+decides and records the result.
+
 Desktop schedules these checks from the update-center hook. The first request waits about
 20 seconds (plus up to 30 seconds of jitter) after the workspace loads; later requests
 follow Core's next due time, at least two minutes and at most an hour apart, with the same
 jitter. An `online` event or a heartbeat gap that shows the computer slept asks again
-after a short settle with the `reconnected` trigger. While another library task runs the
+after a short settle with the `reconnected` trigger. A scheduled official catalog refresh that
+delivered newer signed data asks again soon. While another library task runs the
 request waits a minute. Failures stay quiet and back off exponentially to an hour; the
 Updates view explains them. Only successful scheduled results replace rows the player is
 looking at, and only for the installation selection the check started with; a failed,

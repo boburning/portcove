@@ -1595,6 +1595,18 @@ failed, incomplete, unavailable or malformed enrichment falls back to the
 existing provider read. The observation is never retimed by a local read.
 
 This projection does not enter managed release resolution or update checking.
+One bounded exception schedules work without deciding it: for an installed,
+channel-following managed GitHub installation (no exact pin, hold or saved
+package choice), Core applies the port's own managed release and asset rules to
+a complete, fresh signed observation of the port's exact `release.repository`.
+When the selected asset's provider digest differs from the installed package's
+SHA-256, and the observation is newer than the game's last check, the scheduled
+installed-game check treats that game as due at once. The live check then
+resolves, compares and records the result exactly as before. A missing digest,
+an incomplete asset list, a Beta choice the bounded window cannot settle, an
+ambiguous asset, another repository, or an expired observation gives no signal,
+and the game keeps its ordinary schedule. Catalog revisions, release IDs and
+publication times are never compared.
 Preview and acquisition retain the existing exact upstream candidate,
 checksum/hold, destination, package and publication checks. Offline browsing
 can display fresh retained metadata; offline acquisition retains its normal
