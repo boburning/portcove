@@ -2341,5 +2341,30 @@ void test(
       /5 scope\/repository records, 2 with prior upstream or intake evidence/u,
     );
     assert.equal(count(environment, "discovery_lead_records"), 5);
+
+    const rawStatus = discoveryStatusQuery({ attempts: 5 });
+    const boundedStatus = (responseBytes: number) =>
+      discoveryStatusQuery({ attempts: 5, responseBytes });
+    const current = runSql(environment, rawStatus).trimEnd();
+    const currentBytes = Buffer.byteLength(current);
+    assert.equal(runSql(environment, boundedStatus(currentBytes)).trimEnd(), current);
+    assert.deepEqual(queryJson(environment, boundedStatus(currentBytes - 1)), {
+      required_bytes: currentBytes,
+    });
+    runSql(
+      environment,
+      `INSERT INTO portcove_maintenance.discovery_watches
+        (provider, provider_id, reason, generation, status, evidence_sha256, wake,
+         updated_attempt_id, updated_at)
+      VALUES ('github', '42', 'no-native-package', 1, 'due', '${hex("c")}',
+        repeat('é', 200), '${owner.attempt}', '2026-11-24T00:00:00Z');`,
+    );
+    const updated = runSql(environment, rawStatus).trimEnd();
+    const updatedBytes = Buffer.byteLength(updated);
+    assert.ok(updatedBytes > currentBytes + 400, "the new due watch expands the snapshot");
+    assert.deepEqual(queryJson(environment, boundedStatus(currentBytes)), {
+      required_bytes: updatedBytes,
+    });
+    assert.equal(runSql(environment, boundedStatus(updatedBytes)).trimEnd(), updated);
   },
 );

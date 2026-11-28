@@ -1454,7 +1454,7 @@ export async function discoveryWorkerMain(argv: string[]) {
   }
   for (const key of flags.keys())
     if (!["database-env", "output", "state-dir"].includes(key)) throw new Error(usage);
-  const { connectionFromEnvironment, queryJson, MaintenanceStoreError } =
+  const { connectionFromEnvironment, queryJson, MaintenanceStoreError, outputLimitBytes } =
     await import("./maintenance-store.mts");
   const environment = connectionFromEnvironment(
     flags.get("database-env") ?? "PORTCOVE_MAINTENANCE_DATABASE_URL",
@@ -1470,34 +1470,47 @@ export async function discoveryWorkerMain(argv: string[]) {
     const { withMaintenanceAdmission, MaintenanceResourceDeferred } =
       await import("./maintenance-resource-policy.mts");
     const run = process.env.GITHUB_RUN_ID;
+    const maxStatusPayload = outputLimitBytes - 2;
     let status: unknown;
     const request = (suffix: string) =>
       run
         ? `github:${run}:discovery-status:${process.env.GITHUB_SHA ?? "unknown"}:${process.env.GITHUB_RUN_ATTEMPT ?? "1"}:${suffix}`
         : undefined;
-    try {
-      // Size the export's admission from what it will read.
-      const size = (await withMaintenanceAdmission(
+    const readStatus = (suffix: string, reservationBytes?: number) =>
+      withMaintenanceAdmission(
         environment,
         "inspect",
-        () =>
+        // Preserve the existing two-to-one reservation margin and leave room
+        // for the psql line terminator under its physical output limit.
+        (bytes) =>
           queryJson(
             environment,
-            `SELECT (SELECT coalesce(sum(octet_length(w::text)), 0)
-                 FROM portcove_maintenance.discovery_watches w WHERE w.status = 'due')
-               + (SELECT coalesce(sum(octet_length(a::text)), 0) FROM (
-                   SELECT * FROM portcove_maintenance.discovery_collection_attempts
-                   ORDER BY acquisition DESC LIMIT 10) a)
-               + 1048576;`,
+            discoveryStatusQuery({
+              attempts: 10,
+              responseBytes: Math.min(Math.floor(bytes / 2), maxStatusPayload),
+            }),
           ),
-        { request: request("size") },
-      )) as number;
-      status = await withMaintenanceAdmission(
-        environment,
-        "inspect",
-        () => queryJson(environment, discoveryStatusQuery({ attempts: 10 })),
-        { request: request("export"), reservationBytes: Math.ceil(Number(size) * 2) },
+        {
+          request: request(suffix),
+          ...(reservationBytes === undefined ? {} : { reservationBytes }),
+        },
       );
+    try {
+      status = await readStatus("export");
+      if (isRecord(status) && "required_bytes" in status) {
+        const required = status.required_bytes;
+        if (typeof required !== "number" || !Number.isSafeInteger(required) || required <= 0)
+          throw new MaintenanceStoreError("Malformed discovery status response size");
+        if (required > maxStatusPayload)
+          throw new MaintenanceResourceDeferred(
+            "Discovery status exceeds the command output limit",
+          );
+        // An oversized response settles its first reservation with the small
+        // metadata read. A fresh admission and SQL snapshot may export it.
+        status = await readStatus("retry", required * 2);
+        if (isRecord(status) && "required_bytes" in status)
+          throw new MaintenanceResourceDeferred("Discovery status grew beyond its response bound");
+      }
     } catch (error) {
       // A deferred admission or an unmigrated store leaves status.json untouched
       // and replaces status.md with the reason; any other failure is raised.
