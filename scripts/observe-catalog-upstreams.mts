@@ -582,7 +582,11 @@ export async function runCatalogUpstreams(
                     account: Pick<
                       Required<ObserveOptions>,
                       "admitRequest" | "consumeResponseBytes"
-                    > & { settleRequest: (points: number | null) => void; availableBytes: number },
+                    > & {
+                      settleRequest: (points: number | null) => void;
+                      availableBytes: number;
+                      timeoutMs: number;
+                    },
                   ) => {
                     const quota = launcherRootAvailability.rate;
                     if (
@@ -598,7 +602,10 @@ export async function runCatalogUpstreams(
                     const sample = repositories.slice(0, launcherRootBatchSize);
                     const launcherRootClient = createGitHubClient({
                       credential: { kind: "explicit", token: observationToken },
-                      deadline: githubScope.deadline,
+                      deadline: Math.min(
+                        githubScope.deadline,
+                        performance.now() + account.timeoutMs,
+                      ),
                       maxBytes: Math.min(
                         256 * 1024,
                         config.budget.response_bytes,
@@ -645,8 +652,14 @@ export async function runCatalogUpstreams(
                         },
                       });
                       const envelope: unknown = response.data;
-                      if (response.status === 200 && isRecord(envelope) && !envelope.errors)
+                      if (response.status === 200 && isRecord(envelope) && !envelope.errors) {
                         launcherRoots = verifiedLauncherRootReads(sample, envelope.data);
+                        return new Set(
+                          sample
+                            .filter(({ id }) => launcherRoots.has(`repositories/${id}`))
+                            .map(({ id }) => id),
+                        );
+                      }
                     } catch (error) {
                       // GraphQL and REST have separate primary limits. The
                       // shared client still applies any secondary deferral.
