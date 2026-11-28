@@ -14,6 +14,7 @@ mod artwork_store;
 mod artwork_tests;
 mod auth;
 mod authorization;
+mod automatic_update_checks;
 mod browsing_context;
 mod bug_report;
 mod cancellation;
@@ -113,6 +114,11 @@ mod process;
 mod provider_observation;
 mod providers;
 mod target_inspection;
+pub use automatic_update_checks::{
+    AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS, AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS,
+    AutomaticCheckAllowance, AutomaticUpdateCheck, AutomaticUpdateCheckOutcome,
+    AutomaticUpdateCheckTrigger,
+};
 pub use provider_observation::inspect_provider_observation;
 mod dfu_mod;
 mod disc_filesystem;

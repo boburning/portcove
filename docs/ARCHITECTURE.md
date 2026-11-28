@@ -3647,6 +3647,40 @@ re-checking its first games, and the order survives restart because it is read f
 library database. Launching an installed game never reads update-check state or waits for
 a check.
 
+Scheduled installed-game checks reuse that path. Core owns a host-wide choice,
+`automatic_installed_update_checks` in host preferences, which is on unless the player turns
+it off. `check_installed_updates_automatically` refuses without I/O while it is off, skips
+(`already_running`) while another installed-game check runs in the process, and otherwise
+checks only the managed installations that are due: never checked, a last successful
+check older than four hours, or a failed check older than one hour (a `reconnected`
+trigger retries failed checks at once). A provider throttle learned by a scheduled or
+player check keeps the game waiting until the stated reset, or 15 minutes when none was
+stated, while Portcove runs; the durable order is unchanged, so the game goes first after
+the reset. When the adapter supplies the GitHub allowance it just read (`/rate_limit`
+costs no allowance), Core admits the longest oldest-first prefix of due games whose local
+forecast fits half of the remaining allowance, so a scheduled check cannot spend the
+allowance the player's own checks and installs need. The result carries the per-game
+results it recorded and the next due time. The player's "Check installed ports for
+updates" uses the same Core path (`check_installed_updates`): it waits for a scheduled
+check that is running, then checks every managed installation. Externally registered and
+user-prepared runtimes are never checked; an observation does not give them a Portcove
+replacement owner. A scheduled check never downloads, stages or activates anything: the
+existing `automatic` update policy keeps its meaning ("Install when I run updates") and
+is applied only by an explicit player update run.
+
+Desktop schedules these checks from the update-center hook. The first request waits about
+20 seconds (plus up to 30 seconds of jitter) after the workspace loads; later requests
+follow Core's next due time, at least two minutes and at most an hour apart, with the same
+jitter. An `online` event or a heartbeat gap that shows the computer slept asks again
+after a short settle with the `reconnected` trigger. While another library task runs the
+request waits a minute. Failures stay quiet and back off exponentially to an hour; the
+Updates view explains them. Only successful scheduled results replace rows the player is
+looking at, and only for the installation selection the check started with; a failed,
+throttled or incomplete scheduled check never clears a known update or turns a game "up
+to date". Other windows share the process-wide Core guard and durable freshness, so they
+find nothing due rather than asking again. Nothing about these checks leaves the device
+except the provider requests themselves.
+
 What the table does not cover:
 
 - **Managed-definition ports.** A port resolved under an admitted publisher-policy scope

@@ -24,6 +24,7 @@ mod game_settings_commands;
 mod game_updates;
 mod ghostship_recovery;
 mod host_startup;
+mod installed_update_checks;
 mod library_recovery_bundle;
 mod library_selection;
 mod library_transfer;
@@ -1040,35 +1041,18 @@ async fn check_installed(
 ) -> DesktopResult<Vec<UpdateCheckOutcome>> {
     let state = state.inner().clone();
     blocking_async_service(state, move |service| async move {
-        let installed = service
-            .statuses()?
-            .into_iter()
-            .filter(|status| status.active.is_some())
-            .map(|status| status.port_id)
-            .collect::<Vec<_>>();
         let operation = OperationCoordinator::new("check_installed", None);
         // Core returns the complete batch. Keep feedback indeterminate until it
         // settles rather than replaying per-item progress after the work ended.
+        // Core waits for a scheduled check already running, then runs this one.
         emit_operation(&app, operation.started());
-        let mut outcomes = Vec::with_capacity(installed.len());
-        for (port_id, result) in service.check_updates(installed).await? {
-            outcomes.push(match result {
-                Ok(result) => UpdateCheckOutcome {
-                    port_id,
-                    ok: true,
-                    result: Some(result),
-                    error: None,
-                    deferred: None,
-                },
-                Err(error) => UpdateCheckOutcome {
-                    port_id,
-                    ok: false,
-                    result: None,
-                    deferred: error.update_check_deferral(),
-                    error: Some(error.into()),
-                },
-            });
-        }
+        let outcomes = match service.check_installed_updates().await {
+            Ok(results) => installed_update_checks::outcomes(results),
+            Err(error) => {
+                emit_operation(&app, operation.finished(OperationResult::Failed));
+                return Err(error.into());
+            }
+        };
         // Games a provider allowance deferred are unknown, not failed: they wait
         // for the next check after the reset rather than failing the batch.
         let success = outcomes
@@ -3325,6 +3309,9 @@ pub fn run() -> std::process::ExitCode {
             verify_sources,
             check_port,
             check_installed,
+            installed_update_checks::check_installed_automatically,
+            installed_update_checks::get_automatic_installed_update_checks,
+            installed_update_checks::set_automatic_installed_update_checks,
             forecast_installed_update_checks,
             add_source,
             get_game_file_roots,

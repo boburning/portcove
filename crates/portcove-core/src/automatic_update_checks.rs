@@ -1,0 +1,432 @@
+//! Scheduled update checks of installed games.
+//!
+//! Core owns the player's choice, which games are due, one check at a time per
+//! process (shared with the player's own "check for updates") and how long a
+//! provider throttle defers a game. Adapters only ask. A scheduled check never
+//! downloads, stages or activates anything: the game's update policy, including
+//! "Install when I run updates", keeps its meaning and is applied only by an
+//! explicit player update run.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use crate::{PortcoveService, Result, UpdateCheck};
+
+/// A game whose last successful check is younger than this is not due.
+pub const AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS: i64 = 4 * 60 * 60;
+/// A game whose last check failed (for a reason other than a provider throttle)
+/// waits this long before a scheduled retry, unless the network just came back.
+pub const AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS: i64 = 60 * 60;
+/// How long a throttled game waits when the provider did not state its reset.
+const ESTIMATED_DEFERRAL_SECONDS: i64 = 15 * 60;
+
+/// One installed-game update check at a time in this process. A scheduled check
+/// skips while another runs; a player's check waits for it and then runs its own.
+pub(crate) static CHECK_GUARD: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Provider throttles learned by scheduled checks, by library and game, kept while
+/// Portcove runs. A deferred check is not a verdict, so the durable history does
+/// not move the game; this keeps the schedule from asking again before the reset.
+static DEFERRED_UNTIL: Mutex<Option<HashMap<(String, String), i64>>> = Mutex::new(None);
+
+/// Why a scheduled check started now. Only `Reconnected` changes the selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AutomaticUpdateCheckTrigger {
+    Startup,
+    Periodic,
+    /// The network or the computer came back. A game whose last check failed is
+    /// tried again without waiting for its retry interval; throttles still apply.
+    Reconnected,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AutomaticUpdateCheckOutcome {
+    /// The player turned automatic checks off; nothing was contacted or changed.
+    TurnedOff,
+    /// Another update check is still running; this one was skipped.
+    AlreadyRunning,
+    /// Every installed game was checked recently enough or is waiting for a reset.
+    NothingDue,
+    /// The due games were checked. Individual results can still have failed.
+    Checked,
+}
+
+/// The result of one scheduled check. `results` holds only the games checked now.
+#[derive(Debug)]
+pub struct AutomaticUpdateCheck {
+    pub outcome: AutomaticUpdateCheckOutcome,
+    pub results: Vec<(String, Result<UpdateCheck>)>,
+    /// Unix seconds when the next installed game becomes due, if any is installed.
+    pub next_due_at: Option<i64>,
+}
+
+/// When one installed game is next due, from its durable history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct DueFacts {
+    pub checked_at: Option<i64>,
+    pub attempted_at: Option<i64>,
+    pub deferred_until: Option<i64>,
+}
+
+impl DueFacts {
+    /// The earliest Unix second this game may be checked automatically.
+    pub(crate) fn due_at(self, trigger: AutomaticUpdateCheckTrigger) -> i64 {
+        let fresh_until = self.checked_at.map_or(i64::MIN, |at| {
+            at.saturating_add(AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS)
+        });
+        // An attempt newer than the last success failed. Keep the retry spacing so a
+        // game that always fails cannot take every turn, except after a reconnect.
+        let failed_retry = match (self.attempted_at, trigger) {
+            (_, AutomaticUpdateCheckTrigger::Reconnected) => i64::MIN,
+            (Some(attempted), _) if self.checked_at.is_none_or(|checked| attempted > checked) => {
+                attempted.saturating_add(AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS)
+            }
+            _ => i64::MIN,
+        };
+        fresh_until
+            .max(failed_retry)
+            .max(self.deferred_until.unwrap_or(i64::MIN))
+    }
+}
+
+fn deferred_until(library: &str) -> HashMap<String, i64> {
+    let deferred = DEFERRED_UNTIL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    deferred
+        .as_ref()
+        .map(|all| {
+            all.iter()
+                .filter(|((owner, _), _)| owner == library)
+                .map(|((_, port), until)| (port.clone(), *until))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn record_deferrals(library: &str, now: i64, results: &[(String, Result<UpdateCheck>)]) {
+    let mut deferred = DEFERRED_UNTIL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let deferred = deferred.get_or_insert_with(HashMap::new);
+    deferred.retain(|_, until| *until > now);
+    for (port_id, result) in results {
+        let key = (library.to_owned(), port_id.clone());
+        match result {
+            Err(error) => {
+                if let Some(deferral) = error.update_check_deferral() {
+                    let until = deferral
+                        .resets_at
+                        .filter(|at| *at > now)
+                        .unwrap_or(now.saturating_add(ESTIMATED_DEFERRAL_SECONDS));
+                    deferred.insert(key, until);
+                } else {
+                    deferred.remove(&key);
+                }
+            }
+            Ok(_) => {
+                deferred.remove(&key);
+            }
+        }
+    }
+}
+
+fn now() -> i64 {
+    time::OffsetDateTime::now_utc().unix_timestamp()
+}
+
+impl PortcoveService {
+    /// Installed games Portcove manages and would check: those with an active
+    /// managed installation. Externally registered and user-prepared games have no
+    /// Portcove replacement owner and are never checked here.
+    fn installed_update_check_targets(&self) -> Result<Vec<String>> {
+        Ok(self
+            .statuses()?
+            .into_iter()
+            .filter(|status| status.active.is_some())
+            .map(|status| status.port_id)
+            .collect())
+    }
+
+    /// The player's own check of every installed game. It waits for a scheduled
+    /// check that is already running and then runs, so both share one path.
+    pub async fn check_installed_updates(&self) -> Result<Vec<(String, Result<UpdateCheck>)>> {
+        let _guard = CHECK_GUARD.lock().await;
+        let installed = self.installed_update_check_targets()?;
+        let results = self.check_updates(installed).await?;
+        record_deferrals(&self.library().identity()?, now(), &results);
+        Ok(results)
+    }
+
+    /// One scheduled check: skipped without I/O while the player has turned
+    /// automatic checks off or another check runs; otherwise checks the installed
+    /// games that are due, never-checked and longest-unchecked first (the order
+    /// `check_updates` already keeps). Results are recorded exactly as a player's
+    /// check records them; nothing is downloaded or installed.
+    ///
+    /// `allowance` is the provider allowance the caller just observed, if known.
+    /// A scheduled check spends at most half of what remains (by Core's local
+    /// request forecast), so the player's own checks and installs keep the rest;
+    /// games that do not fit stay due and go first after the reset.
+    pub async fn check_installed_updates_automatically(
+        &self,
+        preferences: &crate::HostPreferenceStore,
+        trigger: AutomaticUpdateCheckTrigger,
+        allowance: Option<AutomaticCheckAllowance>,
+    ) -> Result<AutomaticUpdateCheck> {
+        if !preferences.automatic_installed_update_checks()? {
+            return Ok(AutomaticUpdateCheck {
+                outcome: AutomaticUpdateCheckOutcome::TurnedOff,
+                results: Vec::new(),
+                next_due_at: None,
+            });
+        }
+        let Ok(_guard) = CHECK_GUARD.try_lock() else {
+            return Ok(AutomaticUpdateCheck {
+                outcome: AutomaticUpdateCheckOutcome::AlreadyRunning,
+                results: Vec::new(),
+                next_due_at: None,
+            });
+        };
+        let library = self.library().identity()?;
+        let installed = self.installed_update_check_targets()?;
+        let started = now();
+        let facts = self.due_facts(&library, &installed)?;
+        let mut due = installed
+            .iter()
+            .zip(&facts)
+            .filter(|(_, facts)| facts.due_at(trigger) <= started)
+            .map(|(port_id, facts)| (port_id.clone(), facts.checked_at.max(facts.attempted_at)))
+            .collect::<Vec<_>>();
+        // The order `check_updates` uses, so the reserve keeps the most overdue games.
+        due.sort_by_key(|(_, latest)| *latest);
+        let mut due = due
+            .into_iter()
+            .map(|(port_id, _)| port_id)
+            .collect::<Vec<_>>();
+        let mut reserve_reset = None;
+        if let Some(allowance) = allowance {
+            let spendable = allowance.remaining / 2;
+            let mut costs = HashMap::new();
+            let mut cost_of = async |count: usize| -> Result<u64> {
+                if let Some(cost) = costs.get(&count) {
+                    return Ok(*cost);
+                }
+                let cost = u64::from(
+                    self.forecast_update_checks(due[..count].to_vec())
+                        .await?
+                        .counted_requests,
+                );
+                costs.insert(count, cost);
+                Ok(cost)
+            };
+            let admitted = admitted_prefix(due.len(), spendable, &mut cost_of).await?;
+            if admitted < due.len() {
+                due.truncate(admitted);
+                reserve_reset = allowance.resets_at;
+            }
+        }
+        let next_due = |facts: &[DueFacts]| {
+            facts
+                .iter()
+                .map(|facts| facts.due_at(AutomaticUpdateCheckTrigger::Periodic))
+                .min()
+                .map(|due| reserve_reset.map_or(due, |reset| due.max(reset)))
+        };
+        if due.is_empty() {
+            return Ok(AutomaticUpdateCheck {
+                outcome: AutomaticUpdateCheckOutcome::NothingDue,
+                results: Vec::new(),
+                next_due_at: next_due(&facts),
+            });
+        }
+        let results = self.check_updates(due).await?;
+        record_deferrals(&library, now(), &results);
+        // Read the history again: this check moved the games it reached a verdict on.
+        let facts = self.due_facts(&library, &installed)?;
+        Ok(AutomaticUpdateCheck {
+            outcome: AutomaticUpdateCheckOutcome::Checked,
+            results,
+            next_due_at: next_due(&facts),
+        })
+    }
+
+    fn due_facts(&self, library: &str, installed: &[String]) -> Result<Vec<DueFacts>> {
+        let checked_at = self.library().update_checked_at()?;
+        let attempted_at = self.library().update_check_attempted_at()?;
+        let deferred = deferred_until(library);
+        Ok(installed
+            .iter()
+            .map(|port_id| DueFacts {
+                checked_at: checked_at.get(port_id).copied(),
+                attempted_at: attempted_at.get(port_id).copied(),
+                deferred_until: deferred.get(port_id).copied(),
+            })
+            .collect())
+    }
+}
+
+/// The provider allowance a caller observed just before a scheduled check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AutomaticCheckAllowance {
+    pub remaining: u64,
+    /// Unix seconds when the allowance is expected to reopen, if reported.
+    pub resets_at: Option<i64>,
+}
+
+/// The longest prefix of `len` ordered games whose forecast cost fits `spendable`.
+/// Costs are non-decreasing in the prefix length, so a binary search asks the
+/// local forecast only a logarithmic number of times.
+async fn admitted_prefix(
+    len: usize,
+    spendable: u64,
+    cost_of: &mut impl AsyncFnMut(usize) -> Result<u64>,
+) -> Result<usize> {
+    if cost_of(len).await? <= spendable {
+        return Ok(len);
+    }
+    let (mut fits, mut exceeds) = (0, len);
+    while exceeds - fits > 1 {
+        let middle = fits + (exceeds - fits) / 2;
+        if cost_of(middle).await? <= spendable {
+            fits = middle;
+        } else {
+            exceeds = middle;
+        }
+    }
+    Ok(fits)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use AutomaticUpdateCheckTrigger::*;
+
+    const NOW: i64 = 1_800_000_000;
+    const HOUR: i64 = 60 * 60;
+
+    fn facts(checked: Option<i64>, attempted: Option<i64>, deferred: Option<i64>) -> DueFacts {
+        DueFacts {
+            checked_at: checked,
+            attempted_at: attempted,
+            deferred_until: deferred,
+        }
+    }
+
+    #[test]
+    fn a_never_checked_game_is_due_immediately() {
+        assert!(facts(None, None, None).due_at(Startup) <= NOW);
+    }
+
+    #[test]
+    fn a_recent_success_is_not_due_until_the_interval_passes() {
+        let checked = NOW - HOUR;
+        let due = facts(Some(checked), Some(checked), None).due_at(Periodic);
+        assert_eq!(due, checked + AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS);
+        assert!(due > NOW);
+        let stale = NOW - AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS - 1;
+        assert!(facts(Some(stale), Some(stale), None).due_at(Periodic) <= NOW);
+    }
+
+    #[test]
+    fn a_failed_attempt_waits_for_its_retry_unless_the_network_returned() {
+        let stale = NOW - 2 * AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS;
+        let failed = NOW - 10 * 60;
+        let state = facts(Some(stale), Some(failed), None);
+        assert_eq!(
+            state.due_at(Periodic),
+            failed + AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS
+        );
+        assert!(state.due_at(Reconnected) <= NOW);
+        // A never-successful game that keeps failing is spaced the same way.
+        assert!(facts(None, Some(failed), None).due_at(Startup) > NOW);
+    }
+
+    #[test]
+    fn a_throttle_defers_even_after_a_reconnect() {
+        let reset = NOW + 20 * 60;
+        let state = facts(None, None, Some(reset));
+        assert_eq!(state.due_at(Periodic), reset);
+        assert_eq!(state.due_at(Reconnected), reset);
+    }
+
+    #[tokio::test]
+    async fn the_reserve_admits_the_longest_affordable_prefix() {
+        // Two requests per game, with games 3 and 4 sharing one repository.
+        let costs = [0_u64, 2, 4, 6, 6, 8, 10];
+        let mut asked = Vec::new();
+        let mut cost_of = async |count: usize| -> Result<u64> {
+            asked.push(count);
+            Ok(costs[count])
+        };
+        assert_eq!(admitted_prefix(6, 30, &mut cost_of).await.unwrap(), 6);
+        assert_eq!(admitted_prefix(6, 7, &mut cost_of).await.unwrap(), 4);
+        assert_eq!(admitted_prefix(6, 1, &mut cost_of).await.unwrap(), 0);
+        assert_eq!(admitted_prefix(0, 0, &mut cost_of).await.unwrap(), 0);
+        assert!(asked.len() < 12, "{asked:?}");
+    }
+
+    #[test]
+    fn deferrals_are_recorded_per_library_and_cleared_by_a_verdict() {
+        use crate::failure::{FailureProvider, KnownFailureCause};
+        let library = "automatic-update-check-test-library";
+        let throttled = || {
+            crate::PortcoveError::network("limited").with_known_cause(
+                KnownFailureCause::ProviderRequest {
+                    provider: FailureProvider::Github,
+                    status: 403,
+                    rate_limited: true,
+                    resets_at: Some(NOW + HOUR),
+                },
+            )
+        };
+        let unstated = || {
+            crate::PortcoveError::network("limited").with_known_cause(
+                KnownFailureCause::ProviderRequest {
+                    provider: FailureProvider::Github,
+                    status: 429,
+                    rate_limited: true,
+                    resets_at: None,
+                },
+            )
+        };
+        record_deferrals(
+            library,
+            NOW,
+            &[
+                ("stated".into(), Err(throttled())),
+                ("estimated".into(), Err(unstated())),
+                (
+                    "broken".into(),
+                    Err(crate::PortcoveError::network("offline")),
+                ),
+            ],
+        );
+        let deferred = deferred_until(library);
+        assert_eq!(deferred.get("stated"), Some(&(NOW + HOUR)));
+        assert_eq!(
+            deferred.get("estimated"),
+            Some(&(NOW + ESTIMATED_DEFERRAL_SECONDS))
+        );
+        assert!(!deferred.contains_key("broken"));
+        assert!(deferred_until("another-library").get("stated").is_none());
+        // A later ordinary failure is a verdict, not a throttle: it clears the deferral.
+        record_deferrals(
+            library,
+            NOW + 1,
+            &[(
+                "stated".into(),
+                Err(crate::PortcoveError::network("offline")),
+            )],
+        );
+        assert!(!deferred_until(library).contains_key("stated"));
+        // Expired deferrals are forgotten.
+        record_deferrals(library, NOW + ESTIMATED_DEFERRAL_SECONDS + 1, &[]);
+        assert!(deferred_until(library).is_empty());
+    }
+}

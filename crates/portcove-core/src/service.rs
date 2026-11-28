@@ -10359,6 +10359,153 @@ mod tests {
         port_ids
     }
 
+    /// Scheduled checks run only for installed games that are due, share one
+    /// in-flight check with the player's own, leave a throttled game waiting for
+    /// its reset and never run while the player turned them off.
+    #[tokio::test]
+    async fn scheduled_checks_ask_only_for_due_installed_games() {
+        use crate::{
+            AutomaticUpdateCheckOutcome as Outcome, AutomaticUpdateCheckTrigger as Trigger,
+        };
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &provider, &temporary.path().join("probe"), 3)
+                .await;
+        assert_eq!(port_ids.len(), 3);
+        let install = |port_id: &str| InstallRecord {
+            id: format!("{port_id}-install"),
+            port_id: port_id.into(),
+            version: "1.0.0".into(),
+            path: library
+                .versions_dir()
+                .join(port_id)
+                .join(format!("{port_id}-install")),
+            channel: ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: ArtifactIdentity {
+                asset_name: format!("{port_id}-1.0.0.zip"),
+                sha256: hex::encode(Sha256::digest(format!("{port_id}:1.0.0"))),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: PathBuf::new(),
+            runtime: None,
+        };
+        // Two installed games; the third is only in the catalog and is never checked.
+        let (first, second) = (port_ids[0].clone(), port_ids[1].clone());
+        library.register_install(&install(&first), true).unwrap();
+        library.register_install(&install(&second), true).unwrap();
+        let preferences =
+            crate::HostPreferenceStore::new(temporary.path().join("preferences.json")).unwrap();
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+
+        preferences
+            .set_automatic_installed_update_checks(false)
+            .unwrap();
+        let off = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .await
+            .unwrap();
+        assert_eq!(off.outcome, Outcome::TurnedOff);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        preferences
+            .set_automatic_installed_update_checks(true)
+            .unwrap();
+
+        // A check already in flight (the player's own) is never overlapped.
+        {
+            let _running = crate::automatic_update_checks::CHECK_GUARD.lock().await;
+            let skipped = service
+                .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+                .await
+                .unwrap();
+            assert_eq!(skipped.outcome, Outcome::AlreadyRunning);
+            assert!(provider.calls.lock().unwrap().is_empty());
+        }
+
+        let checked = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .await
+            .unwrap();
+        assert_eq!(checked.outcome, Outcome::Checked);
+        let mut reached = provider.calls.lock().unwrap().clone();
+        reached.sort();
+        let mut installed = vec![first.clone(), second.clone()];
+        installed.sort();
+        assert_eq!(reached, installed);
+        assert!(
+            checked
+                .results
+                .iter()
+                .all(|(_, result)| result.as_ref().is_ok_and(|check| check.update_available))
+        );
+        let checked_at = library.update_checked_at().unwrap();
+        let earliest = installed.iter().map(|id| checked_at[id]).min().unwrap();
+        assert_eq!(
+            checked.next_due_at,
+            Some(earliest + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS)
+        );
+        // The result is the durable snapshot a later status read presents.
+        assert!(service.status(&first).unwrap().last_update_check.is_some());
+
+        // Fresh results are not asked for again, even after a reconnect.
+        provider.calls.lock().unwrap().clear();
+        for trigger in [Trigger::Periodic, Trigger::Reconnected] {
+            let fresh = service
+                .check_installed_updates_automatically(&preferences, trigger, None)
+                .await
+                .unwrap();
+            assert_eq!(fresh.outcome, Outcome::NothingDue);
+            assert_eq!(fresh.next_due_at, checked.next_due_at);
+        }
+        assert!(provider.calls.lock().unwrap().is_empty());
+
+        // The player's check uses the same path and still checks everything.
+        let manual = service.check_installed_updates().await.unwrap();
+        assert_eq!(manual.len(), 2);
+        assert_eq!(provider.calls.lock().unwrap().len(), 2);
+
+        // A throttled game keeps its previous snapshot and waits for the stated reset.
+        let third = port_ids[2].clone();
+        library.register_install(&install(&third), true).unwrap();
+        provider.allowance.store(0, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let throttled = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, None)
+            .await
+            .unwrap();
+        assert_eq!(throttled.outcome, Outcome::Checked);
+        assert_eq!(*provider.calls.lock().unwrap(), [third.clone()]);
+        assert!(
+            throttled.results[0]
+                .1
+                .as_ref()
+                .is_err_and(|error| error.update_check_deferral().is_some())
+        );
+        assert!(service.status(&third).unwrap().last_update_check.is_none());
+        provider.allowance.store(usize::MAX, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let waiting = service
+            .check_installed_updates_automatically(&preferences, Trigger::Reconnected, None)
+            .await
+            .unwrap();
+        assert_eq!(waiting.outcome, Outcome::NothingDue);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        assert_eq!(
+            waiting.next_due_at,
+            checked.next_due_at.min(Some(4_000_000_000))
+        );
+    }
+
     /// One game always fails for a lasting reason (its repository is gone). Its
     /// failed check reached a verdict, so with five requests per window it does
     /// not hold the front of every window: the second window goes to games the

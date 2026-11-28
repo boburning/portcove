@@ -54,7 +54,12 @@ import { useAppTranslation } from "../localization";
 import { EmptyState, Icon } from "./ui";
 import { Button } from "./ui/button";
 import { useEffect, useId, useRef, useState } from "react";
-import type { SignInOffer, UpdateBatchRead } from "../features/port-updates/use-update-center";
+import type {
+  AutomaticUpdateRead,
+  SignInOffer,
+  UpdateBatchRead,
+} from "../features/port-updates/use-update-center";
+import { Checkbox } from "./ui/checkbox";
 import type { ActivitySettingsTarget } from "../features/app-shell/focus-settings-target";
 import {
   presentPortAction,
@@ -119,6 +124,8 @@ function useUpdateCenter({
   activityFeed,
   outcomes,
   batchRead,
+  automaticRead,
+  onAutomaticChecksChange,
   busy,
   checkAll,
   signInOffer,
@@ -170,6 +177,8 @@ function useUpdateCenter({
   activityFeed?: ActivityFeed | undefined;
   outcomes: UpdateCheckOutcome[];
   batchRead?: UpdateBatchRead;
+  automaticRead?: AutomaticUpdateRead | undefined;
+  onAutomaticChecksChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
   busy?: string | undefined;
   checkAll: () => void | Promise<void>;
   signInOffer?: SignInOffer | undefined;
@@ -310,6 +319,8 @@ function useUpdateCenter({
     activities,
     activityFeed,
     batchRead,
+    automaticRead,
+    onAutomaticChecksChange,
     busy,
     checkAll,
     signInOffer,
@@ -425,6 +436,77 @@ function renderUpdateCheckToolbar(model: ReturnType<typeof useUpdateCenter>) {
         onDismissSignInOffer={model.onDismissSignInOffer}
         onReviewGithub={model.onReviewGithub}
       />
+      {model.automaticRead && model.installed.length > 0 && (
+        <AutomaticCheckSetting
+          read={model.automaticRead}
+          latestSavedCheck={model.latestSavedCheck}
+          nowSeconds={model.nowSeconds}
+          onChange={model.onAutomaticChecksChange}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A saved check older than this is shown as out of date. */
+const staleCheckSeconds = 24 * 60 * 60;
+
+function AutomaticCheckSetting({
+  read,
+  latestSavedCheck,
+  nowSeconds,
+  onChange,
+}: {
+  read: AutomaticUpdateRead;
+  latestSavedCheck: number;
+  nowSeconds: number;
+  onChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
+}) {
+  const id = useId();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const stale = latestSavedCheck > 0 && nowSeconds - latestSavedCheck > staleCheckSeconds;
+  const explanation =
+    read.enabled === false
+      ? "Portcove checks only when you choose. Nothing is downloaded or installed automatically."
+      : read.checking
+        ? "Checking installed ports in the background…"
+        : read.failed
+          ? "The last background check could not run. Earlier results stay shown, and Portcove tries again later."
+          : read.unfinished > 0
+            ? `${read.unfinished} ${read.unfinished === 1 ? "port was" : "ports were"} not checked in the background. Earlier results stay shown, and Portcove tries again later.`
+            : stale
+              ? "Saved results are more than a day old. Portcove checks again in the background while it is open and online."
+              : "Portcove checks installed ports in the background while it is open. It never downloads or installs an update without you.";
+  return (
+    <div className="basis-full text-xs leading-[var(--leading-comfortable)] text-pc-muted-foreground">
+      <label htmlFor={id} className="flex items-start gap-2">
+        <Checkbox
+          data-focusable
+          className="mt-0.5"
+          id={id}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-description`}
+          checked={read.enabled ?? false}
+          disabled={read.enabled === undefined || saving || !onChange}
+          onCheckedChange={(checked) => {
+            if (!onChange) return;
+            setSaving(true);
+            setFailed(false);
+            void onChange(checked)
+              .catch(() => setFailed(true))
+              .finally(() => setSaving(false));
+          }}
+        />
+        <span className="grid gap-0.5">
+          <span id={`${id}-label`} className="font-bold text-pc-foreground">
+            Check for updates automatically
+          </span>
+          <span id={`${id}-description`} role="status">
+            {failed ? "Your choice could not be saved. Try again." : explanation}
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

@@ -1,12 +1,24 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "../../api";
 import { LatestRequestGeneration } from "../../shared/concurrency-state";
 import type {
+  AutomaticInstalledUpdateCheck,
+  AutomaticUpdateCheckTrigger,
   GithubAuthStatus,
   PortStatus,
   UpdateCheckForecast,
   UpdateCheckOutcome,
 } from "../../types";
+import {
+  busyRetryMilliseconds,
+  firstCheckDelayMilliseconds,
+  heartbeatMilliseconds,
+  jitterMilliseconds,
+  mergeAutomaticOutcomes,
+  nextAutomaticCheckDelay,
+  reconnectSettleMilliseconds,
+  resumeGapMilliseconds,
+} from "./automatic-update-schedule";
 import { failurePresentation, isCancellation, type FailureDisplay } from "../../view-model";
 
 /** Offered before a check that would likely outrun the anonymous GitHub allowance. */
@@ -40,7 +52,38 @@ type UpdateCheckOperation = <T>(
   options?: { refresh?: "workspace" | "activities" | "none"; invalidateDiagnostics?: boolean },
 ) => Promise<T | undefined>;
 
-export function useUpdateCenter(perform: UpdateCheckOperation, statuses: PortStatus[]) {
+/** What the scheduled checks need from the shell; omit to keep checks manual only. */
+export type AutomaticUpdateChecks = {
+  /** The selected library; a result for another library is never shown. */
+  generation: number;
+  /** The workspace has loaded. */
+  ready: boolean;
+  /** Another task is using the library; scheduled checks wait for it. */
+  busy: boolean;
+  /** Reload statuses so each game's durable last check is shown. */
+  refresh: () => void | Promise<unknown>;
+};
+
+/** The latest scheduled check while Portcove runs, for the Updates summary. */
+export type AutomaticUpdateRead = {
+  /** Undefined until Core's saved choice is read. */
+  enabled: boolean | undefined;
+  checking: boolean;
+  /** Milliseconds since the epoch of the latest scheduled answer from Core. */
+  lastAnsweredAt?: number;
+  /** Unix seconds when Core said the next game becomes due. */
+  nextDueAt?: number;
+  /** The latest scheduled check could not run (for example offline or a closed library). */
+  failed: boolean;
+  /** Games the latest scheduled check could not finish; their earlier results stay shown. */
+  unfinished: number;
+};
+
+export function useUpdateCenter(
+  perform: UpdateCheckOperation,
+  statuses: PortStatus[],
+  automatic?: AutomaticUpdateChecks,
+) {
   const installBaseline = JSON.stringify(
     statuses
       .filter((status) => status.active)
@@ -146,6 +189,16 @@ export function useUpdateCenter(perform: UpdateCheckOperation, statuses: PortSta
     setSignInOffer(undefined);
     await runCheck();
   }, [runCheck]);
+  const automaticRead = useAutomaticUpdateChecks(automatic, selection, (result, startedWith) => {
+    // A scheduled result describes the library and installations it started with,
+    // and never replaces a newer manual check or an unsuccessful row's earlier result.
+    if (startedWith !== selection || currentSelection.current !== selection) return;
+    setChecked((previous) =>
+      previous?.selection === selection && previous.outcomes && previous.status !== "pending"
+        ? { ...previous, outcomes: mergeAutomaticOutcomes(previous.outcomes, result.outcomes) }
+        : previous,
+    );
+  });
   const signInOffer = offered?.selection === selection ? offered.offer : undefined;
   const dismissSignInOffer = useCallback(() => setSignInOffer(undefined), []);
   const batchRead: UpdateBatchRead = {
@@ -153,5 +206,156 @@ export function useUpdateCenter(perform: UpdateCheckOperation, statuses: PortSta
     hasResults: current?.outcomes !== undefined,
     ...(current?.failure ? { failure: current.failure } : {}),
   };
-  return { outcomes, batchRead, checkAll, signInOffer, checkAnyway, dismissSignInOffer };
+  return {
+    outcomes,
+    batchRead,
+    checkAll,
+    signInOffer,
+    checkAnyway,
+    dismissSignInOffer,
+    automaticRead,
+    setAutomaticChecks: automaticRead.setEnabled,
+  };
+}
+
+/**
+ * Schedules installed-game update checks: shortly after a library loads, after the
+ * network or the computer comes back, and whenever Core says a game is next due
+ * (at least hourly while Portcove runs). Core owns the player's choice, which games
+ * are due, provider throttles and one check at a time across every window; this
+ * hook only asks. A scheduled check never downloads or installs anything, and its
+ * failures stay quiet: the Updates summary shows them instead of an error notice.
+ */
+function useAutomaticUpdateChecks<Selection>(
+  automatic: AutomaticUpdateChecks | undefined,
+  selection: Selection,
+  onChecked: (result: AutomaticInstalledUpdateCheck, startedWith: Selection) => void,
+) {
+  const [enabled, setEnabledState] = useState<boolean>();
+  const [read, setRead] = useState<Omit<AutomaticUpdateRead, "enabled">>({
+    checking: false,
+    failed: false,
+    unfinished: 0,
+  });
+  const latest = useRef({ automatic, selection, onChecked });
+  useEffect(() => {
+    latest.current = { automatic, selection, onChecked };
+  });
+  const generation = automatic?.generation;
+  const ready = Boolean(automatic?.ready);
+  const request = useRef<((trigger: AutomaticUpdateCheckTrigger) => void) | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void desktopApi.automaticInstalledUpdateChecks().then(
+      (value) => active && setEnabledState(value),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (generation === undefined || !ready) return;
+    const lifetime: {
+      active: boolean;
+      running: boolean;
+      failures: number;
+      pending?: AutomaticUpdateCheckTrigger;
+      timer?: ReturnType<typeof setTimeout>;
+    } = { active: true, running: false, failures: 0 };
+    const schedule = (delay: number, trigger: AutomaticUpdateCheckTrigger) => {
+      clearTimeout(lifetime.timer);
+      lifetime.timer = setTimeout(() => void check(trigger), delay);
+    };
+    async function check(trigger: AutomaticUpdateCheckTrigger): Promise<void> {
+      if (!lifetime.active) return;
+      if (lifetime.running || latest.current.automatic?.busy) {
+        // A reconnect that arrives while busy keeps its meaning for the retry.
+        lifetime.pending = lifetime.pending === "reconnected" ? "reconnected" : trigger;
+        if (!lifetime.running) schedule(busyRetryMilliseconds, lifetime.pending);
+        return;
+      }
+      lifetime.running = true;
+      lifetime.pending = undefined;
+      setRead((previous) => ({ ...previous, checking: true }));
+      const startedWith = latest.current.selection;
+      let next: number;
+      try {
+        const result = await desktopApi.checkInstalledAutomatically(generation!, trigger);
+        if (!lifetime.active) return;
+        lifetime.failures = 0;
+        if (result.outcome === "turned_off") setEnabledState(false);
+        else if (result.outcome !== "already_running") setEnabledState(true);
+        if (result.outcome === "checked" || result.outcome === "nothing_due")
+          setRead({
+            checking: false,
+            failed: false,
+            lastAnsweredAt: Date.now(),
+            ...(typeof result.next_due_at === "number" ? { nextDueAt: result.next_due_at } : {}),
+            unfinished: result.outcomes.filter((outcome) => !outcome.ok).length,
+          });
+        else setRead((previous) => ({ ...previous, checking: false }));
+        if (result.outcome === "checked") {
+          latest.current.onChecked(result, startedWith);
+          await Promise.resolve(latest.current.automatic?.refresh()).catch(() => undefined);
+        }
+        next = nextAutomaticCheckDelay(result, Date.now(), 0);
+      } catch {
+        if (!lifetime.active) return;
+        lifetime.failures += 1;
+        setRead((previous) => ({ ...previous, checking: false, failed: true }));
+        next = nextAutomaticCheckDelay("failed", Date.now(), lifetime.failures);
+      } finally {
+        lifetime.running = false;
+      }
+      if (!lifetime.active) return;
+      // A request that arrived while this check ran is answered soon, not at the next turn.
+      if (lifetime.pending) schedule(reconnectSettleMilliseconds, lifetime.pending);
+      else schedule(next, "periodic");
+    }
+    const soon = (trigger: AutomaticUpdateCheckTrigger) => {
+      if (lifetime.running) {
+        lifetime.pending = lifetime.pending === "reconnected" ? "reconnected" : trigger;
+        return;
+      }
+      schedule(
+        reconnectSettleMilliseconds + Math.floor(Math.random() * jitterMilliseconds),
+        trigger,
+      );
+    };
+    request.current = soon;
+    schedule(
+      firstCheckDelayMilliseconds + Math.floor(Math.random() * jitterMilliseconds),
+      "startup",
+    );
+    const online = () => soon("reconnected");
+    window.addEventListener("online", online);
+    // Timers stop while the computer sleeps; a long heartbeat gap means it woke.
+    const clock = { beat: Date.now() };
+    const heartbeat = setInterval(() => {
+      const now = Date.now();
+      if (now - clock.beat > heartbeatMilliseconds + resumeGapMilliseconds) soon("reconnected");
+      clock.beat = now;
+    }, heartbeatMilliseconds);
+    return () => {
+      lifetime.active = false;
+      request.current = undefined;
+      clearTimeout(lifetime.timer);
+      clearInterval(heartbeat);
+      window.removeEventListener("online", online);
+    };
+  }, [generation, ready]);
+
+  const setEnabled = useCallback(async (value: boolean) => {
+    const saved = await desktopApi.setAutomaticInstalledUpdateChecks(value);
+    setEnabledState(saved);
+    if (saved) request.current?.("periodic");
+    return saved;
+  }, []);
+
+  return { ...read, enabled, setEnabled } satisfies AutomaticUpdateRead & {
+    setEnabled: (value: boolean) => Promise<boolean>;
+  };
 }

@@ -244,6 +244,10 @@ export type { UpdateSnapshot } from "./transport-types.generated";
 export type { UpstreamActivity } from "./transport-types.generated";
 
 export type UpdateCheckOutcome = Generated.TransportOutputs["desktop_update_check_outcome"];
+export type AutomaticInstalledUpdateCheck =
+  Generated.TransportOutputs["desktop_automatic_installed_update_check"];
+export type AutomaticUpdateCheckTrigger =
+  Requests.TransportInputs["desktop_automatic_update_check_trigger"];
 
 export type OperationEvent = Generated.TransportOutputs["operation_event"];
 
