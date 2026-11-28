@@ -427,8 +427,7 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
         if bytes.len() as u64 > MAXIMUM_INPUT_BYTES {
             return Err(portcove_core::PortcoveError::usage(
                 "listing name classification input exceeds 8 MiB",
-            )
-            .into());
+            ));
         }
         let names: portcove_core::ListingNamesInput = serde_json::from_slice(&bytes)
             .map_err(|_| portcove_core::PortcoveError::usage("invalid listing names input"))?;

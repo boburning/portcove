@@ -5,9 +5,8 @@ use crate::{
 };
 use base64::Engine as _;
 use portcove_core::{
-    ARTWORK_CACHE_MISS, ARTWORK_RETRY, ArtworkFraming, ArtworkResolvedSource,
-    ArtworkSelectionFraming, ArtworkSelectionPreview, ArtworkSlot, ArtworkState, ArtworkThumbnail,
-    PortcoveService,
+    ARTWORK_CACHE_MISS, ARTWORK_RETRY, ArtworkFraming, ArtworkSelectionFraming,
+    ArtworkSelectionPreview, ArtworkSlot, ArtworkState, ArtworkThumbnail, PortcoveService,
 };
 use serde::Serialize;
 use std::{
@@ -383,6 +382,10 @@ pub(crate) async fn get_collection_cover_thumbnail(
 }
 
 #[tauri::command]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "keep the flat Desktop IPC fields"
+)]
 pub(crate) async fn get_companion_cover_thumbnail(
     state: tauri::State<'_, DesktopState>,
     port_id: String,

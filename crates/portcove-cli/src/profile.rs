@@ -1,7 +1,10 @@
 //! CLI presentation for Core-owned local profiles and their immutable revisions.
 //! Core owns identity, validation, retention and recovery; this adapter parses
 //! arguments and renders the same decisions Desktop consumes.
-use std::{io::Read, path::PathBuf};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 use clap::{Subcommand, ValueEnum};
 use portcove_core::{
@@ -605,7 +608,7 @@ fn live_text(live: &portcove_core::LiveMods) -> String {
     lines.join("\n")
 }
 
-fn read_recipe(path: &PathBuf) -> Result<portcove_core::ProfileRecipe> {
+fn read_recipe(path: &Path) -> Result<portcove_core::ProfileRecipe> {
     portcove_core::ProfileRecipe::read_file(path)
 }
 

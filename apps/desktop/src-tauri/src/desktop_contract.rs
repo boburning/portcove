@@ -102,6 +102,10 @@ pub(crate) struct BootstrapStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[allow(
+    dead_code,
+    reason = "the CLI schema exporter has no native command bodies"
+)]
 pub(crate) enum LibrarySelectionEffect {
     Keep,
     ChangeStartup,
