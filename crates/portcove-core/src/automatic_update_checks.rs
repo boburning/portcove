@@ -477,9 +477,8 @@ mod tests {
     /// selection only for an ordinary channel-following installation.
     #[test]
     fn an_installation_is_flagged_only_when_the_observed_digest_differs() {
-        use crate::release::managed_observation::tests::{DIGEST, fixture};
-        use time::macros::datetime;
-        let now = datetime!(2026-11-28 12:00 UTC);
+        use crate::release::managed_observation::tests::{DIGEST, at, fixture};
+        let now = at("2026-11-28T12:00:00Z");
         let (port, listing, name) = fixture();
         let temporary = tempfile::tempdir().unwrap();
         let library = crate::Library::open(temporary.path().join("library")).unwrap();
@@ -517,7 +516,7 @@ mod tests {
         let changed = status(&older);
         assert_eq!(
             service.observed_change_at(&changed, now),
-            Some(datetime!(2026-11-28 10:00 UTC).unix_timestamp())
+            Some(at("2026-11-28T10:00:00Z").unix_timestamp())
         );
         // The installed bytes are the observed ones: nothing to ask for early.
         let same = status(DIGEST);

@@ -32,7 +32,7 @@ pub(crate) fn observed_managed_package(
     platform: Platform,
     now: OffsetDateTime,
 ) -> Option<ObservedManagedPackage> {
-    if port.release.provider != ReleaseSource::Github
+    if port.release.provider != crate::ReleaseSource::Github
         || port.release.curated.contains_key(&platform)
     {
         return None;
@@ -71,9 +71,14 @@ pub(crate) fn observed_managed_package(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use time::macros::datetime;
 
-    const NOW: OffsetDateTime = datetime!(2026-11-28 12:00 UTC);
+    pub(crate) fn at(value: &str) -> OffsetDateTime {
+        OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339).unwrap()
+    }
+
+    fn now() -> OffsetDateTime {
+        at("2026-11-28T12:00:00Z")
+    }
     pub(crate) const DIGEST: &str =
         "1111111111111111111111111111111111111111111111111111111111111111";
 
@@ -95,7 +100,7 @@ pub(crate) mod tests {
             "Game-macOS.dmg",
         ];
         for port in catalog.ports() {
-            if port.release.provider != ReleaseSource::Github
+            if port.release.provider != crate::ReleaseSource::Github
                 || port.release.curated.contains_key(&platform)
                 || port.release.rolling_tag.is_some()
                 || port.managed_acquisition_hold.is_some()
@@ -128,7 +133,7 @@ pub(crate) mod tests {
                         &listing,
                         ReleaseChannel::Stable,
                         platform,
-                        NOW,
+                        now(),
                     )
                     .is_some()
                 {
@@ -150,7 +155,7 @@ pub(crate) mod tests {
         crate::ListingUpstreamObservation {
             provider: "github".into(),
             repository: repository.clone(),
-            repository_id: None,
+            repository_id: Some(472_575_717),
             status: crate::ListingObservationStatus::Complete,
             attempted_at: "2026-11-28T10:00:00Z".into(),
             observed_at: Some("2026-11-28T10:00:00Z".into()),
@@ -181,7 +186,7 @@ pub(crate) mod tests {
         let (port, listing, name) = fixture();
         let platform = Platform::current().unwrap();
         let package =
-            observed_managed_package(&port, &listing, ReleaseChannel::Stable, platform, NOW)
+            observed_managed_package(&port, &listing, ReleaseChannel::Stable, platform, now())
                 .unwrap();
         assert_eq!(package.version, "v99.0.0");
         assert_eq!(package.asset_name, name);
@@ -189,7 +194,7 @@ pub(crate) mod tests {
         assert_eq!(package.sha256, DIGEST);
         assert_eq!(
             package.observed_at,
-            datetime!(2026-11-28 10:00 UTC).unix_timestamp()
+            at("2026-11-28T10:00:00Z").unix_timestamp()
         );
     }
 
@@ -201,26 +206,26 @@ pub(crate) mod tests {
             observed_managed_package(&port, listing, ReleaseChannel::Stable, platform, now)
         };
         // Expired, or not yet observed.
-        assert!(observed(&listing, datetime!(2026-11-28 22:00 UTC)).is_none());
-        assert!(observed(&listing, datetime!(2026-11-28 09:59 UTC)).is_none());
+        assert!(observed(&listing, at("2026-11-28T22:00:00Z")).is_none());
+        assert!(observed(&listing, at("2026-11-28T09:59:00Z")).is_none());
         // An incomplete asset list, or no provider digest.
         let mut incomplete = listing.clone();
         incomplete.upstream_observation = Some(observation(&port, &name, Some(DIGEST), false));
-        assert!(observed(&incomplete, NOW).is_none());
+        assert!(observed(&incomplete, now()).is_none());
         let mut undigested = listing.clone();
         undigested.upstream_observation = Some(observation(&port, &name, None, true));
-        assert!(observed(&undigested, NOW).is_none());
+        assert!(observed(&undigested, now()).is_none());
         // A signed observation of another repository never describes this port.
         let mut moved = port.clone();
         moved.release.repository = "SomeoneElse/Fork".into();
         assert!(
-            observed_managed_package(&moved, &listing, ReleaseChannel::Stable, platform, NOW)
+            observed_managed_package(&moved, &listing, ReleaseChannel::Stable, platform, now())
                 .is_none()
         );
         // Failed or partial observations are not used.
         let mut failed = listing.clone();
         failed.upstream_observation.as_mut().unwrap().status =
             crate::ListingObservationStatus::Incomplete;
-        assert!(observed(&failed, NOW).is_none());
+        assert!(observed(&failed, now()).is_none());
     }
 }
