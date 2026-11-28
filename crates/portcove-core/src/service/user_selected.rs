@@ -1568,6 +1568,8 @@ mod tests {
         // The first-listed date is directory recency; a retained selection does not keep it.
         expected_retained_listing.listed_at = None;
         expected_retained_listing.funding_urls = None;
+        // Mod websites come from the current directory, never the retained contract.
+        expected_retained_listing.mod_portals.clear();
         if expected_creating_definition.is_none() {
             expected_retained_listing.implementation = None;
             // Typed IGDB scenes belong to the current directory, outside the retained
