@@ -67,7 +67,16 @@
         "https://github.com/Nero2611/FrontschweineRecomp",
         "https://github.com/Nero2611/FrontschweineRecomp/blob/b8041f3be0db2bd4799b30ae83f27b1f1c1a6a9e/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "frontschweine-ps1-germany-pal-sles-02767",
+          "title": "Frontschweine / Hogs of War (PlayStation German PAL, SLES-02767)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/Nero2611/FrontschweineRecomp/blob/b8041f3be0db2bd4799b30ae83f27b1f1c1a6a9e/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

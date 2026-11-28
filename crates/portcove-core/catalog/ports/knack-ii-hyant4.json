@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Knack II"
+    "original_game_title": "Knack II",
+    "artwork": {
+      "game_id": 26194,
+      "cover_id": 214353,
+      "image_id": "co4le9",
+      "image_sha256": "19b24d3e787a81d02e4673630663e23c005463b0d1e6fc0c90324bcf19aee565",
+      "game_slug": "knack-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

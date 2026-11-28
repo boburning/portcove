@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Scarface: The World Is Yours"
+    "original_game_title": "Scarface: The World Is Yours",
+    "artwork": {
+      "game_id": 5139,
+      "cover_id": 79045,
+      "image_id": "co1ozp",
+      "image_sha256": "477e065b4814882d2646dc0188ee65949048a29ccb0992df8b0f5d681db6a99c",
+      "game_slug": "scarface-the-world-is-yours",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/samioan/shadowkey-remastered"],
       "source_editions": []
     },
-    "original_game_title": "The Elder Scrolls Travels: Shadowkey"
+    "original_game_title": "The Elder Scrolls Travels: Shadowkey",
+    "artwork": {
+      "game_id": 6262,
+      "cover_id": 153712,
+      "image_id": "co3als",
+      "image_sha256": "5050422f1f5fb4da1307f495388b5a2e8936d9803e93acb538a14b6227edb9f7",
+      "game_slug": "the-elder-scrolls-travels-shadowkey",
+      "match_kind": "underlying-game"
+    }
   }
 }

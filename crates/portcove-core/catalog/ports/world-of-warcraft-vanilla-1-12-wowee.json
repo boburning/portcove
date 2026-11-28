@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Kelsidavis/WoWee"],
       "source_editions": []
     },
-    "original_game_title": "World of Warcraft"
+    "original_game_title": "World of Warcraft",
+    "artwork": {
+      "game_id": 123,
+      "cover_id": 120815,
+      "image_id": "co2l7z",
+      "image_sha256": "f39730a459c79cf6e2376cdcc5e95a9101c955683e4d5f6ce824becafbc113f6",
+      "game_slug": "world-of-warcraft",
+      "match_kind": "underlying-game"
+    }
   }
 }

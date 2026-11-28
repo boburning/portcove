@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Betreazen/disciples2-godot"],
       "source_editions": []
     },
-    "original_game_title": "Disciples II: Rise of the Elves"
+    "original_game_title": "Disciples II: Rise of the Elves",
+    "artwork": {
+      "game_id": 11404,
+      "cover_id": 104694,
+      "image_id": "co28s6",
+      "image_sha256": "bd76aca3d9a73dd5bb8bbbf54e2881b9c5b0c59587a44ceccfa473f45a8d7828",
+      "game_slug": "disciples-ii-rise-of-the-elves",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -67,7 +67,16 @@
         "https://github.com/FWGS/xash3d-fwgs",
         "https://github.com/FWGS/xash3d-fwgs/tree/a7becfdf8d134eb2ae5cd083a45c816e6b4e42fc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "half-life-pc-steam",
+          "title": "Half-Life (PC, Steam edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/FWGS/xash3d-fwgs/blob/89962fea6f4fe2b6a2220173f50e8352b6d980c4/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

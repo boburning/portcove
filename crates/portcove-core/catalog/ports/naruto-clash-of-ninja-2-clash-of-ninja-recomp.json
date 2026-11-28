@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Naruto: Clash of Ninja 2"
+    "original_game_title": "Naruto: Clash of Ninja 2",
+    "artwork": {
+      "game_id": 24289,
+      "cover_id": 85943,
+      "image_id": "co1ubb",
+      "image_sha256": "3699b8c6aae4aa5b25a4793909f16ccda1256c39a0353257cfdcec66cff761ae",
+      "game_slug": "naruto-clash-of-ninja-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

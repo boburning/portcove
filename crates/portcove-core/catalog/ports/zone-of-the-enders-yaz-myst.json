@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/yaz-myst/zoe-recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Zone of the Enders"
+    "original_game_title": "Zone of the Enders",
+    "artwork": {
+      "game_id": 1472,
+      "cover_id": 101112,
+      "image_id": "co260o",
+      "image_sha256": "638cff50389b1c163d898d53080830c0cf4060b77f50af41d0dc4634f5c2398c",
+      "game_slug": "zone-of-the-enders",
+      "match_kind": "underlying-game"
+    }
   }
 }

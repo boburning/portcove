@@ -520,6 +520,8 @@ changing the game package or installation.
 The publisher also adds mod destinations that a listing's own upstream README
 designates, under the
 [README mod source rules](UPSTREAM-OBSERVATIONS.md#upstream-readme-mod-sources).
+It also adds GameBanana sections that exactly identify a port, under the
+[GameBanana port section rules](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections).
 A generated default can survive a provider outage across a verified GitHub
 rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different
@@ -2127,7 +2129,15 @@ narrow that match when supplied. An independently established positive IGDB
 `game_id` and exact `slug` may pin a known identity. These are proposal inputs,
 not admission authority. Original-title lookup requires one exact eligible match
 in the complete bounded result set; undeclared editions, ambiguity, sequels and
-truncated results remain fallback. All supplied identity facts must agree before
+truncated results remain fallback. When several exact-title games remain, the
+listing's reviewed `source_editions[].system` values are mapped to IGDB platform
+IDs and keep only games released on one of those systems. This tie-break is used
+only when exactly one game remains; it never admits a game that the exact
+identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
+hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
+systems, an IGDB entry typed as a Port whose platforms include none of them is
+refused, because it describes a separate system release. All supplied identity
+facts must agree before
 image acquisition. A coverless port falls through to its identified original game.
 Missing, ambiguous, mismatched or
 unusable assets produce specific nonblocking cover exceptions and generated
@@ -6108,6 +6118,15 @@ Each run, in one concurrency group (`listing-facts-batch`):
    state saved.
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
+
+If the independent inspection cache expires, the next deriving run can recover
+inspection receipts from the newest verified proposal in its five most recent
+worker history records. It verifies the appointed App, repository, source workflow and
+facts-table digest from the retained outputs. The current worker uses the
+receipts only when the repository ID, asset digests and parser versions still
+match. It still derives fresh facts and reproduces eligible entries through
+the existing qualification path. An absent or unverified proposal leaves the
+normal inspection path available.
 
 ###### Accumulated observations
 

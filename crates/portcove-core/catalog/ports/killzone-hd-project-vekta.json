@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/gustavomorinaga/project-vekta"],
       "source_editions": []
     },
-    "original_game_title": "Killzone HD"
+    "original_game_title": "Killzone HD",
+    "artwork": {
+      "game_id": 20003,
+      "cover_id": 164956,
+      "image_id": "co3ja4",
+      "image_sha256": "7945841b0e901352c1a25d182678232d43ad07971ed5786864cae82f6b7ce9a3",
+      "game_slug": "killzone-hd",
+      "match_kind": "underlying-game"
+    }
   }
 }

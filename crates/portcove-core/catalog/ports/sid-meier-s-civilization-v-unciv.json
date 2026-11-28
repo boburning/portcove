@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/yairm210/Unciv"],
       "source_editions": []
     },
-    "original_game_title": "Sid Meier's Civilization V"
+    "original_game_title": "Sid Meier's Civilization V",
+    "artwork": {
+      "game_id": 866,
+      "cover_id": 94417,
+      "image_id": "co20up",
+      "image_sha256": "354808dbad16424100167fba5d8a51fcc9de89dfd680b0971c421f3b0b04646c",
+      "game_slug": "sid-meier-s-civilization-v",
+      "match_kind": "underlying-game"
+    }
   }
 }

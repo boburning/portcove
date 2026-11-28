@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/remileonard/libRealSpace"],
       "source_editions": []
     },
-    "original_game_title": "Strike Commander"
+    "original_game_title": "Strike Commander",
+    "artwork": {
+      "game_id": 50188,
+      "cover_id": 275886,
+      "image_id": "co5wvi",
+      "image_sha256": "e4e8cf88eefccf693201d8d75178ba966bc172af19b2bff7eba2ea7d636e355b",
+      "game_slug": "strike-commander",
+      "match_kind": "underlying-game"
+    }
   }
 }

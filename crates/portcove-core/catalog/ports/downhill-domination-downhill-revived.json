@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Downhill Domination"
+    "original_game_title": "Downhill Domination",
+    "artwork": {
+      "game_id": 6340,
+      "cover_id": 162031,
+      "image_id": "co3h0v",
+      "image_sha256": "e12a11410c2a7d150527f7c44a297717fca25f7c222c2d00be3a809decbdf711",
+      "game_slug": "downhill-domination",
+      "match_kind": "underlying-game"
+    }
   }
 }

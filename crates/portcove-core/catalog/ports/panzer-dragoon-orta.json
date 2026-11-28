@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/wootbeer/ortarecomp"],
       "source_editions": []
     },
-    "original_game_title": "Panzer Dragoon Orta"
+    "original_game_title": "Panzer Dragoon Orta",
+    "artwork": {
+      "game_id": 1672,
+      "cover_id": 291552,
+      "image_id": "co68yo",
+      "image_sha256": "01e47692aba0809b9d23faef25831abf6555b3d9cac0c8c25fccb7296ae5563b",
+      "game_slug": "panzer-dragoon-orta",
+      "match_kind": "underlying-game"
+    }
   }
 }

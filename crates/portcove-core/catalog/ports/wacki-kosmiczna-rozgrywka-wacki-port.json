@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wacki: Kosmiczna rozgrywka"
+    "original_game_title": "Wacki: Kosmiczna rozgrywka",
+    "artwork": {
+      "game_id": 81666,
+      "cover_id": 497351,
+      "image_id": "coanrb",
+      "image_sha256": "5dfbb885d7d671f98ab0abf3c519bef010e672fe2a52458ffbfc3723a6af77a6",
+      "game_slug": "wacki-kosmiczna-rozgrywka",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -60,8 +60,8 @@
       ],
       "source_editions": [
         {
-          "id": "resident-evil-code-veronica-x-playstation-2",
-          "title": "Resident Evil Code: Veronica X (PlayStation 2)",
+          "id": "resident-evil-code-veronica-x-playstation-2-slus-20184",
+          "title": "Resident Evil Code: Veronica X (PlayStation 2 USA, SLUS-20184)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/aikatore/recvx-enhanced-port/blob/8a1b6f066f9aab03618a428c575e034c2769da55/README.md"

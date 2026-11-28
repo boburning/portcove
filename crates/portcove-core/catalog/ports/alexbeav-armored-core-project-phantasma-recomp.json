@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "armored-core-project-phantasma-playstation",
-          "title": "Armored Core: Project Phantasma (PlayStation)",
+          "id": "armored-core-project-phantasma-playstation-slus-00670",
+          "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/armored-core-project-phantasma-recomp/blob/5f79ffc1515435a2fd5ae318bad4f0159308f54a/game.toml"

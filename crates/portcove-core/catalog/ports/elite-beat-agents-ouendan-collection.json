@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Elite Beat Agents"
+    "original_game_title": "Elite Beat Agents",
+    "artwork": {
+      "game_id": 9109,
+      "cover_id": 111397,
+      "image_id": "co2dyd",
+      "image_sha256": "996e4abb2aed28e5a38c7e7348afa77dedf65da2ba6175f8e068fd96e4f9a1e3",
+      "game_slug": "elite-beat-agents",
+      "match_kind": "underlying-game"
+    }
   }
 }

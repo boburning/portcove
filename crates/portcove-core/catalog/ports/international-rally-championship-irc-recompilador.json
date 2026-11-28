@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "International Rally Championship"
+    "original_game_title": "International Rally Championship",
+    "artwork": {
+      "game_id": 50210,
+      "cover_id": 574225,
+      "image_id": "cocb2p",
+      "image_sha256": "e65b220648f8a293408c8cbb96ac892dbd046b427a9d385f9d919be322e20f45",
+      "game_slug": "international-rally-championship",
+      "match_kind": "underlying-game"
+    }
   }
 }

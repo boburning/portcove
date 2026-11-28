@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/konovalov-aleks/reSL"],
       "source_editions": []
     },
-    "original_game_title": "Shortline railroad"
+    "original_game_title": "Shortline railroad",
+    "artwork": {
+      "game_id": 223008,
+      "cover_id": 266183,
+      "image_id": "co5pdz",
+      "image_sha256": "e985cb11aad24b63f58e35d9c64a6e7974e81e7370546d4d670c29d60b93e5c5",
+      "game_slug": "shortline-railroad",
+      "match_kind": "underlying-game"
+    }
   }
 }

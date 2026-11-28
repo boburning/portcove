@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "P.N.03"
+    "original_game_title": "P.N.03",
+    "artwork": {
+      "game_id": 4060,
+      "cover_id": 563477,
+      "image_id": "coc2s5",
+      "image_sha256": "8e08fd2a52a03139cf6228c1a01a1e1a5b7f6174376e6d744b2412a95cde9c86",
+      "game_slug": "p-dot-n-03",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jeiel85/minebombers-reloaded"],
       "source_editions": []
     },
-    "original_game_title": "Mine Bombers"
+    "original_game_title": "Mine Bombers",
+    "artwork": {
+      "game_id": 14449,
+      "cover_id": 15604,
+      "image_id": "g6u0o9qhgnuw4pcd8hdd",
+      "image_sha256": "f93a8c1065aad48c5cf68b9726b2af1ddf78c780e90bdb0ccb079160ebafcb70",
+      "game_slug": "mine-bombers",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWF War Zone"
+    "original_game_title": "WWF War Zone",
+    "artwork": {
+      "game_id": 3645,
+      "cover_id": 136596,
+      "image_id": "co2xec",
+      "image_sha256": "9700197daa1431f072cf23ced0e470146abf88f603510d37cc6b4a536eaaf538",
+      "game_slug": "wwf-war-zone",
+      "match_kind": "underlying-game"
+    }
   }
 }

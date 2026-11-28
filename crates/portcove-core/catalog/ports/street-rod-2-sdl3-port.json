@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/kylofon/street-rod-2-sdl3"],
       "source_editions": []
     },
-    "original_game_title": "Street Rod 2"
+    "original_game_title": "Street Rod 2",
+    "artwork": {
+      "game_id": 38851,
+      "cover_id": 367297,
+      "image_id": "co7vep",
+      "image_sha256": "e37e1374fae6f1bc89d750f7016a6098dd3de65de1fa36e70d2d78048a39afba",
+      "game_slug": "street-rod-2-the-next-generation",
+      "match_kind": "underlying-game"
+    }
   }
 }

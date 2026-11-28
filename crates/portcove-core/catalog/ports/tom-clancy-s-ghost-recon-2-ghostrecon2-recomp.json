@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tom Clancy's Ghost Recon 2"
+    "original_game_title": "Tom Clancy's Ghost Recon 2",
+    "artwork": {
+      "game_id": 1298,
+      "cover_id": 91355,
+      "image_id": "co1yhn",
+      "image_sha256": "6d53c9d158304a09a742f8b81d6212c645623a729b40b7861409d11a032a48a5",
+      "game_slug": "tom-clancy-s-ghost-recon-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

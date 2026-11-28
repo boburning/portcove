@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mathewdouglas/Tourline-Prologue"],
       "source_editions": []
     },
-    "original_game_title": "Gran Turismo 5 Prologue"
+    "original_game_title": "Gran Turismo 5 Prologue",
+    "artwork": {
+      "game_id": 1599,
+      "cover_id": 93727,
+      "image_id": "co20bj",
+      "image_sha256": "3dc1cd13d4823313dd3151130ac9bc34a7bcda223677a8ec4a9598dff2d01773",
+      "game_slug": "gran-turismo-5-prologue",
+      "match_kind": "underlying-game"
+    }
   }
 }

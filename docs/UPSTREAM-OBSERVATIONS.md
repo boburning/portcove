@@ -1964,6 +1964,17 @@ the same separate project share that lookup and its evidence. A reused slug
 holds the old association until its identity is resolved. Project-only
 observation leaves the declared acquisition source intact.
 
+The same destination rules apply to public GitLab projects named by listings.
+The observer checks the exact GitLab project path and ID, then reads its
+designated default-branch README by that ID. GitLab and GitHub IDs are kept
+separate even when their numbers match. The GitLab work shares the existing
+eight-request budget for project-only reads in a batch and can use up to four
+requests from it. GitLab quota is shared with GitLab release reads. When the
+provider reports a quota without a reset time, its retry clock or a one-hour
+recheck prevents an indefinite hold. A GitLab README can add a mod link or an eligible Core
+browser to a listing. Package and loader authority still comes from the
+reviewed runtime contracts.
+
 Each hosted opportunity gives this lane up to a sixth of the GitHub request
 allowance, one request per repository. Repositories never assessed go first.
 Completed results are renewed after six to eight days, spread by repository
@@ -2001,6 +2012,45 @@ assert that every package at the destination is compatible with this port.
 GameBanana and Thunderstore destinations enable the existing read-only browser
 in released clients. Other destinations open in the browser. Package and
 profile actions still require the existing operational contracts.
+
+### GameBanana port sections
+
+GameBanana runs separate mod sections for many native ports, named for example
+`Starship (Star Fox 64 PC Port)`. Once a week the observer reads GameBanana's
+complete public game index and the profile page of each candidate section. A
+candidate has a port-style name, a `Recompiled` name or a listing's exact name.
+The read uses GameBanana's own retry clock and none of the GitHub request
+allowance, and it is skipped in offline-only batches. It starts only with at
+least two minutes left in the opportunity and stops itself after 90 seconds. A
+shifted index (`index-changed`), more than 256 candidates
+(`candidate-capacity`), a rate limit (honoured for at most a week) or a failed
+profile read keeps the previous complete observation, which expires after 28
+days.
+
+A section is associated with a listing by one of two rules:
+
+| Rule                | Evidence                                                                                                                                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `section-homepage`  | The section's declared homepage is the GitHub repository that exactly one listing names as its project.                                                                                                                                                              |
+| `port-section-name` | The section is named `<Port> (<Original> PC Port)` or `(<Original> Native Port)`. The port name equals exactly one listing's name, and the original equals that listing's original title or its subtitle after the last colon. No other section uses that port name. |
+
+Name similarity alone only makes a candidate. Two accepted sections for one
+listing establish neither.
+
+The signed publisher adds an accepted section as a descriptive GameBanana
+website with source ID `obs-gb-<game ID>`, which released clients browse
+read-only. The section is the listing's GameBanana identity only when no authored,
+bound or other generated website names a different GameBanana game; otherwise
+nothing is added. When the Thunderstore registry links exactly one listed
+community to that same GameBanana game, the publisher also adds that community
+under the registry's generated ID, unless the listing or its definition already
+names it. Authored websites, provider bindings, other generated
+GameBanana or Thunderstore websites and definition sources take precedence.
+`no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+the publisher keeps only an identical previously signed section for the same
+listing, project and original game. This association describes where a port's
+mods are published. It does not make every package in the section compatible
+with the port.
 
 ## Scheduled catalog media health
 

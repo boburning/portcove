@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Shining Soul II"
+    "original_game_title": "Shining Soul II",
+    "artwork": {
+      "game_id": 6594,
+      "cover_id": 220120,
+      "image_id": "co4pug",
+      "image_sha256": "6659d516492887fa9cdb3e21bad96c840cc7e95ebc8686ca620c14cfae809953",
+      "game_slug": "shining-soul-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

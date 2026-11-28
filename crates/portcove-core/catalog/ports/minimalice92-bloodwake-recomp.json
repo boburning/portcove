@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Blood Wake"
+    "original_game_title": "Blood Wake",
+    "artwork": {
+      "game_id": 5754,
+      "cover_id": 142465,
+      "image_id": "co31xd",
+      "image_sha256": "13131748ecf8ef44d0dd73f959f336a634979cbf015ed59a5ec68b75b24e684d",
+      "game_slug": "blood-wake",
+      "match_kind": "underlying-game"
+    }
   }
 }

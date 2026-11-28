@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "real-steel",
       "evidence_urls": ["https://github.com/thefixinhixon/RealSteelRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "real-steel-xbla-584111e0",
+          "title": "Real Steel (Xbox 360 XBLA, title ID 584111E0)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/thefixinhixon/RealSteelRecomp/blob/4e33bd3b0d910dda1ed287573622f7d248f8f762/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

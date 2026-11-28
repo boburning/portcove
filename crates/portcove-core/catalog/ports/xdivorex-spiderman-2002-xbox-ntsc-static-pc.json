@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Spider-Man"
+    "original_game_title": "Spider-Man",
+    "artwork": {
+      "game_id": 375632,
+      "cover_id": 502459,
+      "image_id": "coarp7",
+      "image_sha256": "4f95f8318183e4de4f0f6b1e434756051f1342501a894ceea1fc0bb74258b420",
+      "game_slug": "spider-man--14",
+      "match_kind": "underlying-game"
+    }
   }
 }

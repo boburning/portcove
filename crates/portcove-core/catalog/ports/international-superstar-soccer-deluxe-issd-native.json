@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "International Superstar Soccer Deluxe"
+    "original_game_title": "International Superstar Soccer Deluxe",
+    "artwork": {
+      "game_id": 9862,
+      "cover_id": 180904,
+      "image_id": "co3vl4",
+      "image_sha256": "7caf37d6fe14a3fe4e4d4d750ddc84b9234ca2b17c3175184994493063eb6f45",
+      "game_slug": "international-superstar-soccer-deluxe",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Breakers"
+    "original_game_title": "Breakers",
+    "artwork": {
+      "game_id": 72533,
+      "cover_id": 237758,
+      "image_id": "co53ge",
+      "image_sha256": "599ecd4712b70fc8a6ee722a8ebd0eeeb2ad57e44bfe233aff79f243600a2368",
+      "game_slug": "breakers--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

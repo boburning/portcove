@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/rob646464/city-folk-recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Animal Crossing: City Folk"
+    "original_game_title": "Animal Crossing: City Folk",
+    "artwork": {
+      "game_id": 2688,
+      "cover_id": 526568,
+      "image_id": "cobaaw",
+      "image_sha256": "5846eb73cc6d521afb9acb153c2cb3c31f8fad88b520cb5820b7fee89aa8b71c",
+      "game_slug": "animal-crossing-city-folk",
+      "match_kind": "underlying-game"
+    }
   }
 }

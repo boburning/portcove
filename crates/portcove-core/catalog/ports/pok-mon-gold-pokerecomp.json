@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Gold"
+    "original_game_title": "Pokémon Gold",
+    "artwork": {
+      "game_id": 1558,
+      "cover_id": 266338,
+      "image_id": "co5pia",
+      "image_sha256": "c4eaf36f94396d584a5f372c6668f4330a8b076645964650279f7acd10a4381f",
+      "game_slug": "pokemon-gold-version",
+      "match_kind": "underlying-game"
+    }
   }
 }

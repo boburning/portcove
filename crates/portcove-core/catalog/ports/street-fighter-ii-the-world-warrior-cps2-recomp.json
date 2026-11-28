@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 3186,
+      "cover_id": 240293,
+      "image_id": "co55et",
+      "image_sha256": "57c1ffbb5ca0fbf60d64f8be8765126d56e5f8766f7ee91d690d0f4a6406b191",
+      "game_slug": "street-fighter-ii",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/thobbsinteractive/magic-carpet-2-hd"],
       "source_editions": []
     },
-    "original_game_title": "Magic Carpet 2"
+    "original_game_title": "Magic Carpet 2",
+    "artwork": {
+      "game_id": 780,
+      "cover_id": 116632,
+      "image_id": "co2hzs",
+      "image_sha256": "412a209640d1070bfa7f78dc908a00c15127e1658466d185476f24d3486c547d",
+      "game_slug": "magic-carpet-2-the-netherworlds",
+      "match_kind": "underlying-game"
+    }
   }
 }

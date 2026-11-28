@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Streets of Rage 3"
+    "original_game_title": "Streets of Rage 3",
+    "artwork": {
+      "game_id": 1654,
+      "cover_id": 199309,
+      "image_id": "co49sd",
+      "image_sha256": "ef1ca9d465ff4382f3a32602a8fe386ef75d9f1bdfed102e58dfd95def78d85b",
+      "game_slug": "streets-of-rage-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

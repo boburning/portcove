@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenNFS/OpenNFS"],
       "source_editions": []
     },
-    "original_game_title": "Need for Speed II"
+    "original_game_title": "Need for Speed II",
+    "artwork": {
+      "game_id": 91,
+      "cover_id": 505919,
+      "image_id": "coaudb",
+      "image_sha256": "b78e48245af32a935d7bdffabb5b377ed2362e1f474ca4ce8e28e34326c262e1",
+      "game_slug": "need-for-speed-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

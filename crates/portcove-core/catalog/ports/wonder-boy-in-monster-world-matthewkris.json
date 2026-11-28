@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wonder Boy in Monster World"
+    "original_game_title": "Wonder Boy in Monster World",
+    "artwork": {
+      "game_id": 9540,
+      "cover_id": 236334,
+      "image_id": "co52cu",
+      "image_sha256": "c476a07cf8eae611a1cc35c8653e9a6e83b1444ed904b0cde12b939b34b3a9a9",
+      "game_slug": "wonder-boy-in-monster-world",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Metroid Prime 4: Beyond"
+    "original_game_title": "Metroid Prime 4: Beyond",
+    "artwork": {
+      "game_id": 37136,
+      "cover_id": 526085,
+      "image_id": "cob9xh",
+      "image_sha256": "4a11a7e5094d7df2b8280ea4ae8032f74a7c0d99f201921679bd601c49441d64",
+      "game_slug": "metroid-prime-4-beyond",
+      "match_kind": "underlying-game"
+    }
   }
 }

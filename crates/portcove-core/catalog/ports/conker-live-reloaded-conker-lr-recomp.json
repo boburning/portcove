@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Conker: Live & Reloaded"
+    "original_game_title": "Conker: Live & Reloaded",
+    "artwork": {
+      "game_id": 1425,
+      "cover_id": 135051,
+      "image_id": "co2w7f",
+      "image_sha256": "6b0cad0c6cb8f89b43b8e6f23576e33c5976ca4cd4676e71f7e586aa7156b442",
+      "game_slug": "conker-live-reloaded",
+      "match_kind": "underlying-game"
+    }
   }
 }

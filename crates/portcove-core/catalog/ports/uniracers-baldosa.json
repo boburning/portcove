@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/baldosa/uniracers-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Uniracers"
+    "original_game_title": "Uniracers",
+    "artwork": {
+      "game_id": 16743,
+      "cover_id": 109891,
+      "image_id": "co2csj",
+      "image_sha256": "9d98fc461ca8354dcc9d155e292ceab5f2362f8c7a0d4af8ed9ac8fe9eec1e02",
+      "game_slug": "uniracers",
+      "match_kind": "underlying-game"
+    }
   }
 }

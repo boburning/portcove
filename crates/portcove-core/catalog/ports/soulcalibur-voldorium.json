@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Soulcalibur"
+    "original_game_title": "Soulcalibur",
+    "artwork": {
+      "game_id": 1564,
+      "cover_id": 89656,
+      "image_id": "co1x6g",
+      "image_sha256": "efbdf51c2ee9b30d4f2f5df8f81a64faa5c540e7938f9c1381504104ea1a90a9",
+      "game_slug": "soulcalibur",
+      "match_kind": "underlying-game"
+    }
   }
 }

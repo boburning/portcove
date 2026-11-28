@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Fatal Fury 3: Road to the Final Victory"
+    "original_game_title": "Fatal Fury 3: Road to the Final Victory",
+    "artwork": {
+      "game_id": 6690,
+      "cover_id": 209283,
+      "image_id": "co4hhf",
+      "image_sha256": "593f1b61960e22eaea963d2e378cb766d41d2b84ff2ece64687ad036c3b17b94",
+      "game_slug": "fatal-fury-3-road-to-the-final-victory",
+      "match_kind": "underlying-game"
+    }
   }
 }

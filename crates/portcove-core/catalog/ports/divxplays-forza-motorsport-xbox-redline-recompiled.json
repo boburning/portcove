@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Forza Motorsport"
+    "original_game_title": "Forza Motorsport",
+    "artwork": {
+      "game_id": 3073,
+      "cover_id": 422148,
+      "image_id": "co91qc",
+      "image_sha256": "56accb9a6ae1223931b122f2b254428788bc1e1682a408cd41ab40adf9bf1653",
+      "game_slug": "forza-motorsport",
+      "match_kind": "underlying-game"
+    }
   }
 }

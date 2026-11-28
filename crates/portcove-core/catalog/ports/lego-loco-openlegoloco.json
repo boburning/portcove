@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/GuusSeldenthuis/LegoLoco"],
       "source_editions": []
     },
-    "original_game_title": "LEGO Loco"
+    "original_game_title": "LEGO Loco",
+    "artwork": {
+      "game_id": 10667,
+      "cover_id": 155646,
+      "image_id": "co3c3i",
+      "image_sha256": "c516536a26dad853c5dc27af4dd1c559cd35f8551557b6f1d40615435bd1f177",
+      "game_slug": "lego-loco",
+      "match_kind": "underlying-game"
+    }
   }
 }

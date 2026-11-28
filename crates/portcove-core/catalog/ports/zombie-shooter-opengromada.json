@@ -46,6 +46,14 @@
         }
       ]
     },
-    "original_game_title": "Zombie Shooter"
+    "original_game_title": "Zombie Shooter",
+    "artwork": {
+      "game_id": 16017,
+      "cover_id": 381862,
+      "image_id": "co86na",
+      "image_sha256": "5362993ad61861f38c9a65f6b276d229817c3c550c751799d48f9ddc10a57dbe",
+      "game_slug": "zombie-shooter",
+      "match_kind": "underlying-game"
+    }
   }
 }

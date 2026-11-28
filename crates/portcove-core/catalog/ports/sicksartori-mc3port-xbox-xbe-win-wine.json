@@ -13,13 +13,31 @@
       "evidence_urls": ["https://github.com/SickSartori/mc3port"],
       "source_editions": [
         {
-          "id": "midnight-club-3-dub-edition-xbox",
-          "title": "Midnight Club 3: DUB Edition Remix (Xbox)",
+          "id": "midnight-club-3-dub-edition-remix-xbox-europe",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox Europe)",
           "system": "xbox",
-          "evidence_urls": ["https://github.com/SickSartori/mc3port"]
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
+        },
+        {
+          "id": "midnight-club-3-dub-edition-remix-xbox-usa",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
         }
       ]
     },
-    "original_game_title": "Midnight Club 3: DUB Edition Remix"
+    "original_game_title": "Midnight Club 3: DUB Edition Remix",
+    "artwork": {
+      "game_id": 22583,
+      "cover_id": 69282,
+      "image_id": "co1hgi",
+      "image_sha256": "f2d6a9b9d849f756d7d21154b6cde9973806416ceb7e5a49ccf353658df95368",
+      "game_slug": "midnight-club-3-dub-edition-remix",
+      "match_kind": "underlying-game"
+    }
   }
 }

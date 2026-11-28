@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Broken Sword: The Shadow of the Templars"
+    "original_game_title": "Broken Sword: The Shadow of the Templars",
+    "artwork": {
+      "game_id": 616,
+      "cover_id": 229028,
+      "image_id": "co4wpw",
+      "image_sha256": "c5bec8f6c9c5a8a9b97925aa82c3dc540d01cb89485fbaf4276fc8c8b7cd4f20",
+      "game_slug": "circle-of-blood",
+      "match_kind": "underlying-game"
+    }
   }
 }

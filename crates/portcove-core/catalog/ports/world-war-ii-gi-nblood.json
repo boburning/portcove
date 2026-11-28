@@ -57,6 +57,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 2533,
+      "cover_id": 181103,
+      "image_id": "co3vqn",
+      "image_sha256": "c88e03c74c924f4752f784cc1793e9cbf80e6d81b1ae16b2de2531021cb246f2",
+      "game_slug": "world-war-ii-gi",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

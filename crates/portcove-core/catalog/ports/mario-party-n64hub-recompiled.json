@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mario Party"
+    "original_game_title": "Mario Party",
+    "artwork": {
+      "game_id": 2327,
+      "cover_id": 96867,
+      "image_id": "co22qr",
+      "image_sha256": "e8ad84ee8d0c7111b77c9ffb3a926dcbd803fbcbdeca4c3ae044cb751ed6662d",
+      "game_slug": "mario-party",
+      "match_kind": "underlying-game"
+    }
   }
 }

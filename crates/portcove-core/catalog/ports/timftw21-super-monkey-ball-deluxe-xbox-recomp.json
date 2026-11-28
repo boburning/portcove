@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Monkey Ball Deluxe"
+    "original_game_title": "Super Monkey Ball Deluxe",
+    "artwork": {
+      "game_id": 2929,
+      "cover_id": 128930,
+      "image_id": "co2rhe",
+      "image_sha256": "25ce2b561384191cb7fa7785c83c92fee887c00bea32330caf722cc842fe89a4",
+      "game_slug": "super-monkey-ball-deluxe",
+      "match_kind": "underlying-game"
+    }
   }
 }

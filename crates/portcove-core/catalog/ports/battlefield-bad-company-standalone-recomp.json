@@ -13,8 +13,25 @@
       "evidence_urls": [
         "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "battlefield-bad-company-xbox-360-title-454107f9",
+          "title": "Battlefield: Bad Company (Xbox 360, Title ID 454107F9)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-/blob/1ff0933da0214700555d40aa37631ec363a75089/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Battlefield: Bad Company"
+    "original_game_title": "Battlefield: Bad Company",
+    "artwork": {
+      "game_id": 473,
+      "cover_id": 89834,
+      "image_id": "co1xbe",
+      "image_sha256": "9e5631a6ac41f8b775b8602d7f369eba50f8da40422ffa0aab195069ef04287a",
+      "game_slug": "battlefield-bad-company",
+      "match_kind": "underlying-game"
+    }
   }
 }

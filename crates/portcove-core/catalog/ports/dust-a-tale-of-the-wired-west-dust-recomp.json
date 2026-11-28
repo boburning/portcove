@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/twitchplayskh/Dust-a-tale-of-the-wired-west-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Dust: A Tale of the Wired West"
+    "original_game_title": "Dust: A Tale of the Wired West",
+    "artwork": {
+      "game_id": 21868,
+      "cover_id": 361966,
+      "image_id": "co7ram",
+      "image_sha256": "2d6268ab29fdfdd33605cf1a6ceed22e6d7b50ff35a659c414fd0a5915be7915",
+      "game_slug": "dust-a-tale-of-the-wired-west",
+      "match_kind": "underlying-game"
+    }
   }
 }

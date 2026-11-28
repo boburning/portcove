@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Final Fantasy"
+    "original_game_title": "Final Fantasy",
+    "artwork": {
+      "game_id": 385,
+      "cover_id": 137204,
+      "image_id": "co2xv8",
+      "image_sha256": "26e322f30eb50400f3cc02d74ab09ea28503470fcf74b7b5a8eb07ef720c450c",
+      "game_slug": "final-fantasy",
+      "match_kind": "underlying-game"
+    }
   }
 }

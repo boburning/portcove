@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Frogger's Adventures: Temple of the Frog"
+    "original_game_title": "Frogger's Adventures: Temple of the Frog",
+    "artwork": {
+      "game_id": 6411,
+      "cover_id": 203982,
+      "image_id": "co4de6",
+      "image_sha256": "99025b89c526548afa7b3650becfb7f44d30450b730e72be7032e73934f932bb",
+      "game_slug": "frogger-s-adventures-temple-of-the-frog",
+      "match_kind": "underlying-game"
+    }
   }
 }

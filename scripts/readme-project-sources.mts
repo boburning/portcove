@@ -12,10 +12,13 @@ import { observationHash } from "./upstream-observer.mts";
 export const maxReadmeProjectRows = 16384;
 
 const repositorySlug = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/u;
+export const gitlabRepositorySlug =
+  /^(?=.{3,256}$)(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}\/)+[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/u;
 
 export interface ReadmeProject {
   slug: string;
   port_ids: string[];
+  provider?: "gitlab";
 }
 
 export interface ReadmeProjectProgress {
@@ -26,15 +29,15 @@ export interface ReadmeProjectProgress {
 }
 
 /** Retain exact project IDs already established by release observation. */
-export function readmeRepositoryPins(sources: unknown) {
+export function readmeRepositoryPins(sources: unknown, provider: "github" | "gitlab" = "github") {
   const pins = new Map<string, number | null>();
   if (!isRecord(sources)) return pins;
   for (const entry of Object.values(sources)) {
     if (
       !isRecord(entry) ||
-      (entry.provider ?? "github") !== "github" ||
+      (entry.provider ?? "github") !== provider ||
       typeof entry.repository !== "string" ||
-      !repositorySlug.test(entry.repository) ||
+      !(provider === "github" ? repositorySlug : gitlabRepositorySlug).test(entry.repository) ||
       typeof entry.repository_id !== "number" ||
       !Number.isSafeInteger(entry.repository_id) ||
       entry.repository_id <= 0
@@ -68,6 +71,7 @@ export function readmeProjectSubject(
     repository_id,
     binding: observationHash([
       readmeModSourcePolicy,
+      ...(project.provider ? [project.provider] : []),
       repository_id,
       project.slug.toLowerCase(),
       project.port_ids,
@@ -114,10 +118,14 @@ export function recordReadmeProjectAttempt(
 ): ReadmeProjectProgress {
   const boundId = prior?.repository_id ?? id ?? null;
   if (boundId === null) {
+    const retryAt = result.state === "unavailable" ? Date.parse(result.retry_after ?? "") : NaN;
+    const next = now + retryHours * 3_600_000;
     return {
       repository_id: null,
       progress: null,
-      next_due_at: new Date(now + retryHours * 3_600_000).toISOString(),
+      next_due_at: new Date(
+        Number.isFinite(retryAt) ? Math.max(next, retryAt) : next,
+      ).toISOString(),
       reason: result.state === "observed" ? "repository-binding-unresolved" : result.reason,
     };
   }
@@ -142,12 +150,13 @@ export function recordReadmeProjectAttempt(
 export function validateReadmeProjectProgress(
   value: unknown,
   now: number,
+  provider: "github" | "gitlab" = "github",
 ): asserts value is Record<string, ReadmeProjectProgress> {
   if (!isRecord(value) || Object.keys(value).length > maxReadmeProjectRows)
     throw Error("Invalid separate README project checkpoint");
   for (const [slug, row] of Object.entries(value)) {
     if (
-      !repositorySlug.test(slug) ||
+      !(provider === "github" ? repositorySlug : gitlabRepositorySlug).test(slug) ||
       slug !== slug.toLowerCase() ||
       !isRecord(row) ||
       Object.keys(row).length !== 4 ||

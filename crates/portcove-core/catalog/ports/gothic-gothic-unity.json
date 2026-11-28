@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Gothic-Unity-Project/Gothic-Unity"],
       "source_editions": []
     },
-    "original_game_title": "Gothic"
+    "original_game_title": "Gothic",
+    "artwork": {
+      "game_id": 2261,
+      "cover_id": 100766,
+      "image_id": "co25r2",
+      "image_sha256": "26bf3a688eb24539a05171b0f77cc4244522785f680e667786440bae9dd473e9",
+      "game_slug": "gothic",
+      "match_kind": "underlying-game"
+    }
   }
 }

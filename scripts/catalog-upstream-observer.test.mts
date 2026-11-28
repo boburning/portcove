@@ -2169,6 +2169,88 @@ void test("changing the download channel preserves the verified README project i
   );
 });
 
+void test("GitLab project READMEs share the bounded lane and resume due projects", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: ["one", "two", "three"].map((name) => ({
+      id: name,
+      name,
+      summary: name,
+      project_url: `https://gitlab.com/example/${name}`,
+    })),
+  };
+  const calls: string[] = [];
+  const observe = (prior: unknown) =>
+    advanceCatalogObservations(input, prior, {
+      ...h.options,
+      excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+      readmeModRequestLimit: 8,
+      observeReadmeMods: async () => {
+        throw Error("GitLab must use its own provider");
+      },
+      observeGitlabReadmeProject: async (project, _pin, account) => {
+        account.admitRequest();
+        account.admitRequest();
+        calls.push(project.slug);
+        const id = calls.length;
+        return {
+          id,
+          result: {
+            state: "observed",
+            repository_id: id,
+            path: "",
+            blob: "",
+            destinations: [],
+            ambiguities: [],
+          },
+        };
+      },
+    });
+  const first = await observe(null);
+  assert.equal(first.report.readme_mod_sources?.enrolled, 3);
+  assert.equal(first.report.readme_mod_sources?.absent, 2);
+  assert.equal(first.report.readme_mod_sources?.deferred, 1);
+  assert.equal(first.report.readme_mod_sources?.requests, 4);
+  assert.deepEqual(calls, ["example/one", "example/three"]);
+  const held = await observe({
+    ...first.checkpoint,
+    provider_capacities: {
+      "https://gitlab.com": {
+        remaining: 0,
+        limit: 100,
+        reset_at: new Date(h.options.now!() + 60_000).toISOString(),
+        retry_at: new Date(h.options.now!() + 120_000).toISOString(),
+      },
+    },
+  });
+  assert.equal(held.report.readme_mod_sources?.deferred, 1);
+  assert.equal(held.report.readme_mod_sources?.requests, 0);
+  assert.equal(calls.length, 2);
+  const next = await observe({
+    ...first.checkpoint,
+    provider_retry_at: new Date(h.options.now!() + 60_000).toISOString(),
+  });
+  assert.deepEqual(calls, ["example/one", "example/three", "example/two"]);
+  assert.equal(next.report.readme_mod_sources?.deferred, 0);
+  assert.equal(next.checkpoint.readme_gitlab_projects?.["example/two"]?.repository_id, 3);
+  const small = await advanceCatalogObservations(input, null, {
+    ...h.options,
+    config: { ...h.options.config, budget: { ...h.options.config.budget, requests: 2 } },
+    excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+    readmeModRequestLimit: 8,
+    observeReadmeMods: async () => {
+      throw Error("GitLab must use its own provider");
+    },
+    observeGitlabReadmeProject: async (_project, _pin, account) => {
+      account.admitRequest();
+      account.admitRequest();
+      return { result: { state: "unavailable", reason: "provider-transport" } };
+    },
+  });
+  assert.equal(small.report.readme_mod_sources?.requests, 2);
+});
+
 void test("a full checkpoint retains the fitting README prefix and keeps later subjects due", async () => {
   const h = harness();
   const input = {
@@ -4846,9 +4928,14 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
     JSON.stringify(h.options.config),
   );
   await writeFile(catalog, JSON.stringify(h.input));
+  const gameBananaRequests: string[] = [];
   const runtime = {
     root,
     deadline: h.options.now!() + 500000,
+    gameBananaFetch: (async (input) => {
+      gameBananaRequests.push(new Request(input).url);
+      return new Response(null, { status: 503 });
+    }) as typeof fetch,
     now: h.options.now!,
     inspectCatalog: async () =>
       new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
@@ -4876,6 +4963,17 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
   };
   const result = await runCatalogOpportunity(["--cli", cli], runtime);
   assert.ok(result.batches > 1);
+  assert.deepEqual(gameBananaRequests, [
+    "https://gamebanana.com/apiv11/Game/Index?_nPage=1&_nPerpage=50",
+  ]);
+  const gameBanana = { requests: 1, indexed: null, sections: null, exception: "unavailable" };
+  assert.deepEqual(result.report.gamebanana_sections, gameBanana);
+  const summary: unknown = JSON.parse(
+    await readFile(path.join(result.handoff_directory, "summary.json"), "utf8"),
+  );
+  assert.ok(isRecord(summary));
+  assert.deepEqual(summary.gamebanana_sections, gameBanana);
+  assert.equal(result.checkpoint.gamebanana_sections?.exception, "unavailable");
   assert.equal(result.report.pending_source_keys.length, 0);
   assert.equal(
     await readFile(path.join(root, "work/upstream-observer/catalog/checkpoint.json"), "utf8"),
@@ -5271,6 +5369,52 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   );
 });
 
+void test("only comparable completed GitHub facts count as material changes", async () => {
+  const h = harness();
+  const listing = { id: "mixed-description", project_url: "https://github.com/owner/shared" };
+  const catalog = { ...h.input, listings: [listing] };
+  const key = catalogObservationSources(catalog).sources.find(
+    (source) => source.repository === "owner/shared",
+  )!.key;
+  const first = await advanceCatalogObservations(catalog, null, h.options);
+  assert.deepEqual(first.report.failures, []);
+  const initial = first.checkpoint.sources[key]!;
+  assert.ok(initial.last_complete_facts_sha256);
+  assert.equal(initial.last_material_facts_change_at, undefined);
+
+  const revised = { ...catalog, listings: [{ ...listing, artwork: [{ image_id: "new-cover" }] }] };
+  h.advanceClock(36 * 3600000);
+  const refresh = await advanceCatalogObservations(revised, first.checkpoint, h.options);
+  assert.deepEqual(refresh.report.failures, []);
+  const reobserved = refresh.checkpoint.sources[key]!;
+  assert.notEqual(reobserved.completed_scope_sha256, initial.completed_scope_sha256);
+  assert.notEqual(reobserved.last_change_at, initial.last_change_at);
+  assert.equal(reobserved.last_complete_facts_sha256, initial.last_complete_facts_sha256);
+  assert.equal(reobserved.last_material_facts_change_at, undefined);
+
+  h.bumpRelease();
+  h.advanceClock(36 * 3600000);
+  const changed = await advanceCatalogObservations(revised, refresh.checkpoint, h.options);
+  assert.deepEqual(changed.report.failures, []);
+  const observed = changed.checkpoint.sources[key]!;
+  assert.notEqual(observed.last_complete_facts_sha256, reobserved.last_complete_facts_sha256);
+  assert.equal(observed.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
+  validateCatalogObserverCheckpoint(changed.checkpoint, h.options.now!());
+
+  const invalid = structuredClone(changed.checkpoint);
+  invalid.sources[key]!.last_material_facts_change_at = "2027-01-01T00:00:00Z";
+  assert.throws(() => validateCatalogObserverCheckpoint(invalid, h.options.now!()), /progress/u);
+
+  h.advanceClock(36 * 3600000);
+  const projectionOnly = await advanceCatalogObservations(catalog, changed.checkpoint, h.options);
+  assert.deepEqual(projectionOnly.report.failures, []);
+  assert.equal(
+    projectionOnly.checkpoint.sources[key]!.last_complete_facts_sha256,
+    observed.last_complete_facts_sha256,
+  );
+  assert.equal(projectionOnly.checkpoint.sources[key]!.last_material_facts_change_at, undefined);
+});
+
 void test("binding diagnostics fit the summary budget without removing source coverage", () => {
   const summary = { source_statuses: ["source"], scope_binding_inputs: { value: "入力" } };
   const bytes = Buffer.byteLength(JSON.stringify(summary));
@@ -5567,6 +5711,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
   const calls: string[] = [];
   let exported: unknown[] = [];
   let providerObservations: Record<string, unknown>[] = [];
+  let archived = false;
   const options: CatalogObservationOptions = {
     ...h.options,
     projectProvider: async () => {
@@ -5603,7 +5748,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
                   file_sha256: "a".repeat(64),
                 },
               ]
-            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived: false };
+            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived };
       return new Response(JSON.stringify(body), {
         headers: { "x-page": "1", "x-per-page": "100", "x-next-page": "" },
       });
@@ -5721,6 +5866,16 @@ void test("GitLab descriptive listings reuse the provider collector and export n
     new Date(h.options.now!()).toISOString(),
   );
   assert.equal(providerObservations[0]?.completed_at, new Date(h.options.now!()).toISOString());
+  const sameFacts = refreshed.checkpoint.sources[key]!;
+  assert.equal(sameFacts.last_material_facts_change_at, undefined);
+
+  archived = true;
+  h.advanceClock(36 * 3600000);
+  const updated = await advanceCatalogObservations(catalog, refreshed.checkpoint, options);
+  assert.deepEqual(updated.report.failures, []);
+  const newFacts = updated.checkpoint.sources[key]!;
+  assert.notEqual(newFacts.last_complete_facts_sha256, sameFacts.last_complete_facts_sha256);
+  assert.equal(newFacts.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
 });
 
 void test("descriptive provider identity refuses arbitrary hosts and reports unsupported observation without release absence", async () => {

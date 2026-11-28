@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "DriveClub"
+    "original_game_title": "DriveClub",
+    "artwork": {
+      "game_id": 1940,
+      "cover_id": 127004,
+      "image_id": "co2pzw",
+      "image_sha256": "d5c35f7266fcd2f846c981f52b69c2a03dd0ef4266e3cf08c64b4821db8208c7",
+      "game_slug": "driveclub",
+      "match_kind": "underlying-game"
+    }
   }
 }

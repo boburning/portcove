@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Scooby-Doo! Night of 100 Frights"
+    "original_game_title": "Scooby-Doo! Night of 100 Frights",
+    "artwork": {
+      "game_id": 2860,
+      "cover_id": 79046,
+      "image_id": "co1ozq",
+      "image_sha256": "f7b61a5ec4d059326a2db6763b04cbe7e75a1fbea133dbdc9ae2a0e1465587ed",
+      "game_slug": "scooby-doo-night-of-100-frights",
+      "match_kind": "underlying-game"
+    }
   }
 }

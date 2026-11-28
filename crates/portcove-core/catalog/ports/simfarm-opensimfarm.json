@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/alissonkn/opensimfarm"],
       "source_editions": []
     },
-    "original_game_title": "SimFarm"
+    "original_game_title": "SimFarm",
+    "artwork": {
+      "game_id": 8804,
+      "cover_id": 274076,
+      "image_id": "co5vh8",
+      "image_sha256": "504bf7ba6b699f4ff46f8a0e5ba6db382720b1bafab05a514d170d538bc1f7c7",
+      "game_slug": "simfarm",
+      "match_kind": "underlying-game"
+    }
   }
 }

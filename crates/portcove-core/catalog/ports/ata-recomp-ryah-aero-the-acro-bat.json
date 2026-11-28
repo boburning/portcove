@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "aero-the-acro-bat",
       "evidence_urls": ["https://github.com/Ryah/ATA-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "aero-the-acro-bat-genesis-usa-crc-a3a7a8b5",
+          "title": "Aero the Acro-Bat (Genesis USA, CRC32 A3A7A8B5)",
+          "system": "mega-drive-genesis",
+          "evidence_urls": [
+            "https://github.com/Ryah/ATA-Recomp/blob/a091dec32fe3fcf2922cb824b96b562cb10900e8/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

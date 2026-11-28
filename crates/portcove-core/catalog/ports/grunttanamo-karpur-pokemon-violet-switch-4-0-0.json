@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Violet"
+    "original_game_title": "Pokémon Violet",
+    "artwork": {
+      "game_id": 191930,
+      "cover_id": 270118,
+      "image_id": "co5sfa",
+      "image_sha256": "92d71e69acc22e0652345aaaf3adc7bef658bf5131a1f5f1f9e8d6917ea5d3d0",
+      "game_slug": "pokemon-violet",
+      "match_kind": "underlying-game"
+    }
   }
 }

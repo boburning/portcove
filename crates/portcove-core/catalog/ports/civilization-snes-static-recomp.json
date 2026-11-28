@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Sid Meier's Civilization"
+    "original_game_title": "Sid Meier's Civilization",
+    "artwork": {
+      "game_id": 355843,
+      "cover_id": 473193,
+      "image_id": "coa549",
+      "image_sha256": "ef5a19273a65bcd2b4ab98d1cbbe5bddd06a32a2374421e632f47557e9a7da9d",
+      "game_slug": "sid-meiers-civilization--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

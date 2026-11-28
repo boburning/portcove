@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/swgb-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Star Wars: Galactic Battlegrounds"
+    "original_game_title": "Star Wars: Galactic Battlegrounds",
+    "artwork": {
+      "game_id": 139,
+      "cover_id": 357173,
+      "image_id": "co7nlh",
+      "image_sha256": "84bf4f9ed9aac382b9ceb4bf2b75802e4b1c23eff4f1f0246337390bf10b51ae",
+      "game_slug": "star-wars-galactic-battlegrounds",
+      "match_kind": "underlying-game"
+    }
   }
 }

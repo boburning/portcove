@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Marvel: Ultimate Alliance 2"
+    "original_game_title": "Marvel: Ultimate Alliance 2",
+    "artwork": {
+      "game_id": 568,
+      "cover_id": 114767,
+      "image_id": "co2gjz",
+      "image_sha256": "d4d93fc5940c6ff0f80f3d761ae413ae709c62f73bf4829cc2c416323d642a8b",
+      "game_slug": "marvel-ultimate-alliance-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

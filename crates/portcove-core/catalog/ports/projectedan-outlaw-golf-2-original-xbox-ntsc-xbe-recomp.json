@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Outlaw Golf 2"
+    "original_game_title": "Outlaw Golf 2",
+    "artwork": {
+      "game_id": 3437,
+      "cover_id": 467478,
+      "image_id": "coa0pi",
+      "image_sha256": "4cfaa7b0273486e60e8d33245889e81cfdc4b31584abd2e97b00ae48b9d30fa0",
+      "game_slug": "outlaw-golf-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

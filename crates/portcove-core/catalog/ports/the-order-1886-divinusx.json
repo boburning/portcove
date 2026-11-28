@@ -95,6 +95,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 3048,
+      "cover_id": 129138,
+      "image_id": "co2rn6",
+      "image_sha256": "544d18f4edcca4f00fbbf5accc8484fbce5d20ef517b824cd156248c06b25830",
+      "game_slug": "the-order-1886",
+      "match_kind": "underlying-game"
     }
   }
 }

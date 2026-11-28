@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jval1972/Rad-X"],
       "source_editions": []
     },
-    "original_game_title": "Radix: Beyond the Void"
+    "original_game_title": "Radix: Beyond the Void",
+    "artwork": {
+      "game_id": 11628,
+      "cover_id": 221074,
+      "image_id": "co4qky",
+      "image_sha256": "0405190625baa82715dbddd8e176147e42a3468e90184bd98891d44c8737807b",
+      "game_slug": "radix-beyond-the-void",
+      "match_kind": "underlying-game"
+    }
   }
 }

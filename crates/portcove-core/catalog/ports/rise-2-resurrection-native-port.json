@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ArthurReboulSalze/RiseOftheRobots2"],
       "source_editions": []
     },
-    "original_game_title": "Rise 2: Resurrection"
+    "original_game_title": "Rise 2: Resurrection",
+    "artwork": {
+      "game_id": 20256,
+      "cover_id": 317896,
+      "image_id": "co6tag",
+      "image_sha256": "076c93ef029bc2c3c214416ec3e216f188fbaab125967d33ace73c9601e5aeae",
+      "game_slug": "rise-2-resurrection",
+      "match_kind": "underlying-game"
+    }
   }
 }

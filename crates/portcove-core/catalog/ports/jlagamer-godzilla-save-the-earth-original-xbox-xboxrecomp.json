@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Godzilla: Save the Earth"
+    "original_game_title": "Godzilla: Save the Earth",
+    "artwork": {
+      "game_id": 5847,
+      "cover_id": 229174,
+      "image_id": "co4wty",
+      "image_sha256": "f38f05c39ab93c4545233cb8ffea45322ced37a697d50f010ec383ed9b28467e",
+      "game_slug": "godzilla-save-the-earth",
+      "match_kind": "underlying-game"
+    }
   }
 }

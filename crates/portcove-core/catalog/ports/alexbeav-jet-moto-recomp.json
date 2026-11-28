@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Jet Moto"
+    "original_game_title": "Jet Moto",
+    "artwork": {
+      "game_id": 20717,
+      "cover_id": 466754,
+      "image_id": "coa05e",
+      "image_sha256": "d8d75bee6c8788d768903b7e5a6c096e4365ce249d4d7fed6eb1e005265fe238",
+      "game_slug": "jet-moto",
+      "match_kind": "underlying-game"
+    }
   }
 }

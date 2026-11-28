@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DiamondDogz/Valkyria-Revolution-PS4RT-Windows"],
       "source_editions": []
     },
-    "original_game_title": "Valkyria Revolution"
+    "original_game_title": "Valkyria Revolution",
+    "artwork": {
+      "game_id": 14673,
+      "cover_id": 92180,
+      "image_id": "co1z4k",
+      "image_sha256": "8ff32733d5db31dabcdfc7c310783558d3df784ee3c72af48b3eaccee9835073",
+      "game_slug": "valkyria-revolution",
+      "match_kind": "underlying-game"
+    }
   }
 }

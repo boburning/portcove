@@ -89,6 +89,7 @@ export interface ReadmeModProgress {
 export interface ReadmeModSubject {
   repository_id: number;
   slug: string;
+  provider?: "gitlab";
   /** Every listing whose project is this exact repository. */
   port_ids: string[];
   binding: string;
@@ -145,7 +146,7 @@ type Candidate = ReadmeModDestination & { provider?: ProviderId; key: string };
 /** Classify one link. `subject` is the README's own repository slug. */
 export function classifyReadmeModLink(
   raw: string,
-  context: { modContext: boolean; subject: string },
+  context: { modContext: boolean; subject: string; provider?: "gitlab" | undefined },
 ): Candidate | undefined {
   const url = URL.parse(raw);
   if (!url || url.username || url.password || url.port) return;
@@ -318,6 +319,7 @@ export function classifyReadmeModLink(
       route === "wiki" &&
       page &&
       /^(?:community-)?mods$|^mod-list$|^installing-mods$/iu.test(page) &&
+      context.provider !== "gitlab" &&
       `${owner}/${repo}`.toLowerCase() === context.subject.toLowerCase()
     )
       return {
@@ -326,6 +328,24 @@ export function classifyReadmeModLink(
         name: "Project wiki",
         url: `https://github.com/${owner}/${repo}/wiki/${page}`,
         key: `${owner}/${repo}/wiki`.toLowerCase(),
+      };
+    return;
+  }
+  if (host === "gitlab.com" && path.at(-3) === "-" && path.at(-2) === "wikis") {
+    const page = path.at(-1);
+    const project = path.slice(0, -3).join("/");
+    if (
+      context.provider === "gitlab" &&
+      project.toLowerCase() === context.subject.toLowerCase() &&
+      page &&
+      /^(?:community-)?mods$|^mod-list$|^installing-mods$/iu.test(page)
+    )
+      return {
+        rule: "project-wiki",
+        site: "community_site",
+        name: "Project wiki",
+        url: `https://gitlab.com/${project}/-/wikis/${page}`,
+        key: `gitlab:${project}/wiki`.toLowerCase(),
       };
     return;
   }
@@ -350,7 +370,11 @@ export function classifyReadmeModLink(
 }
 
 /** Accepted destinations in document order, with separately held provider groups. */
-export async function assessReadmeModDestinations(text: string, subject: string) {
+export async function assessReadmeModDestinations(
+  text: string,
+  subject: string,
+  provider?: "gitlab",
+) {
   const { default: MarkdownIt } = await import("markdown-it");
   const parser = new MarkdownIt("commonmark", { html: true, linkify: true }).enable("linkify");
   const tokens = parser.parse(text, {});
@@ -383,7 +407,7 @@ export async function assessReadmeModDestinations(text: string, subject: string)
       if (/^<(?:pre|code|script|style|template)\b/iu.test(block.content.trimStart())) continue;
       const context = modContext.test(section) || modContext.test(block.content);
       for (const href of hrefs(block.content)) {
-        const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+        const candidate = classifyReadmeModLink(href, { modContext: context, subject, provider });
         if (candidate) found.push(candidate);
       }
       continue;
@@ -406,7 +430,11 @@ export async function assessReadmeModDestinations(text: string, subject: string)
         else if (name && opaque.at(-1) === name) opaque.pop();
         else if (!opaque.length)
           for (const href of hrefs(token.content)) {
-            const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+            const candidate = classifyReadmeModLink(href, {
+              modContext: context,
+              subject,
+              provider,
+            });
             if (candidate) found.push(candidate);
           }
         continue;
@@ -414,7 +442,7 @@ export async function assessReadmeModDestinations(text: string, subject: string)
       if (opaque.length || token.type !== "link_open") continue;
       const href = token.attrGet("href");
       if (typeof href !== "string" || href.length > 1024) continue;
-      const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+      const candidate = classifyReadmeModLink(href, { modContext: context, subject, provider });
       if (candidate) found.push(candidate);
     }
   }
@@ -523,6 +551,14 @@ export async function observeReadmeModSources(
   )?.[1];
   if (!owner || owner.toLowerCase() !== repository.slug.toLowerCase())
     return { state: "held", reason: "repository-binding-unresolved" };
+  return readmeModDocument(repository, { ...body, path: body.path });
+}
+
+/** Apply the same path, bytes and destination rules to a provider's bound document. */
+export async function readmeModDocument(
+  repository: { id: number; slug: string; provider?: "gitlab" },
+  body: Record<string, unknown> & { path: string },
+): Promise<ReadmeModObservation> {
   if (
     body.path.length > 256 ||
     !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(body.path)
@@ -545,7 +581,7 @@ export async function observeReadmeModSources(
     repository_id: repository.id,
     path: body.path,
     blob: String(body.sha),
-    ...(await assessReadmeModDestinations(text, repository.slug)),
+    ...(await assessReadmeModDestinations(text, repository.slug, repository.provider)),
   };
 }
 
@@ -821,8 +857,9 @@ const thunderstoreCommunity = /^https:\/\/thunderstore\.io\/c\/[a-z0-9]+(?:[-_][
 /** Stable per destination, so a change of discovery rule keeps a player's hide.
  * Thunderstore communities use the repository-bound generated ID that released
  * readers already scope hides and duplicates to by community. */
-export function readmeModPortalId(url: string, repositoryId: number) {
-  if (thunderstoreCommunity.test(url)) return `obs-gh-thunderstore-${repositoryId}`;
+export function readmeModPortalId(url: string, repositoryId: number, provider?: "gitlab") {
+  if (provider !== "gitlab" && thunderstoreCommunity.test(url))
+    return `obs-gh-thunderstore-${repositoryId}`;
   return readmeModPortalPrefix + createHash("sha256").update(url).digest("hex").slice(0, 20);
 }
 
@@ -853,7 +890,7 @@ export function readmeModPortals(
       ? proof.destinations.filter(({ rule }) => rule !== "provider-item-community")
       : proof.destinations;
   return destinations.map((destination) => ({
-    id: readmeModPortalId(destination.url, subject.repository_id),
+    id: readmeModPortalId(destination.url, subject.repository_id, subject.provider),
     site: destination.site,
     name: destination.name,
     url: destination.url,
@@ -874,7 +911,7 @@ export function isReadmeModPortal(portal: unknown): portal is {
     Object.keys(portal).length === 5 &&
     typeof portal.id === "string" &&
     typeof portal.url === "string" &&
-    (portal.id === readmeModPortalId(portal.url, 0) ||
+    (portal.id === readmeModPortalId(portal.url, 0, "gitlab") ||
       (thunderstoreCommunity.test(portal.url) &&
         /^obs-gh-thunderstore-[1-9]\d*$/u.test(portal.id))) &&
     Object.values(readmeModInstructions).includes(portal.instructions as never) &&

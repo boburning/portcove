@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Paper Mario: The Thousand-Year Door"
+    "original_game_title": "Paper Mario: The Thousand-Year Door",
+    "artwork": {
+      "game_id": 3349,
+      "cover_id": 100900,
+      "image_id": "co25us",
+      "image_sha256": "9643019f3b3dc2d9e85612ad65aa8866191c7f42f04287a665dbd50975b281e6",
+      "game_slug": "paper-mario-the-thousand-year-door",
+      "match_kind": "underlying-game"
+    }
   }
 }

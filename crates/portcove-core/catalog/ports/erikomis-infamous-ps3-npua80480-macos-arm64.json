@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "inFAMOUS"
+    "original_game_title": "inFAMOUS",
+    "artwork": {
+      "game_id": 523,
+      "cover_id": 236081,
+      "image_id": "co525t",
+      "image_sha256": "3bfdc437c3f1a24dc5ecb63cd3c44dbe53f64f6f687da5778b9f768fbd5a610b",
+      "game_slug": "infamous",
+      "match_kind": "underlying-game"
+    }
   }
 }

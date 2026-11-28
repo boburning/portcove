@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Guitar Hero 5"
+    "original_game_title": "Guitar Hero 5",
+    "artwork": {
+      "game_id": 2672,
+      "cover_id": 237935,
+      "image_id": "co53lb",
+      "image_sha256": "11cb5213936257f75144619f6f8b3ebca406a37a047426a6791c16acd1b13b61",
+      "game_slug": "guitar-hero-5",
+      "match_kind": "underlying-game"
+    }
   }
 }

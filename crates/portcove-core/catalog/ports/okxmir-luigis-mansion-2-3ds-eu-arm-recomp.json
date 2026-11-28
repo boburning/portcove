@@ -11,8 +11,25 @@
       "format_version": 1,
       "id": "luigis-mansion-2",
       "evidence_urls": ["https://github.com/Okxmir/luigis-mansion-2-recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "luigis-mansion-2-nintendo-3ds-europe-ctr-p-aggp",
+          "title": "Luigi’s Mansion 2 (Nintendo 3DS, Europe, CTR-P-AGGP)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/Okxmir/luigis-mansion-2-recompiled/blob/6dee93972115b5c379b643a6d2b89df030f2b4c4/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Luigi's Mansion 2"
+    "original_game_title": "Luigi's Mansion 2",
+    "artwork": {
+      "game_id": 2476,
+      "cover_id": 180847,
+      "image_id": "co3vjj",
+      "image_sha256": "09b9ef01a2b6172b09703e30fc89069c63d2646b10956f6c3c9df378d90ebc4e",
+      "game_slug": "luigi-s-mansion-dark-moon",
+      "match_kind": "underlying-game"
+    }
   }
 }

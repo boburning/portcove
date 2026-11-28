@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "007: Everything or Nothing"
+    "original_game_title": "007: Everything or Nothing",
+    "artwork": {
+      "game_id": 1644,
+      "cover_id": 95617,
+      "image_id": "co21s1",
+      "image_sha256": "6bcdcac5d242b74eddb312d83a179c913feb1a628278773a7eb3fdfb51497ed0",
+      "game_slug": "james-bond-007-everything-or-nothing",
+      "match_kind": "underlying-game"
+    }
   }
 }

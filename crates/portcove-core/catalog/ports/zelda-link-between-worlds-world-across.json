@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/PaceTea/world-across"],
       "source_editions": []
     },
-    "original_game_title": "The Legend of Zelda: A Link Between Worlds"
+    "original_game_title": "The Legend of Zelda: A Link Between Worlds",
+    "artwork": {
+      "game_id": 2909,
+      "cover_id": 172387,
+      "image_id": "co3p0j",
+      "image_sha256": "142ebac95c08a138e1fee97c43fed7bdbb86631248b7bab8db75bec84eec790b",
+      "game_slug": "the-legend-of-zelda-a-link-between-worlds",
+      "match_kind": "underlying-game"
+    }
   }
 }

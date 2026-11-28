@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
 import type { LibraryOrganization } from "../../types";
 import { OrganizationControls, type Organization } from "./OrganizationControls";
@@ -25,6 +25,32 @@ const organization: Organization = {
 
 afterEach(async () => {
   await cleanup();
+});
+
+it("keeps the collection draft and focus when the popover is dismissed and reopened", async () => {
+  const { initializeLocalization } = await import("../../localization");
+  await initializeLocalization(["en-US"]).changeLanguage("en");
+  await render(
+    <OrganizationControls
+      organization={organization}
+      selected="all"
+      onSelect={() => {}}
+      discover={false}
+    />,
+  );
+  const trigger = page.getByRole("button", { name: "Collections", exact: true });
+  await trigger.click();
+  await page.getByText("Edit collections", { exact: true }).click();
+  const name = page.getByRole("textbox", { name: "Collection name" });
+  await name.fill("Weekend projects");
+
+  await userEvent.keyboard("{Escape}");
+  await expect.element(trigger).toHaveFocus();
+  await expect.element(name).not.toBeInTheDocument();
+
+  await trigger.click();
+  await expect.element(name).toBeVisible();
+  await expect.element(name).toHaveValue("Weekend projects");
 });
 
 it("lists exact collection names with counts in the current language", async () => {

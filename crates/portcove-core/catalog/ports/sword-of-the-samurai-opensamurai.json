@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ToolAssisted-run/OpenSamurai"],
       "source_editions": []
     },
-    "original_game_title": "Sword of the Samurai"
+    "original_game_title": "Sword of the Samurai",
+    "artwork": {
+      "game_id": 9218,
+      "cover_id": 276720,
+      "image_id": "co5xio",
+      "image_sha256": "a6c442c99b701be716fd555a9574521838bb8e60016788c00391223ca04f4a34",
+      "game_slug": "sword-of-the-samurai",
+      "match_kind": "underlying-game"
+    }
   }
 }

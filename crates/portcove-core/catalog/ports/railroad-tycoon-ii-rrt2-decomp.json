@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/pedryvo/rrt2-decomp"],
       "source_editions": []
     },
-    "original_game_title": "Railroad Tycoon II"
+    "original_game_title": "Railroad Tycoon II",
+    "artwork": {
+      "game_id": 285,
+      "cover_id": 277078,
+      "image_id": "co5xsm",
+      "image_sha256": "b1ff3b479668610bf18661463ff28e646089ea0028c192409bee31c13d7f74b3",
+      "game_slug": "railroad-tycoon-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -58,6 +58,7 @@ import {
 } from "./port-upstream-facts.mts";
 import { observeReadmeModSources } from "./readme-mod-sources.mts";
 import { readmeProjectIdentity } from "./readme-project-sources.mts";
+import { observeGitlabReadmeProject } from "./gitlab-readme-mod-sources.mts";
 import {
   launcherRootBatchSize,
   launcherRootQuery,
@@ -258,6 +259,7 @@ export async function runCatalogUpstreams(
     projectProvider?: typeof projectProviderObservation;
     providerFetch?: typeof fetch;
     modProviderRegistryFetch?: typeof fetch;
+    gameBananaFetch?: typeof fetch;
     observeFirstPartyModLinks?: boolean;
     launcherRootAvailability?: LauncherRootAvailability;
     launcherModRequestLimit?: number;
@@ -471,6 +473,7 @@ export async function runCatalogUpstreams(
       ...(runtime.modProviderRegistryFetch
         ? { modProviderRegistryFetch: runtime.modProviderRegistryFetch }
         : {}),
+      ...(runtime.gameBananaFetch ? { gameBananaFetch: runtime.gameBananaFetch } : {}),
       githubScope,
       policyIdentity: coreIdentity.sha256,
       definitionHash: (portId) => definitionHashes.get(portId) ?? "",
@@ -736,6 +739,13 @@ export async function runCatalogUpstreams(
                 { id: subject.repository_id, slug: subject.slug },
                 readBoundModMetadata(subject.slug, account, false, readmeModMetadata),
               ),
+            observeGitlabReadmeProject: (project, pinnedId, account) =>
+              observeGitlabReadmeProject(project, pinnedId, account, {
+                deadline: operationDeadline,
+                now,
+                ...(runtime.providerFetch ? { fetch: runtime.providerFetch } : {}),
+                ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+              }),
           }
         : {}),
       readOriginalRecognition: async (repository, endpoint, account) => {
@@ -1076,7 +1086,7 @@ export async function runCatalogOpportunity(
     await appendFile(process.env.GITHUB_OUTPUT, `catalog_handoff_directory=${handoff.directory}\n`);
   }
   try {
-    const { modProviderRegistryFetch, ...batchRuntime } = runtime;
+    const { modProviderRegistryFetch, gameBananaFetch, ...batchRuntime } = runtime;
     let prioritizeConfigured = true;
     let offlinePolicyCompleted = 0;
     const maxRequests =
@@ -1093,6 +1103,7 @@ export async function runCatalogOpportunity(
           launcherRootAvailability,
           // One registry request per hosted opportunity, including partial responses.
           ...(prioritizeConfigured && modProviderRegistryFetch ? { modProviderRegistryFetch } : {}),
+          ...(prioritizeConfigured && gameBananaFetch ? { gameBananaFetch } : {}),
           launcherModRequestLimit: Math.min(
             launcherRequestsRemaining,
             hostedLauncherModRequestLimit(config.budget.requests),
@@ -1152,6 +1163,7 @@ export async function runCatalogOpportunity(
               format: 1,
               kind: "catalog-observation-batch",
               offline_policy_only: offlinePolicyOnly,
+              gamebanana_sections: batch.report.gamebanana_sections,
               launcher_mod_sources: batch.report.launcher_mod_sources,
               reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
               readme_mod_sources: batch.report.readme_mod_sources,
@@ -1193,6 +1205,9 @@ export async function runCatalogOpportunity(
         coverage:
           "partial diagnostic export; full obligations remain in current checkpoint and catalog",
         checkpoint_sha256: observationHash(result.checkpoint),
+        ...(result.report.gamebanana_sections
+          ? { gamebanana_sections: result.report.gamebanana_sections }
+          : {}),
         bounded_batches: result.batches,
         offline_policy_completed_sources: offlinePolicyCompleted,
         total_sources: result.report.total_sources,
@@ -1251,6 +1266,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             deadline: Date.parse(deadline),
             scheduledPrioritySources,
             modProviderRegistryFetch: fetch,
+            gameBananaFetch: fetch,
             observeFirstPartyModLinks: true,
           });
     if (process.env.GITHUB_OUTPUT && deadline === undefined) {

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWF Attitude"
+    "original_game_title": "WWF Attitude",
+    "artwork": {
+      "game_id": 3643,
+      "cover_id": 277079,
+      "image_id": "co5xsn",
+      "image_sha256": "f781a9fc957057827337b407f4e0f52173c6f2787cb01b5619b160f99cbe0ad8",
+      "game_slug": "wwf-attitude",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rocket Power: Beach Bandits"
+    "original_game_title": "Rocket Power: Beach Bandits",
+    "artwork": {
+      "game_id": 4092,
+      "cover_id": 79030,
+      "image_id": "co1oza",
+      "image_sha256": "b9687f354714e988f21514f372d703df491c79fb7410a0129e6f3a820c850a61",
+      "game_slug": "rocket-power-beach-bandits",
+      "match_kind": "underlying-game"
+    }
   }
 }

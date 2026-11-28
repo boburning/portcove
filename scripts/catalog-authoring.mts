@@ -269,6 +269,8 @@ function publicUrl(value: unknown, field: string) {
 export const observedModPortalPrefix = "obs-ts-";
 /** Mod sources the upstream README designates; see readme-mod-sources.mts. */
 export const readmeModPortalPrefix = "obs-rd-";
+/** GameBanana sections that exactly identify a port; see gamebanana-port-sections.mts. */
+export const gameBananaPortalPrefix = "obs-gb-";
 
 function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing {
   const { integration, listing } = record;
@@ -341,6 +343,7 @@ function checkListingModPortals(value: unknown, listingId: string) {
       !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(portal.id) ||
       portal.id.startsWith(observedModPortalPrefix) ||
       portal.id.startsWith(readmeModPortalPrefix) ||
+      portal.id.startsWith(gameBananaPortalPrefix) ||
       (portal.id.startsWith(observedLauncherModPortalPrefix) &&
         (repositoryId === undefined || !isBoundLauncherModPortal(portal, repositoryId))) ||
       ids.has(portal.id) ||

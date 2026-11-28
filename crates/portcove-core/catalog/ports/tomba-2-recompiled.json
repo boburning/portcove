@@ -63,7 +63,17 @@
         "https://github.com/mstan/Tomba2Recomp/blob/97709516d657480ea66cbe2473d9fbae5986ca81/README.md",
         "https://github.com/mstan/Tomba2Recomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "tomba-2-ps1-usa-scus-94454",
+          "title": "Tomba! 2: The Evil Swine Return (PlayStation USA, SCUS-94454)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/mstan/Tomba2Recomp/blob/e064e93d9522477361b9334adee96f55aedffc49/README.md",
+            "https://github.com/mstan/Tomba2Recomp/releases/tag/v0.3.3"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tomba! 2"
   },

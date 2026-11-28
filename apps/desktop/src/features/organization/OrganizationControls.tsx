@@ -102,7 +102,6 @@ export function OrganizationControls({
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(Boolean(triggerLabel));
   const allGames = useRef<HTMLButtonElement>(null);
-  const inputId = useId();
   const snapshot = organization.snapshot;
   const controls = (
     <div
@@ -159,71 +158,18 @@ export function OrganizationControls({
           </Button>
         ))}
       {!discover && (
-        <details
-          className="text-sm"
-          open={editing}
-          onToggle={(event) => setEditing(event.currentTarget.open)}
-        >
-          <summary className="disclosure-pad-2 cursor-pointer pe-2">{t("edit.summary")}</summary>
-          <form
-            className="mt-2 flex max-w-full flex-wrap items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const collectionName = name.trim();
-              if (!collectionName || organization.busy) return;
-              void organization
-                .commit({
-                  kind: "upsert_collection",
-                  collection_id: crypto.randomUUID(),
-                  name: collectionName,
-                })
-                .then((saved) => {
-                  if (saved) setName("");
-                });
-            }}
-          >
-            <label htmlFor={inputId}>
-              {t("edit.nameLabel")}
-              <Input
-                id={inputId}
-                value={name}
-                maxLength={80}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <Button
-              type="submit"
-              disabled={!snapshot || organization.busy || !name.trim()}
-              variant="outline"
-            >
-              {t("edit.create")}
-            </Button>
-          </form>
-          {snapshot &&
-            Object.entries(snapshot.collections).map(([id, collection]) => (
-              <p key={id} className="flex flex-wrap items-center gap-2">
-                <bdi>{collection.name}</bdi>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={organization.busy}
-                  onClick={() => {
-                    void organization
-                      .commit({ kind: "remove_collection", collection_id: id })
-                      .then((removed) => {
-                        if (removed && selected === `collection:${id}`) {
-                          onSelect("all");
-                          allGames.current?.focus();
-                        }
-                      });
-                  }}
-                >
-                  {t("edit.remove")}
-                </Button>
-              </p>
-            ))}
-          <p className="text-xs text-pc-muted-foreground">{t("edit.note")}</p>
-        </details>
+        <CollectionEditor
+          organization={organization}
+          editing={editing}
+          setEditing={setEditing}
+          name={name}
+          setName={setName}
+          selected={selected}
+          selectAll={() => {
+            onSelect("all");
+            allGames.current?.focus();
+          }}
+        />
       )}
       {children}
       {organization.failure && (
@@ -292,6 +238,94 @@ export function OrganizationControls({
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+function CollectionEditor({
+  organization,
+  editing,
+  setEditing,
+  name,
+  setName,
+  selected,
+  selectAll,
+}: {
+  organization: Organization;
+  editing: boolean;
+  setEditing: (value: boolean) => void;
+  name: string;
+  setName: (value: string) => void;
+  selected: string;
+  selectAll: () => void;
+}) {
+  const { t } = useAppTranslation("organization");
+  const inputId = useId();
+  const snapshot = organization.snapshot;
+  return (
+    <details
+      className="text-sm"
+      open={editing}
+      onToggle={(event) => setEditing(event.currentTarget.open)}
+    >
+      <summary className="disclosure-pad-2 cursor-pointer pe-2">{t("edit.summary")}</summary>
+      <form
+        className="mt-2 flex max-w-full flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const collectionName = name.trim();
+          if (!collectionName || organization.busy) return;
+          void organization
+            .commit({
+              kind: "upsert_collection",
+              collection_id: crypto.randomUUID(),
+              name: collectionName,
+            })
+            .then((saved) => {
+              if (saved) setName("");
+            });
+        }}
+      >
+        <label htmlFor={inputId}>
+          {t("edit.nameLabel")}
+          <Input
+            id={inputId}
+            value={name}
+            maxLength={80}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <Button
+          type="submit"
+          disabled={!snapshot || organization.busy || !name.trim()}
+          variant="outline"
+        >
+          {t("edit.create")}
+        </Button>
+      </form>
+      {snapshot &&
+        Object.entries(snapshot.collections).map(([id, collection]) => (
+          <p key={id} className="flex flex-wrap items-center gap-2">
+            <bdi>{collection.name}</bdi>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={organization.busy}
+              onClick={() => {
+                void organization
+                  .commit({ kind: "remove_collection", collection_id: id })
+                  .then((removed) => {
+                    if (removed && selected === `collection:${id}`) {
+                      selectAll();
+                    }
+                  });
+              }}
+            >
+              {t("edit.remove")}
+            </Button>
+          </p>
+        ))}
+      <p className="text-xs text-pc-muted-foreground">{t("edit.note")}</p>
+    </details>
   );
 }
 

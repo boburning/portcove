@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jlac1024/OpenPax"],
       "source_editions": []
     },
-    "original_game_title": "Pax Imperia: Eminent Domain"
+    "original_game_title": "Pax Imperia: Eminent Domain",
+    "artwork": {
+      "game_id": 24261,
+      "cover_id": 308170,
+      "image_id": "co6lsa",
+      "image_sha256": "dd9f0045c6a08385d0d1deac8de6bd2c42ccb24b65aa176233badad65340277e",
+      "game_slug": "pax-imperia-eminent-domain",
+      "match_kind": "underlying-game"
+    }
   }
 }

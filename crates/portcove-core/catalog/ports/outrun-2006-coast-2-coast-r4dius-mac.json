@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/r4dius/outrun2-decomp"],
       "source_editions": []
     },
-    "original_game_title": "OutRun 2006: Coast 2 Coast"
+    "original_game_title": "OutRun 2006: Coast 2 Coast",
+    "artwork": {
+      "game_id": 2054,
+      "cover_id": 86407,
+      "image_id": "co1uo7",
+      "image_sha256": "eefd665530a5d4c2887b81ae50ba870bf1b6383c09fe30efb52f21011b873572",
+      "game_slug": "outrun-2006-coast-2-coast",
+      "match_kind": "underlying-game"
+    }
   }
 }

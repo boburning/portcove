@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 38527,
+      "cover_id": 129803,
+      "image_id": "co2s5n",
+      "image_sha256": "76ef8f2f1a001853b640f5c7f161aae254956ae45af1bf966b4240f533d234ce",
+      "game_slug": "dimahoo",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

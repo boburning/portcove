@@ -91,6 +91,9 @@ export type AutomaticUpdateRead = {
   unfinished: number;
 };
 
+type ScheduledRead = Omit<AutomaticUpdateRead, "enabled" | "choiceUnavailable">;
+const idleScheduledRead: ScheduledRead = { checking: false, failed: false, unfinished: 0 };
+
 export function useUpdateCenter(
   perform: UpdateCheckOperation,
   statuses: PortStatus[],
@@ -245,32 +248,61 @@ function useAutomaticUpdateChecks<Selection>(
 ) {
   const [enabled, setEnabledState] = useState<boolean>();
   const [choiceUnavailable, setChoiceUnavailable] = useState(false);
-  const [read, setRead] = useState<Omit<AutomaticUpdateRead, "enabled" | "choiceUnavailable">>({
-    checking: false,
-    failed: false,
-    unfinished: 0,
-  });
+  const [readback, setReadback] = useState<{
+    generation: number;
+    selection: Selection;
+    value: ScheduledRead;
+  }>();
+  // The latest preference request owns the choice, and reads wait for an explicit save.
+  const preferenceOwner = useRef<{ kind: "read" | "write" | "idle" }>({ kind: "idle" });
   const latest = useRef({ automatic, selection, onChecked });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { automatic, selection, onChecked };
   });
   const generation = automatic?.generation;
   const ready = Boolean(automatic?.ready);
   const request = useRef<((trigger: AutomaticUpdateCheckTrigger) => void) | undefined>(undefined);
 
-  useEffect(() => {
-    let active = true;
+  const readPreference = useCallback(() => {
+    if (preferenceOwner.current.kind === "write") return;
+    const read = { kind: "read" } as const;
+    preferenceOwner.current = read;
     void desktopApi.automaticInstalledUpdateChecks().then(
-      (value) => active && setEnabledState(value),
-      () => active && setChoiceUnavailable(true),
+      (value) => {
+        if (preferenceOwner.current !== read) return;
+        setEnabledState(value);
+        setChoiceUnavailable(false);
+      },
+      () => {
+        if (preferenceOwner.current === read) setChoiceUnavailable(true);
+      },
     );
-    return () => {
-      active = false;
-    };
   }, []);
 
   useEffect(() => {
+    readPreference();
+    return () => {
+      preferenceOwner.current = { kind: "idle" };
+    };
+  }, [readPreference]);
+
+  useEffect(() => {
     if (generation === undefined || !ready) return;
+    const updateRead = (
+      startedWith: Selection,
+      update: (previous: ScheduledRead) => ScheduledRead,
+    ) => {
+      if (latest.current.selection !== startedWith) return;
+      setReadback((previous) => ({
+        generation,
+        selection: startedWith,
+        value: update(
+          previous && previous.generation === generation && previous.selection === startedWith
+            ? previous.value
+            : idleScheduledRead,
+        ),
+      }));
+    };
     const lifetime: {
       active: boolean;
       running: boolean;
@@ -278,12 +310,16 @@ function useAutomaticUpdateChecks<Selection>(
       pending: AutomaticUpdateCheckTrigger | undefined;
       timer?: ReturnType<typeof setTimeout>;
     } = { active: true, running: false, failures: 0, pending: undefined };
+    const isCurrent = () =>
+      lifetime.active &&
+      latest.current.automatic?.generation === generation &&
+      latest.current.automatic.ready;
     const schedule = (delay: number, trigger: AutomaticUpdateCheckTrigger) => {
       clearTimeout(lifetime.timer);
       lifetime.timer = setTimeout(() => void check(trigger), delay);
     };
     async function check(trigger: AutomaticUpdateCheckTrigger): Promise<void> {
-      if (!lifetime.active) return;
+      if (!isCurrent()) return;
       if (lifetime.running || latest.current.automatic?.busy) {
         // A reconnect that arrives while busy keeps its meaning for the retry.
         lifetime.pending = lifetime.pending === "reconnected" ? "reconnected" : trigger;
@@ -292,38 +328,39 @@ function useAutomaticUpdateChecks<Selection>(
       }
       lifetime.running = true;
       lifetime.pending = undefined;
-      setRead((previous) => ({ ...previous, checking: true }));
       const startedWith = latest.current.selection;
+      const owner = preferenceOwner.current;
+      updateRead(startedWith, (previous) => ({ ...previous, checking: true }));
       let next: number;
       try {
         const result = await desktopApi.checkInstalledAutomatically(generation!, trigger);
-        if (!lifetime.active) return;
+        if (!isCurrent()) return;
         lifetime.failures = 0;
-        if (result.outcome === "turned_off") setEnabledState(false);
-        else if (result.outcome !== "already_running") setEnabledState(true);
+        if (preferenceOwner.current === owner && result.outcome !== "already_running")
+          readPreference();
         if (result.outcome === "checked" || result.outcome === "nothing_due")
-          setRead({
+          updateRead(startedWith, () => ({
             checking: false,
             failed: false,
             lastAnsweredAt: Date.now(),
             ...(typeof result.next_due_at === "number" ? { nextDueAt: result.next_due_at } : {}),
             unfinished: result.outcomes.filter((outcome) => !outcome.ok).length,
-          });
-        else setRead((previous) => ({ ...previous, checking: false }));
+          }));
+        else updateRead(startedWith, (previous) => ({ ...previous, checking: false }));
         if (result.outcome === "checked") {
           latest.current.onChecked(result, startedWith);
           await Promise.resolve(latest.current.automatic?.refresh()).catch(() => undefined);
         }
         next = nextAutomaticCheckDelay(result, Date.now(), 0);
       } catch {
-        if (!lifetime.active) return;
+        if (!isCurrent()) return;
         lifetime.failures += 1;
-        setRead((previous) => ({ ...previous, checking: false, failed: true }));
+        updateRead(startedWith, (previous) => ({ ...previous, checking: false, failed: true }));
         next = nextAutomaticCheckDelay("failed", Date.now(), lifetime.failures);
       } finally {
         lifetime.running = false;
       }
-      if (!lifetime.active) return;
+      if (!isCurrent()) return;
       // A request that arrived while this check ran is answered soon, not at the next turn.
       if (lifetime.pending) schedule(reconnectSettleMilliseconds, lifetime.pending);
       else schedule(next, "periodic");
@@ -362,15 +399,28 @@ function useAutomaticUpdateChecks<Selection>(
       window.removeEventListener("online", online);
       automaticCheckRequests.removeEventListener("request", requested);
     };
-  }, [generation, ready]);
+  }, [generation, ready, readPreference]);
 
   const setEnabled = useCallback(async (value: boolean) => {
-    const saved = await desktopApi.setAutomaticInstalledUpdateChecks(value);
-    setEnabledState(saved);
-    if (saved) request.current?.("periodic");
-    return saved;
+    const write = { kind: "write" } as const;
+    preferenceOwner.current = write;
+    try {
+      const saved = await desktopApi.setAutomaticInstalledUpdateChecks(value);
+      if (preferenceOwner.current === write) {
+        setEnabledState(saved);
+        setChoiceUnavailable(false);
+        if (saved) request.current?.("periodic");
+      }
+      return saved;
+    } finally {
+      if (preferenceOwner.current === write) preferenceOwner.current = { kind: "idle" };
+    }
   }, []);
 
+  const read =
+    ready && readback && readback.generation === generation && readback.selection === selection
+      ? readback.value
+      : idleScheduledRead;
   return { ...read, enabled, choiceUnavailable, setEnabled } satisfies AutomaticUpdateRead & {
     setEnabled: (value: boolean) => Promise<boolean>;
   };

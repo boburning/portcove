@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/yell0wsuit/contrejour-dx"],
       "source_editions": []
     },
-    "original_game_title": "Contre Jour"
+    "original_game_title": "Contre Jour",
+    "artwork": {
+      "game_id": 93578,
+      "cover_id": 179999,
+      "image_id": "co3uvz",
+      "image_sha256": "19866423088489a720b551c95ec097dc30e08d56792c8e569892ba3baa46f7a4",
+      "game_slug": "contre-jour",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mstan/JSRFRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Jet Set Radio Future"
+    "original_game_title": "Jet Set Radio Future",
+    "artwork": {
+      "game_id": 1570,
+      "cover_id": 382964,
+      "image_id": "co87hw",
+      "image_sha256": "374eb365f6d13c121330b7e11a392fc13b3792108ca314aac088e36ed40c3de7",
+      "game_slug": "jet-set-radio-future",
+      "match_kind": "underlying-game"
+    }
   }
 }

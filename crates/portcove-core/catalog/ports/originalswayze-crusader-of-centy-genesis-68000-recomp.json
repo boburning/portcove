@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Crusader of Centy"
+    "original_game_title": "Crusader of Centy",
+    "artwork": {
+      "game_id": 4552,
+      "cover_id": 104013,
+      "image_id": "co2899",
+      "image_sha256": "60b06d67b6fe941d690d26b480007943d7725bc31752cd9beb81855dc438c5df",
+      "game_slug": "crusader-of-centy",
+      "match_kind": "underlying-game"
+    }
   }
 }

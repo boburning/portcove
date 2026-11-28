@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Top Gear"
+    "original_game_title": "Top Gear",
+    "artwork": {
+      "game_id": 27461,
+      "cover_id": 284685,
+      "image_id": "co63nx",
+      "image_sha256": "7a542aadf6995275f19a6eeaa0b887b27618e1d374cdfc1518e690817afdc8bb",
+      "game_slug": "top-gear",
+      "match_kind": "underlying-game"
+    }
   }
 }

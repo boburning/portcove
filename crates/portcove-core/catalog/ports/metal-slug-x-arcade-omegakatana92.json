@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "metal-slug-x-arcade",
       "evidence_urls": ["https://github.com/omegakatana92/Metal-Slug-X-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Metal Slug X: Super Vehicle-001 (Neo Geo MVS, MAME mslugx set)",
+          "id": "metal-slug-x-mvs-mame-mslugx",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Metal-Slug-X-Recomp/blob/1df1dac5716efbddcfc80a9b958fb25f2c66e5aa/README.md"
+          ],
+          "system": "neo-geo-mvs"
+        }
+      ]
     },
     "original_game_title": "Metal Slug X arcade"
   }

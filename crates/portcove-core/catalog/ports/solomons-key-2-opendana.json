@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Solomon's Key 2"
+    "original_game_title": "Solomon's Key 2",
+    "artwork": {
+      "game_id": 48671,
+      "cover_id": 293757,
+      "image_id": "co6anx",
+      "image_sha256": "dc56b1f39c14a9a731dfa94d0be097e3a5007c0b134dcbc7d4cfdf0c1a9cabad",
+      "game_slug": "fire-n-ice",
+      "match_kind": "underlying-game"
+    }
   }
 }

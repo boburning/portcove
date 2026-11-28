@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jval1972/xGreed"],
       "source_editions": []
     },
-    "original_game_title": "In Pursuit of Greed"
+    "original_game_title": "In Pursuit of Greed",
+    "artwork": {
+      "game_id": 73489,
+      "cover_id": 127529,
+      "image_id": "co2qeh",
+      "image_sha256": "13d669d7c34b4cc87ad439eb8ebbc262ad8925cbf771012f70ae88f1c941404e",
+      "game_slug": "in-pursuit-of-greed",
+      "match_kind": "underlying-game"
+    }
   }
 }

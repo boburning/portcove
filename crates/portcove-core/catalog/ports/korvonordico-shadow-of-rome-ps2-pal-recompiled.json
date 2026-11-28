@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Shadow of Rome"
+    "original_game_title": "Shadow of Rome",
+    "artwork": {
+      "game_id": 14406,
+      "cover_id": 79054,
+      "image_id": "co1ozy",
+      "image_sha256": "226707f36a7cba921d5c602d3acbb2c8d29f72cc3c74a11ba21c3e3d9f3d4e43",
+      "game_slug": "shadow-of-rome",
+      "match_kind": "underlying-game"
+    }
   }
 }

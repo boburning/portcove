@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Deception IV: The Nightmare Princess"
+    "original_game_title": "Deception IV: The Nightmare Princess",
+    "artwork": {
+      "game_id": 44650,
+      "cover_id": 69728,
+      "image_id": "co1hsw",
+      "image_sha256": "598768b6b0fce5cc302807792fd368eda611241757aad087e9804bf7e5f5a3c6",
+      "game_slug": "deception-iv-the-nightmare-princess",
+      "match_kind": "underlying-game"
+    }
   }
 }

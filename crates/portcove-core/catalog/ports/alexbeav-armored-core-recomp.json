@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "armored-core-playstation",
-          "title": "Armored Core (PlayStation)",
+          "id": "armored-core-playstation-sces-00842",
+          "title": "Armored Core (PlayStation Europe, SCES-00842)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/armored-core-recomp/blob/80060c45a009ed8963e83fbb742eb3ef956cc9fc/game.toml"

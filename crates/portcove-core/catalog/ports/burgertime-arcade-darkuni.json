@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "burgertime",
       "evidence_urls": ["https://github.com/darkuni/burgertime-arcade-landscape-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "BurgerTime (Midway arcade, MAME btimem)",
+          "id": "burgertime-midway-arcade-mame-btimem",
+          "evidence_urls": [
+            "https://github.com/darkuni/burgertime-arcade-landscape-recomp/blob/2f01e3a79b461bc680e119fa1124a3912b7f82a1/README.md"
+          ],
+          "system": "arcade"
+        }
+      ]
     },
     "original_game_title": "BurgerTime"
   }

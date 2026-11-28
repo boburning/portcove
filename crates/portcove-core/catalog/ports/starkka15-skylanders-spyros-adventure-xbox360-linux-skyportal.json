@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Skylanders: Spyro's Adventure"
+    "original_game_title": "Skylanders: Spyro's Adventure",
+    "artwork": {
+      "game_id": 1585,
+      "cover_id": 91751,
+      "image_id": "co1ysn",
+      "image_sha256": "c490cdf9018772d5a7048349548e19f5ce7f601fecafb5b3b1ba193e8d3d3115",
+      "game_slug": "skylanders-spyro-s-adventure",
+      "match_kind": "underlying-game"
+    }
   }
 }

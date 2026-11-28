@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/NeonLightning/AC1Recomp"],
       "source_editions": [
         {
-          "id": "armored-core-playstation",
-          "title": "Armored Core (PlayStation)",
+          "id": "armored-core-playstation-scus-94182",
+          "title": "Armored Core (PlayStation USA, SCUS-94182)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/NeonLightning/AC1Recomp/blob/9c5d168cca9541de23bd7f03539e30f837c02ae7/README.md"

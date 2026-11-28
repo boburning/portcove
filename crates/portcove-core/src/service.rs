@@ -10479,6 +10479,14 @@ mod tests {
         let manual = service.check_installed_updates().await.unwrap();
         assert_eq!(manual.len(), 2);
         assert_eq!(provider.calls.lock().unwrap().len(), 2);
+        let manually_checked_at = library.update_checked_at().unwrap();
+        let earliest_manual_check = installed
+            .iter()
+            .map(|id| manually_checked_at[id])
+            .min()
+            .unwrap();
+        let next_due_after_manual =
+            earliest_manual_check + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS;
 
         // A throttled game keeps its previous snapshot and waits for the stated reset.
         let third = port_ids[2].clone();
@@ -10512,7 +10520,7 @@ mod tests {
         assert!(provider.calls.lock().unwrap().is_empty());
         assert_eq!(
             waiting.next_due_at,
-            checked.next_due_at.min(Some(4_000_000_000))
+            Some(next_due_after_manual.min(4_000_000_000))
         );
     }
 

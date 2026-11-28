@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resogun"
+    "original_game_title": "Resogun",
+    "artwork": {
+      "game_id": 6007,
+      "cover_id": 109409,
+      "image_id": "co2cf5",
+      "image_sha256": "7e9cd59bf2645952d891a6f8cfde995f6e16589fa453ef218aa457755c37c8f7",
+      "game_slug": "resogun",
+      "match_kind": "underlying-game"
+    }
   }
 }

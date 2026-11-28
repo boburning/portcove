@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Midnight Club 2"
+    "original_game_title": "Midnight Club 2",
+    "artwork": {
+      "game_id": 4631,
+      "cover_id": 120979,
+      "image_id": "co2lcj",
+      "image_sha256": "dcaeb9b591d0bd1745a2d60e21d3a5c4f47f443eba25d38e7b9b10510b06937f",
+      "game_slug": "midnight-club-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -27,6 +27,7 @@ const PROGRAM_LIMIT: usize = 64;
 /// Entries listed in the launch program's folder.
 const FOLDER_ENTRY_LIMIT: usize = 4096;
 const SECTION_LIMIT: u16 = 96;
+const PE_SECTION_HEADER_SIZE: usize = 40;
 const OPTIONAL_HEADER_LIMIT: u16 = 4096;
 const IMPORT_DESCRIPTOR_LIMIT: usize = 1024;
 const IMPORT_NAME_LIMIT: usize = 255;
@@ -753,10 +754,11 @@ fn read_program(path: &Path) -> io::Result<ProgramImage> {
     }
     let table = reader.read(
         header_offset + 24 + u64::from(optional_size),
-        usize::from(section_count) * 40,
+        usize::from(section_count) * PE_SECTION_HEADER_SIZE,
     )?;
-    let sections = table
-        .chunks_exact(40)
+    let (section_headers, _) = table.as_chunks::<PE_SECTION_HEADER_SIZE>();
+    let sections = section_headers
+        .iter()
         .map(|section| {
             Ok(Section {
                 virtual_size: u32_at(section, 8)?,
@@ -914,8 +916,10 @@ fn read_frameworks(path: &Path) -> std::result::Result<Vec<(DotnetFramework, boo
         .collect()
 }
 
+type DotnetReleaseVersion = (u32, u32, u32);
+
 /// `major.minor.patch` of a release version; prerelease versions are not parsed.
-fn parse_version(version: &str) -> Option<(u32, u32, u32)> {
+fn parse_version(version: &str) -> Option<DotnetReleaseVersion> {
     let mut parts = version.split('.');
     let major = parts.next()?.parse().ok()?;
     let minor = parts.next()?.parse().ok()?;
@@ -935,7 +939,7 @@ fn framework_satisfied(
     if installed.len() > FRAMEWORK_VERSION_LIMIT {
         return None;
     }
-    let accepts: fn((u32, u32, u32), (u32, u32, u32)) -> bool = match roll_forward
+    let accepts: fn(DotnetReleaseVersion, DotnetReleaseVersion) -> bool = match roll_forward
         .unwrap_or("Minor")
         .to_ascii_lowercase()
         .as_str()

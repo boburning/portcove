@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Trauma Team"
+    "original_game_title": "Trauma Team",
+    "artwork": {
+      "game_id": 1527,
+      "cover_id": 524524,
+      "image_id": "cob8q4",
+      "image_sha256": "4ef08fba25b6280d785a352021adb54b3180b7b8714f2e99e2c95857700d7d61",
+      "game_slug": "trauma-team",
+      "match_kind": "underlying-game"
+    }
   }
 }

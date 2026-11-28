@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Medal of Honor"
+    "original_game_title": "Medal of Honor",
+    "artwork": {
+      "game_id": 1307,
+      "cover_id": 127137,
+      "image_id": "co2q3l",
+      "image_sha256": "68f0022eee941c4178a898d579f94d29b08c3fec2d57676ca7c59b8ab052b35d",
+      "game_slug": "medal-of-honor--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

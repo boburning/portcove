@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Pinball: Ruby & Sapphire"
+    "original_game_title": "Pokémon Pinball: Ruby & Sapphire",
+    "artwork": {
+      "game_id": 4069,
+      "cover_id": 606398,
+      "image_id": "coczwe",
+      "image_sha256": "65d12b18f14cf5a6d0a70c1d484d84cf870d845dd4ed9016f03f63af740d2324",
+      "game_slug": "pokemon-pinball-ruby-sapphire",
+      "match_kind": "underlying-game"
+    }
   }
 }

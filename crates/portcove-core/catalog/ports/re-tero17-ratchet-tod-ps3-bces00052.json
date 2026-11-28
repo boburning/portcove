@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ratchet & Clank Future: Tools of Destruction"
+    "original_game_title": "Ratchet & Clank Future: Tools of Destruction",
+    "artwork": {
+      "game_id": 1792,
+      "cover_id": 379874,
+      "image_id": "co8542",
+      "image_sha256": "c568c908a1306d3ca803f188e9df6f8fa42452fdcd96e3667d73d197ba56c445",
+      "game_slug": "ratchet-clank-future-tools-of-destruction",
+      "match_kind": "underlying-game"
+    }
   }
 }

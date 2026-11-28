@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Crystal"
+    "original_game_title": "Pokémon Crystal",
+    "artwork": {
+      "game_id": 1514,
+      "cover_id": 266349,
+      "image_id": "co5pil",
+      "image_sha256": "f5bb92cc496efd7ad1c64b57a96480255c568ae2bf2fde17a19765f0591923d4",
+      "game_slug": "pokemon-crystal-version",
+      "match_kind": "underlying-game"
+    }
   }
 }

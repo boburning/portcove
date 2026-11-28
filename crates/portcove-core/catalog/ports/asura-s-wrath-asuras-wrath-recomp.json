@@ -11,8 +11,25 @@
       "format_version": 1,
       "id": "asuras-wrath",
       "evidence_urls": ["https://github.com/PauloUbirajara/asuras-wrath-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "asuras-wrath-xbox-360-43430817",
+          "title": "Asura's Wrath (Xbox 360, Title ID 43430817)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/PauloUbirajara/asuras-wrath-recomp/blob/57109e2309a267371c3367c588c777f6dd8f9b2d/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Asura's Wrath"
+    "original_game_title": "Asura's Wrath",
+    "artwork": {
+      "game_id": 5495,
+      "cover_id": 198505,
+      "image_id": "co4961",
+      "image_sha256": "b79f9b49a93b168efa249e328f9cdf16cbc43e23c07fa4f11ef9e8bd6b0cf48e",
+      "game_slug": "asura-s-wrath",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/dalves408/nbaunrivaledrc"],
       "source_editions": []
     },
-    "original_game_title": "NBA Unrivaled"
+    "original_game_title": "NBA Unrivaled",
+    "artwork": {
+      "game_id": 47428,
+      "cover_id": 589183,
+      "image_id": "cocmm7",
+      "image_sha256": "ba257d8565c3853d25baaab46d4991f54c81f4aab7f7afe76a59d57c995bbca3",
+      "game_slug": "nba-unrivaled",
+      "match_kind": "underlying-game"
+    }
   }
 }

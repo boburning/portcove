@@ -28,6 +28,7 @@ import {
   dueReasons,
   reassessmentDue,
   deferralChanges,
+  holdEvidence,
   deliveryFacts,
   planReassessment,
   reassessmentTriggers,
@@ -605,6 +606,25 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.match(
     evidence.run ?? "",
     /if reason in \("observation_failed", "observation_incomplete", "revision_mismatch"\):\s+collection\["hosted_intake_fence_reason"\] = reason/u,
+  );
+  const collectorSource = readFileSync(
+    new URL("./maintenance-inventory.mts", import.meta.url),
+    "utf8",
+  );
+  const emittedSources = collectorSource.match(/failed_sources: \[([\s\S]*?)^    \],/mu)?.[1];
+  const retainedSources = evidence.run?.match(/source_names = \{([^}]+)\}/u)?.[1];
+  assert.ok(emittedSources);
+  assert.ok(retainedSources);
+  const sourceNames = (text: string) =>
+    (text.match(/"[a-z-]+"/gu) ?? []).sort((left, right) => left.localeCompare(right));
+  assert.deepEqual(sourceNames(retainedSources), sourceNames(emittedSources));
+  assert.match(
+    evidence.run ?? "",
+    /"failed_sources": \[name for name in failed_sources if name in source_names\]/u,
+  );
+  assert.match(
+    evidence.run ?? "",
+    /for key in \("artwork_health", "media_artwork_health"\):[\s\S]+?if coverage in \("complete", "partial", "failed"\):\s+collection\[key \+ "_coverage"\] = coverage/u,
   );
   const evidenceUpload = collect!.steps.find(
     (step) => step.name === "Retain the report, digest and evidence",
@@ -4039,6 +4059,221 @@ void test("holds and deferrals come only from their owners and episodes stay dis
   );
 });
 
+void test("technical hold evidence uses only linked, current retained facts without changing owners", () => {
+  const now = new Date("2026-11-14T11:30:00Z");
+  const created_at = "2026-11-10T00:00:00Z";
+  const changed_at = "2026-11-14T09:00:00.000Z";
+  const verified_at = "2026-11-14T10:00:00Z";
+  const upstreamRead = { coverage: "partial", completed_at: verified_at };
+  const entry = {
+    reconsideration_id: "r",
+    subject_key: "issue:7",
+    kind: "technical_hold",
+    status: "pending" as const,
+    revisit_authority: "Canonical Project owner",
+    condition: { source: "issues-project", project_status: "Blocked" },
+    created_at,
+    resolved_at: null,
+    resolution: null,
+  };
+  const heldPort = {
+    ...entry,
+    reconsideration_id: "port-hold",
+    subject_key: "port:a",
+    condition: { source: "core-target-routes", acquisition_hold: "Keep exact route held." },
+  };
+  const deferral = {
+    ...entry,
+    reconsideration_id: "deferral",
+    kind: "intentional_deferral",
+    condition: { source: "issues-project", project_status: "Deferred" },
+  };
+  const readable = {
+    port_key: "port:a",
+    platform: "linux-x86-64",
+    work: [{ number: 7, canonical: true, state: "OPEN" }],
+    latest_upstream_gap: null,
+    upstream: {
+      sources: [
+        {
+          provider: "github",
+          repository_id: 11,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "a".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 12,
+          last_material_facts_change_at: "2026-11-09T09:00:00Z",
+          last_complete_facts_sha256: "b".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 13,
+          last_material_facts_change_at: "2026-11-14T12:00:00Z",
+          last_complete_facts_sha256: "c".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 14,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "raw-upstream-message",
+        },
+        {
+          provider: "github",
+          repository_id: null,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 15,
+          last_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 16,
+          exception_key: "unsupported",
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "f".repeat(64),
+        },
+      ],
+    },
+    verified_at,
+    in_latest_core_run: true,
+    latest_core_gap: null,
+    observations: [
+      {
+        source: "core-port-capabilities-linux-x86-64",
+        observed_at: changed_at,
+        content_sha256: "d".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+      {
+        source: "catalog-records",
+        observed_at: changed_at,
+        content_sha256: "e".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+    ],
+  };
+  const other = [
+    { ...readable, port_key: "port:b", work: [{ number: 7, canonical: false, state: "OPEN" }] },
+    { ...readable, port_key: "port:c", removed: true },
+    { ...readable, port_key: "port:d", work: [{ number: 7, canonical: true, state: "CLOSED" }] },
+  ];
+  const held = [entry, heldPort, deferral, { ...entry, status: "satisfied" as const }];
+  const observed = holdEvidence(held, [readable, readable, ...other], {
+    completeIssueRead: true,
+    upstreamMembershipVerified: true,
+    upstreamRead,
+    now,
+  });
+  const evidence = [
+    {
+      port_key: "port:a",
+      source: "core-capabilities",
+      platform: "linux-x86-64",
+      changed_at,
+      content_sha256: "d".repeat(64),
+    },
+    {
+      port_key: "port:a",
+      source: "upstream-observations",
+      provider: "github",
+      repository_id: 11,
+      changed_at,
+      content_sha256: "a".repeat(64),
+    },
+  ];
+  assert.deepEqual(observed, [
+    { ...entry, material_evidence: evidence },
+    { ...heldPort, material_evidence: evidence },
+    held[2],
+    held[3],
+  ]);
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: false,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [entry, { ...heldPort, material_evidence: evidence }, held[2], held[3]],
+  );
+  const sample = {
+    ...readable,
+    observations: readable.observations.map((observation) => ({
+      ...observation,
+      changes_only: false,
+    })),
+  };
+  assert.deepEqual(
+    holdEvidence(held, [sample], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[1]] },
+      { ...heldPort, material_evidence: [evidence[1]] },
+      held[2],
+      held[3],
+    ],
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: false,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[0]] },
+      { ...heldPort, material_evidence: [evidence[0]] },
+      held[2],
+      held[3],
+    ],
+  );
+  const gaps = {
+    ...readable,
+    latest_upstream_gap: { code: "incomplete" },
+    latest_core_gap: { code: "unavailable" },
+  };
+  assert.deepEqual(
+    holdEvidence(held, [gaps], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    held,
+  );
+  const omitted = { ...readable, in_latest_core_run: false };
+  assert.deepEqual(
+    holdEvidence(held, [omitted], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead: { ...upstreamRead, coverage: "failed" },
+      now,
+    }),
+    held,
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now: new Date("2026-11-16T00:00:00Z"),
+    }),
+    held,
+  );
+});
+
 void test("dependency wake requires matching complete owner facts and never changes planning", () => {
   const project = (Status: string, fields: Record<string, string> = {}) => [
     { project_id: "P1", archived: false, fields: { Status, ...fields } },
@@ -4329,13 +4564,38 @@ void test(
 
     writeFileSync(responses, JSON.stringify({ "2ship2harkinian": report("manual") }));
     await run();
-    const changed = buildReport(store.owner).reconsiderations?.find(
+    const changedReport = buildReport(store.owner);
+    const changed = changedReport.reconsiderations?.find(
       ({ kind, status }) => kind === "intentional_deferral" && status === "pending",
     );
     assert.deepEqual(
       changed?.technical_changes?.map(({ subject_key }) => subject_key),
       ["port:2ship2harkinian@linux-x86-64"],
     );
+    const changedHold = changedReport.reconsiderations?.find(
+      ({ kind, status }) => kind === "technical_hold" && status === "pending",
+    );
+    assert.deepEqual(
+      changedHold?.material_evidence?.map(({ port_key, source, platform }) => [
+        port_key,
+        source,
+        platform,
+      ]),
+      [["port:2ship2harkinian", "core-capabilities", "linux-x86-64"]],
+    );
+    assert.match(changedHold?.material_evidence?.[0]?.content_sha256 ?? "", /^[a-f0-9]{64}$/u);
+    assert.match(renderHtml(changedReport), /Core capability output changed \(linux-x86-64\)/u);
+    assert.ok(rows().every(({ status: value }) => value === "pending"));
+    await collect({
+      cli,
+      ports: ["2ship2harkinian"],
+      environment: store.owner,
+      runner: "same-digest-sample",
+    });
+    const afterSample = buildReport(store.owner).reconsiderations?.find(
+      ({ kind }) => kind === "technical_hold",
+    );
+    assert.equal(afterSample?.material_evidence, undefined);
 
     // A failed owner read resolves nothing.
     issuesFail = true;

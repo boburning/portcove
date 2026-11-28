@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Snatcher"
+    "original_game_title": "Snatcher",
+    "artwork": {
+      "game_id": 5451,
+      "cover_id": 325001,
+      "image_id": "co6yrt",
+      "image_sha256": "da368a9e95f0009ea2b6d712ecc346d3998c8ff1328047d81bd9a0b148792573",
+      "game_slug": "snatcher",
+      "match_kind": "underlying-game"
+    }
   }
 }

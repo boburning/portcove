@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Gothic-Unity-Project/Gothic-Unity"],
       "source_editions": []
     },
-    "original_game_title": "Gothic II"
+    "original_game_title": "Gothic II",
+    "artwork": {
+      "game_id": 2262,
+      "cover_id": 100168,
+      "image_id": "co25ag",
+      "image_sha256": "75582acd3d154c1c7fdf4b5bbecd2f385294451851b0e31591b78c49a2156b68",
+      "game_slug": "gothic-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

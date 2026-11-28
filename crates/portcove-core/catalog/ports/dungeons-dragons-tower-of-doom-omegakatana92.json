@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Dungeons & Dragons: Tower of Doom"
+    "original_game_title": "Dungeons & Dragons: Tower of Doom",
+    "artwork": {
+      "game_id": 39328,
+      "cover_id": 101627,
+      "image_id": "co26ez",
+      "image_sha256": "ea02bdf06ec6fbe48a772ed73ab76d301e64afce134c62804c274f23d6e34cbe",
+      "game_slug": "dungeons-and-dragons-tower-of-doom",
+      "match_kind": "underlying-game"
+    }
   }
 }

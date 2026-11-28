@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/gzhneo/Game"],
       "source_editions": []
     },
-    "original_game_title": "Command & Conquer: Generals"
+    "original_game_title": "Command & Conquer: Generals",
+    "artwork": {
+      "game_id": 649,
+      "cover_id": 77701,
+      "image_id": "co1nyd",
+      "image_sha256": "cb7747c59fa5851d3f4ef5d9dacc2871e3b782a96c9986c55516540566db967c",
+      "game_slug": "command-conquer-generals",
+      "match_kind": "underlying-game"
+    }
   }
 }

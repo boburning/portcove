@@ -1245,6 +1245,18 @@ nothing.
 - Technical viability never resolves a deferral. For each pending deferral, the
   report lists the linked port assessments that changed after it was recorded,
   for its authority to reconsider.
+- A pending technical hold can show `material_evidence` in the report. It uses
+  post-hold changes to retained upstream facts and verified Core capability
+  output. A Project hold needs a fresh complete issue read and the catalog's
+  canonical link to the open issue. A Core acquisition hold uses its exact port
+  identity. Upstream evidence needs an immutable repository identity, fresh
+  collection with verified membership, and complete evidence for that port.
+  The observer must record a change in comparable provider facts. A scheduling
+  clock reset after a catalog edit and a first observation do not count.
+  Core output must belong to the current verified platform read and come from
+  a changes-only observation. Each signal includes the port, date and
+  evidence digest. Upstream signals also identify the provider repository. A signal gives the recorded owner evidence to review and
+  leaves the hold and its workflow unchanged.
 - Episodes have their own IDs: a condition lifted and later recorded again
   becomes `<id>.1`, so a return to an earlier state stays in history, while an
   unchanged read writes nothing.
@@ -1735,9 +1747,11 @@ reservation still applies. The GitHub summary reports deferred work and the date
 recovery point.
 The hosted receipt records the collection ledger's completion criterion separately
 from the command outcome. It counts failed sources and Core gaps even when the
-command returned successfully. Individual source coverage remains in the inventory.
-A coalesced request records reuse, and a missing or invalid result records unknown
-ledger completion.
+command returned successfully. The receipt names recognized failed sources and
+keeps the collector's cover and media artwork coverage even when the full report
+is unavailable. The count includes any unrecognized failed source. Individual
+source coverage remains in the inventory. A coalesced request records reuse, and
+a missing or invalid result records unknown ledger completion.
 Admission evidence groups outstanding charges by operation, recorded outcome and
 charge basis. Unrecognized operation labels share one `other` group. The group
 totals sum to `unreconciled_bytes`. An estimate still

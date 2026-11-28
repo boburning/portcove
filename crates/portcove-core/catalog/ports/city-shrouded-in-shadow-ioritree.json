@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "City Shrouded in Shadow"
+    "original_game_title": "City Shrouded in Shadow",
+    "artwork": {
+      "game_id": 36601,
+      "cover_id": 104048,
+      "image_id": "co28a8",
+      "image_sha256": "6748510939cc501b3343051552f797a9c724b9ff4a2e1029dd9ff447971d1ec3",
+      "game_slug": "kyoei-toshi",
+      "match_kind": "underlying-game"
+    }
   }
 }

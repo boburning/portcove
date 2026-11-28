@@ -139,6 +139,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 72891,
+      "cover_id": 182695,
+      "image_id": "co3wyv",
+      "image_sha256": "f440d6cb8efdd6bd95dc79a95e23e97e1adaa2aa4de7b205f14f2f4d93d8d17a",
+      "game_slug": "the-sims-bowling",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

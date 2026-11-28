@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
       "source_editions": []
     },
-    "original_game_title": "Neverwinter Nights 2"
+    "original_game_title": "Neverwinter Nights 2",
+    "artwork": {
+      "game_id": 214,
+      "cover_id": 84181,
+      "image_id": "co1syd",
+      "image_sha256": "33810cb19da7111297406a2e45219fc94f0c41072f1116e3def1ea9048b61d93",
+      "game_slug": "neverwinter-nights-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

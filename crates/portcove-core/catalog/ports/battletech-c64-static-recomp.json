@@ -11,8 +11,25 @@
       "format_version": 1,
       "id": "battletech-the-crescent-hawks-inception",
       "evidence_urls": ["https://github.com/Junior-Jones/BattleTech-C64-Static-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "BattleTech: The Crescent Hawk's Inception (Commodore 64, exact two-disk D64 pair)",
+          "id": "battletech-crescent-hawks-inception-c64-d64-pair",
+          "evidence_urls": [
+            "https://github.com/Junior-Jones/BattleTech-C64-Static-Recomp/blob/2b4f4e43ad44915ab061532fe0df15d4b58597d9/README.txt"
+          ],
+          "system": "commodore-64"
+        }
+      ]
     },
-    "original_game_title": "BattleTech: The Crescent Hawk's Inception"
+    "original_game_title": "BattleTech: The Crescent Hawk's Inception",
+    "artwork": {
+      "game_id": 11949,
+      "cover_id": 90498,
+      "image_id": "co1xtu",
+      "image_sha256": "4155993d40a4bae387e1ad3bcafc051a3061e5963b7e4c3e63cc44a11972b048",
+      "game_slug": "battletech-the-crescent-hawks-inception",
+      "match_kind": "underlying-game"
+    }
   }
 }

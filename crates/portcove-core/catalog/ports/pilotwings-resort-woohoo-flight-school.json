@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/thefixinhixon/woohoo-flight-school"],
       "source_editions": []
     },
-    "original_game_title": "Pilotwings Resort"
+    "original_game_title": "Pilotwings Resort",
+    "artwork": {
+      "game_id": 6862,
+      "cover_id": 133485,
+      "image_id": "co2uzx",
+      "image_sha256": "1e7fb2b473de62e216f29af286c60416723939e35cfde3e390b48bda48f3fdc9",
+      "game_slug": "pilotwings-resort",
+      "match_kind": "underlying-game"
+    }
   }
 }

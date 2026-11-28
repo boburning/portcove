@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gears of War"
+    "original_game_title": "Gears of War",
+    "artwork": {
+      "game_id": 547,
+      "cover_id": 408987,
+      "image_id": "co8rkr",
+      "image_sha256": "077b20ad43563b22cae7f170b3655312b7a08f6c9957fe60b874466d6dfba293",
+      "game_slug": "gears-of-war",
+      "match_kind": "underlying-game"
+    }
   }
 }

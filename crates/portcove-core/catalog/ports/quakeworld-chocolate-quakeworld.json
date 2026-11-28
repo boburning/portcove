@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Henrique194/chocolate-quakeworld"],
       "source_editions": []
     },
-    "original_game_title": "QuakeWorld"
+    "original_game_title": "QuakeWorld",
+    "artwork": {
+      "game_id": 300456,
+      "cover_id": 381432,
+      "image_id": "co86bc",
+      "image_sha256": "a00ba7ba69f46398a8e6349fcc883e24761e1289dd2849969003599ee59d30ce",
+      "game_slug": "quakeworld",
+      "match_kind": "underlying-game"
+    }
   }
 }

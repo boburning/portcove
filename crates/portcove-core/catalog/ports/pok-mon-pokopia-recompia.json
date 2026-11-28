@@ -60,6 +60,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 366893,
+      "cover_id": 528579,
+      "image_id": "cobbur",
+      "image_sha256": "36ed729eb15e78049e724d66964d27b014d539773e4b8a1d6cee9c9e0010befe",
+      "game_slug": "pokemon-pokopia",
+      "match_kind": "underlying-game"
     }
   }
 }

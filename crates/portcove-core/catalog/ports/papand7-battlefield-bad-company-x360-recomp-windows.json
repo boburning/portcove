@@ -11,8 +11,25 @@
       "format_version": 1,
       "id": "battlefield-bad-company",
       "evidence_urls": ["https://github.com/papand7/Battlefield-Recompilation-Project"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "battlefield-bad-company-xbox-360-usa-disc",
+          "title": "Battlefield: Bad Company (Xbox 360, USA standard disc)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Battlefield: Bad Company"
+    "original_game_title": "Battlefield: Bad Company",
+    "artwork": {
+      "game_id": 473,
+      "cover_id": 89834,
+      "image_id": "co1xbe",
+      "image_sha256": "9e5631a6ac41f8b775b8602d7f369eba50f8da40422ffa0aab195069ef04287a",
+      "game_slug": "battlefield-bad-company",
+      "match_kind": "underlying-game"
+    }
   }
 }

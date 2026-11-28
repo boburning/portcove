@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NFL Blitz 2003"
+    "original_game_title": "NFL Blitz 2003",
+    "artwork": {
+      "game_id": 47365,
+      "cover_id": 319327,
+      "image_id": "co6ue7",
+      "image_sha256": "30bf2bd40c08acd3d9ca460cfc171985353831190e949f1bf1d81308d9f81d62",
+      "game_slug": "nfl-blitz-2003",
+      "match_kind": "underlying-game"
+    }
   }
 }

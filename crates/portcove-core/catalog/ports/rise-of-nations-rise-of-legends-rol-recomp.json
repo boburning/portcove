@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/rol"],
       "source_editions": []
     },
-    "original_game_title": "Rise of Nations: Rise of Legends"
+    "original_game_title": "Rise of Nations: Rise of Legends",
+    "artwork": {
+      "game_id": 18797,
+      "cover_id": 507830,
+      "image_id": "coavue",
+      "image_sha256": "e27102fe9832ae512529dc560a780140aef8cb87f7dabf745d0601e95616b981",
+      "game_slug": "rise-of-nations-rise-of-legends",
+      "match_kind": "underlying-game"
+    }
   }
 }

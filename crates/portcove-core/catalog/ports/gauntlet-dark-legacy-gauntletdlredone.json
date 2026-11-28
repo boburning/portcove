@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gauntlet: Dark Legacy"
+    "original_game_title": "Gauntlet: Dark Legacy",
+    "artwork": {
+      "game_id": 3927,
+      "cover_id": 166894,
+      "image_id": "co3kry",
+      "image_sha256": "0396c23809c6483c3a326e9dcf7de44063212453608d81765b188471d47ced2b",
+      "game_slug": "gauntlet-dark-legacy",
+      "match_kind": "underlying-game"
+    }
   }
 }

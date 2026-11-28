@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DuIslingr/CRO-U"],
       "source_editions": []
     },
-    "original_game_title": "Chaos Rings Omega"
+    "original_game_title": "Chaos Rings Omega",
+    "artwork": {
+      "game_id": 38897,
+      "cover_id": 453240,
+      "image_id": "co9pq0",
+      "image_sha256": "296cff1d52f16f2c211b0854a6f1d6d9098067d9e725b1147ac390c3eb95d3e7",
+      "game_slug": "chaos-rings-omega",
+      "match_kind": "underlying-game"
+    }
   }
 }

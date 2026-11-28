@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Deathrow"
+    "original_game_title": "Deathrow",
+    "artwork": {
+      "game_id": 5811,
+      "cover_id": 272528,
+      "image_id": "co5ua8",
+      "image_sha256": "4ec1b36cbd142e9dcb4198c6a01812a3104b21c3414b05b16f5f78b25a556abd",
+      "game_slug": "deathrow",
+      "match_kind": "underlying-game"
+    }
   }
 }

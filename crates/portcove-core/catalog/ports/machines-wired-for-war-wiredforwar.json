@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/WiredForWar/machines"],
       "source_editions": []
     },
-    "original_game_title": "Machines: Wired for War"
+    "original_game_title": "Machines: Wired for War",
+    "artwork": {
+      "game_id": 22821,
+      "cover_id": 504801,
+      "image_id": "coati9",
+      "image_sha256": "66851c701029be15f06f487793fa3189c87188bce43e97d66d55707fe88ad733",
+      "game_slug": "machines",
+      "match_kind": "underlying-game"
+    }
   }
 }

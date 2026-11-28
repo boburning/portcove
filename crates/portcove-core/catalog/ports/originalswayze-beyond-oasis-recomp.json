@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Beyond Oasis"
+    "original_game_title": "Beyond Oasis",
+    "artwork": {
+      "game_id": 15299,
+      "cover_id": 100633,
+      "image_id": "co25nd",
+      "image_sha256": "fe83939eb78ef4dcb3cdd619d992df1853e555c635d5874a1253bbeebcfadc58",
+      "game_slug": "beyond-oasis",
+      "match_kind": "underlying-game"
+    }
   }
 }

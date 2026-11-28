@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jorio/CandyCrisis"],
       "source_editions": []
     },
-    "original_game_title": "Candy Crisis"
+    "original_game_title": "Candy Crisis",
+    "artwork": {
+      "game_id": 265261,
+      "cover_id": 371926,
+      "image_id": "co7yza",
+      "image_sha256": "e2a49b1ff0868075d41aa4ca4139316e9ee6d365a6419bbd47206cbc14f5fc4b",
+      "game_slug": "candy-crisis",
+      "match_kind": "underlying-game"
+    }
   }
 }

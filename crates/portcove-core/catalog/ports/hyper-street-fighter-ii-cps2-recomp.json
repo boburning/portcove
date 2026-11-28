@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 45198,
+      "cover_id": 297714,
+      "image_id": "co6dpu",
+      "image_sha256": "efb83c93c6d08e3e2dba4cfcbc7971143ff23cdf81501c99352d37341d4b3f4f",
+      "game_slug": "hyper-street-fighter-ii-the-anniversary-edition",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

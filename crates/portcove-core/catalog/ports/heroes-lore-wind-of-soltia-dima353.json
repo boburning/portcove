@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Dima353/heroes_lore_decomp"],
       "source_editions": []
     },
-    "original_game_title": "Heroes Lore: Wind of Soltia"
+    "original_game_title": "Heroes Lore: Wind of Soltia",
+    "artwork": {
+      "game_id": 323649,
+      "cover_id": 424257,
+      "image_id": "co93cx",
+      "image_sha256": "8cba890a21e3c2c6f1b5b43c0f6399f798a383c914d5939a961d520791e92ac9",
+      "game_slug": "heroes-lore-wind-of-soltia",
+      "match_kind": "underlying-game"
+    }
   }
 }

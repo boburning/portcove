@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Fable III"
+    "original_game_title": "Fable III",
+    "artwork": {
+      "game_id": 504,
+      "cover_id": 97264,
+      "image_id": "co231s",
+      "image_sha256": "d1a065caad5a1188afdbc530d60771d4edaf24226b5ce88d455b0443d3712b51",
+      "game_slug": "fable-iii",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "StarTropics"
+    "original_game_title": "StarTropics",
+    "artwork": {
+      "game_id": 15901,
+      "cover_id": 130707,
+      "image_id": "co2sur",
+      "image_sha256": "b22b705da634c32bfb2687bebc7f0c6e73ea6fcf03af3da3ab3e41ef43412020",
+      "game_slug": "startropics",
+      "match_kind": "underlying-game"
+    }
   }
 }

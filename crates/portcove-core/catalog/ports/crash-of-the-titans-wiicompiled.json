@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Crash of the Titans"
+    "original_game_title": "Crash of the Titans",
+    "artwork": {
+      "game_id": 1190,
+      "cover_id": 249956,
+      "image_id": "co5cv8",
+      "image_sha256": "8a43360fabec26329acc5a02f08d3250be015a878cd59a11889a8cb5f87270c9",
+      "game_slug": "crash-of-the-titans",
+      "match_kind": "underlying-game"
+    }
   }
 }
