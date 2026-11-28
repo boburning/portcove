@@ -12,6 +12,12 @@ import {
 } from "./catalog-authoring.mts";
 import { isRecord } from "./runtime-values.mts";
 import {
+  quiverCuratedByRepository,
+  quiverThunderstoreInstructions,
+  validateQuiverModSourcesProgress,
+} from "./quiver-mod-sources.mts";
+import { githubRepository } from "./port-upstream-facts.mts";
+import {
   acceptGameBananaSections,
   gameBananaPortal,
   validateGameBananaSectionsProgress,
@@ -715,7 +721,7 @@ export function firstPartyListingModDefaults(
   const registryConflicts = new Set(
     Array.isArray(registryProgress?.identity_conflicts) ? registryProgress.identity_conflicts : [],
   );
-  return (
+  const gameBananaLayer = (
     listing: Record<string, unknown>,
     previous: Record<string, unknown> | undefined,
   ): Portal[] => {
@@ -793,6 +799,105 @@ export function firstPartyListingModDefaults(
       room > 0
     )
       additions.push(community);
+    return additions.length ? [...generated, ...additions] : generated;
+  };
+
+  // Mod sources Quiver Launcher's catalog curates for the exact repository a
+  // listing names. They fill only providers that nothing else has supplied.
+  const quiverRaw = state?.quiver_mod_sources;
+  if (quiverRaw !== undefined) validateQuiverModSourcesProgress(quiverRaw, now);
+  const quiverComplete =
+    quiverRaw?.last_complete && Date.parse(quiverRaw.last_complete.expires_at) > now
+      ? quiverRaw.last_complete
+      : undefined;
+  const curated = quiverCuratedByRepository(quiverComplete?.apps ?? []);
+  const repositoryIds = new Map<string, number>();
+  for (const source of sources) {
+    const id = ids[source.key]?.repository_id;
+    if ((source.provider ?? "github") === "github" && id)
+      repositoryIds.set(source.repository.toLowerCase(), id);
+  }
+  const quiverThunderstore = (repositoryId: number, community: string): Portal => ({
+    id: launcherModPortalId({ name: "Thunderstore" }, repositoryId),
+    site: "community_site",
+    name: "Thunderstore",
+    url: `https://thunderstore.io/c/${community}/`,
+    instructions: quiverThunderstoreInstructions,
+  });
+  return (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
+    const generated = gameBananaLayer(listing, previous);
+    if (typeof listing.id !== "string" || excluded.has(listing.id)) return generated;
+    const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
+    let room = 8 - authored.length - generated.length;
+    if (room <= 0) return generated;
+    const providers = new Set(bindings.get(listing.id));
+    const definition = declared.get(listing.id);
+    for (const portal of [...authored, ...generated]) {
+      if (!isRecord(portal) || typeof portal.url !== "string") continue;
+      const host = URL.parse(portal.url)?.hostname;
+      if (host === "thunderstore.io" || host === "gamebanana.com")
+        providers.add(host.split(".")[0]!);
+    }
+    for (const url of definition?.urls ?? [])
+      for (const provider of ["thunderstore", "gamebanana"])
+        if (url.startsWith(`${provider}.`)) providers.add(provider);
+    const additions: Portal[] = [];
+    if (!state) {
+      // Without a readable checkpoint, keep only an identical signed community
+      // for the same listing, project and original game.
+      if (
+        !providers.has("thunderstore") &&
+        previous?.id === listing.id &&
+        previous.project_url === listing.project_url &&
+        observationHash(previous.original_game ?? null) ===
+          observationHash(listing.original_game ?? null)
+      )
+        for (const portal of listingPortals(previous)) {
+          const match =
+            isRecord(portal) &&
+            typeof portal.id === "string" &&
+            typeof portal.url === "string" &&
+            portal.instructions === quiverThunderstoreInstructions
+              ? {
+                  id: /^obs-gh-thunderstore-([1-9]\d{0,15})$/u.exec(portal.id)?.[1],
+                  community:
+                    /^https:\/\/thunderstore\.io\/c\/([a-z0-9]+(?:[-_][a-z0-9]+)*)\/$/u.exec(
+                      portal.url,
+                    )?.[1],
+                }
+              : undefined;
+          if (match?.id && match.community) {
+            const retained = quiverThunderstore(Number(match.id), match.community);
+            if (observationHash(retained) === observationHash(portal)) additions.push(retained);
+            break;
+          }
+        }
+      return additions.length && room > 0 ? [...generated, ...additions] : generated;
+    }
+    let slug: string | undefined;
+    try {
+      slug =
+        typeof listing.project_url === "string"
+          ? githubRepository(listing.project_url)?.toLowerCase()
+          : undefined;
+    } catch {
+      slug = undefined;
+    }
+    const chosen = slug ? curated.get(slug) : undefined;
+    if (!chosen) return generated;
+    if (chosen.gamebanana && !providers.has("gamebanana") && room > 0) {
+      const portal = gameBananaPortal(chosen.gamebanana);
+      if (!definition?.urls.has(comparableUrl(portal.url))) {
+        additions.push(portal);
+        room--;
+      }
+    }
+    const repositoryId = slug ? repositoryIds.get(slug) : undefined;
+    if (chosen.thunderstore && repositoryId && !providers.has("thunderstore") && room > 0)
+      additions.push(quiverThunderstore(repositoryId, chosen.thunderstore));
     return additions.length ? [...generated, ...additions] : generated;
   };
 }

@@ -260,6 +260,7 @@ export async function runCatalogUpstreams(
     providerFetch?: typeof fetch;
     modProviderRegistryFetch?: typeof fetch;
     gameBananaFetch?: typeof fetch;
+    quiverFetch?: typeof fetch;
     observeFirstPartyModLinks?: boolean;
     launcherRootAvailability?: LauncherRootAvailability;
     launcherModRequestLimit?: number;
@@ -474,6 +475,7 @@ export async function runCatalogUpstreams(
         ? { modProviderRegistryFetch: runtime.modProviderRegistryFetch }
         : {}),
       ...(runtime.gameBananaFetch ? { gameBananaFetch: runtime.gameBananaFetch } : {}),
+      ...(runtime.quiverFetch ? { quiverFetch: runtime.quiverFetch } : {}),
       githubScope,
       policyIdentity: coreIdentity.sha256,
       definitionHash: (portId) => definitionHashes.get(portId) ?? "",
@@ -1086,7 +1088,7 @@ export async function runCatalogOpportunity(
     await appendFile(process.env.GITHUB_OUTPUT, `catalog_handoff_directory=${handoff.directory}\n`);
   }
   try {
-    const { modProviderRegistryFetch, gameBananaFetch, ...batchRuntime } = runtime;
+    const { modProviderRegistryFetch, gameBananaFetch, quiverFetch, ...batchRuntime } = runtime;
     let prioritizeConfigured = true;
     let offlinePolicyCompleted = 0;
     const maxRequests =
@@ -1104,6 +1106,7 @@ export async function runCatalogOpportunity(
           // One registry request per hosted opportunity, including partial responses.
           ...(prioritizeConfigured && modProviderRegistryFetch ? { modProviderRegistryFetch } : {}),
           ...(prioritizeConfigured && gameBananaFetch ? { gameBananaFetch } : {}),
+          ...(prioritizeConfigured && quiverFetch ? { quiverFetch } : {}),
           launcherModRequestLimit: Math.min(
             launcherRequestsRemaining,
             hostedLauncherModRequestLimit(config.budget.requests),
@@ -1263,6 +1266,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             scheduledPrioritySources,
             modProviderRegistryFetch: fetch,
             gameBananaFetch: fetch,
+            quiverFetch: fetch,
             observeFirstPartyModLinks: true,
           });
     if (process.env.GITHUB_OUTPUT && deadline === undefined) {

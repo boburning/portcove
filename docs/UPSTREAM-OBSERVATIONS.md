@@ -2039,6 +2039,37 @@ listing, project and original game. This association describes where a port's
 mods are published. It does not make every package in the section compatible
 with the port.
 
+### Quiver-curated mod sources
+
+[Quiver Launcher](https://quiverlauncher.com)'s catalog maintainers record, per
+app, the Thunderstore communities and GameBanana games its launcher installs
+mods from (`launcher.mods.sources`). That is a maintained statement that the
+port itself takes those mods. Once a week the observer reads both of Quiver's
+public catalog indexes, `apps` and `release-status`, on Quiver's own retry clock
+and a 60-second cap, without GitHub requests. It keeps only apps whose curated
+sources resolve to an exact Thunderstore community or GameBanana game and whose
+release repository is on GitHub. The two indexes must describe the same set of
+apps (`catalog-changed` otherwise). A failed read keeps the previous complete
+observation, which expires after 28 days. Only provider coordinates are kept,
+attributed to Quiver.
+
+The signed publisher matches a curation to the listings whose project is that
+exact repository. Each curated provider fills only a provider that no authored,
+bound, generated or definition source has already supplied for the listing. A
+repository curated with two different communities for one provider
+establishes neither. GameBanana sections use the `obs-gb-<game ID>` source ID
+shared with [GameBanana port sections](#gamebanana-port-sections). Thunderstore
+communities use the repository-bound `obs-gh-thunderstore-<repository ID>` ID
+that released readers scope hides to by community, so a community is added
+only when the observer knows the repository's numeric ID.
+`no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+the publisher keeps only identical previously signed links for the same
+listing, project and original game.
+
+RecompLauncher has no catalog field for mod sources in use. Its launcher source
+hard-codes a few GameBanana sections. Those it adds beyond Quiver are authored
+on the port records with the pinned launcher source as evidence.
+
 ## Scheduled catalog media health
 
 Within the existing scheduled artwork-health opportunity, retained IGDB

@@ -20,7 +20,16 @@
         }
       ]
     },
-    "original_game_title": "Sonic the Hedgehog (2006)"
+    "original_game_title": "Sonic the Hedgehog (2006)",
+    "mod_portals": [
+      {
+        "id": "recomplauncher-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/23176",
+        "instructions": "RecompLauncher installs this port's mods from this GameBanana section. Check that a mod supports this port before you use it."
+      }
+    ]
   },
   "original_game_review": {
     "disposition": "separate",
