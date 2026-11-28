@@ -518,9 +518,12 @@ void test("an authority detector that matches nothing must be declared retired",
         ),
         kind.kind,
       );
-    // Each declared member that is missing is reported on its own.
+    // An active member missing from a fixture is still reported on its own.
+    const activeErrors = authorityInventoryErrors(
+      detectAuthorities(root, context, fixtureKinds(true)),
+    );
     assert.ok(
-      errors.includes(
+      activeErrors.includes(
         "Authority kind provider-binding-table cannot find GAMEBANANA_BINDINGS; fix the detector or declare that member retired.",
       ),
     );

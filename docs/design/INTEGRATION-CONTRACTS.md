@@ -578,11 +578,10 @@ Missing concept: **exact recorded binding for installed mod references**
 
 - The definition contracts already exist and both bundled consumers declare
   them.
-- The remaining title authority is the compatibility _reader_ for stored
-  references whose `binding` is `None`:
-  - `provider_binding::legacy_binding` maps them through `GAMEBANANA_BINDINGS`
-    (`provider_install.rs:44`) and `COMMUNITY_BINDINGS` (`thunderstore.rs:37`)
-    (`provider_binding.rs:33-46`).
+- The compatibility reader for stored references whose `binding` is `None`
+  uses `legacy_binding` in `provider_binding.rs`. The historical coordinates
+  come from `legacy-mod-provider-bindings.json`. Current scope selection still
+  comes from the reviewed definition.
 - The writer still elides the binding when it equals the legacy one
   (`provider_install.rs:626-629`).
 - `legacy_loader` maps port ids to the SHIP and RECOMP loaders when
