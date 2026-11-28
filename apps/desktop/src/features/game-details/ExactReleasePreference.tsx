@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -13,6 +13,14 @@ type Step = "review" | "pin" | "follow";
  * task's own fallback, with Core's technical details attached either way. */
 function coreExplains(error: unknown) {
   return failurePresentation(error)?.presentation_key.startsWith("exact_release_") === true;
+}
+
+function handoffSaveFocus(origin: HTMLButtonElement, chooser: HTMLButtonElement | null) {
+  if (origin !== document.activeElement) return;
+  const target =
+    chooser ??
+    origin.closest('[role="tabpanel"]')?.querySelector<HTMLElement>("#detail-section-versions");
+  target?.focus();
 }
 
 export interface ExactReleaseActions {
@@ -46,6 +54,22 @@ export function ExactReleasePreference({
   const held = status.exact_release_hold;
   const latest = status.last_update_check?.check.channel_latest_version;
   const availability = actions.available;
+  const pinIdentity = JSON.stringify(pinned ?? null);
+  const [reviewedPinIdentity, setReviewedPinIdentity] = useState(pinIdentity);
+
+  // A different saved pin retires the review while the chooser stays mounted.
+  if (reviewedPinIdentity !== pinIdentity) {
+    setReviewedPinIdentity(pinIdentity);
+    setExpanded(false);
+    setVersion("");
+    setReview(undefined);
+    setError(undefined);
+    setPending(undefined);
+  }
+
+  useLayoutEffect(() => {
+    request.current++;
+  }, [pinIdentity]);
 
   useEffect(() => {
     let current = true;
@@ -60,7 +84,7 @@ export function ExactReleasePreference({
     return () => {
       current = false;
     };
-  }, [availability]);
+  }, [availability, pinIdentity]);
 
   useEffect(
     () => () => {
@@ -102,8 +126,11 @@ export function ExactReleasePreference({
   async function savePreference(
     mode: "pin" | "follow",
     apply: () => Promise<PortStatus | undefined>,
+    focusOrigin: HTMLButtonElement,
   ) {
     if (pending || busy) return;
+    // Both save buttons can disappear when the preference changes.
+    handoffSaveFocus(focusOrigin, chooser.current);
     const current = ++request.current;
     setPending(mode);
     setError(undefined);
@@ -125,6 +152,7 @@ export function ExactReleasePreference({
   }
 
   if (!available && !pinned && !held) return null;
+  const saving = pending === "pin" || pending === "follow";
   const fallback =
     error?.step === "review"
       ? t("releasePreference.reviewFailed")
@@ -159,7 +187,8 @@ export function ExactReleasePreference({
               ref={chooser}
               type="button"
               variant="outline"
-              disabled={busy || pending === "pin" || pending === "follow"}
+              disabled={busy || saving}
+              focusableWhenDisabled
               aria-expanded={expanded}
               aria-controls={id}
               onClick={() => (expanded ? cancelReview() : setExpanded(true))}
@@ -172,7 +201,9 @@ export function ExactReleasePreference({
               type="button"
               variant="outline"
               disabled={busy || Boolean(pending)}
-              onClick={() => void savePreference("follow", actions.follow)}
+              onClick={(event) =>
+                void savePreference("follow", actions.follow, event.currentTarget)
+              }
             >
               {t("releasePreference.follow")}
             </Button>
@@ -212,12 +243,7 @@ export function ExactReleasePreference({
                     ? t("releasePreference.reviewing")
                     : t("releasePreference.review")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={pending === "pin" || pending === "follow"}
-                  onClick={cancelReview}
-                >
+                <Button type="button" variant="ghost" disabled={saving} onClick={cancelReview}>
                   {t("releasePreference.cancel")}
                 </Button>
               </div>
@@ -239,7 +265,9 @@ export function ExactReleasePreference({
                     type="button"
                     className="justify-self-end"
                     disabled={busy || Boolean(pending)}
-                    onClick={() => void savePreference("pin", () => actions.pin(review))}
+                    onClick={(event) =>
+                      void savePreference("pin", () => actions.pin(review), event.currentTarget)
+                    }
                   >
                     {t("releasePreference.pin")}
                   </Button>

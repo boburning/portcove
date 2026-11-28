@@ -4741,7 +4741,6 @@ function DetailManagedVersionControls({ model }: { model: Parameters<typeof Deta
             model.status.active?.manifest_sha256,
             model.selectedChannel,
             model.status.update_policy,
-            model.status.exact_release,
           ])}
           actions={model.actions.exactRelease}
           status={model.status}
