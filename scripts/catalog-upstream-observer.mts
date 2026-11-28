@@ -7,6 +7,13 @@ import {
   type ReciprocalModSubject,
 } from "./reciprocal-mod-progress.mts";
 import {
+  observeQuiverModSources,
+  quiverModSourcesDue,
+  quiverReader,
+  validateQuiverModSourcesProgress,
+  type QuiverModSourcesProgress,
+} from "./quiver-mod-sources.mts";
+import {
   comparableTitle,
   gameBananaReader,
   gameBananaSectionsDue,
@@ -297,6 +304,8 @@ export interface CatalogObserverCheckpoint {
   readme_gitlab_projects?: Record<string, ReadmeProjectProgress>;
   /** GameBanana's index and candidate section profiles; see gamebanana-port-sections.mts. */
   gamebanana_sections?: GameBananaSectionsProgress;
+  /** Quiver Launcher's curated per-app mod sources; see quiver-mod-sources.mts. */
+  quiver_mod_sources?: QuiverModSourcesProgress;
   launcher_mod_sources?: Record<string, FirstPartyModProgress>;
   /** Historical provenance only; never a successful observation/freshness clock. */
   baseline?: {
@@ -490,6 +499,8 @@ export function validateCatalogObserverCheckpoint(
     validateReadmeModProgress(value.readme_mod_sources, now);
   if (value.gamebanana_sections !== undefined)
     validateGameBananaSectionsProgress(value.gamebanana_sections, now);
+  if (value.quiver_mod_sources !== undefined)
+    validateQuiverModSourcesProgress(value.quiver_mod_sources, now);
   if (value.readme_project_sources !== undefined)
     validateReadmeProjectProgress(value.readme_project_sources, now);
   if (value.readme_gitlab_projects !== undefined)
@@ -695,6 +706,8 @@ export interface CatalogObservationOptions extends Pick<
   modProviderRegistryFetch?: typeof fetch;
   /** GameBanana's public API. Its requests never count against GitHub's quota. */
   gameBananaFetch?: typeof fetch;
+  /** Quiver Launcher's public catalog API. Never counts against GitHub's quota. */
+  quiverFetch?: typeof fetch;
   prepareLauncherModReads?: (
     repositories: readonly LauncherModRepository[],
     account: Required<Pick<ObserveOptions, "admitRequest" | "consumeResponseBytes">> & {
@@ -1394,6 +1407,51 @@ export async function advanceCatalogObservations(
         repository: "gamebanana.com",
         rule: "checkpoint-size",
         details: "GameBanana section evidence does not fit the checkpoint. Prior evidence remains.",
+      });
+  }
+  let quiverSummary:
+    | {
+        requests: number;
+        catalog_apps: number | null;
+        curated: number | null;
+        exception: string | null;
+      }
+    | undefined;
+  // Weekly, on Quiver's own clock and a 60 s cap; an outage stops nothing else.
+  if (
+    options.quiverFetch &&
+    !offlinePolicyOnly &&
+    !options.signal?.aborted &&
+    deadline - now() >= 90_000 &&
+    quiverModSourcesDue(state.quiver_mod_sources, now())
+  ) {
+    const laneDeadline = Math.min(deadline - 5000, now() + 60_000);
+    const result = await observeQuiverModSources(state.quiver_mod_sources, {
+      now,
+      deadline: laneDeadline,
+      cadenceMs: 7 * 24 * 3600_000,
+      staleAfterMs: 28 * 24 * 3600_000,
+      read: quiverReader(options.quiverFetch, () => laneDeadline - now(), options.signal),
+    });
+    quiverSummary = {
+      requests: result.requests,
+      catalog_apps: result.progress.last_complete?.catalog_apps ?? null,
+      curated: result.progress.last_complete?.apps.length ?? null,
+      exception: result.progress.exception,
+    };
+    if (
+      !options.signal?.aborted &&
+      Buffer.byteLength(JSON.stringify({ ...state, quiver_mod_sources: result.progress })) <=
+        catalogCheckpointByteLimit
+    ) {
+      state.quiver_mod_sources = result.progress;
+      await commitCheckpoint();
+    } else if (!options.signal?.aborted)
+      failures.push({
+        source: "quiver-mod-sources",
+        repository: "quiverlauncher.com",
+        rule: "checkpoint-size",
+        details: "Quiver mod source evidence does not fit the checkpoint. Prior evidence remains.",
       });
   }
   let reciprocalModSummary:
@@ -3107,6 +3165,7 @@ export async function advanceCatalogObservations(
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
       ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
       ...(gameBananaSummary ? { gamebanana_sections: gameBananaSummary } : {}),
+      ...(quiverSummary ? { quiver_mod_sources: quiverSummary } : {}),
       ...(state.mod_provider_registry
         ? {
             mod_provider_registry: {

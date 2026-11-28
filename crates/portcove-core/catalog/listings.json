@@ -886,6 +886,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "recomplauncher-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/24169",
+          "instructions": "RecompLauncher installs this port's mods from this GameBanana section. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -2500,6 +2509,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -94029,6 +94047,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -95720,6 +95747,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -113023,6 +113059,15 @@
         ]
       },
       "original_game_title": "Sonic the Hedgehog (2006)",
+      "mod_portals": [
+        {
+          "id": "recomplauncher-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/23176",
+          "instructions": "RecompLauncher installs this port's mods from this GameBanana section. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
