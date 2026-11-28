@@ -36,6 +36,14 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { isRecord } from "./runtime-values.mts";
 import {
+  checkModEcosystemDeclaration,
+  checkModEcosystemRegistry,
+  modEcosystemRegistryName,
+  projectModEcosystemWebsites,
+  type ModEcosystemDeclaration,
+  type ModEcosystemRegistry,
+} from "./mod-ecosystems.mts";
+import {
   matchesIgdbRegionalCover,
   validArtworkCollection,
   validIgdbRegionalCover,
@@ -142,6 +150,8 @@ export interface AuthoredPort extends Record<string, unknown> {
   igdb_no_shared_cover?: true;
   /** Suppress generated community browser links for this implementation. */
   no_observed_mod_portals?: true;
+  /** Reviewed membership in shared mod ecosystems; see mod-ecosystems.mts. */
+  mod_ecosystem_v1?: ModEcosystemDeclaration;
   /** Ordered platforms with an independently reviewed flat, single-program archive. */
   reviewed_flat_package_layout_v1?: string[];
   /** Desktop review copy, outside signed and retained definition schemas. */
@@ -322,6 +332,12 @@ function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing 
   if (portals.length === authored.length) return listing;
   checkListingModPortals(portals, listing.id);
   return { ...listing, mod_portals: portals };
+}
+
+/** Derived links pass the same checks as authored ones. */
+function withCheckedPortals(listing: AuthoredListing): AuthoredListing {
+  if (listing.mod_portals !== undefined) checkListingModPortals(listing.mod_portals, listing.id);
+  return listing;
 }
 
 function checkListingModPortals(value: unknown, listingId: string) {
@@ -769,6 +785,7 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     throw new Error("An authored shared cover exclusion must be true.");
   if (value.no_observed_mod_portals !== undefined && value.no_observed_mod_portals !== true)
     throw new Error("An authored generated mod portal exclusion must be true.");
+  if (value.mod_ecosystem_v1 !== undefined) checkModEcosystemDeclaration(value.mod_ecosystem_v1);
   const regional = value.igdb_regional_cover;
   if (regional !== undefined) {
     if (listing.collection_covers !== undefined)
@@ -1185,6 +1202,7 @@ export function assembleCatalogRecords(
   shared: unknown,
   inputs: readonly unknown[],
   listingPackageFacts?: unknown,
+  modEcosystems?: ModEcosystemRegistry,
 ) {
   if (!isRecord(shared) || Object.hasOwn(shared, "ports") || Object.hasOwn(shared, "listings"))
     throw new Error("Shared catalog source must not contain a second port/listing authority.");
@@ -1235,7 +1253,17 @@ export function assembleCatalogRecords(
     .map((record) => {
       const hints = listingDownloadAssetHints(record);
       return {
-        ...projectListingRestrictions(structuredClone(projectReviewedProviderWebsites(record))),
+        ...projectListingRestrictions(
+          structuredClone(
+            withCheckedPortals(
+              projectModEcosystemWebsites(
+                projectReviewedProviderWebsites(record),
+                record,
+                modEcosystems,
+              ),
+            ),
+          ),
+        ),
         ...(hints === undefined ? {} : { download_asset_hints: hints }),
         platforms: [
           ...(Array.isArray(record.integration?.platforms)
@@ -1411,10 +1439,23 @@ export function readCatalogSource(catalogRoot: string) {
     );
   });
   const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
+  const ecosystemsPath = join(catalogRoot, modEcosystemRegistryName);
+  const modEcosystems = existsSync(ecosystemsPath)
+    ? checkModEcosystemRegistry(readRegularJson(ecosystemsPath, 1024 * 1024))
+    : undefined;
+  if (modEcosystems) {
+    const known = new Set(modEcosystems.families.map(({ id }) => id));
+    for (const record of records)
+      for (const family of record.mod_ecosystem_v1?.families ?? [])
+        if (!known.has(family))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
+  } else if (records.some((record) => record.mod_ecosystem_v1))
+    throw new Error("mod_ecosystem_v1 declarations need the mod ecosystem registry.");
   return assembleCatalogRecords(
     readRegularJson(join(catalogRoot, catalogSourceNames.shared), 8 * 1024 * 1024),
     records,
     existsSync(factsPath) ? readRegularJson(factsPath, 32 * 1024 * 1024) : undefined,
+    modEcosystems,
   );
 }
 export interface CurrentCatalog extends Record<string, unknown> {

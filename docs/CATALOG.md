@@ -527,6 +527,27 @@ rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different
 listing or a changed legacy project URL cannot inherit the retained default.
 
+### Shared mod ecosystems
+
+Many ports load mods from a catalog that their engine's community already runs,
+such as the `/idgames` archive for classic Doom source ports or Quaddicted for
+Quake engines. Each such catalog is described once, in the reviewed registry
+[`mod-ecosystems.json`](../crates/portcove-core/catalog/mod-ecosystems.json). A
+family entry has an `id`, a `members` description of which ports belong, and one
+to four listing links whose IDs start with `family-`.
+
+A port record declares membership with `mod_ecosystem_v1`. It names one to four
+registry families and one to four commit-pinned GitHub lines that establish
+membership, such as a README line saying the port is a Doom source port. The
+generator adds each family's links to the listing's `mod_portals`, after
+authored links and reviewed provider websites. It skips a destination the
+listing or the port's definition sources already offer, and never exceeds eight
+links. `no_observed_mod_portals` suppresses these links. A port gains a family's
+catalog by declaring membership, and the catalog's own contents stay current at
+its source. The
+[2026-11-28 survey](evidence/mod-ecosystem-survey-2026-11-28.md) records the
+families, their members and the ports held for lack of evidence.
+
 ### Acquisition restrictions
 
 Both carriers express a restriction as the same typed decision, which Core's

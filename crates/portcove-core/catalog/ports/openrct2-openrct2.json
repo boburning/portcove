@@ -154,5 +154,11 @@
         "executables": ["contents/macos/openrct2"]
       }
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["openrct2-plugins"],
+    "evidence_urls": [
+      "https://github.com/OpenRCT2/OpenRCT2/blob/603185b50fb1a130400166d3236e292adcc2e6e1/readme.md#L158"
+    ]
   }
 }

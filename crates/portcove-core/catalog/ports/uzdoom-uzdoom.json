@@ -91,5 +91,11 @@
       "https://github.com/UZDoom/UZDoom/blob/7910df7102033fd7754a317f3254f24101135926/README.md",
       "https://github.com/UZDoom/UZDoom"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/UZDoom/UZDoom/blob/b93aef4576743643c474387dee085ad5a8ef10d8/README.md#L20"
+    ]
   }
 }

@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/jval1972/FPCDoom/blob/0a024df467342449228037d4093ccc5ffdd72e1f/README.md#L2"
+    ]
   }
 }

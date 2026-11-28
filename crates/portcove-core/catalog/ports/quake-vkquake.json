@@ -173,5 +173,12 @@
         "A Vulkan-capable GPU and driver are required. Use a separately prepared copy for store discovery, rerelease data, expansions, mods, multiuser settings or custom base directories. Real save compatibility across versions remains unverified."
       ]
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quaddicted"],
+    "evidence_urls": [
+      "https://github.com/Novum/vkQuake/blob/26d6b2930c871e8978ca720468b2ba5d53980203/readme.md#L4",
+      "https://github.com/Novum/vkQuake/blob/26d6b2930c871e8978ca720468b2ba5d53980203/readme.md#L19"
+    ]
   }
 }

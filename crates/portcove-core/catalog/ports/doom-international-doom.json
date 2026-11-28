@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/JNechaevsky/international-doom/blob/763a4d8447965591be0a84138d055dbaf71bdd2f/README.md#L4"
+    ]
   }
 }

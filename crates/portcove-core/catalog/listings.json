@@ -30654,7 +30654,16 @@
         "macos-x86-64",
         "macos-aarch64"
       ],
-      "variant_label": "PC"
+      "variant_label": "PC",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolate-heretic",
@@ -30716,7 +30725,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolate-hexen",
@@ -30778,7 +30796,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolatier-openconche",
@@ -43527,6 +43554,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43546,6 +43582,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43565,6 +43610,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43651,6 +43705,15 @@
           "explanation": "The engine WAD includes bonus maps with permission documented for upstream and in-game assets whose terms need verification for Portcove Download. Use the upstream project for an external copy.",
           "tracking_issue": 5664
         }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ]
     },
     {
@@ -43669,6 +43732,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43688,6 +43760,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43707,6 +43788,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43777,6 +43867,15 @@
           "explanation": "The publisher archives bundle a soundfont and game sounds whose redistribution terms need verification. Use a distribution package or the upstream project for an external copy.",
           "tracking_issue": 5665
         }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ]
     },
     {
@@ -43795,6 +43894,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43814,6 +43922,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43833,6 +43950,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43923,6 +44049,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-doom-",
@@ -44028,6 +44163,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44047,6 +44191,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44085,6 +44238,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44180,7 +44342,16 @@
           "Nugget-Doom-",
           "-Mac-uni.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "doom-odamex",
@@ -44248,6 +44419,15 @@
           "reason": "package-facts-unresolved",
           "explanation": "The bundled engine WAD includes game sounds whose redistribution terms need verification. Use Flathub or the upstream project for an external copy.",
           "tracking_issue": 5669
+        }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
         }
       ]
     },
@@ -44342,6 +44522,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44507,6 +44696,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-doom-",
@@ -44587,7 +44785,16 @@
           "Woof-",
           "-uni.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "doraemon-story-of-seasons-friends-of-the-great-kingdom-macnativeports",
@@ -51810,6 +52017,15 @@
         "linux-x86-64",
         "macos-x86-64",
         "macos-aarch64"
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ],
       "download_asset_hints": {
         "windows-x86-64": [
@@ -61315,6 +61531,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-heretic-",
@@ -61346,6 +61571,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61373,6 +61607,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61400,6 +61643,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61427,6 +61679,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61789,6 +62050,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-hexen-",
@@ -61812,6 +62082,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61831,6 +62110,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61850,6 +62138,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -66112,7 +66409,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
     },
     {
       "id": "jhdev2006-super-mario-world-remastered-public",
@@ -72491,7 +72797,16 @@
           }
         ],
         "help_url": "https://docs.luanti.org/"
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-contentdb",
+          "site": "community_site",
+          "name": "ContentDB",
+          "url": "https://content.luanti.org/",
+          "instructions": "Luanti's catalog of games, mods and texture packs. You can also install them from Luanti's Content tab."
+        }
+      ]
     },
     {
       "id": "lufia-ii-recompiled-cellenseres-lufia-ii-rise-of-the-sinistrals",
@@ -89102,7 +89417,16 @@
             "instruction": "OpenRA or you provide updates. Preserve the actual profile: normally %APPDATA%\\OpenRA on Windows, ~/.config/openra on Linux, or ~/Library/Application Support/OpenRA on macOS. A local Support folder, an older profile or a custom override can change it. Keep settings, saves, maps, mods and content together, and retain a working copy when changing versions. These external files are outside Portcove backup and rollback."
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-openra-resource-center",
+          "site": "community_site",
+          "name": "OpenRA Resource Center",
+          "url": "https://resource.openra.net/",
+          "instructions": "Maps shared by the OpenRA community."
+        }
+      ]
     },
     {
       "id": "openrac-openrac-ratchet-clank",
@@ -89312,6 +89636,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-openrct2-plugins",
+          "site": "community_site",
+          "name": "OpenRCT2 plug-ins",
+          "url": "https://openrct2plugins.org/",
+          "instructions": "An unofficial directory of OpenRCT2 plug-ins. Check that a plug-in supports your OpenRCT2 version before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -99238,6 +99571,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -99276,6 +99618,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -99884,6 +100235,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -119025,6 +119385,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-strife-",
@@ -119056,6 +119425,15 @@
         "game_slug": "strife",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -132312,6 +132690,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ],
       "platforms": []
     },
     {
@@ -132402,7 +132789,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
     },
     {
       "id": "triaevum-ocarina-of-time-3d",
@@ -135698,7 +136094,16 @@
         "macos-aarch64": [
           "MacOS-UZDoom-Release-ARM64.dmg"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "v2000-openv2k",
@@ -137152,7 +137557,16 @@
           "https://github.com/vcmi/vcmi"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-vcmi-repository",
+          "site": "community_site",
+          "name": "VCMI mod repository",
+          "url": "https://github.com/vcmi/vcmi-mods-repository",
+          "instructions": "The mod index VCMI's launcher installs from. Use the launcher's Mods tab to install them."
+        }
+      ]
     },
     {
       "id": "vcs-recomp-theurbanninja1993-sketch-grand-theft-auto-vice-city-stories-ps2",
@@ -144784,7 +145198,16 @@
           "gzdoom-",
           "-macos.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "zelda-link-between-worlds-world-across",

@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/jval1972/DoomXS/blob/6607f7a5ef603ae3297d460e6205262167c6365e/README.md#L2"
+    ]
   }
 }

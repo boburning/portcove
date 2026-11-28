@@ -134,5 +134,12 @@
         ]
       }
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["vcmi-repository"],
+    "evidence_urls": [
+      "https://github.com/vcmi/vcmi/blob/2a3172a7e76ddfd537d5f633bbbe7264690bb1b2/docs/Readme.md#L69",
+      "https://github.com/vcmi/vcmi/blob/2a3172a7e76ddfd537d5f633bbbe7264690bb1b2/docs/Readme.md#L71"
+    ]
   }
 }

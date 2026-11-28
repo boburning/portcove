@@ -1,0 +1,96 @@
+{
+  "format_version": 1,
+  "families": [
+    {
+      "id": "idgames",
+      "members": "Classic Doom-engine source ports that load PWAD and DeHackEd content for Doom, Doom II, Final Doom, Heretic, Hexen or Strife. Not Doom 3, the RPG games, Heretic II, Hexen II or console conversions.",
+      "portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
+    },
+    {
+      "id": "quaddicted",
+      "members": "Single-player Quake 1 engines that load custom maps and mods with -game. Not QuakeWorld clients, Quake II or later, or console conversions.",
+      "portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ]
+    },
+    {
+      "id": "contentdb",
+      "members": "Luanti and engines that read its ContentDB.",
+      "portals": [
+        {
+          "id": "family-contentdb",
+          "site": "community_site",
+          "name": "ContentDB",
+          "url": "https://content.luanti.org/",
+          "instructions": "Luanti's catalog of games, mods and texture packs. You can also install them from Luanti's Content tab."
+        }
+      ]
+    },
+    {
+      "id": "vcmi-repository",
+      "members": "VCMI, whose launcher installs mods from this repository index.",
+      "portals": [
+        {
+          "id": "family-vcmi-repository",
+          "site": "community_site",
+          "name": "VCMI mod repository",
+          "url": "https://github.com/vcmi/vcmi-mods-repository",
+          "instructions": "The mod index VCMI's launcher installs from. Use the launcher's Mods tab to install them."
+        }
+      ]
+    },
+    {
+      "id": "bananas",
+      "members": "OpenTTD and its forks that use OpenTTD's online content service.",
+      "portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
+    },
+    {
+      "id": "openra-resource-center",
+      "members": "OpenRA.",
+      "portals": [
+        {
+          "id": "family-openra-resource-center",
+          "site": "community_site",
+          "name": "OpenRA Resource Center",
+          "url": "https://resource.openra.net/",
+          "instructions": "Maps shared by the OpenRA community."
+        }
+      ]
+    },
+    {
+      "id": "openrct2-plugins",
+      "members": "OpenRCT2.",
+      "portals": [
+        {
+          "id": "family-openrct2-plugins",
+          "site": "community_site",
+          "name": "OpenRCT2 plug-ins",
+          "url": "https://openrct2plugins.org/",
+          "instructions": "An unofficial directory of OpenRCT2 plug-ins. Check that a plug-in supports your OpenRCT2 version before you use it."
+        }
+      ]
+    }
+  ]
+}

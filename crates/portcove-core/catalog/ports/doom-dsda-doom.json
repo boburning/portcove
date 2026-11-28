@@ -80,5 +80,11 @@
       "https://formulae.brew.sh/formula/dsda-doom",
       "https://github.com/dsda-org/dsda-doom"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/dsda-org/dsda-doom/blob/7540ad5f475830f43b26244bc88f9355f7ed3d15/README.md#L4"
+    ]
   }
 }
