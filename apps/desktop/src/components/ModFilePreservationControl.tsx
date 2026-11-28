@@ -17,6 +17,18 @@ type Props = {
   perform: (action: () => Promise<unknown>, success: string) => Promise<boolean>;
 };
 
+function modFilePreservationView(live: LiveMods, review: ModFilePreservationPlan | undefined) {
+  const pending = live.pending_preservation;
+  const names = [...new Set([...live.unmanaged, ...live.changed_owned])];
+  const currentReview =
+    review?.profile_id === live.profile_id &&
+    review.revision === live.revision &&
+    names.includes(review.file_name)
+      ? review
+      : undefined;
+  return { pending, names, currentReview, plan: pending ?? currentReview };
+}
+
 export function ModFilePreservationControl({
   portId,
   generation,
@@ -49,16 +61,8 @@ export function ModFilePreservationControl({
       alive.current = false;
     };
   }, []);
-  const pending = live.pending_preservation;
-  const names = [...new Set([...live.unmanaged, ...live.changed_owned])];
-  const currentReview =
-    review?.profile_id === live.profile_id &&
-    review.revision === live.revision &&
-    names.includes(review.file_name)
-      ? review
-      : undefined;
+  const { pending, names, currentReview, plan } = modFilePreservationView(live, review);
   if (review && !currentReview) setReview(undefined);
-  const plan = pending ?? currentReview;
   const focusWarning = useCallback(() => {
     if (!warning.current) {
       focusAndReveal(setupHeading.current);
