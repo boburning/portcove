@@ -38,12 +38,11 @@ fn prepare(root: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&saves)?;
     fs::write(saves.join("progress.bin"), b"owned recovery fixture")?;
     let plan = service.plan_library_recovery_bundle(&bundle)?;
-    let source_id = service.library().identity()?;
     drop(service);
     let created =
         PortcoveService::create_library_recovery_bundle(&source, &bundle, &plan.plan_sha256)?;
     let review = PortcoveService::plan_library_recovery_restore(&bundle, &destination)?;
-    assert_eq!(review.bundle.source_library_id, source_id);
+    assert_eq!(review.bundle.source_library_id, plan.source_library_id);
     assert_eq!(review.bundle.receipt_sha256, created.receipt_sha256);
     fs::write(root.join("review.json"), serde_json::to_vec(&review)?)?;
     Ok(())
