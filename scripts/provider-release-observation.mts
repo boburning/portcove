@@ -44,18 +44,21 @@ export interface ProviderCapacity {
   retry_at: string | null;
 }
 
+const quotaDepleted = (quota: ProviderCapacity) =>
+  quota.remaining !== null &&
+  quota.remaining <= Math.max(1, Math.ceil((quota.limit ?? quota.remaining) * 0.05));
+
 export function providerReserveBlocked(quota: ProviderCapacity, now: number) {
-  if (quota.reset_at && Date.parse(quota.reset_at) <= now) {
+  if (quota.retry_at && Date.parse(quota.retry_at) <= now) quota.retry_at = null;
+  if (
+    (quota.reset_at && Date.parse(quota.reset_at) <= now) ||
+    (quota.reset_at === null && quota.retry_at === null && quotaDepleted(quota))
+  ) {
     quota.remaining = null;
     quota.limit = null;
     quota.reset_at = null;
   }
-  if (quota.retry_at && Date.parse(quota.retry_at) <= now) quota.retry_at = null;
-  return Boolean(
-    quota.retry_at ||
-    (quota.remaining !== null &&
-      quota.remaining <= Math.max(1, Math.ceil((quota.limit ?? quota.remaining) * 0.05))),
-  );
+  return Boolean(quota.retry_at || quotaDepleted(quota));
 }
 
 export function accountProviderQuota(quota: ProviderCapacity, headers: Headers, now: number) {
@@ -66,14 +69,22 @@ export function accountProviderQuota(quota: ProviderCapacity, headers: Headers, 
   const remaining = integer("ratelimit-remaining") ?? integer("x-ratelimit-remaining");
   const limit = integer("ratelimit-limit") ?? integer("x-ratelimit-limit");
   const reset = integer("ratelimit-reset") ?? integer("x-ratelimit-reset");
+  const retryAt = boundedProviderRetryTime(now, headers.get("retry-after"));
+  if (retryAt !== null && retryAt > now) quota.retry_at = new Date(retryAt).toISOString();
   if (remaining !== null && limit !== null && remaining <= limit) {
     quota.remaining = remaining;
     quota.limit = limit;
     const resetAt = boundedProviderRetryTime(now, reset === null ? null : reset * 1000);
-    quota.reset_at = resetAt === null ? null : new Date(resetAt).toISOString();
+    // Even if this response has allowance, later requests can consume it
+    // without reporting new headers. Every retained quota needs an expiry.
+    const recheck =
+      resetAt !== null && resetAt > now
+        ? resetAt
+        : quota.retry_at
+          ? Date.parse(quota.retry_at)
+          : now + 3_600_000;
+    quota.reset_at = new Date(recheck).toISOString();
   }
-  const retryAt = boundedProviderRetryTime(now, headers.get("retry-after"));
-  if (retryAt !== null && retryAt > now) quota.retry_at = new Date(retryAt).toISOString();
 }
 const readHash = (read: Omit<Read, "sha256" | "etag" | "observed_at">, legacy = false) =>
   observationHash({

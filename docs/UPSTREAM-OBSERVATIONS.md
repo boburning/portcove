@@ -1956,7 +1956,9 @@ The observer checks the exact GitLab project path and ID, then reads its
 designated default-branch README by that ID. GitLab and GitHub IDs are kept
 separate even when their numbers match. The GitLab work shares the existing
 eight-request budget for project-only reads in a batch and can use up to four
-requests from it. A GitLab README can add a mod link or an eligible Core
+requests from it. GitLab quota is shared with GitLab release reads. When the
+provider reports a quota without a reset time, its retry clock or a one-hour
+recheck prevents an indefinite hold. A GitLab README can add a mod link or an eligible Core
 browser to a listing. Package and loader authority still comes from the
 reviewed runtime contracts.
 
