@@ -109,7 +109,6 @@ import {
   gateBaselineRevision,
   readGateBaseline,
   identityShards,
-  matrixJobLimit,
   releaseLine,
   reproductionDeadlineMinutes,
   githubTokenHourlyRequests,
@@ -662,11 +661,15 @@ export function reproductionParallelism(entries: number, shards: number) {
 /** Assign related inspection work together. Reproduction keeps its independent identity shards. */
 export function inspectionShards(needs: readonly InspectionNeed[]): string[][] {
   type Group = { ids: string[]; bytes: number };
+  // Each inspection runner downloads the common plan and inspector. A live
+  // 1,256-identity production plan replay kept the same largest planned byte
+  // load with 64 runners and projected 75% less shared plan transfer (#1422).
+  const inspectionShardLimit = 64;
   const byArchive = new Map<string, Group>();
   const groups: Group[] = [];
   // A large group can still use several runners. Keep each group near the
   // ordinary matrix load so later consumers also have time to run.
-  const groupLimit = Math.max(3, Math.ceil(needs.length / matrixJobLimit));
+  const groupLimit = Math.max(3, Math.ceil(needs.length / inspectionShardLimit));
   for (const need of needs.toSorted((a, b) => compareCodePoints(a.port_id, b.port_id))) {
     let group = need.archive_keys
       .map((key) => byArchive.get(key))
@@ -680,7 +683,7 @@ export function inspectionShards(needs: readonly InspectionNeed[]): string[][] {
     for (const key of need.archive_keys) byArchive.set(key, group);
   }
   groups.sort((a, b) => b.bytes - a.bytes || compareCodePoints(a.ids[0]!, b.ids[0]!));
-  const shards = Array.from({ length: Math.min(matrixJobLimit, groups.length) }, () => ({
+  const shards = Array.from({ length: Math.min(inspectionShardLimit, groups.length) }, () => ({
     ids: [] as string[],
     bytes: 0,
   }));
@@ -2358,6 +2361,17 @@ export function stopConditions(input: {
       `This run's deadlines left ${backlog} identities pending, and it settled none.`,
     );
   const previous = input.history.at(-1);
+  const previousPending = new Set(previous?.pending_ids);
+  const currentPending = new Set(summary.pending_ids);
+  const starved = [...currentPending].filter((id) => previousPending.has(id));
+  const accounted = new Set(
+    summary.identities
+      .filter(
+        ({ outcome }) =>
+          outcome === "complete" || outcome === "unchanged" || outcome === "ineligible",
+      )
+      .map(({ port_id }) => port_id),
+  );
   // A transient reproduction is retried by the next run; the same on two
   // consecutive runs is no longer a passing condition, so a person looks.
   if (input.reproduction === "transient" && previous?.reproduction_transient)
@@ -2365,9 +2379,19 @@ export function stopConditions(input: {
       "reproduction-transient",
       "CI could not reproduce this batch for transient reasons (network, provider errors, rate limits, the runner's time or disk) on two consecutive runs.",
     );
-  // Pending work exists only where a shard's deadline cut it; more of it
-  // than the previous run left means the shards no longer keep up.
-  if (previous && backlog > previous.backlog_total)
+  // A first deadline deferral must not discard the verified portion of a run.
+  // Only complete, distinct queue evidence can show that all previous pending
+  // identities left the queue. Otherwise keep the existing growth stop.
+  const completeQueueTurn =
+    previous?.pending_ids?.length === previousPending.size &&
+    previousPending.size === previous.backlog_total &&
+    summary.pending_ids?.length === currentPending.size &&
+    currentPending.size === backlog &&
+    starved.length === 0 &&
+    [...previousPending].every((id) => accounted.has(id)) &&
+    summary.settled > 0 &&
+    !summary.no_progress;
+  if (previous && backlog > previous.backlog_total && !completeQueueTurn)
     add(
       "backlog-growing",
       `Shard deadlines left ${backlog} identities pending, up from ${previous.backlog_total}.`,
@@ -2404,9 +2428,6 @@ export function stopConditions(input: {
   // An identity a shard deadline left pending in this run and the previous
   // one is starved: each identity has a budget CI can reproduce in, so this
   // means a shard no longer fits its work.
-  const starved = previous?.pending_ids
-    ? (summary.pending_ids ?? []).filter((id) => previous.pending_ids!.includes(id))
-    : [];
   if (starved.length) {
     const causes = new Map<string, string[]>();
     for (const id of starved.toSorted(compareCodePoints)) {
