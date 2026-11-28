@@ -8291,7 +8291,7 @@
         "source_editions": [
           {
             "id": "ace-combat-x-skies-of-deception-playstation-portable",
-            "title": "Ace Combat X: Skies of Deception (PSP)",
+            "title": "Ace Combat X: Skies of Deception (PSP USA, ULUS10176)",
             "system": "playstation-portable",
             "evidence_urls": [
               "https://github.com/sal063/Ace-Combat-X-Recompilation/blob/f6268e959cac75481989077a94305b22e55ec8ad/README.txt"
@@ -8314,7 +8314,16 @@
         "evidence_urls": [
           "https://github.com/uzir1127/AC-X-Windows-Native-Recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-x-skies-of-deception-playstation-portable",
+            "title": "Ace Combat X: Skies of Deception (PSP USA, ULUS10176)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/uzir1127/AC-X-Windows-Native-Recompilation/blob/6da26a957d382137fcfb8cae3fad709b53cce6c1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ace Combat X: Skies of Deception",
       "artwork": {
@@ -20587,7 +20596,17 @@
         "evidence_urls": [
           "https://github.com/Asphaltian/pmd-green"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
+            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
+            "system": "game-boy-advance",
+            "evidence_urls": [
+              "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/README.md",
+              "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/src/PMDGreen/Program.cs"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Mystery Dungeon: Red Rescue Team",
       "artwork": {
@@ -23411,8 +23430,8 @@
         ],
         "source_editions": [
           {
-            "id": "the-grim-adventures-of-billy-mandy-playstation-2",
-            "title": "The Grim Adventures of Billy & Mandy (PlayStation 2)",
+            "id": "the-grim-adventures-of-billy-mandy-playstation-2-slus-21451",
+            "title": "The Grim Adventures of Billy & Mandy (PlayStation 2 USA, SLUS-21451)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/JasonAdamHD/billy-and-mandy-decomp/blob/8d0d76177f6dfcd2dfc73983f599270b5351c52c/README.md"
@@ -26530,8 +26549,8 @@
         ],
         "source_editions": [
           {
-            "id": "dragon-ball-z-budokai-tenkaichi-2-playstation-2",
-            "title": "Dragon Ball Z: Budokai Tenkaichi 2 (PlayStation 2)",
+            "id": "dragon-ball-z-budokai-tenkaichi-2-playstation-2-slus-21441",
+            "title": "Dragon Ball Z: Budokai Tenkaichi 2 (PlayStation 2 USA, SLUS-21441)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/oric212/BT2-Recomp/blob/f4baf8999117622e8232220758794a641e4575c1/README.md"
@@ -26587,8 +26606,8 @@
         ],
         "source_editions": [
           {
-            "id": "dragon-ball-z-budokai-tenkaichi-3-playstation-2",
-            "title": "Dragon Ball Z: Budokai Tenkaichi 3 (PlayStation 2)",
+            "id": "dragon-ball-z-budokai-tenkaichi-3-playstation-2-slus-21678",
+            "title": "Dragon Ball Z: Budokai Tenkaichi 3 (PlayStation 2 USA, SLUS-21678)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/z3xox/BT3-Recomp/blob/e22a34beb564e2d0f32bd60b02f0a95d9645ddcc/README.md"
@@ -27249,8 +27268,8 @@
         ],
         "source_editions": [
           {
-            "id": "burnout-dominator-playstation-2",
-            "title": "Burnout Dominator (PlayStation 2)",
+            "id": "burnout-dominator-playstation-2-sles-54627",
+            "title": "Burnout Dominator (PlayStation 2 Europe, SLES-54627)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/literalynn/BurnoutDominatorReversed/blob/4813d8adb218b74c2f35013d5643ffd300314db3/README.md"
@@ -29959,8 +29978,8 @@
         ],
         "source_editions": [
           {
-            "id": "shadow-of-the-colossus-playstation-2",
-            "title": "Shadow of the Colossus (PlayStation 2)",
+            "id": "shadow-of-the-colossus-playstation-2-scus-97472",
+            "title": "Shadow of the Colossus (PlayStation 2 USA, SCUS-97472)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/HenryKun55/celosia/blob/17a05d57a910ea50e9c073ffc560293fc16b16da/README.md"
@@ -35176,8 +35195,8 @@
         ],
         "source_editions": [
           {
-            "id": "crash-twinsanity-playstation-2",
-            "title": "Crash Twinsanity (PlayStation 2)",
+            "id": "crash-twinsanity-playstation-2-sles-52568",
+            "title": "Crash Twinsanity (PlayStation 2 PAL, SLES-52568)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/HAB3X/Crash-Twinsanity-Mac/blob/bfe9fbbf69b02ba002178ca2954606debcf9ba82/README.md"
@@ -38356,8 +38375,8 @@
         ],
         "source_editions": [
           {
-            "id": "dragon-ball-z-infinite-world-playstation-2",
-            "title": "Dragon Ball Z: Infinite World (PlayStation 2)",
+            "id": "dragon-ball-z-infinite-world-playstation-2-sles-55347",
+            "title": "Dragon Ball Z: Infinite World (PlayStation 2 Europe, SLES-55347)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/TheSlackbringer/dbziw-recomp/blob/f272bd545cca2da826249b93666d01ea04519cef/README.md"
@@ -40542,8 +40561,8 @@
         ],
         "source_editions": [
           {
-            "id": "timesplitters-2-playstation-2",
-            "title": "TimeSplitters 2 (PlayStation 2)",
+            "id": "timesplitters-2-playstation-2-slus-20314",
+            "title": "TimeSplitters 2 (PlayStation 2 USA, SLUS-20314)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/Destinity13/TimeSplitters-2-Native-Recomp-Windows-Linux-SteamDeck/blob/736af9d3b30fa8db64e3cf68402fe6393e7fa9f1/README.md"
@@ -40716,8 +40735,8 @@
         ],
         "source_editions": [
           {
-            "id": "devil-may-cry-playstation-2",
-            "title": "Devil May Cry (PlayStation 2)",
+            "id": "devil-may-cry-playstation-2-slus-20216",
+            "title": "Devil May Cry (PlayStation 2 USA, SLUS-20216)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/awest813/DMC-Recomp/blob/6e97a140d7ddf0d219adee629eeccacb367ff915/README.md"
@@ -42583,8 +42602,8 @@
         ],
         "source_editions": [
           {
-            "id": "devil-may-cry-playstation-2",
-            "title": "Devil May Cry (PlayStation 2)",
+            "id": "devil-may-cry-playstation-2-sles-50358",
+            "title": "Devil May Cry (PlayStation 2 Europe v1.02, SLES-50358)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/Gui-Tora/dmc-recomp/blob/529e9ed572241b15793ac47dd850a5b5c259b924/README.md"
@@ -44881,8 +44900,8 @@
         ],
         "source_editions": [
           {
-            "id": "downhill-domination-playstation-2",
-            "title": "Downhill Domination (PlayStation 2)",
+            "id": "downhill-domination-playstation-2-scus-97177",
+            "title": "Downhill Domination (PlayStation 2 USA, SCUS-97177)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/ekansh28/Recomp-Domination/blob/2131704b5d56f8ad9bbf0baaa4581759a1aaf87a/README.md"
@@ -45602,8 +45621,8 @@
         ],
         "source_editions": [
           {
-            "id": "drakengard-playstation-2",
-            "title": "Drakengard (PlayStation 2)",
+            "id": "drakengard-playstation-2-sles-52322",
+            "title": "Drakengard (PlayStation 2 PAL, SLES-52322)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/boubou666/Drakengard_Recomp/blob/d8cdbcb80809ca39ef1cdcfb0dcdc69bdeed04d8/README.md"
@@ -55411,8 +55430,8 @@
         ],
         "source_editions": [
           {
-            "id": "gitaroo-man-playstation-2",
-            "title": "Gitaroo Man (PlayStation 2)",
+            "id": "gitaroo-man-playstation-2-slus-20294",
+            "title": "Gitaroo Man (PlayStation 2 USA, SLUS-20294)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/erinxocon/gitaroo-man-native/blob/36eb4d556213b106f900030053d7550ef381e9e2/README.md"
@@ -55854,11 +55873,12 @@
         ],
         "source_editions": [
           {
-            "id": "god-hand-playstation-2",
-            "title": "God Hand (PlayStation 2)",
+            "id": "god-hand-playstation-2-slus-21503",
+            "title": "God Hand (PlayStation 2 USA v1.00, SLUS-21503)",
             "system": "playstation-2",
             "evidence_urls": [
-              "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/README.md"
+              "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/README.md",
+              "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/DISC_HASHES.md"
             ]
           }
         ]
@@ -55908,11 +55928,12 @@
         ],
         "source_editions": [
           {
-            "id": "god-hand-playstation-2",
-            "title": "God Hand (PlayStation 2)",
+            "id": "god-hand-playstation-2-slus-21503",
+            "title": "God Hand (PlayStation 2 USA v1.00, SLUS-21503)",
             "system": "playstation-2",
             "evidence_urls": [
-              "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/README.md"
+              "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/README.md",
+              "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/DISC_HASHES.md"
             ]
           }
         ]
@@ -56151,8 +56172,8 @@
         ],
         "source_editions": [
           {
-            "id": "god-of-war-playstation-2",
-            "title": "God of War (PlayStation 2)",
+            "id": "god-of-war-playstation-2-scus-97399",
+            "title": "God of War (PlayStation 2 USA, SCUS-97399)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/KIexster/god-of-war-recomp/blob/d1d11ec545c3baf2f3fc17e2df4247ac4b732d5c/README.md"
@@ -60630,11 +60651,12 @@
         ],
         "source_editions": [
           {
-            "id": "haunting-ground-playstation-2",
-            "title": "Haunting Ground (PlayStation 2)",
+            "id": "haunting-ground-playstation-2-slus-21075",
+            "title": "Haunting Ground (PlayStation 2 USA v1.01, SLUS-21075)",
             "system": "playstation-2",
             "evidence_urls": [
-              "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/README.md"
+              "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/README.md",
+              "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/DISC_HASHES.md"
             ]
           }
         ]
@@ -60902,8 +60924,8 @@
         ],
         "source_editions": [
           {
-            "id": "wwe-smackdown-here-comes-the-pain-playstation-2",
-            "title": "WWE SmackDown! Here Comes the Pain (PlayStation 2)",
+            "id": "wwe-smackdown-here-comes-the-pain-playstation-2-slus-20787",
+            "title": "WWE SmackDown! Here Comes the Pain (PlayStation 2 USA, SLUS-20787)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/BigDaddyJRich/hctp-recomp/blob/7b243fc85f0e1de7c8a18e9ac5516eb3e2188966/README.md"
@@ -61803,8 +61825,8 @@
         ],
         "source_editions": [
           {
-            "id": "haunting-ground-playstation-2",
-            "title": "Haunting Ground (PlayStation 2)",
+            "id": "haunting-ground-playstation-2-slus-21075",
+            "title": "Haunting Ground (PlayStation 2 USA v1.01, SLUS-21075)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/KunoDemetries/HG/blob/d134af4970c15325b075e130d88be3ac17b20890/README.md"
@@ -64168,7 +64190,16 @@
         "evidence_urls": [
           "https://github.com/Invictus-potens/smt4-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "shin-megami-tensei-iv-nintendo-3ds-usa-00040000000e5c00",
+            "title": "Shin Megami Tensei IV (Nintendo 3DS, USA, 00040000000E5C00)",
+            "system": "nintendo-3ds",
+            "evidence_urls": [
+              "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Shin Megami Tensei IV",
       "artwork": {
@@ -73853,11 +73884,11 @@
         ],
         "source_editions": [
           {
-            "id": "mario-kart-ds-nintendo-ds",
-            "title": "Mario Kart DS (Nintendo DS)",
+            "id": "mario-kart-ds-nintendo-ds-europe-amcp",
+            "title": "Mario Kart DS (Nintendo DS Europe, AMCP)",
             "system": "nintendo-ds",
             "evidence_urls": [
-              "https://github.com/AlonsoTlol/DS-Kart-Recompiled"
+              "https://github.com/AlonsoTlol/DS-Kart-Recompiled/blob/3dce349f7c7d0cb1882daa8584e2a49ccc55361e/README.md"
             ]
           }
         ]
@@ -73887,7 +73918,16 @@
         "evidence_urls": [
           "https://github.com/CameronStorer/MKDSrust"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-kart-ds-nintendo-ds-usa-amce-rev-0",
+            "title": "Mario Kart DS (Nintendo DS USA rev 0, AMCE)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/CameronStorer/MKDSrust/blob/9dae79a1ce96f6aab3aae9139b7e8e9efdd101c0/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario Kart DS",
       "artwork": {
@@ -77332,8 +77372,8 @@
         ],
         "source_editions": [
           {
-            "id": "metropolismania-playstation-2",
-            "title": "Metropolismania (PlayStation 2)",
+            "id": "metropolismania-playstation-2-slus-20377",
+            "title": "Metropolismania (PlayStation 2 USA VER 1.02, SLUS-20377)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/koaque/Metropolismania-PC/blob/7b23b0188fa13e12a39577496043a9f19d641c62/README.md"
@@ -87171,7 +87211,16 @@
         "evidence_urls": [
           "https://github.com/Okxmir/luigis-mansion-2-recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "luigis-mansion-2-nintendo-3ds-europe-ctr-p-aggp",
+            "title": "Luigi’s Mansion 2 (Nintendo 3DS, Europe, CTR-P-AGGP)",
+            "system": "nintendo-3ds",
+            "evidence_urls": [
+              "https://github.com/Okxmir/luigis-mansion-2-recompiled/blob/6dee93972115b5c379b643a6d2b89df030f2b4c4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Luigi's Mansion 2",
       "artwork": {
@@ -89304,8 +89353,8 @@
         ],
         "source_editions": [
           {
-            "id": "hot-shots-tennis-playstation-2",
-            "title": "Hot Shots Tennis (PlayStation 2)",
+            "id": "hot-shots-tennis-playstation-2-scus-97610",
+            "title": "Hot Shots Tennis (PlayStation 2 USA v1.00, SCUS-97610)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/FIZL0/opentennis/blob/3f831a4cb47f973e3c7d48d8cc5a844f3c19bfbf/README.md"
@@ -91633,8 +91682,8 @@
         ],
         "source_editions": [
           {
-            "id": "dynasty-warriors-2-playstation-2",
-            "title": "Dynasty Warriors 2 (PlayStation 2)",
+            "id": "dynasty-warriors-2-playstation-2-sles-50057",
+            "title": "Dynasty Warriors 2 (PlayStation 2 Europe, SLES-50057)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/vs-sr-dev/pc-dynastywarriors2/blob/c99c207f837839b271b552b4896febf817a12a53/README.md"
@@ -93356,10 +93405,10 @@
         "source_editions": [
           {
             "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
-            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance)",
+            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
             "system": "game-boy-advance",
             "evidence_urls": [
-              "https://github.com/Spacekillerz/PMDRedRescueTeamRecomp"
+              "https://github.com/Spacekillerz/PMDRedRescueTeamRecomp/blob/59de0cd82348d9dbb4d623db821fdc4de0ee8030/README.md"
             ]
           }
         ]
@@ -96663,8 +96712,8 @@
         ],
         "source_editions": [
           {
-            "id": "ace-combat-04-shattered-skies-playstation-2",
-            "title": "Ace Combat 04: Shattered Skies (PlayStation 2)",
+            "id": "ace-combat-04-ps2-usa-slus-20152",
+            "title": "Ace Combat 04: Shattered Skies (PlayStation 2 USA, SLUS-20152)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/PresidentRaptor/Ace-Combat-04-PC-Port/blob/322ad0ea19fd1714c101d909bf8cdd9d0b0eb74f/README.md"
@@ -101449,8 +101498,8 @@
         ],
         "source_editions": [
           {
-            "id": "downhill-domination-playstation-2",
-            "title": "Downhill Domination (PlayStation 2)",
+            "id": "downhill-domination-playstation-2-scus-97177",
+            "title": "Downhill Domination (PlayStation 2 USA, SCUS-97177)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/lngadesupport/Recomp-Domination/blob/dd095c7acf15d40bb139d7c08cd0de49af2aabdf/README.md"
@@ -102090,8 +102139,8 @@
         ],
         "source_editions": [
           {
-            "id": "resident-evil-outbreak-playstation-2",
-            "title": "Resident Evil Outbreak (PlayStation 2)",
+            "id": "resident-evil-outbreak-playstation-2-slus-20765",
+            "title": "Resident Evil Outbreak (PlayStation 2 USA, SLUS-20765)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/sp00nznet/reo/blob/de19db7db52331d2c364cfd989c6fa4cec393632/README.md"
@@ -102286,8 +102335,8 @@
         ],
         "source_editions": [
           {
-            "id": "resident-evil-code-veronica-x-playstation-2",
-            "title": "Resident Evil Code: Veronica X (PlayStation 2)",
+            "id": "resident-evil-code-veronica-x-playstation-2-slus-20184",
+            "title": "Resident Evil Code: Veronica X (PlayStation 2 USA, SLUS-20184)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/aikatore/recvx-enhanced-port/blob/8a1b6f066f9aab03618a428c575e034c2769da55/README.md"
@@ -103207,8 +103256,8 @@
         ],
         "source_editions": [
           {
-            "id": "ridge-racer-v-playstation-2",
-            "title": "Ridge Racer V (PlayStation 2)",
+            "id": "ridge-racer-v-playstation-2-slus-20002",
+            "title": "Ridge Racer V (PlayStation 2 USA, SLUS-20002)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/danisandoval/fukami/blob/2ecb2810ddb742245b17fd54500bcf07d1fe6760/README.md"
@@ -104777,8 +104826,8 @@
         ],
         "source_editions": [
           {
-            "id": "rumble-racing-playstation-2",
-            "title": "Rumble Racing (PlayStation 2)",
+            "id": "rumble-racing-playstation-2-slus-20174",
+            "title": "Rumble Racing (PlayStation 2 USA, SLUS-20174)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/Ehren1337/RumbleRacingPC/blob/ce74962e681994c17c78b2d313bf586b2472a837/README.md"
@@ -110247,8 +110296,8 @@
         ],
         "source_editions": [
           {
-            "id": "silent-hill-origins-ps2-playstation-2",
-            "title": "Silent Hill: Origins (PS2) (PlayStation 2)",
+            "id": "silent-hill-origins-ps2-playstation-2-slus-21731",
+            "title": "Silent Hill: Origins (PlayStation 2 USA, SLUS-21731)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/SirBraga/silent-hill-origins-recomp/blob/81f6e906615a746a6467ffc88c262f53e41672aa/README.md"
@@ -111918,8 +111967,8 @@
         ],
         "source_editions": [
           {
-            "id": "socom-u-s-navy-seals-playstation-2",
-            "title": "SOCOM: U.S. Navy SEALs (PlayStation 2)",
+            "id": "socom-u-s-navy-seals-playstation-2-scus-97134",
+            "title": "SOCOM: U.S. Navy SEALs (PlayStation 2 USA, SCUS-97134)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/BLVCKBURN/socom-native/blob/fb83e2d02e600a3328df8d89e9fa781d2380d74f/README.md"

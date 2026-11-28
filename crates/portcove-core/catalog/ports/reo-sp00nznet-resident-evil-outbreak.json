@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/sp00nznet/reo"],
       "source_editions": [
         {
-          "id": "resident-evil-outbreak-playstation-2",
-          "title": "Resident Evil Outbreak (PlayStation 2)",
+          "id": "resident-evil-outbreak-playstation-2-slus-20765",
+          "title": "Resident Evil Outbreak (PlayStation 2 USA, SLUS-20765)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/sp00nznet/reo/blob/de19db7db52331d2c364cfd989c6fa4cec393632/README.md"

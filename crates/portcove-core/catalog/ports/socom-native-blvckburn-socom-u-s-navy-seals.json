@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/BLVCKBURN/socom-native"],
       "source_editions": [
         {
-          "id": "socom-u-s-navy-seals-playstation-2",
-          "title": "SOCOM: U.S. Navy SEALs (PlayStation 2)",
+          "id": "socom-u-s-navy-seals-playstation-2-scus-97134",
+          "title": "SOCOM: U.S. Navy SEALs (PlayStation 2 USA, SCUS-97134)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/BLVCKBURN/socom-native/blob/fb83e2d02e600a3328df8d89e9fa781d2380d74f/README.md"

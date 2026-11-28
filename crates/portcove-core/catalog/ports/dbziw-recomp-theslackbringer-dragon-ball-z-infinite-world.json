@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/TheSlackbringer/dbziw-recomp"],
       "source_editions": [
         {
-          "id": "dragon-ball-z-infinite-world-playstation-2",
-          "title": "Dragon Ball Z: Infinite World (PlayStation 2)",
+          "id": "dragon-ball-z-infinite-world-playstation-2-sles-55347",
+          "title": "Dragon Ball Z: Infinite World (PlayStation 2 Europe, SLES-55347)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/TheSlackbringer/dbziw-recomp/blob/f272bd545cca2da826249b93666d01ea04519cef/README.md"

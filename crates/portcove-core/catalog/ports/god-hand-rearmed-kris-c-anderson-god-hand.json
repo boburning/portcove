@@ -49,11 +49,12 @@
       ],
       "source_editions": [
         {
-          "id": "god-hand-playstation-2",
-          "title": "God Hand (PlayStation 2)",
+          "id": "god-hand-playstation-2-slus-21503",
+          "title": "God Hand (PlayStation 2 USA v1.00, SLUS-21503)",
           "system": "playstation-2",
           "evidence_urls": [
-            "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/README.md"
+            "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/README.md",
+            "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/deb902b581e37c689d7091dca1fbb81a96abb5ce/DISC_HASHES.md"
           ]
         }
       ]
