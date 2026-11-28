@@ -43,6 +43,38 @@ export interface ProviderCapacity {
   reset_at: string | null;
   retry_at: string | null;
 }
+
+export function providerReserveBlocked(quota: ProviderCapacity, now: number) {
+  if (quota.reset_at && Date.parse(quota.reset_at) <= now) {
+    quota.remaining = null;
+    quota.limit = null;
+    quota.reset_at = null;
+  }
+  if (quota.retry_at && Date.parse(quota.retry_at) <= now) quota.retry_at = null;
+  return Boolean(
+    quota.retry_at ||
+    (quota.remaining !== null &&
+      quota.remaining <= Math.max(1, Math.ceil((quota.limit ?? quota.remaining) * 0.05))),
+  );
+}
+
+export function accountProviderQuota(quota: ProviderCapacity, headers: Headers, now: number) {
+  const integer = (name: string) => {
+    const raw = headers.get(name);
+    return raw && /^\d+$/u.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : null;
+  };
+  const remaining = integer("ratelimit-remaining") ?? integer("x-ratelimit-remaining");
+  const limit = integer("ratelimit-limit") ?? integer("x-ratelimit-limit");
+  const reset = integer("ratelimit-reset") ?? integer("x-ratelimit-reset");
+  if (remaining !== null && limit !== null && remaining <= limit) {
+    quota.remaining = remaining;
+    quota.limit = limit;
+    const resetAt = boundedProviderRetryTime(now, reset === null ? null : reset * 1000);
+    quota.reset_at = resetAt === null ? null : new Date(resetAt).toISOString();
+  }
+  const retryAt = boundedProviderRetryTime(now, headers.get("retry-after"));
+  if (retryAt !== null && retryAt > now) quota.retry_at = new Date(retryAt).toISOString();
+}
 const readHash = (read: Omit<Read, "sha256" | "etag" | "observed_at">, legacy = false) =>
   observationHash({
     url: read.url,
@@ -158,22 +190,12 @@ export async function observeProviderSource(
           retry_at: null,
         });
         try {
-          if (quota.reset_at && Date.parse(quota.reset_at) <= now()) {
-            quota.remaining = null;
-            quota.limit = null;
-            quota.reset_at = null;
-          }
-          if (quota.retry_at && Date.parse(quota.retry_at) <= now()) quota.retry_at = null;
           if (options.signal?.aborted)
             throw new ObservationFailure(
               "cancelled",
               "Provider observation cancelled before request",
             );
-          if (
-            (quota.retry_at && Date.parse(quota.retry_at) > now()) ||
-            (quota.remaining !== null &&
-              quota.remaining <= Math.max(1, Math.ceil((quota.limit ?? quota.remaining) * 0.05)))
-          )
+          if (providerReserveBlocked(quota, now()))
             throw new ObservationFailure(
               "provider-quota",
               "Provider reserve unavailable",
@@ -205,25 +227,7 @@ export async function observeProviderSource(
             ...(etag && inputUrl === url ? { "If-None-Match": etag } : {}),
           },
         });
-        const integer = (name: string) => {
-          const raw = result.headers.get(name);
-          return raw && /^\d+$/u.test(raw) && Number.isSafeInteger(Number(raw))
-            ? Number(raw)
-            : null;
-        };
-        const remaining = integer("ratelimit-remaining") ?? integer("x-ratelimit-remaining");
-        const limit = integer("ratelimit-limit") ?? integer("x-ratelimit-limit");
-        const reset = integer("ratelimit-reset") ?? integer("x-ratelimit-reset");
-        if (remaining !== null && limit !== null && remaining <= limit) {
-          quota.remaining = remaining;
-          quota.limit = limit;
-          const resetAt = boundedProviderRetryTime(now(), reset === null ? null : reset * 1000);
-          quota.reset_at = resetAt === null ? null : new Date(resetAt).toISOString();
-        }
-        // A provider retry clock is bounded: garbage is ignored, a past date is
-        // now, and a far-future value cannot defer the source beyond the horizon.
-        const retryAt = boundedProviderRetryTime(now(), result.headers.get("retry-after"));
-        if (retryAt !== null && retryAt > now()) quota.retry_at = new Date(retryAt).toISOString();
+        accountProviderQuota(quota, result.headers, now());
         return result;
       },
     );

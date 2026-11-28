@@ -1,4 +1,5 @@
 import { launcherModGameScopes, verifyLauncherModGameScope } from "./launcher-mod-game-scope.mts";
+import { gitlabReadmeProjects } from "./gitlab-readme-mod-sources.mts";
 import {
   isBoundLauncherModPortal,
   launcherModPortalId,
@@ -508,6 +509,29 @@ export function firstPartyListingModDefaults(
   const readmeProgress = readmeRaw;
   const projectReadme = state?.readme_project_sources;
   if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
+  const gitlabReadme = state?.readme_gitlab_projects;
+  if (gitlabReadme !== undefined) validateReadmeProjectProgress(gitlabReadme, now, "gitlab");
+  const gitlabPins = readmeRepositoryPins(state?.sources, "gitlab");
+  const gitlabSubjects = new Map(
+    [...gitlabReadmeProjects(listings)].flatMap(([slug, project]) => {
+      const row = gitlabReadme?.[slug];
+      const pin = gitlabPins.get(slug);
+      const id = !readmeProjectPinConflicts(pin, row?.repository_id) ? row?.repository_id : null;
+      return project.port_ids.map(
+        (portId) =>
+          [
+            portId,
+            id == null
+              ? []
+              : readmeModPortals(
+                  readmeProjectSubject(project, id),
+                  row?.progress ?? undefined,
+                  now,
+                ),
+          ] as const,
+      );
+    }),
+  );
   const projects = readmeProjects(listings, sources);
   const releasePins = readmeRepositoryPins(state?.sources);
   const readmeSubjects = new Map(
@@ -564,7 +588,10 @@ export function firstPartyListingModDefaults(
     const subject = readmeSubjects.get(listing.id);
     let candidates: Portal[];
     const separate = separateSubjects.get(listing.id);
-    if (heldReadmeListings.has(listing.id)) {
+    const gitlab = gitlabSubjects.get(listing.id);
+    if (gitlab && gitlabReadme !== undefined) {
+      candidates = gitlab;
+    } else if (heldReadmeListings.has(listing.id)) {
       candidates = [];
     } else if (separate) {
       candidates = separate.subject
@@ -588,7 +615,7 @@ export function firstPartyListingModDefaults(
         ),
         now,
       );
-    } else if (state && readmeProgress !== undefined) {
+    } else if (state && readmeProgress !== undefined && gitlab === undefined) {
       candidates = [];
     } else {
       // Without a readable checkpoint, keep only what was already signed for

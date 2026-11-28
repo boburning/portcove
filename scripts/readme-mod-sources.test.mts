@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { gitlabReadmeProjects, observeGitlabReadmeProject } from "./gitlab-readme-mod-sources.mts";
+import { firstPartyListingModDefaults } from "./listing-mod-portal-projection.mts";
+import { recordReadmeProjectAttempt } from "./readme-project-sources.mts";
 import {
   classifyReadmeModLink,
   observeReadmeModSources,
@@ -15,6 +18,131 @@ import {
 } from "./readme-mod-sources.mts";
 
 const subject = "owner/game";
+
+void test("GitLab wiki links require the canonical GitLab project and retry clocks survive unbound reads", async () => {
+  const wiki = "https://gitlab.com/owner/game/-/wikis/Mods";
+  const text = [
+    "## Mods",
+    `[Official wiki](${wiki})`,
+    "[Different host](https://github.com/owner/game/wiki/Mods)",
+    "[Different project](https://gitlab.com/owner/other/-/wikis/Mods)",
+  ].join("\n");
+  const choices = await assessReadmeModDestinations(text, subject, "gitlab");
+  assert.deepEqual(
+    choices.destinations.map(({ url, rule }) => [url, rule]),
+    [[wiki, "project-wiki"]],
+  );
+  const project = { slug: subject, provider: "gitlab" as const, port_ids: ["new-port"] };
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const observation = await observeGitlabReadmeProject(
+    project,
+    undefined,
+    {
+      admitRequest: () => {},
+      observeResponse: () => {},
+      consumeResponseBytes: () => {},
+    },
+    {
+      now: () => now,
+      fetch: async () => new Response(null, { status: 429, headers: { "Retry-After": "86400" } }),
+    },
+  );
+  const retry = recordReadmeProjectAttempt(
+    project,
+    undefined,
+    observation.id,
+    observation.result,
+    now,
+    6,
+  );
+  assert.equal(retry.repository_id, null);
+  assert.equal(retry.next_due_at, "2026-11-29T12:00:00.000Z");
+});
+
+void test("GitLab README proofs reach an exact listing without borrowing a GitHub repository ID", async () => {
+  const listing = { id: "new-port", project_url: "https://gitlab.com/owner/subgroup/new-port" };
+  const other = { id: "other-port", project_url: "https://github.com/owner/new-port" };
+  const project = gitlabReadmeProjects([listing, other]).get("owner/subgroup/new-port");
+  assert.ok(project);
+  const metadata = {
+    id: 7,
+    visibility: "public",
+    path_with_namespace: project.slug,
+    web_url: listing.project_url,
+    default_branch: "stable/main",
+    readme_url: listing.project_url + "/-/blob/stable/main/docs/README.md",
+  };
+  const community = "https://thunderstore.io/c/new-port/";
+  const bytes = Buffer.from(`## Mods\n[Mods](${community})`);
+  const file = {
+    file_path: "docs/README.md",
+    size: bytes.length,
+    encoding: "base64",
+    content: bytes.toString("base64"),
+    blob_id: createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex"),
+  };
+  const requests: string[] = [];
+  let admitted = 0;
+  let charged = 0;
+  const account = {
+    admitRequest: () => {
+      admitted++;
+    },
+    observeResponse: () => {},
+    consumeResponseBytes: (size: number | null) => {
+      charged += size ?? 0;
+    },
+  };
+  const fetcher: typeof fetch = async (input) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    requests.push(url);
+    if (url.endsWith("owner%2Fsubgroup%2Fnew-port")) return Response.json(metadata);
+    assert.equal(
+      url,
+      "https://gitlab.com/api/v4/projects/7/repository/files/docs%2FREADME.md?ref=stable%2Fmain",
+    );
+    return Response.json(file);
+  };
+  const observed = await observeGitlabReadmeProject(project, 7, account, { fetch: fetcher });
+  assert.equal(observed.id, 7);
+  assert.equal(observed.result.state, "observed");
+  assert.equal(admitted, 2);
+  assert.ok(charged > bytes.length);
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const row = recordReadmeProjectAttempt(project, undefined, observed.id, observed.result, now, 6);
+  const state = { sources: {}, readme_gitlab_projects: { [project.slug]: row } };
+  const defaults = firstPartyListingModDefaults(
+    { ports: [] },
+    [listing, other],
+    state,
+    new Set(),
+    now,
+  );
+  const portals = defaults(listing, undefined);
+  assert.equal(portals.length, 1);
+  assert.equal(portals[0]?.url, community);
+  assert.match(portals[0]?.id ?? "", /^obs-rd-[a-f0-9]{20}$/u);
+  assert.deepEqual(defaults(other, undefined), []);
+  const held = await observeGitlabReadmeProject(project, 4, account, { fetch: fetcher });
+  assert.deepEqual(held, {
+    id: 7,
+    result: { state: "held", reason: "project-repository-id-changed" },
+  });
+  assert.equal(requests.length, 3);
+  const conflicting = firstPartyListingModDefaults(
+    { ports: [] },
+    [listing],
+    {
+      ...state,
+      sources: {
+        replacement: { provider: "gitlab", repository: project.slug, repository_id: 4 },
+      },
+    },
+    new Set(),
+    now,
+  );
+  assert.deepEqual(conflicting(listing, { ...listing, mod_portals: portals }), []);
+});
 const urls = async (text: string) =>
   (await assessReadmeModDestinations(text, subject)).destinations.map(
     ({ rule, url }) => `${rule} ${url}`,

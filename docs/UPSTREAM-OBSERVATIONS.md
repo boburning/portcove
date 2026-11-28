@@ -1951,6 +1951,15 @@ the same separate project share that lookup and its evidence. A reused slug
 holds the old association until its identity is resolved. Project-only
 observation leaves the declared acquisition source intact.
 
+The same destination rules apply to public GitLab projects named by listings.
+The observer checks the exact GitLab project path and ID, then reads its
+designated default-branch README by that ID. GitLab and GitHub IDs are kept
+separate even when their numbers match. The GitLab work shares the existing
+eight-request budget for project-only reads in a batch and can use up to four
+requests from it. A GitLab README can add a mod link or an eligible Core
+browser to a listing. Package and loader authority still comes from the
+reviewed runtime contracts.
+
 Each hosted opportunity gives this lane up to a sixth of the GitHub request
 allowance, one request per repository. Repositories never assessed go first.
 Completed results are renewed after six to eight days, spread by repository
