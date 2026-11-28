@@ -53,7 +53,16 @@
         "https://github.com/WitherBlitz/NSMB-Wii-Recompilation/blob/aa7cf830837358d241e734e94741405c7c824ab2/README.md",
         "https://github.com/WitherBlitz/NSMB-Wii-Recompilation"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "new-super-mario-bros-wii-nintendo-wii-smne01-rev-1",
+          "title": "New Super Mario Bros. Wii (Wii, USA, SMNE01 revision 1)",
+          "system": "nintendo-wii",
+          "evidence_urls": [
+            "https://github.com/WitherBlitz/NSMB-Wii-Recompilation/blob/aa7cf830837358d241e734e94741405c7c824ab2/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "New Super Mario Bros. Wii"
   },

@@ -52,7 +52,16 @@
       "format_version": 1,
       "id": "ace-combat-5-the-unsung-war",
       "evidence_urls": ["https://github.com/sal063/Ace-Combat-5-Static-recompilation"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ace-combat-5-playstation-2-usa-slus20851",
+          "title": "Ace Combat 5: The Unsung War (PlayStation 2, USA, SLUS-20851)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/sal063/Ace-Combat-5-Static-recompilation/blob/625ac191e382d64ec10944a7e53a272a70bcea73/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ace Combat 5: The Unsung War"
   }

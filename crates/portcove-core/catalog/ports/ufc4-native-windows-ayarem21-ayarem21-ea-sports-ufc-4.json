@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "ea-sports-ufc-4",
       "evidence_urls": ["https://github.com/ayarem21/UFC-4-PS4-PORT-WINDOWS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ea-sports-ufc-4-playstation-4-cusa14209",
+          "title": "EA Sports UFC 4 (PlayStation 4, CUSA14209)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/ayarem21/UFC-4-PS4-PORT-WINDOWS/blob/09353f7325f5a91e23df53c44bc747e381f1cbb4/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

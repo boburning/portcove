@@ -56,7 +56,16 @@
       "format_version": 1,
       "id": "guitar-hero-ii",
       "evidence_urls": ["https://github.com/noahbaxter/GHClassic"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "guitar-hero-ii-playstation-2-usa-slus21447",
+          "title": "Guitar Hero II (PlayStation 2, USA, SLUS-21447)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/noahbaxter/GHClassic/blob/44321492918214cbefd2f122b9b97b28c5d49a2c/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

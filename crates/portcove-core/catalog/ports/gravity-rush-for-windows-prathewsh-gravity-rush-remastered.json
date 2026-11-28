@@ -40,7 +40,24 @@
       "format_version": 1,
       "id": "gravity-rush-remastered",
       "evidence_urls": ["https://github.com/Prathewsh/gravityrush_pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gravity-rush-remastered-playstation-4-cusa01113",
+          "title": "Gravity Rush Remastered (PlayStation 4, CUSA01113)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+          ]
+        },
+        {
+          "id": "gravity-rush-remastered-playstation-4-cusa01130",
+          "title": "Gravity Rush Remastered (PlayStation 4, CUSA01130)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

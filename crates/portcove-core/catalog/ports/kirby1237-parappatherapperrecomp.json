@@ -68,7 +68,17 @@
         "https://github.com/kirby1237/PaRappaTheRapperRecomp",
         "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "parappa-the-rapper-playstation-usa-scus94183",
+          "title": "PaRappa the Rapper (PlayStation, USA, SCUS-94183)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/README.md",
+            "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/game.toml"
+          ]
+        }
+      ]
     },
     "original_game_title": "PaRappa the Rapper"
   }

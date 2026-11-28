@@ -53,7 +53,17 @@
         "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/README.md",
         "https://github.com/sonicfreak1337/SARecomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sonic-adventure-dreamcast-pal-v1-003-mk5100050",
+          "title": "Sonic Adventure (Dreamcast, PAL v1.003, MK-5100050)",
+          "system": "dreamcast",
+          "evidence_urls": [
+            "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/README.md",
+            "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/docs/INSTALLATION.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sonic Adventure"
   }

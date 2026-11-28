@@ -8132,7 +8132,16 @@
         "evidence_urls": [
           "https://github.com/sal063/Ace-Combat-5-Static-recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-5-playstation-2-usa-slus20851",
+            "title": "Ace Combat 5: The Unsung War (PlayStation 2, USA, SLUS-20851)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/sal063/Ace-Combat-5-Static-recompilation/blob/625ac191e382d64ec10944a7e53a272a70bcea73/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ace Combat 5: The Unsung War"
     },
@@ -22234,7 +22243,17 @@
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md",
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-drakes-fortune-playstation-4-nathan-drake-collection-cusa02344",
+            "title": "Uncharted: Drake’s Fortune (PS4 Nathan Drake Collection, CUSA02344)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -22297,7 +22316,17 @@
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md",
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-2-among-thieves-playstation-4-nathan-drake-collection-cusa02344",
+            "title": "Uncharted 2: Among Thieves (PS4 Nathan Drake Collection, CUSA02344)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -22360,7 +22389,17 @@
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md",
           "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-3-drakes-deception-playstation-4-nathan-drake-collection-cusa02344",
+            "title": "Uncharted 3: Drake’s Deception (PS4 Nathan Drake Collection, CUSA02344)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/bc160201983/Uncharted-The-Nathan-Drake-Collection-PC-port/blob/6b2f6c5442f58b1dd895b1c46447f175e3f20e01/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -26260,7 +26299,16 @@
         "evidence_urls": [
           "https://github.com/danielgomesvieira2000/burnout3-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "burnout-3-takedown-playstation-2-ntsc-u-slus21050",
+            "title": "Burnout 3: Takedown (PlayStation 2, NTSC-U, SLUS-21050)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/danielgomesvieira2000/burnout3-pc/blob/d3c8b63c672316cbcb6f56f3a9dde0962b1dd102/README.md"
+            ]
+          }
+        ]
       },
       "release_url": "https://github.com/danielgomesvieira2000/burnout3-pc/releases/tag/v0.9.0-alpha",
       "download_asset_hints": {
@@ -26628,7 +26676,16 @@
         "evidence_urls": [
           "https://github.com/brankomatija/BustAGrooveRecompiled-Releases"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "bust-a-groove-playstation-usa-scus94263",
+            "title": "Bust A Groove (PlayStation, USA, SCUS-94263)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/brankomatija/BustAGrooveRecompiled-Releases/blob/34c80ff796d3258ce016c25df7020327b9009d53/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -34661,7 +34718,16 @@
         "evidence_urls": [
           "https://github.com/guzuold/CTRNativePorted"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "crash-team-racing-nitro-fueled-playstation-4-cusa14876",
+            "title": "Crash Team Racing Nitro-Fueled (PlayStation 4, CUSA14876)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/guzuold/CTRNativePorted/blob/3797d9c889dddacb26924c13bac2c47f4f54fe38/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -35398,7 +35464,16 @@
           "https://github.com/danilopaulinodasilva/kof98recomp",
           "https://github.com/danilopaulinodasilva/kof98recomp/blob/17113d96149937e963bf1f357d924118c87ee67f/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-king-of-fighters-98-neo-geo-aes-ngh-2420",
+            "title": "The King of Fighters ’98 (Neo Geo AES, NGH-2420)",
+            "system": "neo-geo-aes",
+            "evidence_urls": [
+              "https://github.com/danilopaulinodasilva/kof98recomp/blob/17113d96149937e963bf1f357d924118c87ee67f/docs/game-notes.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -36975,7 +37050,16 @@
         "evidence_urls": [
           "https://github.com/Red-tv141/DC2-PS2RECOMP"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dark-cloud-2-playstation-2-usa-scus97213",
+            "title": "Dark Cloud 2 (PlayStation 2, USA, SCUS-97213)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Red-tv141/DC2-PS2RECOMP/blob/372adbee08878aae40654be665e81fecea4563c7/config_dc2_final.toml"
+            ]
+          }
+        ]
       }
     },
     {
@@ -37364,7 +37448,16 @@
           "https://github.com/NoRain211/doaxvb-re",
           "https://github.com/NoRain211/doaxvb-re/blob/1503f1574914e3d8a39aa01086ada0b058923da8/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dead-or-alive-xtreme-beach-volleyball-xbox-usa-xbe-053d44e8",
+            "title": "Dead or Alive Xtreme Beach Volleyball (Xbox, USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/NoRain211/doaxvb-re/blob/1503f1574914e3d8a39aa01086ada0b058923da8/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dead or Alive Xtreme Beach Volleyball"
     },
@@ -38290,7 +38383,16 @@
           "https://github.com/jcsix694/def-jam-vendetta-recomp",
           "https://github.com/jcsix694/def-jam-vendetta-recomp/blob/d3d857b436beceebf1c77b0141c46bb7f13ee1fe/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "def-jam-vendetta-playstation-2-usa-slus20639",
+            "title": "Def Jam Vendetta (PlayStation 2, USA, SLUS-20639)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/jcsix694/def-jam-vendetta-recomp/blob/d3d857b436beceebf1c77b0141c46bb7f13ee1fe/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -39932,7 +40034,17 @@
           "https://gitlab.com/ethan4love/psx-recomp-port/-/blob/978ea38eb594354724772ba611a22372e1809476/README.md",
           "https://gitlab.com/ethan4love/psx-recomp-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "digimon-world-playstation-usa-slus01032",
+            "title": "Digimon World (PlayStation, USA, SLUS-01032)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://gitlab.com/ethan4love/psx-recomp-port/-/blob/978ea38eb594354724772ba611a22372e1809476/README.md",
+              "https://gitlab.com/ethan4love/psx-recomp-port/-/blob/978ea38eb594354724772ba611a22372e1809476/DISC.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Digimon World"
     },
@@ -43625,7 +43737,16 @@
         "evidence_urls": [
           "https://github.com/victor-takai/dragon-valor-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dragon-valor-playstation-usa-two-disc-slus01092-slus01164",
+            "title": "Dragon Valor (PlayStation, USA, SLUS01092 + SLUS01164 discs)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/victor-takai/dragon-valor-recomp/blob/775eab711e7126329acbf0262faaec123c21dc1b/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -46109,11 +46230,27 @@
         ],
         "source_editions": [
           {
-            "id": "chrono-trigger-nintendo-ds",
-            "title": "Chrono Trigger (Nintendo DS)",
+            "id": "chrono-trigger-nintendo-ds-yque",
+            "title": "Chrono Trigger (Nintendo DS, USA, YQUE)",
             "system": "nintendo-ds",
             "evidence_urls": [
-              "https://github.com/power-pudu/egg-of-time/blob/ed0b61101f3e18cefc5bee9894717dd480747964/README.md"
+              "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
+            ]
+          },
+          {
+            "id": "chrono-trigger-nintendo-ds-yqup",
+            "title": "Chrono Trigger (Nintendo DS, Europe, YQUP)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
+            ]
+          },
+          {
+            "id": "chrono-trigger-nintendo-ds-yquj",
+            "title": "Chrono Trigger (Nintendo DS, Japan, YQUJ)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
             ]
           }
         ]
@@ -48222,7 +48359,52 @@
         "evidence_urls": [
           "https://github.com/Fable2Recomp/Fable-Return-to-Albion"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fable-ii-xbox-360-media-716f0a0d",
+            "title": "Fable II (Xbox 360, USA/Europe, 716F0A0D)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          },
+          {
+            "id": "fable-ii-xbox-360-media-05fbecea",
+            "title": "Fable II (Xbox 360, Russia, 05FBECEA)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          },
+          {
+            "id": "fable-ii-xbox-360-media-772e8ee8",
+            "title": "Fable II (Xbox 360, Spain, 772E8EE8)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          },
+          {
+            "id": "fable-ii-xbox-360-media-51f48e54",
+            "title": "Fable II (Xbox 360, Italy, 51F48E54)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          },
+          {
+            "id": "fable-ii-xbox-360-media-1358b1a4",
+            "title": "Fable II (Xbox 360, France, 1358B1A4)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fable II",
       "platforms": [],
@@ -48241,7 +48423,16 @@
         "evidence_urls": [
           "https://github.com/Fable2Recomp/Fable-Return-to-Albion"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fable-iii-xbox-360-media-d99e18e7",
+            "title": "Fable III (Xbox 360, USA/Europe, D99E18E7)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fable III",
       "platforms": [],
@@ -49046,7 +49237,16 @@
         "evidence_urls": [
           "https://github.com/minusthreenottree/felix-the-cat-bootleg-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "felix-the-cat-unl-mega-drive-genesis-russian",
+            "title": "Felix the Cat (Genesis, unlicensed Russian release)",
+            "system": "mega-drive-genesis",
+            "evidence_urls": [
+              "https://github.com/minusthreenottree/felix-the-cat-bootleg-recomp/blob/53be08fa13c9ff3b75e5da0e6f491737fb4930b9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -51932,7 +52132,16 @@
           "https://github.com/GameBreaker20XX/FullRumble/blob/1089369f3a05916319524004977314af6a305703/README.md",
           "https://github.com/GameBreaker20XX/FullRumble"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "nascar-rumble-playstation-us-canada-slus01068",
+            "title": "NASCAR Rumble (PlayStation, USA/Canada, SLUS-01068)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/GameBreaker20XX/FullRumble/blob/1089369f3a05916319524004977314af6a305703/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -52518,7 +52727,24 @@
           "https://github.com/GetLostIn/CTR-NitroFueled-PC/blob/0cf8def7f676192de4f37a26e08a92ea0cd4674a/README.md",
           "https://github.com/GetLostIn/CTR-NitroFueled-PC"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "crash-team-racing-nitro-fueled-playstation-4-cusa13795",
+            "title": "Crash Team Racing Nitro-Fueled (PlayStation 4, CUSA13795)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/GetLostIn/CTR-NitroFueled-PC/blob/0cf8def7f676192de4f37a26e08a92ea0cd4674a/README.md"
+            ]
+          },
+          {
+            "id": "crash-team-racing-nitro-fueled-playstation-4-cusa14876",
+            "title": "Crash Team Racing Nitro-Fueled (PlayStation 4, CUSA14876)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/GetLostIn/CTR-NitroFueled-PC/blob/0cf8def7f676192de4f37a26e08a92ea0cd4674a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -54984,7 +55210,16 @@
           "https://github.com/moesuito/gt4-staticrecomp",
           "https://github.com/moesuito/gt4-staticrecomp/blob/5d7a669bdecf5e60c0782ca449f48aacac3c7a32/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-4-playstation-2-usa-v2-scus97328",
+            "title": "Gran Turismo 4 (PlayStation 2, USA v2.00, SCUS-97328)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/moesuito/gt4-staticrecomp/blob/5d7a669bdecf5e60c0782ca449f48aacac3c7a32/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -55328,7 +55563,40 @@
         "evidence_urls": [
           "https://github.com/Prathewsh/gravityrush_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gravity-rush-2-playstation-4-cusa00547",
+            "title": "Gravity Rush 2 (PlayStation 4, CUSA00547)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          },
+          {
+            "id": "gravity-rush-2-playstation-4-cusa03694",
+            "title": "Gravity Rush 2 (PlayStation 4, CUSA03694)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          },
+          {
+            "id": "gravity-rush-2-playstation-4-cusa04934",
+            "title": "Gravity Rush 2 (PlayStation 4, CUSA04934)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          },
+          {
+            "id": "gravity-rush-2-playstation-4-cusa04943",
+            "title": "Gravity Rush 2 (PlayStation 4, CUSA04943)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -55373,7 +55641,24 @@
         "evidence_urls": [
           "https://github.com/Prathewsh/gravityrush_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gravity-rush-remastered-playstation-4-cusa01113",
+            "title": "Gravity Rush Remastered (PlayStation 4, CUSA01113)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          },
+          {
+            "id": "gravity-rush-remastered-playstation-4-cusa01130",
+            "title": "Gravity Rush Remastered (PlayStation 4, CUSA01130)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Prathewsh/gravityrush_pc/blob/441a7d9c5661d7b4cdbe30825c1d32e809ccbbc0/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -55420,7 +55705,16 @@
         "evidence_urls": [
           "https://github.com/HayatoG/gr2_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gravity-rush-2-playstation-4-cusa03694",
+            "title": "Gravity Rush 2 (PlayStation 4, CUSA03694)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/HayatoG/gr2_pc/blob/a2e69a1bc506865716cb4e16f2c50f047bf65e57/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -56227,7 +56521,16 @@
         "evidence_urls": [
           "https://github.com/noahbaxter/GHClassic"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "guitar-hero-ii-playstation-2-usa-slus21447",
+            "title": "Guitar Hero II (PlayStation 2, USA, SLUS-21447)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/noahbaxter/GHClassic/blob/44321492918214cbefd2f122b9b97b28c5d49a2c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -56764,7 +57067,16 @@
         "evidence_urls": [
           "https://github.com/johnnygentoo/gvport"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gundam-versus-playstation-4-na-cusa08790-v100-update113",
+            "title": "Gundam Versus (PlayStation 4, North America, CUSA08790 base 1.00 + update 1.13)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/johnnygentoo/gvport/blob/7451f6b45912562b9b4a873c1b629ae60a90b1c5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -56896,7 +57208,16 @@
         "evidence_urls": [
           "https://github.com/johnnygentoo/gzport"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "godzilla-2015-playstation-4-na-cusa02046-v100-update101",
+            "title": "GODZILLA (2015) (PlayStation 4, North America, CUSA02046 base 1.00 + update 1.01)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/johnnygentoo/gzport/blob/8c8b5a2dcadd6c2d9dbeee30e7d4d0262915287b/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -57957,7 +58278,24 @@
           "https://github.com/HayatoG/tlg_pc",
           "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-last-guardian-playstation-4-us-cusa03627-update0103",
+            "title": "The Last Guardian (PlayStation 4, USA, CUSA03627, update 01.03)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
+            ]
+          },
+          {
+            "id": "the-last-guardian-playstation-4-eu-cusa03745-update0103",
+            "title": "The Last Guardian (PlayStation 4, Europe, CUSA03745, update 01.03)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -58125,7 +58463,44 @@
           "https://github.com/usineur/hode",
           "https://github.com/usineur/hode/tree/912594e84cee8bcb4075e19520fed7c61dc9a078"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "heart-of-darkness-pc-win32-french-v1-1",
+            "title": "Heart of Darkness (Windows, French Win32, product v1.1.0 / RC0)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+            ]
+          },
+          {
+            "id": "heart-of-darkness-pc-win32-german-v1-1",
+            "title": "Heart of Darkness (Windows, German Win32, product v1.1.0 / RC0)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+            ]
+          },
+          {
+            "id": "heart-of-darkness-pc-win32-italian-v1-1",
+            "title": "Heart of Darkness (Windows, Italian Win32, product v1.1.0 / RC0)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+            ]
+          },
+          {
+            "id": "heart-of-darkness-pc-win32-japanese-v1-1",
+            "title": "Heart of Darkness (Windows, Japanese Win32, product v1.1.0 / RC0)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+              "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+            ]
+          }
+        ]
       }
     },
     {
@@ -61332,7 +61707,24 @@
         "evidence_urls": [
           "https://github.com/itar3/Fable2RecompMac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fable-ii-xbox-360-media-716f0a0d",
+            "title": "Fable II (Xbox 360, USA/Europe, 716F0A0D)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/itar3/Fable2RecompMac/blob/7c09185739b071fec22c69832ec35e714a00c504/README.md"
+            ]
+          },
+          {
+            "id": "fable-ii-xbox-360-media-05fbecea",
+            "title": "Fable II (Xbox 360, Russia, 05FBECEA)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/itar3/Fable2RecompMac/blob/7c09185739b071fec22c69832ec35e714a00c504/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fable II",
       "platforms": [],
@@ -65861,7 +66253,17 @@
           "https://github.com/kirby1237/PaRappaTheRapperRecomp",
           "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "parappa-the-rapper-playstation-usa-scus94183",
+            "title": "PaRappa the Rapper (PlayStation, USA, SCUS-94183)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/README.md",
+              "https://github.com/kirby1237/PaRappaTheRapperRecomp/blob/cff6e6908e7f44032b6fa0edf6136cf360bfea8b/game.toml"
+            ]
+          }
+        ]
       },
       "original_game_title": "PaRappa the Rapper"
     },
@@ -71379,7 +71781,16 @@
         "evidence_urls": [
           "https://github.com/johnnygentoo/MaxiboostPort"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gundam-extreme-vs-maxiboost-on-playstation-4-na-cusa18758-v100-update115",
+            "title": "Mobile Suit Gundam Extreme VS. Maxiboost ON (PlayStation 4, North America, CUSA18758 base 1.00 + update 1.15)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/johnnygentoo/MaxiboostPort/blob/c24d5516d9b58d76584ec321ecc23d84c44dde2d/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -73356,7 +73767,16 @@
           "https://github.com/mstan/MetroidPrimeHuntersRecomp/blob/ec81d42a6d620990fa8a653edf940b578c67438e/README.md",
           "https://github.com/mstan/MetroidPrimeHuntersRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "metroid-prime-hunters-nintendo-ds-amhe-rev-0",
+            "title": "Metroid Prime Hunters (Nintendo DS, AMHE revision 0)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/mstan/MetroidPrimeHuntersRecomp/blob/ec81d42a6d620990fa8a653edf940b578c67438e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Metroid Prime Hunters"
     },
@@ -74957,7 +75377,16 @@
         "evidence_urls": [
           "https://github.com/sp00nznet/mka"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-kart-arcade-gp-triforce-ggpe01",
+            "title": "Mario Kart Arcade GP (Triforce, USA, GGPE01)",
+            "system": "triforce",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/mka/blob/54b440cfe40019d4695a4cabc27a5d87d19d948a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -84983,7 +85412,16 @@
         "evidence_urls": [
           "https://github.com/lxnis/Order1886-PC"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-order-1886-playstation-4-cusa00035",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00035)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/lxnis/Order1886-PC/blob/12f727a5d5893f303e2ea2355ed9f8d4c939a8d5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -90813,7 +91251,16 @@
         "evidence_urls": [
           "https://github.com/ThibaudVB/Pokepark-2-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokepark-2-wii-pal-s2lp01-rev0",
+            "title": "PokéPark 2: Wonders Beyond (Wii, PAL, S2LP01 Rev0)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://github.com/ThibaudVB/Pokepark-2-Recompiled/blob/f4c83b078db9266e459e25b821c4cd129a535448/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -91030,7 +91477,16 @@
         "evidence_urls": [
           "https://github.com/ItalianKuze/port-ga-gotoku"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12781-v0100",
+            "title": "Fist of the North Star: Lost Paradise (PlayStation 4, USA, CUSA12781 v01.00)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -93528,7 +93984,16 @@
           "https://github.com/LoreanXavier/pt-pc/blob/3b1392abe5215773d4c353f5bc1ecb85233be68a/README.md",
           "https://github.com/LoreanXavier/pt-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "p-t-playstation-4-us-cusa01127-playable-teaser",
+            "title": "P.T. (PlayStation 4, US, CUSA01127 playable teaser)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/LoreanXavier/pt-pc/blob/3b1392abe5215773d4c353f5bc1ecb85233be68a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "P.T."
     },
@@ -99377,7 +99842,16 @@
         "evidence_urls": [
           "https://github.com/ToShredsYouSay/RumbleRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-rumble-wiiware-usa-wpse01",
+            "title": "Pokémon Rumble (WiiWare, USA, WPSE01)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://github.com/ToShredsYouSay/RumbleRecomp/blob/b71cd622b04d49e0a07bb870a60c6318cf1d3339/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -99753,7 +100227,26 @@
           "https://github.com/Ryu7w7/OCTR-NitroFueled-PC/blob/3885d1aea24d19ed9b31f96fba57a5cce92183cd/README.md",
           "https://github.com/Ryu7w7/OCTR-NitroFueled-PC"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "crash-team-racing-nitro-fueled-playstation-4-cusa13795",
+            "title": "Crash Team Racing Nitro-Fueled (PlayStation 4, CUSA13795)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Ryu7w7/OCTR-NitroFueled-PC/blob/3885d1aea24d19ed9b31f96fba57a5cce92183cd/README.md",
+              "https://github.com/Ryu7w7/OCTR-NitroFueled-PC/releases/tag/v0.7.5"
+            ]
+          },
+          {
+            "id": "crash-team-racing-nitro-fueled-playstation-4-cusa14876",
+            "title": "Crash Team Racing Nitro-Fueled (PlayStation 4, CUSA14876)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Ryu7w7/OCTR-NitroFueled-PC/blob/3885d1aea24d19ed9b31f96fba57a5cce92183cd/README.md",
+              "https://github.com/Ryu7w7/OCTR-NitroFueled-PC/releases/tag/v0.7.5"
+            ]
+          }
+        ]
       }
     },
     {
@@ -104629,7 +105122,16 @@
           "https://github.com/SlickAmogus/silent-hill-decomp/releases/tag/crossplatform-beta",
           "https://github.com/SlickAmogus/silent-hill-decomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "silent-hill-playstation-usa-slus00707",
+            "title": "Silent Hill (PlayStation, USA, SLUS-00707)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/SlickAmogus/silent-hill-decomp/blob/4e1df28b98601edda38f48fc0a297cc5f7e396d6/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Silent Hill"
     },
@@ -106933,7 +107435,16 @@
         "evidence_urls": [
           "https://github.com/teclilla18/sonic-riders-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-riders-nintendo-gamecube-gxee8p",
+            "title": "Sonic Riders (Nintendo GameCube, USA, GXEE8P)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/teclilla18/sonic-riders-recomp/blob/cb703f0c5b0671f512a542240a1dcf577ea8cfa5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -107403,7 +107914,24 @@
           "https://github.com/hedge-dev/UnleashedRecomp/tree/325e4d34a0adaa34808b7212594c0f25b88bfb96",
           "https://github.com/hedge-dev/UnleashedRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-unleashed-xbox-360-us-matching-tu",
+            "title": "Sonic Unleashed (Xbox 360, USA, matching-region Title Update)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/hedge-dev/UnleashedRecomp/blob/4d0ca156021e67ff9412d0ec3c1beb34bcee5b8a/README.md"
+            ]
+          },
+          {
+            "id": "sonic-unleashed-xbox-360-eu-matching-tu",
+            "title": "Sonic Unleashed (Xbox 360, Europe, matching-region Title Update)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/hedge-dev/UnleashedRecomp/blob/4d0ca156021e67ff9412d0ec3c1beb34bcee5b8a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sonic Unleashed"
     },
@@ -107462,7 +107990,17 @@
           "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/README.md",
           "https://github.com/sonicfreak1337/SARecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-adventure-dreamcast-pal-v1-003-mk5100050",
+            "title": "Sonic Adventure (Dreamcast, PAL v1.003, MK-5100050)",
+            "system": "dreamcast",
+            "evidence_urls": [
+              "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/README.md",
+              "https://github.com/sonicfreak1337/SARecomp/blob/40b160792a68232fb94c35ef7f2dea35b462b300/docs/INSTALLATION.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sonic Adventure"
     },
@@ -108256,7 +108794,16 @@
         "evidence_urls": [
           "https://github.com/ZoomiesZaggy/Space-Channel-5"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "space-channel-5-dreamcast-usa-gdi",
+            "title": "Space Channel 5 (Dreamcast, USA)",
+            "system": "dreamcast",
+            "evidence_urls": [
+              "https://github.com/ZoomiesZaggy/Space-Channel-5/blob/ff246d27baabeee6c7a342fd7ce69f6755e2d5cd/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Space Channel 5"
     },
@@ -109867,7 +110414,16 @@
           "https://github.com/darkuni/starwars-arcade-recomp/releases/tag/V1.1.0b",
           "https://github.com/darkuni/starwars-arcade-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-atari-arcade-rev-2",
+            "title": "Star Wars (Atari arcade, revision 2)",
+            "system": "arcade",
+            "evidence_urls": [
+              "https://github.com/darkuni/starwars-arcade-recomp/blob/df540960302ba42df26b2432986b6df92af97c6a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -113468,7 +114024,16 @@
           "https://github.com/keepvaibin/nebula/blob/ea9ad871612f97085cea8a31a58313b16dbecc3c/README.md",
           "https://github.com/keepvaibin/nebula"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-mario-galaxy-wii-usa-rmge01-rev0",
+            "title": "Super Mario Galaxy (Wii, USA, RMGE01 Rev0)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://github.com/keepvaibin/nebula/blob/ea9ad871612f97085cea8a31a58313b16dbecc3c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -115042,7 +115607,26 @@
           "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md",
           "https://github.com/Supermedo/uncharted_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-drakes-fortune-playstation-4-nathan-drake-collection-cusa02343",
+            "title": "Uncharted: Drake’s Fortune (PS4 Nathan Drake Collection, CUSA02343)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          },
+          {
+            "id": "uncharted-drakes-fortune-playstation-4-nathan-drake-collection-cusa02320",
+            "title": "Uncharted: Drake’s Fortune (PS4 Nathan Drake Collection, CUSA02320)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -115105,7 +115689,26 @@
           "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md",
           "https://github.com/Supermedo/uncharted_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-2-among-thieves-playstation-4-nathan-drake-collection-cusa02343",
+            "title": "Uncharted 2: Among Thieves (PS4 Nathan Drake Collection, CUSA02343)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          },
+          {
+            "id": "uncharted-2-among-thieves-playstation-4-nathan-drake-collection-cusa02320",
+            "title": "Uncharted 2: Among Thieves (PS4 Nathan Drake Collection, CUSA02320)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -115168,7 +115771,26 @@
           "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md",
           "https://github.com/Supermedo/uncharted_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "uncharted-3-drakes-deception-playstation-4-nathan-drake-collection-cusa02343",
+            "title": "Uncharted 3: Drake’s Deception (PS4 Nathan Drake Collection, CUSA02343)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          },
+          {
+            "id": "uncharted-3-drakes-deception-playstation-4-nathan-drake-collection-cusa02320",
+            "title": "Uncharted 3: Drake’s Deception (PS4 Nathan Drake Collection, CUSA02320)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://www.playstation.com/en-us/games/uncharted-the-nathan-drake-collection/",
+              "https://github.com/Supermedo/uncharted_pc/blob/bbd1b3ac1019b22c332d059fda0cecb5a96c0bd9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -117048,7 +117670,16 @@
         "evidence_urls": [
           "https://github.com/Petexy/Tekken-Tag-2-Ultimate-Edition"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tekken-tag-tournament-2-wii-u-europe-update16",
+            "title": "Tekken Tag Tournament 2 Wii U Edition (Wii U, Europe, update 16)",
+            "system": "wii-u",
+            "evidence_urls": [
+              "https://github.com/Petexy/Tekken-Tag-2-Ultimate-Edition/blob/7db8a1cfc80534f6603ff8056d26aa47f872498b/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -119881,7 +120512,18 @@
           "https://github.com/Apolinario-coder/SkyRecomp/blob/ad649b4fd319b7f7c309857b2d14353d2e5dcd79/README.md",
           "https://github.com/Apolinario-coder/SkyRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-skyward-sword-hd-nintendo-switch",
+            "title": "The Legend of Zelda: Skyward Sword HD (Nintendo Switch)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://www.nintendo.com/us/whatsnew/explore-a-tale-of-two-worlds-in-the-legend-of-zelda-skyward-sword-hd/",
+              "https://codefloe.com/api/v1/repos/Apolinario/SkyRecomp/raw/README.md?ref=ad649b4fd319b7f7c309857b2d14353d2e5dcd79",
+              "https://github.com/boburning/portcove/blob/b36d0aae54d2e69c9e07c3c9bef720c4c7850f33/docs/qualification/prepared-player-cohort-r42-2026-11-02.md#L35"
+            ]
+          }
+        ]
       }
     },
     {
@@ -120408,7 +121050,56 @@
           "https://github.com/lxnis/Order1886-PC",
           "https://github.com/IgorAugustoHH/The-Order-1886-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-order-1886-playstation-4-cusa00035",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00035)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          },
+          {
+            "id": "the-order-1886-playstation-4-cusa00070",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00070)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          },
+          {
+            "id": "the-order-1886-playstation-4-cusa00076",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00076)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          },
+          {
+            "id": "the-order-1886-playstation-4-cusa00100",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00100)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          },
+          {
+            "id": "the-order-1886-playstation-4-cusa00670",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00670)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          },
+          {
+            "id": "the-order-1886-playstation-4-cusa00785",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00785)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DivinusX/a-port-of-the-order-1886-thats-actually-alive/blob/472bd12fb126b7585a06b60dfaae68e2a0e0f99c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -120455,7 +121146,16 @@
         "evidence_urls": [
           "https://github.com/IgorAugustoHH/The-Order-1886-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-order-1886-playstation-4-cusa00785",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00785)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/IgorAugustoHH/The-Order-1886-PC-Port/blob/ceebdf36cd893fca1670ac72c69b900ee2e046ff/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -120505,7 +121205,16 @@
         "evidence_urls": [
           "https://github.com/mateussmeneses/theorder1886-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-order-1886-playstation-4-cusa00035",
+            "title": "The Order: 1886 (PlayStation 4, CUSA00035)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/saxons-kicks/theorder1886-port/blob/4270135b99a32788b2fa4429fe85b76f38e2d5c9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -123070,7 +123779,16 @@
           "https://github.com/MatheusLeffa/Tobal2Recomp/releases/tag/v0.2.6",
           "https://github.com/MatheusLeffa/Tobal2Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tobal-2-playstation-japan-slpm86033",
+            "title": "Tobal 2 (PlayStation, Japan, SLPM-86033)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/MatheusLeffa/Tobal2Recomp/blob/592867eac17c3447befc79cef1a5023b007b1781/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tobal 2"
     },
@@ -125949,7 +126667,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/TwistedMetal1234Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "twisted-metal-playstation-usa-scus94304",
+            "title": "Twisted Metal (PlayStation, USA, SCUS-94304)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jcoker85/TwistedMetal1234Recomp/blob/18687e80d2d08adc6d56e052303ec6d0fec81dfb/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126104,7 +126831,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/TwistedMetal1234Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "twisted-metal-iii-playstation-usa-scus94249-rev1",
+            "title": "Twisted Metal III (PlayStation, USA, SCUS-94249 Rev1)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jcoker85/TwistedMetal1234Recomp/blob/18687e80d2d08adc6d56e052303ec6d0fec81dfb/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126245,7 +126981,16 @@
         "evidence_urls": [
           "https://github.com/alexdia25/u4-sms-recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ultima-iv-quest-of-the-avatar-master-system-europe-usa",
+            "title": "Ultima IV: Quest of the Avatar (Master System, Europe/USA)",
+            "system": "sega-master-system",
+            "evidence_urls": [
+              "https://github.com/alexdia25/u4-sms-recompiled/blob/7d5cd0a4373477a7854668e99a8d80cc4bb3de62/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126473,7 +127218,16 @@
         "evidence_urls": [
           "https://github.com/cgodoi/UFC-4-PS4-PORT-LINUX"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ea-sports-ufc-4-playstation-4-cusa14204",
+            "title": "EA Sports UFC 4 (PlayStation 4, CUSA14204)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/cgodoi/UFC-4-PS4-PORT-LINUX/blob/4ead17b644d94308efa8e595d5b732e1c000568d/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126520,7 +127274,16 @@
         "evidence_urls": [
           "https://github.com/ayarem21/UFC-4-PS4-PORT-WINDOWS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ea-sports-ufc-4-playstation-4-cusa14209",
+            "title": "EA Sports UFC 4 (PlayStation 4, CUSA14209)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/ayarem21/UFC-4-PS4-PORT-WINDOWS/blob/09353f7325f5a91e23df53c44bc747e381f1cbb4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -133065,7 +133828,16 @@
           "https://github.com/WitherBlitz/NSMB-Wii-Recompilation/blob/aa7cf830837358d241e734e94741405c7c824ab2/README.md",
           "https://github.com/WitherBlitz/NSMB-Wii-Recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "new-super-mario-bros-wii-nintendo-wii-smne01-rev-1",
+            "title": "New Super Mario Bros. Wii (Wii, USA, SMNE01 revision 1)",
+            "system": "nintendo-wii",
+            "evidence_urls": [
+              "https://github.com/WitherBlitz/NSMB-Wii-Recompilation/blob/aa7cf830837358d241e734e94741405c7c824ab2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "New Super Mario Bros. Wii"
     },
