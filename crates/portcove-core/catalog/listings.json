@@ -2509,6 +2509,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -93710,6 +93719,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -95401,6 +95419,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "quiver-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25428",
+          "instructions": "Quiver Launcher installs Gen1Recomp mods from this section for Pokémon Red, Blue and Yellow. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",

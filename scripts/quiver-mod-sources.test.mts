@@ -210,3 +210,76 @@ void test("curated sources fill only providers nothing else supplied", async () 
   };
   assert.deepEqual(project(listing, expired), []);
 });
+
+void test("review repairs: shared repositories and registry precedence", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { catalogObservationSources } = await import("./catalog-upstream-observer.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const quiver = (repository: string): QuiverModSourcesProgress => ({
+    last_complete: {
+      policy: "quiver-curated-mod-sources/1",
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 86_400_000).toISOString(),
+      catalog_apps: 1,
+      apps: [{ app: "a", repository, thunderstore: ["game"], gamebanana: [7] }],
+    },
+    next_due_at: new Date(now + 86_400_000).toISOString(),
+    exception: null,
+  });
+
+  // One curation for a repository behind two listings applies to neither.
+  const red = { ...fixtureListing, id: "red", project_url: "https://github.com/owner/shared" };
+  const gold = { ...red, id: "gold" };
+  const shared = { ports: [] };
+  const { sources } = catalogObservationSources({ ...shared, listings: [red, gold] });
+  const ids = Object.fromEntries(sources.map(({ key }) => [key, { repository_id: 9 }]));
+  const defaults = firstPartyListingModDefaults(
+    shared,
+    [red, gold],
+    { sources: ids, quiver_mod_sources: quiver("owner/shared") },
+    new Set(),
+    now,
+  );
+  assert.deepEqual(defaults(red, undefined), []);
+  assert.deepEqual(defaults(gold, undefined), []);
+
+  // The registry's authenticated community replaces a Quiver-curated one.
+  const catalogData = { ports: [] };
+  const canonical = { format_version: 16, listings: [fixtureListing] };
+  const fixtureSources = catalogObservationSources({
+    ...catalogData,
+    listings: canonical.listings,
+  });
+  const fixtureIds = Object.fromEntries(
+    fixtureSources.sources.map(({ key }) => [key, { repository_id: 42 }]),
+  );
+  const registryPortal = {
+    id: "obs-ts-7-12345678-9abc-4def-8123-123456789abc",
+    site: "community_site" as const,
+    name: "Thunderstore",
+    url: "https://thunderstore.io/c/registry-community/",
+    instructions: "Open the community to browse its mods.",
+  };
+  const delivered = projectListingDelivery(canonical, [fixturePolicy().listing_update], null, {
+    now,
+    firstPartyModDefaults: firstPartyListingModDefaults(
+      catalogData,
+      canonical.listings,
+      { sources: fixtureIds, quiver_mod_sources: quiver("owner/game") },
+      new Set(),
+      now,
+    ),
+    modPortalDefaults: () => registryPortal,
+  });
+  const listing = (
+    JSON.parse(delivered.bytes.toString()) as {
+      directory: { listings: { mod_portals?: { id: string; url: string }[] }[] };
+    }
+  ).directory.listings[0]!;
+  assert.deepEqual(
+    listing.mod_portals?.map(({ id }) => id),
+    ["obs-gb-7", registryPortal.id],
+  );
+});

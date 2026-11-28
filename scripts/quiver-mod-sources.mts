@@ -79,7 +79,7 @@ async function pages(
     const response = await read(
       `${api}/${path}?limit=100${path === "apps" ? "&sort=added" : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
     );
-    if (response.status === 429)
+    if (response.status === 429 || (response.status === 503 && response.retryAfter))
       return {
         failure: "rate-limit",
         ...(response.retryAfter ? { retryAfter: response.retryAfter } : {}),
@@ -277,6 +277,7 @@ export function validateQuiverModSourcesProgress(
     !(Date.parse(complete.observed_at) <= now) ||
     !(Date.parse(complete.expires_at) > Date.parse(complete.observed_at)) ||
     !Number.isSafeInteger(complete.catalog_apps) ||
+    Number(complete.catalog_apps) < 0 ||
     !Array.isArray(complete.apps) ||
     complete.apps.length > maximumCurated ||
     !complete.apps.every(

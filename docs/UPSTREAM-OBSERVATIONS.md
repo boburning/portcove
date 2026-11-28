@@ -2053,8 +2053,10 @@ apps (`catalog-changed` otherwise). A failed read keeps the previous complete
 observation, which expires after 28 days. Only provider coordinates are kept,
 attributed to Quiver.
 
-The signed publisher matches a curation to the listings whose project is that
-exact repository. Each curated provider fills only a provider that no authored,
+The signed publisher matches a curation to the listing whose project is that
+exact repository. A repository behind several listings, such as one engine for
+several games, gets no curation: the curated section can describe games the
+other listings are not. Each curated provider fills only a provider that no authored,
 bound, generated or definition source has already supplied for the listing. A
 repository curated with two different communities for one provider
 establishes neither. GameBanana sections use the `obs-gb-<game ID>` source ID
@@ -2062,13 +2064,16 @@ shared with [GameBanana port sections](#gamebanana-port-sections). Thunderstore
 communities use the repository-bound `obs-gh-thunderstore-<repository ID>` ID
 that released readers scope hides to by community, so a community is added
 only when the observer knows the repository's numeric ID.
-`no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+The registry's authenticated Thunderstore community replaces a Quiver-curated
+one. `no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
 the publisher keeps only identical previously signed links for the same
 listing, project and original game.
 
 RecompLauncher has no catalog field for mod sources in use. Its launcher source
 hard-codes a few GameBanana sections. Those it adds beyond Quiver are authored
-on the port records with the pinned launcher source as evidence.
+on the port records with the pinned launcher source as evidence. Gen1Recomp's
+curated section names Pokémon Red, Blue and Yellow, so it is authored on those
+three listings only, not on the other games the shared repository serves.
 
 ## Scheduled catalog media health
 

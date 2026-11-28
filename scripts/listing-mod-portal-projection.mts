@@ -817,6 +817,17 @@ export function firstPartyListingModDefaults(
     if ((source.provider ?? "github") === "github" && id)
       repositoryIds.set(source.repository.toLowerCase(), id);
   }
+  const repositoryOwners = new Map<string, number>();
+  for (const entry of listings) {
+    if (!isRecord(entry) || typeof entry.project_url !== "string") continue;
+    let owner: string | undefined;
+    try {
+      owner = githubRepository(entry.project_url)?.toLowerCase();
+    } catch {
+      owner = undefined;
+    }
+    if (owner) repositoryOwners.set(owner, (repositoryOwners.get(owner) ?? 0) + 1);
+  }
   const quiverThunderstore = (repositoryId: number, community: string): Portal => ({
     id: launcherModPortalId({ name: "Thunderstore" }, repositoryId),
     site: "community_site",
@@ -886,7 +897,9 @@ export function firstPartyListingModDefaults(
     } catch {
       slug = undefined;
     }
-    const chosen = slug ? curated.get(slug) : undefined;
+    // A curation describes one app. A repository behind several listings can
+    // serve games the curated section does not, so it applies to none of them.
+    const chosen = slug && repositoryOwners.get(slug) === 1 ? curated.get(slug) : undefined;
     if (!chosen) return generated;
     if (chosen.gamebanana && !providers.has("gamebanana") && room > 0) {
       const portal = gameBananaPortal(chosen.gamebanana);
