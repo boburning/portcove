@@ -123,6 +123,7 @@ pub(crate) fn archive_file_links_capability(port: &crate::PortDefinition) -> u32
         .map_or(archive, |profile| profile.max(archive))
 }
 
+#[cfg(windows)]
 pub(crate) fn retained_manual_dhewm3_catalog(id: &str) -> crate::Catalog {
     let catalog = crate::Catalog::embedded().unwrap();
     let snapshot: serde_json::Value = serde_json::from_str(include_str!(
