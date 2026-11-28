@@ -13,7 +13,7 @@
       border-block-end: 1px solid var(--color-border-subtle);
       padding-block-end: var(--space-3);
     }
-    .port-comparison-body {
+    .port-comparison-dialog[data-comparison-pane-scroll] > .port-comparison-body {
       margin-inline: calc(-1 * var(--space-2));
       padding: var(--space-2);
       overflow-y: auto;
@@ -101,7 +101,7 @@
 
 @layer utilities {
   @media (height > 24rem) {
-    .port-comparison-dialog:has(> .port-comparison-body) {
+    .port-comparison-dialog[data-comparison-pane-scroll] {
       /* Keep focus and scrollIntoView from scrolling the title and Close out of the popup. */
       grid-template-rows: auto minmax(0, 1fr);
       overflow: clip;

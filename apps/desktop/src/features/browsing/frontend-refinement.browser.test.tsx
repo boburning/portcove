@@ -137,7 +137,7 @@ it.each(
     });
     chooseAlternative.element().scrollIntoView({ block: "center", behavior: "instant" });
     const popupTop = popup.getBoundingClientRect().top;
-    expect(getComputedStyle(popup).overflowY).toBe("clip");
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
     expect(popup.scrollTop).toBe(0);
     expect(closeButton.getBoundingClientRect().top).toBeGreaterThanOrEqual(popupTop);
 
@@ -178,6 +178,15 @@ it.each(
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-scrolled.png`,
     });
 
+    await page.viewport(240, 420);
+    document.documentElement.style.fontSize = "200%";
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("auto");
+    choice.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const zoomedChoiceBounds = choice.element().getBoundingClientRect();
+    expect(zoomedChoiceBounds.top).toBeGreaterThanOrEqual(0);
+    expect(zoomedChoiceBounds.bottom).toBeLessThanOrEqual(420);
+
+    document.documentElement.style.fontSize = "130%";
     await page.viewport(360, 300);
     await expect.poll(() => getComputedStyle(pane).overflowY).toBe("visible");
     expect(getComputedStyle(popup).overflowY).toBe("auto");
