@@ -63307,15 +63307,16 @@
         "format_version": 1,
         "id": "illusion-of-gaia",
         "evidence_urls": [
-          "https://github.com/mrOt4/babel-recomp"
+          "https://github.com/mrOt4/babel-recomp",
+          "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
         ],
         "source_editions": [
           {
-            "id": "illusion-of-gaia-nintendo-switch",
-            "title": "Illusion of Gaia (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "illusion-of-gaia-super-nintendo-usa",
+            "title": "Illusion of Gaia (Super Nintendo USA)",
+            "system": "super-nintendo",
             "evidence_urls": [
-              "https://github.com/mrOt4/babel-recomp"
+              "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
             ]
           }
         ]
