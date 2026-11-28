@@ -425,6 +425,19 @@ jobs:
           path: work/listing-facts-batch/inspection-receipts/facts.json
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: listing-facts-inspections-v1-
+      - name: Recover sealed proposal inspections when the cache is missing
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PORTCOVE_FACTS_BATCH_APP_SLUG: ${{ vars.PORTCOVE_FACTS_BATCH_APP_SLUG }}
+        run: |
+          set -euo pipefail
+          if [ ! -s "$WORK/inspection-receipts/facts.json" ] && [ -s "$WORK/history.json" ]; then
+            node scripts/listing-facts-batch.mts restore-proposed-inspections \
+              --history "$WORK/history.json" --deadline-minutes 0.75 \
+              --output "$WORK/inspection-receipts/facts.json"
+          fi
       - name: Record this run's inputs
         id: inputs
         timeout-minutes: 2

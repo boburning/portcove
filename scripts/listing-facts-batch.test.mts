@@ -79,6 +79,7 @@ import {
   batchWaitDays,
   modeViolations,
   outputsProblems,
+  restoreProposedInspections,
   collectConditions,
   expectedBatchAuthor,
   isExpectedBatchAuthor,
@@ -1475,6 +1476,76 @@ void test("a batch's provenance is bound to the facts table its run produced (F5
     outputsProblems(provenance, Buffer.from('{"format":2}'), facts).join(),
     /malformed/u,
   );
+});
+
+void test("an evicted inspection cache recovers only the exact sealed App proposal", async () => {
+  const repository = "boburning/portcove";
+  const appSlug = "portcove-facts-batch";
+  const runId = provenance.workflow_run_id;
+  const head = "a".repeat(40);
+  const bytes = Buffer.from(JSON.stringify({ ...emptyFactsTable(), provenance }));
+  const sha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+  const path = "crates/portcove-core/catalog/listing-package-facts.generated.json";
+  const facts = { path, type: "file", sha, size: bytes.length };
+  const repo = { full_name: repository };
+  const pull = {
+    head: { ref: batchBranchPrefix + runId, repo, sha: head },
+    base: { ref: "main", repo },
+    user: { type: "Bot", login: appSlug + "[bot]" },
+  };
+  const run = {
+    id: Number(runId),
+    path: batchWorkflowPath,
+    head_branch: "main",
+    head_sha: provenance.source_commit,
+    repository: repo,
+    event: "schedule",
+    status: "completed",
+    conclusion: "failure",
+  };
+  const recover = ({
+    candidate = pull,
+    producer = run,
+    table = bytes,
+    outputBytes = bytes,
+    dryRun = false,
+  } = {}) =>
+    restoreProposedInspections({
+      runId,
+      repository,
+      appSlug,
+      read: async (route) => {
+        if (route.startsWith("/pulls?")) return [candidate];
+        if (route === `/actions/runs/${runId}`) return producer;
+        if (route === `/contents/${path}?ref=${head}`) return facts;
+        throw Error("Unexpected recovery request");
+      },
+      readBlob: async (id, length) => {
+        assert.equal(id, sha);
+        assert.equal(length, bytes.length);
+        return table;
+      },
+      readOutputs: async (requested) => {
+        assert.equal(requested, runId);
+        return Buffer.from(
+          JSON.stringify(
+            batchOutputs({ runId, dryRun, factsTable: outputBytes, patch: Buffer.from("patch") }),
+          ),
+        );
+      },
+    });
+  assert.deepEqual(await recover(), { bytes, head });
+  assert.equal(
+    await recover({ candidate: { ...pull, user: { ...pull.user, login: "other[bot]" } } }),
+    undefined,
+  );
+  assert.equal(
+    await recover({ producer: { ...run, path: ".github/workflows/other.yml" } }),
+    undefined,
+  );
+  assert.equal(await recover({ table: Buffer.from("removed") }), undefined);
+  assert.equal(await recover({ outputBytes: Buffer.from("another table") }), undefined);
+  assert.equal(await recover({ dryRun: true }), undefined);
 });
 
 void test("the retained inputs must carry the recorded digest and match the files beside them", () => {
@@ -4152,6 +4223,17 @@ void test("the workflow retains inspections independently and binds reuse to the
   );
   const saved = combine!.steps.find(
     (step) => step.name === "Retain completed inspections before generating any catalog change",
+  );
+  const recovery = prepare!.steps.find(
+    (step) => step.name === "Recover sealed proposal inspections when the cache is missing",
+  );
+  const inputs = prepare!.steps.find((step) => step.id === "inputs");
+  assert.ok(restored && recovery && inputs);
+  assert.ok(prepare!.steps.indexOf(restored) < prepare!.steps.indexOf(recovery));
+  assert.ok(prepare!.steps.indexOf(recovery) < prepare!.steps.indexOf(inputs));
+  assert.match(
+    recovery.run ?? "",
+    /! -s "\$WORK\/inspection-receipts\/facts\.json"[\s\S]*restore-proposed-inspections/u,
   );
   assert.equal(restored?.with?.path, "work/listing-facts-batch/inspection-receipts/facts.json");
   assert.equal(saved?.with?.path, restored?.with?.path);

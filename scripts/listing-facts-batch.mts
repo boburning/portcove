@@ -61,6 +61,7 @@
 //     --run-id ID [--gate ok|refused] [--paths ok|violated] [--reproduction ok|refused] \
 //     [--facts FILE] [--now ISO]
 //   node scripts/listing-facts-batch.mts carry --report FILE --state FILE [--base REV]
+//   node scripts/listing-facts-batch.mts restore-proposed-inspections --history FILE --output FILE
 //   node scripts/listing-facts-batch.mts capacity --output FILE
 //   node scripts/listing-facts-batch.mts delta|versions|open-pull-request …
 //   node scripts/listing-facts-batch.mts merge-intent|collect …   (job plumbing)
@@ -1166,6 +1167,7 @@ const apiVersion = "2022-11-28";
  * the request's harness budget, not a product deadline.
  */
 export const githubResponseBytes = 8 * 1024 * 1024;
+const recoveredFactsBytes = 32 * 1024 * 1024;
 export const githubRequestMs = 30_000;
 /**
  * GitHub's documented retry guidance for a refusal that states no wait (a
@@ -1264,11 +1266,15 @@ export function inspectionRefusal(error: unknown): RefusalReason {
  * request fails, as soon as the bound is passed, so an oversized answer is
  * never buffered whole.
  */
-async function boundedBody(response: Response, url: string): Promise<Buffer> {
+async function boundedBody(
+  response: Response,
+  url: string,
+  maximum = githubResponseBytes,
+): Promise<Buffer> {
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > githubResponseBytes) {
+  if (Number.isFinite(declared) && declared > maximum) {
     await response.body?.cancel();
-    throw new OversizedResponseError(`${url} answered more than ${githubResponseBytes} bytes.`);
+    throw new OversizedResponseError(`${url} answered more than ${maximum} bytes.`);
   }
   if (!response.body) return Buffer.alloc(0);
   const reader = response.body.getReader();
@@ -1278,9 +1284,9 @@ async function boundedBody(response: Response, url: string): Promise<Buffer> {
     const { done, value } = (await reader.read()) as { done: boolean; value?: Uint8Array };
     if (done || !value) break;
     length += value.byteLength;
-    if (length > githubResponseBytes) {
+    if (length > maximum) {
       await reader.cancel();
-      throw new OversizedResponseError(`${url} answered more than ${githubResponseBytes} bytes.`);
+      throw new OversizedResponseError(`${url} answered more than ${maximum} bytes.`);
     }
     chunks.push(value);
   }
@@ -1309,12 +1315,26 @@ export async function githubRequest(
   token: string | undefined,
   options: {
     body?: unknown;
+    rawGitBlobBytes?: number;
     deadline?: number;
     fetch?: typeof fetch;
     now?: () => number;
     sleep?: (ms: number) => Promise<unknown>;
   } = {},
 ): Promise<unknown> {
+  const raw = options.rawGitBlobBytes;
+  if (
+    raw !== undefined &&
+    (method !== "GET" ||
+      options.body !== undefined ||
+      !/^https:\/\/api\.github\.com\/repos\/[\w.-]+\/[\w.-]+\/git\/blobs\/[a-f0-9]{40}$/u.test(
+        url,
+      ) ||
+      !Number.isSafeInteger(raw) ||
+      raw < 1 ||
+      raw > recoveredFactsBytes)
+  )
+    throw new Error("A bounded GitHub Git blob is required.");
   const now = options.now ?? Date.now;
   const fetcher = options.fetch ?? fetch;
   const pause = options.sleep ?? sleep;
@@ -1345,8 +1365,10 @@ export async function githubRequest(
     try {
       response = await fetcher(url, {
         method,
+        ...(raw === undefined ? {} : { redirect: "error" as const }),
         headers: {
-          accept: "application/vnd.github+json",
+          accept:
+            raw === undefined ? "application/vnd.github+json" : "application/vnd.github.raw+json",
           "x-github-api-version": apiVersion,
           "user-agent": "portcove-listing-facts-batch",
           ...(options.body === undefined ? {} : { "content-type": "application/json" }),
@@ -1364,7 +1386,7 @@ export async function githubRequest(
     if (resume !== undefined) quota.resumeAt = Math.max(quota.resumeAt, resume);
     let body: Buffer;
     try {
-      body = await boundedBody(response, url);
+      body = await boundedBody(response, url, response.ok ? raw : undefined);
     } catch (error) {
       if (error instanceof OversizedResponseError) throw error;
       cause = `a network failure while reading the response (${error instanceof Error ? error.message : "unknown"})`;
@@ -1397,6 +1419,7 @@ export async function githubRequest(
         providerSays,
       );
     }
+    if (raw !== undefined) return body;
     if (!body.length) return null;
     try {
       return JSON.parse(body.toString("utf8")) as unknown;
@@ -1745,6 +1768,94 @@ export function outputsProblems(
   if (patch && parsed.batch_patch_sha256 !== sha256(patch))
     problems.push("The batch patch is not the one the named run produced.");
   return problems;
+}
+
+/** A verified proposal can supply inspection hints after cache eviction. Nothing
+ * from its tree is executed and the next worker still produces and qualifies a new batch. */
+export async function restoreProposedInspections(input: {
+  runId: string;
+  repository: string;
+  appSlug: string;
+  read: (route: string) => Promise<unknown>;
+  readBlob: (sha: string, bytes: number) => Promise<Buffer>;
+  readOutputs: (runId: string) => Promise<Buffer | undefined>;
+}) {
+  const { runId, repository, appSlug, read } = input;
+  if (!/^[1-9][0-9]{0,15}$/u.test(runId) || !expectedBatchAuthor(appSlug)) return;
+  const branch = `${batchBranchPrefix}${runId}`;
+  const owner = repository.split("/")[0];
+  const pulls = await read(
+    `/pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=2`,
+  );
+  if (!Array.isArray(pulls) || pulls.length !== 1) return;
+  const pull: unknown = pulls[0];
+  if (
+    !isRecord(pull) ||
+    !isRecord(pull.head) ||
+    !isRecord(pull.base) ||
+    !isRecord(pull.head.repo) ||
+    !isRecord(pull.base.repo) ||
+    !isRecord(pull.user) ||
+    pull.head.ref !== branch ||
+    pull.base.ref !== "main" ||
+    pull.head.repo.full_name !== repository ||
+    pull.base.repo.full_name !== repository ||
+    !isBatchAppAuthor(pull.user) ||
+    !isExpectedBatchAuthor(String(pull.user.login), appSlug) ||
+    typeof pull.head.sha !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(pull.head.sha)
+  )
+    return;
+  const run = await read(`/actions/runs/${runId}`);
+  if (
+    !isRecord(run) ||
+    !isRecord(run.repository) ||
+    run.status !== "completed" ||
+    !["success", "failure"].includes(String(run.conclusion))
+  )
+    return;
+
+  const reference = await read(`/contents/${factsTablePath}?ref=${pull.head.sha}`);
+  if (
+    !isRecord(reference) ||
+    reference.path !== factsTablePath ||
+    reference.type !== "file" ||
+    typeof reference.sha !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(reference.sha) ||
+    typeof reference.size !== "number" ||
+    !Number.isSafeInteger(reference.size) ||
+    reference.size < 1 ||
+    reference.size > recoveredFactsBytes
+  )
+    return;
+  const bytes = await input.readBlob(reference.sha, reference.size);
+  if (
+    bytes.length !== reference.size ||
+    createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex") !==
+      reference.sha
+  )
+    return;
+  const facts = parseCatalogSource(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  checkListingFactsTable(facts);
+  const provenance = facts.provenance;
+  if (
+    !provenance ||
+    provenanceProblems(
+      provenance,
+      {
+        id: Number(run.id),
+        path: String(run.path),
+        head_sha: String(run.head_sha),
+        head_branch: typeof run.head_branch === "string" ? run.head_branch : null,
+        event: String(run.event),
+        repository: String(run.repository.full_name),
+      },
+      { repository, headRef: branch },
+    ).length
+  )
+    return;
+  if (outputsProblems(provenance, await input.readOutputs(runId), bytes).length) return;
+  return { bytes, head: pull.head.sha };
 }
 
 /** A retained artifact's files, read from its ZIP within fixed bounds. */
@@ -3708,6 +3819,43 @@ async function main(argv: string[]): Promise<string> {
       // data-only composition.
       return `${batchAllowlist.join("\n")}\n`;
     }
+    case "restore-proposed-inspections": {
+      if (!option.history || !option.output)
+        throw new Error("Inspection recovery needs history and output paths.");
+      const history: unknown = JSON.parse(readFileSync(option.history, "utf8"));
+      const appSlug = process.env.PORTCOVE_FACTS_BATCH_APP_SLUG;
+      if (!Array.isArray(history) || !history.length || !appSlug)
+        return "No retained batch history for proposal inspection recovery.\n";
+      const repo = repository();
+      const recent: unknown[] = history.slice(-5).reverse();
+      for (const record of recent) {
+        if (!isRecord(record) || typeof record.run_id !== "string") continue;
+        const recovered = await restoreProposedInspections({
+          runId: record.run_id,
+          repository: repo,
+          appSlug,
+          read: (route) => githubJson(`https://api.github.com/repos/${repo}${route}`, token()),
+          readBlob: async (sha, length) => {
+            const bytes = await githubRequest(
+              "GET",
+              `https://api.github.com/repos/${repo}/git/blobs/${sha}`,
+              token(),
+              {
+                rawGitBlobBytes: length,
+              },
+            );
+            if (!Buffer.isBuffer(bytes)) throw new Error("The GitHub blob could not be read.");
+            return bytes;
+          },
+          readOutputs: readSealedProposedOutputs,
+        });
+        if (!recovered) continue;
+        mkdirSync(path.dirname(option.output), { recursive: true });
+        writeFileSync(option.output, recovered.bytes, { flag: "wx" });
+        return `Recovered inspection receipts from batch ${record.run_id} at ${recovered.head} (${recovered.bytes.length} bytes).\n`;
+      }
+      return "No verified proposal inspection receipts were recovered.\n";
+    }
     case "outputs-check": {
       // The deliver job: the applied patch and facts table are this run's.
       if (!option.record || !option.patch)
@@ -4356,6 +4504,49 @@ async function runArtifact(
   });
   if (!response.ok) return `The run's ${name} artifact answered ${response.status}.`;
   return artifactFiles(Buffer.from(await response.arrayBuffer()), allowed);
+}
+
+async function readSealedProposedOutputs(runId: string) {
+  const repo = repository();
+  const credential = token();
+  if (!credential) return;
+  const name = `${outputsArtifactPrefix}${runId}`;
+  const result = await githubJson(
+    `https://api.github.com/repos/${repo}/actions/runs/${runId}/artifacts?name=${name}`,
+    credential,
+  );
+  if (!isRecord(result) || !Array.isArray(result.artifacts) || result.artifacts.length !== 1)
+    return;
+  const artifact: unknown = result.artifacts[0];
+  if (
+    !isRecord(artifact) ||
+    artifact.name !== name ||
+    artifact.expired !== false ||
+    !isRecord(artifact.workflow_run) ||
+    String(artifact.workflow_run.id) !== runId ||
+    typeof artifact.id !== "number" ||
+    !Number.isSafeInteger(artifact.id) ||
+    artifact.id < 1 ||
+    typeof artifact.size_in_bytes !== "number" ||
+    !Number.isSafeInteger(artifact.size_in_bytes) ||
+    artifact.size_in_bytes < 22 ||
+    artifact.size_in_bytes > 64 * 1024 ||
+    typeof artifact.digest !== "string" ||
+    !/^sha256:[a-f0-9]{64}$/u.test(artifact.digest)
+  )
+    return;
+  const { downloadGitHubArtifactArchive } = await import("./github-artifact-download.mts");
+  const archive = await downloadGitHubArtifactArchive(
+    `repos/${repo}/actions/artifacts/${artifact.id}/zip`,
+    {
+      credential: { kind: "explicit", token: credential },
+      maxBytes: artifact.size_in_bytes,
+      deadline: performance.now() + Math.min(120_000, (stepDeadline.at ?? Infinity) - Date.now()),
+    },
+  );
+  if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
+    return;
+  return artifactFiles(archive, ["outputs.json"]).get("outputs.json");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
