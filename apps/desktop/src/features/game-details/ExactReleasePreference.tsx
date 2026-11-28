@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -46,6 +46,22 @@ export function ExactReleasePreference({
   const held = status.exact_release_hold;
   const latest = status.last_update_check?.check.channel_latest_version;
   const availability = actions.available;
+  const pinIdentity = JSON.stringify(pinned ?? null);
+  const [reviewedPinIdentity, setReviewedPinIdentity] = useState(pinIdentity);
+
+  // A different saved pin retires the review while the chooser stays mounted.
+  if (reviewedPinIdentity !== pinIdentity) {
+    setReviewedPinIdentity(pinIdentity);
+    setExpanded(false);
+    setVersion("");
+    setReview(undefined);
+    setError(undefined);
+    setPending(undefined);
+  }
+
+  useLayoutEffect(() => {
+    request.current++;
+  }, [pinIdentity]);
 
   useEffect(() => {
     let current = true;
@@ -60,7 +76,7 @@ export function ExactReleasePreference({
     return () => {
       current = false;
     };
-  }, [availability]);
+  }, [availability, pinIdentity]);
 
   useEffect(
     () => () => {
@@ -102,8 +118,11 @@ export function ExactReleasePreference({
   async function savePreference(
     mode: "pin" | "follow",
     apply: () => Promise<PortStatus | undefined>,
+    focusOrigin?: HTMLButtonElement,
   ) {
     if (pending || busy) return;
+    // Hand focus back before the reviewed package and its button leave the DOM.
+    if (focusOrigin === document.activeElement) chooser.current?.focus();
     const current = ++request.current;
     setPending(mode);
     setError(undefined);
@@ -160,6 +179,7 @@ export function ExactReleasePreference({
               type="button"
               variant="outline"
               disabled={busy || pending === "pin" || pending === "follow"}
+              focusableWhenDisabled={busy || pending === "pin"}
               aria-expanded={expanded}
               aria-controls={id}
               onClick={() => (expanded ? cancelReview() : setExpanded(true))}
@@ -239,7 +259,9 @@ export function ExactReleasePreference({
                     type="button"
                     className="justify-self-end"
                     disabled={busy || Boolean(pending)}
-                    onClick={() => void savePreference("pin", () => actions.pin(review))}
+                    onClick={(event) =>
+                      void savePreference("pin", () => actions.pin(review), event.currentTarget)
+                    }
                   >
                     {t("releasePreference.pin")}
                   </Button>
