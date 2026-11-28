@@ -1735,9 +1735,11 @@ reservation still applies. The GitHub summary reports deferred work and the date
 recovery point.
 The hosted receipt records the collection ledger's completion criterion separately
 from the command outcome. It counts failed sources and Core gaps even when the
-command returned successfully. Individual source coverage remains in the inventory.
-A coalesced request records reuse, and a missing or invalid result records unknown
-ledger completion.
+command returned successfully. The receipt names recognized failed sources and
+keeps the collector's cover and media artwork coverage even when the full report
+is unavailable. The count includes any unrecognized failed source. Individual
+source coverage remains in the inventory. A coalesced request records reuse, and
+a missing or invalid result records unknown ledger completion.
 Admission evidence groups outstanding charges by operation, recorded outcome and
 charge basis. Unrecognized operation labels share one `other` group. The group
 totals sum to `unreconciled_bytes`. An estimate still

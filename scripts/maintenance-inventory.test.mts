@@ -606,6 +606,25 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     evidence.run ?? "",
     /if reason in \("observation_failed", "observation_incomplete", "revision_mismatch"\):\s+collection\["hosted_intake_fence_reason"\] = reason/u,
   );
+  const collectorSource = readFileSync(
+    new URL("./maintenance-inventory.mts", import.meta.url),
+    "utf8",
+  );
+  const emittedSources = collectorSource.match(/failed_sources: \[([\s\S]*?)^    \],/mu)?.[1];
+  const retainedSources = evidence.run?.match(/source_names = \{([^}]+)\}/u)?.[1];
+  assert.ok(emittedSources);
+  assert.ok(retainedSources);
+  const sourceNames = (text: string) =>
+    (text.match(/"[a-z-]+"/gu) ?? []).sort((left, right) => left.localeCompare(right));
+  assert.deepEqual(sourceNames(retainedSources), sourceNames(emittedSources));
+  assert.match(
+    evidence.run ?? "",
+    /"failed_sources": \[name for name in failed_sources if name in source_names\]/u,
+  );
+  assert.match(
+    evidence.run ?? "",
+    /for key in \("artwork_health", "media_artwork_health"\):[\s\S]+?if coverage in \("complete", "partial", "failed"\):\s+collection\[key \+ "_coverage"\] = coverage/u,
+  );
   const evidenceUpload = collect!.steps.find(
     (step) => step.name === "Retain the report, digest and evidence",
   )!;
