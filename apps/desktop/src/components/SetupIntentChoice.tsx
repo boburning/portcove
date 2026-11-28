@@ -131,30 +131,13 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
         choose={(mode) => void choose(mode)}
       />
       {!loaded && reading && !readFailed && <p role="status">{t("intent.reading")}</p>}
-      {intent?.explicitly_uninstalled_at && !installed && (
-        <div>
-          <p>{t("intent.uninstalled")}</p>
-          {current !== "discover_only" && current !== "ignored" && (
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={unavailable || busy}
-              onClick={({ currentTarget }) => {
-                // Reusing the choice may remove this button on successful readback.
-                if (document.activeElement === currentTarget) {
-                  currentTarget
-                    .closest("fieldset")
-                    ?.querySelector<HTMLInputElement>('input[type="radio"]:checked')
-                    ?.focus();
-                }
-                void choose(current);
-              }}
-            >
-              {t("intent.useAgain", { choice: choiceCopy(t, current).label })}
-            </Button>
-          )}
-        </div>
-      )}
+      <RemovedInstallChoice
+        t={t}
+        intent={intent}
+        installed={installed}
+        disabled={unavailable || busy}
+        choose={(mode) => void choose(mode)}
+      />
       <SetupIntentFailure t={t} intent={intent} />
       {error && <p role="alert">{error}</p>}
       {(readFailed || readRequest > 0) && (
@@ -170,6 +153,47 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
         </Button>
       )}
     </fieldset>
+  );
+}
+
+function RemovedInstallChoice({
+  t,
+  intent,
+  installed,
+  disabled,
+  choose,
+}: {
+  t: TFunction<"gameFiles">;
+  intent: PortIntent | undefined;
+  installed: boolean;
+  disabled: boolean;
+  choose: (mode: PortIntentMode) => void;
+}) {
+  if (!intent?.explicitly_uninstalled_at || installed) return null;
+  const mode = intent.mode;
+  return (
+    <div>
+      <p>{t("intent.uninstalled")}</p>
+      {mode !== "discover_only" && mode !== "ignored" && (
+        <Button
+          data-focusable
+          variant="outline"
+          disabled={disabled}
+          onClick={({ currentTarget }) => {
+            // Reusing the choice may remove this button on successful readback.
+            if (document.activeElement === currentTarget) {
+              currentTarget
+                .closest("fieldset")
+                ?.querySelector<HTMLInputElement>('input[type="radio"]:checked')
+                ?.focus();
+            }
+            choose(mode);
+          }}
+        >
+          {t("intent.useAgain", { choice: choiceCopy(t, mode).label })}
+        </Button>
+      )}
+    </div>
   );
 }
 
