@@ -2685,6 +2685,24 @@ function installedPlayPresentation(launchReady: boolean, trial: boolean, pending
 /** The disc choice that keeps the game's saved disc. */
 const SAVED_DISC = "saved";
 
+function launchDiscSelection(selectableDiscs: number, disc: string) {
+  const offerDiscs = selectableDiscs > 1;
+  if (!offerDiscs) return undefined;
+  const selected =
+    disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
+  return {
+    selected,
+    value: selected === undefined ? SAVED_DISC : String(selected),
+    options: [
+      { value: SAVED_DISC, label: "Saved disc" },
+      ...Array.from({ length: selectableDiscs }, (_, index) => ({
+        value: String(index + 1),
+        label: `Disc ${index + 1}`,
+      })),
+    ],
+  };
+}
+
 function InstalledPlayActions({
   compact = false,
   hero = false,
@@ -2711,16 +2729,16 @@ function InstalledPlayActions({
   actions: DetailActions;
 }) {
   const registerPlay = useContext(CurrentGamePlayControl);
+  const launchBlocked = !launchReady || Boolean(busy);
+  const launchInProgress = launchReady && Boolean(busy);
   const confirmedPlay = launchReady && !trial && !pendingSetup;
-  const paletteTarget = confirmedPlay && !busy ? commandPlayKey : undefined;
+  const paletteTarget = confirmedPlay && !launchBlocked ? commandPlayKey : undefined;
   // Per-view choice: Core records it as the game's own saved disc when this
   // launch starts. The default sends no disc, so the game starts its saved disc.
   const [disc, setDisc] = useState(SAVED_DISC);
-  const offerDiscs = selectableDiscs > 1;
-  const discChoice =
-    offerDiscs && disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
   if (preparationRequired)
     return <StagedActivation version={stagedVersion} busy={busy} activate={actions.activate} />;
+  const discSelection = launchDiscSelection(selectableDiscs, disc);
   const presentation = installedPlayPresentation(launchReady, trial, pendingSetup);
   return (
     <div
@@ -2730,20 +2748,14 @@ function InstalledPlayActions({
         hero && "detail-hero-primary",
       )}
     >
-      {offerDiscs && (
+      {discSelection && (
         <ChoiceSelect
           inline
           showInlineLabel={false}
           label="Disc to start"
-          value={discChoice === undefined ? SAVED_DISC : String(discChoice)}
-          options={[
-            { value: SAVED_DISC, label: "Saved disc" },
-            ...Array.from({ length: selectableDiscs }, (_, index) => ({
-              value: String(index + 1),
-              label: `Disc ${index + 1}`,
-            })),
-          ]}
-          disabled={!launchReady || Boolean(busy)}
+          value={discSelection.value}
+          options={discSelection.options}
+          disabled={launchBlocked}
           onChange={setDisc}
         />
       )}
@@ -2757,11 +2769,11 @@ function InstalledPlayActions({
         variant="primary"
         size="lg"
         title={presentation.title}
-        disabled={!launchReady || Boolean(busy)}
-        focusableWhenDisabled={launchReady && Boolean(busy)}
-        aria-busy={launchReady && Boolean(busy)}
+        disabled={launchBlocked}
+        focusableWhenDisabled={launchInProgress}
+        aria-busy={launchInProgress}
         onClick={() => {
-          void actions.launch(discChoice);
+          void actions.launch(discSelection?.selected);
         }}
       >
         <Icon
