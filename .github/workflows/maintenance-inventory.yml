@@ -414,6 +414,11 @@ jobs:
                   migration["outcome"] = "unknown"
           collect_outcome = os.environ["COLLECT_OUTCOME"]
           collection = None
+          source_names = {
+              "issues-project", "release-health", "cover-artwork-health", "media-artwork-health",
+              "release-content", "upstream-observations", "hosted-intake", "definition-publication",
+              "definition-delivery", "core-target-routes",
+          }
           if collect_outcome == "success":
               if os.environ["COLLECT_COMPLETED"] != "true":
                   collect_outcome = "deferred"
@@ -430,8 +435,14 @@ jobs:
                           collection = {
                               "ledger_completion": "incomplete" if failed_sources or core_gaps else "complete",
                               "failed_source_count": len(failed_sources),
+                              "failed_sources": [name for name in failed_sources if name in source_names],
                               "core_gaps": core_gaps,
                           }
+                          for key in ("artwork_health", "media_artwork_health"):
+                              source = collected.get(key)
+                              coverage = source.get("coverage") if isinstance(source, dict) else None
+                              if coverage in ("complete", "partial", "failed"):
+                                  collection[key + "_coverage"] = coverage
                       hosted_intake = collected.get("hosted_intake")
                       if isinstance(hosted_intake, dict) and hosted_intake.get("receipt_fence") == "deferred":
                           reason = hosted_intake.get("receipt_fence_reason")
@@ -497,6 +508,13 @@ jobs:
                    f"backup dump {(evidence['backup_dump'] or {}).get('bytes')} bytes.", "",
                    "| Source | Coverage | Revision | Gaps |", "| --- | --- | --- | --- |"]
           lines += [f"| {s['source']} | {s['coverage']} | `{s['source_revision']}` | {s['gaps']} |" for s in sources]
+          if collection:
+              failed = collection.get("failed_sources")
+              if failed:
+                  lines += ["", "Failed collection sources: " + ", ".join(failed) + "."]
+              for key, label in (("artwork_health", "Cover artwork"), ("media_artwork_health", "Media artwork")):
+                  if key + "_coverage" in collection:
+                      lines += ["", f"{label} collection coverage: {collection[key + '_coverage']}."]
           lines += ["", "| Step | Seconds |", "| --- | --- |"]
           current_backup = manifest.get("created_at")
           previous_backup = (evidence["previous_verified_recovery"] or {}).get("created_at")
