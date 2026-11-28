@@ -438,6 +438,46 @@ function artworkSavedMessage(slot: ArtworkSlot, source: ArtworkImageReview["sour
   return "Local image selected.";
 }
 
+type ArtworkFocusIdentity = {
+  generation: number | undefined;
+  portId: string;
+  originalGameId: string | undefined;
+};
+
+type ArtworkFocusRequest = ArtworkFocusIdentity & {
+  target: HTMLButtonElement | null;
+  from: Element | null;
+  lastTarget?: HTMLButtonElement;
+};
+
+function canReturnArtworkFocus(
+  request: ArtworkFocusRequest,
+  identity: ArtworkFocusIdentity,
+  dialog: HTMLDialogElement | null | undefined,
+  focused: Element | null,
+) {
+  if (
+    request.generation !== identity.generation ||
+    request.portId !== identity.portId ||
+    request.originalGameId !== identity.originalGameId
+  ) {
+    return false;
+  }
+  return (
+    focused === null ||
+    focused === document.body ||
+    focused === dialog ||
+    focused === request.from ||
+    focused === request.lastTarget
+  );
+}
+
+function availableArtworkAction(button: HTMLButtonElement | null) {
+  return button?.isConnected && !button.disabled && !button.closest("[hidden], [inert]")
+    ? button
+    : null;
+}
+
 function ArtworkSlotControl({
   port,
   previewPort,
@@ -479,14 +519,7 @@ function ArtworkSlotControl({
   const pickerButton = useRef<HTMLButtonElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
   const hideButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<{
-    target: HTMLButtonElement | null;
-    from: Element | null;
-    lastTarget?: HTMLButtonElement;
-    generation: number | undefined;
-    portId: string;
-    originalGameId: string | undefined;
-  } | null>(null);
+  const returnFocus = useRef<ArtworkFocusRequest | null>(null);
   const originalGameId = port.presentation?.original_game?.id;
   const catalogArtworkKey = useCatalogArtworkKey(port.id);
   // A native picker may outlive a refresh elsewhere in the catalog. An edit to
@@ -524,26 +557,19 @@ function ArtworkSlotControl({
     const panel = slotPanel.current;
     const dialog = panel?.closest("dialog");
     const focused = document.activeElement;
+    const identity = { generation: cache?.generation, portId: port.id, originalGameId };
     if (
       !isCurrentOpening() ||
       !active ||
       !panel ||
       panel.closest("[hidden], [inert]") ||
-      request.generation !== cache?.generation ||
-      request.portId !== port.id ||
-      request.originalGameId !== originalGameId ||
-      (focused !== null &&
-        focused !== document.body &&
-        focused !== dialog &&
-        focused !== request.from &&
-        focused !== request.lastTarget)
+      !canReturnArtworkFocus(request, identity, dialog, focused)
     ) {
       returnFocus.current = null;
       return;
     }
-    const available = (control: HTMLButtonElement | null) =>
-      control?.isConnected && !control.disabled && !control.closest("[hidden], [inert]");
-    const primary = [request.target, pickerButton.current].find(available);
+    const primary =
+      availableArtworkAction(request.target) ?? availableArtworkAction(pickerButton.current);
     if (primary) {
       // A follow-up read may disable the same control and the WebView may drop
       // its focus. Keep this request while the player stays at that control.
@@ -555,7 +581,7 @@ function ArtworkSlotControl({
     // Keep the request until the current role's action becomes available.
     if (display.loading || (!display.state && !display.error)) return;
     const focus =
-      (available(refreshButton.current) ? refreshButton.current : null) ??
+      availableArtworkAction(refreshButton.current) ??
       dialog?.querySelector<HTMLElement>("[data-artwork-editor-close]");
     returnFocus.current = null;
     focus?.focus();
