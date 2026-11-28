@@ -531,7 +531,7 @@ export function firstPartyListingModDefaults(
     let candidates: Portal[];
     if (state && readmeProgress !== undefined) {
       candidates = subject
-        ? readmeModPortals(subject, readmeProgress[String(subject.repository_id)])
+        ? readmeModPortals(subject, readmeProgress[String(subject.repository_id)], now)
         : [];
     } else {
       // Without a readable checkpoint, keep only what was already signed for

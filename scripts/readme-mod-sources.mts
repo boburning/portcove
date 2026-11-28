@@ -151,7 +151,7 @@ export function classifyReadmeModLink(
     const href = `https://thunderstore.io/c/${community}/`;
     if (path.length === 2)
       return provider("community_site", "Thunderstore", "thunderstore", community, href);
-    if (path[2] === "p" && path.length >= 4)
+    if (path[2] === "p" && path.length >= 4 && context.modContext)
       return provider(
         "community_site",
         "Thunderstore",
@@ -186,7 +186,12 @@ export function classifyReadmeModLink(
       game = path[1];
     else if (path[0] && !nexusReserved.has(path[0].toLowerCase())) {
       if (path.length === 1 || (path.length === 2 && path[1] === "mods")) game = path[0];
-      else if (path.length === 3 && path[1] === "mods" && /^[1-9]\d*$/u.test(path[2]!)) {
+      else if (
+        context.modContext &&
+        path.length === 3 &&
+        path[1] === "mods" &&
+        /^[1-9]\d*$/u.test(path[2]!)
+      ) {
         game = path[0];
         rule = "provider-item-community";
       }
@@ -285,7 +290,8 @@ export function classifyReadmeModLink(
       return {
         rule: "project-collection",
         site: "community_site",
-        name: `${repo} on GitHub`.slice(0, 80),
+        // Repository names hold no spaces, so a shortened name never ends in one.
+        name: repo.length <= 70 ? `${repo} on GitHub` : repo.slice(0, 80),
         url: `https://github.com/${owner}/${repo}`,
         key: `${owner}/${repo}`.toLowerCase(),
       };
@@ -305,7 +311,7 @@ export function classifyReadmeModLink(
       };
     return;
   }
-  if (linkDenylist.has(host) || !host.includes(".")) return;
+  if (linkDenylist.has(host) || !publicDnsHost(host)) return;
   const last = path.at(-1);
   if (
     last &&
@@ -335,18 +341,29 @@ export async function readmeModDestinations(
   const tokens = parser.parse(text, {});
   const found: Candidate[] = [];
   let quoted = 0;
+  // Headings nest: a subsection inherits its parents' exclusion and mod context.
+  const headings: { level: number; text: string }[] = [];
   let section = "";
+  let excluded = false;
   const hrefs = (html: string) =>
-    [...html.matchAll(/\bhref\s*=\s*"(https?:\/\/[^"\s]{1,1024})"/giu)].map((match) => match[1]!);
+    [
+      ...html
+        .replace(/<!--[\s\S]*?(?:-->|$)/gu, "")
+        .matchAll(/\bhref\s*=\s*"(https?:\/\/[^"\s]{1,1024})"/giu),
+    ].map((match) => match[1]!);
   for (let index = 0; index < tokens.length; index++) {
     const block = tokens[index]!;
     if (block.type === "blockquote_open") quoted++;
     if (block.type === "blockquote_close") quoted--;
     if (block.type === "heading_open") {
-      section = tokens[index + 1]?.content ?? "";
+      const level = Number(block.tag.slice(1)) || 1;
+      while (headings.length && headings.at(-1)!.level >= level) headings.pop();
+      headings.push({ level, text: tokens[index + 1]?.content ?? "" });
+      section = headings.map(({ text }) => text).join(" / ");
+      excluded = headings.some(({ text }) => excludedSection.test(text));
       continue;
     }
-    if (quoted > 0 || excludedSection.test(section)) continue;
+    if (quoted > 0 || excluded) continue;
     if (block.type === "html_block") {
       if (/^<(?:pre|code|script|style|template)\b/iu.test(block.content.trimStart())) continue;
       const context = modContext.test(section) || modContext.test(block.content);
@@ -407,14 +424,16 @@ export async function readmeModDestinations(
   const seen = new Set<string>();
   for (const candidate of found) {
     if (candidate.provider && providerChoice.get(candidate.provider) !== candidate) continue;
-    if (seen.has(candidate.url.toLowerCase())) continue;
-    seen.add(candidate.url.toLowerCase());
-    result.push({
+    const destination = {
       rule: candidate.rule,
       site: candidate.site,
       name: candidate.name,
       url: candidate.url,
-    });
+    };
+    // Never record what Core would refuse; one bad link drops only itself.
+    if (seen.has(candidate.url.toLowerCase()) || !validDestination(destination)) continue;
+    seen.add(candidate.url.toLowerCase());
+    result.push(destination);
     if (result.length === maximumDestinations) break;
   }
   return result;
@@ -434,8 +453,7 @@ function readmeBytes(body: Record<string, unknown>) {
     typeof body.sha !== "string" ||
     !/^[a-f0-9]{40}$/u.test(body.sha) ||
     !Number.isSafeInteger(body.size) ||
-    Number(body.size) < 1 ||
-    Number(body.size) > maximumReadmeBytes
+    Number(body.size) < 1
   )
     return null;
   const encoded = body.content.replace(/[\r\n]/gu, "");
@@ -485,7 +503,11 @@ export async function observeReadmeModSources(
     body.path.length > 256 ||
     !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(body.path)
   )
-    return { state: "unavailable", reason: "project-document-unverified" };
+    return { state: "held", reason: "project-document-path-unsupported" };
+  // Deterministic refusals are holds: they withdraw an earlier proof instead
+  // of retrying and republishing it indefinitely.
+  if (Number(body.size) > maximumReadmeBytes)
+    return { state: "held", reason: "project-document-too-large" };
   const bytes = readmeBytes(body);
   if (!bytes) return { state: "unavailable", reason: "project-document-unverified" };
   let text: string;
@@ -570,7 +592,7 @@ function validDestination(value: unknown): value is ReadmeModDestination {
     !value.name ||
     value.name.length > 80 ||
     value.name.trim() !== value.name ||
-    /[<>\p{Cc}]/u.test(value.name) ||
+    /[<>\p{Cc}\\]/u.test(value.name) ||
     typeof value.url !== "string" ||
     value.url.length > 256
   )
@@ -585,7 +607,22 @@ function validDestination(value: unknown): value is ReadmeModDestination {
     !url.port &&
     !url.username &&
     !url.password &&
-    !value.url.includes("%"),
+    !value.url.includes("%") &&
+    !value.url.includes("\\") &&
+    publicDnsHost(url.hostname) &&
+    url.pathname.split("/").every((segment) => segment !== "." && segment !== ".."),
+  );
+}
+
+/** The DNS names Core accepts for a declared address (`mod_source::checked_url`). */
+export function publicDnsHost(host: string) {
+  const labels = host.split(".");
+  return (
+    labels.length > 1 &&
+    labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(label)) &&
+    // An all-digit final label is an IP literal, which has no domain.
+    !/^\d+$/u.test(labels.at(-1)!) &&
+    !/\.(?:localhost|local|internal)$/u.test(host)
   );
 }
 
@@ -682,13 +719,32 @@ export function readmeModPortalId(url: string, repositoryId: number) {
 }
 
 /** Listing portals for one listing from its repository's accepted README proof. */
-export function readmeModPortals(subject: ReadmeModSubject, entry: ReadmeModProgress | undefined) {
+export const readmeModRetentionDays = 21;
+
+export function readmeModPortals(
+  subject: ReadmeModSubject,
+  entry: ReadmeModProgress | undefined,
+  now: number,
+) {
   if (!entry || entry.binding !== subject.binding || entry.outcome === "held") return [];
-  const proof = entry.last_success?.proof;
-  if (!proof || proof.repository_id !== subject.repository_id) return [];
+  const success = entry.last_success;
+  const proof = success?.proof;
+  if (!success || !proof || proof.repository_id !== subject.repository_id) return [];
+  // Unavailable reads keep a proof for a bounded time only.
+  if (
+    entry.outcome === "unavailable" &&
+    now - Date.parse(success.observed_at) > readmeModRetentionDays * 86_400_000
+  )
+    return [];
   const instructions =
     subject.port_ids.length > 1 ? readmeModInstructions.engine : readmeModInstructions.port;
-  return proof.destinations.map((destination) => ({
+  // A community inferred from one mod page is game-specific; an engine shared
+  // by several games does not establish it for each of them.
+  const destinations =
+    subject.port_ids.length > 1
+      ? proof.destinations.filter(({ rule }) => rule !== "provider-item-community")
+      : proof.destinations;
+  return destinations.map((destination) => ({
     id: readmeModPortalId(destination.url, subject.repository_id),
     site: destination.site,
     name: destination.name,

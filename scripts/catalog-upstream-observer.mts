@@ -1441,7 +1441,8 @@ export async function advanceCatalogObservations(
           rule: "checkpoint-size",
           details: "README mod progress does not fit the checkpoint. Prior evidence remains.",
         });
-        readmeModSummary.deferred = due.length;
+        // Further batches would only reread and discard the same READMEs.
+        readmeModSummary.deferred = 0;
         readmeModSummary.observed = 0;
         readmeModSummary.with_sources = 0;
       }

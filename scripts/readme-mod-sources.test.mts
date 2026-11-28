@@ -63,7 +63,7 @@ void test("provider community pages normalize to one canonical destination", () 
   // Individual mods identify their community, but not as a direct link.
   assert.equal(
     classifyReadmeModLink("https://www.nexusmods.com/hollowknightsilksong/mods/26", {
-      modContext: false,
+      modContext: true,
       subject,
     })?.rule,
     "provider-item-community",
@@ -438,4 +438,119 @@ void test("README portals project once, after authored, bound and definition sou
     6,
   );
   assert.deepEqual(project(second, { ...state, readme_mod_sources: { 5: held } }, signed), []);
+});
+
+void test("review repairs: every recorded destination is one Core accepts", async () => {
+  const long = "community-mods-" + "x".repeat(61);
+  assert.equal(long.length, 76);
+  const [collection] = await readmeModDestinations(
+    `## Mods\n[m](https://github.com/o/${long})`,
+    subject,
+  );
+  assert.equal(collection?.name, long);
+  for (const host of [
+    "192.168.1.10",
+    "0x7f.1",
+    "example.com.",
+    "my_site.example",
+    "foo.local",
+    "-bad.example.com",
+    "bad-.example.com",
+    "[::1]",
+  ])
+    assert.deepEqual(await urls(`## Mods\n[m](https://${host}/mods)`), [], host);
+  assert.deepEqual(await urls("## Mods\n[m](https://good.example.com/mods)"), [
+    "project-mods-page https://good.example.com/mods",
+  ]);
+  // The proof validator accepts everything the classifier records.
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const destinations = await readmeModDestinations(
+    `## Mods\n[a](https://github.com/o/${long}) [b](https://good.example.com/mods)`,
+    subject,
+  );
+  validateReadmeModProgress(
+    {
+      1: recordReadmeModAttempt(
+        { repository_id: 1, slug: subject, port_ids: ["a"], binding: "a".repeat(64) },
+        {
+          state: "observed",
+          repository_id: 1,
+          path: "README.md",
+          blob: "b".repeat(40),
+          destinations,
+        },
+        undefined,
+        now,
+        6,
+      ),
+    },
+    now,
+  );
+});
+
+void test("review repairs: context, nesting, comments and single-mod inference", async () => {
+  // Individual mod pages need mod context.
+  assert.deepEqual(
+    await urls("Uses [BepInEx](https://thunderstore.io/c/lethal-company/p/a/b/)."),
+    [],
+  );
+  assert.deepEqual(await urls("Other work: [x](https://www.nexusmods.com/skyrim/mods/2)"), []);
+  // A subsection of an excluded section stays excluded; a subsection of Mods keeps context.
+  assert.deepEqual(
+    await urls(
+      [
+        "## Credits",
+        "### Tools",
+        "[a](https://gamebanana.com/games/1)",
+        "## Mods",
+        "### Install",
+        "[c](https://github.com/o/game-mods)",
+      ].join("\n"),
+    ),
+    ["project-collection https://github.com/o/game-mods"],
+  );
+  assert.deepEqual(
+    await urls('<!-- <a href="https://gamebanana.com/games/3">x</a> -->\n\nText'),
+    [],
+  );
+});
+
+void test("review repairs: holds and bounded retention", async () => {
+  const big = readmeResponse("x");
+  const oversized = { ...big, body: { ...big.body, size: 300 * 1024 } };
+  assert.deepEqual(
+    await observeReadmeModSources({ id: 42, slug: "owner/game" }, async () => oversized),
+    { state: "held", reason: "project-document-too-large" },
+  );
+  const { readmeModPortals } = await import("./readme-mod-sources.mts");
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const single = { repository_id: 5, slug: "o/r", port_ids: ["a"], binding: "a".repeat(64) };
+  const shared = { ...single, port_ids: ["a", "b"] };
+  const item: ReadmeModObservation = {
+    state: "observed",
+    repository_id: 5,
+    path: "README.md",
+    blob: "b".repeat(40),
+    destinations: [
+      {
+        rule: "provider-item-community",
+        site: "nexus_mods",
+        name: "Nexus Mods",
+        url: "https://www.nexusmods.com/games/skyrim/mods",
+      },
+    ],
+  };
+  const first = recordReadmeModAttempt(single, item, undefined, now, 6);
+  assert.equal(readmeModPortals(single, first, now).length, 1);
+  // An engine shared by several games does not inherit a single-mod community.
+  assert.equal(readmeModPortals(shared, { ...first, binding: shared.binding }, now).length, 0);
+  const outage = recordReadmeModAttempt(
+    single,
+    { state: "unavailable", reason: "provider-transport" },
+    first,
+    now,
+    6,
+  );
+  assert.equal(readmeModPortals(single, outage, now + 20 * 86_400_000).length, 1);
+  assert.equal(readmeModPortals(single, outage, now + 22 * 86_400_000).length, 0);
 });
