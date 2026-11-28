@@ -304,28 +304,35 @@ function waitForCollectionFocus(
   });
   return true;
 }
+
+function prepareFocusFromOrigin(origin: HTMLElement | undefined, direction: NavigationDirection) {
+  if (
+    pendingCollectionMove &&
+    pendingCollectionMove.origin === origin &&
+    pendingCollectionMove.direction === direction
+  ) {
+    return true;
+  }
+  return waitForCollectionFocus({ origin, direction }, (current) =>
+    prepareCollectionMove(origin, direction, current),
+  );
+}
+
+function focusAcrossRegions(region: HTMLElement | undefined, direction: NavigationDirection) {
+  if (direction === "left" && region?.dataset.focusRegion === "workspace")
+    return focusRegion("sidebar");
+  if (direction === "right" && region?.dataset.focusRegion === "sidebar")
+    return focusRegion("workspace");
+  return false;
+}
+
 function moveFocus(direction: NavigationDirection, prepared = false) {
   const origin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-  if (!prepared) {
-    if (
-      pendingCollectionMove &&
-      pendingCollectionMove.origin === origin &&
-      pendingCollectionMove.direction === direction
-    )
-      return true;
-    if (
-      waitForCollectionFocus({ origin, direction }, (current) =>
-        prepareCollectionMove(origin, direction, current),
-      )
-    ) {
-      return true;
-    }
-  }
+  if (!prepared && prepareFocusFromOrigin(origin, direction)) return true;
   const scope = navigationScope();
   const containingRegion = origin?.closest<HTMLElement>("[data-focus-region]");
   const region =
     containingRegion && scope.contains(containingRegion) ? containingRegion : undefined;
-  const horizontal = direction === "left" || direction === "right";
   const candidates = collectionMovementCandidates(
     focusableControls(region ?? scope),
     origin,
@@ -337,13 +344,7 @@ function moveFocus(direction: NavigationDirection, prepared = false) {
     direction,
     candidates.map((item) => item.closest("[data-focus-group]")),
   );
-  if (target < 0 && horizontal && region) {
-    if (direction === "left" && region.dataset.focusRegion === "workspace")
-      return focusRegion("sidebar");
-    if (direction === "right" && region.dataset.focusRegion === "sidebar")
-      return focusRegion("workspace");
-  }
-  if (target < 0) return false;
+  if (target < 0) return focusAcrossRegions(region, direction);
   const destination = candidates[target]!;
   if (
     !prepared &&
