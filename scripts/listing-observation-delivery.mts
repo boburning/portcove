@@ -81,6 +81,7 @@ import {
   withoutGeneratedModPortals,
   withoutLauncherAdmissionSeeds,
 } from "./listing-mod-portal-projection.mts";
+import { isReadmeModPortal } from "./readme-mod-sources.mts";
 import { compatibleGithubListingAssetUrl, observationHash } from "./upstream-observer.mts";
 import {
   catalogObservationSources,
@@ -655,7 +656,15 @@ export function projectListingDelivery(
       const generated = format >= 16 ? (firstPartyModDefaults?.(listing, old) ?? []) : [];
       const portal = format >= 16 ? modPortalDefaults?.(listing, old) : undefined;
       if (portal) {
-        const reciprocal = generated.findIndex(isReciprocalModPortal);
+        // The registry's authenticated community outranks a reciprocal or
+        // README-designated Thunderstore community.
+        const reciprocal = generated.findIndex(
+          (candidate) =>
+            isReciprocalModPortal(candidate) ||
+            (portal.name === "Thunderstore" &&
+              candidate.name === "Thunderstore" &&
+              isReadmeModPortal(candidate)),
+        );
         if (reciprocal >= 0) generated[reciprocal] = portal;
         else if (!generated.some(({ name }) => name === portal.name)) generated.push(portal);
       }

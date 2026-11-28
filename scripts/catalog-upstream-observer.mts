@@ -7,6 +7,14 @@ import {
   type ReciprocalModSubject,
 } from "./reciprocal-mod-progress.mts";
 import {
+  readmeModSubjects,
+  recordReadmeModAttempt,
+  validateReadmeModProgress,
+  type ReadmeModObservation,
+  type ReadmeModProgress,
+  type ReadmeModSubject,
+} from "./readme-mod-sources.mts";
+import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
@@ -256,6 +264,8 @@ export interface CatalogObserverCheckpoint {
   provider_capacities?: Record<string, ProviderCapacity>;
   mod_provider_registry?: ModProviderRegistryProgress;
   reciprocal_mod_sources?: Record<string, ReciprocalModProgress>;
+  /** Keyed by GitHub repository ID; one README read serves every listing of that repository. */
+  readme_mod_sources?: Record<string, ReadmeModProgress>;
   launcher_mod_sources?: Record<string, FirstPartyModProgress>;
   /** Historical provenance only; never a successful observation/freshness clock. */
   baseline?: {
@@ -445,6 +455,8 @@ export function validateCatalogObserverCheckpoint(
     validateFirstPartyModProgress(value.launcher_mod_sources, now);
   if (value.reciprocal_mod_sources !== undefined)
     validateReciprocalModProgress(value.reciprocal_mod_sources, now);
+  if (value.readme_mod_sources !== undefined)
+    validateReadmeModProgress(value.readme_mod_sources, now);
   if (value.baseline !== undefined) {
     const baseline = value.baseline;
     if (
@@ -660,6 +672,13 @@ export interface CatalogObservationOptions extends Pick<
     >,
   ) => Promise<ReciprocalThunderstoreObservation>;
   reciprocalModRequestLimit?: number;
+  observeReadmeMods?: (
+    subject: ReadmeModSubject,
+    account: Required<
+      Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+    >,
+  ) => Promise<ReadmeModObservation>;
+  readmeModRequestLimit?: number;
   launcherModRequestLimit?: number;
   projectProvider?: (portId: string, observation: Record<string, unknown>) => Promise<unknown>;
   exportProvider?: (
@@ -1357,6 +1376,103 @@ export async function advanceCatalogObservations(
         });
         reciprocalModSummary.deferred = due.length;
         reciprocalModSummary.observed = 0;
+      }
+    }
+  }
+  let readmeModSummary:
+    | {
+        enrolled: number;
+        ports: number;
+        attempted: number;
+        observed: number;
+        with_sources: number;
+        deferred: number;
+        requests: number;
+      }
+    | undefined;
+  if (options.observeReadmeMods && !offlinePolicyOnly) {
+    const subjects = readmeModSubjects(sources, state.sources);
+    const old = state.readme_mod_sources ?? {};
+    const progress: Record<string, ReadmeModProgress> = Object.fromEntries(
+      subjects.flatMap(({ repository_id, binding }) => {
+        const key = String(repository_id);
+        return old[key]?.binding === binding ? [[key, old[key]]] : [];
+      }),
+    );
+    const due = subjects
+      .filter(({ repository_id }) => {
+        const entry = progress[String(repository_id)];
+        return !entry || Date.parse(entry.next_due_at) <= now();
+      })
+      .sort(
+        (a, b) =>
+          (progress[String(a.repository_id)]?.last_attempt_at ?? "").localeCompare(
+            progress[String(b.repository_id)]?.last_attempt_at ?? "",
+          ) || a.repository_id - b.repository_id,
+      );
+    readmeModSummary = {
+      enrolled: subjects.length,
+      ports: subjects.reduce((total, subject) => total + subject.port_ids.length, 0),
+      attempted: 0,
+      observed: 0,
+      with_sources: 0,
+      deferred: due.length,
+      requests: 0,
+    };
+    const requestsBefore = requests;
+    // One README read per repository. The lane has its own allowance so the
+    // backfill cannot starve release observation.
+    const opportunities = Math.max(0, Math.floor(options.readmeModRequestLimit ?? 0));
+    for (const subject of due.slice(0, opportunities)) {
+      if (options.signal?.aborted || capacity() < 1 || deadline - now() < 1000) break;
+      let result: ReadmeModObservation;
+      try {
+        result = await options.observeReadmeMods(subject, {
+          admitRequest,
+          observeResponse,
+          consumeResponseBytes,
+        });
+      } catch (cause) {
+        if (!(cause instanceof ObservationFailure)) throw cause;
+        if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+        if (partialProgressRules.includes(cause.rule)) break;
+        result = { state: "unavailable", reason: cause.rule };
+      }
+      readmeModSummary.attempted++;
+      readmeModSummary.deferred--;
+      if (result.state === "observed") {
+        readmeModSummary.observed++;
+        if (result.destinations.length) readmeModSummary.with_sources++;
+      }
+      const key = String(subject.repository_id);
+      progress[key] = recordReadmeModAttempt(
+        subject,
+        result,
+        progress[key],
+        now(),
+        template.cadence_hours,
+      );
+    }
+    readmeModSummary.requests = requests - requestsBefore;
+    if (observationHash(old) !== observationHash(progress) && !options.signal?.aborted) {
+      validateReadmeModProgress(progress, now());
+      if (
+        Buffer.byteLength(JSON.stringify({ ...state, readme_mod_sources: progress })) <=
+        catalogCheckpointByteLimit
+      ) {
+        state.readme_mod_sources = progress;
+        await commitCheckpoint();
+      } else {
+        failures.push({
+          source: "readme-mod-sources",
+          repository: "github.com",
+          rule: "checkpoint-size",
+          details: "README mod progress does not fit the checkpoint. Prior evidence remains.",
+        });
+        // Further batches would only reread and discard the same READMEs.
+        readmeModSummary.deferred = 0;
+        readmeModSummary.observed = 0;
+        readmeModSummary.with_sources = 0;
       }
     }
   }
@@ -2479,6 +2595,7 @@ export async function advanceCatalogObservations(
       },
       ...(launcherModSummary ? { launcher_mod_sources: launcherModSummary } : {}),
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
+      ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
       ...(state.mod_provider_registry
         ? {
             mod_provider_registry: {
