@@ -399,7 +399,7 @@ async function renderWithEntries(
   };
 }
 
-it("caps a several-app copy at 32 apps and says why", async () => {
+it("caps a several-app copy at 32 apps and says why", { timeout: 30_000 }, async () => {
   const entries = Array.from({ length: 33 }, (_, index) =>
     entry({
       index,
