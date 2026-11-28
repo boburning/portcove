@@ -9,9 +9,6 @@
     }
   }
   @media (height > 24rem) {
-    .port-comparison-dialog:has(> .port-comparison-body) {
-      grid-template-rows: auto minmax(min(9rem, 35dvh), 1fr);
-    }
     .port-comparison-dialog:has(> .port-comparison-body) > [data-slot="dialog-header"] {
       border-block-end: 1px solid var(--color-border-subtle);
       padding-block-end: var(--space-3);
@@ -20,6 +17,7 @@
       margin-inline: calc(-1 * var(--space-2));
       padding: var(--space-2);
       overflow-y: auto;
+      overscroll-behavior: contain;
       scroll-padding-block: var(--space-2);
     }
   }
@@ -98,5 +96,15 @@
   }
   .port-comparison-project header p {
     color: var(--color-text-secondary);
+  }
+}
+
+@layer utilities {
+  @media (height > 24rem) {
+    .port-comparison-dialog:has(> .port-comparison-body) {
+      /* Keep focus and scrollIntoView from scrolling the title and Close out of the popup. */
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: clip;
+    }
   }
 }

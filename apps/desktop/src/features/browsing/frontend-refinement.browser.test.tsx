@@ -137,6 +137,7 @@ it.each(
     });
     chooseAlternative.element().scrollIntoView({ block: "center", behavior: "instant" });
     const popupTop = popup.getBoundingClientRect().top;
+    expect(getComputedStyle(popup).overflowY).toBe("clip");
     expect(popup.scrollTop).toBe(0);
     expect(closeButton.getBoundingClientRect().top).toBeGreaterThanOrEqual(popupTop);
 
@@ -179,6 +180,7 @@ it.each(
 
     await page.viewport(360, 300);
     await expect.poll(() => getComputedStyle(pane).overflowY).toBe("visible");
+    expect(getComputedStyle(popup).overflowY).toBe("auto");
     expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth + 1);
     choice.element().scrollIntoView({ block: "center" });
     const shortChoiceBounds = choice.element().getBoundingClientRect();
