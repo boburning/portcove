@@ -158,6 +158,24 @@ fn check_repository_summary(port: &PortDefinition) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+impl Catalog {
+    /// The same catalog with one descriptive listing replaced by id.
+    pub(crate) fn with_listing_for_test(&self, listing: crate::PortListing) -> Self {
+        let mut document = (**self.listings).clone();
+        let row = document
+            .listings
+            .iter_mut()
+            .find(|row| row.id == listing.id)
+            .expect("the replaced listing exists");
+        *row = listing;
+        Self {
+            listings: Arc::new(Indexed::new(document)),
+            ..self.clone()
+        }
+    }
+}
+
 impl Catalog {
     #[cfg(test)]
     pub(crate) fn assert_generated_registration(&self, id: &str) -> bool {

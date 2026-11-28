@@ -128,13 +128,49 @@ async fn acquire_target_with_limit(
     maximum: u64,
 ) -> Result<(Vec<u8>, PolicyProvenance)> {
     let role = policy_role(repository)?;
+    let name = TargetName::new(target_path).map_err(super::map_tough_error)?;
+    let target = super::definition_target(role, repository, &name)?;
+    let bytes = super::read_target(repository, &name, target, maximum).await?;
+    let provenance = policy_provenance(repository, trusted_root, digest(&bytes))?;
+    Ok((bytes, provenance))
+}
+
+/// The authenticated provenance a policy target would carry, without reading it,
+/// when the scoped signed metadata names exactly `expected_sha256` within
+/// `maximum` bytes. `None` when the signed target differs, so the caller reads
+/// it normally. The caller supplies bytes it already verified under that digest.
+fn unchanged_target_provenance(
+    repository: &Repository,
+    trusted_root: &[u8],
+    target_path: &str,
+    maximum: u64,
+    expected_sha256: &str,
+) -> Result<Option<PolicyProvenance>> {
+    let role = policy_role(repository)?;
+    let name = TargetName::new(target_path).map_err(super::map_tough_error)?;
+    let target = super::definition_target(role, repository, &name)?;
+    if target.length == 0 || target.length > maximum {
+        return Err(PortcoveError::verification(
+            "authenticated definition target exceeds its byte bound",
+        ));
+    }
+    let signed = hex::encode(target.hashes.sha256.clone().into_vec());
+    if !signed.eq_ignore_ascii_case(expected_sha256) {
+        return Ok(None);
+    }
+    policy_provenance(repository, trusted_root, signed).map(Some)
+}
+
+fn policy_provenance(
+    repository: &Repository,
+    trusted_root: &[u8],
+    target_sha256: String,
+) -> Result<PolicyProvenance> {
+    let role = policy_role(repository)?;
     let metadata = role
         .targets
         .as_ref()
         .ok_or_else(|| PortcoveError::verification("publisher policy delegation was not loaded"))?;
-    let name = TargetName::new(target_path).map_err(super::map_tough_error)?;
-    let target = super::definition_target(role, repository, &name)?;
-    let bytes = super::read_target(repository, &name, target, maximum).await?;
     let expiration = [
         repository.root().signed.expires,
         repository.timestamp().signed.expires,
@@ -175,12 +211,12 @@ async fn acquire_target_with_limit(
     let provenance = PolicyProvenance {
         anchor_sha256: digest(trusted_root),
         root_sha256: roles[0].sha256.clone(),
-        target_sha256: digest(&bytes),
+        target_sha256,
         roles,
         expires_at: expiration.to_string(),
     };
     provenance.require_fresh()?;
-    Ok((bytes, provenance))
+    Ok(provenance)
 }
 
 fn policy_role(repository: &Repository) -> Result<&tough::schema::DelegatedRole> {

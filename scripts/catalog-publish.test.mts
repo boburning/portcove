@@ -1003,11 +1003,66 @@ void test("only an explicit manual owner request bootstraps catalog history", (t
   assert.equal(continued.context.history_store, "history");
 });
 
+void test("an observation dispatch only coalesces publication and grants no owner activation", () => {
+  const workflow = read("catalog-publish.yml");
+  const decide = workflow.jobs.prepare!.steps!.find(({ id }) => id === "decide")!;
+  assert.deepEqual(decide.env, {
+    OBSERVATION_COALESCE:
+      "${{ github.event_name == 'workflow_dispatch' && inputs.observation_coalesce == true }}",
+  });
+  assert.match(decide.run!, /renewal-due --prior "\$PRIOR" --hours "\$hours"/u);
+  assert.match(
+    decide.run!,
+    /OBSERVATION_COALESCE" = true \]; then\n\s+conditional=true; hours=20/u,
+  );
+  const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
+  // The decide step and the run name, which distinguishes these runs from manual ones.
+  assert.equal(source.match(/inputs\.observation_coalesce/gu)?.length, 2);
+  assert.match(
+    source,
+    /^run-name: Catalog publish \(\$\{\{ github\.event_name \}\}\$\{\{ inputs\.observation_coalesce && ', observation' \|\| '' \}\}\)$/mu,
+  );
+  const trigger = read("catalog-publish-after-observation.yml");
+  assert.deepEqual(trigger.on, {
+    workflow_run: {
+      workflows: ["Configured upstream observer"],
+      types: ["completed"],
+      branches: ["main"],
+    },
+  });
+  assert.deepEqual(trigger.permissions, { contents: "read" });
+  const dispatch = trigger.jobs.dispatch!;
+  assert.deepEqual(dispatch.permissions, { actions: "write" });
+  const [download, request] = dispatch.steps!;
+  assert.match(download!.uses!, /^actions\/download-artifact@[0-9a-f]{40}$/u);
+  assert.deepEqual(download!.with, {
+    pattern: "catalog-upstream-observations-*",
+    path: "${{ runner.temp }}/handoff",
+    "run-id": "${{ github.event.workflow_run.id }}",
+    "github-token": "${{ github.token }}",
+  });
+  assert.match(
+    request!.run!,
+    /gh workflow run catalog-publish\.yml --repo "\$REPOSITORY" --ref main -f observation_coalesce=true/u,
+  );
+  // It passes no owner activation input and never signs or publishes itself.
+  assert.doesNotMatch(
+    JSON.stringify(dispatch),
+    /bootstrap_history|activate_|cover_replacement|secrets\./u,
+  );
+});
+
 void test("the history bootstrap flag is reachable only from the manual dispatch input", () => {
   const workflow = read("catalog-publish.yml");
   const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.deepEqual(workflow.on.workflow_dispatch, {
     inputs: {
+      observation_coalesce: {
+        description:
+          "Publish completed observations only when the published timestamp is at least four hours old",
+        type: "boolean",
+        default: false,
+      },
       bootstrap_history: {
         description: "Owner activation only - create the first signed catalog history checkpoint",
         type: "boolean",

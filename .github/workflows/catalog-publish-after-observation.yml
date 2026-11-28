@@ -1,0 +1,56 @@
+# Makes the existing catalog publisher consider completed observations (#9437).
+# An observer run that uploaded a catalog observation handoff dispatches
+# `catalog-publish.yml` with `observation_coalesce`; that run publishes only when
+# its inputs changed or the published timestamp is at least four hours old.
+# Observer runs that only checked their gap-fill admission upload no handoff
+# and dispatch nothing. This workflow signs and publishes nothing itself.
+name: Catalog publish after observation
+
+on:
+  workflow_run:
+    workflows: [Configured upstream observer]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-publish-after-observation
+  # Dispatches already coalesce in the publisher; never drop a pending one.
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    # The publisher reads only scheduled and push observer checkpoints. A failed
+    # observation can still leave a usable handoff, as package-drift inspection uses.
+    if: >-
+      contains(fromJSON('["schedule", "push"]'), github.event.workflow_run.event) &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # The observer keeps read-only authority, so this separate job finds its
+      # handoff by name. A run without one downloads nothing.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: catalog-upstream-observations-*
+          path: ${{ runner.temp }}/handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Dispatch a coalesced catalog publication for a completed observation handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPOSITORY: ${{ github.repository }}
+          HANDOFF: ${{ runner.temp }}/handoff
+        run: |
+          set -euo pipefail
+          if [ -z "$(find "$HANDOFF" -type f -print -quit 2>/dev/null)" ]; then
+            echo "Observer run $RUN_ID produced no catalog observation handoff; nothing to publish."
+            exit 0
+          fi
+          gh workflow run catalog-publish.yml --repo "$REPOSITORY" --ref main -f observation_coalesce=true
+          echo "Dispatched a coalesced catalog publication for observer run $RUN_ID."

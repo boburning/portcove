@@ -21,47 +21,8 @@ impl GithubReleaseProvider {
         scope: GithubCatalogDownloadScope<'_>,
         now: OffsetDateTime,
     ) -> Option<ObservedOptions> {
-        // Enrichment cannot make a broken optional observation a new prerequisite.
-        listing.validate().ok()?;
-        let observation = listing.upstream_observation.as_ref()?;
-        if observation.provider != "github"
-            || observation.status != crate::ListingObservationStatus::Complete
-        {
-            return None;
-        }
-        let observed = OffsetDateTime::parse(observation.observed_at.as_ref()?, &Rfc3339).ok()?;
-        let expires = OffsetDateTime::parse(observation.fresh_until.as_ref()?, &Rfc3339).ok()?;
-        if now < observed || now >= expires {
-            return None;
-        }
-        let releases = observation
-            .releases
-            .iter()
-            .map(|release| {
-                Some(GithubRelease {
-                    id: Some(release.id.github_id()?),
-                    tag_name: release.version.clone(),
-                    name: None,
-                    body: None,
-                    draft: false,
-                    prerelease: release.provider_prerelease,
-                    published_at: Some(release.published_at.clone()),
-                    assets: release
-                        .assets
-                        .iter()
-                        .map(|asset| GithubAsset {
-                            id: Some(asset.id),
-                            name: asset.name.clone(),
-                            browser_download_url: asset.url.clone(),
-                            size: asset.size,
-                            digest: asset.sha256.as_ref().map(|hash| format!("sha256:{hash}")),
-                            uploader: Default::default(),
-                            created_at: None,
-                        })
-                        .collect(),
-                })
-            })
-            .collect::<Option<Vec<_>>>()?;
+        let (observation, _) = fresh_github_observation(listing, now)?;
+        let releases = observed_github_releases(observation)?;
         let chosen = match selected {
             Some(id) => releases.iter().find(|release| release.id == id.github_id()),
             None => scope.select(&releases, channel, rolling_tag, |release| {
@@ -112,4 +73,58 @@ impl GithubReleaseProvider {
             chosen.id,
         ))
     }
+}
+
+/// The observed releases in the provider shape the release selectors read. Asset
+/// digests are the provider's claims, never verified bytes. `None` when an
+/// observed release has no GitHub identity.
+pub(super) fn observed_github_releases(
+    observation: &crate::ListingUpstreamObservation,
+) -> Option<Vec<GithubRelease>> {
+    observation
+        .releases
+        .iter()
+        .map(|release| {
+            Some(GithubRelease {
+                id: Some(release.id.github_id()?),
+                tag_name: release.version.clone(),
+                name: None,
+                body: None,
+                draft: false,
+                prerelease: release.provider_prerelease,
+                published_at: Some(release.published_at.clone()),
+                assets: release
+                    .assets
+                    .iter()
+                    .map(|asset| GithubAsset {
+                        id: Some(asset.id),
+                        name: asset.name.clone(),
+                        browser_download_url: asset.url.clone(),
+                        size: asset.size,
+                        digest: asset.sha256.as_ref().map(|hash| format!("sha256:{hash}")),
+                        uploader: Default::default(),
+                        created_at: None,
+                    })
+                    .collect(),
+            })
+        })
+        .collect()
+}
+
+/// A complete, fresh signed GitHub observation of `listing`, if there is one.
+pub(super) fn fresh_github_observation(
+    listing: &crate::PortListing,
+    now: OffsetDateTime,
+) -> Option<(&crate::ListingUpstreamObservation, OffsetDateTime)> {
+    // Enrichment cannot make a broken optional observation a new prerequisite.
+    listing.validate().ok()?;
+    let observation = listing.upstream_observation.as_ref()?;
+    if observation.provider != "github"
+        || observation.status != crate::ListingObservationStatus::Complete
+    {
+        return None;
+    }
+    let observed = OffsetDateTime::parse(observation.observed_at.as_ref()?, &Rfc3339).ok()?;
+    let expires = OffsetDateTime::parse(observation.fresh_until.as_ref()?, &Rfc3339).ok()?;
+    (now >= observed && now < expires).then_some((observation, observed))
 }

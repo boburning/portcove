@@ -2063,3 +2063,76 @@ async fn compact_directory_beyond_the_released_entry_count_round_trips_through_r
             .is_ok()
     );
 }
+
+/// Records every URL a scheduled refresh asks for.
+#[derive(Debug, Clone, Default)]
+struct RecordingTransport(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+#[async_trait::async_trait]
+impl tough::Transport for RecordingTransport {
+    async fn fetch(
+        &self,
+        url: reqwest::Url,
+    ) -> std::result::Result<tough::TransportStream, tough::TransportError> {
+        self.0.lock().unwrap().push(url.to_string());
+        tough::Transport::fetch(&FilesystemTransport, url).await
+    }
+}
+
+/// A scheduled refresh renews unchanged compact listings from authenticated
+/// metadata alone, and reads the target again as soon as its signed digest changes.
+#[tokio::test]
+async fn a_scheduled_refresh_renews_an_unchanged_compact_target_without_reading_it() {
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let (_temp, library) = library();
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let source = DefinitionRepositorySource {
+        metadata_base_url: fixture.metadata_url(),
+        targets_base_url: fixture.targets_url(),
+    };
+    let reads = |transport: &RecordingTransport| {
+        transport
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|url| url.contains("catalog.listings.compact.json"))
+            .count()
+    };
+    let root = publish_compact(&fixture, &key, 1, &feed(1)).await;
+    provision(&library, &root);
+    let first = RecordingTransport::default();
+    let status =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, first.clone())
+            .await
+            .unwrap();
+    assert_eq!(status.revision, Some(1));
+    assert_eq!(reads(&first), 1);
+    let admitted = listing_delivery::stored_timestamp_version(&library).unwrap();
+
+    // Re-signed metadata naming the same bytes: renewed without a target read.
+    let root = publish_compact(&fixture, &key, 2, &feed(1)).await;
+    let renewal = RecordingTransport::default();
+    let renewed =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, renewal.clone())
+            .await
+            .unwrap();
+    assert_eq!(reads(&renewal), 0);
+    assert_eq!(renewed.revision, Some(1));
+    assert_eq!(
+        renewed.transport_target_sha256,
+        status.transport_target_sha256
+    );
+    assert!(listing_delivery::stored_timestamp_version(&library).unwrap() > admitted);
+
+    // A changed signed digest is read and admitted normally.
+    let root = publish_compact(&fixture, &key, 3, &feed(2)).await;
+    let changed = RecordingTransport::default();
+    let updated =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, changed.clone())
+            .await
+            .unwrap();
+    assert_eq!(reads(&changed), 1);
+    assert_eq!(updated.revision, Some(2));
+}
