@@ -86030,7 +86030,26 @@
         "image_sha256": "a0bc1cada14ee0c8c64b5c8e3744230300cd659cd6c21950c6af6a6e990814ee",
         "game_slug": "ninja-gaiden-ii",
         "match_kind": "underlying-game"
-      }
+      },
+      "original_game": {
+        "format_version": 1,
+        "id": "ninja-gaiden-ii",
+        "evidence_urls": [
+          "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/blob/2e5831ba3935de8e3f105c16a25f89cb64899908/README.md",
+          "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/commit/2e5831ba3935de8e3f105c16a25f89cb64899908"
+        ],
+        "source_editions": [
+          {
+            "id": "ninja-gaiden-ii-xbox-360-544307d5",
+            "title": "Ninja Gaiden II (Xbox 360, Title ID 544307D5)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/blob/2e5831ba3935de8e3f105c16a25f89cb64899908/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Ninja Gaiden II"
     },
     {
       "id": "ninja-gaiden-ii-openng2",
@@ -123818,7 +123837,26 @@
         "image_sha256": "fc798e151ef18b8f60df2a6328c7e4635d301229a034f5e50d6164647a08c8f4",
         "game_slug": "tekken-3--1",
         "match_kind": "underlying-game"
-      }
+      },
+      "original_game": {
+        "format_version": 1,
+        "id": "tekken-3",
+        "evidence_urls": [
+          "https://github.com/szczuru/Tekken3Recomp/blob/3cafe2ea7f034d23222b551ce0aa196f7ec4243d/README.md",
+          "https://github.com/szczuru/Tekken3Recomp/commit/3cafe2ea7f034d23222b551ce0aa196f7ec4243d"
+        ],
+        "source_editions": [
+          {
+            "id": "tekken-3-playstation-usa",
+            "title": "Tekken 3 (PlayStation USA)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/szczuru/Tekken3Recomp/blob/3cafe2ea7f034d23222b551ce0aa196f7ec4243d/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Tekken 3"
     },
     {
       "id": "tekken-3-tekken3recompiled",
@@ -134012,7 +134050,26 @@
         "image_sha256": "dea7d47110ca740c27cb6b947e0039e9b8508d791ebbad052034500943d2382c",
         "game_slug": "ufc-undisputed-3",
         "match_kind": "underlying-game"
-      }
+      },
+      "original_game": {
+        "format_version": 1,
+        "id": "ufc-undisputed-3",
+        "evidence_urls": [
+          "https://github.com/Shadowww9858/Ufc3recomp/blob/83413653c348fd3e226e834a131d1cdedd5f171c/README.md",
+          "https://github.com/Shadowww9858/Ufc3recomp/commit/83413653c348fd3e226e834a131d1cdedd5f171c"
+        ],
+        "source_editions": [
+          {
+            "id": "ufc-undisputed-3-xbox-360",
+            "title": "UFC Undisputed 3 (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Shadowww9858/Ufc3recomp/blob/83413653c348fd3e226e834a131d1cdedd5f171c/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "UFC Undisputed 3"
     },
     {
       "id": "ufc4-native-linux-cgodoi-cgodoi-ea-sports-ufc-4",
