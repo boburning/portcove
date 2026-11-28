@@ -956,6 +956,7 @@ export async function runCatalogUpstreams(
       };
     await atomicJson(path.join(handoffDirectory, "summary.json"), summary);
     (runtime.log ?? console.log)(JSON.stringify(summary));
+    const readme = result.report.readme_mod_sources;
     return {
       ...result,
       summary,
@@ -966,6 +967,7 @@ export async function runCatalogUpstreams(
         acceptedProgress ||
         (result.report.launcher_mod_sources?.attempted ?? 0) > 0 ||
         (result.report.reciprocal_mod_sources?.attempted ?? 0) > 0 ||
+        (!!readme && readme.observed + readme.held + readme.unavailable > 0) ||
         catalogPositionAdvanced(beforePosition, catalogProgressPosition(result.checkpoint)),
     };
   });
@@ -1124,7 +1126,11 @@ export async function runCatalogOpportunity(
           }
           launcherRequestsRemaining -= batch.report.launcher_mod_sources?.requests ?? 0;
           reciprocalRequestsRemaining -= batch.report.reciprocal_mod_sources?.requests ?? 0;
-          readmeRequestsRemaining -= batch.report.readme_mod_sources?.requests ?? 0;
+          if (batch.report.readme_mod_sources?.capacity_blocked) {
+            readmeRequestsRemaining = 0;
+          } else {
+            readmeRequestsRemaining -= batch.report.readme_mod_sources?.requests ?? 0;
+          }
           (runtime.log ?? console.log)(
             JSON.stringify({
               format: 1,

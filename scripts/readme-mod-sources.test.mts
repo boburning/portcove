@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   classifyReadmeModLink,
   observeReadmeModSources,
-  readmeModDestinations,
+  assessReadmeModDestinations,
   readmeModInstructions,
   readmeModPortalId,
   readmeModSubjects,
@@ -16,7 +16,9 @@ import {
 
 const subject = "owner/game";
 const urls = async (text: string) =>
-  (await readmeModDestinations(text, subject)).map(({ rule, url }) => `${rule} ${url}`);
+  (await assessReadmeModDestinations(text, subject)).destinations.map(
+    ({ rule, url }) => `${rule} ${url}`,
+  );
 
 void test("provider community pages normalize to one canonical destination", () => {
   const cases: [string, string, string][] = [
@@ -205,7 +207,7 @@ void test("one README read yields a pinned proof, a confirmed absence or a preci
       repository,
       read({ status: "unavailable", reason: "provider-not-found" }),
     ),
-    { state: "observed", repository_id: 42, path: "", blob: "", destinations: [] },
+    { state: "observed", repository_id: 42, path: "", blob: "", destinations: [], ambiguities: [] },
   );
   assert.deepEqual(
     await observeReadmeModSources(
@@ -225,6 +227,76 @@ void test("one README read yields a pinned proof, a confirmed absence or a preci
     ),
     { state: "unavailable", reason: "provider-transport", retry_after: "x" },
   );
+});
+
+void test("a conflicting provider stays explicit while another provider succeeds", async () => {
+  const repository = { id: 42, slug: "owner/game" };
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const subject = {
+    repository_id: repository.id,
+    slug: repository.slug,
+    port_ids: ["a"],
+    binding: "a".repeat(64),
+  };
+  const read = async (text: string) =>
+    observeReadmeModSources(repository, async () => readmeResponse(text));
+  const original = await read(
+    "Mods: [first](https://gamebanana.com/games/9), [second](https://gamebanana.com/games/14), and [Thunderstore](https://thunderstore.io/c/own-game/).",
+  );
+  assert.equal(original.state, "observed");
+  if (original.state !== "observed") return;
+  assert.deepEqual(original.ambiguities, [
+    {
+      provider: "gamebanana",
+      urls: ["https://gamebanana.com/games/14", "https://gamebanana.com/games/9"],
+    },
+  ]);
+  assert.deepEqual(
+    original.destinations.map(({ url }) => url),
+    ["https://thunderstore.io/c/own-game/"],
+  );
+  const entry = recordReadmeModAttempt(subject, original, undefined, now, 6);
+  validateReadmeModProgress({ 42: entry }, now);
+  const falsePositive = recordReadmeModAttempt(
+    subject,
+    {
+      ...original,
+      destinations: [
+        ...original.destinations,
+        {
+          rule: "provider-community",
+          site: "community_site",
+          name: "GameBanana",
+          url: "https://gamebanana.com/games/9",
+        },
+      ],
+    },
+    undefined,
+    now,
+    6,
+  );
+  assert.throws(
+    () => validateReadmeModProgress({ 42: falsePositive }, now),
+    /invalid README mod proof/iu,
+  );
+
+  const unavailable = recordReadmeModAttempt(
+    subject,
+    { state: "unavailable", reason: "provider-transport" },
+    entry,
+    now + 1000,
+    6,
+  );
+  assert.deepEqual(unavailable.last_success?.proof.ambiguities, original.ambiguities);
+  assert.deepEqual(unavailable.last_success?.proof.destinations, original.destinations);
+
+  const corrected = await read(
+    "Mods: [GameBanana](https://gamebanana.com/games/9) and [Thunderstore](https://thunderstore.io/c/own-game/).",
+  );
+  const refreshed = recordReadmeModAttempt(subject, corrected, unavailable, now + 2000, 6);
+  assert.deepEqual(refreshed.last_success?.proof.ambiguities, []);
+  assert.equal(refreshed.last_success?.proof.destinations.length, 2);
+  validateReadmeModProgress({ 42: refreshed }, now + 2000);
 });
 
 void test("progress keeps the last proof through outages and drops it on a hold", () => {
@@ -443,10 +515,9 @@ void test("README portals project once, after authored, bound and definition sou
 void test("review repairs: every recorded destination is one Core accepts", async () => {
   const long = "community-mods-" + "x".repeat(61);
   assert.equal(long.length, 76);
-  const [collection] = await readmeModDestinations(
-    `## Mods\n[m](https://github.com/o/${long})`,
-    subject,
-  );
+  const {
+    destinations: [collection],
+  } = await assessReadmeModDestinations(`## Mods\n[m](https://github.com/o/${long})`, subject);
   assert.equal(collection?.name, long);
   for (const host of [
     "192.168.1.10",
@@ -464,7 +535,7 @@ void test("review repairs: every recorded destination is one Core accepts", asyn
   ]);
   // The proof validator accepts everything the classifier records.
   const now = Date.parse("2026-11-28T12:00:00Z");
-  const destinations = await readmeModDestinations(
+  const { destinations } = await assessReadmeModDestinations(
     `## Mods\n[a](https://github.com/o/${long}) [b](https://good.example.com/mods)`,
     subject,
   );

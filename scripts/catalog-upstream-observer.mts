@@ -1386,8 +1386,25 @@ export async function advanceCatalogObservations(
         attempted: number;
         observed: number;
         with_sources: number;
+        ambiguous: number;
+        absent: number;
+        held: number;
+        unavailable: number;
         deferred: number;
+        capacity_blocked: boolean;
         requests: number;
+      }
+    | undefined;
+  let stagedReadme:
+    | {
+        old: Record<string, ReadmeModProgress>;
+        progress: Record<string, ReadmeModProgress>;
+        attempts: {
+          key: string;
+          previous: ReadmeModProgress | undefined;
+          change: number;
+          result: ReadmeModObservation;
+        }[];
       }
     | undefined;
   if (options.observeReadmeMods && !offlinePolicyOnly) {
@@ -1402,7 +1419,11 @@ export async function advanceCatalogObservations(
     const due = subjects
       .filter(({ repository_id }) => {
         const entry = progress[String(repository_id)];
-        return !entry || Date.parse(entry.next_due_at) <= now();
+        return (
+          !entry ||
+          Date.parse(entry.next_due_at) <= now() ||
+          (entry.outcome === "observed" && entry.last_success?.proof.ambiguities === undefined)
+        );
       })
       .sort(
         (a, b) =>
@@ -1416,10 +1437,21 @@ export async function advanceCatalogObservations(
       attempted: 0,
       observed: 0,
       with_sources: 0,
+      ambiguous: 0,
+      absent: 0,
+      held: 0,
+      unavailable: 0,
       deferred: due.length,
+      capacity_blocked: false,
       requests: 0,
     };
     const requestsBefore = requests;
+    const attempts: NonNullable<typeof stagedReadme>["attempts"] = [];
+    const initialRetryBytes = Buffer.byteLength(JSON.stringify(state.provider_retry_at));
+    let progressBytes = Buffer.byteLength(
+      JSON.stringify({ ...state, readme_mod_sources: progress }),
+    );
+    let progressRows = Object.keys(progress).length;
     // One README read per repository. The lane has its own allowance so the
     // backfill cannot starve release observation.
     const opportunities = Math.max(0, Math.floor(options.readmeModRequestLimit ?? 0));
@@ -1439,42 +1471,26 @@ export async function advanceCatalogObservations(
         result = { state: "unavailable", reason: cause.rule };
       }
       readmeModSummary.attempted++;
-      readmeModSummary.deferred--;
-      if (result.state === "observed") {
-        readmeModSummary.observed++;
-        if (result.destinations.length) readmeModSummary.with_sources++;
-      }
       const key = String(subject.repository_id);
-      progress[key] = recordReadmeModAttempt(
-        subject,
-        result,
-        progress[key],
-        now(),
-        template.cadence_hours,
-      );
+      const previous = progress[key];
+      const next = recordReadmeModAttempt(subject, result, previous, now(), template.cadence_hours);
+      const change =
+        Buffer.byteLength(JSON.stringify(next)) +
+        (previous
+          ? -Buffer.byteLength(JSON.stringify(previous))
+          : Buffer.byteLength(JSON.stringify(key)) + (progressRows ? 2 : 1));
+      const retryChange =
+        Buffer.byteLength(JSON.stringify(state.provider_retry_at)) - initialRetryBytes;
+      progress[key] = next;
+      attempts.push({ key, previous, change, result });
+      progressBytes += change;
+      if (!previous) progressRows++;
+      // Required completion may shrink the controller. Keep this result but
+      // stop further requests until we can measure the final checkpoint.
+      if (progressBytes + retryChange > catalogCheckpointByteLimit) break;
     }
     readmeModSummary.requests = requests - requestsBefore;
-    if (observationHash(old) !== observationHash(progress) && !options.signal?.aborted) {
-      validateReadmeModProgress(progress, now());
-      if (
-        Buffer.byteLength(JSON.stringify({ ...state, readme_mod_sources: progress })) <=
-        catalogCheckpointByteLimit
-      ) {
-        state.readme_mod_sources = progress;
-        await commitCheckpoint();
-      } else {
-        failures.push({
-          source: "readme-mod-sources",
-          repository: "github.com",
-          rule: "checkpoint-size",
-          details: "README mod progress does not fit the checkpoint. Prior evidence remains.",
-        });
-        // Further batches would only reread and discard the same READMEs.
-        readmeModSummary.deferred = 0;
-        readmeModSummary.observed = 0;
-        readmeModSummary.with_sources = 0;
-      }
-    }
+    stagedReadme = { old, progress, attempts };
   }
   const projectBound = async (
     port: ObservablePort,
@@ -2563,6 +2579,43 @@ export async function advanceCatalogObservations(
         details: "The mod registry does not fit the catalog checkpoint. Prior evidence remains.",
       });
     }
+  }
+  // README requests have their own early allowance, while required source
+  // checkpoints and the retained registry get first use of the shared storage.
+  if (stagedReadme && readmeModSummary && !options.signal?.aborted) {
+    const { old, progress, attempts } = stagedReadme;
+    let bytes = Buffer.byteLength(JSON.stringify({ ...state, readme_mod_sources: progress }));
+    while (bytes > catalogCheckpointByteLimit && attempts.length) {
+      const { key, previous, change } = attempts.pop()!;
+      if (previous) progress[key] = previous;
+      else delete progress[key];
+      bytes -= change;
+      readmeModSummary.capacity_blocked = true;
+    }
+    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
+      validateReadmeModProgress(progress, now());
+      state.readme_mod_sources = progress;
+      await commitCheckpoint();
+    }
+    for (const { result } of attempts) {
+      readmeModSummary.deferred--;
+      if (result.state === "observed") {
+        readmeModSummary.observed++;
+        if (result.destinations.length) readmeModSummary.with_sources++;
+        if (result.ambiguities?.length) readmeModSummary.ambiguous++;
+        else if (!result.destinations.length) readmeModSummary.absent++;
+      } else {
+        readmeModSummary[result.state]++;
+      }
+    }
+    if (readmeModSummary.capacity_blocked)
+      failures.push({
+        source: "readme-mod-sources",
+        repository: "github.com",
+        rule: "checkpoint-size",
+        details:
+          "README progress was retained up to capacity. Deferred entries remain due after checkpoint space becomes available.",
+      });
   }
   return {
     checkpoint: state,

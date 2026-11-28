@@ -1935,19 +1935,32 @@ accepted it:
 
 Mod context means the link's paragraph or section mentions mods, add-ons or a
 workshop. Links in credits, licensing, acknowledgement and related-project
-sections, quotes, code and examples are ignored. Two different communities on
-one provider establish neither. A README without any recognized destination,
-or a repository without a README, is recorded as confirmed absence within that
-document. This rule reads only the README. It does not search other documents,
-provider indexes or individual mod pages.
+sections, quotes, code and examples are ignored. Two different communities
+on one provider leave that provider unresolved. The proof keeps two competing
+canonical links with their README blob so a maintainer can verify a correction.
+Other providers' accepted destinations still publish. A README with neither
+an accepted destination nor an ambiguous provider, or a repository without
+a README, is recorded as absence within that search. The rule only reads the
+README.
 
 Each hosted opportunity gives this lane up to a sixth of the GitHub request
 allowance, one request per repository. Repositories never assessed go first.
 Completed results are renewed after six to eight days, spread by repository
 ID. An unavailable read retries at the configured cadence and keeps the last
 proof. A changed repository name, a different set of listings or a new policy
-version requires a fresh read. A hold or a README that no longer links a
-destination withdraws it.
+version requires a fresh read. Legacy proofs without ambiguity evidence become
+due again and retain their previously accepted destinations while waiting. A
+hold or a README that no longer links a destination withdraws it.
+
+The receipt counts scoped absence, ambiguous repositories, completed reads
+with sources, holds, transient failures and deferred work separately. An
+ambiguous repository can also contribute a source from another provider.
+README requests have their own allowance. The observer saves required source
+progress before committing README results. If the checkpoint reaches capacity,
+it retains the fitting README prefix and reports the due count and capacity
+block. Further batches in that invocation skip this lane. The next scheduled
+opportunity can reconsider the due entries as checkpoint space becomes
+available. A batch that commits only README results can still continue.
 
 The signed publisher adds accepted destinations as ordinary descriptive
 listing websites after authored websites, operational bindings and other
