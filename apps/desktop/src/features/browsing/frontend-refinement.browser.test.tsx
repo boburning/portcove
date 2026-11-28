@@ -186,7 +186,19 @@ it.each(
     expect(zoomedChoiceBounds.top).toBeGreaterThanOrEqual(0);
     expect(zoomedChoiceBounds.bottom).toBeLessThanOrEqual(420);
 
+    (choice.element() as HTMLButtonElement).focus({ preventScroll: true });
     document.documentElement.style.fontSize = "130%";
+    await page.viewport(740, 900);
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
+    await expect.element(choice).toHaveFocus();
+    await expect
+      .poll(() => {
+        const reviewBounds = pane.getBoundingClientRect();
+        const focusedBounds = choice.element().getBoundingClientRect();
+        return focusedBounds.top >= reviewBounds.top && focusedBounds.bottom <= reviewBounds.bottom;
+      })
+      .toBe(true);
+
     await page.viewport(360, 300);
     await expect.poll(() => getComputedStyle(pane).overflowY).toBe("visible");
     expect(getComputedStyle(popup).overflowY).toBe("auto");
