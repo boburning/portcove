@@ -53,18 +53,44 @@ const stagedLeaves = import.meta.glob<{ port: PortDefinition }>(
   { eager: true, import: "default" },
 );
 
+function indexedDefinitionExpectation(id: string) {
+  const approvedAddition = Object.entries(expected.selected_definition_entries).find(
+    ([key]) => key === id,
+  )?.[1];
+  const embeddedPort = canonicalDefinitions.ports.find((port) => port.id === id);
+  const listing = canonicalDirectory.listings.find((row) => row.id === id);
+  const declaredGame = embeddedPort?.presentation?.original_game ?? listing?.original_game;
+  const declaredTitle = embeddedPort
+    ? embeddedPort.presentation?.original_game_title
+    : listing?.original_game_title;
+  const game = approvedAddition?.game_id ?? declaredGame?.id;
+  const title = approvedAddition?.game_title ?? declaredTitle;
+  const project = Object.hasOwn(expected.project_entries, id);
+  const family = Object.entries(reviewed).find(([key]) => key === game)?.[1];
+  const members = project ? [id] : (approvedAddition?.family_port_ids ?? family ?? [id]);
+  return {
+    game,
+    title,
+    project,
+    groupId: project ? `port:${id}` : `game:${game}`,
+    members: [...members].sort(),
+    existing: embeddedPort !== undefined || listing !== undefined,
+    introducedProfiles: id === "chameleon-twist-jp-recompiled" ? ["chameleon-twist-jp"] : [],
+  };
+}
+
+const declaredEntryCount = new Set([
+  ...canonicalDefinitions.ports.map(({ id }) => id),
+  ...canonicalDirectory.listings.map(({ id }) => id),
+]).size;
+const declaredGroupCount = declaredGroups(canonicalDefinitions.ports).length;
+
 it.each(definitionIndex.definitions.map((row) => [row.stable_id, row.target] as const))(
   "presents indexed strict metadata while preserving exact route targets for %s",
   (id, target) => {
     const port = stagedLeaves[`../../../../../release/catalog-publication/bundle/${target}`]!.port;
     expect(port.id).toBe(id);
-    const selectedExtra = Object.entries(expected.selected_definition_entries).find(
-      ([key]) => key === id,
-    )?.[1];
-    const canonical = entries.find((entry) => entry.id === id);
-    const game = selectedExtra?.game_id ?? canonical?.presentation?.original_game?.id;
-    const title = selectedExtra?.game_title ?? canonical?.presentation?.original_game_title;
-    const reviewedFamily = Object.entries(reviewed).find(([key]) => key === game)?.[1];
+    const expectedEntry = indexedDefinitionExpectation(id);
     const selectedDefinitions = {
       ...canonicalDefinitions,
       ports: [...canonicalDefinitions.ports.filter((entry) => entry.id !== id), port],
@@ -75,28 +101,23 @@ it.each(definitionIndex.definitions.map((row) => [row.stable_id, row.target] as 
     const selected = projected.find((entry) => entry.id === id);
     expect(selected?.definition).toBe(port);
     expect(selected?.source_profile).toBe(port.source_profile);
-    const reviewedProject = Object.hasOwn(expected.project_entries, id);
-    expect(game === undefined).toBe(reviewedProject);
-    const groupId = reviewedProject ? "port:" + id : "game:" + game;
-    const group = selectedGroups.find((entry) => entry.id === groupId);
-    const expectedPortIds = reviewedProject
-      ? [id]
-      : (selectedExtra?.family_port_ids ?? reviewedFamily ?? [id]);
+    expect(expectedEntry.game === undefined).toBe(expectedEntry.project);
+    const group = selectedGroups.find((entry) => entry.id === expectedEntry.groupId);
     expect(auditedMembers(group?.ports.map((entry) => entry.id) ?? [], id)).toEqual(
-      [...expectedPortIds].sort(),
+      expectedEntry.members,
     );
-    expect(title).toBeDefined();
-    expect(group && gameGroupTitle(group)).toBe(title);
+    expect(expectedEntry.title).toBeDefined();
+    expect(group && gameGroupTitle(group)).toBe(expectedEntry.title);
     const original = selected?.presentation?.original_game;
-    expect(original === undefined).toBe(reviewedProject);
-    expect(original?.id).toBe(game);
-    expect(projected).toHaveLength(entries.length + (canonical ? 0 : 1));
-    expect(selectedGroups).toHaveLength(groups.length);
+    expect(original === undefined).toBe(expectedEntry.project);
+    expect(original?.id).toBe(expectedEntry.game);
+    expect(projected).toHaveLength(declaredEntryCount + Number(!expectedEntry.existing));
+    expect(selectedGroups).toHaveLength(declaredGroupCount);
     expect(
       projected
         .filter((entry) => entry.id === "chameleon-twist-jp-recompiled")
         .map((entry) => entry.source_profile),
-    ).toEqual(selectedExtra ? ["chameleon-twist-jp"] : []);
+    ).toEqual(expectedEntry.introducedProfiles);
     expect(
       projected.find((entry) => entry.id === "chameleon-twist-recompiled")?.definition,
     ).toBeUndefined();
