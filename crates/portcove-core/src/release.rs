@@ -1927,8 +1927,7 @@ impl GithubReleaseProvider {
     async fn refresh_saved_release_assets(
         &self,
         port: &PortDefinition,
-        channel: ReleaseChannel,
-        platform: Platform,
+        (channel, platform): (ReleaseChannel, Platform),
         scope: Option<&crate::DefinitionAcquisitionScope>,
         inventory: &mut GithubReleaseInventory,
         refresh: &mut SavedReleaseAssetRefresh,
@@ -2308,8 +2307,7 @@ impl GithubReleaseProvider {
         if let Some(refresh) = &mut saved_refresh {
             self.refresh_saved_release_assets(
                 port,
-                channel,
-                platform,
+                (channel, platform),
                 scope,
                 &mut inventory,
                 refresh,

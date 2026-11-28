@@ -954,58 +954,59 @@ fn pinned(version: &str, published_at: Option<&str>) -> serde_json::Value {
 
 #[test]
 fn only_a_later_release_with_another_identity_is_newer() {
-    let cases: [(&str, Box<dyn Fn(&mut serde_json::Value)>, Option<&str>); 6] = [
+    type ListingEdit = fn(&mut serde_json::Value);
+    let cases: [(&str, ListingEdit, Option<&str>); 6] = [
         (
             "newer observed release",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] = observed(Some((8, "v2", "2026-11-10T00:00:00Z")));
-            }),
+            },
             Some("v2"),
         ),
         (
             "older observed release",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] =
                     observed(Some((6, "v0.9", "2026-10-01T00:00:00Z")));
-            }),
+            },
             None,
         ),
         (
             "newer reviewed pin",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] = observed(None);
                 listing["release_maintenance"] = pinned("v2", Some("2026-11-10T00:00:00Z"));
-            }),
+            },
             Some("v2"),
         ),
         (
             "older reviewed pin",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] = observed(None);
                 listing["release_maintenance"] = pinned("v0.9", Some("2026-10-01T00:00:00Z"));
-            }),
+            },
             None,
         ),
         (
             "same release spelled differently",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] = observed(None);
                 listing["release_maintenance"] = pinned("1", Some("2026-11-10T00:00:00Z"));
-            }),
+            },
             None,
         ),
         (
             "pin of unknown age",
-            Box::new(|listing| {
+            |listing| {
                 listing["upstream_observation"] = observed(None);
                 listing["release_maintenance"] = pinned("v2", None);
-            }),
+            },
             None,
         ),
     ];
     for (name, edit, expected) in cases {
         let mut setup = published(false);
-        set_listing(&mut setup.service, |listing| edit(listing));
+        set_listing(&mut setup.service, edit);
         assert_eq!(
             setup
                 .service

@@ -26,7 +26,7 @@ impl CompositeReleaseProvider {
         })
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
     pub(crate) fn with_forge_fixture(library: &Library, origin: &str) -> Result<Self> {
         crate::definition_acquisition::validate_fixture_origin(origin)?;
         let mut provider = Self::for_library(library)?;

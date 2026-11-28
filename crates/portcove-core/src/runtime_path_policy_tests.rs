@@ -740,8 +740,7 @@ fn cvlod_source_path_policy_follows_the_declared_recipe_not_the_identity() {
     document.ports.push(renamed);
     // `from_json` runs `Catalog::validate` before returning a catalog.
     let error = crate::Catalog::from_json(&serde_json::to_string(&document).unwrap())
-        .err()
-        .expect("a CVLoD recipe under another identity must not validate");
+        .expect_err("a CVLoD recipe under another identity must not validate");
     assert!(
         error
             .message

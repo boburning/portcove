@@ -2217,8 +2217,8 @@ fn request_supervised_launch(
     let executable = std::env::current_exe().map_err(PortcoveError::from)?;
     let mut command =
         ChildProcessPolicy::native_command(ChildProcessClass::HostIntegration, &executable)?;
-    copy_launch_preparation_environment(&mut command, std::env::vars_os());
     command
+        .envs(launch_preparation_environment(std::env::vars_os()))
         .arg("--portcove-supervise")
         .arg(&request_path)
         .stdin(Stdio::null())
@@ -2255,10 +2255,9 @@ fn request_supervised_launch(
     result
 }
 
-fn copy_launch_preparation_environment(
-    command: &mut std::process::Command,
+fn launch_preparation_environment(
     environment: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
-) {
+) -> impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)> {
     // This is the trusted Portcove supervisor, which prepares game files
     // before spawning the game under the separate child-process policy.
     const PREPARATION_VARIABLES: &[&str] = &[
@@ -2270,7 +2269,7 @@ fn copy_launch_preparation_environment(
         "MAME_HOME",
         "RETROBAT_ROOT",
     ];
-    command.envs(environment.into_iter().filter(|(name, _)| {
+    environment.into_iter().filter(|(name, _)| {
         name.to_str().is_some_and(|name| {
             PREPARATION_VARIABLES.iter().any(|variable| {
                 if cfg!(windows) {
@@ -2280,7 +2279,7 @@ fn copy_launch_preparation_environment(
                 }
             })
         })
-    }));
+    })
 }
 
 fn wait_for_launch_acceptance<R, S, W>(
@@ -4126,7 +4125,6 @@ mod tests {
 
     #[test]
     fn launch_supervisor_receives_disc_tool_configuration_without_credentials() {
-        let mut command = std::process::Command::new("portcove-desktop");
         let session = [
             ("PORTCOVE_PREFERENCES", "isolated-preferences.json"),
             ("PORTCOVE_CHDMAN", "chdman"),
@@ -4145,24 +4143,23 @@ mod tests {
                 ("SDL_DYNAMIC_API", "unrelated"),
             ])
             .map(|(key, value)| (key.into(), value.into()));
-        copy_launch_preparation_environment(&mut command, environment);
-
-        let copied = command
-            .get_envs()
+        let copied = launch_preparation_environment(environment)
             .collect::<std::collections::BTreeMap<_, _>>();
         assert_eq!(copied.len(), session.len());
         for (key, value) in session {
             assert_eq!(
                 copied.get(std::ffi::OsStr::new(key)),
-                Some(&Some(std::ffi::OsStr::new(value))),
+                Some(&std::ffi::OsString::from(value)),
             );
         }
-        let mut lowercase = std::process::Command::new("portcove-desktop");
-        copy_launch_preparation_environment(
-            &mut lowercase,
-            [("portcove_chdman".into(), "lowercase".into())],
-        );
-        assert_eq!(lowercase.get_envs().count(), usize::from(cfg!(windows)));
+        let lowercase =
+            launch_preparation_environment([("portcove_chdman".into(), "lowercase".into())])
+                .collect::<Vec<_>>();
+        if cfg!(windows) {
+            assert_eq!(lowercase, [("portcove_chdman".into(), "lowercase".into())]);
+        } else {
+            assert!(lowercase.is_empty());
+        }
     }
 
     #[test]

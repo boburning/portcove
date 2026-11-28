@@ -334,13 +334,12 @@ impl Adapter for StandardAdapter {
             && !crate::preparation::managed(port)
             && source.is_some()
             && let Some(path) = runtime_source_path(port, &working_directory, &user_data)
+            && let Some(variable) = &port.source_environment
         {
-            if let Some(variable) = &port.source_environment {
-                environment.insert(
-                    variable.clone(),
-                    crate::path::unicode(&path, "materialized source")?,
-                );
-            }
+            environment.insert(
+                variable.clone(),
+                crate::path::unicode(&path, "materialized source")?,
+            );
         }
         let reviewed_launch = port.reviewed_launch_values(platform);
         if let Some(values) = reviewed_launch {

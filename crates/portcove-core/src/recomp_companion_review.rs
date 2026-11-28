@@ -422,9 +422,9 @@ mod tests {
             .into_iter()
             .map(|existing| match &existing {
                 Entry::File(current, _) if *current == name => match &entry {
-                    Entry::File(new, bytes) => Entry::File(*new, bytes.clone()),
-                    Entry::Directory(new) => Entry::Directory(*new),
-                    Entry::Symlink(new, target) => Entry::Symlink(*new, *target),
+                    Entry::File(new, bytes) => Entry::File(new, bytes.clone()),
+                    Entry::Directory(new) => Entry::Directory(new),
+                    Entry::Symlink(new, target) => Entry::Symlink(new, target),
                 },
                 _ => existing,
             })

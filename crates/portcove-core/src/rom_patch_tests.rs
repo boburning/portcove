@@ -41,7 +41,7 @@ pub(crate) fn bps(source: &[u8], target: &[u8], metadata: &[u8], actions: &[Acti
     patch.extend(metadata);
     for action in actions {
         match action {
-            Action::SourceRead(length) => number(&mut patch, ((*length as u64 - 1) << 2) | 0),
+            Action::SourceRead(length) => number(&mut patch, (*length as u64 - 1) << 2),
             Action::TargetRead(bytes) => {
                 number(&mut patch, ((bytes.len() as u64 - 1) << 2) | 1);
                 patch.extend(bytes);
