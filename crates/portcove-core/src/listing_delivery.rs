@@ -1277,9 +1277,59 @@ pub(crate) async fn acquire_admissible(
     repository: &Repository,
     root: &[u8],
 ) -> Result<AuthenticatedListings> {
-    let candidate = acquire_listings(repository, root).await?;
+    let candidate = match unchanged_listings(library, repository, root)? {
+        Some(candidate) => candidate,
+        None => acquire_listings(repository, root).await?,
+    };
     library.check_listings(&candidate)?;
     Ok(candidate)
+}
+
+/// The admitted compact listings under freshly authenticated metadata, without
+/// reading the target again, when the scoped signed metadata still names exactly
+/// the admitted transport digest. Admission then renews them like any equal
+/// revision with equal bytes. `None` reads the target normally.
+fn unchanged_listings(
+    library: &Library,
+    repository: &Repository,
+    root: &[u8],
+) -> Result<Option<AuthenticatedListings>> {
+    if !repository
+        .all_targets()
+        .any(|(name, _)| name.raw() == COMPACT_TARGET)
+    {
+        return Ok(None);
+    }
+    let connection = library.connection()?;
+    // Stored bytes are re-verified against their admitted decoded digest here.
+    let Some(stored) = AuthenticatedListings::stored(&connection)? else {
+        return Ok(None);
+    };
+    let ListingAdmissionProof::Compact(proof) = &stored.proof else {
+        return Ok(None);
+    };
+    let Some(transport) = super::unchanged_target_provenance(
+        repository,
+        root,
+        COMPACT_TARGET,
+        MAX_BYTES as u64,
+        &proof.transport.target_sha256,
+    )?
+    else {
+        return Ok(None);
+    };
+    if transport.anchor_sha256 != proof.transport.anchor_sha256 {
+        return Ok(None);
+    }
+    let decoded_sha256 = proof.decoded_sha256.clone();
+    Ok(Some(AuthenticatedListings {
+        bytes: stored.bytes,
+        document: stored.document,
+        proof: ListingAdmissionProof::Compact(CompactListingProof {
+            transport,
+            decoded_sha256,
+        }),
+    }))
 }
 
 async fn acquire_listings(repository: &Repository, root: &[u8]) -> Result<AuthenticatedListings> {
@@ -1351,6 +1401,33 @@ pub(crate) fn migrate(transaction: &rusqlite::Transaction<'_>) -> Result<()> {
 }
 
 #[cfg(test)]
+/// The scheduled acquisition path, admitted through the ordinary publisher.
+#[cfg(test)]
+pub(crate) async fn scheduled_refresh_fixture<T: Transport + Send + Sync + 'static>(
+    service: &PortcoveService,
+    source: &DefinitionRepositorySource,
+    root: &[u8],
+    transport: T,
+) -> Result<ListingDeliveryStatus> {
+    provisioning::installed_fixture_root(service.library(), root)?;
+    let repository = super::super::load_repository(
+        root,
+        source.metadata_base_url.clone(),
+        source.targets_base_url.clone(),
+        transport,
+    )
+    .await?;
+    let candidate = acquire_admissible(service.library(), &repository, root).await?;
+    publish_acquired(service, candidate, |_| {})
+}
+
+#[cfg(test)]
+pub(crate) fn stored_timestamp_version(library: &Library) -> Option<u64> {
+    let connection = library.connection().ok()?;
+    let stored = AuthenticatedListings::stored(&connection).ok()??;
+    Some(stored.proof.provenance().roles[1].version)
+}
+
 pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
     service: &PortcoveService,
     source: &DefinitionRepositorySource,

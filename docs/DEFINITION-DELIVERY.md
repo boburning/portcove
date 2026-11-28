@@ -1290,7 +1290,12 @@ anchor even while automatic updates are off. `Library::enable_official_catalog`
 keeps its exact-plan confirmation for callers that want an explicit step.
 
 Desktop schedules one refresh about 15 seconds after a library has loaded, then
-about every 24 hours while it runs. Checks never overlap: Core allows one official
+about every six hours while it runs. When the scoped signed metadata still names
+exactly the admitted compact listing target's digest, the scheduled check renews
+the stored listings under the freshly authenticated metadata without reading the
+target again; admission is the same as for an equal revision with equal bytes. A
+changed digest, a legacy carrier or any stored-state mismatch reads the target
+normally. The manual refresh always reads it. Checks never overlap: Core allows one official
 catalog refresh at a time per process, a scheduled check skips while another runs
 and a player's refresh waits for it. Desktop also waits while another task holds
 the library. The scheduled check authenticates one repository snapshot for both listings and

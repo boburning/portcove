@@ -225,7 +225,7 @@ it("reports a lost choice reply without guessing what was saved", async () => {
   await expect.element(automaticBox()).toBeChecked();
 });
 
-it("checks shortly after startup and then daily, quietly reporting an unpublished catalog", async () => {
+it("checks shortly after startup and then every six hours, quietly reporting an unpublished catalog", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await renderScheduled();
   await advance(14_000);
@@ -241,7 +241,7 @@ it("checks shortly after startup and then daily, quietly reporting an unpublishe
     serving: null,
     status: delivered,
   });
-  await advance(23 * 60 * 60 * 1000);
+  await advance(5 * 60 * 60 * 1000);
   expect(automaticCalls()).toHaveLength(1);
   await advance(60 * 60 * 1000);
   expect(automaticCalls()).toHaveLength(2);
@@ -316,7 +316,7 @@ it("keeps Refresh available when only the automatic-update choice cannot be read
   expect(host.querySelector("[role=checkbox]")).toBeNull();
 });
 
-it("keeps failures quiet, keeps the current catalog and tries again the next day", async () => {
+it("keeps failures quiet, keeps the current catalog and tries again six hours later", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockRejectedValueOnce(
     new Error("offline"),
@@ -328,7 +328,10 @@ it("keeps failures quiet, keeps the current catalog and tries again the next day
   );
   expect(host.querySelector("[role=alert]")).toBeNull();
   expect(changed).not.toHaveBeenCalled();
-  await advance(24 * 60 * 60 * 1000);
+  // The failed check ran at about 15 seconds; the next one follows six hours later.
+  await advance(6 * 60 * 60 * 1000 - 2_000);
+  expect(automaticCalls()).toHaveLength(1);
+  await advance(2_000);
   expect(automaticCalls()).toHaveLength(2);
 });
 

@@ -51,16 +51,20 @@ pub(crate) fn observed_managed_package(
         return None;
     }
     let releases = observed_github_releases(observation)?;
-    // The same platform-stream predicate the live resolver applies.
-    let complete = |release: &GithubRelease| {
-        native_release_applies_to_platform(port, platform, release)
-            && observation
-                .releases
-                .iter()
-                .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
-    };
-    let index = select_github_release_index(&releases, port, channel, platform, complete)?;
+    // The same platform-stream predicate the live resolver applies. An incomplete
+    // chosen release cannot establish its package, so it gives no signal rather
+    // than falling back to an older complete one.
+    let applies =
+        |release: &GithubRelease| native_release_applies_to_platform(port, platform, release);
+    let index = select_github_release_index(&releases, port, channel, platform, applies)?;
     let release = &releases[index];
+    if !observation
+        .releases
+        .iter()
+        .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
+    {
+        return None;
+    }
     // A bounded window cannot establish that no newer preview exists.
     if channel == ReleaseChannel::Beta && !reviewed_is_beta_release(port, platform, release) {
         return None;

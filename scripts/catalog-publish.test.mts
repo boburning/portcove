@@ -1013,10 +1013,15 @@ void test("an observation dispatch only coalesces publication and grants no owne
   assert.match(decide.run!, /renewal-due --prior "\$PRIOR" --hours "\$hours"/u);
   assert.match(
     decide.run!,
-    /OBSERVATION_COALESCE" = true \]; then\n\s+conditional=true; hours=22/u,
+    /OBSERVATION_COALESCE" = true \]; then\n\s+conditional=true; hours=20/u,
   );
   const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
-  assert.equal(source.match(/inputs\.observation_coalesce/gu)?.length, 1);
+  // The decide step and the run name, which distinguishes these runs from manual ones.
+  assert.equal(source.match(/inputs\.observation_coalesce/gu)?.length, 2);
+  assert.match(
+    source,
+    /^run-name: Catalog publish \(\$\{\{ github\.event_name \}\}\$\{\{ inputs\.observation_coalesce && ', observation' \|\| '' \}\}\)$/mu,
+  );
   const trigger = read("catalog-publish-after-observation.yml");
   assert.deepEqual(trigger.on, {
     workflow_run: {
@@ -1054,7 +1059,7 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
     inputs: {
       observation_coalesce: {
         description:
-          "Publish completed observations only when the published timestamp is at least two hours old",
+          "Publish completed observations only when the published timestamp is at least four hours old",
         type: "boolean",
         default: false,
       },
