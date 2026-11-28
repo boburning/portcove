@@ -1182,11 +1182,25 @@ mod tests {
         assert!(!staged_content.join("user/progress.bin").exists());
         let staged_prefix = staged_content.join(prefix_path);
         assert_eq!(fs::read(&staged_prefix).unwrap(), prefix);
-        let prefix_identity = same_file::Handle::from_path(&staged_prefix).unwrap();
+        let mut prefix_identity = Some(same_file::Handle::from_path(&staged_prefix).unwrap());
         assert_eq!(fs::read(&user_file).unwrap(), fixture);
 
         drop(reservation);
-        let resumed = PortcoveService::resume_library_recovery_bundle(stage).unwrap();
+        let resumed =
+            PortcoveService::resume_library_recovery_bundle_with_progress(stage, |phase| {
+                if matches!(phase, LibraryRecoveryProgress::Verifying)
+                    && let Some(original) = prefix_identity.take()
+                {
+                    assert_eq!(
+                        same_file::Handle::from_path(&staged_prefix).unwrap(),
+                        original
+                    );
+                    // Windows requires descendant handles to close before the payload rename.
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert!(prefix_identity.is_none());
         assert_eq!(resumed.source_library_id, source_id);
         assert_eq!(resumed.bundle_id, intent.bundle_id.to_string());
         let inspected = PortcoveService::inspect_library_recovery_bundle_for_plan(
@@ -1197,10 +1211,6 @@ mod tests {
         assert_eq!(inspected.bundle_id, resumed.bundle_id);
         let final_prefix = destination.join(CONTENT_DIR).join(prefix_path);
         assert_eq!(fs::read(&final_prefix).unwrap(), prefix);
-        assert_eq!(
-            same_file::Handle::from_path(final_prefix).unwrap(),
-            prefix_identity
-        );
         assert_eq!(
             fs::read(destination.join(CONTENT_DIR).join("user/progress.bin")).unwrap(),
             fixture
