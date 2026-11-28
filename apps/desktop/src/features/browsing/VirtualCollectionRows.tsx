@@ -2,6 +2,7 @@ import {
   defaultRangeExtractor,
   useVirtualizer,
   useWindowVirtualizer,
+  type VirtualItem,
 } from "@tanstack/react-virtual";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -33,6 +34,88 @@ type Anchor = {
       }
     | undefined;
 };
+
+// Keep the returned check tied to the scroll owner and anchor that were measured.
+function alignMountedAnchor(
+  row: HTMLDivElement,
+  groupKey: string | undefined,
+  originKey: string | undefined,
+  viewportTop: number,
+  getOwner: () => HTMLElement | null,
+): (() => boolean) | undefined {
+  const card = [...row.querySelectorAll<HTMLElement>("[data-detail-return-group]")].find(
+    (item) => item.dataset.detailReturnGroup === groupKey,
+  );
+  const anchor = originKey
+    ? ([...(card?.querySelectorAll<HTMLElement>("[data-detail-origin]") ?? [])].find(
+        (item) => item.dataset.detailOrigin === originKey,
+      ) ?? card)
+    : card;
+  const owner = getOwner();
+  if (!anchor || !owner) return undefined;
+  const desired = owner.scrollTop + anchor.getBoundingClientRect().top - viewportTop;
+  owner.scrollTo({ top: desired });
+  return () => {
+    if (!anchor.isConnected || getOwner() !== owner) return false;
+    return collectionAnchorAligned(
+      anchor.getBoundingClientRect().top - viewportTop,
+      owner.scrollTop,
+      Math.max(0, owner.scrollHeight - owner.clientHeight),
+    );
+  };
+}
+
+function mountedRowsMatchMeasurements(
+  root: HTMLElement,
+  measuredRows: ReadonlySet<HTMLDivElement>,
+  virtualItems: readonly VirtualItem[],
+  margin: number,
+): boolean {
+  const items = new Map(virtualItems.map((item) => [item.index, item]));
+  return [...root.querySelectorAll<HTMLDivElement>("[data-collection-row]")].every((row) => {
+    const item = items.get(Number(row.dataset.collectionRow));
+    return (
+      measuredRows.has(row) &&
+      item !== undefined &&
+      item.size === row.offsetHeight &&
+      Math.abs(parseFloat(row.style.top) - (item.start - margin)) < 0.5
+    );
+  });
+}
+
+// Intercept Tab only when the logical next card is missing from the mounted rows.
+function unmountedTabDestination(
+  collection: HTMLElement,
+  groups: readonly GameGroup[],
+  origin: HTMLElement,
+  direction: number,
+): GameGroup | undefined {
+  const card = origin.closest<HTMLElement>("[data-detail-return-group]");
+  if (card && collection.contains(card)) {
+    const controls = focusableControls(card);
+    if (origin !== (direction > 0 ? controls.at(-1) : controls[0])) return undefined;
+    const index = groups.findIndex(({ id }) => id === card.dataset.detailReturnGroup);
+    const destination = groups[index + direction];
+    if (
+      !destination ||
+      collection.querySelector(`[data-detail-return-group="${CSS.escape(destination.id)}"]`)
+    )
+      return undefined;
+    return destination;
+  }
+
+  const controls = focusableControls(document);
+  const next = controls[controls.indexOf(origin) + direction];
+  if (!next || !collection.contains(next)) return undefined;
+  const destination = direction > 0 ? groups[0] : groups.at(-1);
+  if (
+    !destination ||
+    next.closest<HTMLElement>("[data-detail-return-group]")?.dataset.detailReturnGroup ===
+      destination.id
+  )
+    return undefined;
+  return destination;
+}
 
 /** One measured visual row preserves shared tracks, layout and collection navigation. */
 export function VirtualCollectionRows({
@@ -433,29 +516,13 @@ export function VirtualCollectionRows({
         if (row && !row.isConnected) continue;
         let aligned: (() => boolean) | undefined;
         if (target.viewportTop !== undefined && row) {
-          const card = [...row.querySelectorAll<HTMLElement>("[data-detail-return-group]")].find(
-            (item) => item.dataset.detailReturnGroup === accepted.groups[index]?.id,
+          aligned = alignMountedAnchor(
+            row,
+            accepted.groups[index]?.id,
+            target.originKey,
+            target.viewportTop,
+            () => latest.current.geometry.owner,
           );
-          const anchor =
-            (target.originKey
-              ? [...(card?.querySelectorAll<HTMLElement>("[data-detail-origin]") ?? [])].find(
-                  (item) => item.dataset.detailOrigin === target.originKey,
-                )
-              : undefined) ?? card;
-          const owner = latest.current.geometry.owner;
-          if (anchor && owner) {
-            const viewportTop = target.viewportTop;
-            const desired = owner.scrollTop + anchor.getBoundingClientRect().top - viewportTop;
-            owner.scrollTo({ top: desired });
-            aligned = () => {
-              if (!anchor.isConnected || latest.current.geometry.owner !== owner) return false;
-              return collectionAnchorAligned(
-                anchor.getBoundingClientRect().top - viewportTop,
-                owner.scrollTop,
-                Math.max(0, owner.scrollHeight - owner.clientHeight),
-              );
-            };
-          }
         } else if (target.scrollTop !== undefined) scrollWorkspaceTo(workspace(), target.scrollTop);
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         if (!valid()) break;
@@ -464,18 +531,12 @@ export function VirtualCollectionRows({
         // their first measurements. Wait for the whole mounted window's actual
         // sizes and React positions before acknowledging the specific anchor.
         const { virtualizer, geometry } = latest.current;
-        const items = new Map(virtualizer.getVirtualItems().map((item) => [item.index, item]));
-        const measuredWindow = [
-          ...element.querySelectorAll<HTMLDivElement>("[data-collection-row]"),
-        ].every((mountedRow) => {
-          const item = items.get(Number(mountedRow.dataset.collectionRow));
-          return (
-            measuredRows.has(mountedRow) &&
-            item !== undefined &&
-            item.size === mountedRow.offsetHeight &&
-            Math.abs(parseFloat(mountedRow.style.top) - (item.start - geometry.margin)) < 0.5
-          );
-        });
+        const measuredWindow = mountedRowsMatchMeasurements(
+          element,
+          measuredRows,
+          virtualizer.getVirtualItems(),
+          geometry.margin,
+        );
         if (measuredWindow && (!row || row.isConnected) && (!aligned || aligned())) return true;
       }
       return false;
@@ -600,35 +661,21 @@ export function VirtualCollectionRows({
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey ||
-        navigationScope() !== document
-      )
-        return;
-      const origin = event.target instanceof HTMLElement ? event.target : null;
-      if (fieldOwnsArrows(origin)) return;
-      if (event.key === "Home" || event.key === "End") {
-        if (!workspace()?.contains(origin)) return;
-        const end = event.key === "End";
-        const group = end ? groups.at(-1) : groups[0];
-        if (!group) return;
-        event.preventDefault();
-        const epoch = intent.current;
-        void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
-          if (valid) {
-            if (end) latest.current.virtualizer.scrollToEnd();
-            else scrollWorkspaceTo(workspace(), 0);
-          }
-        });
-        return;
-      }
-      if (event.key !== "Tab" || !origin) return;
-      const card = origin.closest<HTMLElement>("[data-detail-return-group]");
+    const moveToEdge = (event: KeyboardEvent, origin: HTMLElement | null) => {
+      if (!workspace()?.contains(origin)) return;
+      const end = event.key === "End";
+      const group = end ? groups.at(-1) : groups[0];
+      if (!group) return;
+      event.preventDefault();
+      const epoch = intent.current;
+      void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
+        if (valid) {
+          if (end) latest.current.virtualizer.scrollToEnd();
+          else scrollWorkspaceTo(workspace(), 0);
+        }
+      });
+    };
+    const moveTab = (event: KeyboardEvent, origin: HTMLElement) => {
       const direction = event.shiftKey ? -1 : 1;
       if (
         event.repeat &&
@@ -639,29 +686,8 @@ export function VirtualCollectionRows({
         event.preventDefault();
         return;
       }
-      let destination: GameGroup | undefined;
-      if (card && element.contains(card)) {
-        const controls = focusableControls(card);
-        if (origin !== (direction > 0 ? controls.at(-1) : controls[0])) return;
-        const index = groups.findIndex(({ id }) => id === card.dataset.detailReturnGroup);
-        destination = groups[index + direction];
-        if (
-          !destination ||
-          element.querySelector(`[data-detail-return-group="${CSS.escape(destination.id)}"]`)
-        )
-          return;
-      } else {
-        const controls = focusableControls(document);
-        const next = controls[controls.indexOf(origin) + direction];
-        if (!next || !element.contains(next)) return;
-        destination = direction > 0 ? groups[0] : groups.at(-1);
-        if (
-          !destination ||
-          next.closest<HTMLElement>("[data-detail-return-group]")?.dataset.detailReturnGroup ===
-            destination.id
-        )
-          return;
-      }
+      const destination = unmountedTabDestination(element, groups, origin, direction);
+      if (!destination) return;
       event.preventDefault();
       const epoch = intent.current;
       const move = { origin, direction };
@@ -681,6 +707,21 @@ export function VirtualCollectionRows({
         .finally(() => {
           if (tabPending.current === move) tabPending.current = undefined;
         });
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        navigationScope() !== document
+      )
+        return;
+      const origin = event.target instanceof HTMLElement ? event.target : null;
+      if (fieldOwnsArrows(origin)) return;
+      if (event.key === "Home" || event.key === "End") moveToEdge(event, origin);
+      else if (event.key === "Tab" && origin) moveTab(event, origin);
     };
     document.addEventListener("keydown", keydown);
     return () => document.removeEventListener("keydown", keydown);
