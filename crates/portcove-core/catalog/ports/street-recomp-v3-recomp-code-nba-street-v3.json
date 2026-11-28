@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "nba-street-v3",
       "evidence_urls": ["https://github.com/recomp-code/street-recomp-v3"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nba-street-v3-playstation-2-slus-21126",
+          "title": "NBA Street V3 (PlayStation 2 USA, SLUS-21126)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/recomp-code/street-recomp-v3/blob/a90c95b4eeb79aab8dc464503d892cc188d97fee/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

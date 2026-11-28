@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "mega-man-8",
       "evidence_urls": ["https://github.com/douglasjv/mm8"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mega-man-8-playstation-slus-00453",
+          "title": "Mega Man 8 (PlayStation USA, SLUS-00453)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/douglasjv/mm8/blob/4eae0f952df9a527d18ff1916d373619fbb1a391/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

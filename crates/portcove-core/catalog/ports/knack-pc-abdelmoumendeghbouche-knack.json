@@ -44,7 +44,16 @@
       "format_version": 1,
       "id": "knack",
       "evidence_urls": ["https://github.com/AbdelmoumenDeghbouche/knack_pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "knack-playstation-4-cusa00068-update-01-10",
+          "title": "Knack (PlayStation 4 USA, CUSA00068, update 01.10)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/AbdelmoumenDeghbouche/knack_pc/blob/b1063a82efff51a145fe9c459b5767460eee9c8c/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

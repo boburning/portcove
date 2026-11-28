@@ -8896,7 +8896,16 @@
         "evidence_urls": [
           "https://github.com/elprogramadorloco-arch/agvg2-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "advanced-v-g-2-playstation-slpm-87226",
+            "title": "Advanced V.G. 2 (PlayStation Japan, SLPM-87226)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/elprogramadorloco-arch/agvg2-recomp/blob/8a063eb5253e8f714840179ecec6e49b26d0ddad/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -20890,7 +20899,16 @@
         "evidence_urls": [
           "https://github.com/elprogramadorloco-arch/asuka100-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "asuka-120-final-playstation-slps-02074",
+            "title": "Asuka 120% Final (PlayStation Japan, SLPS-02074)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/elprogramadorloco-arch/asuka100-recomp/blob/07a121a137a40ca871a23336be68b514c2cb73cf/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -23210,7 +23228,16 @@
         "evidence_urls": [
           "https://github.com/andrebrumdev/ben10-omniverse-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ben-10-omniverse-playstation-3-blus31017-v01-00",
+            "title": "Ben 10: Omniverse (PlayStation 3 USA, BLUS31017, version 01.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/andrebrumdev/ben10-omniverse-recomp/blob/9f534e239582f3add98316804d4f011e2b31a454/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -36862,7 +36889,16 @@
           "https://github.com/dannyowelch/deception-recomp",
           "https://github.com/dannyowelch/deception-recomp/blob/fd60be7758bb20ef6622c6055f00ada1b6b7ded4/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tecmo-s-deception-invitation-to-darkness-playstation-slus-00340",
+            "title": "Tecmo's Deception: Invitation to Darkness (PlayStation USA, SLUS-00340)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/dannyowelch/deception-recomp/blob/fd60be7758bb20ef6622c6055f00ada1b6b7ded4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -38577,7 +38613,16 @@
         "evidence_urls": [
           "https://github.com/bmbelo87/ddr-1st-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dance-dance-revolution-1st-mix-playstation-slpm-86222",
+            "title": "Dance Dance Revolution 1st Mix (PlayStation Japan, SLPM-86222)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/bmbelo87/ddr-1st-recomp/blob/395aa9ff8b8d3ce0f58995749f01662be3cfa8b6/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -44975,7 +45020,16 @@
         "evidence_urls": [
           "https://github.com/Sinan-Karakaya/DQ8-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dragon-quest-viii-journey-of-the-cursed-king-playstation-2-slus-21207",
+            "title": "Dragon Quest VIII: Journey of the Cursed King (PlayStation 2 USA, SLUS-21207)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Sinan-Karakaya/DQ8-Recompiled/blob/469d3cf542b0ba25889bcdb1c69d9a196ca9c2c2/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -55068,7 +55122,16 @@
         "evidence_urls": [
           "https://github.com/sp00nznet/gh3"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "guitar-hero-iii-legends-of-rock-playstation-3-blus30074",
+            "title": "Guitar Hero III: Legends of Rock (PlayStation 3 USA, BLUS30074)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/gh3/blob/e7d5d6a0c38dc5ad5a6c5a3625ebe8dd004c5e2b/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -56878,7 +56941,16 @@
           "https://github.com/goodshepherd23/Hellnight-Recompiled",
           "https://github.com/goodshepherd23/Hellnight-Recompiled/blob/910251a71b14bd0df3b3474f22eecfe820641954/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hellnight-playstation-sles-01562",
+            "title": "Hellnight (PlayStation Europe, SLES-01562)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/goodshepherd23/Hellnight-Recompiled/blob/910251a71b14bd0df3b3474f22eecfe820641954/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hellnight"
     },
@@ -57301,7 +57373,16 @@
         "evidence_urls": [
           "https://github.com/andrebrumdev/gow2-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "god-of-war-ii-playstation-3-npua80491",
+            "title": "God of War II HD (PlayStation 3, NPUA80491)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/andrebrumdev/gow2-recomp/blob/a7c1f64c825a04bce836059671d8deb2ec0db983/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -60055,7 +60136,16 @@
         "evidence_urls": [
           "https://github.com/0xjjjjjj/halogen"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "champions-of-norrath-realms-of-everquest-playstation-2-slus-20565",
+            "title": "Champions of Norrath: Realms of EverQuest (PlayStation 2 USA, SLUS-20565)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/0xjjjjjj/halogen/blob/53833285106aa91352707841771d86ef2d00ff0c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -68317,7 +68407,16 @@
         "evidence_urls": [
           "https://github.com/lesca-191204/killzone-shadowfall-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "killzone-shadow-fall-playstation-4-cusa00190-v01-81",
+            "title": "Killzone: Shadow Fall (PlayStation 4, CUSA00190, version 01.81)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/lesca-191204/killzone-shadowfall-pc/blob/4ae4791b4f0264073589ef90459acc0229b262c1/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -68364,7 +68463,16 @@
         "evidence_urls": [
           "https://github.com/Tzeentchnet/KillzoneLiberation-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "killzone-liberation-playstation-portable-ucus98646-v1-20",
+            "title": "Killzone: Liberation (PlayStation Portable USA, UCUS98646, version 1.20)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/Tzeentchnet/KillzoneLiberation-Recomp/blob/ce33e4dbb18d671b9f8056235d4fd5b8b78a868d/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -69404,7 +69512,16 @@
         "evidence_urls": [
           "https://github.com/AbdelmoumenDeghbouche/knack_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "knack-playstation-4-cusa00068-update-01-10",
+            "title": "Knack (PlayStation 4 USA, CUSA00068, update 01.10)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/AbdelmoumenDeghbouche/knack_pc/blob/b1063a82efff51a145fe9c459b5767460eee9c8c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -70228,7 +70345,16 @@
         "evidence_urls": [
           "https://github.com/btsouth/lbp3-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "littlebigplanet-3-playstation-4-cusa00063-base-v01-00",
+            "title": "LittleBigPlanet 3 (PlayStation 4 Europe, CUSA00063, base version 01.00)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/btsouth/lbp3-pc/blob/00eabd13c0fd4e0ea3e29b1aafa2edf00b439764/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -70397,7 +70523,16 @@
         "evidence_urls": [
           "https://github.com/AndrewAltimit/legend-of-legaia-re"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "legend-of-legaia-playstation-scus-94254",
+            "title": "Legend of Legaia (PlayStation USA, SCUS-94254)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/AndrewAltimit/legend-of-legaia-re/blob/3f34cdc9f1cdccff6607c71236ec0cf67b073bf3/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -76133,7 +76268,24 @@
         "evidence_urls": [
           "https://github.com/bc160201983/medievil_2019_pc_port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "medievil-2019-playstation-4-cusa11227",
+            "title": "MediEvil (2019) (PlayStation 4, CUSA11227)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/bc160201983/medievil_2019_pc_port/blob/c5e248e2a5f0563d1e14fb7272d863a3e2e646bf/README.md"
+            ]
+          },
+          {
+            "id": "medievil-2019-playstation-4-cusa12982",
+            "title": "MediEvil (2019) (PlayStation 4 Europe, CUSA12982)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/bc160201983/medievil_2019_pc_port/blob/c5e248e2a5f0563d1e14fb7272d863a3e2e646bf/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -76875,7 +77027,16 @@
           "https://github.com/Drommedhar/mgs-reintegral/tree/c2eeb607ed58c8df20f1161da0a54002c7425cc9",
           "https://github.com/Drommedhar/mgs-reintegral"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "metal-gear-solid-playstation-slpm-86247-slpm-86248",
+            "title": "Metal Gear Solid: Integral (PlayStation Japan, discs SLPM-86247 and SLPM-86248)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Drommedhar/mgs-reintegral/blob/c2eeb607ed58c8df20f1161da0a54002c7425cc9/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Metal Gear Solid"
     },
@@ -77689,7 +77850,16 @@
         "evidence_urls": [
           "https://github.com/sernikigierki-commits/Mickeywildadventurerecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mickey-s-wild-adventure-playstation-sces-00163",
+            "title": "Mickey's Wild Adventure (PlayStation Europe, SCES-00163)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/sernikigierki-commits/Mickeywildadventurerecomp/blob/43a1f7ed97517edb1e73926e17d79334d4b0222a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -79143,7 +79313,16 @@
         "evidence_urls": [
           "https://github.com/douglasjv/mm8"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mega-man-8-playstation-slus-00453",
+            "title": "Mega Man 8 (PlayStation USA, SLUS-00453)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/douglasjv/mm8/blob/4eae0f952df9a527d18ff1916d373619fbb1a391/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -86123,7 +86302,16 @@
         "evidence_urls": [
           "https://github.com/sergiomanzur/noble-archimedes"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "castlevania-curse-of-darkness-playstation-2-slus-21168",
+            "title": "Castlevania: Curse of Darkness (PlayStation 2 USA, SLUS-21168)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/sergiomanzur/noble-archimedes/blob/02822abd47a1271c1dbd85a62db03107ca537089/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -86841,7 +87029,16 @@
         "evidence_urls": [
           "https://github.com/santiagoarce-rgb/OceanCrab"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "spongebob-truth-or-square-playstation-portable-ulus10478",
+            "title": "SpongeBob: Truth or Square (PlayStation Portable USA, ULUS10478)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/santiagoarce-rgb/OceanCrab/blob/dfc66357cfbe1674dda10bd2fcc89c54b3d022d5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -90695,7 +90892,16 @@
         "evidence_urls": [
           "https://github.com/MaouAnimus/p3d-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "persona-3-dancing-in-moonlight-playstation-4-cusa12636",
+            "title": "Persona 3: Dancing in Moonlight (PlayStation 4, CUSA12636)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/MaouAnimus/p3d-pc/blob/ad750d92cdf2942b6f244d8dcc9b633920421dd5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -90797,7 +91003,16 @@
         "evidence_urls": [
           "https://github.com/endercodezz/P3P3DS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "persona-3-portable-playstation-portable-ulus10512",
+            "title": "Persona 3 Portable (PlayStation Portable USA, ULUS10512)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/endercodezz/P3P3DS/blob/ce587d47d9c8f9a2fc7d0fcbf551750dea8f72d4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -91247,7 +91462,16 @@
         "evidence_urls": [
           "https://github.com/LevonFrench/Paranoiascape-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "paranoia-scape-playstation-slps-01375",
+            "title": "Paranoia Scape (PlayStation Japan, SLPS-01375)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/LevonFrench/Paranoiascape-Recompiled/blob/4b7b65c907578aee041f13bd8e634487890dff4a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -100157,7 +100381,16 @@
           "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md",
           "https://github.com/khasinski/rage-racer-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "rage-racer-playstation-sces-00650",
+            "title": "Rage Racer (PlayStation Europe, SCES-00650)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -100538,7 +100771,16 @@
         "evidence_urls": [
           "https://github.com/MASELKO-95/ratchet-and-clank-3-Ratchet-Clank-Up-Your-Arsenal-REcopile"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ratchet-and-clank-up-your-arsenal-playstation-2-sces-52456",
+            "title": "Ratchet & Clank 3 (PlayStation 2 Europe, SCES-52456)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/MASELKO-95/ratchet-and-clank-3-Ratchet-Clank-Up-Your-Arsenal-REcopile/blob/08f397317814340751444ba9233670e130160a6a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -100735,7 +100977,16 @@
         "evidence_urls": [
           "https://github.com/btsouth/ratchet-clank-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ratchet-and-clank-2016-playstation-4-cusa01073-base-v01-00",
+            "title": "Ratchet & Clank (2016) (PlayStation 4 Europe, CUSA01073, base version 01.00)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/btsouth/ratchet-clank-pc/blob/1bd32b6263446d7c1aaadb8d8d121b90041752b5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -101224,7 +101475,16 @@
           "https://github.com/re-rac/rerac-launcher/releases/tag/v0.3.1-alpha",
           "https://github.com/re-rac/rerac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ratchet-and-clank-playstation-2-scus-97199-v1-00",
+            "title": "Ratchet & Clank (PlayStation 2 USA, SCUS-97199, version 1.00)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/re-rac/rerac-launcher/blob/e222caf66fcd4a600dca8e52e104085302e0a88b/README.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -102287,7 +102547,16 @@
         "evidence_urls": [
           "https://github.com/JFryy/reshadowtower"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "shadow-tower-playstation-slus-00863",
+            "title": "Shadow Tower (PlayStation USA, SLUS-00863)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/JFryy/reshadowtower/blob/cb7e02b24785e6cd463169102a7d688a0dcccd5c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -103820,7 +104089,16 @@
         "evidence_urls": [
           "https://github.com/silentsudin/RoadTripAdventure-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "road-trip-choro-q-hg-2-playstation-2-slus-20398",
+            "title": "Road Trip (PlayStation 2 USA, SLUS-20398)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/silentsudin/RoadTripAdventure-recomp/blob/0f6d3613e8e32ccda5305227a578b1fb659983a8/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -113794,7 +114072,16 @@
         "evidence_urls": [
           "https://github.com/n0madic/Soulcalibur2HD-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "soulcalibur-ii-playstation-3-npub31366",
+            "title": "Soulcalibur II HD Online (PlayStation 3 USA, NPUB31366)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/n0madic/Soulcalibur2HD-recomp/blob/16da5c2940412717ab8b6ac49e566c7422610d77/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -114655,7 +114942,16 @@
           "https://github.com/Spicywonda/castlevania-chronicles-recomp/blob/0b578b91c14eeb25c06185d660954b86ff092fff/README.md",
           "https://github.com/Spicywonda/castlevania-chronicles-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "castlevania-chronicles-playstation-slus-01384",
+            "title": "Castlevania Chronicles (PlayStation USA, SLUS-01384)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Spicywonda/castlevania-chronicles-recomp/blob/0b578b91c14eeb25c06185d660954b86ff092fff/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -115523,7 +115819,16 @@
         "evidence_urls": [
           "https://github.com/brad-richardson/ssx3-120"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ssx-3-playstation-2-slus-20772",
+            "title": "SSX 3 (PlayStation 2 USA, SLUS-20772)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/brad-richardson/ssx3-120/blob/b17bcd617eb625c9ac793735496c491b6bd9e423/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -117617,7 +117922,16 @@
         "evidence_urls": [
           "https://github.com/guimaraf/plusalpha-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "street-fighter-ex-plus-alpha-playstation-slus-00548",
+            "title": "Street Fighter EX Plus Alpha (PlayStation USA, SLUS-00548)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/guimaraf/plusalpha-recomp/blob/9a9924498f292741fbb4c23881197a83d9ed51de/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Street Fighter EX Plus Alpha"
     },
@@ -117699,7 +118013,16 @@
         "evidence_urls": [
           "https://github.com/strider973/Street-Fighter-EX2-Plus-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "street-fighter-ex2-plus-playstation-slus-01105",
+            "title": "Street Fighter EX2 Plus (PlayStation USA, SLUS-01105)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/strider973/Street-Fighter-EX2-Plus-Recompiled/blob/f4151f535b258f59db62932931f940c87758c345/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Street Fighter EX2 Plus"
     },
@@ -118402,7 +118725,16 @@
         "evidence_urls": [
           "https://github.com/recomp-code/street-recomp-v3"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "nba-street-v3-playstation-2-slus-21126",
+            "title": "NBA Street V3 (PlayStation 2 USA, SLUS-21126)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/recomp-code/street-recomp-v3/blob/a90c95b4eeb79aab8dc464503d892cc188d97fee/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -118593,7 +118925,16 @@
         "evidence_urls": [
           "https://github.com/strider973/STRIDER-2-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "strider-2-playstation-slus-01163",
+            "title": "Strider 2 (PlayStation USA, SLUS-01163)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/strider973/STRIDER-2-Recompiled/blob/de06b17aec80f76d611bf99f62185901df79deb6/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Strider 2"
     },
@@ -124160,7 +124501,17 @@
           "https://github.com/TekRantGaming/simpsons-wrestling-recompiled/blob/2534cebf328cc9f3ac231b74c696532b9b5420b4/README.md",
           "https://github.com/TekRantGaming/simpsons-wrestling-recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-simpsons-wrestling-playstation-slus-01227",
+            "title": "The Simpsons Wrestling (PlayStation USA, SLUS-01227)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/TekRantGaming/simpsons-wrestling-recompiled/blob/2534cebf328cc9f3ac231b74c696532b9b5420b4/README.md",
+              "https://github.com/TekRantGaming/simpsons-wrestling-recompiled/blob/2534cebf328cc9f3ac231b74c696532b9b5420b4/game.toml"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Simpsons Wrestling"
     },
@@ -125105,7 +125456,16 @@
         "evidence_urls": [
           "https://github.com/BasedYuki/the-3rd-birthday-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-3rd-birthday-playstation-portable-ulus10567",
+            "title": "The 3rd Birthday (PlayStation Portable USA, ULUS10567)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/BasedYuki/the-3rd-birthday-recomp/blob/406b310565bde7ca0d3bdf5e006d57fbfe122cc2/.github/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -131113,7 +131473,16 @@
         "evidence_urls": [
           "https://github.com/TanookiStudios/TopGunFireAtWillRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "top-gun-fire-at-will-playstation-slus-00032",
+            "title": "Top Gun: Fire at Will (PlayStation USA, SLUS-00032)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/TanookiStudios/TopGunFireAtWillRecomp/blob/e3d118b809f857c0e34fc5d47e9712c51ab8f708/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -132663,7 +133032,16 @@
         "evidence_urls": [
           "https://github.com/mstan/TsumuLightRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tsumu-light-playstation-slps-02253",
+            "title": "Tsumu Light (PlayStation Japan, SLPS-02253)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/mstan/TsumuLightRecomp/blob/fbcd56686b63bc22404db647bef74a875cd003ba/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -133750,7 +134128,16 @@
         "evidence_urls": [
           "https://github.com/schans-arg/UFC4-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ea-sports-ufc-4-playstation-4-cusa14209-v28-00",
+            "title": "EA Sports UFC 4 (PlayStation 4, CUSA14209, version 28.00)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/schans-arg/UFC4-PC-Port/blob/ef81a9327861bfb2913eabc98cae1f6ac8ff9bd8/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -134350,7 +134737,16 @@
         "evidence_urls": [
           "https://github.com/NJH-1001/UmJamLamRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "um-jammer-lammy-playstation-sces-01753",
+            "title": "Um Jammer Lammy (PlayStation Europe, SCES-01753)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/NJH-1001/UmJamLamRecomp/blob/361fa43349cc74b5a8ff9133757d52213e84d920/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -134398,7 +134794,16 @@
         "evidence_urls": [
           "https://github.com/mstan/UmJammerLammyRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "um-jammer-lammy-playstation-scus-94448",
+            "title": "Um Jammer Lammy (PlayStation USA, SCUS-94448)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/mstan/UmJammerLammyRecomp/blob/6b81b48e0cf44aa82c0a4dc369dd020039476d14/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -137885,7 +138290,16 @@
           "https://github.com/Voicedrew11/verdite2/blob/15c54b244d592f92d85f11f3f20c3d929193f0db/README.md",
           "https://github.com/Voicedrew11/verdite2"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kings-field-ii-playstation-slus-00158",
+            "title": "King's Field (PlayStation North America, SLUS-00158)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Voicedrew11/verdite2/blob/15c54b244d592f92d85f11f3f20c3d929193f0db/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -137952,7 +138366,17 @@
           "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/README.md",
           "https://github.com/Voicedrew11/verdite3"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kings-field-iii-playstation-slus-00255",
+            "title": "King's Field II (PlayStation North America, SLUS-00255)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/README.md",
+              "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/disc/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -142076,7 +142500,17 @@
         "evidence_urls": [
           "https://github.com/KaikoClanworth1/wwe-crush-hour-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "wwe-crush-hour-playstation-2-slus-20385",
+            "title": "WWE Crush Hour (PlayStation 2 USA, SLUS-20385)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/KaikoClanworth1/wwe-crush-hour-pc/blob/68f874e5d3595b0d0d8dd845b07aa6a8bfee0d54/README.md",
+              "https://github.com/KaikoClanworth1/wwe-crush-hour-pc/blob/68f874e5d3595b0d0d8dd845b07aa6a8bfee0d54/ps2xRuntime/src/lib/games_database.cpp"
+            ]
+          }
+        ]
       }
     },
     {
@@ -142986,7 +143420,16 @@
         "evidence_urls": [
           "https://github.com/GTTeancum/xmen-mutant-academy-2-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "x-men-mutant-academy-2-playstation-slus-01382",
+            "title": "X-Men: Mutant Academy 2 (PlayStation USA, SLUS-01382)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/GTTeancum/xmen-mutant-academy-2-pc/blob/fccfbd2f7a6db28900402b26a911187e5e349b95/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "X-Men: Mutant Academy 2"
     },

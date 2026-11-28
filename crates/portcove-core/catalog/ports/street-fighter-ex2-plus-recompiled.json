@@ -62,7 +62,16 @@
       "format_version": 1,
       "id": "street-fighter-ex2-plus",
       "evidence_urls": ["https://github.com/strider973/Street-Fighter-EX2-Plus-Recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "street-fighter-ex2-plus-playstation-slus-01105",
+          "title": "Street Fighter EX2 Plus (PlayStation USA, SLUS-01105)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/strider973/Street-Fighter-EX2-Plus-Recompiled/blob/f4151f535b258f59db62932931f940c87758c345/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Street Fighter EX2 Plus"
   }
