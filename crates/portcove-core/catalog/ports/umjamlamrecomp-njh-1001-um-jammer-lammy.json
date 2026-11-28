@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "um-jammer-lammy",
       "evidence_urls": ["https://github.com/NJH-1001/UmJamLamRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "um-jammer-lammy-playstation-sces-01753",
+          "title": "Um Jammer Lammy (PlayStation Europe, SCES-01753)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/NJH-1001/UmJamLamRecomp/blob/361fa43349cc74b5a8ff9133757d52213e84d920/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

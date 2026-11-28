@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "tsumu-light",
       "evidence_urls": ["https://github.com/mstan/TsumuLightRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "tsumu-light-playstation-slps-02253",
+          "title": "Tsumu Light (PlayStation Japan, SLPS-02253)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/mstan/TsumuLightRecomp/blob/fbcd56686b63bc22404db647bef74a875cd003ba/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

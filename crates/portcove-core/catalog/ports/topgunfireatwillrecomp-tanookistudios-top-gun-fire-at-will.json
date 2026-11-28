@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "top-gun-fire-at-will",
       "evidence_urls": ["https://github.com/TanookiStudios/TopGunFireAtWillRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "top-gun-fire-at-will-playstation-slus-00032",
+          "title": "Top Gun: Fire at Will (PlayStation USA, SLUS-00032)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/TanookiStudios/TopGunFireAtWillRecomp/blob/e3d118b809f857c0e34fc5d47e9712c51ab8f708/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

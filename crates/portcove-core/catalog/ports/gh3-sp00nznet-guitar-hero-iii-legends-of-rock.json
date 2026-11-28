@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "guitar-hero-iii-legends-of-rock",
       "evidence_urls": ["https://github.com/sp00nznet/gh3"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "guitar-hero-iii-legends-of-rock-playstation-3-blus30074",
+          "title": "Guitar Hero III: Legends of Rock (PlayStation 3 USA, BLUS30074)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/gh3/blob/e7d5d6a0c38dc5ad5a6c5a3625ebe8dd004c5e2b/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

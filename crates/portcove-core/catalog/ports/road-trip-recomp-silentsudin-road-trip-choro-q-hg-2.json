@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "road-trip-choro-q-hg-2",
       "evidence_urls": ["https://github.com/silentsudin/RoadTripAdventure-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "road-trip-choro-q-hg-2-playstation-2-slus-20398",
+          "title": "Road Trip (PlayStation 2 USA, SLUS-20398)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/silentsudin/RoadTripAdventure-recomp/blob/0f6d3613e8e32ccda5305227a578b1fb659983a8/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

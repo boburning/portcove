@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "ssx-3",
       "evidence_urls": ["https://github.com/brad-richardson/ssx3-120"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ssx-3-playstation-2-slus-20772",
+          "title": "SSX 3 (PlayStation 2 USA, SLUS-20772)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/brad-richardson/ssx3-120/blob/b17bcd617eb625c9ac793735496c491b6bd9e423/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
