@@ -697,7 +697,11 @@ void test("per-port source projects all accepted operations unchanged and listin
     },
   });
   const shared = fixtureJson(readFileSync(join(catalogRoot, "catalog-shared.json")));
-  const projected = assembleCatalogRecords(shared, [...source.records, listing]);
+  const projected = assembleCatalogRecords(
+    shared,
+    [...source.authored, listing],
+    source.generation.facts,
+  );
   assert.deepEqual(projected.catalog, source.catalog);
   assert.equal(projected.directory.listings.length, source.directory.listings.length + 1);
   assert.deepEqual(
@@ -1167,7 +1171,11 @@ void test("original game identity projects exact authored groups and multiple so
     },
   };
   const record = checkedAuthoredPort(base);
-  const projected = assembleCatalogRecords(shared, [...source.records, record]);
+  const projected = assembleCatalogRecords(
+    shared,
+    [...source.authored, record],
+    source.generation.facts,
+  );
   assert.equal(projected.directory.format_version, source.directory.format_version);
   assert.equal(assembleCatalogRecords(shared, [record]).directory.format_version, 3);
   assert.deepEqual(projected.catalog, source.catalog);
@@ -1530,7 +1538,7 @@ void test("reference guides select strict new formats and retain actions and war
 
 void test("GitLab descriptive observations derive listing format8 without changing operational output", () => {
   const accepted = readCatalogSource(catalogRoot);
-  const records = structuredClone(accepted.records);
+  const records = structuredClone(accepted.authored);
   const record = records.find(
     (entry) => entry.listing.project_url === "https://gitlab.com/sonicdcer/MarioKart64Recomp",
   );
@@ -1548,7 +1556,7 @@ void test("GitLab descriptive observations derive listing format8 without changi
     releases: [],
   };
   const { ports: _ports, ...shared } = accepted.catalog;
-  const assembled = assembleCatalogRecords(shared, records);
+  const assembled = assembleCatalogRecords(shared, records, accepted.generation.facts);
   assert.equal(assembled.directory.format_version, accepted.directory.format_version);
   assert.deepEqual(assembled.catalog, accepted.catalog);
   const compatibility = {
@@ -1567,7 +1575,7 @@ void test("GitLab descriptive observations derive listing format8 without changi
     ],
   };
   record.listing.compatibility = compatibility;
-  const combined = assembleCatalogRecords(shared, records);
+  const combined = assembleCatalogRecords(shared, records, accepted.generation.facts);
   assert.equal(combined.directory.format_version, accepted.directory.format_version);
   assert.deepEqual(
     combined.directory.listings.find((listing) => listing.id === record.listing.id)?.compatibility,
