@@ -19,8 +19,50 @@
     "original_game": {
       "format_version": 1,
       "id": "sly-cooper-and-the-thievius-raccoonus",
-      "evidence_urls": ["https://github.com/FridiNaTor1/SafeHouse"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/FridiNaTor1/SafeHouse",
+        "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+        "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+      ],
+      "source_editions": [
+        {
+          "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2",
+          "title": "Sly Cooper and the Thievius Raccoonus (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/theclub654/ProjectCane/blob/39566d8eda907dbf71dc12f8c6fc0c85cb182413/README.md",
+            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/theclub654-projectcane.json",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-pal-sces-509-17",
+          "title": "Sly Raccoon (PlayStation 2 Europe, SCES-509.17)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-ntsc-j-scps-150-36",
+          "title": "Kaitou Sly Cooper (PlayStation 2 Japan, SCPS-150.36)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-ntsc-k-scka-200-04",
+          "title": "Sly Cooper: Jeonseolui Bibeobseoreul Chajaseo (PlayStation 2 Korea, SCKA-200.04)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sly Cooper and the Thievius Raccoonus"
   }

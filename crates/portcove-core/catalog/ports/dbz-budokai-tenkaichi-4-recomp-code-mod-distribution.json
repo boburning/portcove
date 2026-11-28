@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "dragon-ball-z-budokai-tenkaichi-4",
-      "evidence_urls": ["https://github.com/recomp-code/dbz-bt4-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/recomp-code/dbz-bt4-recomp",
+        "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dragon-ball-z-budokai-tenkaichi-4-playstation-2-team-bt4-beta-14-rev-2-slus-219-78",
+          "title": "Dragon Ball Z: Budokai Tenkaichi 4 (Team BT4 mod Beta 14 Rev. 2, PlayStation 2, SLUS-219.78)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 4"
   }
