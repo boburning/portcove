@@ -1400,7 +1400,6 @@ pub(crate) fn migrate(transaction: &rusqlite::Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
 /// The scheduled acquisition path, admitted through the ordinary publisher.
 #[cfg(test)]
 pub(crate) async fn scheduled_refresh_fixture<T: Transport + Send + Sync + 'static>(
@@ -1428,6 +1427,7 @@ pub(crate) fn stored_timestamp_version(library: &Library) -> Option<u64> {
     Some(stored.proof.provenance().roles[1].version)
 }
 
+#[cfg(test)]
 pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
     service: &PortcoveService,
     source: &DefinitionRepositorySource,
