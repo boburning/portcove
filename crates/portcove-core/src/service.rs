@@ -3687,15 +3687,13 @@ impl PortcoveService {
                             .await;
                         // A rate-limited lookup is unknown, never "no newer release":
                         // the check is not recorded and stays first for the next one.
-                        if let Err(error) = &ordinary
-                            && crate::failure::is_rate_limited(error)
-                        {
-                            return Err(ordinary.err().expect("checked above"));
+                        match ordinary {
+                            Err(error) if crate::failure::is_rate_limited(&error) => Err(error),
+                            result => Ok(result
+                                .ok()
+                                .filter(|latest| latest.release.version != release.release.version)
+                                .map(|latest| latest.release.version)),
                         }
-                        Ok(ordinary
-                            .ok()
-                            .filter(|latest| latest.release.version != release.release.version)
-                            .map(|latest| latest.release.version))
                     })
                     .await?
             } else {
@@ -10777,7 +10775,7 @@ mod tests {
         let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
         let first = service.check_updates([broken.clone()]).await.unwrap();
         assert!(first[0].1.is_err());
-        assert!(library.update_checked_at().unwrap().get(&broken).is_none());
+        assert!(!library.update_checked_at().unwrap().contains_key(&broken));
         assert!(
             library
                 .update_check_attempted_at()
