@@ -160,6 +160,7 @@ import {
   type WorkerState,
 } from "./listing-package-facts.mts";
 import { isRecord } from "./runtime-values.mts";
+import { GitHubApiError } from "./github-operation.mts";
 import { listingDirectoryTextMaximum } from "./listing-directory-carrier.mts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -1835,8 +1836,14 @@ export async function restoreProposedInspections(input: {
       reference.sha
   )
     return;
-  const facts = parseCatalogSource(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  checkListingFactsTable(facts);
+  let facts: ListingFactsTable;
+  try {
+    const parsed = parseCatalogSource(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    checkListingFactsTable(parsed);
+    facts = parsed;
+  } catch {
+    return;
+  }
   const provenance = facts.provenance;
   if (
     !provenance ||
@@ -3830,8 +3837,9 @@ async function main(argv: string[]): Promise<string> {
       const recent: unknown[] = history.slice(-5).reverse();
       for (const record of recent) {
         if (!isRecord(record) || typeof record.run_id !== "string") continue;
+        const runId = record.run_id;
         const recovered = await restoreProposedInspections({
-          runId: record.run_id,
+          runId,
           repository: repo,
           appSlug,
           read: (route) => githubJson(`https://api.github.com/repos/${repo}${route}`, token()),
@@ -3848,11 +3856,20 @@ async function main(argv: string[]): Promise<string> {
             return bytes;
           },
           readOutputs: readSealedProposedOutputs,
+        }).catch((error: unknown) => {
+          const status =
+            error instanceof GithubStatusError || error instanceof GitHubApiError
+              ? error.status
+              : null;
+          if (!(error instanceof OversizedResponseError) && status !== 404 && status !== 410)
+            throw error;
+          process.stderr.write(`Inspection evidence for batch ${runId} is unavailable.\n`);
+          return undefined;
         });
         if (!recovered) continue;
         mkdirSync(path.dirname(option.output), { recursive: true });
         writeFileSync(option.output, recovered.bytes, { flag: "wx" });
-        return `Recovered inspection receipts from batch ${record.run_id} at ${recovered.head} (${recovered.bytes.length} bytes).\n`;
+        return `Recovered inspection receipts from batch ${runId} at ${recovered.head} (${recovered.bytes.length} bytes).\n`;
       }
       return "No verified proposal inspection receipts were recovered.\n";
     }
@@ -4546,7 +4563,11 @@ async function readSealedProposedOutputs(runId: string) {
   );
   if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
     return;
-  return artifactFiles(archive, ["outputs.json"]).get("outputs.json");
+  try {
+    return artifactFiles(archive, ["outputs.json"]).get("outputs.json");
+  } catch {
+    return undefined;
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1484,9 +1484,7 @@ void test("an evicted inspection cache recovers only the exact sealed App propos
   const runId = provenance.workflow_run_id;
   const head = "a".repeat(40);
   const bytes = Buffer.from(JSON.stringify({ ...emptyFactsTable(), provenance }));
-  const sha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
   const path = "crates/portcove-core/catalog/listing-package-facts.generated.json";
-  const facts = { path, type: "file", sha, size: bytes.length };
   const repo = { full_name: repository };
   const pull = {
     head: { ref: batchBranchPrefix + runId, repo, sha: head },
@@ -1507,22 +1505,28 @@ void test("an evicted inspection cache recovers only the exact sealed App propos
     candidate = pull,
     producer = run,
     table = bytes,
+    sealedBytes = bytes,
     outputBytes = bytes,
     dryRun = false,
-  } = {}) =>
-    restoreProposedInspections({
+  } = {}) => {
+    const sha = createHash("sha1")
+      .update(`blob ${sealedBytes.length}\0`)
+      .update(sealedBytes)
+      .digest("hex");
+    return restoreProposedInspections({
       runId,
       repository,
       appSlug,
       read: async (route) => {
         if (route.startsWith("/pulls?")) return [candidate];
         if (route === `/actions/runs/${runId}`) return producer;
-        if (route === `/contents/${path}?ref=${head}`) return facts;
+        if (route === `/contents/${path}?ref=${head}`)
+          return { path, type: "file", sha, size: sealedBytes.length };
         throw Error("Unexpected recovery request");
       },
       readBlob: async (id, length) => {
         assert.equal(id, sha);
-        assert.equal(length, bytes.length);
+        assert.equal(length, sealedBytes.length);
         return table;
       },
       readOutputs: async (requested) => {
@@ -1534,6 +1538,7 @@ void test("an evicted inspection cache recovers only the exact sealed App propos
         );
       },
     });
+  };
   assert.deepEqual(await recover(), { bytes, head });
   assert.equal(
     await recover({ candidate: { ...pull, user: { ...pull.user, login: "other[bot]" } } }),
@@ -1544,6 +1549,8 @@ void test("an evicted inspection cache recovers only the exact sealed App propos
     undefined,
   );
   assert.equal(await recover({ table: Buffer.from("removed") }), undefined);
+  const malformed = Buffer.from("{");
+  assert.equal(await recover({ table: malformed, sealedBytes: malformed }), undefined);
   assert.equal(await recover({ outputBytes: Buffer.from("another table") }), undefined);
   assert.equal(await recover({ dryRun: true }), undefined);
 });
@@ -4207,6 +4214,7 @@ void test("the workflow retains inspections independently and binds reuse to the
     jobs: Record<
       string,
       {
+        permissions?: Record<string, string>;
         steps: {
           id?: string;
           name?: string;
@@ -4218,19 +4226,24 @@ void test("the workflow retains inspections independently and binds reuse to the
     >;
   };
   const { prepare, inspect, combine, decide } = workflow.jobs;
-  const restored = prepare!.steps.find(
+  assert.deepEqual(prepare?.permissions, {
+    contents: "read",
+    actions: "read",
+    "pull-requests": "read",
+  });
+  const restored = prepare.steps.find(
     (step) => step.name === "Restore independent archive inspection evidence",
   );
   const saved = combine!.steps.find(
     (step) => step.name === "Retain completed inspections before generating any catalog change",
   );
-  const recovery = prepare!.steps.find(
+  const recovery = prepare.steps.find(
     (step) => step.name === "Recover sealed proposal inspections when the cache is missing",
   );
-  const inputs = prepare!.steps.find((step) => step.id === "inputs");
+  const inputs = prepare.steps.find((step) => step.id === "inputs");
   assert.ok(restored && recovery && inputs);
-  assert.ok(prepare!.steps.indexOf(restored) < prepare!.steps.indexOf(recovery));
-  assert.ok(prepare!.steps.indexOf(recovery) < prepare!.steps.indexOf(inputs));
+  assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(recovery));
+  assert.ok(prepare.steps.indexOf(recovery) < prepare.steps.indexOf(inputs));
   assert.match(
     recovery.run ?? "",
     /! -s "\$WORK\/inspection-receipts\/facts\.json"[\s\S]*restore-proposed-inspections/u,
@@ -4241,10 +4254,7 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.match(saved?.if ?? "", /env\.DRY_RUN != 'true'/u);
   const generate = combine!.steps.findIndex((step) => step.id === "generate");
   assert.ok(saved && combine!.steps.indexOf(saved) < generate);
-  assert.match(
-    prepare!.steps.find((step) => step.id === "inputs")?.run ?? "",
-    /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u,
-  );
+  assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",
     /inputs\/state-before\.json[\s\S]*state\.inspection_receipts = receipts/u,

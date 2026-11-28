@@ -356,6 +356,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       shards: ${{ steps.shards.outputs.shards }}
       now: ${{ steps.inputs.outputs.now }}
