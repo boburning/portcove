@@ -178,51 +178,20 @@ function OfficialCatalogControls({ generation, disabled, onChanged }: OfficialCa
       record.context.libraryGeneration === generation &&
       record.context.target.id === "official-catalog",
   );
-  const checkboxId = `official-catalog-automatic-${generation}`;
+
   return (
     <SettingsRow aria-label={t("catalog.title")} aria-busy={saving || working}>
       <h2>{t("catalog.title")}</h2>
       <p>{t("catalog.description")}</p>
-      {loading ? (
-        <p role="status">{t("catalog.loading")}</p>
-      ) : review?.configured ? (
-        automatic !== undefined && (
-          <>
-            <label
-              htmlFor={checkboxId}
-              className="flex min-h-10 cursor-pointer items-start gap-3 rounded-pc-md bg-[var(--color-bg-subtle)] p-3"
-            >
-              <Checkbox
-                data-focusable
-                className="mt-0.5"
-                id={checkboxId}
-                // Base UI's checkbox is not named by the wrapping label.
-                aria-labelledby={`${checkboxId}-label`}
-                aria-describedby={`${checkboxId}-description`}
-                checked={automatic}
-                disabled={saving}
-                onCheckedChange={(checked) => void choose(checked)}
-              />
-              <span className="grid gap-0.5">
-                <span id={`${checkboxId}-label`} className="font-bold text-pc-foreground">
-                  {t("catalog.automatic.label")}
-                </span>
-                <small id={`${checkboxId}-description`} className={mutedCopyClass}>
-                  {t("catalog.automatic.description")}
-                </small>
-              </span>
-            </label>
-            <p className={mutedCopyClass} role="status">
-              <CatalogCheckStatus
-                automatic={automatic}
-                check={lastCheck?.generation === generation ? lastCheck : undefined}
-              />
-            </p>
-          </>
-        )
-      ) : review ? (
-        <p>{t("catalog.unavailable")}</p>
-      ) : null}
+      <AutomaticCatalogSettings
+        generation={generation}
+        loading={loading}
+        review={review}
+        automatic={automatic}
+        saving={saving}
+        lastCheck={lastCheck}
+        choose={choose}
+      />
       {error && (
         <p role="alert">{error.kind === "text" ? error.text : t("catalog.choiceFailed")}</p>
       )}
@@ -258,6 +227,65 @@ function OfficialCatalogControls({ generation, disabled, onChanged }: OfficialCa
         </Button>
       )}
     </SettingsRow>
+  );
+}
+
+function AutomaticCatalogSettings({
+  generation,
+  loading,
+  review,
+  automatic,
+  saving,
+  lastCheck,
+  choose,
+}: {
+  generation: number;
+  loading: boolean;
+  review: OfficialCatalogReview | undefined;
+  automatic: boolean | undefined;
+  saving: boolean;
+  lastCheck: AutomaticCatalogCheck | undefined;
+  choose: (enabled: boolean) => Promise<void>;
+}) {
+  const { t } = useAppTranslation("catalogUpdates");
+  if (loading) return <p role="status">{t("catalog.loading")}</p>;
+  if (!review) return null;
+  if (!review.configured) return <p>{t("catalog.unavailable")}</p>;
+  if (automatic === undefined) return null;
+  const checkboxId = `official-catalog-automatic-${generation}`;
+  return (
+    <>
+      <label
+        htmlFor={checkboxId}
+        className="flex min-h-10 cursor-pointer items-start gap-3 rounded-pc-md bg-[var(--color-bg-subtle)] p-3"
+      >
+        <Checkbox
+          data-focusable
+          className="mt-0.5"
+          id={checkboxId}
+          // Base UI's checkbox is not named by the wrapping label.
+          aria-labelledby={`${checkboxId}-label`}
+          aria-describedby={`${checkboxId}-description`}
+          checked={automatic}
+          disabled={saving}
+          onCheckedChange={(checked) => void choose(checked)}
+        />
+        <span className="grid gap-0.5">
+          <span id={`${checkboxId}-label`} className="font-bold text-pc-foreground">
+            {t("catalog.automatic.label")}
+          </span>
+          <small id={`${checkboxId}-description`} className={mutedCopyClass}>
+            {t("catalog.automatic.description")}
+          </small>
+        </span>
+      </label>
+      <p className={mutedCopyClass} role="status">
+        <CatalogCheckStatus
+          automatic={automatic}
+          check={lastCheck?.generation === generation ? lastCheck : undefined}
+        />
+      </p>
+    </>
   );
 }
 
