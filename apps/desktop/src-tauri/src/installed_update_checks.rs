@@ -44,7 +44,7 @@ pub(crate) async fn check_installed_automatically(
     // GitHub's allowance report costs no allowance. Core asks for it only while it
     // holds the check guard and a due game reads GitHub.
     let observer = state.inner().clone();
-    let allowance = async move || {
+    let allowance = move || async move {
         let status = crate::github_status_observation(&observer)
             .ok()?
             .await

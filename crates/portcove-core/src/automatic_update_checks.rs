@@ -193,12 +193,15 @@ impl PortcoveService {
     /// rest; games that do not fit stay due and go first after the reset.
     /// Installations Core would refuse to check (a pending setup, or an external
     /// folder beside the managed one) are left to the player's own check.
-    pub async fn check_installed_updates_automatically(
+    pub async fn check_installed_updates_automatically<Allowance>(
         &self,
         preferences: &crate::HostPreferenceStore,
         trigger: AutomaticUpdateCheckTrigger,
-        allowance: impl AsyncFnOnce() -> Option<AutomaticCheckAllowance>,
-    ) -> Result<AutomaticUpdateCheck> {
+        allowance: impl FnOnce() -> Allowance,
+    ) -> Result<AutomaticUpdateCheck>
+    where
+        Allowance: std::future::Future<Output = Option<AutomaticCheckAllowance>>,
+    {
         if !preferences.automatic_installed_update_checks()? {
             return Ok(AutomaticUpdateCheck {
                 outcome: AutomaticUpdateCheckOutcome::TurnedOff,
@@ -251,20 +254,15 @@ impl PortcoveService {
         };
         if let Some(allowance) = allowance {
             let spendable = allowance.remaining / 2;
-            let mut costs = HashMap::new();
-            let mut cost_of = async |count: usize| -> Result<u64> {
-                if let Some(cost) = costs.get(&count) {
-                    return Ok(*cost);
-                }
-                let cost = u64::from(
-                    self.forecast_update_checks(due[..count].to_vec())
+            let due_ref = &due;
+            let cost_of = |count: usize| async move {
+                Ok(u64::from(
+                    self.forecast_update_checks(due_ref[..count].to_vec())
                         .await?
                         .counted_requests,
-                );
-                costs.insert(count, cost);
-                Ok(cost)
+                ))
             };
-            let admitted = admitted_prefix(due.len(), spendable, &mut cost_of).await?;
+            let admitted = admitted_prefix(due.len(), spendable, cost_of).await?;
             if admitted < due.len() {
                 due.truncate(admitted);
                 // Without a reported reset, look again after the usual throttle wait.
@@ -326,11 +324,14 @@ pub struct AutomaticCheckAllowance {
 /// The longest prefix of `len` ordered games whose forecast cost fits `spendable`.
 /// Costs are non-decreasing in the prefix length, so a binary search asks the
 /// local forecast only a logarithmic number of times.
-async fn admitted_prefix(
+async fn admitted_prefix<Cost>(
     len: usize,
     spendable: u64,
-    cost_of: &mut impl AsyncFnMut(usize) -> Result<u64>,
-) -> Result<usize> {
+    cost_of: impl Fn(usize) -> Cost,
+) -> Result<usize>
+where
+    Cost: std::future::Future<Output = Result<u64>>,
+{
     if cost_of(len).await? <= spendable {
         return Ok(len);
     }
@@ -403,16 +404,16 @@ mod tests {
     async fn the_reserve_admits_the_longest_affordable_prefix() {
         // Two requests per game, with games 3 and 4 sharing one repository.
         let costs = [0_u64, 2, 4, 6, 6, 8, 10];
-        let mut asked = Vec::new();
-        let mut cost_of = async |count: usize| -> Result<u64> {
-            asked.push(count);
-            Ok(costs[count])
+        let asked = std::cell::RefCell::new(Vec::new());
+        let cost_of = |count: usize| {
+            asked.borrow_mut().push(count);
+            std::future::ready(Ok(costs[count]))
         };
-        assert_eq!(admitted_prefix(6, 30, &mut cost_of).await.unwrap(), 6);
-        assert_eq!(admitted_prefix(6, 7, &mut cost_of).await.unwrap(), 4);
-        assert_eq!(admitted_prefix(6, 1, &mut cost_of).await.unwrap(), 0);
-        assert_eq!(admitted_prefix(0, 0, &mut cost_of).await.unwrap(), 0);
-        assert!(asked.len() < 12, "{asked:?}");
+        assert_eq!(admitted_prefix(6, 30, cost_of).await.unwrap(), 6);
+        assert_eq!(admitted_prefix(6, 7, cost_of).await.unwrap(), 4);
+        assert_eq!(admitted_prefix(6, 1, cost_of).await.unwrap(), 0);
+        assert_eq!(admitted_prefix(0, 0, cost_of).await.unwrap(), 0);
+        assert!(asked.borrow().len() < 12, "{:?}", asked.borrow());
     }
 
     #[test]
