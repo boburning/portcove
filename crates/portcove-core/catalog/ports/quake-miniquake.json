@@ -49,7 +49,16 @@
         "https://github.com/MiniLangProject/MiniQuake/blob/v2026.10.23/README.md#quick-start",
         "https://github.com/MiniLangProject/MiniQuake"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-pc",
+          "title": "Quake (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/MiniLangProject/MiniQuake/blob/e857c18566372302a4fd0165573482f2157ede53/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

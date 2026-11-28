@@ -28701,7 +28701,16 @@
           "https://github.com/nxengine/nxengine-evo/tree/761d86db42439d0a37239858d2e024dbc80fe601",
           "https://github.com/nxengine/nxengine-evo"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "cave-story-pc",
+            "title": "Cave Story (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/nxengine/nxengine-evo/blob/761d86db42439d0a37239858d2e024dbc80fe601/src/extract/main.cpp"
+            ]
+          }
+        ]
       }
     },
     {
@@ -45120,7 +45129,32 @@
           "https://github.com/OpenDUNE/OpenDUNE/tree/af3f3239eca1073ac9d621286014fba282c1dc5a",
           "https://github.com/OpenDUNE/OpenDUNE"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dune-ii-pc-v1-07-eu",
+            "title": "Dune II (PC, version 1.07, EU data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+            ]
+          },
+          {
+            "id": "dune-ii-pc-v1-07-hs",
+            "title": "Dune II (PC, version 1.07, HS data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+            ]
+          },
+          {
+            "id": "dune-ii-pc-v1-07-us",
+            "title": "Dune II (PC, version 1.07, US data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenDUNE/OpenDUNE/blob/af3f3239eca1073ac9d621286014fba282c1dc5a/README"
+            ]
+          }
+        ]
       }
     },
     {
@@ -47154,7 +47188,16 @@
           "https://github.com/elraro/atomic-bomberman",
           "https://github.com/elraro/atomic-bomberman/blob/47b4c806778c9e476e44da2d2ebf5d38184e2104/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/elraro/atomic-bomberman/blob/56b8d69a6cf15878f5ceec9dd9052cb491ff2b81/README.md"
+            ],
+            "id": "atomic-bomberman-windows-1997",
+            "title": "Atomic Bomberman (Windows, 1997)",
+            "system": "windows"
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -57388,7 +57431,16 @@
           "https://github.com/FWGS/xash3d-fwgs",
           "https://github.com/FWGS/xash3d-fwgs/tree/a7becfdf8d134eb2ae5cd083a45c816e6b4e42fc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "half-life-pc-steam",
+            "title": "Half-Life (PC, Steam edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/FWGS/xash3d-fwgs/blob/89962fea6f4fe2b6a2220173f50e8352b6d980c4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -63222,7 +63274,16 @@
           "https://github.com/JGRennison/OpenTTD-patches/blob/jgrpp/installation.md",
           "https://github.com/JGRennison/OpenTTD-patches"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "transport-tycoon-deluxe-pc",
+            "title": "Transport Tycoon Deluxe (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/JGRennison/OpenTTD-patches/blob/5d2cfc4c2b5f058cbf731555ce476da6e0efcaf9/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -81447,7 +81508,16 @@
           "https://github.com/OpenSC2K/OpenSC2K/blob/main/docs/install.md",
           "https://github.com/OpenSC2K/OpenSC2K"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/OpenSC2K/OpenSC2K/blob/e99ef12fc245549fe37766ee7269e6a621a26581/docs/install.md"
+            ],
+            "id": "simcity-2000-special-edition-windows-95-1996",
+            "title": "SimCity 2000 Special Edition (Windows 95, 1996)",
+            "system": "windows"
+          }
+        ]
       }
     },
     {
@@ -94911,7 +94981,16 @@
           "https://github.com/andrei-drexler/ironwail/tree/1eabd0df21130e55d94496c7af177e2dcbed75df",
           "https://github.com/andrei-drexler/ironwail"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-pc",
+            "title": "Quake (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/andrei-drexler/ironwail/blob/1eabd0df21130e55d94496c7af177e2dcbed75df/README.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -94989,7 +95068,16 @@
           "https://github.com/MiniLangProject/MiniQuake/blob/v2026.10.23/README.md#quick-start",
           "https://github.com/MiniLangProject/MiniQuake"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-pc",
+            "title": "Quake (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/MiniLangProject/MiniQuake/blob/e857c18566372302a4fd0165573482f2157ede53/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -125714,7 +125802,16 @@
           "https://github.com/pelya/openttd-android/blob/a3163e003f86ff2b4e56e739456b44e2bd34f5b0/README.md",
           "https://wiki.openttd.org/en/Community/Patches/Compiling%20and%20installing%20the%20unofficial%20Android%20port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "transport-tycoon-deluxe-pc",
+            "title": "Transport Tycoon Deluxe (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/pelya/openttd-android/blob/a3163e003f86ff2b4e56e739456b44e2bd34f5b0/README.md"
+            ]
+          }
+        ]
       },
       "platforms": []
     },
