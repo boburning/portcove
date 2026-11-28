@@ -30,6 +30,10 @@ required-features = ["qualification-fixtures"]
 name = "forbidden-memories-launcher-probe"
 required-features = ["qualification-fixtures"]
 
+[[example]]
+name = "windows-recovery-secure-store"
+required-features = ["qualification-fixtures"]
+
 [dependencies]
 portcove-listing-carrier = { path = "../portcove-listing-carrier" }
 async-trait.workspace = true
