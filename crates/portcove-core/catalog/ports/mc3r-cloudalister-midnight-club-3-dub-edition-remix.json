@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/cloudalister/mc3r"],
       "source_editions": [
         {
-          "id": "midnight-club-3-dub-edition-playstation-2",
-          "title": "Midnight Club 3: DUB Edition (PlayStation 2)",
+          "id": "midnight-club-3-dub-edition-remix-ps2-usa-slus-21355",
+          "title": "Midnight Club 3: DUB Edition Remix (PlayStation 2 USA, SLUS-21355)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/cloudalister/mc3r/blob/f90e59f3ed91124b8ed747e1572e2c02477e62fd/README.md"

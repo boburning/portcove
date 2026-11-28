@@ -13,10 +13,20 @@
       "evidence_urls": ["https://github.com/SickSartori/mc3port"],
       "source_editions": [
         {
-          "id": "midnight-club-3-dub-edition-xbox",
-          "title": "Midnight Club 3: DUB Edition Remix (Xbox)",
+          "id": "midnight-club-3-dub-edition-remix-xbox-europe",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox Europe)",
           "system": "xbox",
-          "evidence_urls": ["https://github.com/SickSartori/mc3port"]
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
+        },
+        {
+          "id": "midnight-club-3-dub-edition-remix-xbox-usa",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
         }
       ]
     },

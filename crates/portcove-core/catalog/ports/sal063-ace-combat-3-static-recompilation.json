@@ -35,7 +35,16 @@
         "https://github.com/sal063/Ace-Combat-3-static-recompilation/blob/0dfb14971b6a5f0f001f02dcc810e6ec6c0065a5/README.md",
         "https://github.com/sal063/Ace-Combat-3-static-recompilation"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ace-combat-3-electrosphere-ps1-japan-asia-rev1-slps-02020-02021",
+          "title": "Ace Combat 3: Electrosphere (PlayStation Japan/Asia Rev 1, Disc 1 SLPS-02020 and Disc 2 SLPS-02021)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/sal063/Ace-Combat-3-static-recompilation/blob/0dfb14971b6a5f0f001f02dcc810e6ec6c0065a5/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ace Combat 3: Electrosphere"
   }
