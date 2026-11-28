@@ -467,11 +467,10 @@ function DiscoveryResults({
       candidate.inspection.record ? [candidate.inspection.record] : [],
     ) ??
     [];
-  const limits = [
-    ...new Set([...(report?.limits_reached ?? []), ...(inbox?.stats.limits_reached ?? [])]),
-  ];
-  const issues = [...(report?.issues ?? []), ...(inbox?.stats.issues ?? [])];
-  const issuesOmitted = (report?.issues_omitted ?? 0) + (inbox?.stats.issues_omitted ?? 0);
+  const scans = [report, inbox?.stats].filter((scan) => scan !== undefined);
+  const limits = [...new Set(scans.flatMap((scan) => scan.limits_reached ?? []))];
+  const issues = scans.flatMap((scan) => scan.issues ?? []);
+  const issuesOmitted = scans.reduce((count, scan) => count + (scan.issues_omitted ?? 0), 0);
   const limitSource = report ? "folder" : "inbox";
   if (!report && !inbox) return null;
   return (
