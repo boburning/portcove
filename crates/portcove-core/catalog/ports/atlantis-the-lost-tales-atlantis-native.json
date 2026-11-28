@@ -53,7 +53,24 @@
         "https://github.com/ripleyXLR8/atlantis-native",
         "https://github.com/ripleyXLR8/atlantis-native/blob/44ad4d0f9c1ccd449c6d895ee6a7bf4f798d3df7/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "atlantis-the-lost-tales-pc-retail-cd",
+          "title": "Atlantis: The Lost Tales (PC retail CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+          ]
+        },
+        {
+          "id": "atlantis-the-lost-tales-pc-gog",
+          "title": "Atlantis: The Lost Tales (PC GOG edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

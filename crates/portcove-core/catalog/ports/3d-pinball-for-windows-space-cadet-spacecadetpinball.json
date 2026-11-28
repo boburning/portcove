@@ -57,7 +57,24 @@
       "evidence_urls": [
         "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "3d-pinball-for-windows-space-cadet-windows",
+          "title": "3D Pinball for Windows: Space Cadet",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
+          ]
+        },
+        {
+          "id": "3d-pinball-for-windows-space-cadet-full-tilt",
+          "title": "Space Cadet (Full Tilt! Pinball, PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

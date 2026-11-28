@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "alien-shooter",
       "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "alien-shooter-pc",
+          "title": "Alien Shooter (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+            "https://store.steampowered.com/app/33100/Alien_Shooter/"
+          ]
+        }
+      ]
     },
     "original_game_title": "Alien Shooter"
   }

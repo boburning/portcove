@@ -7109,7 +7109,24 @@
         "evidence_urls": [
           "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "3d-pinball-for-windows-space-cadet-windows",
+            "title": "3D Pinball for Windows: Space Cadet",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
+            ]
+          },
+          {
+            "id": "3d-pinball-for-windows-space-cadet-full-tilt",
+            "title": "Space Cadet (Full Tilt! Pinball, PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/k4zmu2a/SpaceCadetPinball/blob/cb9b7b886244a27773f66b0b19fdc2998392565e/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -18106,7 +18123,17 @@
         "evidence_urls": [
           "https://github.com/siohaza/OpenGromada"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "alien-shooter-pc",
+            "title": "Alien Shooter (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+              "https://store.steampowered.com/app/33100/Alien_Shooter/"
+            ]
+          }
+        ]
       },
       "original_game_title": "Alien Shooter",
       "platforms": [],
@@ -20751,7 +20778,24 @@
           "https://github.com/ripleyXLR8/atlantis-native",
           "https://github.com/ripleyXLR8/atlantis-native/blob/44ad4d0f9c1ccd449c6d895ee6a7bf4f798d3df7/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "atlantis-the-lost-tales-pc-retail-cd",
+            "title": "Atlantis: The Lost Tales (PC retail CD)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+            ]
+          },
+          {
+            "id": "atlantis-the-lost-tales-pc-gog",
+            "title": "Atlantis: The Lost Tales (PC GOG edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ripleyXLR8/atlantis-native/blob/be1977b100409615833e7153dfd6d69421f2fc89/README.md"
+            ]
+          }
+        ]
       },
       "availability": "unknown"
     },
@@ -42159,7 +42203,16 @@
           "https://github.com/Erick194/DoomIIRPG-RE#readme",
           "https://github.com/Erick194/DoomIIRPG-RE"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "doom-ii-rpg-ios",
+            "title": "Doom II RPG (iOS)",
+            "system": "ios",
+            "evidence_urls": [
+              "https://github.com/Erick194/DoomIIRPG-RE/blob/ba6227d82c4f70ec46453c803ce2ded1b519b1fc/src/Main.cpp"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64"
@@ -42463,7 +42516,17 @@
           "https://github.com/Erick194/DoomRPG-RE#readme",
           "https://github.com/Erick194/DoomRPG-RE"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "doom-rpg-brew",
+            "title": "Doom RPG (BREW)",
+            "system": "brew",
+            "evidence_urls": [
+              "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/README.md",
+              "https://github.com/Erick194/DoomRPG-RE/blob/8ff35da34478170eb3c9d42604184f1174b4558c/src/Main.c"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64"
@@ -58419,7 +58482,24 @@
           "https://github.com/ihhub/fheroes2",
           "https://github.com/ihhub/fheroes2/tree/2685c2188b541660f1ce261b554c3e92f79b1775"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "heroes-of-might-and-magic-ii-pc",
+            "title": "Heroes of Might and Magic II (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ihhub/fheroes2/blob/ca8bad22bee0d20fe1b3f78d92076c6e70d49316/docs/INSTALL.md"
+            ]
+          },
+          {
+            "id": "heroes-of-might-and-magic-ii-pc-demo",
+            "title": "Heroes of Might and Magic II (PC demo)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ihhub/fheroes2/blob/ca8bad22bee0d20fe1b3f78d92076c6e70d49316/docs/INSTALL.md"
+            ]
+          }
+        ]
       },
       "download_asset_hints": {
         "linux-x86-64": [
@@ -60800,7 +60880,16 @@
           "https://github.com/InsanityBringer/PiccuEngine/blob/v1.3.0-proto4/docs/readme.md",
           "https://github.com/InsanityBringer/PiccuEngine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "descent-3-pc-1-4",
+            "title": "Descent 3 (PC, patched to 1.4)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/InsanityBringer/PiccuEngine/blob/4627d77e8fe8bd94961f4d577efb7558a3aa6305/docs/readme.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64"
@@ -61116,7 +61205,16 @@
           "https://github.com/isledecomp/isle-portable/blob/continuous/README.md",
           "https://github.com/isledecomp/isle-portable"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "lego-island-pc-1-1-english",
+            "title": "LEGO Island (PC, English 1.1)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/isledecomp/isle-portable/blob/5273a9b9862b56d969601001dd97b37937f0ed14/README.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -61834,7 +61932,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jade-empire-pc",
+            "title": "Jade Empire (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/jade/jade.cpp"
+            ]
+          }
+        ]
       },
       "original_game_title": "Jade Empire",
       "platforms": [],
@@ -61895,7 +62002,32 @@
           "https://github.com/ja2-stracciatella/ja2-stracciatella",
           "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/11e9430b67d788b73f7a57d22166e8b500c23dab/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jagged-alliance-2-pc",
+            "title": "Jagged Alliance 2 (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+            ]
+          },
+          {
+            "id": "jagged-alliance-2-pc-russian-buka",
+            "title": "Jagged Alliance 2: Agonia Vlasty (PC BUKA edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+            ]
+          },
+          {
+            "id": "jagged-alliance-2-pc-russian-gold",
+            "title": "Jagged Alliance 2 Gold (PC Russian edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ja2-stracciatella/ja2-stracciatella/blob/3aa6fbbeb834ef5196a31ffea22969d9f50a4aa1/README.md"
+            ]
+          }
+        ]
       },
       "availability": "unknown"
     },
@@ -65936,7 +66068,16 @@
           "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/v0.14.0/README.md",
           "https://github.com/YuutaTsubasa/ChaotixRecompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "knuckles-chaotix-sega-32x-japan-usa",
+            "title": "Knuckles’ Chaotix (Sega 32X, Japan/USA)",
+            "system": "sega-32x",
+            "evidence_urls": [
+              "https://github.com/YuutaTsubasa/ChaotixRecompiled/blob/f5ce29f1325fa75d4f1abfe2aad5a27e1808404b/README.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -67898,7 +68039,17 @@
         "evidence_urls": [
           "https://github.com/siohaza/OpenGromada"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "locoland-steamland-pc",
+            "title": "Locoland / Steamland (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+              "https://store.steampowered.com/app/352130/Locoland/"
+            ]
+          }
+        ]
       },
       "original_game_title": "Locoland",
       "platforms": [],
@@ -84024,7 +84175,17 @@
           "https://github.com/OpenLoco/OpenLoco#readme",
           "https://github.com/OpenLoco/OpenLoco"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "chris-sawyers-locomotion-pc",
+            "title": "Chris Sawyer’s Locomotion (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenLoco/OpenLoco/blob/8e26b282063e619e70e8eea5ce4f6b047951185f/README.md",
+              "https://store.steampowered.com/app/356430/"
+            ]
+          }
+        ]
       },
       "download_asset_hints": {
         "linux-x86-64": [
@@ -110024,7 +110185,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords-pc",
+            "title": "Star Wars: Knights of the Old Republic II: The Sith Lords (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/kotor2/kotor2.cpp"
+            ]
+          }
+        ]
       },
       "original_game_title": "Star Wars: Knights of the Old Republic II — The Sith Lords",
       "platforms": [],
@@ -110043,7 +110213,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-knights-of-the-old-republic-pc",
+            "title": "Star Wars: Knights of the Old Republic (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/kotor/kotor.cpp"
+            ]
+          }
+        ]
       },
       "original_game_title": "Star Wars: Knights of the Old Republic",
       "platforms": [],
@@ -110568,7 +110747,24 @@
           "https://github.com/elyosh/OpenXW/blob/6ab86085a8285eb8dd12637c2bb81164dc234ff4/README.md",
           "https://github.com/elyosh/OpenXW"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-x-wing-pc-1994-collectors-cd-rom",
+            "title": "Star Wars: X-Wing Collector’s CD-ROM (DOS, 1994)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/elyosh/OpenXW/blob/d4874876796208c758ca6408b09f2d525aaa27b1/README.md"
+            ]
+          },
+          {
+            "id": "star-wars-x-wing-pc-1998",
+            "title": "Star Wars: X-Wing Collector Series (Windows, 1998)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/elyosh/OpenXW/blob/d4874876796208c758ca6408b09f2d525aaa27b1/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -110636,7 +110832,16 @@
           "https://github.com/elyosh/OpenXvT/blob/ed6e2c41e0cb2ba2413dd57dea269faad99fb685/README.md",
           "https://github.com/elyosh/OpenXvT"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-x-wing-vs-tie-fighter-balance-of-power-pc",
+            "title": "Star Wars: X-Wing vs. TIE Fighter with Balance of Power (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/elyosh/OpenXvT/blob/b118400227ecea36bea430ac9e0572ee1ded00b1/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -110797,7 +111002,16 @@
           "https://github.com/OpenReliant/openreliant/blob/v0.20.0/docs/guide/installation.md",
           "https://github.com/OpenReliant/openreliant"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "starlancer-pc-retail-cd",
+            "title": "StarLancer (PC retail CD)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenReliant/openreliant/blob/973b8567a22f0a0c871ca4fbb7c36adb6c68cfc5/docs/guide/installation.md"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -133127,7 +133341,16 @@
           "https://github.com/Erick194/WolfensteinRPG-RE/blob/a17066018269ff973968002ba7dd4130fcba99db/README.md",
           "https://github.com/Erick194/WolfensteinRPG-RE"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "wolfenstein-rpg-ios",
+            "title": "Wolfenstein RPG (iOS)",
+            "system": "ios",
+            "evidence_urls": [
+              "https://github.com/Erick194/WolfensteinRPG-RE/blob/a17066018269ff973968002ba7dd4130fcba99db/src/Main.cpp"
+            ]
+          }
+        ]
       },
       "platforms": [
         "windows-x86-64",
@@ -137075,7 +137298,17 @@
         "evidence_urls": [
           "https://github.com/siohaza/OpenGromada"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "zombie-shooter-pc",
+            "title": "Zombie Shooter (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+              "https://store.steampowered.com/app/33130/Zombie_Shooter/"
+            ]
+          }
+        ]
       },
       "original_game_title": "Zombie Shooter",
       "platforms": [],
