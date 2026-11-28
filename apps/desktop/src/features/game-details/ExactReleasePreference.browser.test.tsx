@@ -92,10 +92,15 @@ it("reviews and saves a pin, then displays it from the reopened library state", 
   await expect.element(chooser()).toHaveFocus();
   await view.unmount();
 
-  await openVersions({ ...installedStatus(), exact_release: reviewed.selection }, actions);
+  const reopened = await openVersions(
+    { ...installedStatus(), exact_release: reviewed.selection },
+    actions,
+  );
   await expect.element(page.getByText("Pinned to v1.2.0.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Follow channel", exact: true }).click();
   expect(actions.follow).toHaveBeenCalledTimes(1);
+  await reopened.rerender(detail(installedStatus(), actions));
+  await expect.element(chooser()).toHaveFocus();
 });
 
 it("keeps the chooser focused during pinning and respects a later focus move", async () => {
@@ -174,12 +179,19 @@ it("retires a pending review when the saved release changes", async () => {
 it("hides an ineligible chooser while allowing an existing pin to be cleared", async () => {
   const available = vi.fn().mockResolvedValue(false);
   const actions = capabilities({ available });
-  await openVersions({ ...installedStatus(), exact_release: reviewed.selection }, actions);
+  const view = await openVersions(
+    { ...installedStatus(), exact_release: reviewed.selection },
+    actions,
+  );
   await expect.element(page.getByText("Pinned to v1.2.0.", { exact: true })).toBeVisible();
   await expect.element(chooser()).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Follow channel", exact: true }).click();
   expect(actions.follow).toHaveBeenCalledTimes(1);
   expect(actions.review).not.toHaveBeenCalled();
+  await view.rerender(detail(installedStatus(), actions));
+  await expect
+    .element(page.getByRole("heading", { name: "Versions & updates", exact: true }))
+    .toHaveFocus();
 });
 
 function exactReleaseFailure(key: string, summary: string, technical: string) {
