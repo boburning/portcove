@@ -28684,14 +28684,6 @@
         ]
       },
       "original_game_title": "Castle of Illusion",
-      "artwork": {
-        "game_id": 242816,
-        "cover_id": 293907,
-        "image_id": "co6as3",
-        "image_sha256": "cfdab128486bd3aa079249a797dff4f8f38803987084dfb0af75d63a52c75da6",
-        "game_slug": "castle-of-illusion-starring-mickey-mouse--2",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -125115,14 +125107,6 @@
         ]
       },
       "original_game_title": "007: The World Is Not Enough",
-      "artwork": {
-        "game_id": 1641,
-        "cover_id": 277082,
-        "image_id": "co5xsq",
-        "image_sha256": "2848315056f40f067a70a18fed6418b8fb17459a399c55198ab55d06b4945cbf",
-        "game_slug": "james-bond-007-the-world-is-not-enough",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },

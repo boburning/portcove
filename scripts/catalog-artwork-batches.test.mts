@@ -2216,3 +2216,108 @@ void test("reviewed source systems separate exact-title original games without w
     assert.ok(outcome(index).exceptions.some(({ reason }) => reason === "identity-not-unique"));
   }
 });
+
+void test("an IGDB port entry for another system never represents a reviewed source edition", async () => {
+  const { prepareCatalogArtwork, originalPlatformHints } =
+    await import("./inspect-igdb-artwork.mts");
+  assert.deepEqual(originalPlatformHints({ source_editions: [{ system: "pc" }] }), [6, 13]);
+  const port = (id: string, hints?: number[]) => ({
+    id,
+    name: `${id} port`,
+    project_url: `https://github.com/example/${id}`,
+    underlying_game: {
+      names: ["Short Title"],
+      project_url: "https://github.com/example/shared-original",
+      evidence_url: "https://github.com/example/shared-original",
+    },
+    ...(hints ? { original_platform_hint_ids: hints } : {}),
+  });
+  const queries: string[] = [];
+  const result = await prepareCatalogArtwork(
+    { ports: [port("genesis", [29]), port("handheld", [35]), port("unreviewed")] },
+    {
+      acceptedCatalog: { ports: [] },
+      inspectGame: async (identity) => {
+        queries.push(JSON.stringify(identity));
+        // Only the 8-bit port carries the short title as an alias.
+        return [
+          {
+            id: 3,
+            name: "Short Title Deluxe",
+            alternative_names: [{ name: "Short Title" }],
+            slug: "short-title-deluxe--2",
+            platforms: [35, 64],
+            game_type: { type: "Port" },
+            cover: { id: 3, image_id: "co3" },
+          },
+        ];
+      },
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const outcome = (index: number) => requiredFixture(result.records[index]);
+  assert.equal(outcome(0).reason, "generated-fallback");
+  assert.ok(outcome(0).exceptions.some(({ reason }) => reason === "identity-mismatch"));
+  assert.equal(outcome(1).reason, "exact-original-game-cover");
+  assert.equal(outcome(2).reason, "exact-original-game-cover");
+  // Identities that differ only in hints share one provider query.
+  assert.equal(queries.filter((query) => query.includes('"underlying-game"')).length, 1);
+});
+
+void test("platform hints are refused for project identities and dropped for fixed games", async () => {
+  const { prepareCatalogArtwork } = await import("./inspect-igdb-artwork.mts");
+  const evidence = "https://github.com/example/fixed";
+  const seen: unknown[] = [];
+  const result = await prepareCatalogArtwork(
+    { ports: [{ id: "fixed", name: "Fixed", project_url: evidence }] },
+    {
+      acceptedCatalog: { ports: [] },
+      identities: {
+        fixed: {
+          port: {
+            names: ["Fixed"],
+            project_url: evidence,
+            evidence_url: evidence,
+            platform_hint_ids: [6],
+          },
+          underlying_game: {
+            game_id: 9,
+            slug: "fixed-game",
+            names: ["Fixed Game"],
+            evidence_url: evidence,
+            platform_hint_ids: [6],
+          },
+        },
+      },
+      inspectGame: async (identity) => {
+        seen.push(identity);
+        return [
+          { id: 9, name: "Fixed Game", slug: "fixed-game", cover: { id: 9, image_id: "co9" } },
+        ];
+      },
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const record = requiredFixture(result.records[0]);
+  assert.ok(
+    record.exceptions.some(
+      ({ kind, reason }) => kind === "port" && reason === "identity-declaration-invalid",
+    ),
+  );
+  assert.equal(record.reason, "exact-original-game-cover");
+  assert.ok(seen.every((identity) => !JSON.stringify(identity).includes("platform_hint_ids")));
+});
