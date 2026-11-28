@@ -19839,7 +19839,16 @@
         "evidence_urls": [
           "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "army-of-two-the-devils-cartel-xbox-360-eu-en-de-it",
+            "title": "Army of Two: The Devil's Cartel (Xbox 360, Europe; English/German/Italian)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port/blob/1a7fb702acd5ab4dc586781b326e9f0a20c3bc6a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Army of Two: The Devil's Cartel",
       "platforms": [],
@@ -20412,7 +20421,16 @@
         "evidence_urls": [
           "https://github.com/PauloUbirajara/asuras-wrath-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "asuras-wrath-xbox-360-43430817",
+            "title": "Asura's Wrath (Xbox 360, Title ID 43430817)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/PauloUbirajara/asuras-wrath-recomp/blob/57109e2309a267371c3367c588c777f6dd8f9b2d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Asura's Wrath",
       "platforms": [],
@@ -22042,7 +22060,16 @@
         "evidence_urls": [
           "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-bad-company-xbox-360-title-454107f9",
+            "title": "Battlefield: Bad Company (Xbox 360, Title ID 454107F9)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-/blob/1ff0933da0214700555d40aa37631ec363a75089/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield: Bad Company",
       "platforms": [],
@@ -22507,7 +22534,16 @@
         "evidence_urls": [
           "https://github.com/nour9264/Cosmic-Recomp-work"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ben-10-ultimate-alien-cosmic-destruction-xbox-360",
+            "title": "Ben 10 Ultimate Alien: Cosmic Destruction (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/nour9264/Cosmic-Recomp-work/blob/0be2d39864c21f1525b6525fe4def1cdebb9e537/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ben 10 Ultimate Alien: Cosmic Destruction",
       "platforms": [],
@@ -50910,7 +50946,16 @@
         "evidence_urls": [
           "https://github.com/0herculabs/hl360-forza4"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "forza-motorsport-4-xbox-360-usa-rev-1",
+            "title": "Forza Motorsport 4 (Xbox 360, USA Rev. 1, Play Disc and Content Install Disc; XEX 0.0.0.14)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/0herculabs/hl360-forza4/blob/3b636188e5717fe09103df3b557ff6c25418ebda/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Forza Motorsport 4",
       "platforms": [],
@@ -54565,7 +54610,16 @@
           "https://github.com/goliathret/EdgeOfTimeRecomp",
           "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "spider-man-edge-of-time-xbox-360-us",
+            "title": "Spider-Man: Edge of Time (Xbox 360, US release)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Spider-Man: Edge of Time"
     },
@@ -60901,7 +60955,16 @@
         "evidence_urls": [
           "https://github.com/whompay/inFAMOUS2reborn"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "infamous-2-ps3-eu-au-bces01143",
+            "title": "inFAMOUS 2 (PlayStation 3, Europe/Australia, BCES01143)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/whompay/inFAMOUS2reborn/blob/53d4e3206c88a4a006ba8f2ce71bdf10a06a6458/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "inFAMOUS 2",
       "platforms": [],
@@ -71290,7 +71353,17 @@
         "evidence_urls": [
           "https://github.com/mario910/buzz-quizworld-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "buzz-quiz-world-ps3-eu-bces00644-v1-00",
+            "title": "Buzz! Quiz World (PlayStation 3, Europe v1.00, BCES00644)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/README.md",
+              "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/docs/disc-100-status.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Buzz!: Quiz World",
       "platforms": [],
@@ -74543,7 +74616,16 @@
         "evidence_urls": [
           "https://github.com/robertoaraujo77/MC_LA_Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "midnight-club-los-angeles-complete-edition-xbox-360",
+            "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/robertoaraujo77/MC_LA_Recompiled/blob/f55569bbc4a55cf079b81db06cc9fb4d0a2af20e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Midnight Club: Los Angeles - Complete Edition",
       "platforms": [],
@@ -82085,7 +82167,16 @@
         "evidence_urls": [
           "https://github.com/YaibaKamikaze/IzunaRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ninja-gaiden-ii-xbox-360-544307d5",
+            "title": "Ninja Gaiden II (Xbox 360, Title ID 544307D5)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/YaibaKamikaze/IzunaRecomp/blob/2c7d021b49f3d427336e895d37aebea9d52aff7b/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ninja Gaiden II",
       "platforms": [],
@@ -87094,7 +87185,16 @@
         "evidence_urls": [
           "https://github.com/papand7/Battlefield-Recompilation-Project"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-1943-xbox-360-v1-06",
+            "title": "Battlefield 1943 (Xbox 360, v1.06 game package)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield 1943",
       "platforms": [],
@@ -87113,7 +87213,16 @@
         "evidence_urls": [
           "https://github.com/papand7/Battlefield-Recompilation-Project"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-bad-company-xbox-360-usa-disc",
+            "title": "Battlefield: Bad Company (Xbox 360, USA standard disc)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield: Bad Company",
       "platforms": [],
@@ -97073,7 +97182,17 @@
         "evidence_urls": [
           "https://github.com/tokeneffortports/ReCompiledSteel"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "real-steel-xbla-584111e0",
+            "title": "Real Steel (Xbox 360 XBLA, title ID 584111E0)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/tokeneffortports/ReCompiledSteel/blob/d16444f9c6e121f27fbc828140ae41c0a1cf6289/README.md",
+              "https://news.xbox.com/en-us/2011/10/12/arcade-guardian-heroes-and-real-steel/"
+            ]
+          }
+        ]
       }
     },
     {
@@ -105913,7 +106032,16 @@
         "evidence_urls": [
           "https://github.com/christianortel/skate2-recompile-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skate-2-xbox-360-4541087f-6adb5821",
+            "title": "Skate 2 (Xbox 360, Title ID 4541087F, Media ID 6ADB5821, XEX 0.0.0.2)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/christianortel/skate2-recompile-pc/blob/1202c9ae8d0a40b37727467f9ccf53140cb0dbdc/docs/INSTALL.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Skate 2",
       "platforms": [],
@@ -106158,7 +106286,16 @@
           "https://github.com/mchughalex/skate3recomp#readme",
           "https://github.com/mchughalex/skate3recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skate-3-xbox-360-tu3-12k2276",
+            "title": "Skate 3 (Xbox 360 retail game with Title Update 3)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/mchughalex/skate3recomp/blob/f6e0ae87fdfecbadb5c1e36c55d66a744187a3cd/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Skate 3"
     },
@@ -133598,7 +133735,16 @@
         "evidence_urls": [
           "https://github.com/whompay/GodfatherReborn"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-godfather-the-dons-edition-ps3-eu-bles00043",
+            "title": "The Godfather: The Don's Edition (PlayStation 3, Europe, BLES00043)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/whompay/GodfatherReborn/blob/6d4ccca5e6f9bd51d565027002161af0e464a1eb/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Godfather: The Don's Edition",
       "platforms": [],

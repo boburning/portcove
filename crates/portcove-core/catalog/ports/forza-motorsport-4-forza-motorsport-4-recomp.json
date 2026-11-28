@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "forza-motorsport-4",
       "evidence_urls": ["https://github.com/0herculabs/hl360-forza4"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "forza-motorsport-4-xbox-360-usa-rev-1",
+          "title": "Forza Motorsport 4 (Xbox 360, USA Rev. 1, Play Disc and Content Install Disc; XEX 0.0.0.14)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/0herculabs/hl360-forza4/blob/3b636188e5717fe09103df3b557ff6c25418ebda/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Forza Motorsport 4"
   }
