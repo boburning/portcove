@@ -33,7 +33,13 @@ export interface GameBananaSectionsProgress {
     sections: GameBananaSection[];
   } | null;
   next_due_at: string;
-  exception: "unavailable" | "rate-limit" | "unrecognized-schema" | null;
+  exception:
+    | "unavailable"
+    | "rate-limit"
+    | "unrecognized-schema"
+    | "index-changed"
+    | "candidate-capacity"
+    | null;
 }
 
 export type GameBananaRule = "section-homepage" | "port-section-name";
@@ -44,8 +50,9 @@ export const gameBananaInstructions =
 /** Lowercase words only, so punctuation and spacing differences do not matter. */
 export function comparableTitle(value: unknown) {
   return (typeof value === "string" ? value : "")
+    .normalize("NFKC")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -169,19 +176,28 @@ export async function observeGameBananaSections(
   let requests = 0;
   const failure = (
     exception: NonNullable<GameBananaSectionsProgress["exception"]>,
-    retryAt?: string,
-  ) => ({
-    requests,
-    progress: {
-      last_complete: prior?.last_complete ?? null,
-      next_due_at:
-        retryAt ??
-        new Date(options.now() + Math.min(options.cadenceMs, 6 * 3600_000)).toISOString(),
-      exception,
-    },
-  });
+    requested?: string,
+  ) => {
+    // Honor a provider delay, but never beyond one week.
+    const at = Date.parse(requested ?? "");
+    const retryAt =
+      Number.isFinite(at) && at > options.now()
+        ? new Date(Math.min(at, options.now() + 7 * 86_400_000)).toISOString()
+        : undefined;
+    return {
+      requests,
+      progress: {
+        last_complete: prior?.last_complete ?? null,
+        next_due_at:
+          retryAt ??
+          new Date(options.now() + Math.min(options.cadenceMs, 6 * 3600_000)).toISOString(),
+        exception,
+      },
+    };
+  };
   const read = async (url: string) => {
-    if (options.now() >= options.deadline) return undefined;
+    // Leave room for one bounded request before the lane's own deadline.
+    if (options.deadline - options.now() < 1000) return undefined;
     requests++;
     return options.read(url);
   };
@@ -220,10 +236,12 @@ export async function observeGameBananaSections(
   }
   // A shifted or partial index is not a complete observation.
   const ids = new Set(games.map(({ id }) => id));
-  if (expected === undefined || ids.size !== games.length || games.length !== expected)
-    return failure("unrecognized-schema");
+  if (expected === undefined) return failure("unrecognized-schema");
+  // The index moved while it was read; read it again later.
+  if (ids.size !== games.length || games.length !== expected) return failure("index-changed");
   const candidates = games.filter(({ name }) => gameBananaCandidate(name, options.listingNames));
-  if (candidates.length > maximumCandidates) return failure("unrecognized-schema");
+  // Visible capacity signal rather than a silent partial observation.
+  if (candidates.length > maximumCandidates) return failure("candidate-capacity");
   const sections: GameBananaSection[] = [];
   for (const candidate of candidates) {
     const response = await read(`https://gamebanana.com/apiv11/Game/${candidate.id}/ProfilePage`);
@@ -262,12 +280,15 @@ export async function observeGameBananaSections(
 /** Hosted transport: one bounded GET per address, no redirects to other hosts. */
 export function gameBananaReader(
   fetcher: typeof fetch,
-  timeout: number,
+  /** Remaining time for this request; recomputed per request. */
+  timeout: () => number,
   signal?: AbortSignal,
 ): Read {
   return async (url) => {
+    const remaining = Math.min(15_000, Math.floor(timeout()));
+    if (remaining < 1000) return { status: 0 };
     const response = await boundedDiscoveryRequest(
-      { url, method: "GET", cap: 2 * 1024 * 1024, timeout, maxRequests: 1 },
+      { url, method: "GET", cap: 2 * 1024 * 1024, timeout: remaining, maxRequests: 1 },
       async (target, init) =>
         fetcher(target, {
           ...init,
@@ -275,19 +296,14 @@ export function gameBananaReader(
         }),
     );
     if ("error" in response) return { status: 0 };
-    let body: unknown;
+    // The transport parses Retry-After (seconds or HTTP date) for any status.
+    const retry = response.backoff_until ? { retryAfter: response.backoff_until } : {};
+    if (response.status !== 200) return { status: response.status, ...retry };
     try {
-      body = JSON.parse(response.text);
+      return { status: 200, body: JSON.parse(response.text) as unknown, ...retry };
     } catch {
-      return { status: response.status === 200 ? 0 : response.status };
+      return { status: 0 };
     }
-    const retry = response.headers["retry-after"];
-    const at = retry && /^\d+$/u.test(retry) ? Date.now() + Number(retry) * 1000 : NaN;
-    return {
-      status: response.status,
-      body,
-      ...(Number.isFinite(at) ? { retryAfter: new Date(at).toISOString() } : {}),
-    };
   };
 }
 
@@ -300,9 +316,14 @@ export function validateGameBananaSectionsProgress(
     Object.keys(value).length !== 3 ||
     typeof value.next_due_at !== "string" ||
     !Number.isFinite(Date.parse(value.next_due_at)) ||
-    ![null, "unavailable", "rate-limit", "unrecognized-schema"].includes(
-      value.exception as string | null,
-    )
+    ![
+      null,
+      "unavailable",
+      "rate-limit",
+      "unrecognized-schema",
+      "index-changed",
+      "candidate-capacity",
+    ].includes(value.exception as string | null)
   )
     throw new Error("Invalid GameBanana section checkpoint");
   const complete = value.last_complete;

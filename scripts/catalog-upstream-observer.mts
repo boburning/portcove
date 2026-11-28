@@ -1347,6 +1347,7 @@ export async function advanceCatalogObservations(
   // provider and retry clock, so a GameBanana outage stops nothing else.
   if (
     options.gameBananaFetch &&
+    !offlinePolicyOnly &&
     !options.signal?.aborted &&
     // The complete read takes about a minute; never start one that cannot finish.
     deadline - now() >= 120_000 &&
@@ -1356,17 +1357,16 @@ export async function advanceCatalogObservations(
     for (const source of sources)
       for (const port of source.ports)
         if (port.listing) listingNames.add(comparableTitle(port.listing.name));
+    // Its own 90 s cap keeps a slow provider from consuming the batch that
+    // carries scheduled release work.
+    const laneDeadline = Math.min(deadline - 5000, now() + 90_000);
     const result = await observeGameBananaSections(state.gamebanana_sections, {
       now,
-      deadline: deadline - 5000,
+      deadline: laneDeadline,
       cadenceMs: 7 * 24 * 3600_000,
       staleAfterMs: 28 * 24 * 3600_000,
       listingNames,
-      read: gameBananaReader(
-        options.gameBananaFetch,
-        Math.min(15_000, deadline - now()),
-        options.signal,
-      ),
+      read: gameBananaReader(options.gameBananaFetch, () => laneDeadline - now(), options.signal),
     });
     gameBananaSummary = {
       requests: result.requests,

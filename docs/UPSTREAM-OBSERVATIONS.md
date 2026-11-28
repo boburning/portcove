@@ -2007,9 +2007,12 @@ GameBanana runs separate mod sections for many native ports, named for example
 complete public game index and the profile page of each candidate section. A
 candidate has a port-style name, a `Recompiled` name or a listing's exact name.
 The read uses GameBanana's own retry clock and none of the GitHub request
-allowance. It starts only with at least two minutes left in the opportunity. A
-short or shifted index, a rate limit or a failed profile read keeps the previous
-complete observation, which expires after 28 days.
+allowance, and it is skipped in offline-only batches. It starts only with at
+least two minutes left in the opportunity and stops itself after 90 seconds. A
+shifted index (`index-changed`), more than 256 candidates
+(`candidate-capacity`), a rate limit (honoured for at most a week) or a failed
+profile read keeps the previous complete observation, which expires after 28
+days.
 
 A section is associated with a listing by one of two rules:
 
@@ -2023,9 +2026,12 @@ listing establish neither.
 
 The signed publisher adds an accepted section as a descriptive GameBanana
 website with source ID `obs-gb-<game ID>`, which released clients browse
-read-only. When the Thunderstore registry links exactly one listed community to
-that same GameBanana game, the publisher also adds that community under the
-registry's generated ID. Authored websites, provider bindings, other generated
+read-only. The section is the listing's GameBanana identity only when no authored,
+bound or other generated website names a different GameBanana game; otherwise
+nothing is added. When the Thunderstore registry links exactly one listed
+community to that same GameBanana game, the publisher also adds that community
+under the registry's generated ID, unless the listing or its definition already
+names it. Authored websites, provider bindings, other generated
 GameBanana or Thunderstore websites and definition sources take precedence.
 `no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
 the publisher keeps only an identical previously signed section for the same

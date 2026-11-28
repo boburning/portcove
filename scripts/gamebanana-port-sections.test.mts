@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   acceptGameBananaSections,
+  comparableTitle,
   gameBananaPortal,
+  gameBananaReader,
   observeGameBananaSections,
   validateGameBananaSectionsProgress,
   type GameBananaSectionsProgress,
@@ -88,10 +90,10 @@ void test("two exact rules accept a section; similar names alone do not", () => 
   );
 });
 
-type Response = { status: number; body?: unknown; retryAfter?: string };
+type Answer = { status: number; body?: unknown; retryAfter?: string };
 function provider(pages: unknown[][], profiles: Record<number, unknown>, total?: number) {
   const requests: string[] = [];
-  const read = async (url: string): Promise<Response> => {
+  const read = async (url: string): Promise<Answer> => {
     requests.push(url);
     const page = /_nPage=(\d+)/u.exec(url)?.[1];
     if (page) {
@@ -116,7 +118,7 @@ function provider(pages: unknown[][], profiles: Record<number, unknown>, total?:
   return { read, requests };
 }
 const now = Date.parse("2026-11-28T12:00:00Z");
-const options = (read: (url: string) => Promise<Response>) => ({
+const options = (read: (url: string) => Promise<Answer>) => ({
   now: () => now,
   deadline: now + 60_000,
   cadenceMs: 7 * 86_400_000,
@@ -154,7 +156,7 @@ void test("a complete index and candidate profiles form one observation", async 
   // A short index, a rate limit or a failed profile keeps the prior evidence.
   const short = provider([[{ _idRow: 1, _sName: "Starship (Star Fox 64 PC Port)" }]], { 1: "" }, 5);
   const shortResult = await observeGameBananaSections(result.progress, options(short.read));
-  assert.equal(shortResult.progress.exception, "unrecognized-schema");
+  assert.equal(shortResult.progress.exception, "index-changed");
   assert.deepEqual(shortResult.progress.last_complete, result.progress.last_complete);
   const limited = await observeGameBananaSections(
     result.progress,
@@ -233,7 +235,8 @@ void test("accepted sections project once, with the registry's linked community"
       ],
     ],
   );
-  // An authored GameBanana website takes priority; the community still follows.
+  // A different authored GameBanana game keeps the listing's existing identity,
+  // so neither the section nor its linked community is added.
   const authored = {
     ...twoShip,
     mod_portals: [
@@ -246,10 +249,7 @@ void test("accepted sections project once, with the registry's linked community"
       },
     ],
   };
-  assert.deepEqual(
-    project(authored, state).map(({ id }) => id),
-    ["obs-ts-20371-12345678-9abc-4def-8123-123456789abc"],
-  );
+  assert.deepEqual(project(authored, state), []);
   assert.deepEqual(project(starship, state, undefined, new Set(["starship"])), []);
   // Expired evidence withdraws; an unreadable checkpoint keeps identical signed links.
   const expired = {
@@ -269,5 +269,132 @@ void test("accepted sections project once, with the registry's linked community"
   assert.deepEqual(
     project(starship, undefined, { ...signed, project_url: "https://github.com/x/y" }),
     [],
+  );
+});
+
+void test("review repairs: identity precedence, reader delays and title normalization", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { observationHash } = await import("./upstream-observer.mts");
+  // An authored GameBanana game other than the accepted section keeps both the
+  // GameBanana and the Thunderstore identity with the existing reviewed choice.
+  const communities = [
+    {
+      community: "port-community",
+      game_uuid: "12345678-9abc-4def-8123-123456789abc",
+      listed: true,
+      gamebanana_game: 21612,
+    },
+  ];
+  const state = {
+    sources: {},
+    gamebanana_sections: {
+      last_complete: {
+        policy: "gamebanana-port-sections/1",
+        observed_at: new Date(now).toISOString(),
+        expires_at: new Date(now + 86_400_000).toISOString(),
+        indexed: 1,
+        sections: [{ id: 21612, name: "Starship (Star Fox 64 PC Port)", homepage: "" }],
+      },
+      next_due_at: new Date(now + 86_400_000).toISOString(),
+      exception: null,
+    },
+    mod_provider_registry: {
+      last_complete: {
+        format: 1,
+        source: "https://thunderstore.io/api/experimental/schema/ecosystem-json-data/latest/",
+        schema: "0.3.0",
+        observed_at: new Date(now).toISOString(),
+        expires_at: new Date(now + 3600_000).toISOString(),
+        response_sha256: "a".repeat(64),
+        communities_sha256: observationHash(communities),
+        communities,
+      },
+      next_due_at: new Date(now + 3600_000).toISOString(),
+      exception: null,
+    },
+  };
+  const project = (
+    selected: Record<string, unknown>,
+    catalog: Record<string, unknown> = { ports: [] },
+  ) =>
+    firstPartyListingModDefaults(catalog, [starship], state, new Set(), now)(selected, undefined);
+  const other = {
+    ...starship,
+    mod_portals: [
+      {
+        id: "own",
+        site: "community_site",
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/9",
+        instructions: "x",
+      },
+    ],
+  };
+  assert.deepEqual(project(other), []);
+  // The same game already present (for example from a README) still brings its community.
+  const same = {
+    ...other,
+    mod_portals: [{ ...other.mod_portals[0]!, url: "https://gamebanana.com/games/21612" }],
+  };
+  assert.deepEqual(
+    project(same).map(({ url }) => url),
+    ["https://thunderstore.io/c/port-community/"],
+  );
+  // A definition that already declares the community is not repeated.
+  assert.deepEqual(
+    project(starship, {
+      ports: [
+        {
+          id: "starship",
+          release: { repository: "o/Starship" },
+          channels: ["stable"],
+          mod_sources: [
+            {
+              source: {
+                kind: "external_portal",
+                site: "community_site",
+                url: "https://thunderstore.io/c/port-community/",
+              },
+            },
+          ],
+        },
+      ],
+    }).map(({ url }) => url),
+    ["https://gamebanana.com/games/21612"],
+  );
+
+  // A rate limit with an HTML body keeps the provider's delay.
+  const reader = (response: Response) =>
+    gameBananaReader(
+      async () => response,
+      () => 10_000,
+    );
+  const limited = await reader(
+    new Response("<html>slow down</html>", { status: 429, headers: { "retry-after": "120" } }),
+  )("https://gamebanana.com/apiv11/Game/Index?_nPage=1&_nPerpage=50");
+  assert.equal(limited.status, 429);
+  assert.match(String(limited.retryAfter), /^\d{4}-\d{2}-\d{2}T/u);
+  const html = await reader(new Response("<html>", { status: 200 }))(
+    "https://gamebanana.com/apiv11/Game/1/ProfilePage",
+  );
+  assert.equal(html.status, 0);
+  assert.equal(
+    (
+      await gameBananaReader(
+        async () => new Response("{}"),
+        () => 500,
+      )("https://gamebanana.com/x")
+    ).status,
+    0,
+  );
+
+  // NFKC keeps accented letters whole; a shared subtitle alone matches nothing.
+  assert.equal(comparableTitle("Pokémon: Ｒｅｄ"), "pokémon red");
+  assert.equal(
+    acceptGameBananaSections(
+      [{ id: 5, name: "Other (Director's Cut PC Port)", homepage: "" }],
+      [listing("x", "Starship", "Some Game: Director's Cut", "https://github.com/o/x")],
+    ).size,
+    0,
   );
 });

@@ -693,6 +693,25 @@ export function firstPartyListingModDefaults(
     Date.parse(registryProgress.last_complete.expires_at) > now
       ? registryProgress.last_complete
       : undefined;
+  const boundGameBananaGames = new Map<string, number[]>();
+  for (const port of catalog.ports as unknown[]) {
+    if (
+      !isRecord(port) ||
+      typeof port.id !== "string" ||
+      !Array.isArray(port.mod_provider_bindings)
+    )
+      continue;
+    boundGameBananaGames.set(
+      port.id,
+      port.mod_provider_bindings.flatMap((binding: unknown) =>
+        isRecord(binding) &&
+        binding.provider === "gamebanana" &&
+        Number.isSafeInteger(binding.game_id)
+          ? [Number(binding.game_id)]
+          : [],
+      ),
+    );
+  }
   const registryConflicts = new Set(
     Array.isArray(registryProgress?.identity_conflicts) ? registryProgress.identity_conflicts : [],
   );
@@ -739,11 +758,21 @@ export function firstPartyListingModDefaults(
     const section = acceptedSections.get(listing.id);
     if (!section) return generated;
     const portal = gameBananaPortal(section.id);
-    if (
-      !providers.has("gamebanana") &&
-      !definition?.urls.has(comparableUrl(portal.url)) &&
-      room > 0
-    ) {
+    const sectionUrl = comparableUrl(portal.url);
+    // The section is this listing's GameBanana identity only when no other
+    // GameBanana game already speaks for it.
+    const existing = [...authored, ...generated].flatMap((entry) =>
+      isRecord(entry) &&
+      typeof entry.url === "string" &&
+      URL.parse(entry.url)?.hostname === "gamebanana.com"
+        ? [comparableUrl(entry.url)]
+        : [],
+    );
+    const boundGames = boundGameBananaGames.get(listing.id) ?? [];
+    const sameIdentity =
+      existing.every((url) => url === sectionUrl) && boundGames.every((id) => id === section.id);
+    if (!sameIdentity) return generated;
+    if (!existing.length && !boundGames.length && !definition?.urls.has(sectionUrl) && room > 0) {
       additions.push(portal);
       room--;
     }
@@ -753,13 +782,14 @@ export function firstPartyListingModDefaults(
         entry.listed === true &&
         !registryConflicts.has(entry.community),
     );
+    const community = linked?.length === 1 ? communityPortal(linked[0]!) : undefined;
     if (
-      linked?.length === 1 &&
+      community &&
       !providers.has("thunderstore") &&
-      !definition?.hosts.has("thunderstore.io") &&
+      !definition?.urls.has(comparableUrl(community.url)) &&
       room > 0
     )
-      additions.push(communityPortal(linked[0]!));
+      additions.push(community);
     return additions.length ? [...generated, ...additions] : generated;
   };
 }
