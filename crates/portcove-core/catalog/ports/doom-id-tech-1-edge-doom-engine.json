@@ -6,15 +6,13 @@
     "name": "Doom (id Tech 1) / EDGE (3dfxdev)",
     "summary": "EDGE Source Code",
     "issue_number": 7037,
-    "listed_at": "2026-11-28",
-    "original_game": {
-      "format_version": 1,
-      "id": "doom-id-tech-1",
-      "evidence_urls": [
-        "https://github.com/3dfxdev/EDGE"
-      ],
-      "source_editions": []
-    },
-    "original_game_title": "Doom (id Tech 1)"
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "framework",
+    "reason": "The upstream is the EDGE source-port engine for id Tech 1 games, not one game, so a single original-game identity would misstate its scope.",
+    "evidence_urls": [
+      "https://github.com/3dfxdev/EDGE"
+    ]
   }
 }

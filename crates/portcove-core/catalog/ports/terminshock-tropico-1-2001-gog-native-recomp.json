@@ -6,15 +6,13 @@
     "name": "Tropico (2001 original PC) / TerminShock TropicoRecomp browser-assisted native conversion",
     "summary": "A static recompilation of Tropico and Tropico 2: Pirate Cove",
     "issue_number": 6836,
-    "listed_at": "2026-11-28",
-    "original_game": {
-      "format_version": 1,
-      "id": "tropico",
-      "evidence_urls": [
-        "https://github.com/GameRecomp/TropicoRecomp"
-      ],
-      "source_editions": []
-    },
-    "original_game_title": "Tropico"
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "multi-game",
+    "reason": "The upstream recompilation covers Tropico and Tropico 2: Pirate Cove, so a single original-game identity would misstate its scope.",
+    "evidence_urls": [
+      "https://github.com/GameRecomp/TropicoRecomp"
+    ]
   }
 }

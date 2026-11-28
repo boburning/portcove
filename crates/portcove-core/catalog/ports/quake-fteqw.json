@@ -6,15 +6,13 @@
     "name": "Quake / FTEQW",
     "summary": "This is the official GitHub mirror for the FTEQW project.",
     "issue_number": 5676,
-    "listed_at": "2026-11-28",
-    "original_game": {
-      "format_version": 1,
-      "id": "quake",
-      "evidence_urls": [
-        "https://github.com/fte-team/fteqw"
-      ],
-      "source_editions": []
-    },
-    "original_game_title": "Quake"
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "framework",
+    "reason": "The upstream is the FTEQW multi-game Quake-engine source port, not one game, so a single original-game identity would misstate its scope.",
+    "evidence_urls": [
+      "https://github.com/fte-team/fteqw"
+    ]
   }
 }

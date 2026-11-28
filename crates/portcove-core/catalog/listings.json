@@ -20481,15 +20481,6 @@
       "summary": "A Non-Official Rust cross-platform implementation of the FVP engine & IDE",
       "issue_number": 7362,
       "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "astralair-no-shiroki-towa-whiteeternity-reference",
-        "evidence_urls": [
-          "https://github.com/xmoezzz/rfvp"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "AstralAir no Shiroki Towa (WhiteEternity reference)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -42225,13 +42216,13 @@
       "listed_at": "2026-11-28",
       "original_game": {
         "format_version": 1,
-        "id": "doom",
+        "id": "doom-2016",
         "evidence_urls": [
           "https://github.com/NightSightProductions/DOOM-Recomp"
         ],
         "source_editions": []
       },
-      "original_game_title": "DOOM",
+      "original_game_title": "DOOM (2016)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -42997,15 +42988,6 @@
       "summary": "EDGE Source Code",
       "issue_number": 7037,
       "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "doom-id-tech-1",
-        "evidence_urls": [
-          "https://github.com/3dfxdev/EDGE"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Doom (id Tech 1)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -56511,25 +56493,6 @@
         "source_editions": []
       },
       "original_game_title": "Grand Theft Auto (1997)",
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
-      "id": "grand-theft-auto-san-andreas-ps2rc",
-      "project_url": "https://github.com/SandstoneDev/PS2RC",
-      "name": "Grand Theft Auto: San Andreas / PS2RC (SandstoneDev)",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
-      "issue_number": 7188,
-      "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "grand-theft-auto-san-andreas",
-        "evidence_urls": [
-          "https://github.com/SandstoneDev/PS2RC"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Grand Theft Auto: San Andreas",
       "platforms": [],
       "availability": "unknown"
     },
@@ -84717,7 +84680,7 @@
       "id": "nvd123-pokemon-pinball-gbc-local-recomp",
       "project_url": "https://github.com/nvd123-YT/PokemonPinballRecompiled",
       "name": "Pokémon Pinball / nvd123 GB recomp launcher",
-      "summary": "test to see just how fast a fully playable recomp can be created! game boy color game POKEMON PINBALL",
+      "summary": "Local-build recompilation launcher for Pokémon Pinball (Game Boy Color); you supply your own copy of the game.",
       "issue_number": 5192,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -96834,15 +96797,6 @@
       "summary": "This is the official GitHub mirror for the FTEQW project.",
       "issue_number": 5676,
       "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "quake",
-        "evidence_urls": [
-          "https://github.com/fte-team/fteqw"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Quake",
       "platforms": [],
       "availability": "unknown"
     },
@@ -100373,15 +100327,6 @@
       "summary": "Resident Evil Outbreak native PC port: static recompilation of the PS2 game with online co-op (openSNAP), randomizer, cheats, controller support and 4K video settings.",
       "issue_number": 8803,
       "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "resident-evil-outbreak",
-        "evidence_urls": [
-          "https://github.com/Ninjacornix/reo"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Resident Evil Outbreak",
       "platforms": [],
       "availability": "unknown"
     },
@@ -122019,15 +121964,6 @@
       "summary": "A static recompilation of Tropico and Tropico 2: Pirate Cove",
       "issue_number": 6836,
       "listed_at": "2026-11-28",
-      "original_game": {
-        "format_version": 1,
-        "id": "tropico",
-        "evidence_urls": [
-          "https://github.com/GameRecomp/TropicoRecomp"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Tropico",
       "platforms": [],
       "availability": "unknown"
     },
@@ -136121,18 +136057,18 @@
       "id": "warioware-gold-nvd123",
       "project_url": "https://github.com/nvd123-YT/WarioWareGoldRecomp",
       "name": "WarioWare Gold (WarioWareGoldRecomp) / WarioWareGoldRecomp",
-      "summary": "Recomp of WarioWare Gold",
+      "summary": "Static recompilation of WarioWare Gold for desktop.",
       "issue_number": 6670,
       "listed_at": "2026-11-28",
       "original_game": {
         "format_version": 1,
-        "id": "warioware-gold-wariowaregoldrecomp",
+        "id": "warioware-gold",
         "evidence_urls": [
           "https://github.com/nvd123-YT/WarioWareGoldRecomp"
         ],
         "source_editions": []
       },
-      "original_game_title": "WarioWare Gold (WarioWareGoldRecomp)",
+      "original_game_title": "WarioWare Gold",
       "platforms": [],
       "availability": "unknown"
     },

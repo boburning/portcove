@@ -9,12 +9,12 @@
     "listed_at": "2026-11-28",
     "original_game": {
       "format_version": 1,
-      "id": "doom",
+      "id": "doom-2016",
       "evidence_urls": [
         "https://github.com/NightSightProductions/DOOM-Recomp"
       ],
       "source_editions": []
     },
-    "original_game_title": "DOOM"
+    "original_game_title": "DOOM (2016)"
   }
 }
