@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "medal-of-honor-frontline",
       "evidence_urls": ["https://github.com/ant0-blase/MOHFrontline-GC-RECOMP"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "medal-of-honor-frontline-nintendo-gamecube",
+          "system": "nintendo-gamecube",
+          "title": "Medal of Honor: Frontline (Nintendo GameCube)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/mohfrontline-gc-recomp-ant0-blase-medal-of-honor-frontline.json",
+            "https://github.com/ant0-blase/MOHFrontline-GC-RECOMP"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

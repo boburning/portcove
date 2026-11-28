@@ -54,7 +54,56 @@
         "https://docs.openrct2.io/en/latest/",
         "https://github.com/OpenRCT2/OpenRCT2"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "rollercoaster-tycoon-2-pc-original-cd",
+          "title": "RollerCoaster Tycoon 2 (PC original CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        },
+        {
+          "id": "rollercoaster-tycoon-2-pc-triple-thrill-pack",
+          "title": "RollerCoaster Tycoon 2 (PC Triple Thrill Pack CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        },
+        {
+          "id": "rollercoaster-tycoon-2-pc-gog",
+          "title": "RollerCoaster Tycoon 2 (PC GOG edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        },
+        {
+          "id": "rollercoaster-tycoon-2-pc-steam",
+          "title": "RollerCoaster Tycoon 2 (PC Steam edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        },
+        {
+          "id": "rollercoaster-tycoon-2-pc-discord-nitro",
+          "title": "RollerCoaster Tycoon 2 (PC Discord Nitro edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        },
+        {
+          "id": "rollercoaster-tycoon-2-pc-cd-projekt-polish-cd",
+          "title": "RollerCoaster Tycoon 2 (PC CD Projekt Polish CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenRCT2/docs/blob/7b4283a04974bd74e795584f83ca91b23da0e7e7/faq/installing.rst"
+          ]
+        }
+      ]
     }
   },
   "integration": {

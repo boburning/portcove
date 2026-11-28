@@ -55,7 +55,18 @@
         "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/releases/tag/v1.2.256",
         "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "wipeout-playstation",
+          "system": "playstation",
+          "title": "WipEout (PlayStation)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/wipeout-phantom-edition.json",
+            "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/blob/1d0141ebc6594902c7de176d034529a763079ed2/README.md",
+            "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/releases/tag/v1.2.256"
+          ]
+        }
+      ]
     }
   },
   "external_registration_v1": true,

@@ -60,7 +60,32 @@
       "format_version": 1,
       "id": "warcraft-ii-tides-of-darkness",
       "evidence_urls": ["https://wargus.github.io/", "https://github.com/Wargus/wargus"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "warcraft-ii-tides-of-darkness-pc-dos-cd",
+          "title": "Warcraft II: Tides of Darkness (DOS CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Wargus/wargus/blob/24672aed09c5732f555fad4d52f24ce6f050ae32/scripts/extract.lua"
+          ]
+        },
+        {
+          "id": "warcraft-ii-tides-of-darkness-pc-battle-net-edition",
+          "title": "Warcraft II (PC Battle.net Edition CD)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Wargus/wargus/blob/24672aed09c5732f555fad4d52f24ce6f050ae32/scripts/extract.lua"
+          ]
+        },
+        {
+          "id": "warcraft-ii-tides-of-darkness-pc-gog",
+          "title": "Warcraft II (PC GOG edition)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Wargus/wargus/blob/24672aed09c5732f555fad4d52f24ce6f050ae32/scripts/extract.lua"
+          ]
+        }
+      ]
     },
     "original_game_title": "Warcraft II: Tides of Darkness"
   }
