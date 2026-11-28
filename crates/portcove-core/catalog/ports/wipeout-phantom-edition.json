@@ -57,9 +57,9 @@
       ],
       "source_editions": [
         {
-          "id": "wipeout-playstation",
+          "id": "wipeout-playstation-usa",
           "system": "playstation",
-          "title": "WipEout (PlayStation)",
+          "title": "WipEout (PlayStation, USA)",
           "evidence_urls": [
             "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/wipeout-phantom-edition.json",
             "https://github.com/wipeout-phantom-edition/wipeout-phantom-edition/blob/1d0141ebc6594902c7de176d034529a763079ed2/README.md",
