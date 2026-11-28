@@ -63,6 +63,16 @@ filter = 'package(portcove-core) & test(/^definition_repository::tests::publishe
 slow-timeout = { period = "5s", terminate-after = 36, grace-period = "0s" }
 success-output = "immediate"
 
+# Qualification 46174761848/1 Intel partition 2 stopped these two durable
+# fixtures at 120.219s and 120.029s before any assertion failure. Intel
+# 46153798980/1 passed them in 87.277s and 97.292s. Allow 180s on Intel
+# for completion or diagnosis. Keep the fixtures, two workers and zero retries.
+[[profile.default.overrides]]
+platform = 'x86_64-apple-darwin'
+filter = 'package(portcove-core) & (test(/^profile::tests::a_port_keeps_creating_setups_past_the_old_per_port_boundary_and_exports_them$/) | test(/^recipe::tests::a_shared_closure_costs_its_plan_once_in_records_and_the_review$/))'
+slow-timeout = { period = "5s", terminate-after = 36, grace-period = "0s" }
+success-output = "immediate"
+
 # Qualification 43230875182/1 Intel job 131243259441 cut this same exact-target
 # rollback at the 120s default on its single attempt; Intel passed it in
 # 119.4s in 43090604192/1 and ARM in 56.8s. Give Intel the Windows 180s room.

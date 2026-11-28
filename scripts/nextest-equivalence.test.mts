@@ -191,6 +191,11 @@ void test("Nextest configuration reports slow tests, terminates hangs and preser
     ],
     [
       "x86_64-apple-darwin",
+      "package(portcove-core) & (test(/^profile::tests::a_port_keeps_creating_setups_past_the_old_per_port_boundary_and_exports_them$/) | test(/^recipe::tests::a_shared_closure_costs_its_plan_once_in_records_and_the_review$/))",
+      180,
+    ],
+    [
+      "x86_64-apple-darwin",
       "package(portcove-core) & test(/^definition_repository::tests::publisher_policy_tests::curated_rollback_withdrawal_permits_exact_retained_target$/)",
       180,
     ],
