@@ -233,13 +233,14 @@ decided this on 2026-11-15 (#534), and there is no review gate.
     the [public browse inputs or renderer](PUBLIC-CATALOG.md) change, or the
     published timestamp expires within 12 hours. Unchanged inputs outside the
     renewal window skip publication.
-  - An observer run that uploaded a catalog observation handoff dispatches the
-    publisher with `observation_coalesce` (`catalog-publish-after-observation.yml`).
-    That run publishes when the CI-push conditions hold or the published
-    timestamp is at least two hours old (it expires within 22 hours), so
-    completed observations reach clients within about two hours of collection on
-    a quiet `main`, at no more than about twelve signing runs a day. Observer runs
-    that only checked their gap-fill admission dispatch nothing.
+  - An observer run that produced a catalog observation handoff dispatches the
+    publisher with `observation_coalesce` (`catalog-publish-after-observation.yml`;
+    the observer itself keeps read-only authority). That
+    run publishes when the CI-push conditions hold or the published timestamp is
+    at least two hours old (it expires within 22 hours), so completed observations
+    reach clients within about two hours of collection on a quiet `main`, at no
+    more than about twelve signing runs a day. Observer runs that only checked
+    their gap-fill admission dispatch nothing.
   - The schedule (05:13 and 17:13 UTC) and a manual run always re-sign. This
     renews the timestamp, which lasts 1 day, and the snapshot, definitions and
     policy roles, which last 7 days.

@@ -1028,14 +1028,23 @@ void test("an observation dispatch only coalesces publication and grants no owne
   assert.deepEqual(trigger.permissions, { contents: "read" });
   const dispatch = trigger.jobs.dispatch!;
   assert.deepEqual(dispatch.permissions, { actions: "write" });
-  const run = dispatch.steps!.map((step) => step.run ?? "").join("\n");
-  assert.match(run, /startswith\("catalog-upstream-observations-"\)/u);
+  const [download, request] = dispatch.steps!;
+  assert.match(download!.uses!, /^actions\/download-artifact@[0-9a-f]{40}$/u);
+  assert.deepEqual(download!.with, {
+    pattern: "catalog-upstream-observations-*",
+    path: "${{ runner.temp }}/handoff",
+    "run-id": "${{ github.event.workflow_run.id }}",
+    "github-token": "${{ github.token }}",
+  });
   assert.match(
-    run,
+    request!.run!,
     /gh workflow run catalog-publish\.yml --repo "\$REPOSITORY" --ref main -f observation_coalesce=true/u,
   );
   // It passes no owner activation input and never signs or publishes itself.
-  assert.doesNotMatch(run, /bootstrap_history|activate_|cover_replacement|secrets\./u);
+  assert.doesNotMatch(
+    JSON.stringify(dispatch),
+    /bootstrap_history|activate_|cover_replacement|secrets\./u,
+  );
 });
 
 void test("the history bootstrap flag is reachable only from the manual dispatch input", () => {

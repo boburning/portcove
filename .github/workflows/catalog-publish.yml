@@ -9,7 +9,7 @@
 # - The schedule renews the 1-day timestamp and 7-day roles twice a day from the
 #   newest CI-green `main` commit. A manual run does the same.
 # - `catalog-publish-after-observation.yml` dispatches this workflow with
-#   `observation_coalesce` after an observer run that uploaded a catalog
+#   `observation_coalesce` after an observer run that produced a catalog
 #   observation handoff. That run publishes only when the bundle or browse
 #   inputs changed or the published timestamp is at least two hours old (it
 #   expires within 22 hours), so completed observations reach clients within
