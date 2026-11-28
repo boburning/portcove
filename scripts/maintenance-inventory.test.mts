@@ -615,7 +615,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(emittedSources);
   assert.ok(retainedSources);
   const sourceNames = (text: string) =>
-    [...text.matchAll(/"([a-z-]+)"/gu)].map((match) => match[1]).sort();
+    (text.match(/"[a-z-]+"/gu) ?? []).sort((left, right) => left.localeCompare(right));
   assert.deepEqual(sourceNames(retainedSources), sourceNames(emittedSources));
   assert.match(
     evidence.run ?? "",
