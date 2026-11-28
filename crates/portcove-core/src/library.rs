@@ -5928,7 +5928,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(100));
         let result = library.try_lock_port("lighthouse", "remove");
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
-        drop(result.as_ref().ok());
+        let result = result.map(drop);
         for reader in readers {
             reader.join().unwrap();
         }
