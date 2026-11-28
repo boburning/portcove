@@ -90,8 +90,8 @@ export async function readGameFirstRelationships() {
   const expected = value as unknown as GameFirstRelationships;
   assert.equal(expected.audited_port_ids.length, 1649);
   assert.equal(Object.keys(expected.families).length, 257);
-  assert.equal(Object.keys(expected.project_entries).length, 38);
-  assert.equal(Object.keys(expected.intentionally_separate).length, 17);
+  assert.equal(Object.keys(expected.project_entries).length, 34);
+  assert.equal(Object.keys(expected.intentionally_separate).length, 21);
   return { expected, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
