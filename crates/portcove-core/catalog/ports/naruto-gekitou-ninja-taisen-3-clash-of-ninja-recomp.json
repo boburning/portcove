@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Naruto: Gekitou Ninja Taisen! 3"
+    "original_game_title": "Naruto: Gekitou Ninja Taisen! 3",
+    "artwork": {
+      "game_id": 75836,
+      "cover_id": 293497,
+      "image_id": "co6agp",
+      "image_sha256": "a6962e0bc6cb37f116650b174a99f98f6d4b4aca60fd841f253caf2ba2927bd5",
+      "game_slug": "naruto-gekitou-ninja-taisen-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

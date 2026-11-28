@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Star Fox Command"
+    "original_game_title": "Star Fox Command",
+    "artwork": {
+      "game_id": 20556,
+      "cover_id": 397834,
+      "image_id": "co8iyy",
+      "image_sha256": "8ee6660ee0415551ab2b68ceb3414b5fe7108e2692df111cded61a88db70701f",
+      "game_slug": "star-fox-command",
+      "match_kind": "underlying-game"
+    }
   }
 }

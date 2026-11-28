@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/SourceCodeDeleted/We_Lurk_below_Mod"],
       "source_editions": []
     },
-    "original_game_title": "It Lurks Below"
+    "original_game_title": "It Lurks Below",
+    "artwork": {
+      "game_id": 85662,
+      "cover_id": 112454,
+      "image_id": "co2erq",
+      "image_sha256": "a2f99b3f748ac9af5d352e56e03ad437079da684b4c637d72770592946bad8e7",
+      "game_slug": "it-lurks-below",
+      "match_kind": "underlying-game"
+    }
   }
 }

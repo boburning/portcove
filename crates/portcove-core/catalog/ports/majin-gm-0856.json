@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Majin and the Forsaken Kingdom"
+    "original_game_title": "Majin and the Forsaken Kingdom",
+    "artwork": {
+      "game_id": 7062,
+      "cover_id": 109509,
+      "image_id": "co2chx",
+      "image_sha256": "da8046e2aab20460e52b166d3dadc0941fc639da8094a12d810f0ae59cbd46a3",
+      "game_slug": "majin-and-the-forsaken-kingdom",
+      "match_kind": "underlying-game"
+    }
   }
 }

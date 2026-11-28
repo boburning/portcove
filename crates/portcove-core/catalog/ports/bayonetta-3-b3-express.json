@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/LuvAbyss/B3-Express"],
       "source_editions": []
     },
-    "original_game_title": "Bayonetta 3"
+    "original_game_title": "Bayonetta 3",
+    "artwork": {
+      "game_id": 76888,
+      "cover_id": 232074,
+      "image_id": "co4z2i",
+      "image_sha256": "720ebfca301dc419025f71668fd2e88520df9990ca6534bd80009eefd3e0947c",
+      "game_slug": "bayonetta-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

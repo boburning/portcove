@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Hexic HD"
+    "original_game_title": "Hexic HD",
+    "artwork": {
+      "game_id": 2732,
+      "cover_id": 123361,
+      "image_id": "co2n6p",
+      "image_sha256": "fe011119aa3bde3b005dd874914910b0300ce1f34f2e49450aeb2161daa5c732",
+      "game_slug": "hexic-hd",
+      "match_kind": "underlying-game"
+    }
   }
 }

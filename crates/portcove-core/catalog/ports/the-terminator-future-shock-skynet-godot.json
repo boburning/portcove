@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/nautilusbits/skynet-godot"],
       "source_editions": []
     },
-    "original_game_title": "The Terminator: Future Shock"
+    "original_game_title": "The Terminator: Future Shock",
+    "artwork": {
+      "game_id": 8413,
+      "cover_id": 139290,
+      "image_id": "co2zh6",
+      "image_sha256": "7c6a55057e6e092977ffe3592138f65c6776a91489bdf161e709bac3f569e54e",
+      "game_slug": "the-terminator-future-shock",
+      "match_kind": "underlying-game"
+    }
   }
 }

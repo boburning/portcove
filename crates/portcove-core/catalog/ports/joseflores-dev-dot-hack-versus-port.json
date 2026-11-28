@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": ".hack//Versus"
+    "original_game_title": ".hack//Versus",
+    "artwork": {
+      "game_id": 65212,
+      "cover_id": 269165,
+      "image_id": "co5rot",
+      "image_sha256": "b9d7985862f4f1dc55be8c8f294f7c41021022670d06c8512e1bcb2543ca789f",
+      "game_slug": "dot-hack-slash-slash-versus",
+      "match_kind": "underlying-game"
+    }
   }
 }

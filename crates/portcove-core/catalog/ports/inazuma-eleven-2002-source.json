@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/2002-source/InazumaElevenRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Inazuma Eleven"
+    "original_game_title": "Inazuma Eleven",
+    "artwork": {
+      "game_id": 22688,
+      "cover_id": 132934,
+      "image_id": "co2ukm",
+      "image_sha256": "8e6172c72fe3ba0be856f800ee7f0e8cc14acd3ac724cd59939be9b2bc6917b4",
+      "game_slug": "inazuma-eleven",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Dungeons & Dragons: Shadow over Mystara"
+    "original_game_title": "Dungeons & Dragons: Shadow over Mystara",
+    "artwork": {
+      "game_id": 10253,
+      "cover_id": 569783,
+      "image_id": "coc7nb",
+      "image_sha256": "44743290a0ad3cdfe1c15bf1b7bde258da8871a008772b7412aca48d67b24cce",
+      "game_slug": "dungeons-and-dragons-shadow-over-mystara",
+      "match_kind": "underlying-game"
+    }
   }
 }

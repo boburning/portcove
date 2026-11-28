@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/arcanite24/mksc-neo"],
       "source_editions": []
     },
-    "original_game_title": "Mario Kart: Super Circuit"
+    "original_game_title": "Mario Kart: Super Circuit",
+    "artwork": {
+      "game_id": 2343,
+      "cover_id": 357726,
+      "image_id": "co7o0u",
+      "image_sha256": "b4c4d19c169bb3ecccdf0e84b75bc6608a973c601b0d218ff9a9e0cbb8a24c1b",
+      "game_slug": "mario-kart-super-circuit",
+      "match_kind": "underlying-game"
+    }
   }
 }

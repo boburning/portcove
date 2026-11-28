@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Mystery Dungeon: Explorers of Sky"
+    "original_game_title": "Pokémon Mystery Dungeon: Explorers of Sky",
+    "artwork": {
+      "game_id": 2323,
+      "cover_id": 358827,
+      "image_id": "co7ovf",
+      "image_sha256": "8f38ee039547858986ff4fef9c251ba3f99543fcfe940f02f20a084e47bf331c",
+      "game_slug": "pokemon-mystery-dungeon-explorers-of-sky",
+      "match_kind": "underlying-game"
+    }
   }
 }

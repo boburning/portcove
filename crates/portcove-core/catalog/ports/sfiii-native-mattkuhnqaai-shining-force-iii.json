@@ -37,6 +37,14 @@
       "warnings": [
         "Upstream reports selected Windows game routes. Linux and Apple silicon package validation used synthetic data. Full campaigns and hardware fidelity remain unverified."
       ]
+    },
+    "artwork": {
+      "game_id": 28396,
+      "cover_id": 140001,
+      "image_id": "co300x",
+      "image_sha256": "ebaa4bc69c43ec83c2d903e9a226920190e354eebfece0659c5d63fcdb6a79f6",
+      "game_slug": "shining-force-iii",
+      "match_kind": "underlying-game"
     }
   },
   "original_game_review": {

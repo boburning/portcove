@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mario910/buzz-quizworld-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Buzz!: Quiz World"
+    "original_game_title": "Buzz!: Quiz World",
+    "artwork": {
+      "game_id": 7284,
+      "cover_id": 111698,
+      "image_id": "co2e6q",
+      "image_sha256": "2c25e81fc622d8109fff99397a76acec4401ff98cb213f215b4a891c9c24ec9d",
+      "game_slug": "buzz-quiz-world",
+      "match_kind": "underlying-game"
+    }
   }
 }

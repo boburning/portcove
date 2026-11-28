@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/whompay/GodfatherReborn"],
       "source_editions": []
     },
-    "original_game_title": "The Godfather: The Don's Edition"
+    "original_game_title": "The Godfather: The Don's Edition",
+    "artwork": {
+      "game_id": 20683,
+      "cover_id": 531193,
+      "image_id": "cobdvd",
+      "image_sha256": "1fa41aaaaa5127eae0b7b32baad9e2c1fee1559a891b5c574f459aae6e667707",
+      "game_slug": "the-godfather-the-dons-edition",
+      "match_kind": "underlying-game"
+    }
   }
 }

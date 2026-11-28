@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Comic Jumper: The Adventures of Captain Smiley"
+    "original_game_title": "Comic Jumper: The Adventures of Captain Smiley",
+    "artwork": {
+      "game_id": 21094,
+      "cover_id": 108897,
+      "image_id": "co2c0x",
+      "image_sha256": "5c59e71731fb91833fefe822d567e2cf6d14d3aebece3f1eb7d218e327fdec9f",
+      "game_slug": "comic-jumper-the-adventures-of-captain-smiley",
+      "match_kind": "underlying-game"
+    }
   }
 }

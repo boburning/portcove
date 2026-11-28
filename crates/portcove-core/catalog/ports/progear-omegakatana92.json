@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Progear-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Progear"
+    "original_game_title": "Progear",
+    "artwork": {
+      "game_id": 39394,
+      "cover_id": 125108,
+      "image_id": "co2oj8",
+      "image_sha256": "e23c81579356b80a1e6db2c914c6feb981aa87fea76a8b95bb011ec2141fccb8",
+      "game_slug": "progear",
+      "match_kind": "underlying-game"
+    }
   }
 }

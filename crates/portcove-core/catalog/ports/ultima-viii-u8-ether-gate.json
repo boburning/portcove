@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/LostMystic/u8-ether-gate"],
       "source_editions": []
     },
-    "original_game_title": "Ultima VIII: Pagan"
+    "original_game_title": "Ultima VIII: Pagan",
+    "artwork": {
+      "game_id": 2520,
+      "cover_id": 109803,
+      "image_id": "co2cq3",
+      "image_sha256": "5be97ad59a478931aa222e06302f4c4d668b939db3b1a4302daf95288bda2c58",
+      "game_slug": "ultima-viii-pagan",
+      "match_kind": "underlying-game"
+    }
   }
 }

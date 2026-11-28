@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fire Emblem Engage"
+    "original_game_title": "Fire Emblem Engage",
+    "artwork": {
+      "game_id": 217550,
+      "cover_id": 566823,
+      "image_id": "coc5d3",
+      "image_sha256": "6adb0462c4b0856a272b9f52bf88d08e26841d4ec1522ebbf7475cd497127406",
+      "game_slug": "fire-emblem-engage",
+      "match_kind": "underlying-game"
+    }
   }
 }

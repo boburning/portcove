@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mario & Luigi: Brothership"
+    "original_game_title": "Mario & Luigi: Brothership",
+    "artwork": {
+      "game_id": 306137,
+      "cover_id": 390430,
+      "image_id": "co8d9a",
+      "image_sha256": "b55ec58a194e7e0d277d5aecb4d07a1d31d27e73b96be32f5868afc56f8156c3",
+      "game_slug": "mario-and-luigi-brothership",
+      "match_kind": "underlying-game"
+    }
   }
 }

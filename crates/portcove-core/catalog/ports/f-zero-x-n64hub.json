@@ -49,6 +49,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 3489,
+      "cover_id": 237818,
+      "image_id": "co53i2",
+      "image_sha256": "d28061e0f604d699c051c903f3f5c54964d0fdff0817fd3172aac654258c862b",
+      "game_slug": "f-zero-x",
+      "match_kind": "underlying-game"
     }
   }
 }

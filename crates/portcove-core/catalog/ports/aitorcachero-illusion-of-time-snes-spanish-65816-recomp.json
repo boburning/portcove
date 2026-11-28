@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Illusion of Time"
+    "original_game_title": "Illusion of Time",
+    "artwork": {
+      "game_id": 3016,
+      "cover_id": 400410,
+      "image_id": "co8kyi",
+      "image_sha256": "4490e8fe2f0e1a8eb163a8e1c6ba6b1ed93cff244616816af8391ac96a372e62",
+      "game_slug": "illusion-of-gaia",
+      "match_kind": "underlying-game"
+    }
   }
 }

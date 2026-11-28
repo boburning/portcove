@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/PocketLucho/Virtua-NBA---Recompilation"],
       "source_editions": []
     },
-    "original_game_title": "Virtua NBA"
+    "original_game_title": "Virtua NBA",
+    "artwork": {
+      "game_id": 39790,
+      "cover_id": 550890,
+      "image_id": "cobt2i",
+      "image_sha256": "14a913aedf860a355cb111a6f114d37be3d68a007c4ac225a05e0ff5641c9c21",
+      "game_slug": "virtua-nba",
+      "match_kind": "underlying-game"
+    }
   }
 }

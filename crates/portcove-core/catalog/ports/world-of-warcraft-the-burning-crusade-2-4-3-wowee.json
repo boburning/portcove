@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Kelsidavis/WoWee"],
       "source_editions": []
     },
-    "original_game_title": "World of Warcraft: The Burning Crusade"
+    "original_game_title": "World of Warcraft: The Burning Crusade",
+    "artwork": {
+      "game_id": 227,
+      "cover_id": 90582,
+      "image_id": "co1xw6",
+      "image_sha256": "11b09b3df342e0fcc4f00151d0da58ce43a97df441ba692605914f8a722b6b0d",
+      "game_slug": "world-of-warcraft-the-burning-crusade",
+      "match_kind": "underlying-game"
+    }
   }
 }

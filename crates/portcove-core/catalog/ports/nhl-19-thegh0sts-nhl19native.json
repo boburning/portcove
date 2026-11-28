@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NHL 19"
+    "original_game_title": "NHL 19",
+    "artwork": {
+      "game_id": 103500,
+      "cover_id": 128098,
+      "image_id": "co2qua",
+      "image_sha256": "6092a9e6fa65cd3fd034cab30e45e24dcc9f524662c05900b7cb179a4ffb5a7f",
+      "game_slug": "nhl-19",
+      "match_kind": "underlying-game"
+    }
   }
 }

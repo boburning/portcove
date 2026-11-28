@@ -31,6 +31,14 @@
         }
       ]
     },
-    "original_game_title": "ARMS"
+    "original_game_title": "ARMS",
+    "artwork": {
+      "game_id": 26759,
+      "cover_id": 76379,
+      "image_id": "co1mxn",
+      "image_sha256": "d1cdc0a311c45e55f5a97fa3b8c2d11a3786f2e5fe34bba64e7c0c40258bee9b",
+      "game_slug": "arms",
+      "match_kind": "underlying-game"
+    }
   }
 }

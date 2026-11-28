@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Buyukcaglar/tfx-enh"],
       "source_editions": []
     },
-    "original_game_title": "TFX: Tactical Fighter Experiment"
+    "original_game_title": "TFX: Tactical Fighter Experiment",
+    "artwork": {
+      "game_id": 76187,
+      "cover_id": 597966,
+      "image_id": "cocte6",
+      "image_sha256": "bc9aa46f1d329c8b76ff8e6217f930c16e29e867c684d0d0e18da580c004fe15",
+      "game_slug": "tfx--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

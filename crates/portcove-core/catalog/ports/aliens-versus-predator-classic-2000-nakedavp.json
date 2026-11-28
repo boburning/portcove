@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/atsb/NakedAVP"],
       "source_editions": []
     },
-    "original_game_title": "Aliens versus Predator Classic 2000"
+    "original_game_title": "Aliens versus Predator Classic 2000",
+    "artwork": {
+      "game_id": 14818,
+      "cover_id": 167640,
+      "image_id": "co3lco",
+      "image_sha256": "03872eebcf0c2fc5611d6fe3b6a5d1de9573fb9bfe037a178e3e6ea905fdedb4",
+      "game_slug": "aliens-versus-predator-classic-2000",
+      "match_kind": "underlying-game"
+    }
   }
 }

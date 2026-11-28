@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Persona 3: Dancing in Moonlight"
+    "original_game_title": "Persona 3: Dancing in Moonlight",
+    "artwork": {
+      "game_id": 54217,
+      "cover_id": 78165,
+      "image_id": "co1ob9",
+      "image_sha256": "7839e528887aaf8daa9c151a62215be9479717ea9cac1abdf91c78601e0cf66d",
+      "game_slug": "persona-3-dancing-in-moonlight",
+      "match_kind": "underlying-game"
+    }
   }
 }

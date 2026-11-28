@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Saw II: Flesh & Blood"
+    "original_game_title": "Saw II: Flesh & Blood",
+    "artwork": {
+      "game_id": 7177,
+      "cover_id": 164589,
+      "image_id": "co3izx",
+      "image_sha256": "891b092065fd40eed6b81784c87b1703b59b2040f3ab47d72b97e2d8bd6c0d91",
+      "game_slug": "saw-ii-flesh-blood",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "The Legend of Zelda: Breath of the Wild"
+    "original_game_title": "The Legend of Zelda: Breath of the Wild",
+    "artwork": {
+      "game_id": 7346,
+      "cover_id": 172453,
+      "image_id": "co3p2d",
+      "image_sha256": "63356e0bc0058032ae5e03ce22d5f292bea4da3779396de23530090cfd3f94b7",
+      "game_slug": "the-legend-of-zelda-breath-of-the-wild",
+      "match_kind": "underlying-game"
+    }
   }
 }

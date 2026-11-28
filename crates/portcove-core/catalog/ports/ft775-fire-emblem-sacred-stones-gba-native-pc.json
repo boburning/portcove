@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fire Emblem: The Sacred Stones"
+    "original_game_title": "Fire Emblem: The Sacred Stones",
+    "artwork": {
+      "game_id": 1440,
+      "cover_id": 100732,
+      "image_id": "co25q4",
+      "image_sha256": "80764f61133a07b5328d28d0b2cf78d16c97353b8081f263ca1f55f23d785213",
+      "game_slug": "fire-emblem-the-sacred-stones",
+      "match_kind": "underlying-game"
+    }
   }
 }

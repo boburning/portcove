@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/wastelandgunner/OpenTitanic"],
       "source_editions": []
     },
-    "original_game_title": "Titanic: Adventure Out of Time"
+    "original_game_title": "Titanic: Adventure Out of Time",
+    "artwork": {
+      "game_id": 7516,
+      "cover_id": 117609,
+      "image_id": "co2iqx",
+      "image_sha256": "5b3f39a4fd7caf7ed1ca8e5ee5364ea18945602ef6e998aa6cab90e7ac0377d0",
+      "game_slug": "titanic-adventure-out-of-time",
+      "match_kind": "underlying-game"
+    }
   }
 }

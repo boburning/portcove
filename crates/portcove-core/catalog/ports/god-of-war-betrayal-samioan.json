@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/samioan/gow-betrayal-remastered"],
       "source_editions": []
     },
-    "original_game_title": "God of War: Betrayal"
+    "original_game_title": "God of War: Betrayal",
+    "artwork": {
+      "game_id": 21233,
+      "cover_id": 111944,
+      "image_id": "co2edk",
+      "image_sha256": "2a58252562ba4a7d2776ad2290b0b060ff34adbb620a26e443861335464082ae",
+      "game_slug": "god-of-war-betrayal",
+      "match_kind": "underlying-game"
+    }
   }
 }

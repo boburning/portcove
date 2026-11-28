@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/stellargames/bakagain"],
       "source_editions": []
     },
-    "original_game_title": "Betrayal at Krondor"
+    "original_game_title": "Betrayal at Krondor",
+    "artwork": {
+      "game_id": 2211,
+      "cover_id": 101612,
+      "image_id": "co26ek",
+      "image_sha256": "541b71dddaefeb667c38f2e6c34fb2301d347961996c14a9d1e678b1afa705ed",
+      "game_slug": "betrayal-at-krondor",
+      "match_kind": "underlying-game"
+    }
   }
 }

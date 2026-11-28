@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mstan/RocketKnightAdventuresRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Rocket Knight Adventures"
+    "original_game_title": "Rocket Knight Adventures",
+    "artwork": {
+      "game_id": 9766,
+      "cover_id": 237976,
+      "image_id": "co53mg",
+      "image_sha256": "d5185a1116982b8b22f76e61fddd1921a78f303c486411e48143769a4e96666e",
+      "game_slug": "rocket-knight-adventures",
+      "match_kind": "underlying-game"
+    }
   }
 }

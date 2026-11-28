@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Call of Duty 2: Big Red One"
+    "original_game_title": "Call of Duty 2: Big Red One",
+    "artwork": {
+      "game_id": 3845,
+      "cover_id": 154447,
+      "image_id": "co3b67",
+      "image_sha256": "939465c655577a3cd5532abe05f1d8ae39788ba7a0778d86be543f59fec619a8",
+      "game_slug": "call-of-duty-2-big-red-one",
+      "match_kind": "underlying-game"
+    }
   }
 }

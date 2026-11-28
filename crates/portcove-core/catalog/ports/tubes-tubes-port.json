@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/stev0760/tubes-port"],
       "source_editions": []
     },
-    "original_game_title": "Tubes"
+    "original_game_title": "Tubes",
+    "artwork": {
+      "game_id": 69731,
+      "cover_id": 548862,
+      "image_id": "cobri6",
+      "image_sha256": "73a6b19b881d281acd25250a7cc601e9bf32fa69e8f673868772d38cf9444683",
+      "game_slug": "tubes",
+      "match_kind": "underlying-game"
+    }
   }
 }

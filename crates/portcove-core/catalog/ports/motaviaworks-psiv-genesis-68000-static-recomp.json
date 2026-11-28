@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/MotaviaWorks/PSIVRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Phantasy Star IV: The End of the Millennium"
+    "original_game_title": "Phantasy Star IV: The End of the Millennium",
+    "artwork": {
+      "game_id": 1230,
+      "cover_id": 114374,
+      "image_id": "co2g92",
+      "image_sha256": "a462ebe6e327b73aeff63e7e4e48d41a1f3d52f3db966bd7207c6f7f5104807e",
+      "game_slug": "phantasy-star-iv-the-end-of-the-millennium",
+      "match_kind": "underlying-game"
+    }
   }
 }

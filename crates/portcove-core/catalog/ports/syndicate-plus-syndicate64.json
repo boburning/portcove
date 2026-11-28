@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Buyukcaglar/synd"],
       "source_editions": []
     },
-    "original_game_title": "Syndicate Plus"
+    "original_game_title": "Syndicate Plus",
+    "artwork": {
+      "game_id": 77198,
+      "cover_id": 114015,
+      "image_id": "co2fz3",
+      "image_sha256": "05193abb1b068889ac594ed6d2ec2dae05e7e6b2af1af6f4d6e17e751cbd23f0",
+      "game_slug": "syndicate-plus",
+      "match_kind": "underlying-game"
+    }
   }
 }

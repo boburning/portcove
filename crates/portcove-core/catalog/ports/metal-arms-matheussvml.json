@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/matheussvml/Metal-Arms-Recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Metal Arms: Glitch in the System"
+    "original_game_title": "Metal Arms: Glitch in the System",
+    "artwork": {
+      "game_id": 4004,
+      "cover_id": 88496,
+      "image_id": "co1wa8",
+      "image_sha256": "2e1b7d32d715bbb664439a7a73430b6fd81dceb016b0e3e853475302f7abe3b9",
+      "game_slug": "metal-arms-glitch-in-the-system",
+      "match_kind": "underlying-game"
+    }
   }
 }

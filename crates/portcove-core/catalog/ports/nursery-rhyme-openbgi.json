@@ -63,6 +63,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 69306,
+      "cover_id": 291752,
+      "image_id": "co6948",
+      "image_sha256": "a60a78400665e19a02e7ee7fa70034d31a716e9555d66c61b08929c41b4b20ef",
+      "game_slug": "nursery-rhyme",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

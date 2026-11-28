@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/imnotsharingmyname/pcportastrobot"],
       "source_editions": []
     },
-    "original_game_title": "Astro Bot"
+    "original_game_title": "Astro Bot",
+    "artwork": {
+      "game_id": 303811,
+      "cover_id": 526304,
+      "image_id": "coba3k",
+      "image_sha256": "6b754bfffc9a7aa8393c0f930a6e62a3f75d7c09f05c3be8f22d034828c4447d",
+      "game_slug": "astro-bot",
+      "match_kind": "underlying-game"
+    }
   }
 }

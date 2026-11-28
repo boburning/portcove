@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DuIslingr/CR3-U"],
       "source_editions": []
     },
-    "original_game_title": "Chaos Rings III"
+    "original_game_title": "Chaos Rings III",
+    "artwork": {
+      "game_id": 39228,
+      "cover_id": 115501,
+      "image_id": "co2h4d",
+      "image_sha256": "0d3f065f63918f6e5234d9d0da4db3ad80e1a8798912b73f011abea2e2659696",
+      "game_slug": "chaos-rings-iii",
+      "match_kind": "underlying-game"
+    }
   }
 }

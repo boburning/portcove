@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Link4Electronics/Carpocalypse2"],
       "source_editions": []
     },
-    "original_game_title": "Carmageddon 2"
+    "original_game_title": "Carmageddon 2",
+    "artwork": {
+      "game_id": 951,
+      "cover_id": 176910,
+      "image_id": "co3si6",
+      "image_sha256": "588cae3f6417d96bdd8911dee86e08414ca9fe65073407da3a66c368317bc518",
+      "game_slug": "carmageddon-ii-carpocalypse-now",
+      "match_kind": "underlying-game"
+    }
   }
 }

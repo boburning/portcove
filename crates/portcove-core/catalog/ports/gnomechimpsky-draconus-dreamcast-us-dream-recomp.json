@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Draconus: Cult of the Wyrm"
+    "original_game_title": "Draconus: Cult of the Wyrm",
+    "artwork": {
+      "game_id": 9189,
+      "cover_id": 187165,
+      "image_id": "co40f1",
+      "image_sha256": "ee08f1325497b17350a61f9fcbb46f2208590eee94eea16ee234f36077deab73",
+      "game_slug": "draconus-cult-of-the-wyrm",
+      "match_kind": "underlying-game"
+    }
   }
 }

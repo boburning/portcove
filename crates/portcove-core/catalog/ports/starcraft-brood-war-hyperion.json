@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Mad-Man-Dan/hyperion-public"],
       "source_editions": []
     },
-    "original_game_title": "StarCraft: Brood War"
+    "original_game_title": "StarCraft: Brood War",
+    "artwork": {
+      "game_id": 456,
+      "cover_id": 449955,
+      "image_id": "co9n6r",
+      "image_sha256": "d87e7d5a5bf6bb0f4b44aa4d24bfdbf39eb4f2356193a60cd84ca0d19fcb932d",
+      "game_slug": "starcraft-brood-war",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-"],
       "source_editions": []
     },
-    "original_game_title": "Hyper Street Fighter II: The Anniversary Edition"
+    "original_game_title": "Hyper Street Fighter II: The Anniversary Edition",
+    "artwork": {
+      "game_id": 45198,
+      "cover_id": 297714,
+      "image_id": "co6dpu",
+      "image_sha256": "efb83c93c6d08e3e2dba4cfcbc7971143ff23cdf81501c99352d37341d4b3f4f",
+      "game_slug": "hyper-street-fighter-ii-the-anniversary-edition",
+      "match_kind": "underlying-game"
+    }
   }
 }

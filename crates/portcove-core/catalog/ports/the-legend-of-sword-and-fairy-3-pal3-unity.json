@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/0x7c13/Pal3.Unity"],
       "source_editions": []
     },
-    "original_game_title": "The Legend of Sword and Fairy 3"
+    "original_game_title": "The Legend of Sword and Fairy 3",
+    "artwork": {
+      "game_id": 56624,
+      "cover_id": 119559,
+      "image_id": "co2k93",
+      "image_sha256": "a61affa0d1bcb5f14bf4fcc2175aaf387d9b795d680905fdaf836180188c5ee4",
+      "game_slug": "the-legend-of-sword-and-fairy-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

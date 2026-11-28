@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWE SmackDown vs. Raw 2011"
+    "original_game_title": "WWE SmackDown vs. Raw 2011",
+    "artwork": {
+      "game_id": 2265,
+      "cover_id": 212984,
+      "image_id": "co4kc8",
+      "image_sha256": "8f079493b77f8e106f1d07d1513342e100346eb66d910916153e9119e35739bc",
+      "game_slug": "wwe-smackdown-vs-raw-2011",
+      "match_kind": "underlying-game"
+    }
   }
 }

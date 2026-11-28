@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/neodriftout"],
       "source_editions": []
     },
-    "original_game_title": "Neo Drift Out: New Technology"
+    "original_game_title": "Neo Drift Out: New Technology",
+    "artwork": {
+      "game_id": 39600,
+      "cover_id": 542184,
+      "image_id": "cobmco",
+      "image_sha256": "ff62eda574f5c685d8acb0826b180c299757495781d8a22d53cb7722030323ba",
+      "game_slug": "neo-drift-out-new-technology",
+      "match_kind": "underlying-game"
+    }
   }
 }

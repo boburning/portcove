@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWF In Your House"
+    "original_game_title": "WWF In Your House",
+    "artwork": {
+      "game_id": 23238,
+      "cover_id": 187042,
+      "image_id": "co40bm",
+      "image_sha256": "dc4a93368c6392be085ac7f83c7a741f68ce9124827e7fb866426a16eb68c557",
+      "game_slug": "wwf-in-your-house",
+      "match_kind": "underlying-game"
+    }
   }
 }

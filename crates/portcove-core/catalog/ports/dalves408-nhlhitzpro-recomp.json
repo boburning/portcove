@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NHL Hitz Pro"
+    "original_game_title": "NHL Hitz Pro",
+    "artwork": {
+      "game_id": 4048,
+      "cover_id": 319324,
+      "image_id": "co6ue4",
+      "image_sha256": "5f01c8f9eeb6d47e02c3012bd9ff9b00eac773c1d30dcaa24e7a0494eda1f90b",
+      "game_slug": "nhl-hitz-pro",
+      "match_kind": "underlying-game"
+    }
   }
 }

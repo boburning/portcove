@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWF SmackDown!"
+    "original_game_title": "WWF SmackDown!",
+    "artwork": {
+      "game_id": 6443,
+      "cover_id": 576149,
+      "image_id": "cocck5",
+      "image_sha256": "2926575d08b48585f1dfe004c7d9120fbb83946d8ea1da6b30f6449d4c2be081",
+      "game_slug": "wwf-smackdown",
+      "match_kind": "underlying-game"
+    }
   }
 }

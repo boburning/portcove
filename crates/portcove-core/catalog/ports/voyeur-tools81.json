@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/tools81/voyeur-static-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Voyeur"
+    "original_game_title": "Voyeur",
+    "artwork": {
+      "game_id": 2220,
+      "cover_id": 78787,
+      "image_id": "co1osj",
+      "image_sha256": "b34d23dce9697254254b16aa4315ea8835cfbc1830e97c29831641b786bfbb15",
+      "game_slug": "voyeur",
+      "match_kind": "underlying-game"
+    }
   }
 }

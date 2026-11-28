@@ -48,6 +48,14 @@
       "id": "the-elder-scrolls-adventures-redguard",
       "evidence_urls": ["https://github.com/michidk/maiko/blob/v1.1.0/README.md#setup"],
       "source_editions": []
+    },
+    "artwork": {
+      "game_id": 55,
+      "cover_id": 238122,
+      "image_id": "co53qi",
+      "image_sha256": "c322a1ea84d3e034bb47622f407070067e2c9fd16dadc80500c231b59beb9253",
+      "game_slug": "the-elder-scrolls-adventures-redguard",
+      "match_kind": "underlying-game"
     }
   }
 }

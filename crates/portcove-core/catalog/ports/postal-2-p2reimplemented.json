@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/p2HookedDev/Postal-2-Reimplemented"],
       "source_editions": []
     },
-    "original_game_title": "POSTAL 2"
+    "original_game_title": "POSTAL 2",
+    "artwork": {
+      "game_id": 3109,
+      "cover_id": 393648,
+      "image_id": "co8fqo",
+      "image_sha256": "16c7f8fc9c90ef899a396a352266a58e94a933b0b2fcb2b3aa93ad3136a76ae1",
+      "game_slug": "postal-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jakobharder/burntime"],
       "source_editions": []
     },
-    "original_game_title": "Burntime"
+    "original_game_title": "Burntime",
+    "artwork": {
+      "game_id": 2453,
+      "cover_id": 411622,
+      "image_id": "co8tly",
+      "image_sha256": "9e6ee266e9cd60d8c5720089947eab942dd5cf2452868a0f003ce245a18c151f",
+      "game_slug": "burntime",
+      "match_kind": "underlying-game"
+    }
   }
 }

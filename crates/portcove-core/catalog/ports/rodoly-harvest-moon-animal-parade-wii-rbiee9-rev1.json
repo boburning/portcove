@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Harvest Moon: Animal Parade"
+    "original_game_title": "Harvest Moon: Animal Parade",
+    "artwork": {
+      "game_id": 3390,
+      "cover_id": 136801,
+      "image_id": "co2xk1",
+      "image_sha256": "865e8a16e29e37ce6fd54728ef2824e7d3bab8a8426cca834c1a4d6dd5df957e",
+      "game_slug": "harvest-moon-animal-parade",
+      "match_kind": "underlying-game"
+    }
   }
 }

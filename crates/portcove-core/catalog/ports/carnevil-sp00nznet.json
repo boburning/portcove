@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/carnevil"],
       "source_editions": []
     },
-    "original_game_title": "CarnEvil"
+    "original_game_title": "CarnEvil",
+    "artwork": {
+      "game_id": 18632,
+      "cover_id": 137571,
+      "image_id": "co2y5f",
+      "image_sha256": "3b484163c7d5a0682c14f062f0c8bab47168226d0f76c268612049da645fd59f",
+      "game_slug": "carnevil",
+      "match_kind": "underlying-game"
+    }
   }
 }

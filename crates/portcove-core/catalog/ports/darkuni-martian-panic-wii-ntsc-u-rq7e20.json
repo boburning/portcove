@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Martian Panic"
+    "original_game_title": "Martian Panic",
+    "artwork": {
+      "game_id": 4996,
+      "cover_id": 349797,
+      "image_id": "co7hwl",
+      "image_sha256": "b15b6d674f9f36b85b1d9f4f8b100db86902a9afbaa1629289c48bcd0bc7384d",
+      "game_slug": "martian-panic",
+      "match_kind": "underlying-game"
+    }
   }
 }

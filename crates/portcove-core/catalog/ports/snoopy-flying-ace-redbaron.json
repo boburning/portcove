@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/BTr-RJ/RedBaron_Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Snoopy Flying Ace"
+    "original_game_title": "Snoopy Flying Ace",
+    "artwork": {
+      "game_id": 21887,
+      "cover_id": 56281,
+      "image_id": "k7rwcggb3bl6plxjtx98",
+      "image_sha256": "d400588d36292d517a11e087e5a53f269be53b7140ebda620bd1c1ac5ed4d248",
+      "game_slug": "snoopy-flying-ace",
+      "match_kind": "underlying-game"
+    }
   }
 }

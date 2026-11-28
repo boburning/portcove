@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Armored-Warriors-Recomp-"],
       "source_editions": []
     },
-    "original_game_title": "Armored Warriors"
+    "original_game_title": "Armored Warriors",
+    "artwork": {
+      "game_id": 13688,
+      "cover_id": 97137,
+      "image_id": "co22y9",
+      "image_sha256": "bec6d8e21536e2e70a8ca75c845b5a716e6ddeee0384e840246c1f522cd63b01",
+      "game_slug": "armored-warriors",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Kelsidavis/WoWee"],
       "source_editions": []
     },
-    "original_game_title": "World of Warcraft: Wrath of the Lich King"
+    "original_game_title": "World of Warcraft: Wrath of the Lich King",
+    "artwork": {
+      "game_id": 228,
+      "cover_id": 90549,
+      "image_id": "co1xv9",
+      "image_sha256": "7e2dd4bf5c1d2c54f4683046a0bf82760af3ab577f946b3f0126e2fcdfe2f4e5",
+      "game_slug": "world-of-warcraft-wrath-of-the-lich-king",
+      "match_kind": "underlying-game"
+    }
   }
 }

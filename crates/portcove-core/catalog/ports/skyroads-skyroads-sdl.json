@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/pedrocatalao/skyroads-sdl"],
       "source_editions": []
     },
-    "original_game_title": "SkyRoads"
+    "original_game_title": "SkyRoads",
+    "artwork": {
+      "game_id": 19235,
+      "cover_id": 141241,
+      "image_id": "co30zd",
+      "image_sha256": "940dedd52d17501a0a46f1af051579f8f77f52d49d6638a9e698c34a4529c1ce",
+      "game_slug": "skyroads",
+      "match_kind": "underlying-game"
+    }
   }
 }

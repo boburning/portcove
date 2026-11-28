@@ -74,6 +74,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 65914,
+      "cover_id": 595024,
+      "image_id": "cocr4g",
+      "image_sha256": "46d279d48d97833a4cfc121e534524b2788b447427c10c7466f7258bc32e07d1",
+      "game_slug": "thrill-drive-2",
+      "match_kind": "underlying-game"
     }
   }
 }

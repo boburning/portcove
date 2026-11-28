@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Battlefield: Bad Company"
+    "original_game_title": "Battlefield: Bad Company",
+    "artwork": {
+      "game_id": 473,
+      "cover_id": 89834,
+      "image_id": "co1xbe",
+      "image_sha256": "9e5631a6ac41f8b775b8602d7f369eba50f8da40422ffa0aab195069ef04287a",
+      "game_slug": "battlefield-bad-company",
+      "match_kind": "underlying-game"
+    }
   }
 }

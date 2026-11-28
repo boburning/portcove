@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/okkindel/OpenTT"],
       "source_editions": []
     },
-    "original_game_title": "ThinkTanks"
+    "original_game_title": "ThinkTanks",
+    "artwork": {
+      "game_id": 84240,
+      "cover_id": 504346,
+      "image_id": "coat5m",
+      "image_sha256": "418c2779dd7cf3fede2297b52cc13681fda1ccf3c5912f6671a913a74e1d0829",
+      "game_slug": "thinktanks",
+      "match_kind": "underlying-game"
+    }
   }
 }

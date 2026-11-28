@@ -18,7 +18,9 @@
         "id": "alien-shooter-release-scope",
         "effect": "hold",
         "operations": ["download"],
-        "scope": { "releases": ["0.1.0", "0.1.1"] },
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
         "reason": "no-useful-route",
         "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
         "tracking_issue": 7394
@@ -34,6 +36,14 @@
       "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
       "source_editions": []
     },
-    "original_game_title": "Theseus: Return of the Hero"
+    "original_game_title": "Theseus: Return of the Hero",
+    "artwork": {
+      "game_id": 76089,
+      "cover_id": 432454,
+      "image_id": "co99om",
+      "image_sha256": "04abd6a151074bac92dadab310c7e84880beb187371756d3f20c1a06951aa594",
+      "game_slug": "theseus-return-of-the-hero",
+      "match_kind": "underlying-game"
+    }
   }
 }

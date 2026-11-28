@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/awkto/deadly-tide-decomp"],
       "source_editions": []
     },
-    "original_game_title": "Deadly Tide"
+    "original_game_title": "Deadly Tide",
+    "artwork": {
+      "game_id": 3139,
+      "cover_id": 129898,
+      "image_id": "co2s8a",
+      "image_sha256": "e3739e53776d0b5ce0a40fe73a2c67cca0ad95aa60fb7521df9dfa5f097f2604",
+      "game_slug": "deadly-tide",
+      "match_kind": "underlying-game"
+    }
   }
 }

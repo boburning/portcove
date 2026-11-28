@@ -18,7 +18,9 @@
         "id": "alien-shooter-release-scope",
         "effect": "hold",
         "operations": ["download"],
-        "scope": { "releases": ["0.1.0", "0.1.1"] },
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
         "reason": "no-useful-route",
         "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
         "tracking_issue": 7392
@@ -34,6 +36,14 @@
       "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
       "source_editions": []
     },
-    "original_game_title": "Zombie Shooter"
+    "original_game_title": "Zombie Shooter",
+    "artwork": {
+      "game_id": 16017,
+      "cover_id": 381862,
+      "image_id": "co86na",
+      "image_sha256": "5362993ad61861f38c9a65f6b276d229817c3c550c751799d48f9ddc10a57dbe",
+      "game_slug": "zombie-shooter",
+      "match_kind": "underlying-game"
+    }
   }
 }

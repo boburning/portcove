@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Killzone 2"
+    "original_game_title": "Killzone 2",
+    "artwork": {
+      "game_id": 1866,
+      "cover_id": 164951,
+      "image_id": "co3j9z",
+      "image_sha256": "6afc91b2d293807ddc6ee9b4412ad62ff03cd8ffe59c647d85c0e90db5860eb5",
+      "game_slug": "killzone-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

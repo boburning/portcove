@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/zeropaulsy/hit-and-run-linux"],
       "source_editions": []
     },
-    "original_game_title": "The Simpsons: Hit & Run"
+    "original_game_title": "The Simpsons: Hit & Run",
+    "artwork": {
+      "game_id": 2844,
+      "cover_id": 132919,
+      "image_id": "co2uk7",
+      "image_sha256": "f140e5f56f3b125cb8c5dfa2957006630c9e711a8d9ddd2be6b1c67e065f61be",
+      "game_slug": "the-simpsons-hit-run",
+      "match_kind": "underlying-game"
+    }
   }
 }

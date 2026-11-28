@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/tm-developments/rugrats_port"],
       "source_editions": []
     },
-    "original_game_title": "Rugrats Adventure Game"
+    "original_game_title": "Rugrats Adventure Game",
+    "artwork": {
+      "game_id": 8089,
+      "cover_id": 137733,
+      "image_id": "co2y9x",
+      "image_sha256": "014162ecf15fe5e0a8a018ba2d57b1e24c8b6201f525866aca95f7f75921b32c",
+      "game_slug": "rugrats-adventure-game",
+      "match_kind": "underlying-game"
+    }
   }
 }

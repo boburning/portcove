@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jorio/CroMagRally"],
       "source_editions": []
     },
-    "original_game_title": "Cro-Mag Rally"
+    "original_game_title": "Cro-Mag Rally",
+    "artwork": {
+      "game_id": 92404,
+      "cover_id": 65328,
+      "image_id": "o5wdn8594unrljphrwc9",
+      "image_sha256": "5bfee2285b3bf612e58f617dbedfbc7a6cf49be69c2aaa60b1ecb5601f84e449",
+      "game_slug": "cro-mag-rally",
+      "match_kind": "underlying-game"
+    }
   }
 }

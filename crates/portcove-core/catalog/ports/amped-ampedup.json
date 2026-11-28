@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Amped: Freestyle Snowboarding"
+    "original_game_title": "Amped: Freestyle Snowboarding",
+    "artwork": {
+      "game_id": 5484,
+      "cover_id": 161030,
+      "image_id": "co3g92",
+      "image_sha256": "c6b8882c6999677a5d5609e83303fb9773b5a223ee178fc09b3755c9eccb4be8",
+      "game_slug": "amped-freestyle-snowboarding",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Mwrnk/desktop-melee"],
       "source_editions": []
     },
-    "original_game_title": "Super Smash Bros. Melee"
+    "original_game_title": "Super Smash Bros. Melee",
+    "artwork": {
+      "game_id": 1627,
+      "cover_id": 95863,
+      "image_id": "co21yv",
+      "image_sha256": "b27bb8db7367c3b4413717e6ca1cac199ffa1cea9191abe1a427360e5ad1e63f",
+      "game_slug": "super-smash-bros-melee",
+      "match_kind": "underlying-game"
+    }
   }
 }

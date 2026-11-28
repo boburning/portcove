@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NHL Hitz 2003"
+    "original_game_title": "NHL Hitz 2003",
+    "artwork": {
+      "game_id": 4047,
+      "cover_id": 94131,
+      "image_id": "co20mr",
+      "image_sha256": "82401018b5a0421d975adcde6329af31062e8f7f875ae9c38f25472a1bc77260",
+      "game_slug": "nhl-hitz-2003",
+      "match_kind": "underlying-game"
+    }
   }
 }

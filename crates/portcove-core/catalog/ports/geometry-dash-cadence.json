@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mark20142026/cadence"],
       "source_editions": []
     },
-    "original_game_title": "Geometry Dash"
+    "original_game_title": "Geometry Dash",
+    "artwork": {
+      "game_id": 11642,
+      "cover_id": 352110,
+      "image_id": "co7jou",
+      "image_sha256": "6aacc01a92ea03fff58df0eb96337e2ca004bfd8d8917c4ae8dcf2114aed80ee",
+      "game_slug": "geometry-dash",
+      "match_kind": "underlying-game"
+    }
   }
 }

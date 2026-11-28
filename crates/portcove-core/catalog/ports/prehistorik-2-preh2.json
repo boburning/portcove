@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Buyukcaglar/PreH2"],
       "source_editions": []
     },
-    "original_game_title": "Prehistorik 2"
+    "original_game_title": "Prehistorik 2",
+    "artwork": {
+      "game_id": 10718,
+      "cover_id": 101179,
+      "image_id": "co262j",
+      "image_sha256": "e11855426e499c00b7377fa294af67fca9976cca983db10571ee7187bf54054d",
+      "game_slug": "prehistorik-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

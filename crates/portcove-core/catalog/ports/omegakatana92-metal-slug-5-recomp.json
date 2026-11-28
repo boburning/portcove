@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Metal Slug 5"
+    "original_game_title": "Metal Slug 5",
+    "artwork": {
+      "game_id": 1410,
+      "cover_id": 100853,
+      "image_id": "co25th",
+      "image_sha256": "ca46697bf781819ede794984246e27fc5b4fe3ccf3639c6e4b135ff83796a8de",
+      "game_slug": "metal-slug-5",
+      "match_kind": "underlying-game"
+    }
   }
 }

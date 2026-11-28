@@ -57,6 +57,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 9002,
+      "cover_id": 162523,
+      "image_id": "co3hej",
+      "image_sha256": "ce6dc5fa7b81ceb247e02f7f54e81290213d429e3882dce43adbaebcf1719bba",
+      "game_slug": "redneck-rampage",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "RalliSport Challenge 2"
+    "original_game_title": "RalliSport Challenge 2",
+    "artwork": {
+      "game_id": 5997,
+      "cover_id": 193278,
+      "image_id": "co454u",
+      "image_sha256": "20361248164cddfbbb1dd5332e737f1b35cb3f2c3caefd90c1d2ff57cfee86ac",
+      "game_slug": "rallisport-challenge-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

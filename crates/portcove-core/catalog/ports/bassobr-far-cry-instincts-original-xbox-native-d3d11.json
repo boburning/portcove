@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Far Cry Instincts"
+    "original_game_title": "Far Cry Instincts",
+    "artwork": {
+      "game_id": 5831,
+      "cover_id": 89944,
+      "image_id": "co1xeg",
+      "image_sha256": "f6880b2db98bcf982cbd62de46713920e782a1e15e3cde8d0791f797d73effa4",
+      "game_slug": "far-cry-instincts",
+      "match_kind": "underlying-game"
+    }
   }
 }

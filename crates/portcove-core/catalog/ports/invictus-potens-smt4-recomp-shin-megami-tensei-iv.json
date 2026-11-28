@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Invictus-potens/smt4-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Shin Megami Tensei IV"
+    "original_game_title": "Shin Megami Tensei IV",
+    "artwork": {
+      "game_id": 6886,
+      "cover_id": 76542,
+      "image_id": "co1n26",
+      "image_sha256": "385f785c8bf667054b97d394070cd7eac922da2b5e2d6ff76f8b92e275a4ff2e",
+      "game_slug": "shin-megami-tensei-iv",
+      "match_kind": "underlying-game"
+    }
   }
 }

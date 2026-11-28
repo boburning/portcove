@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
       "source_editions": []
     },
-    "original_game_title": "Jade Empire"
+    "original_game_title": "Jade Empire",
+    "artwork": {
+      "game_id": 5867,
+      "cover_id": 95797,
+      "image_id": "co21x1",
+      "image_sha256": "793ba515aa7199f8f949d3f40216232087559fcd0e1c12a92977d4499ae6a6c6",
+      "game_slug": "jade-empire",
+      "match_kind": "underlying-game"
+    }
   }
 }

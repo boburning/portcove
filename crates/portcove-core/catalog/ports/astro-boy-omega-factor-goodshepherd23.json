@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Astro Boy: Omega Factor"
+    "original_game_title": "Astro Boy: Omega Factor",
+    "artwork": {
+      "game_id": 6310,
+      "cover_id": 121203,
+      "image_id": "co2lir",
+      "image_sha256": "0cfe4a59897343aa515fdc82760e8d4ad18fbc4c5a4801bd97f4c5a2dd6f1f01",
+      "game_slug": "astro-boy-omega-factor",
+      "match_kind": "underlying-game"
+    }
   }
 }

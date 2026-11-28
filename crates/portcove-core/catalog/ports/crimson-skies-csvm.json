@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Laeresh/CSVM"],
       "source_editions": []
     },
-    "original_game_title": "Crimson Skies"
+    "original_game_title": "Crimson Skies",
+    "artwork": {
+      "game_id": 15863,
+      "cover_id": 96560,
+      "image_id": "co22i8",
+      "image_sha256": "abef91289f75a67b33d35bfc9a09d8b07a5025e358136acc6108579e1887a46f",
+      "game_slug": "crimson-skies",
+      "match_kind": "underlying-game"
+    }
   }
 }

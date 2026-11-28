@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Killer Instinct Gold"
+    "original_game_title": "Killer Instinct Gold",
+    "artwork": {
+      "game_id": 10613,
+      "cover_id": 556717,
+      "image_id": "cobxkd",
+      "image_sha256": "c914d7189e322434d323db2c5ac116c800fb384aa94e902af7b7aa7e18a8d1d5",
+      "game_slug": "killer-instinct-gold",
+      "match_kind": "underlying-game"
+    }
   }
 }

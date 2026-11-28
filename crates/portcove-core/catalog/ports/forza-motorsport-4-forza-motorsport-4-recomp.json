@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/0herculabs/hl360-forza4"],
       "source_editions": []
     },
-    "original_game_title": "Forza Motorsport 4"
+    "original_game_title": "Forza Motorsport 4",
+    "artwork": {
+      "game_id": 3068,
+      "cover_id": 96228,
+      "image_id": "co2290",
+      "image_sha256": "28c56bd70440a6aebd4cc8ad448282b3c43178e1384b2180e9dea632fb610155",
+      "game_slug": "forza-motorsport-4",
+      "match_kind": "underlying-game"
+    }
   }
 }

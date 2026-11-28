@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/s32xfan/virtuaracing"],
       "source_editions": []
     },
-    "original_game_title": "Virtua Racing Deluxe"
+    "original_game_title": "Virtua Racing Deluxe",
+    "artwork": {
+      "game_id": 45880,
+      "cover_id": 180104,
+      "image_id": "co3uyw",
+      "image_sha256": "593f4edaa7e8a40b471321c13722ab66908c4598569fb558bd2b9066d985f188",
+      "game_slug": "virtua-racing-deluxe",
+      "match_kind": "underlying-game"
+    }
   }
 }

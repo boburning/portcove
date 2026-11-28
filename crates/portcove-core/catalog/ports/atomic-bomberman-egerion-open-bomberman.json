@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Egerion/open-atomic-bomberman-97"],
       "source_editions": []
     },
-    "original_game_title": "Atomic Bomberman"
+    "original_game_title": "Atomic Bomberman",
+    "artwork": {
+      "game_id": 18153,
+      "cover_id": 430461,
+      "image_id": "co9859",
+      "image_sha256": "4ebc44a0b86464bf4db64cc3cb23d4b7c1c05d3e9928f2106be0652eb2d86cc5",
+      "game_slug": "atomic-bomberman",
+      "match_kind": "underlying-game"
+    }
   }
 }

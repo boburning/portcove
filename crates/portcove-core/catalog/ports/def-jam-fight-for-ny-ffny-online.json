@@ -45,6 +45,14 @@
         "https://github.com/Nakamizake/Def-Jam-Fight-for-NY-Recomp"
       ],
       "source_editions": []
+    },
+    "artwork": {
+      "game_id": 3875,
+      "cover_id": 463478,
+      "image_id": "co9xme",
+      "image_sha256": "d1a6333b311d1daa7f81254e2b25ccba66b992825bca75b9438b2cd7f87e9508",
+      "game_slug": "def-jam-fight-for-ny",
+      "match_kind": "underlying-game"
     }
   }
 }

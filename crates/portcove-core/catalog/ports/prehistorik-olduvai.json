@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ksokolowski/olduvai"],
       "source_editions": []
     },
-    "original_game_title": "Prehistorik"
+    "original_game_title": "Prehistorik",
+    "artwork": {
+      "game_id": 10717,
+      "cover_id": 381601,
+      "image_id": "co86g1",
+      "image_sha256": "c513313d4ec495f96a8bdbd719720d3239111f5d704ae6ea7e3b2a4e3ae58ffb",
+      "game_slug": "prehistorik--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

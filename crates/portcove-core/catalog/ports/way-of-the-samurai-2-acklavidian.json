@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Way of the Samurai 2"
+    "original_game_title": "Way of the Samurai 2",
+    "artwork": {
+      "game_id": 10157,
+      "cover_id": 161115,
+      "image_id": "co3gbf",
+      "image_sha256": "d4d9efca6a15c5260e5f0fd7139aa008757b10b95f92ba1fa9b17f6d39da240f",
+      "game_slug": "way-of-the-samurai-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

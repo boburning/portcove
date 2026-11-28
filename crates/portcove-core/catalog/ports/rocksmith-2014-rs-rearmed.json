@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/bbelgg/rs-rearmed"],
       "source_editions": []
     },
-    "original_game_title": "Rocksmith 2014"
+    "original_game_title": "Rocksmith 2014",
+    "artwork": {
+      "game_id": 3088,
+      "cover_id": 198284,
+      "image_id": "co48zw",
+      "image_sha256": "2e21e1d254dce8e35afcc7f979176c799f2a2881aa8c726a9743558c78b6bb03",
+      "game_slug": "rocksmith-2014",
+      "match_kind": "underlying-game"
+    }
   }
 }

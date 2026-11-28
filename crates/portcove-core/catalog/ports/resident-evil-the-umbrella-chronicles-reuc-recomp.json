@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/solleo95/reuc-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Resident Evil: The Umbrella Chronicles"
+    "original_game_title": "Resident Evil: The Umbrella Chronicles",
+    "artwork": {
+      "game_id": 975,
+      "cover_id": 135060,
+      "image_id": "co2w7o",
+      "image_sha256": "3753875be94a55c0ba0cab0edae37ab9eb1df47ae9746f59601c439502e83889",
+      "game_slug": "resident-evil-the-umbrella-chronicles",
+      "match_kind": "underlying-game"
+    }
   }
 }

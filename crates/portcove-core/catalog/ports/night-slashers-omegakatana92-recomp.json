@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Night-Slashers-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Night Slashers"
+    "original_game_title": "Night Slashers",
+    "artwork": {
+      "game_id": 39576,
+      "cover_id": 535161,
+      "image_id": "cobgxl",
+      "image_sha256": "66ce7a2a68584508ca2a59a405c2959a06c650b8cf35be59730158f620ef1c19",
+      "game_slug": "night-slashers",
+      "match_kind": "underlying-game"
+    }
   }
 }

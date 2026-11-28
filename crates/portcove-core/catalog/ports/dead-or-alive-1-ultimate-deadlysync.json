@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Dead or Alive 1 Ultimate"
+    "original_game_title": "Dead or Alive 1 Ultimate",
+    "artwork": {
+      "game_id": 1391,
+      "cover_id": 130002,
+      "image_id": "co2sb6",
+      "image_sha256": "d25b819d1585aa24e7b202d1c3a71edecb7dd8214eafb5ec28a7ab19476abf6b",
+      "game_slug": "dead-or-alive-1-ultimate",
+      "match_kind": "underlying-game"
+    }
   }
 }

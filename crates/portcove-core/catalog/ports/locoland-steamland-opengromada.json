@@ -18,7 +18,9 @@
         "id": "alien-shooter-release-scope",
         "effect": "hold",
         "operations": ["download"],
-        "scope": { "releases": ["0.1.0", "0.1.1"] },
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
         "reason": "no-useful-route",
         "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
         "tracking_issue": 7396
@@ -34,6 +36,14 @@
       "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
       "source_editions": []
     },
-    "original_game_title": "Locoland"
+    "original_game_title": "Locoland",
+    "artwork": {
+      "game_id": 35676,
+      "cover_id": 193596,
+      "image_id": "co45do",
+      "image_sha256": "8e23eb4fa8b1d0498e51e40ef14ec5dff8c33d0ca8ad112b14de829291a5f73a",
+      "game_slug": "locoland",
+      "match_kind": "underlying-game"
+    }
   }
 }

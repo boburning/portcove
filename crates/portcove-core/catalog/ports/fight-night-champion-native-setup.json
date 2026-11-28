@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fight Night Champion"
+    "original_game_title": "Fight Night Champion",
+    "artwork": {
+      "game_id": 6356,
+      "cover_id": 131802,
+      "image_id": "co2tp6",
+      "image_sha256": "c73c19aa7d34af0997834cadb7857fee5a60bff38658d2c99062720576a7ee1e",
+      "game_slug": "fight-night-champion",
+      "match_kind": "underlying-game"
+    }
   }
 }

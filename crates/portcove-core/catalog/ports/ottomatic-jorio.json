@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jorio/OttoMatic"],
       "source_editions": []
     },
-    "original_game_title": "Otto Matic"
+    "original_game_title": "Otto Matic",
+    "artwork": {
+      "game_id": 67426,
+      "cover_id": 128182,
+      "image_id": "co2qwm",
+      "image_sha256": "65bbbd9a41dc1782c73c5959cd76cfce7d6d5c6ebf06ce515a0b0b9af0f79692",
+      "game_slug": "otto-matic",
+      "match_kind": "underlying-game"
+    }
   }
 }

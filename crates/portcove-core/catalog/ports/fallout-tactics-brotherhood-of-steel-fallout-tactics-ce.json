@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/rerunreactor/fallout-tactics-ce"],
       "source_editions": []
     },
-    "original_game_title": "Fallout Tactics: Brotherhood of Steel"
+    "original_game_title": "Fallout Tactics: Brotherhood of Steel",
+    "artwork": {
+      "game_id": 17,
+      "cover_id": 91143,
+      "image_id": "co1ybr",
+      "image_sha256": "d9a1637e345dab0a020f0d772c43f58d09dfa6ee7f0d3ba81e6d61e4409f1dbc",
+      "game_slug": "fallout-tactics-brotherhood-of-steel",
+      "match_kind": "underlying-game"
+    }
   }
 }

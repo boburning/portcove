@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Mega-Man-The-Power-Fighters-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Mega Man 2: The Power Fighters"
+    "original_game_title": "Mega Man 2: The Power Fighters",
+    "artwork": {
+      "game_id": 1725,
+      "cover_id": 306140,
+      "image_id": "co6k7w",
+      "image_sha256": "d4ec79122686b35fa8226f9f741b561bdaa046524150889a78445c3a2a586591",
+      "game_slug": "mega-man-2-the-power-fighters",
+      "match_kind": "underlying-game"
+    }
   }
 }

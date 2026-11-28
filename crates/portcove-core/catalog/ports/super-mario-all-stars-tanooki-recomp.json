@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Mario All-Stars"
+    "original_game_title": "Super Mario All-Stars",
+    "artwork": {
+      "game_id": 5199,
+      "cover_id": 282913,
+      "image_id": "co62ap",
+      "image_sha256": "071bfa924181727821cf076a113f1a4ad42e5b06db143d12252d9914e29e2333",
+      "game_slug": "super-mario-all-stars",
+      "match_kind": "underlying-game"
+    }
   }
 }

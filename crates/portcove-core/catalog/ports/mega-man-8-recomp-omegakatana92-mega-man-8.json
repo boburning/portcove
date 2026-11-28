@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mega Man 8"
+    "original_game_title": "Mega Man 8",
+    "artwork": {
+      "game_id": 1721,
+      "cover_id": 605357,
+      "image_id": "cocz3h",
+      "image_sha256": "79f8cdddb93133025bc98a5b4d91eabc7e209fa383d528beb668cf7f0bc3f007",
+      "game_slug": "mega-man-8",
+      "match_kind": "underlying-game"
+    }
   }
 }

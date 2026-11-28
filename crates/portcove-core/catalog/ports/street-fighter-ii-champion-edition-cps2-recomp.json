@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 39496,
+      "cover_id": 177601,
+      "image_id": "co3t1d",
+      "image_sha256": "1d1b20ad0eac1b88714391e2967d3c7836fde75a16c5d41dbff08338559f9a3a",
+      "game_slug": "street-fighter-ii-champion-edition",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

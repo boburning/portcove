@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/AgitationSkeleton/boat_of_daphnes"],
       "source_editions": []
     },
-    "original_game_title": "The Legend of Zelda: The Wind Waker"
+    "original_game_title": "The Legend of Zelda: The Wind Waker",
+    "artwork": {
+      "game_id": 1033,
+      "cover_id": 171719,
+      "image_id": "co3ohz",
+      "image_sha256": "3cddca6230a670b7b1eb79f84ea5b57202b9341ed4e0b47067a3e1a0e0cba1a9",
+      "game_slug": "the-legend-of-zelda-the-wind-waker",
+      "match_kind": "underlying-game"
+    }
   }
 }

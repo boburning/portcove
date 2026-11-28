@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Bloodborne"
+    "original_game_title": "Bloodborne",
+    "artwork": {
+      "game_id": 7334,
+      "cover_id": 525225,
+      "image_id": "cob99l",
+      "image_sha256": "5dc4f67d642758fe0d879abd14a2c3fa5da821e5e3a5eeda29278e875d76c1ae",
+      "game_slug": "bloodborne",
+      "match_kind": "underlying-game"
+    }
   }
 }

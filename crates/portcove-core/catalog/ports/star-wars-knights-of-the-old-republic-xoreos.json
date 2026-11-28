@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
       "source_editions": []
     },
-    "original_game_title": "Star Wars: Knights of the Old Republic"
+    "original_game_title": "Star Wars: Knights of the Old Republic",
+    "artwork": {
+      "game_id": 116,
+      "cover_id": 85067,
+      "image_id": "co1tmz",
+      "image_sha256": "df59fba0f46f63afbbf4495df07a93f39f2ae36aec851897b49b96080b3da9d5",
+      "game_slug": "star-wars-knights-of-the-old-republic",
+      "match_kind": "underlying-game"
+    }
   }
 }

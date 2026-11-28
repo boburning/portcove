@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gears of War: Judgment"
+    "original_game_title": "Gears of War: Judgment",
+    "artwork": {
+      "game_id": 1319,
+      "cover_id": 137458,
+      "image_id": "co2y2a",
+      "image_sha256": "fefe9ace56d28ceb3114eb4af88afc1fb80a164153f5858a984e399ba49a23eb",
+      "game_slug": "gears-of-war-judgment",
+      "match_kind": "underlying-game"
+    }
   }
 }

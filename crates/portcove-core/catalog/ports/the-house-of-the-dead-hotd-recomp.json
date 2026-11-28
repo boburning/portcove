@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/hotd-recomp"],
       "source_editions": []
     },
-    "original_game_title": "The House of the Dead"
+    "original_game_title": "The House of the Dead",
+    "artwork": {
+      "game_id": 2469,
+      "cover_id": 138727,
+      "image_id": "co2z1j",
+      "image_sha256": "c568bb1e8e810793c503c65de1a3c18181ce0950bd603d140464ef0d8b4fef08",
+      "game_slug": "the-house-of-the-dead",
+      "match_kind": "underlying-game"
+    }
   }
 }

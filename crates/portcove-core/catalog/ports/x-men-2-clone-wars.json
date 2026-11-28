@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "X-Men 2: Clone Wars"
+    "original_game_title": "X-Men 2: Clone Wars",
+    "artwork": {
+      "game_id": 9161,
+      "cover_id": 259989,
+      "image_id": "co5klx",
+      "image_sha256": "73a73fe88730bad6de7b20eb5fabb044bbaab23db622efdcec6960b704fa9f24",
+      "game_slug": "x-men-2-clone-wars",
+      "match_kind": "underlying-game"
+    }
   }
 }

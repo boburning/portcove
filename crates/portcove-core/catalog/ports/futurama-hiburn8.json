@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Futurama"
+    "original_game_title": "Futurama",
+    "artwork": {
+      "game_id": 5822,
+      "cover_id": 118586,
+      "image_id": "co2ji2",
+      "image_sha256": "65901d8b8941c931376bb2a97011278ddb9d4936f8adc3b1791dc38be83b08ca",
+      "game_slug": "futurama",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -44,6 +44,14 @@
         "https://github.com/lakshya16157/midtown-madness-3-PC-Native/blob/v2.8.1/README.md"
       ],
       "source_editions": []
+    },
+    "artwork": {
+      "game_id": 5929,
+      "cover_id": 205808,
+      "image_id": "co4esw",
+      "image_sha256": "888cf0e287d705f4688fc1a4e203efc7e8046965c260500f0412aa4f9d659451",
+      "game_slug": "midtown-madness-3",
+      "match_kind": "underlying-game"
     }
   }
 }

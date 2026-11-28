@@ -92,6 +92,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 39295,
+      "cover_id": 415259,
+      "image_id": "co8wez",
+      "image_sha256": "1bf22f66110c2bc53ecd5b945d7a765889d61a5dce481317e8b145efc64b8920",
+      "game_slug": "x-men-children-of-the-atom",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

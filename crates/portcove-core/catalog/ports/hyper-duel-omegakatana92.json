@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Hyper Duel"
+    "original_game_title": "Hyper Duel",
+    "artwork": {
+      "game_id": 45459,
+      "cover_id": 346910,
+      "image_id": "co7foe",
+      "image_sha256": "6dbc221d1610b49ba2570ad094a2d32ef70e84a1c85f31c2e630d735e1d080c2",
+      "game_slug": "hyper-duel",
+      "match_kind": "underlying-game"
+    }
   }
 }

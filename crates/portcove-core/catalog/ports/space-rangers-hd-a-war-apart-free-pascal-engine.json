@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/pakompom/SpaceRangersHD_FPC"],
       "source_editions": []
     },
-    "original_game_title": "Space Rangers HD: A War Apart"
+    "original_game_title": "Space Rangers HD: A War Apart",
+    "artwork": {
+      "game_id": 7594,
+      "cover_id": 111611,
+      "image_id": "co2e4b",
+      "image_sha256": "80b58562ff2232480df0e17226af74cf6a38fb64f6acbaa3b881b2ac2898d31f",
+      "game_slug": "space-rangers-hd-a-war-apart",
+      "match_kind": "underlying-game"
+    }
   }
 }

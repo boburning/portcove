@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/RecompPort/pandora-tower-pc"],
       "source_editions": []
     },
-    "original_game_title": "Pandora's Tower"
+    "original_game_title": "Pandora's Tower",
+    "artwork": {
+      "game_id": 5090,
+      "cover_id": 575228,
+      "image_id": "cocbuk",
+      "image_sha256": "72664f43d67acad4c7d51cefa59d09cea1e3fa50e4eff2fa6d02332a514419b0",
+      "game_slug": "pandora-s-tower",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Countdown Vampires"
+    "original_game_title": "Countdown Vampires",
+    "artwork": {
+      "game_id": 28055,
+      "cover_id": 357162,
+      "image_id": "co7nl6",
+      "image_sha256": "35ce7d2299bb0bedf4e2a286f4eb323cc32d7c0557538a9dc0078d4e435ad7e2",
+      "game_slug": "countdown-vampires",
+      "match_kind": "underlying-game"
+    }
   }
 }

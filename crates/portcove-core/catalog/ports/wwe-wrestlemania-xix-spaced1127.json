@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "WWE WrestleMania XIX"
+    "original_game_title": "WWE WrestleMania XIX",
+    "artwork": {
+      "game_id": 4574,
+      "cover_id": 319375,
+      "image_id": "co6ufj",
+      "image_sha256": "968bf3f6375bacee794673e3251217625d394126aa1a64ffc05fa325acef2977",
+      "game_slug": "wwe-wrestlemania-xix",
+      "match_kind": "underlying-game"
+    }
   }
 }

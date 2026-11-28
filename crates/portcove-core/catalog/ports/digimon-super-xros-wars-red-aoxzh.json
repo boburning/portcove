@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Digimon Story: Super Xros Wars Red"
+    "original_game_title": "Digimon Story: Super Xros Wars Red",
+    "artwork": {
+      "game_id": 112401,
+      "cover_id": 134567,
+      "image_id": "co2vtz",
+      "image_sha256": "5b6ab0d1074be5fba57ac3bc1a884b3c17f87d4b2bfa2ec560842448dbd1fef6",
+      "game_slug": "digimon-story-super-xros-wars-red",
+      "match_kind": "underlying-game"
+    }
   }
 }

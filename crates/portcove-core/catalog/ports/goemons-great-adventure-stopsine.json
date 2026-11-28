@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/StopSine/GGA64Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Goemon's Great Adventure"
+    "original_game_title": "Goemon's Great Adventure",
+    "artwork": {
+      "game_id": 3508,
+      "cover_id": 241633,
+      "image_id": "co56g1",
+      "image_sha256": "74b9c292e83f0966587f0ae41c5950fb817d5872a2a1e802c929889a042ca73f",
+      "game_slug": "goemons-great-adventure",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Killzone 3"
+    "original_game_title": "Killzone 3",
+    "artwork": {
+      "game_id": 1867,
+      "cover_id": 122355,
+      "image_id": "co2mer",
+      "image_sha256": "214ab7729f750777308b4eb47b0d9a3582859516f6c70594a8b59850c2eb5f3f",
+      "game_slug": "killzone-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

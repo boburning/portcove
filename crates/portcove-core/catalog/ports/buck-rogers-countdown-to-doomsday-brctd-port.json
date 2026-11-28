@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/abnotus/brctd-port"],
       "source_editions": []
     },
-    "original_game_title": "Buck Rogers: Countdown to Doomsday"
+    "original_game_title": "Buck Rogers: Countdown to Doomsday",
+    "artwork": {
+      "game_id": 2436,
+      "cover_id": 259275,
+      "image_id": "co5k23",
+      "image_sha256": "697ba971aea0c733abe554db1c2f9753c401dca0eea807033dbfd480a5afada5",
+      "game_slug": "buck-rogers-countdown-to-doomsday",
+      "match_kind": "underlying-game"
+    }
   }
 }

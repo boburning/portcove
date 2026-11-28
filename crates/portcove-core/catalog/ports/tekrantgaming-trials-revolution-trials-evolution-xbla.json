@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Trials Evolution"
+    "original_game_title": "Trials Evolution",
+    "artwork": {
+      "game_id": 2149,
+      "cover_id": 130584,
+      "image_id": "co2src",
+      "image_sha256": "507eae197a9b5c6e1dee8d284b196e08a926a70f0f01d03b9de5cc693ccdda41",
+      "game_slug": "trials-evolution",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "DoDonPachi"
+    "original_game_title": "DoDonPachi",
+    "artwork": {
+      "game_id": 1666,
+      "cover_id": 86332,
+      "image_id": "co1um4",
+      "image_sha256": "e4e10cc50857ca3113fadad3a6eeabf54679b391f87e29871665e6f666cc0ce4",
+      "game_slug": "dodonpachi",
+      "match_kind": "underlying-game"
+    }
   }
 }
