@@ -259,6 +259,15 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
+  readme_mod_sources?: {
+    enrolled: number;
+    ports: number;
+    attempted: number;
+    observed: number;
+    with_sources: number;
+    deferred: number;
+    requests: number;
+  };
   reciprocal_mod_sources?: {
     enrolled: number;
     ambiguous: number;
@@ -331,6 +340,7 @@ export async function continueCatalogBatches<
   let failureBytes = 0;
   let launcherProgress: BatchReport["launcher_mod_sources"];
   let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
+  let readmeProgress: BatchReport["readme_mod_sources"];
   let providerCapacity: BatchReport["provider_capacity"];
   let unknownResponseSizes: number | undefined;
   let notify = false,
@@ -373,6 +383,15 @@ export async function continueCatalogBatches<
         observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
         requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
       };
+    const readme = result.report.readme_mod_sources;
+    if (readme)
+      readmeProgress = {
+        ...readme,
+        attempted: (readmeProgress?.attempted ?? 0) + readme.attempted,
+        observed: (readmeProgress?.observed ?? 0) + readme.observed,
+        with_sources: (readmeProgress?.with_sources ?? 0) + readme.with_sources,
+        requests: (readmeProgress?.requests ?? 0) + readme.requests,
+      };
     if (launcher) {
       const previous = launcherProgress?.graphql;
       const current = launcher.graphql;
@@ -413,7 +432,8 @@ export async function continueCatalogBatches<
     const more =
       result.report.pending_source_keys.some((key) => !excluded.has(key)) ||
       (!!launcher && launcher.requests > 0 && launcher.deferred > 0) ||
-      (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0);
+      (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0) ||
+      (!!readme && readme.requests > 0 && readme.deferred > 0);
     if (
       !more ||
       !result.made_progress ||
@@ -436,6 +456,7 @@ export async function continueCatalogBatches<
           ...(providerCapacity ? { provider_capacity: providerCapacity } : {}),
           ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
           ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
+          ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
           attempted_source_keys: [...attempted],
           completed_source_keys: [...completed],
           failures: [...failures.values()],

@@ -517,6 +517,9 @@ contains a link. Signed publication requires Preview 20 or later with verified
 support for the format being published. Compatibility exports below format 16
 omit the links. A later snapshot can update or withdraw a link without
 changing the game package or installation.
+The publisher also adds mod destinations that a listing's own upstream README
+designates, under the
+[README mod source rules](UPSTREAM-OBSERVATIONS.md#upstream-readme-mod-sources).
 A generated default can survive a provider outage across a verified GitHub
 rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different

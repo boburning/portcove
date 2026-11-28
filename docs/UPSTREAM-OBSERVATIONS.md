@@ -1913,6 +1913,58 @@ projection after the released Windows and Linux readers include the
 coordinate-aware source preference behavior from #9330. That behavior keeps
 a hide scoped to the same community when the source ID changes.
 
+### Upstream README mod sources
+
+The same observer reads the README of each exact GitHub repository that one or
+more listings name as their project. One read serves every listing of that
+repository. The observer verifies the response's repository name and the git
+blob digest of the bytes before recording anything. The proof keeps the
+repository ID, path, blob and each accepted destination with the rule that
+accepted it:
+
+| Rule                      | Accepted destination                                                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider-community`      | A GameBanana game, Thunderstore community, Nexus Mods game, Mod DB game, mod.io game, Steam Workshop app or Quaddicted database page, normalized to one canonical address. |
+| `provider-item-community` | A Thunderstore package or Nexus Mods mod page, which names its community. A direct community link for the same provider takes precedence.                                  |
+| `project-collection`      | A GitHub repository whose name says it collects mods, linked in mod context. Templates, SDKs, tools, loaders and emulator or console patch collections are excluded.       |
+| `project-wiki`            | The project's own wiki page for mods.                                                                                                                                      |
+| `project-mods-page`       | A `mods`, `addons` or mod-library page on another HTTPS website, linked in mod context.                                                                                    |
+
+Mod context means the link's paragraph or section mentions mods, add-ons or a
+workshop. Links in credits, licensing, acknowledgement and related-project
+sections, quotes, code and examples are ignored. Two different communities on
+one provider establish neither. A README without any recognized destination,
+or a repository without a README, is recorded as confirmed absence within that
+document. This rule reads only the README. It does not search other documents,
+provider indexes or individual mod pages.
+
+Each hosted opportunity gives this lane up to a sixth of the GitHub request
+allowance, one request per repository. Repositories never assessed go first.
+Completed results are renewed after six to eight days, spread by repository
+ID. An unavailable read retries at the configured cadence and keeps the last
+proof. A changed repository name, a different set of listings or a new policy
+version requires a fresh read. A hold or a README that no longer links a
+destination withdraws it.
+
+The signed publisher adds accepted destinations as ordinary descriptive
+listing websites after authored websites, operational bindings and other
+generated websites. It skips a page the port's definition already declares in
+`mod_sources`, and a GameBanana or Thunderstore community when the listing
+already has one for that provider. `no_observed_mod_portals` suppresses these
+links like other generated websites. A listing shared by several games tells
+players the engine project links the source and asks them to check the game.
+Source IDs derive from the destination, so a player's hide survives a change of
+rule. Thunderstore communities reuse the repository-bound generated ID that
+released readers match by community. Without a readable checkpoint, the
+publisher keeps only identical previously signed links for the same listing,
+project and original game.
+
+These links describe where the upstream project points players. They do not
+assert that every package at the destination is compatible with this port.
+GameBanana and Thunderstore destinations enable the existing read-only browser
+in released clients. Other destinations open in the browser. Package and
+profile actions still require the existing operational contracts.
+
 ## Scheduled catalog media health
 
 Within the existing scheduled artwork-health opportunity, retained IGDB

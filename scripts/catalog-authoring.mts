@@ -267,6 +267,8 @@ function publicUrl(value: unknown, field: string) {
 }
 
 export const observedModPortalPrefix = "obs-ts-";
+/** Mod sources the upstream README designates; see readme-mod-sources.mts. */
+export const readmeModPortalPrefix = "obs-rd-";
 
 function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing {
   const { integration, listing } = record;
@@ -338,6 +340,7 @@ function checkListingModPortals(value: unknown, listingId: string) {
       !boundedText(portal.id, 64) ||
       !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(portal.id) ||
       portal.id.startsWith(observedModPortalPrefix) ||
+      portal.id.startsWith(readmeModPortalPrefix) ||
       (portal.id.startsWith(observedLauncherModPortalPrefix) &&
         (repositoryId === undefined || !isBoundLauncherModPortal(portal, repositoryId))) ||
       ids.has(portal.id) ||

@@ -676,6 +676,14 @@
       "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
+      "file": "scripts/readme-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1205],
+        ["repository-tools", 419]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
       "file": "scripts/public-catalog.test.mts",
       "memberships": [
         ["catalog-full", 550],

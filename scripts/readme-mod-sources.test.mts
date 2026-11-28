@@ -1,0 +1,441 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import test from "node:test";
+import {
+  classifyReadmeModLink,
+  observeReadmeModSources,
+  readmeModDestinations,
+  readmeModInstructions,
+  readmeModPortalId,
+  readmeModSubjects,
+  recordReadmeModAttempt,
+  validateReadmeModProgress,
+  type ReadmeModDestination,
+  type ReadmeModObservation,
+} from "./readme-mod-sources.mts";
+
+const subject = "owner/game";
+const urls = async (text: string) =>
+  (await readmeModDestinations(text, subject)).map(({ rule, url }) => `${rule} ${url}`);
+
+void test("provider community pages normalize to one canonical destination", () => {
+  const cases: [string, string, string][] = [
+    ["https://gamebanana.com/games/6173", "community_site", "https://gamebanana.com/games/6173"],
+    [
+      "https://gamebanana.com/mods/games/17088",
+      "community_site",
+      "https://gamebanana.com/games/17088",
+    ],
+    [
+      "https://thunderstore.io/c/banjo-recompiled",
+      "community_site",
+      "https://thunderstore.io/c/banjo-recompiled/",
+    ],
+    [
+      "https://www.nexusmods.com/daggerfallunity",
+      "nexus_mods",
+      "https://www.nexusmods.com/games/daggerfallunity/mods",
+    ],
+    [
+      "https://www.nexusmods.com/games/banished/mods",
+      "nexus_mods",
+      "https://www.nexusmods.com/games/banished/mods",
+    ],
+    [
+      "https://www.moddb.com/games/openra/mods",
+      "mod_db",
+      "https://www.moddb.com/games/openra/mods",
+    ],
+    ["https://openxcom.mod.io/", "mod_io", "https://mod.io/g/openxcom"],
+    ["https://mod.io/g/cccp", "mod_io", "https://mod.io/g/cccp"],
+    [
+      "https://steamcommunity.com/app/220/workshop/",
+      "community_site",
+      "https://steamcommunity.com/app/220/workshop/",
+    ],
+  ];
+  for (const [raw, site, url] of cases) {
+    const found = classifyReadmeModLink(raw, { modContext: false, subject });
+    assert.equal(found?.site, site, raw);
+    assert.equal(found?.url, url, raw);
+    assert.equal(found?.rule, "provider-community", raw);
+  }
+  // Individual mods identify their community, but not as a direct link.
+  assert.equal(
+    classifyReadmeModLink("https://www.nexusmods.com/hollowknightsilksong/mods/26", {
+      modContext: false,
+      subject,
+    })?.rule,
+    "provider-item-community",
+  );
+  for (const raw of [
+    "https://gamebanana.com/mods/604666",
+    "https://www.moddb.com/mods/arcane-dimensions",
+    "https://www.nexusmods.com/users/12",
+    "https://thunderstore.io/package/x/y",
+    "https://gamebanana.com/games/0",
+    "https://www.nexusmods.com:8443/games/x",
+    "ftp://gamebanana.com/games/12",
+  ])
+    assert.equal(classifyReadmeModLink(raw, { modContext: true, subject }), undefined, raw);
+});
+
+void test("project collections and pages need HTTPS and mod context", () => {
+  const collection = "https://github.com/someone/game-mods";
+  assert.equal(classifyReadmeModLink(collection, { modContext: false, subject }), undefined);
+  assert.equal(
+    classifyReadmeModLink(collection, { modContext: true, subject })?.rule,
+    "project-collection",
+  );
+  for (const raw of [
+    "https://github.com/someone/game-mod-template",
+    "https://github.com/someone/switch-pchtxt-mods",
+    "https://github.com/someone/PS2-Game-Mods",
+    "https://github.com/someone/game/blob/main/MODS.md",
+    "http://example.org/mods",
+    "https://example.org/mods?page=2",
+    "https://discord.gg/mods",
+  ])
+    assert.equal(classifyReadmeModLink(raw, { modContext: true, subject }), undefined, raw);
+  assert.equal(
+    classifyReadmeModLink("https://github.com/owner/game/wiki/Community-Mods", {
+      modContext: true,
+      subject,
+    })?.rule,
+    "project-wiki",
+  );
+  // A wiki belongs to the project only on the project's own repository.
+  assert.equal(
+    classifyReadmeModLink("https://github.com/other/game/wiki/Mods", { modContext: true, subject }),
+    undefined,
+  );
+  assert.deepEqual(
+    classifyReadmeModLink("https://dhewm3.org/mods.html", { modContext: true, subject }),
+    {
+      rule: "project-mods-page",
+      site: "community_site",
+      name: "dhewm3.org",
+      url: "https://dhewm3.org/mods.html",
+      key: "https://dhewm3.org/mods.html",
+    },
+  );
+});
+
+void test("README context excludes credits, quotes and code, and holds conflicting communities", async () => {
+  assert.deepEqual(
+    await urls(
+      [
+        "# Game",
+        "Mod support: download levels from [our ModDB page](https://www.moddb.com/games/colobot-gold-edition).",
+        '<a href="https://gamebanana.com/games/720"><img alt="GameBanana"></a>',
+        "## Mods",
+        "Find more in [game-mods](https://github.com/someone/game-mods).",
+        "## Credits",
+        "- The 60 FPS patch comes from [their mods](https://github.com/x/fps-mods).",
+        "- [Nexus](https://www.nexusmods.com/games/other/mods)",
+        "## Usage",
+        "> Quoted https://thunderstore.io/c/quoted/",
+        "`https://thunderstore.io/c/code/`",
+        "<code>https://thunderstore.io/c/html-code/</code>",
+      ].join("\n"),
+    ),
+    [
+      "provider-community https://www.moddb.com/games/colobot-gold-edition/mods",
+      "provider-community https://gamebanana.com/games/720",
+      "project-collection https://github.com/someone/game-mods",
+    ],
+  );
+  // Two different communities on one provider establish neither.
+  assert.deepEqual(
+    await urls("[A](https://gamebanana.com/games/1) and [B](https://gamebanana.com/games/2)"),
+    [],
+  );
+  // A direct community link outranks one inferred from an individual mod.
+  assert.deepEqual(
+    await urls(
+      "Get [a mod](https://thunderstore.io/c/other/p/a/b/) from [the community](https://thunderstore.io/c/game/).",
+    ),
+    ["provider-community https://thunderstore.io/c/game/"],
+  );
+  assert.deepEqual(await urls("[Mod](https://www.nexusmods.com/skyrim/mods/1)"), [
+    "provider-item-community https://www.nexusmods.com/games/skyrim/mods",
+  ]);
+});
+
+function readmeResponse(text: string, options: { htmlUrl?: string; sha?: string } = {}) {
+  const bytes = Buffer.from(text);
+  const sha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+  return {
+    status: "observed",
+    body: {
+      type: "file",
+      path: "README.md",
+      encoding: "base64",
+      size: bytes.length,
+      content: bytes.toString("base64"),
+      sha: options.sha ?? sha,
+      html_url: options.htmlUrl ?? "https://github.com/Owner/Game/blob/main/README.md",
+    },
+  } as const;
+}
+
+void test("one README read yields a pinned proof, a confirmed absence or a precise hold", async () => {
+  const requests: string[] = [];
+  const read = (response: unknown) => async (endpoint: string) => {
+    requests.push(endpoint);
+    return response as { status: string };
+  };
+  const repository = { id: 42, slug: "owner/game" };
+  const found = await observeReadmeModSources(
+    repository,
+    read(readmeResponse("Mods: https://gamebanana.com/games/9")),
+  );
+  assert.equal(found.state, "observed");
+  if (found.state === "observed") {
+    assert.equal(found.path, "README.md");
+    assert.match(found.blob, /^[a-f0-9]{40}$/u);
+    assert.deepEqual(
+      found.destinations.map(({ url }) => url),
+      ["https://gamebanana.com/games/9"],
+    );
+  }
+  assert.deepEqual(requests, ["repositories/42/readme"]);
+  assert.deepEqual(
+    await observeReadmeModSources(
+      repository,
+      read({ status: "unavailable", reason: "provider-not-found" }),
+    ),
+    { state: "observed", repository_id: 42, path: "", blob: "", destinations: [] },
+  );
+  assert.deepEqual(
+    await observeReadmeModSources(
+      repository,
+      read(readmeResponse("x", { htmlUrl: "https://github.com/else/where/blob/main/README.md" })),
+    ),
+    { state: "held", reason: "repository-binding-unresolved" },
+  );
+  assert.deepEqual(
+    await observeReadmeModSources(repository, read(readmeResponse("x", { sha: "f".repeat(40) }))),
+    { state: "unavailable", reason: "project-document-unverified" },
+  );
+  assert.deepEqual(
+    await observeReadmeModSources(
+      repository,
+      read({ status: "unavailable", reason: "provider-transport", retry_after: "x" }),
+    ),
+    { state: "unavailable", reason: "provider-transport", retry_after: "x" },
+  );
+});
+
+void test("progress keeps the last proof through outages and drops it on a hold", () => {
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const subjectRow = {
+    repository_id: 42,
+    slug: "owner/game",
+    port_ids: ["a"],
+    binding: "a".repeat(64),
+  };
+  const observed: ReadmeModObservation = {
+    state: "observed",
+    repository_id: 42,
+    path: "README.md",
+    blob: "b".repeat(40),
+    destinations: [
+      {
+        rule: "provider-community",
+        site: "community_site",
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/9",
+      },
+    ],
+  };
+  const first = recordReadmeModAttempt(subjectRow, observed, undefined, now, 6);
+  const outage = recordReadmeModAttempt(
+    subjectRow,
+    { state: "unavailable", reason: "provider-transport" },
+    first,
+    now + 1000,
+    6,
+  );
+  assert.deepEqual(outage.last_success, first.last_success);
+  assert.equal(Date.parse(outage.next_due_at) - (now + 1000), 6 * 3600_000);
+  const held = recordReadmeModAttempt(
+    subjectRow,
+    { state: "held", reason: "repository-binding-unresolved" },
+    outage,
+    now + 2000,
+    6,
+  );
+  assert.equal(held.last_success, null);
+  validateReadmeModProgress({ 42: first, 43: { ...held, binding: "c".repeat(64) } }, now + 3000);
+  assert.throws(() => validateReadmeModProgress({ "4x": first }, now));
+  assert.throws(() =>
+    validateReadmeModProgress(
+      {
+        42: {
+          ...first,
+          last_success: {
+            ...first.last_success!,
+            proof: {
+              ...observed,
+              destinations: [{ ...observed.destinations[0]!, url: "http://x.org/mods" }],
+            },
+          },
+        },
+      },
+      now,
+    ),
+  );
+  assert.throws(() =>
+    recordReadmeModAttempt({ ...subjectRow, repository_id: 7 }, observed, undefined, now, 6),
+  );
+});
+
+void test("subjects group listings by the exact repository they name", () => {
+  const port = (id: string, project: string) => ({
+    id,
+    kind: "listing" as const,
+    listing: { id, project_url: project },
+    channels: [],
+    definition_sha256: "",
+    release: { repository: "x" },
+  });
+  const subjects = readmeModSubjects(
+    [
+      {
+        key: "k1",
+        repository: "Owner/Engine",
+        scope_sha256: "",
+        ports: [
+          port("first-game", "https://github.com/owner/engine"),
+          port("second-game", "https://github.com/Owner/Engine"),
+          port("fork", "https://github.com/other/engine"),
+        ],
+      },
+      {
+        key: "k2",
+        repository: "solo/port",
+        scope_sha256: "",
+        ports: [port("solo", "https://github.com/solo/port")],
+      },
+      {
+        key: "k3",
+        repository: "no/id",
+        scope_sha256: "",
+        ports: [port("unbound", "https://github.com/no/id")],
+      },
+    ],
+    { k1: { repository_id: 9 }, k2: { repository_id: 3 }, k3: { repository_id: null } },
+  );
+  assert.deepEqual(
+    subjects.map(({ repository_id, port_ids }) => [repository_id, port_ids]),
+    [
+      [3, ["solo"]],
+      [9, ["first-game", "second-game"]],
+    ],
+  );
+});
+
+void test("README portals project once, after authored, bound and definition sources", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { catalogObservationSources } = await import("./catalog-upstream-observer.mts");
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const listing = {
+    id: "solo",
+    name: "Solo",
+    summary: "Fixture",
+    project_url: "https://github.com/solo/port",
+    availability: "unknown",
+    platforms: ["windows-x86-64"],
+  };
+  const second = { ...listing, id: "duo", project_url: "https://github.com/solo/port" };
+  const catalog = {
+    ports: [
+      {
+        id: "solo",
+        release: { repository: "solo/port" },
+        channels: ["stable"],
+        mod_sources: [
+          { source: { kind: "external_portal", site: "mod_io", url: "https://mod.io/g/game/" } },
+        ],
+      },
+    ],
+  };
+  const listings = [listing, second];
+  const { sources } = catalogObservationSources({ ...catalog, listings });
+  const ids = Object.fromEntries(sources.map(({ key }) => [key, { repository_id: 5 }]));
+  const [readmeSubject] = readmeModSubjects(sources, ids);
+  assert.deepEqual(readmeSubject?.port_ids, ["duo", "solo"]);
+  const destination = (
+    url: string,
+    site: ReadmeModDestination["site"] = "community_site",
+    name = "Site",
+  ): ReadmeModDestination => ({ rule: "provider-community", site, name, url });
+  const proof = {
+    state: "observed",
+    repository_id: 5,
+    path: "README.md",
+    blob: "b".repeat(40),
+    destinations: [
+      destination("https://thunderstore.io/c/game/", "community_site", "Thunderstore"),
+      destination("https://mod.io/g/game", "mod_io", "mod.io"),
+      destination("https://dhewm3.org/mods.html"),
+    ],
+  } satisfies ReadmeModObservation;
+  const entry = recordReadmeModAttempt(readmeSubject, proof, undefined, now, 6);
+  const state = { sources: ids, readme_mod_sources: { 5: entry } };
+  const project = (
+    selected: Record<string, unknown>,
+    checkpoint: unknown,
+    previous?: Record<string, unknown>,
+    excluded = new Set<string>(),
+  ) =>
+    firstPartyListingModDefaults(catalog, listings, checkpoint, excluded, now)(selected, previous);
+  const engine = readmeModInstructions.engine;
+  // The definition already offers mod.io for `solo`, so only `duo` gains it.
+  assert.deepEqual(
+    project(listing, state).map(({ url }) => url),
+    ["https://thunderstore.io/c/game/", "https://dhewm3.org/mods.html"],
+  );
+  const duo = project(second, state);
+  assert.deepEqual(
+    duo.map(({ id, url, instructions }) => [id, url, instructions]),
+    proof.destinations.map(({ url }) => [readmeModPortalId(url, 5), url, engine]),
+  );
+  // An authored community for the same provider takes priority.
+  const authored = {
+    ...second,
+    mod_portals: [
+      {
+        id: "own",
+        site: "community_site",
+        name: "Thunderstore",
+        url: "https://thunderstore.io/c/elsewhere/",
+        instructions: "x",
+      },
+    ],
+  };
+  assert.deepEqual(
+    project(authored, state).map(({ url }) => url),
+    ["https://mod.io/g/game", "https://dhewm3.org/mods.html"],
+  );
+  assert.equal(duo[0]?.id, "obs-gh-thunderstore-5");
+  // The catalog opt-out removes every generated link.
+  assert.deepEqual(project(second, state, undefined, new Set(["duo"])), []);
+  // Without a checkpoint, only the identical signed portals survive.
+  const signed = { ...second, mod_portals: duo };
+  assert.deepEqual(project(second, undefined, signed), duo);
+  assert.deepEqual(
+    project(second, undefined, { ...signed, project_url: "https://github.com/x/y" }),
+    [],
+  );
+  // A hold withdraws the source for upgraded clients.
+  const held = recordReadmeModAttempt(
+    readmeSubject,
+    { state: "held", reason: "repository-binding-unresolved" },
+    entry,
+    now,
+    6,
+  );
+  assert.deepEqual(project(second, { ...state, readme_mod_sources: { 5: held } }, signed), []);
+});
