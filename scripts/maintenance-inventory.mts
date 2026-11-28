@@ -3347,11 +3347,11 @@ export function holdEvidence(
             fact.repository_id <= 0 ||
             (fact.provider !== "github" && fact.provider !== "gitlab") ||
             fact.exception_key != null ||
-            typeof fact.last_change_at !== "string" ||
+            typeof fact.last_material_facts_change_at !== "string" ||
             !evidenceDigest(fact.last_complete_facts_sha256)
           )
             continue;
-          const at = Date.parse(fact.last_change_at);
+          const at = Date.parse(fact.last_material_facts_change_at);
           if (!Number.isFinite(at) || at > upstreamAt) continue;
           const entry: HoldEvidence = {
             port_key: subject.port_key,

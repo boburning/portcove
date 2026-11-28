@@ -245,6 +245,8 @@ export interface SourceProgress {
   completed_at: string | null;
   freshness_observed_at: string | null;
   last_change_at: string | null;
+  /** Durable evidence of a completed change in comparable provider facts. */
+  last_material_facts_change_at?: string;
   change_intervals: number;
   mean_change_interval_ms: number | null;
   next_due_at: string | null;
@@ -588,6 +590,11 @@ export function validateCatalogObserverCheckpoint(
       [progress.completed_at, progress.freshness_observed_at, progress.last_change_at].some(
         (clock) => typeof clock === "string" && Date.parse(clock) > now,
       ) ||
+      (progress.last_material_facts_change_at !== undefined &&
+        (typeof progress.last_material_facts_change_at !== "string" ||
+          !Number.isFinite(Date.parse(progress.last_material_facts_change_at)) ||
+          Date.parse(progress.last_material_facts_change_at) > now ||
+          progress.last_complete_facts_sha256 === null)) ||
       !Array.isArray(progress.last_complete_policies) ||
       progress.last_complete_policies.some(
         (policy: unknown) =>
@@ -2174,6 +2181,9 @@ export async function advanceCatalogObservations(
             progress.change_intervals++;
           }
           progress.last_change_at = new Date(now()).toISOString();
+          // GitLab collects the same project release and package inventory across listing edits.
+          if (source.provider === "gitlab" && progress.last_complete_facts_sha256 !== null)
+            progress.last_material_facts_change_at = progress.last_change_at;
         }
         progress.completed_at = retainedTiming
           ? retainedListingCompletion.completed_at
@@ -2850,6 +2860,7 @@ export async function advanceCatalogObservations(
           progress.last_complete_config?.format === config.format &&
           progress.last_complete_facts_sha256 !== result.report.observation?.facts_sha256;
         if (!sameScope && !retainedTiming) {
+          delete progress.last_material_facts_change_at;
           progress.last_change_at = new Date(now()).toISOString();
           progress.change_intervals = 0;
           progress.mean_change_interval_ms = null;
@@ -2868,6 +2879,9 @@ export async function advanceCatalogObservations(
                 progress.change_intervals;
           }
           progress.last_change_at = new Date(now()).toISOString();
+          if (progress.last_complete_facts_sha256 && result.report.observation?.facts_sha256)
+            progress.last_material_facts_change_at = progress.last_change_at;
+          else delete progress.last_material_facts_change_at;
         }
         progress.completed_at = result.report.last_complete_at;
         progress.next_due_at = retainedTiming
