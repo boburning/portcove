@@ -272,7 +272,7 @@ export function GroupedDiscover({
         >
           {comparison && (
             <>
-              <DialogHeader>
+              <DialogHeader ref={bindComparisonHeader}>
                 <DialogTitle
                   id={`${descriptionPrefix}:comparison-title`}
                   ref={heading}
@@ -339,6 +339,34 @@ export function GroupedDiscover({
       </Dialog>
     </>
   );
+}
+
+function bindComparisonHeader(header: HTMLDivElement | null) {
+  const popup = header?.parentElement;
+  if (!header || !popup) return;
+
+  const updateScrollArea = () => {
+    const frame = getComputedStyle(popup);
+    const availableHeight =
+      Number.parseFloat(frame.maxHeight) -
+      Number.parseFloat(frame.paddingBlockStart) -
+      Number.parseFloat(frame.paddingBlockEnd) -
+      Number.parseFloat(frame.borderBlockStartWidth) -
+      Number.parseFloat(frame.borderBlockEndWidth) -
+      header.offsetHeight;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const minimumReviewHeight = Math.min(9 * rem, window.innerHeight * 0.35);
+    popup.toggleAttribute("data-comparison-pane-scroll", availableHeight >= minimumReviewHeight);
+  };
+  const observer = new ResizeObserver(updateScrollArea);
+  observer.observe(header);
+  window.addEventListener("resize", updateScrollArea);
+  updateScrollArea();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", updateScrollArea);
+    popup.removeAttribute("data-comparison-pane-scroll");
+  };
 }
 
 type ComparisonReturnOrigin = {
