@@ -785,6 +785,705 @@
     "title": "DesktopArtworkSelectionPreview",
     "type": "object"
   },
+  "automatic_installed_update_check": {
+    "$defs": {
+      "ArtifactIdentity": {
+        "properties": {
+          "asset_name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_name",
+          "sha256",
+          "size"
+        ],
+        "type": "object"
+      },
+      "AutomaticUpdateCheckOutcome": {
+        "oneOf": [
+          {
+            "const": "turned_off",
+            "description": "The player turned automatic checks off; nothing was contacted or changed.",
+            "type": "string"
+          },
+          {
+            "const": "already_running",
+            "description": "Another update check is still running; this one was skipped.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_due",
+            "description": "Every installed game was checked recently enough or is waiting for a reset.",
+            "type": "string"
+          },
+          {
+            "const": "checked",
+            "description": "The due games were checked. Individual results can still have failed.",
+            "type": "string"
+          }
+        ]
+      },
+      "ErrorCode": {
+        "enum": [
+          "usage",
+          "unsupported",
+          "not_found",
+          "source_invalid",
+          "network",
+          "verification",
+          "install",
+          "state",
+          "launch",
+          "conflict",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "ExactReleaseIdentity": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "asset_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "commit_sha1": {
+                "type": "string"
+              },
+              "provider": {
+                "const": "github",
+                "type": "string"
+              },
+              "release_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "repository_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "provider",
+              "repository_id",
+              "release_id",
+              "asset_id",
+              "commit_sha1"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "commit_sha1": {
+                "type": "string"
+              },
+              "link_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "package_file_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "project_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "provider": {
+                "const": "gitlab",
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "project_id",
+              "link_id",
+              "package_file_id",
+              "commit_sha1"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "provider": {
+                "const": "direct-manifest",
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExactReleaseSelection": {
+        "additionalProperties": false,
+        "description": "An exact release and package chosen for one port, channel and platform.\nOnly the configured provider can supply their current metadata and download URL.",
+        "properties": {
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "identity": {
+            "$ref": "#/$defs/ExactReleaseIdentity"
+          },
+          "platform": {
+            "$ref": "#/$defs/Platform"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "description": "Exact upstream tag or declared direct-manifest version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port_id",
+          "channel",
+          "platform",
+          "version",
+          "filename",
+          "size",
+          "sha256",
+          "identity"
+        ],
+        "type": "object"
+      },
+      "FailurePresentation": {
+        "properties": {
+          "mutation_state": {
+            "$ref": "#/$defs/MutationState"
+          },
+          "phase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "presentation_key": {
+            "type": "string"
+          },
+          "recovery_actions": {
+            "items": {
+              "$ref": "#/$defs/RecoveryAction"
+            },
+            "type": "array"
+          },
+          "recovery_target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FailureRecoveryTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "technical_context": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "technical_message": {
+            "type": "string"
+          },
+          "tone": {
+            "$ref": "#/$defs/FailureTone"
+          }
+        },
+        "required": [
+          "presentation_key",
+          "summary",
+          "tone",
+          "mutation_state",
+          "phase",
+          "recovery_actions",
+          "technical_message",
+          "technical_context"
+        ],
+        "type": "object"
+      },
+      "FailureRecoveryTarget": {
+        "description": "A known item to inspect, never authorization to resume or change it.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "preparation",
+                "type": "string"
+              },
+              "port_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "port_id"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "FailureReport": {
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/ErrorCode"
+          },
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "presentation": {
+            "$ref": "#/$defs/FailurePresentation"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details",
+          "presentation"
+        ],
+        "type": "object"
+      },
+      "FailureTone": {
+        "enum": [
+          "neutral",
+          "error"
+        ],
+        "type": "string"
+      },
+      "MutationState": {
+        "enum": [
+          "not_started",
+          "no_changes",
+          "committed",
+          "recovery_required",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "Platform": {
+        "enum": [
+          "windows-x86-64",
+          "linux-x86-64",
+          "macos-x86-64",
+          "macos-aarch64"
+        ],
+        "type": "string"
+      },
+      "RecoveryAction": {
+        "enum": [
+          "review_current_state",
+          "review_preparation",
+          "view_technical_details"
+        ],
+        "type": "string"
+      },
+      "ReleaseAsset": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "ReleaseChannel": {
+        "enum": [
+          "stable",
+          "beta",
+          "rolling"
+        ],
+        "type": "string"
+      },
+      "ResolvedRelease": {
+        "properties": {
+          "asset": {
+            "$ref": "#/$defs/ReleaseAsset"
+          },
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uploader_continuity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UploaderContinuityRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "channel",
+          "published_at",
+          "asset"
+        ],
+        "type": "object"
+      },
+      "RuntimeIdentity": {
+        "properties": {
+          "archive_root": {
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity"
+          },
+          "executable": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/RuntimeOrigin"
+          },
+          "target_directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "artifact",
+          "archive_root",
+          "target_directory",
+          "executable"
+        ],
+        "type": "object"
+      },
+      "RuntimeOrigin": {
+        "enum": [
+          "verified_download",
+          "adopted_tree"
+        ],
+        "type": "string"
+      },
+      "UpdateCheck": {
+        "properties": {
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "channel_latest_version": {
+            "description": "The channel's ordinary candidate when it differs from the exact target.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exact_release": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExactReleaseSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installed_artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "installed_runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "installed_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "release": {
+            "$ref": "#/$defs/ResolvedRelease"
+          },
+          "required_runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "update_available": {
+            "type": "boolean"
+          },
+          "upstream_activity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpstreamActivity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Repository maintenance facts from the provider's most recent observation of\nthis port. Absent means unknown, never active. It may be older than\n`checked_at` when this check did not read the repository itself."
+          }
+        },
+        "required": [
+          "port_id",
+          "channel",
+          "installed_version",
+          "installed_artifact",
+          "installed_runtime",
+          "required_runtime",
+          "update_available",
+          "release"
+        ],
+        "type": "object"
+      },
+      "UpdateCheckDeferral": {
+        "description": "An update check that did not run because a provider allowance or throttle\nstopped it (a refusal, a deferral within the same bulk check, or a rate-limited\nanswer). The game's update state is unknown, never \"checked\" or \"up to date\";\nthe next bulk check after `resets_at` starts with it.",
+        "properties": {
+          "reset_reported": {
+            "description": "True when the provider reported `resets_at`; false when Portcove estimated it.",
+            "type": "boolean"
+          },
+          "resets_at": {
+            "description": "When the allowance is expected to reopen, in Unix seconds, if known.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "resets_at",
+          "reset_reported"
+        ],
+        "type": "object"
+      },
+      "UpdateCheckOutcome": {
+        "description": "One game's result in a bulk update check. A `deferred` item was not checked:\na provider allowance or throttle stopped it, its update state is unknown, and\nthe next bulk check after `deferred.resets_at` starts with it.",
+        "properties": {
+          "deferred": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpdateCheckDeferral"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FailureReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpdateCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "port_id",
+          "ok",
+          "result",
+          "error"
+        ],
+        "type": "object"
+      },
+      "UploaderContinuityBasis": {
+        "enum": [
+          "predates-baseline",
+          "repository-owner",
+          "project-automation",
+          "established",
+          "accepted",
+          "not-observed"
+        ],
+        "type": "string"
+      },
+      "UploaderContinuityRecord": {
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/UploaderContinuityBasis"
+          },
+          "uploaded_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uploader_id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "UpstreamActivity": {
+        "description": "What the release provider reported about the upstream repository while Portcove\nwas already reading it to select a release. A maintenance observation only: it\ngrants or revokes no release, update, install or catalog authority, and it is\nnot the catalog's reviewed `upstream_status` declaration.",
+        "properties": {
+          "archived": {
+            "description": "The repository owner archived the repository (read-only upstream).",
+            "type": "boolean"
+          },
+          "last_change_at": {
+            "description": "Unix seconds of the latest push the provider reported, when it reported one.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Unix seconds when the provider reported these facts.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "repository": {
+            "default": "",
+            "description": "The GitHub `owner/name` repository these facts describe. A port whose\ncatalog provider or repository differs no longer owns this observation.\nEmpty (an observation without a recorded repository) describes no port.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "observed_at",
+          "archived"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One scheduled check. `outcomes` holds only the games checked now; every game's\ndurable last result stays in its status.",
+    "properties": {
+      "next_due_at": {
+        "description": "Unix seconds when the next installed game becomes due, if any is installed.",
+        "format": "int64",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "outcome": {
+        "$ref": "#/$defs/AutomaticUpdateCheckOutcome"
+      },
+      "outcomes": {
+        "items": {
+          "$ref": "#/$defs/UpdateCheckOutcome"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "outcome",
+      "outcomes",
+      "next_due_at"
+    ],
+    "title": "AutomaticInstalledUpdateCheck",
+    "type": "object"
+  },
   "automatic_snapshots_enabled": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "boolean",

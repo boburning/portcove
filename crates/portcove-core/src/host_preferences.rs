@@ -18,6 +18,9 @@ const INVALID_DOCUMENT_DETAIL: &str = "invalid_host_preference_document";
 const FAVORITES_KEY: &str = "favorites_by_library";
 /// Host-wide choice; absent means on (owner decision on #534, 2026-11-15).
 const OFFICIAL_CATALOG_AUTOMATIC_UPDATES_KEY: &str = "official_catalog_automatic_updates";
+/// Host-wide choice to check installed games for updates in the background;
+/// absent means on. It never grants permission to download or install.
+const AUTOMATIC_INSTALLED_UPDATE_CHECKS_KEY: &str = "automatic_installed_update_checks";
 
 mod dat_references;
 mod organization;
@@ -369,6 +372,40 @@ impl HostPreferenceStore {
         } else {
             preferences.extensions.insert(
                 OFFICIAL_CATALOG_AUTOMATIC_UPDATES_KEY.to_owned(),
+                serde_json::Value::Bool(false),
+            );
+        }
+        self.publish(&preferences)
+    }
+
+    /// Whether Portcove checks installed games for updates while it runs. On unless
+    /// the player turned it off. Checking never downloads or installs anything.
+    pub fn automatic_installed_update_checks(&self) -> Result<bool> {
+        match self
+            .load()?
+            .extensions
+            .get(AUTOMATIC_INSTALLED_UPDATE_CHECKS_KEY)
+        {
+            None => Ok(true),
+            Some(serde_json::Value::Bool(enabled)) => Ok(*enabled),
+            Some(_) => Err(PortcoveError::state(
+                "the saved automatic update check choice is malformed; repair or reset preferences",
+            )),
+        }
+    }
+
+    /// Records the player's choice. Turning checks on removes the saved value, so
+    /// the default applies again; turning them off is retained explicitly.
+    pub fn set_automatic_installed_update_checks(&self, enabled: bool) -> Result<()> {
+        let _lock = self.lock()?;
+        let mut preferences = self.load()?;
+        if enabled {
+            preferences
+                .extensions
+                .remove(AUTOMATIC_INSTALLED_UPDATE_CHECKS_KEY);
+        } else {
+            preferences.extensions.insert(
+                AUTOMATIC_INSTALLED_UPDATE_CHECKS_KEY.to_owned(),
                 serde_json::Value::Bool(false),
             );
         }

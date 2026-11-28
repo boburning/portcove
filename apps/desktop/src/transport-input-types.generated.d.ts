@@ -37,6 +37,10 @@ export type ArtworkFraming = {
   version: "v1";
   wide: ArtworkFocalPoint;
 };
+/**
+ * Why a scheduled check started now. Only `Reconnected` changes the selection.
+ */
+export type InputDesktopAutomaticUpdateCheckTrigger = ("startup" | "periodic") | "reconnected";
 export type CatalogDownloadAssetId = number | CatalogForeignAssetId;
 export type CatalogForeignAssetId = {
   file_id: number;
@@ -165,6 +169,7 @@ export interface TransportInputs {
   desktop_adoption_batch_items: InputDesktopAdoptionBatchItems;
   desktop_application_update_preferences: InputDesktopApplicationUpdatePreferences;
   desktop_artwork_selection_framing: InputDesktopArtworkSelectionFraming;
+  desktop_automatic_update_check_trigger: InputDesktopAutomaticUpdateCheckTrigger;
   desktop_bug_report_field: InputDesktopBugReportField;
   desktop_catalog_download_request: InputDesktopCatalogDownloadRequest;
   desktop_game_comparison_request: InputDesktopGameComparisonRequest;

@@ -153,6 +153,8 @@ import type {
   UpdateCheck,
   UpdateCheckForecast,
   UpdateCheckOutcome,
+  AutomaticInstalledUpdateCheck,
+  AutomaticUpdateCheckTrigger,
   UpdatePolicy,
   WorkspaceSnapshotTransport,
 } from "./types";
@@ -1516,6 +1518,15 @@ export const desktopApi = {
   check: (portId: string, generation: number) =>
     invoke<UpdateCheck>("check_port", { portId, generation }),
   checkInstalled: () => invoke<UpdateCheckOutcome[]>("check_installed"),
+  /** A scheduled check: Core checks only due games and never downloads or installs. */
+  checkInstalledAutomatically: (generation: number, trigger: AutomaticUpdateCheckTrigger) =>
+    invoke<AutomaticInstalledUpdateCheck>("check_installed_automatically", {
+      generation,
+      trigger,
+    }),
+  automaticInstalledUpdateChecks: () => invoke<boolean>("get_automatic_installed_update_checks"),
+  setAutomaticInstalledUpdateChecks: (enabled: boolean) =>
+    invoke<boolean>("set_automatic_installed_update_checks", { enabled }),
   forecastInstalledUpdateChecks: () =>
     invoke<UpdateCheckForecast>("forecast_installed_update_checks"),
   doctor: (generation: number) => invoke<DoctorReport>("get_doctor_report", { generation }),

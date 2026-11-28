@@ -1998,6 +1998,8 @@ function CurrentView({
         onReviewActivity={ui.setReviewedActivityId}
         outcomes={updates.outcomes}
         batchRead={updates.batchRead}
+        automaticRead={updates.automaticRead}
+        onAutomaticChecksChange={updates.setAutomaticChecks}
         busy={operations.busy}
         repair={data.doctor?.repair}
         diagnosticsRefreshing={data.diagnosticRefreshing}
@@ -2877,7 +2879,12 @@ function useWorkspaceLibrary({
     data.refreshAfterMutation,
   );
   const github = useGithubAuth(operations.perform, operations.setError, bootstrap.generation);
-  const updates = useUpdateCenter(operations.perform, data.statuses);
+  const updates = useUpdateCenter(operations.perform, data.statuses, {
+    generation: bootstrap.generation,
+    ready: Boolean(data.catalog) && !data.recoveryFailure,
+    busy: Boolean(operations.busy),
+    refresh: data.refreshAfterMutation,
+  });
   const {
     ui,
     switchView,
