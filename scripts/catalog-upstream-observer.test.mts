@@ -1925,6 +1925,250 @@ void test("untouched managed sources are admitted before listing-only sources", 
   assert.ok(listingPositions.every((position) => position > lastManaged));
 });
 
+void test("README discovery follows the exact project even when download channels differ", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const h = harness();
+  const listings = [
+    {
+      id: "separate-a",
+      project_url: "https://github.com/owner/project",
+      release_url: "https://example.org/downloads",
+    },
+    {
+      id: "separate-b",
+      project_url: "https://github.com/Owner/Project",
+      release_url: "https://github.com/owner/distribution/releases",
+    },
+  ];
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  assert.ok(sources.some((source) => source.repository === "owner/distribution"));
+  assert.ok(sources.every((source) => source.repository.toLowerCase() !== "owner/project"));
+
+  const requests: (string | number)[] = [];
+  const options: CatalogObservationOptions = {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (slug, account) => {
+      account.admitRequest();
+      requests.push(slug);
+      return 55;
+    },
+    observeReadmeMods: async (subject, account) => {
+      account.admitRequest();
+      requests.push(subject.repository_id);
+      assert.deepEqual(subject.port_ids, ["separate-a", "separate-b"]);
+      return {
+        state: "observed",
+        repository_id: subject.repository_id,
+        path: "README.md",
+        blob: "a".repeat(40),
+        destinations: [
+          {
+            rule: "provider-community",
+            site: "mod_io",
+            name: "mod.io",
+            url: "https://mod.io/g/project",
+          },
+        ],
+        ambiguities: [],
+      };
+    },
+  };
+  const first = await advanceCatalogObservations(input, null, options);
+  assert.deepEqual(requests, ["owner/project", 55]);
+  assert.equal(first.report.readme_mod_sources?.requests, 2);
+  assert.equal(first.report.readme_mod_sources?.with_sources, 1);
+  assert.equal(first.report.readme_mod_sources?.deferred, 0);
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+  const project = (checkpoint: unknown) =>
+    firstPartyListingModDefaults(h.input, listings, checkpoint, new Set(), h.options.now!());
+  for (const listing of listings)
+    assert.deepEqual(
+      project(first.checkpoint)(listing, undefined).map(({ url }) => url),
+      ["https://mod.io/g/project"],
+    );
+  const notDue = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options,
+  );
+  assert.equal(notDue.report.readme_mod_sources?.requests, 0);
+
+  h.advanceClock(9 * 24 * 3_600_000);
+  const reused = await advanceCatalogObservations(input, structuredClone(first.checkpoint), {
+    ...options,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+    observeReadmeMods: async () => {
+      throw Error("A reused project slug cannot grant authority");
+    },
+  });
+  assert.equal(reused.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+  assert.equal(
+    reused.checkpoint.readme_project_sources?.["owner/project"]?.reason,
+    "project-repository-id-changed",
+  );
+  assert.equal(reused.report.readme_mod_sources?.held, 1);
+  assert.deepEqual(project(reused.checkpoint)(listings[0]!, undefined), []);
+});
+
+void test("a project identity survives an interrupted README request and stale unbound rows", async () => {
+  const h = harness();
+  const listing = {
+    id: "separate-a",
+    project_url: "https://github.com/owner/project",
+    release_url: "https://example.org/downloads",
+  };
+  const input = { ...h.input, listings: [listing] };
+  const sources = catalogObservationSources(input).sources;
+  const now = new Date(h.options.now!()).toISOString();
+  const prior = {
+    ...newCatalogObserverCheckpoint(),
+    readme_project_sources: Object.fromEntries(
+      Array.from({ length: 16384 }, (_, index) => [
+        `old/project-${index}`,
+        { repository_id: null, progress: null, next_due_at: now, reason: "provider-transport" },
+      ]),
+    ),
+  };
+  const options: CatalogObservationOptions = {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 55;
+    },
+    observeReadmeMods: async () => {
+      throw new ObservationFailure("budget", "fixture deadline");
+    },
+  };
+  const interrupted = await advanceCatalogObservations(input, prior, options);
+  assert.deepEqual(Object.keys(interrupted.checkpoint.readme_project_sources ?? {}), [
+    "owner/project",
+  ]);
+  assert.equal(interrupted.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+  assert.equal(interrupted.report.readme_mod_sources?.identity_bound, 1);
+  assert.equal(interrupted.report.readme_mod_sources?.deferred, 1);
+  const reused = await advanceCatalogObservations(input, interrupted.checkpoint, {
+    ...options,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+  });
+  assert.equal(
+    reused.checkpoint.readme_project_sources?.["owner/project"]?.reason,
+    "project-repository-id-changed",
+  );
+  assert.equal(reused.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+});
+
+void test("changing the download channel preserves the verified README project identity", async () => {
+  const h = harness();
+  const listing = { id: "stable-port", project_url: "https://github.com/owner/shared" };
+  const initial = await advanceCatalogObservations(
+    { ...h.input, listings: [listing] },
+    null,
+    h.options,
+  );
+  const latest = await advanceCatalogObservations(
+    { ...h.input, listings: [listing] },
+    initial.checkpoint,
+    {
+      ...h.options,
+      readmeModRequestLimit: 1,
+      observeReadmeMods: async (subject, account) => {
+        account.admitRequest();
+        return {
+          state: "observed",
+          repository_id: subject.repository_id,
+          path: "README.md",
+          blob: "a".repeat(40),
+          destinations: [
+            {
+              rule: "provider-community",
+              site: "mod_io",
+              name: "mod.io",
+              url: "https://mod.io/g/project",
+            },
+          ],
+          ambiguities: [],
+        };
+      },
+    },
+  );
+  assert.ok(latest.checkpoint.readme_mod_sources?.["7"]?.last_success);
+  const input = {
+    ...h.input,
+    listings: [{ ...listing, release_url: "https://example.org/downloads" }],
+  };
+  const sources = catalogObservationSources(input).sources;
+  const deferred = await advanceCatalogObservations(input, structuredClone(latest.checkpoint), {
+    ...h.options,
+    excludedSources: new Set(sources.map(({ key }) => key)),
+    readmeModRequestLimit: 1,
+    readmeProjectId: async () => {
+      throw Error("Two request slots are necessary");
+    },
+    observeReadmeMods: async () => {
+      throw Error("Two request slots are necessary");
+    },
+  });
+  assert.deepEqual(
+    deferred.checkpoint.readme_mod_sources?.["7"],
+    latest.checkpoint.readme_mod_sources?.["7"],
+  );
+  assert.equal(deferred.report.readme_mod_sources?.deferred, 1);
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  assert.deepEqual(
+    firstPartyListingModDefaults(
+      h.input,
+      input.listings,
+      deferred.checkpoint,
+      new Set(),
+      h.options.now!(),
+    )(input.listings[0]!, undefined).map(({ url }) => url),
+    ["https://mod.io/g/project"],
+  );
+  const retry = await advanceCatalogObservations(input, structuredClone(latest.checkpoint), {
+    ...h.options,
+    excludedSources: new Set(sources.map(({ key }) => key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 7;
+    },
+    observeReadmeMods: async () => ({ state: "unavailable", reason: "provider-transport" }),
+  });
+  assert.deepEqual(
+    retry.checkpoint.readme_project_sources?.["owner/shared"]?.progress?.last_success,
+    latest.checkpoint.readme_mod_sources?.["7"]?.last_success,
+  );
+  const result = await advanceCatalogObservations(input, latest.checkpoint, {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+    observeReadmeMods: async () => {
+      throw Error("A changed repository must not be read");
+    },
+  });
+  assert.equal(result.checkpoint.readme_project_sources?.["owner/shared"]?.repository_id, 7);
+  assert.equal(
+    result.checkpoint.readme_project_sources?.["owner/shared"]?.reason,
+    "project-repository-id-changed",
+  );
+});
+
 void test("a full checkpoint retains the fitting README prefix and keeps later subjects due", async () => {
   const h = harness();
   const input = {
@@ -4460,11 +4704,13 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
     ["shared-sibling", "shared"],
     ["other-port", "other"],
     ["other-sibling", "other"],
+    ["separate-project", "project"],
   ].map(([id, repository]) => ({
     id,
     name: id,
     summary: id,
     project_url: `https://github.com/owner/${repository}`,
+    ...(id === "separate-project" ? { release_url: "https://example.org/downloads" } : {}),
   }));
 
   await mkdir(path.join(root, "release"), { recursive: true });
@@ -4516,10 +4762,19 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
   t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
     const href = typeof request === "object" && "url" in request ? request.url : String(request);
     const pathname = new URL(href).pathname;
-    assert.match(pathname, /^\/repositories\/[78]\/readme$/u);
     requests.push(pathname);
-    if (requests.length === 1) h.advanceClock(h.options.config.budget.duration_ms);
-    const slug = pathname.includes("/7/") ? "owner/shared" : "owner/other";
+    const headers = { "content-type": "application/json" };
+    if (pathname === "/repos/owner/project")
+      return new Response(JSON.stringify({ id: 55, full_name: "owner/project", private: false }), {
+        headers,
+      });
+    assert.match(pathname, /^\/repositories\/(?:7|8|55)\/readme$/u);
+    if (pathname === "/repositories/55/readme") h.advanceClock(h.options.config.budget.duration_ms);
+    const slug = pathname.includes("/55/")
+      ? "owner/project"
+      : pathname.includes("/7/")
+        ? "owner/shared"
+        : "owner/other";
     const bytes = Buffer.from("No mods are named here.");
     return new Response(
       JSON.stringify({
@@ -4558,8 +4813,14 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
         batches.push({ completed: parsed.completed, made_progress: parsed.made_progress });
     },
   });
-  assert.deepEqual(requests, ["/repositories/7/readme", "/repositories/8/readme"]);
-  assert.equal(result.report.readme_mod_sources?.absent, 2);
+  assert.deepEqual(requests, [
+    "/repos/owner/project",
+    "/repositories/55/readme",
+    "/repositories/7/readme",
+    "/repositories/8/readme",
+  ]);
+  assert.equal(result.report.readme_mod_sources?.absent, 3);
+  assert.equal(result.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
   assert.equal(result.report.readme_mod_sources?.deferred, 0);
   assert.equal(batches.length, 2);
   assert.ok(batches.every((batch) => batch.completed === 0 && batch.made_progress));

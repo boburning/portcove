@@ -11,8 +11,17 @@ import {
   readmeModPortalPrefix,
   readmeModPortals,
   readmeModSubjects,
+  readmeProjects,
   validateReadmeModProgress,
+  type ReadmeModProgress,
 } from "./readme-mod-sources.mts";
+import {
+  readmeProjectSubject,
+  newestBoundReadmeProgress,
+  readmeProjectPinConflicts,
+  readmeRepositoryPins,
+  validateReadmeProjectProgress,
+} from "./readme-project-sources.mts";
 import { observationHash } from "./upstream-observer.mts";
 import { catalogObservationSources } from "./catalog-upstream-observer.mts";
 import {
@@ -497,11 +506,36 @@ export function firstPartyListingModDefaults(
   const readmeRaw = state?.readme_mod_sources;
   if (readmeRaw !== undefined) validateReadmeModProgress(readmeRaw, now);
   const readmeProgress = readmeRaw;
+  const projectReadme = state?.readme_project_sources;
+  if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
+  const projects = readmeProjects(listings, sources);
+  const releasePins = readmeRepositoryPins(state?.sources);
   const readmeSubjects = new Map(
-    readmeModSubjects(sources, ids).flatMap((subject) =>
+    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
       subject.port_ids.map((portId) => [portId, subject] as const),
     ),
   );
+  const heldReadmeListings = new Set<string>();
+  const separateSubjects = new Map<
+    string,
+    {
+      subject: ReturnType<typeof readmeProjectSubject> | null;
+      progress: ReadmeModProgress | null | undefined;
+    }
+  >();
+  for (const [slug, project] of projects) {
+    const progress = projectReadme?.[slug];
+    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
+      for (const id of project.port_ids) heldReadmeListings.add(id);
+      continue;
+    }
+    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
+    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
+    if (!progress && pinnedId == null) continue;
+    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
+    for (const id of project.port_ids)
+      separateSubjects.set(id, { subject, progress: progress?.progress });
+  }
   // Sources the port's definition already offers. Core matches those by ID
   // only, so the same page must not arrive twice under another ID.
   const declared = new Map<string, { urls: Set<string>; hosts: Set<string> }>();
@@ -529,10 +563,33 @@ export function firstPartyListingModDefaults(
     if (room <= 0) return generated;
     const subject = readmeSubjects.get(listing.id);
     let candidates: Portal[];
-    if (state && readmeProgress !== undefined) {
-      candidates = subject
-        ? readmeModPortals(subject, readmeProgress[String(subject.repository_id)], now)
+    const separate = separateSubjects.get(listing.id);
+    if (heldReadmeListings.has(listing.id)) {
+      candidates = [];
+    } else if (separate) {
+      candidates = separate.subject
+        ? readmeModPortals(
+            separate.subject,
+            newestBoundReadmeProgress(
+              separate.subject,
+              separate.progress,
+              readmeProgress?.[String(separate.subject.repository_id)],
+            ),
+            now,
+          )
         : [];
+    } else if (subject && (readmeProgress !== undefined || projectReadme !== undefined)) {
+      candidates = readmeModPortals(
+        subject,
+        newestBoundReadmeProgress(
+          subject,
+          readmeProgress?.[String(subject.repository_id)],
+          projectReadme?.[subject.slug.toLowerCase()]?.progress,
+        ),
+        now,
+      );
+    } else if (state && readmeProgress !== undefined) {
+      candidates = [];
     } else {
       // Without a readable checkpoint, keep only what was already signed for
       // this same listing, project and original game.
