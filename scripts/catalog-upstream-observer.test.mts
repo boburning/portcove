@@ -4534,6 +4534,12 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
       { headers: { "content-type": "application/json" } },
     );
   });
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = "synthetic-readme-continuation";
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
   const batches: { completed: number; made_progress: boolean }[] = [];
   const result = await runCatalogOpportunity(["--cli", cli], {
     ...runtime,
