@@ -6,14 +6,16 @@ interface Repository {
   slug: string;
 }
 
-export const launcherRootBatchSize = 6;
+export const launcherRootBatchSize = 12;
 const oid = /^[a-f0-9]{40}$/u;
 const repositorySlug = /^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/u;
 const blobModes = new Set([0o100644, 0o100755, 0o120000]);
 
 export function launcherRootQuery(repositories: readonly Repository[]) {
   if (repositories.length < 2 || repositories.length > launcherRootBatchSize)
-    throw new Error("Launcher root query must contain two to six repositories");
+    throw new Error(
+      `Launcher root query must contain two to ${launcherRootBatchSize} repositories`,
+    );
   const aliases = repositories.map(({ id, slug }, index) => {
     if (!Number.isSafeInteger(id) || id <= 0 || !repositorySlug.test(slug))
       throw new Error("Invalid launcher root repository binding");

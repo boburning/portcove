@@ -274,7 +274,7 @@ interface BatchReport {
     complete: number;
     deferred: number;
     requests: number;
-    graphql?: { requests: number; points: number; unknown_points: number };
+    graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms?: number };
   };
   pending_source_keys: string[];
   attempted_source_keys: string[];
@@ -387,6 +387,7 @@ export async function continueCatalogBatches<
                 requests: (previous?.requests ?? 0) + (current?.requests ?? 0),
                 points: (previous?.points ?? 0) + (current?.points ?? 0),
                 unknown_points: (previous?.unknown_points ?? 0) + (current?.unknown_points ?? 0),
+                elapsed_ms: (previous?.elapsed_ms ?? 0) + (current?.elapsed_ms ?? 0),
               },
             }
           : {}),

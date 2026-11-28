@@ -3833,7 +3833,14 @@ void test("hosted opportunity drains accepted progress without retrying failed s
             deferred: 7 - turns,
             requests: 1,
             ...(turns <= 2
-              ? { graphql: { requests: 1, points: turns === 1 ? 1 : 0, unknown_points: turns - 1 } }
+              ? {
+                  graphql: {
+                    requests: 1,
+                    points: turns === 1 ? 1 : 0,
+                    unknown_points: turns - 1,
+                    elapsed_ms: turns * 20,
+                  },
+                }
               : {}),
           },
         },
@@ -3852,6 +3859,7 @@ void test("hosted opportunity drains accepted progress without retrying failed s
     requests: 2,
     points: 1,
     unknown_points: 1,
+    elapsed_ms: 60,
   });
   assert.deepEqual(result.report.failures, [failure]);
   assert.deepEqual(result.report.pending_source_keys, ["broken"]);
@@ -6890,7 +6898,7 @@ void test("launcher root prefetch reserves the complete fallback and stops at a 
     assert.equal(result.report.launcher_mod_sources?.deferred, budget === 8 ? 0 : 2);
     assert.deepEqual(
       result.report.launcher_mod_sources?.graphql,
-      budget === 8 ? undefined : { requests: 1, points: 1, unknown_points: 0 },
+      budget === 8 ? undefined : { requests: 1, points: 1, unknown_points: 0, elapsed_ms: 0 },
     );
     if (budget === 10) {
       assert.equal(result.checkpoint.provider_retry_at, deferredUntil);
@@ -6898,5 +6906,82 @@ void test("launcher root prefetch reserves the complete fallback and stops at a 
     } else {
       assert.ok(h.network.length > attemptsBefore, "keeps independent release watches moving");
     }
+  }
+});
+
+void test("verified launcher roots expand coverage without displacing the original REST selection", async () => {
+  for (const mode of ["none", "partial", "full"] as const) {
+    const h = harness();
+    const originalFetch = h.options.fetch!;
+    const originalRepositoryId = h.options.repositoryId;
+    const fixtureId = (path: string) => {
+      const match = /owner\/assessment-([0-9][0-9])/u.exec(path);
+      return match ? 1000 + Number(match[1]) : null;
+    };
+    const input = {
+      ...h.input,
+      listings: Array.from({ length: 14 }, (_, index) => {
+        const id = `assessment-${String(index + 1).padStart(2, "0")}`;
+        return { id, project_url: `https://github.com/owner/${id}` };
+      }),
+    };
+    h.options.repositoryId = async (source, account) => {
+      const id = fixtureId(source.repository);
+      if (id === null) return originalRepositoryId(source, account);
+      account.admitRequest();
+      return id;
+    };
+    h.options.fetch = async (request, init) => {
+      const url = String(request);
+      const id = fixtureId(url);
+      if (id === null) return originalFetch(request, init);
+      if (url.endsWith("/releases")) return Response.json([]);
+      const slug = /owner\/assessment-[0-9][0-9]/u.exec(url)![0];
+      return Response.json({ id, full_name: slug, archived: false });
+    };
+
+    const baseline = await advanceCatalogObservations(input, null, h.options);
+    const attempted: number[] = [];
+    const prepared = new Set<number>();
+    h.options.launcherModRequestLimit = 25;
+    h.options.prepareLauncherModReads = async (repos, account) => {
+      assert.deepEqual(
+        repos.map(({ id }) => id),
+        Array.from({ length: 12 }, (_, i) => i + 1001),
+      );
+      assert.equal(account.timeoutMs, 5000);
+      account.admitRequest();
+      // Even a transport that reports a late failure cannot poison the
+      // baseline REST response forecast.
+      if (mode === "none") h.advanceClock(37000);
+      account.settleRequest(1);
+      for (const { id } of repos)
+        if (mode === "full" || (mode === "partial" && id !== 1002 && id !== 1008)) prepared.add(id);
+      return prepared;
+    };
+    h.options.observeLauncherMods = async ({ id }, account) => {
+      attempted.push(id);
+      const requests = prepared.has(id) ? 1 : 4;
+      for (let index = 0; index < requests; index++) account.admitRequest();
+      return { state: "absent", repository_id: id, commit: "a".repeat(40), tree: "b".repeat(40) };
+    };
+
+    const result = await advanceCatalogObservations(input, baseline.checkpoint, h.options);
+    assert.deepEqual(attempted.slice(0, 6), [1001, 1002, 1003, 1004, 1005, 1006]);
+    assert.equal(result.report.launcher_mod_sources?.enrolled, 14);
+    assert.equal(
+      result.report.launcher_mod_sources?.attempted,
+      mode === "none" ? 6 : mode === "partial" ? 11 : 12,
+    );
+    assert.equal(
+      result.report.launcher_mod_sources?.requests,
+      mode === "none" ? 25 : mode === "partial" ? 15 : 13,
+    );
+    assert.equal(attempted.includes(1008), mode === "full");
+    assert.equal(attempted.includes(1013), false);
+    assert.equal(
+      result.report.launcher_mod_sources?.graphql?.elapsed_ms,
+      mode === "none" ? 37000 : 0,
+    );
   }
 });

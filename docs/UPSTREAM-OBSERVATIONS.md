@@ -1812,16 +1812,19 @@ missing IDs and ambiguous editions cannot authorize a website. Each attempt
 uses at most four GitHub reads, with a 256 KiB response limit per read.
 
 When the hosted token supports GraphQL, an operation can collect the initial
-repository, default commit and root tree reads for up to six selected subjects
+repository, default commit and root tree reads for up to twelve selected subjects
 in one request. It verifies stable repository IDs and reproduces each complete
 Git root tree digest from its raw entries before using them. The existing
 manifest checks still determine scope and fetch any exact blob through REST.
 Invalid or incomplete root evidence falls back to the original reads. The
 query consumes the same transport and byte allowance, with one request
-reserved ahead of the full REST fallback. REST and GraphQL primary rate
-limits stay separate. The observer reports GraphQL transport attempts and
-provider-reported point cost, including attempts with unknown cost. The
-opportunity's shared secondary deferral still applies.
+reserved ahead of the full original REST selection. Extra subjects progress
+only when their complete verified root fits the remaining allowance alongside
+any exact blob read. Otherwise they remain due for an ordinary turn. The query
+has a five-second ceiling and leaves the estimated time for the original REST
+selection. The observer reports GraphQL duration, attempts and point cost
+separately from the REST latency forecast and primary quota. The opportunity's
+shared secondary deferral still applies.
 
 A due absence check first verifies the public repository and reads the current
 default head. It reuses a complete absence only when the subject binding and

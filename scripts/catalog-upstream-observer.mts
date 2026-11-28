@@ -60,6 +60,7 @@ import {
   selectLauncherModAssessmentWork,
   validateFirstPartyModProgress,
 } from "./upstream-launcher-mod-progress.mts";
+import { launcherRootBatchSize } from "./launcher-mod-root-batch.mts";
 import {
   modProviderRegistryDue,
   observeModProviderRegistry,
@@ -643,8 +644,9 @@ export interface CatalogObservationOptions extends Pick<
     account: Required<Pick<ObserveOptions, "admitRequest" | "consumeResponseBytes">> & {
       settleRequest: (points: number | null) => void;
       availableBytes: number;
+      timeoutMs: number;
     },
-  ) => Promise<void>;
+  ) => Promise<ReadonlySet<number> | void>;
   observeLauncherMods?: (
     repository: LauncherModRepository,
     account: Required<
@@ -975,6 +977,10 @@ export async function advanceCatalogObservations(
   ).map(({ source }) => source);
   const earlyTurns = new Set(pending.filter(earlyTurn).map((source) => source.key));
   const earlyTurnCount = earlyTurns.size;
+  const forecastRequestMs = () =>
+    sampledRequests
+      ? sampledCostMs / sampledRequests
+      : template.budget.duration_ms / template.budget.requests;
   const capacity = () =>
     state.provider_retry_at && Date.parse(state.provider_retry_at) > now()
       ? 0
@@ -985,12 +991,7 @@ export async function advanceCatalogObservations(
               ? template.budget.requests - requests
               : remaining - Math.max(1, Math.ceil((providerLimit ?? remaining) * 0.05)),
             requestCeiling - requests,
-            Math.floor(
-              (deadline - now()) /
-                (sampledRequests
-                  ? sampledCostMs / sampledRequests
-                  : template.budget.duration_ms / template.budget.requests),
-            ),
+            Math.floor((deadline - now()) / forecastRequestMs()),
           ),
         );
   const admitRequest = (resource: "core" | "graphql" = "core") => {
@@ -1022,7 +1023,7 @@ export async function advanceCatalogObservations(
         complete: number;
         deferred: number;
         requests: number;
-        graphql?: { requests: number; points: number; unknown_points: number };
+        graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms: number };
       }
     | undefined;
   const observeLauncherMods = options.observeLauncherMods;
@@ -1074,38 +1075,63 @@ export async function advanceCatalogObservations(
     }
     const reviewed = due.filter(({ port_id }) => gameScopes.has(port_id));
     const unresolved = due.filter(({ port_id }) => !gameScopes.has(port_id));
-    const work = selectLauncherModAssessmentWork(
-      reviewed,
-      unresolved,
-      progress,
-      launcherAttempts,
-      lastReviewed,
-      lastUnresolved,
+    const plan = (limit: number) =>
+      selectLauncherModAssessmentWork(
+        reviewed,
+        unresolved,
+        progress,
+        limit,
+        lastReviewed,
+        lastUnresolved,
+      );
+    const work = plan(launcherAttempts);
+    let prepared: ReadonlySet<number> | void = undefined;
+    const fallbackRequests = work.length * 4;
+    const rootQueryTimeoutMs = Math.min(
+      5000,
+      Math.floor(deadline - now() - fallbackRequests * forecastRequestMs()),
     );
     // An optional query must leave every selected subject's original REST
     // allowance available even if no GraphQL root can be used.
-    if (options.prepareLauncherModReads && work.length > 1 && launcherBudget > work.length * 4) {
+    if (
+      options.prepareLauncherModReads &&
+      work.length > 1 &&
+      launcherBudget > fallbackRequests &&
+      rootQueryTimeoutMs > 0
+    ) {
       const launcherReport = launcherModSummary;
+      const baseline = new Set(work.map(({ port_id }) => port_id));
+      const additional = plan(Math.min(launcherRootBatchSize, launcherBudget - 1))
+        .filter(({ port_id }) => !baseline.has(port_id))
+        .slice(0, Math.max(0, launcherRootBatchSize - work.length));
       try {
-        await options.prepareLauncherModReads(
-          work.map(({ repository_id, slug }) => ({ id: repository_id, slug })),
+        prepared = await options.prepareLauncherModReads(
+          [...work, ...additional]
+            .slice(0, launcherRootBatchSize)
+            .map(({ repository_id, slug }) => ({ id: repository_id, slug })),
           {
             admitRequest: () => admitRequest("graphql"),
             consumeResponseBytes,
             settleRequest: (points) => {
-              sampleRequestLatency();
               const summary = (launcherReport.graphql ??= {
                 requests: 0,
                 points: 0,
                 unknown_points: 0,
+                elapsed_ms: 0,
               });
               summary.requests++;
+              summary.elapsed_ms += Math.max(0, now() - requestStartedAt);
               if (points === null) summary.unknown_points++;
               else summary.points += points;
             },
             availableBytes: template.budget.total_bytes - operationBytes,
+            timeoutMs: rootQueryTimeoutMs,
           },
         );
+        // A verified root can need only its exact manifest blob. Extra turns
+        // with an incomplete root remain due for their ordinary REST slot.
+        if (prepared)
+          work.push(...additional.filter(({ repository_id }) => prepared?.has(repository_id)));
       } catch (cause) {
         if (
           !(cause instanceof ObservationFailure) ||
@@ -1116,10 +1142,12 @@ export async function advanceCatalogObservations(
       }
     }
     for (const subject of work) {
+      const required = prepared?.has(subject.repository_id) ? 1 : 4;
       if (
         options.signal?.aborted ||
         operationBytes >= template.budget.total_bytes ||
-        capacity() < 4
+        capacity() < required ||
+        requests - requestsBeforeLauncher + required > launcherBudget
       )
         break;
       let result: LauncherModObservation;
