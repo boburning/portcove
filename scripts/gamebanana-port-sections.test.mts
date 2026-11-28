@@ -172,6 +172,44 @@ void test("a complete index and candidate profiles form one observation", async 
   assert.throws(() => validateGameBananaSectionsProgress({ ...result.progress, extra: true }, now));
 });
 
+void test("a changed total or missing final page refuses the index before reading profiles", async () => {
+  const record = { _idRow: 1, _sName: "Starship (Star Fox 64 PC Port)" };
+  const earlier = provider([[record]], { 1: "" });
+  const prior = (await observeGameBananaSections(undefined, options(earlier.read))).progress;
+  assert.ok(prior.last_complete);
+  for (const failure of ["total-changed", "missing-final-page"] as const) {
+    const requests: string[] = [];
+    const read = async (url: string): Promise<Answer> => {
+      requests.push(url);
+      const page = Number(/_nPage=(\d+)/u.exec(url)?.[1]);
+      if (!page) return { status: 200, body: { _idRow: 1, _sHomepage: "" } };
+      return {
+        status: 200,
+        body: {
+          _aMetadata: {
+            _nRecordCount: failure === "total-changed" ? (page === 1 ? 2 : 3) : 1,
+            _bIsComplete: failure === "total-changed" && page === 2,
+          },
+          _aRecords:
+            page === 1
+              ? [record]
+              : failure === "total-changed"
+                ? [{ _idRow: 2, _sName: "Other" }]
+                : [],
+        },
+      };
+    };
+    const result = await observeGameBananaSections(prior, options(read));
+    assert.equal(result.progress.exception, "index-changed", failure);
+    assert.deepEqual(result.progress.last_complete, prior.last_complete, failure);
+    assert.equal(result.requests, 2, failure);
+    assert.ok(
+      requests.every((url) => url.includes("/Game/Index")),
+      failure,
+    );
+  }
+});
+
 void test("accepted sections project once, with the registry's linked community", async () => {
   const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
   const { observationHash } = await import("./upstream-observer.mts");

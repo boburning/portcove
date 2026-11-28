@@ -203,6 +203,7 @@ export async function observeGameBananaSections(
   };
   const games: { id: number; name: string }[] = [];
   let expected: number | undefined;
+  let complete = false;
   for (let page = 1; page <= maximumIndexPages; page++) {
     const response = await read(
       `https://gamebanana.com/apiv11/Game/Index?_nPage=${page}&_nPerpage=${indexPageSize}`,
@@ -220,7 +221,10 @@ export async function observeGameBananaSections(
       !Array.isArray(records)
     )
       return failure("unrecognized-schema");
-    expected ??= Number(metadata._nRecordCount);
+    const pageTotal = Number(metadata._nRecordCount);
+    expected ??= pageTotal;
+    if (pageTotal !== expected || (!metadata._bIsComplete && records.length === 0))
+      return failure("index-changed");
     for (const record of records) {
       if (
         !isRecord(record) ||
@@ -232,13 +236,18 @@ export async function observeGameBananaSections(
         return failure("unrecognized-schema");
       games.push({ id: Number(record._idRow), name: record._sName.trim() });
     }
-    if (metadata._bIsComplete || !records.length) break;
+    if (games.length > expected) return failure("index-changed");
+    if (metadata._bIsComplete) {
+      complete = true;
+      break;
+    }
   }
   // A shifted or partial index is not a complete observation.
   const ids = new Set(games.map(({ id }) => id));
   if (expected === undefined) return failure("unrecognized-schema");
   // The index moved while it was read; read it again later.
-  if (ids.size !== games.length || games.length !== expected) return failure("index-changed");
+  if (!complete || ids.size !== games.length || games.length !== expected)
+    return failure("index-changed");
   const candidates = games.filter(({ name }) => gameBananaCandidate(name, options.listingNames));
   // Visible capacity signal rather than a silent partial observation.
   if (candidates.length > maximumCandidates) return failure("candidate-capacity");
