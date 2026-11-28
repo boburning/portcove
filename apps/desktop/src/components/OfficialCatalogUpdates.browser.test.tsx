@@ -150,19 +150,32 @@ it("keeps unconfigured releases inert without asking for trust bytes or addresse
 });
 
 it("shows automatic updates on by default and refreshes on request without a confirmation", async () => {
+  const pending = deferred<ListingDeliveryStatus>();
+  vi.mocked(desktopApi.refreshOfficialCatalog).mockReturnValue(pending.promise);
   await render();
   await expect.element(automaticBox()).toBeChecked();
   await expect
     .element(page.getByText("Portcove checks for catalog updates shortly after it opens."))
     .toBeVisible();
   await captureParityState("official-catalog-automatic-updates");
+  const button = refreshButton().element();
+  const receipt = button.parentElement!.querySelector('[role="status"]');
+  expect(receipt).not.toBeNull();
   await click(refreshButton());
+  await expect.element(refreshButton()).toBeDisabled();
+  await expect.element(refreshButton()).toHaveFocus();
+  await act(async () => pending.resolve(delivered));
   expect(desktopApi.refreshOfficialCatalog).toHaveBeenCalledExactlyOnceWith(
     7,
     expect.any(Function),
   );
   expect(changed).toHaveBeenCalledOnce();
   await expect.element(page.getByText("Official catalog refreshed.")).toBeVisible();
+  await expect.element(refreshButton()).toHaveFocus();
+  expect(receipt?.textContent).toBe("Official catalog refreshed.");
+  expect(receipt!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    button.getBoundingClientRect().top,
+  );
   expect(page.getByRole("dialog").query()).toBeNull();
 });
 
