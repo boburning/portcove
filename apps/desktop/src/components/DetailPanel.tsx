@@ -2711,8 +2711,10 @@ function InstalledPlayActions({
   actions: DetailActions;
 }) {
   const registerPlay = useContext(CurrentGamePlayControl);
+  const launchBlocked = !launchReady || Boolean(busy);
+  const launchInProgress = launchReady && Boolean(busy);
   const confirmedPlay = launchReady && !trial && !pendingSetup;
-  const paletteTarget = confirmedPlay && !busy ? commandPlayKey : undefined;
+  const paletteTarget = confirmedPlay && !launchBlocked ? commandPlayKey : undefined;
   // Per-view choice: Core records it as the game's own saved disc when this
   // launch starts. The default sends no disc, so the game starts its saved disc.
   const [disc, setDisc] = useState(SAVED_DISC);
@@ -2743,7 +2745,7 @@ function InstalledPlayActions({
               label: `Disc ${index + 1}`,
             })),
           ]}
-          disabled={!launchReady || Boolean(busy)}
+          disabled={launchBlocked}
           onChange={setDisc}
         />
       )}
@@ -2757,9 +2759,9 @@ function InstalledPlayActions({
         variant="primary"
         size="lg"
         title={presentation.title}
-        disabled={!launchReady || Boolean(busy)}
-        focusableWhenDisabled={launchReady && Boolean(busy)}
-        aria-busy={launchReady && Boolean(busy)}
+        disabled={launchBlocked}
+        focusableWhenDisabled={launchInProgress}
+        aria-busy={launchInProgress}
         onClick={() => {
           void actions.launch(discChoice);
         }}
