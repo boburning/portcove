@@ -118,6 +118,10 @@ pub(crate) async fn preview_steamgriddb_artwork(
     .await
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "keep the flat Desktop IPC fields"
+)]
 #[tauri::command]
 pub(crate) async fn choose_steamgriddb_artwork(
     state: tauri::State<'_, DesktopState>,
