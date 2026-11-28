@@ -3241,6 +3241,168 @@ export interface ReconsiderationEntry {
   technical_changes?: { subject_key: string; state: string; changed_at: string }[];
   /** Derived from a complete issue read; never changes the recorded condition or status. */
   dependency_wake?: "waiting" | "review-ready" | "unknown";
+  /** Verified post-hold evidence for the recorded owner to review. */
+  material_evidence?: HoldEvidence[];
+}
+
+interface HoldEvidence {
+  port_key: string;
+  source: "upstream-observations" | "core-capabilities";
+  platform?: string;
+  changed_at: string;
+  content_sha256: string;
+}
+
+interface HoldEvidenceSubject {
+  port_key: string;
+  platform?: string | null;
+  removed?: boolean | null;
+  work?: { number?: number; canonical?: boolean; state?: string }[];
+  upstream?: unknown;
+  latest_upstream_gap?: unknown;
+  in_latest_core_run?: boolean;
+  latest_core_gap?: unknown;
+  verified_at?: string | null;
+  observations?:
+    | {
+        source: string;
+        observed_at: string;
+        content_sha256: string;
+        absent: boolean;
+      }[]
+    | null;
+}
+
+const evidenceDigest = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
+
+export function holdEvidence(
+  entries: readonly ReconsiderationEntry[],
+  subjects: readonly HoldEvidenceSubject[],
+  {
+    completeIssueRead,
+    upstreamRead,
+    now,
+  }: {
+    completeIssueRead: boolean;
+    upstreamRead?: { coverage: string; completed_at: string | null } | undefined;
+    now: Date;
+  },
+): ReconsiderationEntry[] {
+  const ownerIssue = (entry: ReconsiderationEntry) => {
+    const issue = /^issue:([1-9][0-9]*)$/u.exec(entry.subject_key)?.[1];
+    return completeIssueRead &&
+      issue &&
+      entry.condition.source === "issues-project" &&
+      entry.condition.project_status === "Blocked"
+      ? Number(issue)
+      : undefined;
+  };
+  const directPorts = new Set<string>();
+  const portByIssue = new Map<number, Set<string>>();
+  for (const entry of entries) {
+    if (entry.status !== "pending" || entry.kind !== "technical_hold") continue;
+    if (entry.condition.source === "core-target-routes") directPorts.add(entry.subject_key);
+    const issue = ownerIssue(entry);
+    if (issue !== undefined) portByIssue.set(issue, new Set());
+  }
+  if (!directPorts.size && !portByIssue.size) return [...entries];
+  const byPort = new Map<string, Map<string, HoldEvidence>>();
+  const nowMs = now.getTime();
+  const fresh = (time: number) =>
+    Number.isFinite(time) && time <= nowMs && nowMs - time <= staleSourceHours * 3_600_000;
+  const upstreamAt = Date.parse(upstreamRead?.completed_at ?? "");
+  const upstreamCurrent =
+    fresh(upstreamAt) &&
+    (upstreamRead?.coverage === "complete" || upstreamRead?.coverage === "partial");
+
+  for (const subject of subjects) {
+    if (subject.removed) continue;
+    let hasHold = directPorts.has(subject.port_key);
+    for (const work of subject.work ?? []) {
+      if (work.canonical !== true || work.state !== "OPEN" || work.number === undefined) continue;
+      const ports = portByIssue.get(work.number);
+      if (!ports) continue;
+      ports.add(subject.port_key);
+      hasHold = true;
+    }
+    if (!hasHold) continue;
+    const evidence = byPort.get(subject.port_key) ?? new Map<string, HoldEvidence>();
+    if (upstreamCurrent && subject.latest_upstream_gap === null && isRecord(subject.upstream)) {
+      const sources = subject.upstream.sources;
+      if (Array.isArray(sources)) {
+        for (const fact of sources as unknown[]) {
+          if (
+            !isRecord(fact) ||
+            typeof fact.repository_id !== "number" ||
+            !Number.isSafeInteger(fact.repository_id) ||
+            fact.repository_id <= 0 ||
+            fact.exception_key != null ||
+            typeof fact.last_change_at !== "string" ||
+            !evidenceDigest(fact.last_complete_facts_sha256)
+          )
+            continue;
+          const at = Date.parse(fact.last_change_at);
+          if (!Number.isFinite(at) || at > upstreamAt) continue;
+          const entry: HoldEvidence = {
+            port_key: subject.port_key,
+            source: "upstream-observations",
+            changed_at: fact.last_change_at,
+            content_sha256: fact.last_complete_facts_sha256,
+          };
+          evidence.set(`${entry.source}:${entry.changed_at}:${entry.content_sha256}`, entry);
+        }
+      }
+    }
+    const verifiedAt = Date.parse(subject.verified_at ?? "");
+    const platform = subject.platform;
+    if (
+      platform &&
+      subject.in_latest_core_run === true &&
+      !subject.latest_core_gap &&
+      fresh(verifiedAt)
+    ) {
+      const observation = subject.observations?.find(
+        (fact) => fact.source === coreSourceName(platform),
+      );
+      if (
+        observation?.absent === false &&
+        evidenceDigest(observation.content_sha256) &&
+        Date.parse(observation.observed_at) <= verifiedAt
+      ) {
+        evidence.set(`core:${platform}`, {
+          port_key: subject.port_key,
+          source: "core-capabilities",
+          platform,
+          changed_at: observation.observed_at,
+          content_sha256: observation.content_sha256,
+        });
+      }
+    }
+    if (evidence.size) byPort.set(subject.port_key, evidence);
+  }
+
+  return entries.map((entry) => {
+    if (entry.status !== "pending" || entry.kind !== "technical_hold") return entry;
+    const issue = ownerIssue(entry);
+    const ports =
+      entry.condition.source === "core-target-routes"
+        ? [entry.subject_key]
+        : ((issue !== undefined ? portByIssue.get(issue) : undefined) ?? []);
+    const since = Date.parse(entry.created_at);
+    const material_evidence = [...ports]
+      .flatMap((port) => [...(byPort.get(port)?.values() ?? [])])
+      .filter(({ changed_at }) => Date.parse(changed_at) > since)
+      .sort(
+        (left, right) =>
+          left.port_key.localeCompare(right.port_key) ||
+          left.source.localeCompare(right.source) ||
+          (left.platform ?? "").localeCompare(right.platform ?? "") ||
+          left.changed_at.localeCompare(right.changed_at) ||
+          left.content_sha256.localeCompare(right.content_sha256),
+      );
+    return material_evidence.length ? { ...entry, material_evidence } : entry;
+  });
 }
 
 /** Adds, to each pending deferral, the linked assessments that changed after it. */
@@ -3763,6 +3925,9 @@ export function buildReport(
     subjects: {
       subject_key: string;
       port_key: string;
+      platform?: string | null;
+      verified_at?: string | null;
+      observations: NonNullable<HoldEvidenceSubject["observations"]> | null;
       state?: string;
       changed_at?: string;
       in_latest_core_run?: boolean;
@@ -3772,8 +3937,9 @@ export function buildReport(
       port_key: string;
       removed?: boolean | null;
       identity?: { target_key?: string | null };
-      work?: { number?: number }[];
+      work: NonNullable<HoldEvidenceSubject["work"]>;
       upstream: unknown;
+      latest_upstream_gap?: unknown;
       upstream_absent: boolean | null;
       target_routes: TargetRoutesFact | null;
       target_routes_absent: boolean | null;
@@ -3945,7 +4111,7 @@ export function buildReport(
       const target = subject.identity?.target_key;
       return {
         ...subject,
-        reassessment: subjectReassessment(subject as Parameters<typeof subjectReassessment>[0]),
+        reassessment: subjectReassessment(subject),
         alternatives: target
           ? (byTarget.get(target) ?? []).filter((key) => key !== subject.port_key)
           : [],
@@ -3965,8 +4131,16 @@ export function buildReport(
     handoffs: openHandoffs(data.handoffs),
     reconsiderations: (() => {
       const issues = new Map(Object.entries(data.universe_inputs.issues));
-      const complete = latestRun("issues-project")?.coverage === "complete";
-      return deferralChanges(data.reconsiderations, subjects).map((entry) => {
+      const issueRun = latestRun("issues-project");
+      const complete = issueRun?.coverage === "complete";
+      const issueReadAge = now.getTime() - Date.parse(issueRun?.completed_at ?? "");
+      const reviewed = holdEvidence(deferralChanges(data.reconsiderations, subjects), subjects, {
+        completeIssueRead:
+          complete && issueReadAge >= 0 && issueReadAge <= staleSourceHours * 3_600_000,
+        upstreamRead: latestRun("upstream-observations"),
+        now,
+      });
+      return reviewed.map((entry) => {
         if (entry.status !== "pending") return entry;
         const wake = dependencyWake(
           entry.condition,
@@ -4099,8 +4273,8 @@ function reconsiderationSection(report: InventoryReport) {
       .join("<br>");
   };
   return `<h2>Holds and deferrals</h2>
-<p>Recorded by their owners: Project Status Deferred or Blocked on an open issue, and reviewed catalog acquisition holds. Only the named authority reconsiders a deferral; a technical change is shown for that authority and never lifts it. Closing recorded dependency issues is a review signal, not permission to resume work or change Project Status.</p>
-<table><thead><tr><th>Subject</th><th>Kind</th><th>Status</th><th>Condition</th><th>Revisit authority</th><th>Since</th><th>Technical changes since</th></tr></thead><tbody>
+<p>Recorded by their owners: Project Status Deferred or Blocked on an open issue, and reviewed catalog acquisition holds. Only the named authority reconsiders a deferral; a technical change is shown for that authority and never lifts it. Closed dependencies and verified changes to upstream facts or Core capability output give the recorded owner evidence to review. The report leaves the hold and Project Status in place.</p>
+<table><thead><tr><th>Subject</th><th>Kind</th><th>Status</th><th>Condition</th><th>Revisit authority</th><th>Since</th><th>Evidence since</th></tr></thead><tbody>
 ${entries
   .map(
     (entry) =>
@@ -4109,12 +4283,17 @@ ${entries
           ? ` ${escapeHtml(entry.resolved_at)} (${escapeHtml(entry.resolution?.outcome ?? "")})`
           : ""
       }</td><td>${condition(entry)}</td><td>${escapeHtml(entry.revisit_authority)}</td><td>${escapeHtml(entry.created_at)}</td><td>${
-        (entry.technical_changes ?? [])
-          .map(
+        [
+          ...(entry.technical_changes ?? []).map(
             (change) =>
               `${escapeHtml(change.subject_key)}: ${escapeHtml(change.state)} at ${escapeHtml(change.changed_at)}`,
-          )
-          .join("<br>") ||
+          ),
+          ...(entry.material_evidence ?? []).map((evidence) =>
+            escapeHtml(
+              `${evidence.port_key}: ${evidence.source === "upstream-observations" ? "Upstream facts changed" : `Core capability output changed (${evidence.platform})`} at ${evidence.changed_at}`,
+            ),
+          ),
+        ].join("<br>") ||
         (entry.kind === "intentional_deferral" && entry.status === "pending" ? "none observed" : "")
       }</td></tr>`,
   )
