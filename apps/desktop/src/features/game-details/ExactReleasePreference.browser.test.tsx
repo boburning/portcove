@@ -107,8 +107,10 @@ it("keeps the chooser focused during pinning and respects a later focus move", a
   await page.getByRole("button", { name: "Review release", exact: true }).click();
   await pinButton().click();
   await expect.element(chooser()).toHaveFocus();
+  await expect.element(chooser()).toHaveAttribute("aria-disabled", "true");
   await userEvent.keyboard("{Enter}");
   expect(pin).toHaveBeenCalledExactlyOnceWith(reviewed);
+  await expect.element(chooser()).toHaveAttribute("aria-expanded", "true");
   const tab = page.getByRole("tab", { name: "Versions & updates", exact: true });
   (tab.element() as HTMLElement).focus();
   await act(async () => {
