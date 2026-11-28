@@ -1,0 +1,44 @@
+# Makes the existing catalog publisher consider completed observations (#9437).
+# An observer run that uploaded a catalog observation handoff dispatches
+# `catalog-publish.yml` with `observation_coalesce`; that run publishes only when
+# its inputs changed or the published timestamp is at least two hours old.
+# Observer runs that only checked their gap-fill admission upload no handoff
+# and dispatch nothing. This workflow signs and publishes nothing itself.
+name: Catalog publish after observation
+
+on:
+  workflow_run:
+    workflows: [Configured upstream observer]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-publish-after-observation
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch a coalesced publication for a completed observation handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select((.name | startswith("catalog-upstream-observations-")) and (.expired | not))] | length')
+          if [ "$count" -eq 0 ]; then
+            echo "Observer run $RUN_ID uploaded no catalog observation handoff; nothing to publish."
+            exit 0
+          fi
+          gh workflow run catalog-publish.yml --repo "$REPOSITORY" --ref main -f observation_coalesce=true
+          echo "Dispatched a coalesced catalog publication for observer run $RUN_ID."

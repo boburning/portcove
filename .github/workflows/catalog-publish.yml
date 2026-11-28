@@ -8,6 +8,12 @@
 #   otherwise. Every trigger publishes the newest CI-green `main` commit.
 # - The schedule renews the 1-day timestamp and 7-day roles twice a day from the
 #   newest CI-green `main` commit. A manual run does the same.
+# - `catalog-publish-after-observation.yml` dispatches this workflow with
+#   `observation_coalesce` after an observer run that uploaded a catalog
+#   observation handoff. That run publishes only when the bundle or browse
+#   inputs changed or the published timestamp is at least two hours old (it
+#   expires within 22 hours), so completed observations reach clients within
+#   about two hours of collection even when `main` is quiet.
 # - Signed catalog history checkpoints stay inert until the owner activates them:
 #   only a manual run with `bootstrap_history` set may create the first
 #   checkpoint. Push and scheduled runs never pass it; without a published
@@ -33,6 +39,10 @@ on:
     - cron: "13 5,17 * * *"
   workflow_dispatch:
     inputs:
+      observation_coalesce:
+        description: Publish completed observations only when the published timestamp is at least two hours old
+        type: boolean
+        default: false
       bootstrap_history:
         description: Owner activation only - create the first signed catalog history checkpoint
         type: boolean
@@ -168,6 +178,8 @@ jobs:
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Decide whether to publish
         id: decide
+        env:
+          OBSERVATION_COALESCE: ${{ github.event_name == 'workflow_dispatch' && inputs.observation_coalesce == true }}
         run: |
           set -euo pipefail
           unchanged=$(node scripts/catalog-publish.mts unchanged --bundle release/catalog-publication/bundle --prior "$PRIOR")
@@ -175,8 +187,15 @@ jobs:
           browse_unchanged=$(node scripts/public-catalog.mts unchanged \
             --listings crates/portcove-core/catalog/listings.json \
             --catalog crates/portcove-core/catalog/catalog.json --prior "$browse_prior")
-          due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours 12)
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ]; then
+          # An observation-triggered dispatch coalesces: it publishes only when the
+          # current timestamp is at least two hours old (it expires within 22 hours).
+          hours=12; conditional=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then conditional=true; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$OBSERVATION_COALESCE" = true ]; then
+            conditional=true; hours=22
+          fi
+          due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours "$hours")
+          if [ "$conditional" = true ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ]; then
             echo "The published catalog already serves this bundle."; echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"

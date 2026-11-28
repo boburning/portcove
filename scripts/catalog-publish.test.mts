@@ -1003,11 +1003,52 @@ void test("only an explicit manual owner request bootstraps catalog history", (t
   assert.equal(continued.context.history_store, "history");
 });
 
+void test("an observation dispatch only coalesces publication and grants no owner activation", () => {
+  const workflow = read("catalog-publish.yml");
+  const decide = workflow.jobs.prepare!.steps!.find(({ id }) => id === "decide")!;
+  assert.deepEqual(decide.env, {
+    OBSERVATION_COALESCE:
+      "${{ github.event_name == 'workflow_dispatch' && inputs.observation_coalesce == true }}",
+  });
+  assert.match(decide.run!, /renewal-due --prior "\$PRIOR" --hours "\$hours"/u);
+  assert.match(
+    decide.run!,
+    /OBSERVATION_COALESCE" = true \]; then\n\s+conditional=true; hours=22/u,
+  );
+  const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
+  assert.equal(source.match(/inputs\.observation_coalesce/gu)?.length, 1);
+  const trigger = read("catalog-publish-after-observation.yml");
+  assert.deepEqual(trigger.on, {
+    workflow_run: {
+      workflows: ["Configured upstream observer"],
+      types: ["completed"],
+      branches: ["main"],
+    },
+  });
+  assert.deepEqual(trigger.permissions, { contents: "read" });
+  const dispatch = trigger.jobs.dispatch!;
+  assert.deepEqual(dispatch.permissions, { actions: "write" });
+  const run = dispatch.steps!.map((step) => step.run ?? "").join("\n");
+  assert.match(run, /startswith\("catalog-upstream-observations-"\)/u);
+  assert.match(
+    run,
+    /gh workflow run catalog-publish\.yml --repo "\$REPOSITORY" --ref main -f observation_coalesce=true/u,
+  );
+  // It passes no owner activation input and never signs or publishes itself.
+  assert.doesNotMatch(run, /bootstrap_history|activate_|cover_replacement|secrets\./u);
+});
+
 void test("the history bootstrap flag is reachable only from the manual dispatch input", () => {
   const workflow = read("catalog-publish.yml");
   const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.deepEqual(workflow.on.workflow_dispatch, {
     inputs: {
+      observation_coalesce: {
+        description:
+          "Publish completed observations only when the published timestamp is at least two hours old",
+        type: "boolean",
+        default: false,
+      },
       bootstrap_history: {
         description: "Owner activation only - create the first signed catalog history checkpoint",
         type: "boolean",
