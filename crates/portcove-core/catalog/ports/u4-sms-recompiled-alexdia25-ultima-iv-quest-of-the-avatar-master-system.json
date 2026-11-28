@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "ultima-iv-quest-of-the-avatar-master-system",
       "evidence_urls": ["https://github.com/alexdia25/u4-sms-recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ultima-iv-quest-of-the-avatar-master-system-europe-usa",
+          "title": "Ultima IV: Quest of the Avatar (Master System, Europe/USA)",
+          "system": "sega-master-system",
+          "evidence_urls": [
+            "https://github.com/alexdia25/u4-sms-recompiled/blob/7d5cd0a4373477a7854668e99a8d80cc4bb3de62/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

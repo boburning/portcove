@@ -55,7 +55,44 @@
         "https://github.com/usineur/hode",
         "https://github.com/usineur/hode/tree/912594e84cee8bcb4075e19520fed7c61dc9a078"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "heart-of-darkness-pc-win32-french-v1-1",
+          "title": "Heart of Darkness (Windows, French Win32, product v1.1.0 / RC0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+          ]
+        },
+        {
+          "id": "heart-of-darkness-pc-win32-german-v1-1",
+          "title": "Heart of Darkness (Windows, German Win32, product v1.1.0 / RC0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+          ]
+        },
+        {
+          "id": "heart-of-darkness-pc-win32-italian-v1-1",
+          "title": "Heart of Darkness (Windows, Italian Win32, product v1.1.0 / RC0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+          ]
+        },
+        {
+          "id": "heart-of-darkness-pc-win32-japanese-v1-1",
+          "title": "Heart of Darkness (Windows, Japanese Win32, product v1.1.0 / RC0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/RELEASES.yaml",
+            "https://github.com/usineur/hode/blob/912594e84cee8bcb4075e19520fed7c61dc9a078/README.txt"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

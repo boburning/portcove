@@ -66,7 +66,16 @@
         "https://github.com/SlickAmogus/silent-hill-decomp/releases/tag/crossplatform-beta",
         "https://github.com/SlickAmogus/silent-hill-decomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "silent-hill-playstation-usa-slus00707",
+          "title": "Silent Hill (PlayStation, USA, SLUS-00707)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/SlickAmogus/silent-hill-decomp/blob/4e1df28b98601edda38f48fc0a297cc5f7e396d6/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Silent Hill"
   }

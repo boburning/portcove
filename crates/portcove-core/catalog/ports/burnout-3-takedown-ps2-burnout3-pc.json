@@ -59,7 +59,16 @@
       "format_version": 1,
       "id": "burnout-3-takedown",
       "evidence_urls": ["https://github.com/danielgomesvieira2000/burnout3-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "burnout-3-takedown-playstation-2-ntsc-u-slus21050",
+          "title": "Burnout 3: Takedown (PlayStation 2, NTSC-U, SLUS-21050)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/danielgomesvieira2000/burnout3-pc/blob/d3c8b63c672316cbcb6f56f3a9dde0962b1dd102/README.md"
+          ]
+        }
+      ]
     },
     "release_url": "https://github.com/danielgomesvieira2000/burnout3-pc/releases/tag/v0.9.0-alpha",
     "download_asset_hints": {

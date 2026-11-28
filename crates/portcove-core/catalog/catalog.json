@@ -80111,7 +80111,16 @@
             "https://github.com/darkuni/starwars-arcade-recomp/releases/tag/V1.1.0b",
             "https://github.com/darkuni/starwars-arcade-recomp"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "star-wars-atari-arcade-rev-2",
+              "title": "Star Wars (Atari arcade, revision 2)",
+              "system": "arcade",
+              "evidence_urls": [
+                "https://github.com/darkuni/starwars-arcade-recomp/blob/df540960302ba42df26b2432986b6df92af97c6a/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
