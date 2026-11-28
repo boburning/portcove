@@ -58,8 +58,8 @@
       ],
       "source_editions": [
         {
-          "id": "dino-crisis-2-playstation",
-          "title": "Dino Crisis 2 (PlayStation)",
+          "id": "dino-crisis-2-playstation-slus-01279",
+          "title": "Dino Crisis 2 (PlayStation USA, SLUS-01279)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/dino-crisis-2-recomp/blob/38514024f3a7cea54ff05ae3afdad0929920cb5a/game.toml"

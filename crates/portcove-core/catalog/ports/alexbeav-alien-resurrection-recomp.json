@@ -62,8 +62,8 @@
       ],
       "source_editions": [
         {
-          "id": "alien-resurrection-playstation",
-          "title": "Alien Resurrection (PlayStation)",
+          "id": "alien-resurrection-playstation-sles-02913",
+          "title": "Alien Resurrection (PlayStation Europe, SLES-02913)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/alien-resurrection-recomp/blob/38ac885663ca130ae39e05eb5fe2d6ad3ba4e68c/game.toml"

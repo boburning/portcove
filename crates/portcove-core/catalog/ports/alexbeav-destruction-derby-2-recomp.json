@@ -59,8 +59,8 @@
       ],
       "source_editions": [
         {
-          "id": "destruction-derby-2-playstation",
-          "title": "Destruction Derby 2 (PlayStation)",
+          "id": "destruction-derby-2-playstation-scus-94350",
+          "title": "Destruction Derby 2 (PlayStation, SCUS-94350)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/destruction-derby-2-recomp/blob/888d09093702abed87411cd43c28b4a20866dba9/game.toml"

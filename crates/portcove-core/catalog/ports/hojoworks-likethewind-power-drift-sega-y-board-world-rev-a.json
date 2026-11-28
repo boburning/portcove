@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "power-drift",
       "evidence_urls": ["https://github.com/hojoworks/likethewind"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "power-drift-sega-y-board-world-rev-a-pdrift",
+          "title": "Power Drift (Sega Y Board, World Rev A, MAME pdrift)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/hojoworks/likethewind/blob/a4186db146d7d0d2cfff9424a796cb73035c8e56/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Power Drift",
     "artwork": {

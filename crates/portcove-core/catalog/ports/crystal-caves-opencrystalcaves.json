@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "crystal-caves",
       "evidence_urls": ["https://github.com/OpenCrystalCaves/OpenCrystalCaves"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/OpenCrystalCaves/OpenCrystalCaves/blob/bb049b80d8abc9e032fb204eb4e29667a8f61240/README.md"
+          ],
+          "id": "crystal-caves-pc-dos-shareware-episode-1",
+          "title": "Crystal Caves (PC DOS, shareware Episode 1)"
+        }
+      ]
     },
     "original_game_title": "Crystal Caves",
     "artwork": {

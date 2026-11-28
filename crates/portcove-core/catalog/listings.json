@@ -4719,8 +4719,8 @@
         ],
         "source_editions": [
           {
-            "id": "armored-core-playstation",
-            "title": "Armored Core (PlayStation)",
+            "id": "armored-core-playstation-sces-00842",
+            "title": "Armored Core (PlayStation Europe, SCES-00842)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/armored-core-recomp/blob/80060c45a009ed8963e83fbb742eb3ef956cc9fc/game.toml"
@@ -4808,8 +4808,8 @@
         ],
         "source_editions": [
           {
-            "id": "blood-omen-legacy-of-kain-playstation",
-            "title": "Blood Omen: Legacy of Kain (PlayStation)",
+            "id": "blood-omen-legacy-of-kain-playstation-slus-00027",
+            "title": "Blood Omen: Legacy of Kain (PlayStation, SLUS-00027)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/blood-omen-legacy-of-kain-recomp/blob/b289b9c2d7163968aa679dcc0cb40b2ccf7bb053/game.toml"
@@ -4897,8 +4897,8 @@
         ],
         "source_editions": [
           {
-            "id": "digimon-world-2003-playstation",
-            "title": "Digimon World 2003 (PlayStation)",
+            "id": "digimon-world-2003-playstation-sles-03936",
+            "title": "Digimon World 2003 (PlayStation Europe, SLES-03936)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/digimon-world-2003-recomp/blob/cebada963263459d292da7e3dee07b0fbc9f01e9/game.toml"
@@ -4986,8 +4986,8 @@
         ],
         "source_editions": [
           {
-            "id": "duke-nukem-land-of-the-babes-playstation",
-            "title": "Duke Nukem: Land of the Babes (PlayStation)",
+            "id": "duke-nukem-land-of-the-babes-playstation-slus-01002",
+            "title": "Duke Nukem: Land of the Babes (PlayStation USA, SLUS-01002)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/duke-nukem-land-of-the-babes-recomp/blob/bc7f7e4e15f024bf821d58b4216673b3dd47036b/game.toml"
@@ -5075,8 +5075,8 @@
         ],
         "source_editions": [
           {
-            "id": "driver-playstation",
-            "title": "Driver (PlayStation)",
+            "id": "driver-playstation-slus-00842",
+            "title": "Driver (PlayStation, SLUS-00842)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/driver-recomp/blob/8dd843a427386d8d44aeaab4aca783774df95cd8/game.toml"
@@ -5164,8 +5164,8 @@
         ],
         "source_editions": [
           {
-            "id": "duke-nukem-time-to-kill-playstation",
-            "title": "Duke Nukem: Time to Kill (PlayStation)",
+            "id": "duke-nukem-time-to-kill-playstation-slus-00583",
+            "title": "Duke Nukem: Time to Kill (PlayStation USA, SLUS-00583)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/duke-nukem-time-to-kill-recomp/blob/62f7313c39e96a1146967df3beecae06a81df18b/game.toml"
@@ -5253,8 +5253,8 @@
         ],
         "source_editions": [
           {
-            "id": "fade-to-black-playstation",
-            "title": "Fade to Black (PlayStation)",
+            "id": "fade-to-black-playstation-slus-00236",
+            "title": "Fade to Black (PlayStation, SLUS-00236)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/fade-to-black-recomp/blob/25df871d2185eb45ec0e9253b96a2667e2feca6b/game.toml"
@@ -5344,8 +5344,8 @@
         ],
         "source_editions": [
           {
-            "id": "diablo-playstation",
-            "title": "Diablo (PlayStation)",
+            "id": "diablo-playstation-sles-01156",
+            "title": "Diablo (PlayStation Europe, SLES-01156)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/diablo-recomp/blob/1e71257166f6a2c0e087f7a36e0e3bde984132d4/game.toml"
@@ -5434,8 +5434,8 @@
         ],
         "source_editions": [
           {
-            "id": "ace-combat-3-electrosphere-playstation",
-            "title": "Ace Combat 3: Electrosphere (PlayStation)",
+            "id": "ace-combat-3-electrosphere-ps1-japan-slps-02020-02021",
+            "title": "Ace Combat 3: Electrosphere (PlayStation Japan, Disc 1 SLPS-02020 and Disc 2 SLPS-02021)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/ace-combat-3-electrosphere-recomp/blob/1c0c156fca1dd8ea8978efe3c66b5f3667760efa/game.toml"
@@ -5588,8 +5588,8 @@
         ],
         "source_editions": [
           {
-            "id": "dino-crisis-2-playstation",
-            "title": "Dino Crisis 2 (PlayStation)",
+            "id": "dino-crisis-2-playstation-slus-01279",
+            "title": "Dino Crisis 2 (PlayStation USA, SLUS-01279)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/dino-crisis-2-recomp/blob/38514024f3a7cea54ff05ae3afdad0929920cb5a/game.toml"
@@ -5678,8 +5678,8 @@
         ],
         "source_editions": [
           {
-            "id": "alien-resurrection-playstation",
-            "title": "Alien Resurrection (PlayStation)",
+            "id": "alien-resurrection-playstation-sles-02913",
+            "title": "Alien Resurrection (PlayStation Europe, SLES-02913)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/alien-resurrection-recomp/blob/38ac885663ca130ae39e05eb5fe2d6ad3ba4e68c/game.toml"
@@ -5767,8 +5767,8 @@
         ],
         "source_editions": [
           {
-            "id": "brave-fencer-musashi-playstation",
-            "title": "Brave Fencer Musashi (PlayStation)",
+            "id": "brave-fencer-musashi-playstation-slus-00726",
+            "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/brave-fencer-musashi-recomp/blob/54ddfe971dfd79134f2593b00dbd9b78ae51536b/game.toml"
@@ -7781,8 +7781,8 @@
         ],
         "source_editions": [
           {
-            "id": "armored-core-playstation",
-            "title": "Armored Core (PlayStation)",
+            "id": "armored-core-playstation-scus-94182",
+            "title": "Armored Core (PlayStation USA, SCUS-94182)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/NeonLightning/AC1Recomp/blob/9c5d168cca9541de23bd7f03539e30f837c02ae7/README.md"
@@ -7902,7 +7902,16 @@
         "evidence_urls": [
           "https://github.com/SatyaSujitPasupuleti/Ace-Combat-04-Static-Recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-04-ps2-usa-slus-20152",
+            "title": "Ace Combat 04: Shattered Skies (PlayStation 2 USA, SLUS-20152)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/SatyaSujitPasupuleti/Ace-Combat-04-Static-Recompilation/blob/e06ed3c509bf4300a52f726a4debc46a43551ac4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -8075,8 +8084,8 @@
         ],
         "source_editions": [
           {
-            "id": "ace-combat-3-electrosphere-playstation",
-            "title": "Ace Combat 3: Electrosphere (PlayStation)",
+            "id": "ace-combat-3-electrosphere-ps1-usa-slus-00972",
+            "title": "Ace Combat 3: Electrosphere (PlayStation USA, SLUS-00972)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/ace-combat-3-electrosphere-usa-recomp/blob/6969f481fb52dd581c01efa331a434f0a902a685/game.toml"
@@ -9329,7 +9338,16 @@
         "evidence_urls": [
           "https://github.com/spacestate1/albw-native"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "a-link-between-worlds-3ds-europe-multilingual",
+            "title": "The Legend of Zelda: A Link Between Worlds (Nintendo 3DS Europe, En/Fr/De/Es/It)",
+            "system": "nintendo-3ds",
+            "evidence_urls": [
+              "https://github.com/spacestate1/albw-native/blob/a9e21e6b0ac7fbe4fe9632d9aeafa3462e029bb9/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Legend of Zelda: A Link Between Worlds",
       "artwork": {
@@ -9549,8 +9567,8 @@
         ],
         "source_editions": [
           {
-            "id": "apocalypse-playstation",
-            "title": "Apocalypse (PlayStation)",
+            "id": "apocalypse-playstation-sles-00460",
+            "title": "Apocalypse (PlayStation Europe, SLES-00460)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml"
@@ -9737,8 +9755,8 @@
         ],
         "source_editions": [
           {
-            "id": "armored-core-project-phantasma-playstation",
-            "title": "Armored Core: Project Phantasma (PlayStation)",
+            "id": "armored-core-project-phantasma-playstation-slus-00670",
+            "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/armored-core-project-phantasma-recomp/blob/5f79ffc1515435a2fd5ae318bad4f0159308f54a/game.toml"
@@ -9831,8 +9849,8 @@
         ],
         "source_editions": [
           {
-            "id": "azure-dreams-playstation",
-            "title": "Azure Dreams (PlayStation)",
+            "id": "azure-dreams-playstation-slus-00614",
+            "title": "Azure Dreams (PlayStation, SLUS-00614)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/azure-dreams-recomp/blob/ae54f6e672da42649aa4995bd402c8f54504abfa/game.toml"
@@ -10050,8 +10068,8 @@
         ],
         "source_editions": [
           {
-            "id": "bushido-blade-2-playstation",
-            "title": "Bushido Blade 2 (PlayStation)",
+            "id": "bushido-blade-2-playstation-slus-00663",
+            "title": "Bushido Blade 2 (PlayStation USA, SLUS-00663)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/bushido-blade-2-recomp/blob/e3ce3d204ff143b81c4c545c235be2f335614e2c/game.toml"
@@ -10212,8 +10230,8 @@
         ],
         "source_editions": [
           {
-            "id": "colin-mcrae-rally-2-0-playstation",
-            "title": "Colin McRae Rally 2.0 (PlayStation)",
+            "id": "colin-mcrae-rally-2-0-playstation-slus-01222",
+            "title": "Colin McRae Rally 2.0 (PlayStation USA, SLUS-01222)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/colin-mcrae-rally-2-0-recomp/blob/3aba2be4a6c6f54abfc8818a93891ed3131237d0/game.toml"
@@ -10400,8 +10418,8 @@
         ],
         "source_editions": [
           {
-            "id": "colony-wars-red-sun-playstation",
-            "title": "Colony Wars: Red Sun (PlayStation)",
+            "id": "colony-wars-red-sun-playstation-slus-00866",
+            "title": "Colony Wars: Red Sun (PlayStation USA, SLUS-00866)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/colony-wars-red-sun-recomp/blob/5f1bc05d723de19bf32f2194127705f55a84ef02/game.toml"
@@ -10566,8 +10584,8 @@
         ],
         "source_editions": [
           {
-            "id": "crash-bandicoot-3-warped-playstation",
-            "title": "Crash Bandicoot 3: Warped (PlayStation)",
+            "id": "crash-bandicoot-3-warped-playstation-scus-94244",
+            "title": "Crash Bandicoot 3: Warped (PlayStation USA, SCUS-94244)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/crash-bandicoot-3-warped-recomp/blob/a50db59d0e6f89001ae50857f46af3ec30c39e54/game.toml"
@@ -10655,8 +10673,8 @@
         ],
         "source_editions": [
           {
-            "id": "destruction-derby-2-playstation",
-            "title": "Destruction Derby 2 (PlayStation)",
+            "id": "destruction-derby-2-playstation-scus-94350",
+            "title": "Destruction Derby 2 (PlayStation, SCUS-94350)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/destruction-derby-2-recomp/blob/888d09093702abed87411cd43c28b4a20866dba9/game.toml"
@@ -10744,8 +10762,8 @@
         ],
         "source_editions": [
           {
-            "id": "destruction-derby-raw-playstation",
-            "title": "Destruction Derby Raw (PlayStation)",
+            "id": "destruction-derby-raw-playstation-slus-00912",
+            "title": "Destruction Derby Raw (PlayStation USA, SLUS-00912)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/destruction-derby-raw-recomp/blob/33ab1fb744a1c4fdc48626e2e5dfde17b07667cd/game.toml"
@@ -11063,8 +11081,8 @@
         ],
         "source_editions": [
           {
-            "id": "digimon-world-2-playstation",
-            "title": "Digimon World 2 (PlayStation)",
+            "id": "digimon-world-2-playstation-slus-01193",
+            "title": "Digimon World 2 (PlayStation USA, SLUS-01193)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/digimon-world-2-recomp/blob/d69bcf91b264687854b689408b45f4e999a0dfff/game.toml"
@@ -11157,8 +11175,8 @@
         ],
         "source_editions": [
           {
-            "id": "dragon-ball-z-ultimate-battle-22-playstation",
-            "title": "Dragon Ball Z: Ultimate Battle 22 (PlayStation)",
+            "id": "dragon-ball-z-ultimate-battle-22-playstation-sles-03736",
+            "title": "Dragon Ball Z: Ultimate Battle 22 (PlayStation Europe, SLES-03736)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/dragon-ball-z-ultimate-battle-22-recomp/blob/35c1a67fa2bfe85d2b4e24a0375dc9265f9a9af7/game.toml"
@@ -11539,8 +11557,8 @@
         ],
         "source_editions": [
           {
-            "id": "fighting-force-playstation",
-            "title": "Fighting Force (PlayStation)",
+            "id": "fighting-force-playstation-slus-00433-usa-rev-2",
+            "title": "Fighting Force (PlayStation USA Rev 2, SLUS-00433)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/fighting-force-recomp/blob/afbbbb061e831aa4c9a07ff64ef86ef9467a121a/game.toml"
@@ -11821,8 +11839,8 @@
         ],
         "source_editions": [
           {
-            "id": "future-cop-l-a-p-d-playstation",
-            "title": "Future Cop: L.A.P.D. (PlayStation)",
+            "id": "future-cop-l-a-p-d-playstation-sles-01449",
+            "title": "Future Cop: L.A.P.D. (PlayStation Europe, SLES-01449)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/future-cop-lapd-recomp/blob/96f1fd0e9cc45a58d0d84535bd3a8199af976c23/game.toml"
@@ -12009,8 +12027,8 @@
         ],
         "source_editions": [
           {
-            "id": "g-police-weapons-of-justice-playstation",
-            "title": "G-Police: Weapons of Justice (PlayStation)",
+            "id": "g-police-weapons-of-justice-playstation-slus-00798",
+            "title": "G-Police: Weapons of Justice (PlayStation USA, SLUS-00798)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/g-police-weapons-of-justice-recomp/blob/a12950b697723f7d3568e340f1fa476705e5f644/game.toml"
@@ -12197,8 +12215,8 @@
         ],
         "source_editions": [
           {
-            "id": "ghost-in-the-shell-playstation",
-            "title": "Ghost in the Shell (PlayStation)",
+            "id": "ghost-in-the-shell-playstation-sces-01050",
+            "title": "Ghost in the Shell (PlayStation Europe, SCES-01050)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/ghost-in-the-shell-recomp/blob/f87a10922b1eeb537833961e6d37ec20cc445434/game.toml"
@@ -12421,8 +12439,8 @@
         ],
         "source_editions": [
           {
-            "id": "incredible-crisis-playstation",
-            "title": "Incredible Crisis (PlayStation)",
+            "id": "incredible-crisis-playstation-slus-01225",
+            "title": "Incredible Crisis (PlayStation USA, SLUS-01225)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/alexbeavs-ps1-ports/incredible-crisis-recomp/blob/1dba6057ceff844faaaf21d5952a449ddc2d1aa2/game.toml"
@@ -20123,11 +20141,11 @@
         ],
         "source_editions": [
           {
-            "id": "armored-core-project-phantasma-playstation",
-            "title": "Armored Core: Project Phantasma (PlayStation)",
+            "id": "armored-core-project-phantasma-playstation-slus-00670",
+            "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/omegakatana92/Armored-Core-Project-Phantasm-Recomp"
+              "https://github.com/omegakatana92/Armored-Core-Project-Phantasm-Recomp/blob/f2de65205cc830a8aa11ed646befae01120253ce/README.md"
             ]
           }
         ]
@@ -20229,7 +20247,16 @@
         "evidence_urls": [
           "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "army-of-two-the-devils-cartel-xbox-360-eu-en-de-it",
+            "title": "Army of Two: The Devil's Cartel (Xbox 360, Europe; English/German/Italian)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port/blob/1a7fb702acd5ab4dc586781b326e9f0a20c3bc6a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Army of Two: The Devil's Cartel",
       "artwork": {
@@ -20842,7 +20869,16 @@
         "evidence_urls": [
           "https://github.com/PauloUbirajara/asuras-wrath-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "asuras-wrath-xbox-360-43430817",
+            "title": "Asura's Wrath (Xbox 360, Title ID 43430817)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/PauloUbirajara/asuras-wrath-recomp/blob/57109e2309a267371c3367c588c777f6dd8f9b2d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Asura's Wrath",
       "artwork": {
@@ -20900,7 +20936,16 @@
         "evidence_urls": [
           "https://github.com/Ryah/ATA-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "aero-the-acro-bat-genesis-usa-crc-a3a7a8b5",
+            "title": "Aero the Acro-Bat (Genesis USA, CRC32 A3A7A8B5)",
+            "system": "mega-drive-genesis",
+            "evidence_urls": [
+              "https://github.com/Ryah/ATA-Recomp/blob/a091dec32fe3fcf2922cb824b96b562cb10900e8/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -22511,7 +22556,16 @@
         "evidence_urls": [
           "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-bad-company-xbox-360-title-454107f9",
+            "title": "Battlefield: Bad Company (Xbox 360, Title ID 454107F9)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/solidussnake95/battlefield-bad-company-xbox360-recomp-/blob/1ff0933da0214700555d40aa37631ec363a75089/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield: Bad Company",
       "artwork": {
@@ -23032,7 +23086,16 @@
         "evidence_urls": [
           "https://github.com/nour9264/Cosmic-Recomp-work"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ben-10-ultimate-alien-cosmic-destruction-xbox-360",
+            "title": "Ben 10 Ultimate Alien: Cosmic Destruction (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/nour9264/Cosmic-Recomp-work/blob/0be2d39864c21f1525b6525fe4def1cdebb9e537/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ben 10 Ultimate Alien: Cosmic Destruction",
       "platforms": [],
@@ -24654,12 +24717,11 @@
         ],
         "source_editions": [
           {
-            "id": "brave-fencer-musashi-playstation",
-            "title": "Brave Fencer Musashi (PlayStation)",
+            "id": "brave-fencer-musashi-playstation-slus-00726",
+            "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/Blizz127/Brave-Fencer-Musashi-decomp-port/blob/ad71556b44506599fb08e654e28651d81eba7206/README.md",
-              "https://github.com/boburning/portcove/blob/c377dc9dcbba77936992a566be586d7059b26922/crates/portcove-core/catalog/ports/blizz127-brave-fencer-musashi-decomp-port.json"
+              "https://github.com/Blizz127/Brave-Fencer-Musashi-decomp-port/blob/ad71556b44506599fb08e654e28651d81eba7206/README.md"
             ]
           }
         ]
@@ -26026,11 +26088,11 @@
         ],
         "source_editions": [
           {
-            "id": "brave-fencer-musashi-playstation",
-            "title": "Brave Fencer Musashi (PlayStation)",
+            "id": "brave-fencer-musashi-playstation-slus-00726",
+            "title": "Brave Fencer Musashi (PlayStation USA, SLUS-00726)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/saironbusatto/MusashiRecomp"
+              "https://github.com/saironbusatto/MusashiRecomp/blob/0f4b389ce82b5c5ecac4a93a0c149cc15ea2384d/README.md"
             ]
           }
         ]
@@ -32790,7 +32852,17 @@
         "evidence_urls": [
           "https://github.com/digows/cosmo"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/digows/cosmo/blob/7844b9126c54f074e643e0d5806c69e1e382d94b/README.md",
+              "https://github.com/digows/cosmo/blob/7844b9126c54f074e643e0d5806c69e1e382d94b/gamedata/README.md"
+            ],
+            "id": "cosmos-cosmic-adventure-forbidden-planet-shareware-episode-1-v1-20",
+            "title": "Cosmo's Cosmic Adventure: Forbidden Planet (PC DOS, shareware Episode 1 v1.20)"
+          }
+        ]
       },
       "original_game_title": "Cosmo's Cosmic Adventure",
       "artwork": {
@@ -35801,7 +35873,16 @@
         "evidence_urls": [
           "https://github.com/OpenCrystalCaves/OpenCrystalCaves"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/OpenCrystalCaves/OpenCrystalCaves/blob/bb049b80d8abc9e032fb204eb4e29667a8f61240/README.md"
+            ],
+            "id": "crystal-caves-pc-dos-shareware-episode-1",
+            "title": "Crystal Caves (PC DOS, shareware Episode 1)"
+          }
+        ]
       },
       "original_game_title": "Crystal Caves",
       "artwork": {
@@ -41186,8 +41267,8 @@
         ],
         "source_editions": [
           {
-            "id": "alien-resurrection-playstation",
-            "title": "Alien Resurrection (PlayStation)",
+            "id": "alien-resurrection-playstation-slus-00633",
+            "title": "Alien Resurrection (PlayStation USA, SLUS-00633)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/DiegoDeDios/AlienReRecomp/blob/59c60ebc171a2e7715122599e4e36d4a91ecd86d/README.md"
@@ -42558,11 +42639,11 @@
         ],
         "source_editions": [
           {
-            "id": "digimon-world-2003-playstation",
-            "title": "Digimon World 2003 (PlayStation)",
+            "id": "digimon-world-2003-playstation-sles-03936",
+            "title": "Digimon World 2003 (PlayStation Europe, SLES-03936)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/dmw2003-shinka-johnnysn0w-digimon-world-2003.json"
+              "https://github.com/JohnnySn0w/dmw2003-shinka/blob/be82580307c3ff333450d58c5835a95ba5a4580a/README.md"
             ]
           }
         ]
@@ -47146,8 +47227,8 @@
         ],
         "source_editions": [
           {
-            "id": "digimon-world-2-playstation",
-            "title": "Digimon World 2 (PlayStation)",
+            "id": "digimon-world-2-playstation-slus-01193",
+            "title": "Digimon World 2 (PlayStation USA, SLUS-01193)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/Wyrelade/DW2-PC/blob/1dbb32a0332a78d5e9afbe4d26c62d86cc5e3f76/README.md"
@@ -47202,12 +47283,11 @@
         ],
         "source_editions": [
           {
-            "id": "digimon-world-2003-playstation",
-            "title": "Digimon World 2003 (PlayStation)",
+            "id": "digimon-world-2003-playstation-sles-03936",
+            "title": "Digimon World 2003 (PlayStation Europe, SLES-03936)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/gascarcella/dw2003recomp",
-              "https://github.com/boburning/portcove/blob/c377dc9dcbba77936992a566be586d7059b26922/crates/portcove-core/catalog/ports/dw2003recomp-gascarcella-digimon-world-2003.json"
+              "https://github.com/gascarcella/dw2003recomp/blob/841521ab2071096038316b93b8f778255b85730a/README.md"
             ]
           }
         ]
@@ -52698,7 +52778,16 @@
         "evidence_urls": [
           "https://github.com/0herculabs/hl360-forza4"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "forza-motorsport-4-xbox-360-usa-rev-1",
+            "title": "Forza Motorsport 4 (Xbox 360, USA Rev. 1, Play Disc and Content Install Disc; XEX 0.0.0.14)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/0herculabs/hl360-forza4/blob/3b636188e5717fe09103df3b557ff6c25418ebda/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Forza Motorsport 4",
       "artwork": {
@@ -54023,7 +54112,16 @@
         "evidence_urls": [
           "https://github.com/jedeyesniv-art/Galaga-Legions-DX-PC-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "galaga-legions-dx-xbox-360-xbla",
+            "title": "Galaga Legions DX (Xbox 360 XBLA package)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/jedeyesniv-art/Galaga-Legions-DX-PC-Recomp/blob/c1522259bfac9d66e46e8b376397d7c8c3f555ad/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -56584,7 +56682,16 @@
           "https://github.com/goliathret/EdgeOfTimeRecomp",
           "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "spider-man-edge-of-time-xbox-360-us",
+            "title": "Spider-Man: Edge of Time (Xbox 360, US release)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Spider-Man: Edge of Time"
     },
@@ -57717,7 +57824,16 @@
         "evidence_urls": [
           "https://github.com/VuloB1/GranTurismo2Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-2-ps1-usa-arcade-v1-0-scus-94455",
+            "title": "Gran Turismo 2 (PlayStation USA, Arcade Mode v1.0, SCUS-94455)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/VuloB1/GranTurismo2Recomp/blob/42e98e4ceb2d9a5fbaf2b5b78733c3dd9082f8a8/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -57757,7 +57873,16 @@
         "evidence_urls": [
           "https://github.com/VuloB1/GranTurismo2SimRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-2-ps1-usa-simulation-v1-0-scus-94488",
+            "title": "Gran Turismo 2 (PlayStation USA, Simulation Mode v1.0, SCUS-94488)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/VuloB1/GranTurismo2SimRecomp/blob/e54a818bc86b8a6b1778f4d19998cb26e496a058/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -58365,7 +58490,16 @@
         "evidence_urls": [
           "https://github.com/SamiulH25/gt2-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-2-ps1-usa-simulation-v1-2-scus-94488",
+            "title": "Gran Turismo 2 (PlayStation USA, Simulation Mode v1.2, SCUS-94488)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/SamiulH25/gt2-recomp/blob/f83507b72c954cf2cf38eb8c19387d047cf394bb/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -61839,7 +61973,16 @@
           "https://github.com/Nero2611/FrontschweineRecomp",
           "https://github.com/Nero2611/FrontschweineRecomp/blob/b8041f3be0db2bd4799b30ae83f27b1f1c1a6a9e/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "frontschweine-ps1-germany-pal-sles-02767",
+            "title": "Frontschweine / Hogs of War (PlayStation German PAL, SLES-02767)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Nero2611/FrontschweineRecomp/blob/b8041f3be0db2bd4799b30ae83f27b1f1c1a6a9e/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -61855,7 +61998,16 @@
         "evidence_urls": [
           "https://github.com/hojoworks/likethewind"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "power-drift-sega-y-board-world-rev-a-pdrift",
+            "title": "Power Drift (Sega Y Board, World Rev A, MAME pdrift)",
+            "system": "arcade",
+            "evidence_urls": [
+              "https://github.com/hojoworks/likethewind/blob/a4186db146d7d0d2cfff9424a796cb73035c8e56/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Power Drift",
       "artwork": {
@@ -63243,7 +63395,16 @@
         "evidence_urls": [
           "https://github.com/whompay/inFAMOUS2reborn"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "infamous-2-ps3-eu-au-bces01143",
+            "title": "inFAMOUS 2 (PlayStation 3, Europe/Australia, BCES01143)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/whompay/inFAMOUS2reborn/blob/53d4e3206c88a4a006ba8f2ce71bdf10a06a6458/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "inFAMOUS 2",
       "artwork": {
@@ -74152,7 +74313,17 @@
         "evidence_urls": [
           "https://github.com/mario910/buzz-quizworld-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "buzz-quiz-world-ps3-eu-bces00644-v1-00",
+            "title": "Buzz! Quiz World (PlayStation 3, Europe v1.00, BCES00644)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/README.md",
+              "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/docs/disc-100-status.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Buzz!: Quiz World",
       "artwork": {
@@ -75001,8 +75172,8 @@
         ],
         "source_editions": [
           {
-            "id": "midnight-club-3-dub-edition-playstation-2",
-            "title": "Midnight Club 3: DUB Edition (PlayStation 2)",
+            "id": "midnight-club-3-dub-edition-remix-ps2-usa-slus-21355",
+            "title": "Midnight Club 3: DUB Edition Remix (PlayStation 2 USA, SLUS-21355)",
             "system": "playstation-2",
             "evidence_urls": [
               "https://github.com/cloudalister/mc3r/blob/f90e59f3ed91124b8ed747e1572e2c02477e62fd/README.md"
@@ -77605,7 +77776,16 @@
         "evidence_urls": [
           "https://github.com/robertoaraujo77/MC_LA_Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "midnight-club-los-angeles-complete-edition-xbox-360",
+            "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/robertoaraujo77/MC_LA_Recompiled/blob/f55569bbc4a55cf079b81db06cc9fb4d0a2af20e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Midnight Club: Los Angeles - Complete Edition",
       "platforms": [],
@@ -80288,7 +80468,16 @@
         "evidence_urls": [
           "https://github.com/adumah/MsPacManMazeMadnessRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ms-pac-man-maze-madness-ps1-usa-slus-01018",
+            "title": "Ms. Pac-Man Maze Madness (PlayStation USA, SLUS-01018)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/adumah/MsPacManMazeMadnessRecomp/blob/41f70e91c6a48584a5bb007d544cf7b21250db6a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -80535,7 +80724,16 @@
         "evidence_urls": [
           "https://github.com/mstan/HotelMarioRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hotel-mario-philips-cdi-usa-bin-sha1-3cf6069c",
+            "title": "Hotel Mario (Philips CD-i USA, BIN SHA-1 3cf6069c8b1268202f37a562fb552cbf829f0a48)",
+            "system": "philips-cd-i",
+            "evidence_urls": [
+              "https://github.com/mstan/HotelMarioRecomp/blob/d2413c34f0fa1d1d7bac3277b66e41824c05b792/DISC.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hotel Mario",
       "artwork": {
@@ -80673,7 +80871,16 @@
           "https://github.com/mstan/MarioTennisVirtualBoyRecomp",
           "https://github.com/mstan/MarioTennisVirtualBoyRecomp/blob/28995d368538559005aaaf9a78ab8e35eacecd71/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marios-tennis-virtual-boy-crc-7ce7460d",
+            "title": "Mario’s Tennis (Virtual Boy, CRC32 7CE7460D)",
+            "system": "virtual-boy",
+            "evidence_urls": [
+              "https://github.com/mstan/MarioTennisVirtualBoyRecomp/blob/f23ea82d74dfe34b6365461efad021c5b2581725/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario's Tennis"
     },
@@ -80879,7 +81086,16 @@
           "https://github.com/mstan/SuperMarioAdvance2Recomp",
           "https://www.nintendo.com/en-gb/Games/Game-Boy-Advance/Super-Mario-World-Super-Mario-Advance-2-267409.html"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-mario-advance-2-gba-usa-australia-aa2e-rev-0",
+            "title": "Super Mario Advance 2: Super Mario World (GBA USA/Australia, AA2E revision 0)",
+            "system": "game-boy-advance",
+            "evidence_urls": [
+              "https://github.com/mstan/SuperMarioAdvance2Recomp/blob/dafb2412de507eb2d16eca38649a5ee7b9c0fd64/baserom.md"
+            ]
+          }
+        ]
       },
       "download_asset_hints": {
         "windows-x86-64": [
@@ -81237,7 +81453,16 @@
           "https://github.com/mstan/ZeroRacersVirtualBoyRecomp",
           "https://github.com/mstan/ZeroRacersVirtualBoyRecomp/blob/96f6d05010f92f422cc37e3bd46b940ab3edec08/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "zero-racers-virtual-boy-switch-online-crc-71553796",
+            "title": "Zero Racers (Virtual Boy Switch Online ROM, CRC32 71553796)",
+            "system": "virtual-boy",
+            "evidence_urls": [
+              "https://github.com/mstan/ZeroRacersVirtualBoyRecomp/blob/235b7b11dcea92ac53cf4503450f5d94e1ad56aa/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Zero Racers"
     },
@@ -83246,7 +83471,16 @@
         "evidence_urls": [
           "https://github.com/schulerj89/nbl-97-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "nba-live-97-ps1-usa-slus-00267",
+            "title": "NBA Live 97 (PlayStation USA, SLUS-00267)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/schulerj89/nbl-97-recomp/blob/dde01b943e4bea3263b2571d4e846317fc68e1d5/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -85485,7 +85719,16 @@
         "evidence_urls": [
           "https://github.com/YaibaKamikaze/IzunaRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ninja-gaiden-ii-xbox-360-544307d5",
+            "title": "Ninja Gaiden II (Xbox 360, Title ID 544307D5)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/YaibaKamikaze/IzunaRecomp/blob/2c7d021b49f3d427336e895d37aebea9d52aff7b/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ninja Gaiden II",
       "platforms": [],
@@ -90590,7 +90833,16 @@
         "evidence_urls": [
           "https://github.com/thefixinhixon/PacificRimRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pacific-rim-xbla-584112c1",
+            "title": "Pacific Rim: The Video Game (Xbox 360 XBLA, title ID 584112C1)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/thefixinhixon/PacificRimRecomp/blob/8af74304dc4ad0401b7a93c09379db801b19d085/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -90789,7 +91041,16 @@
         "evidence_urls": [
           "https://github.com/papand7/Battlefield-Recompilation-Project"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-1943-xbox-360-v1-06",
+            "title": "Battlefield 1943 (Xbox 360, v1.06 game package)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield 1943",
       "artwork": {
@@ -90816,7 +91077,16 @@
         "evidence_urls": [
           "https://github.com/papand7/Battlefield-Recompilation-Project"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "battlefield-bad-company-xbox-360-usa-disc",
+            "title": "Battlefield: Bad Company (Xbox 360, USA standard disc)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Battlefield: Bad Company",
       "artwork": {
@@ -91642,7 +91912,16 @@
         "evidence_urls": [
           "https://github.com/macprotips/peggle2-mac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "peggle-2-xbla-58411436",
+            "title": "Peggle 2 (Xbox 360 XBLA, title ID 58411436)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/macprotips/peggle2-mac/blob/c19e48f7e62394e706762dda0412d4ea25798af4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -95975,8 +96254,8 @@
         ],
         "source_editions": [
           {
-            "id": "azure-dreams-playstation",
-            "title": "Azure Dreams (PlayStation)",
+            "id": "azure-dreams-playstation-slus-00614",
+            "title": "Azure Dreams (PlayStation, SLUS-00614)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/PotionDweller/Azure-Dreams-HD-Recompilation/blob/0081c90ac54704aa92581471b26ee883414dfed9/README.md"
@@ -101037,7 +101316,16 @@
         "evidence_urls": [
           "https://github.com/thefixinhixon/RealSteelRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "real-steel-xbla-584111e0",
+            "title": "Real Steel (Xbox 360 XBLA, title ID 584111E0)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/thefixinhixon/RealSteelRecomp/blob/4e33bd3b0d910dda1ed287573622f7d248f8f762/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -101222,7 +101510,17 @@
         "evidence_urls": [
           "https://github.com/tokeneffortports/ReCompiledSteel"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "real-steel-xbla-584111e0",
+            "title": "Real Steel (Xbox 360 XBLA, title ID 584111E0)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/tokeneffortports/ReCompiledSteel/blob/d16444f9c6e121f27fbc828140ae41c0a1cf6289/README.md",
+              "https://news.xbox.com/en-us/2011/10/12/arcade-guardian-heroes-and-real-steel/"
+            ]
+          }
+        ]
       }
     },
     {
@@ -105325,7 +105623,16 @@
           "https://github.com/sal063/Ace-Combat-3-static-recompilation/blob/0dfb14971b6a5f0f001f02dcc810e6ec6c0065a5/README.md",
           "https://github.com/sal063/Ace-Combat-3-static-recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-3-electrosphere-ps1-japan-asia-rev1-slps-02020-02021",
+            "title": "Ace Combat 3: Electrosphere (PlayStation Japan/Asia Rev 1, Disc 1 SLPS-02020 and Disc 2 SLPS-02021)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/sal063/Ace-Combat-3-static-recompilation/blob/0dfb14971b6a5f0f001f02dcc810e6ec6c0065a5/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ace Combat 3: Electrosphere"
     },
@@ -109564,11 +109871,19 @@
         ],
         "source_editions": [
           {
-            "id": "midnight-club-3-dub-edition-xbox",
-            "title": "Midnight Club 3: DUB Edition Remix (Xbox)",
+            "id": "midnight-club-3-dub-edition-remix-xbox-europe",
+            "title": "Midnight Club 3: DUB Edition Remix (Xbox Europe)",
             "system": "xbox",
             "evidence_urls": [
-              "https://github.com/SickSartori/mc3port"
+              "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+            ]
+          },
+          {
+            "id": "midnight-club-3-dub-edition-remix-xbox-usa",
+            "title": "Midnight Club 3: DUB Edition Remix (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
             ]
           }
         ]
@@ -110453,7 +110768,16 @@
         "evidence_urls": [
           "https://github.com/christianortel/skate2-recompile-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skate-2-xbox-360-4541087f-6adb5821",
+            "title": "Skate 2 (Xbox 360, Title ID 4541087F, Media ID 6ADB5821, XEX 0.0.0.2)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/christianortel/skate2-recompile-pc/blob/1202c9ae8d0a40b37727467f9ccf53140cb0dbdc/docs/INSTALL.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Skate 2",
       "artwork": {
@@ -110714,7 +111038,16 @@
           "https://github.com/mchughalex/skate3recomp#readme",
           "https://github.com/mchughalex/skate3recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skate-3-xbox-360-tu3-12k2276",
+            "title": "Skate 3 (Xbox 360 retail game with Title Update 3)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/mchughalex/skate3recomp/blob/f6e0ae87fdfecbadb5c1e36c55d66a744187a3cd/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Skate 3"
     },
@@ -112104,7 +112437,16 @@
         "evidence_urls": [
           "https://github.com/mstan/SonicCDRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-cd-sega-cd-us-qualified-disc",
+            "title": "Sonic CD (Sega CD US qualified disc)",
+            "system": "sega-cd",
+            "evidence_urls": [
+              "https://github.com/mstan/SonicCDRecomp/blob/f314ec02359a40690f81728341d4e0efe45cfb4d/docs/INPUTS.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sonic CD",
       "platforms": [],
@@ -115365,7 +115707,48 @@
           "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/README.md",
           "https://github.com/JackPriceBurns/foxhollow"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-fox-adventures-gamecube-gsae01-rev-0",
+            "title": "Star Fox Adventures (GameCube USA, GSAE01, disc 0, revision 0)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+            ]
+          },
+          {
+            "id": "star-fox-adventures-gamecube-gsae01-rev-1",
+            "title": "Star Fox Adventures (GameCube USA, GSAE01, disc 0, revision 1)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+            ]
+          },
+          {
+            "id": "star-fox-adventures-gamecube-gsaj01-rev-0",
+            "title": "Star Fox Adventures (GameCube Japan, GSAJ01, disc 0, revision 0)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+            ]
+          },
+          {
+            "id": "star-fox-adventures-gamecube-gsap01-rev-0",
+            "title": "Star Fox Adventures (GameCube Europe, GSAP01, disc 0, revision 0)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+            ]
+          },
+          {
+            "id": "star-fox-adventures-gamecube-gsap01-rev-1",
+            "title": "Star Fox Adventures (GameCube Europe, GSAP01, disc 0, revision 1)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+            ]
+          }
+        ]
       }
     },
     {
@@ -125259,7 +125642,16 @@
         "evidence_urls": [
           "https://github.com/Blzut3/CatacombSDL"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/Blzut3/CatacombSDL/blob/473d13629a2350e2498dd4a158e5bd0b36184160/README.md"
+            ],
+            "id": "the-catacomb-ii-pc-dos",
+            "title": "The Catacomb (Catacomb II, PC DOS)"
+          }
+        ]
       },
       "original_game_title": "The Catacomb II",
       "platforms": [],
@@ -128758,8 +129150,8 @@
         ],
         "source_editions": [
           {
-            "id": "duke-nukem-time-to-kill-playstation",
-            "title": "Duke Nukem: Time to Kill (PlayStation)",
+            "id": "duke-nukem-time-to-kill-playstation-slus-00583",
+            "title": "Duke Nukem: Time to Kill (PlayStation USA, SLUS-00583)",
             "system": "playstation",
             "evidence_urls": [
               "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/6e887c5d0de51c3a843df7408ecccb5f6ef9858b/README.md"
@@ -129483,7 +129875,16 @@
         "evidence_urls": [
           "https://github.com/dotGrx/TNA-IMPACT-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tna-impact-xbox-360-xex-md5-b94f2c9c",
+            "title": "TNA iMPACT! (Xbox 360 USA/Europe, default.xex MD5 b94f2c9cf46b9afffe05cfb0a1e24fb6)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/dotGrx/TNA-IMPACT-Recomp/blob/f05d82a433bf2198d1bcb66d51c9a9db925a9fa4/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -130007,7 +130408,17 @@
           "https://github.com/mstan/Tomba2Recomp/blob/97709516d657480ea66cbe2473d9fbae5986ca81/README.md",
           "https://github.com/mstan/Tomba2Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tomba-2-ps1-usa-scus-94454",
+            "title": "Tomba! 2: The Evil Swine Return (PlayStation USA, SCUS-94454)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/mstan/Tomba2Recomp/blob/e064e93d9522477361b9334adee96f55aedffc49/README.md",
+              "https://github.com/mstan/Tomba2Recomp/releases/tag/v0.3.3"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tomba! 2"
     },
@@ -130092,7 +130503,16 @@
         "evidence_urls": [
           "https://github.com/drakenabarion/tombraider_pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tomb-raider-definitive-edition-ps4-cusa00109-update-1-01",
+            "title": "Tomb Raider: Definitive Edition (PlayStation 4, CUSA00109, update 1.01)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/drakenabarion/tombraider_pc/blob/ac2b0be1baedabbe57e7834fd41c06758a1b06dd/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -132935,7 +133355,16 @@
         "evidence_urls": [
           "https://github.com/GNSB/UFC-3-PS4-PORT-LINUX-WINDOWS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ea-sports-ufc-3-ps4-cusa06534-update-1-14",
+            "title": "EA Sports UFC 3 (PlayStation 4, CUSA06534, update 1.14)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/GNSB/UFC-3-PS4-PORT-LINUX-WINDOWS/blob/23e9875c04babdee5535f4a33842c41f2a79e9a1/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -137495,7 +137924,16 @@
         "evidence_urls": [
           "https://github.com/sp00nznet/voot"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "virtual-on-oratorio-tangram-xbla-58410985",
+            "title": "Cyber Troopers Virtual-On Oratorio Tangram (Xbox 360 XBLA, title ID 58410985)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/voot/blob/2a0fd1a266c0d6e958d377a6df3897a955404c0a/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -139121,7 +139559,16 @@
         "evidence_urls": [
           "https://github.com/whompay/GodfatherReborn"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-godfather-the-dons-edition-ps3-eu-bles00043",
+            "title": "The Godfather: The Don's Edition (PlayStation 3, Europe, BLES00043)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/whompay/GodfatherReborn/blob/6d4ccca5e6f9bd51d565027002161af0e464a1eb/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Godfather: The Don's Edition",
       "artwork": {

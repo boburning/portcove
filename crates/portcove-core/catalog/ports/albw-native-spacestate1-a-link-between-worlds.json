@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "the-legend-of-zelda-a-link-between-worlds",
       "evidence_urls": ["https://github.com/spacestate1/albw-native"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "a-link-between-worlds-3ds-europe-multilingual",
+          "title": "The Legend of Zelda: A Link Between Worlds (Nintendo 3DS Europe, En/Fr/De/Es/It)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/spacestate1/albw-native/blob/a9e21e6b0ac7fbe4fe9632d9aeafa3462e029bb9/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Legend of Zelda: A Link Between Worlds",
     "artwork": {

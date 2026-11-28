@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "apocalypse-playstation",
-          "title": "Apocalypse (PlayStation)",
+          "id": "apocalypse-playstation-sles-00460",
+          "title": "Apocalypse (PlayStation Europe, SLES-00460)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml"

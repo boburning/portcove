@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "ea-sports-ufc-3",
       "evidence_urls": ["https://github.com/GNSB/UFC-3-PS4-PORT-LINUX-WINDOWS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ea-sports-ufc-3-ps4-cusa06534-update-1-14",
+          "title": "EA Sports UFC 3 (PlayStation 4, CUSA06534, update 1.14)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/GNSB/UFC-3-PS4-PORT-LINUX-WINDOWS/blob/23e9875c04babdee5535f4a33842c41f2a79e9a1/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

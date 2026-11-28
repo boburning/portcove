@@ -61,8 +61,8 @@
       ],
       "source_editions": [
         {
-          "id": "driver-playstation",
-          "title": "Driver (PlayStation)",
+          "id": "driver-playstation-slus-00842",
+          "title": "Driver (PlayStation, SLUS-00842)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/driver-recomp/blob/8dd843a427386d8d44aeaab4aca783774df95cd8/game.toml"

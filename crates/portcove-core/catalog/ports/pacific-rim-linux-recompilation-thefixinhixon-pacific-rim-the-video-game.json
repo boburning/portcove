@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "pacific-rim-the-video-game",
       "evidence_urls": ["https://github.com/thefixinhixon/PacificRimRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pacific-rim-xbla-584112c1",
+          "title": "Pacific Rim: The Video Game (Xbox 360 XBLA, title ID 584112C1)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/thefixinhixon/PacificRimRecomp/blob/8af74304dc4ad0401b7a93c09379db801b19d085/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
