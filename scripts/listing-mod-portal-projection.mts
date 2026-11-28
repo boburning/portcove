@@ -5,8 +5,17 @@ import {
   launcherModPortalId,
   observedLauncherModPortalPrefix,
 } from "./first-party-mod-portal.mts";
-import { admittedGithubRepositoryId, observedModPortalPrefix } from "./catalog-authoring.mts";
+import {
+  admittedGithubRepositoryId,
+  gameBananaPortalPrefix,
+  observedModPortalPrefix,
+} from "./catalog-authoring.mts";
 import { isRecord } from "./runtime-values.mts";
+import {
+  acceptGameBananaSections,
+  gameBananaPortal,
+  validateGameBananaSectionsProgress,
+} from "./gamebanana-port-sections.mts";
 import {
   isReadmeModPortal,
   readmeModPortalPrefix,
@@ -117,7 +126,8 @@ function isGenerated(portal: unknown): boolean {
     typeof portal.id === "string" &&
     (portal.id.startsWith(observedModPortalPrefix) ||
       portal.id.startsWith(observedLauncherModPortalPrefix) ||
-      portal.id.startsWith(readmeModPortalPrefix))
+      portal.id.startsWith(readmeModPortalPrefix) ||
+      portal.id.startsWith(gameBananaPortalPrefix))
   );
 }
 
@@ -576,7 +586,7 @@ export function firstPartyListingModDefaults(
     }
     declared.set(port.id, { urls, hosts });
   }
-  return (
+  const readmeLayer = (
     listing: Record<string, unknown>,
     previous: Record<string, unknown> | undefined,
   ): Portal[] => {
@@ -659,6 +669,97 @@ export function firstPartyListingModDefaults(
       additions.push(portal);
       if (additions.length === room) break;
     }
+    return additions.length ? [...generated, ...additions] : generated;
+  };
+
+  // GameBanana sections that exactly identify a listing, and the Thunderstore
+  // community the registry links to that same section.
+  const sectionsRaw = state?.gamebanana_sections;
+  if (sectionsRaw !== undefined) validateGameBananaSectionsProgress(sectionsRaw, now);
+  const sectionsComplete =
+    sectionsRaw?.last_complete && Date.parse(sectionsRaw.last_complete.expires_at) > now
+      ? sectionsRaw.last_complete
+      : undefined;
+  const acceptedSections = sectionsComplete
+    ? acceptGameBananaSections(
+        sectionsComplete.sections,
+        listings.filter((entry): entry is Record<string, unknown> => isRecord(entry)),
+      )
+    : new Map<string, { id: number }>();
+  const registryComplete =
+    registryProgress?.exception === null &&
+    registryProgress.identity_conflicts !== "unknown" &&
+    registryProgress.last_complete &&
+    Date.parse(registryProgress.last_complete.expires_at) > now
+      ? registryProgress.last_complete
+      : undefined;
+  const registryConflicts = new Set(
+    Array.isArray(registryProgress?.identity_conflicts) ? registryProgress.identity_conflicts : [],
+  );
+  return (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
+    const generated = readmeLayer(listing, previous);
+    if (typeof listing.id !== "string" || excluded.has(listing.id)) return generated;
+    const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
+    let room = 8 - authored.length - generated.length;
+    if (room <= 0) return generated;
+    const providers = new Set(bindings.get(listing.id));
+    const definition = declared.get(listing.id);
+    for (const portal of [...authored, ...generated]) {
+      if (!isRecord(portal) || typeof portal.url !== "string") continue;
+      const host = URL.parse(portal.url)?.hostname;
+      if (host === "thunderstore.io" || host === "gamebanana.com")
+        providers.add(host.split(".")[0]!);
+    }
+    const additions: Portal[] = [];
+    if (!state) {
+      // Without a readable checkpoint, keep only identical signed sections for
+      // the same listing, project and original game.
+      if (
+        previous?.id === listing.id &&
+        previous.project_url === listing.project_url &&
+        observationHash(previous.original_game ?? null) ===
+          observationHash(listing.original_game ?? null) &&
+        !providers.has("gamebanana")
+      )
+        for (const portal of listingPortals(previous)) {
+          const id =
+            isRecord(portal) && typeof portal.id === "string"
+              ? /^obs-gb-([1-9]\d{0,9})$/u.exec(portal.id)?.[1]
+              : undefined;
+          if (id && observationHash(portal) === observationHash(gameBananaPortal(Number(id)))) {
+            additions.push(gameBananaPortal(Number(id)));
+            break;
+          }
+        }
+      return additions.length && room > 0 ? [...generated, ...additions] : generated;
+    }
+    const section = acceptedSections.get(listing.id);
+    if (!section) return generated;
+    const portal = gameBananaPortal(section.id);
+    if (
+      !providers.has("gamebanana") &&
+      !definition?.urls.has(comparableUrl(portal.url)) &&
+      room > 0
+    ) {
+      additions.push(portal);
+      room--;
+    }
+    const linked = registryComplete?.communities.filter(
+      (entry) =>
+        entry.gamebanana_game === section.id &&
+        entry.listed === true &&
+        !registryConflicts.has(entry.community),
+    );
+    if (
+      linked?.length === 1 &&
+      !providers.has("thunderstore") &&
+      !definition?.hosts.has("thunderstore.io") &&
+      room > 0
+    )
+      additions.push(communityPortal(linked[0]!));
     return additions.length ? [...generated, ...additions] : generated;
   };
 }

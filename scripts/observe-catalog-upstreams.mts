@@ -259,6 +259,7 @@ export async function runCatalogUpstreams(
     projectProvider?: typeof projectProviderObservation;
     providerFetch?: typeof fetch;
     modProviderRegistryFetch?: typeof fetch;
+    gameBananaFetch?: typeof fetch;
     observeFirstPartyModLinks?: boolean;
     launcherRootAvailability?: LauncherRootAvailability;
     launcherModRequestLimit?: number;
@@ -472,6 +473,7 @@ export async function runCatalogUpstreams(
       ...(runtime.modProviderRegistryFetch
         ? { modProviderRegistryFetch: runtime.modProviderRegistryFetch }
         : {}),
+      ...(runtime.gameBananaFetch ? { gameBananaFetch: runtime.gameBananaFetch } : {}),
       githubScope,
       policyIdentity: coreIdentity.sha256,
       definitionHash: (portId) => definitionHashes.get(portId) ?? "",
@@ -1084,7 +1086,7 @@ export async function runCatalogOpportunity(
     await appendFile(process.env.GITHUB_OUTPUT, `catalog_handoff_directory=${handoff.directory}\n`);
   }
   try {
-    const { modProviderRegistryFetch, ...batchRuntime } = runtime;
+    const { modProviderRegistryFetch, gameBananaFetch, ...batchRuntime } = runtime;
     let prioritizeConfigured = true;
     let offlinePolicyCompleted = 0;
     const maxRequests =
@@ -1101,6 +1103,7 @@ export async function runCatalogOpportunity(
           launcherRootAvailability,
           // One registry request per hosted opportunity, including partial responses.
           ...(prioritizeConfigured && modProviderRegistryFetch ? { modProviderRegistryFetch } : {}),
+          ...(prioritizeConfigured && gameBananaFetch ? { gameBananaFetch } : {}),
           launcherModRequestLimit: Math.min(
             launcherRequestsRemaining,
             hostedLauncherModRequestLimit(config.budget.requests),
@@ -1259,6 +1262,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             deadline: Date.parse(deadline),
             scheduledPrioritySources,
             modProviderRegistryFetch: fetch,
+            gameBananaFetch: fetch,
             observeFirstPartyModLinks: true,
           });
     if (process.env.GITHUB_OUTPUT && deadline === undefined) {

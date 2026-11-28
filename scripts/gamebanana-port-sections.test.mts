@@ -1,0 +1,273 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  acceptGameBananaSections,
+  gameBananaPortal,
+  observeGameBananaSections,
+  validateGameBananaSectionsProgress,
+  type GameBananaSectionsProgress,
+} from "./gamebanana-port-sections.mts";
+
+const listing = (id: string, name: string, original: string, project: string) => ({
+  id,
+  name,
+  summary: "Fixture",
+  project_url: project,
+  original_game_title: original,
+  availability: "unknown",
+  platforms: ["windows-x86-64"],
+});
+const starship = listing("starship", "Starship", "Star Fox 64", "https://github.com/o/Starship");
+const twoShip = listing(
+  "two-ship",
+  "2Ship2Harkinian",
+  "The Legend of Zelda: Majora's Mask",
+  "https://github.com/a/2ship",
+);
+const unleashed = listing(
+  "unleashed",
+  "Sonic Unleashed Recompiled",
+  "Sonic Unleashed",
+  "https://github.com/hedge-dev/UnleashedRecomp",
+);
+
+void test("two exact rules accept a section; similar names alone do not", () => {
+  const accepted = acceptGameBananaSections(
+    [
+      { id: 1, name: "Starship (Star Fox 64 PC Port)", homepage: "" },
+      { id: 2, name: "2Ship2Harkinian (Majora's Mask PC Port)", homepage: "" },
+      {
+        id: 3,
+        name: "Unleashed Recompiled",
+        homepage: "https://github.com/hedge-dev/UnleashedRecomp/",
+      },
+      // Same port name but another original game: not this listing.
+      { id: 4, name: "Lighthouse (Banjo-Tooie PC Port)", homepage: "" },
+      { id: 5, name: "Marathon Recompiled", homepage: "https://marathon.example" },
+    ],
+    [
+      starship,
+      twoShip,
+      unleashed,
+      listing("lighthouse", "Lighthouse", "Banjo-Kazooie", "https://github.com/o/Lighthouse"),
+    ],
+  );
+  assert.deepEqual(Object.fromEntries(accepted), {
+    starship: { id: 1, rule: "port-section-name" },
+    "two-ship": { id: 2, rule: "port-section-name" },
+    unleashed: { id: 3, rule: "section-homepage" },
+  });
+  // Two sections for one port name, two listings for one name, and two
+  // sections for one listing each establish nothing.
+  assert.equal(
+    acceptGameBananaSections(
+      [
+        { id: 1, name: "Starship (Star Fox 64 PC Port)", homepage: "" },
+        { id: 9, name: "Starship (Star Fox 64 Native Port)", homepage: "" },
+      ],
+      [starship],
+    ).size,
+    0,
+  );
+  assert.equal(
+    acceptGameBananaSections(
+      [{ id: 1, name: "Starship (Star Fox 64 PC Port)", homepage: "" }],
+      [starship, { ...starship, id: "starship-fork" }],
+    ).size,
+    0,
+  );
+  assert.equal(
+    acceptGameBananaSections(
+      [
+        { id: 1, name: "Starship (Star Fox 64 PC Port)", homepage: "" },
+        { id: 7, name: "Other", homepage: "https://github.com/o/starship" },
+      ],
+      [starship],
+    ).size,
+    0,
+  );
+});
+
+type Response = { status: number; body?: unknown; retryAfter?: string };
+function provider(pages: unknown[][], profiles: Record<number, unknown>, total?: number) {
+  const requests: string[] = [];
+  const read = async (url: string): Promise<Response> => {
+    requests.push(url);
+    const page = /_nPage=(\d+)/u.exec(url)?.[1];
+    if (page) {
+      const index = Number(page) - 1;
+      return {
+        status: 200,
+        body: {
+          _aMetadata: {
+            _nRecordCount: total ?? pages.flat().length,
+            _bIsComplete: index === pages.length - 1,
+            _nPerpage: 50,
+          },
+          _aRecords: pages[index] ?? [],
+        },
+      };
+    }
+    const id = Number(/Game\/(\d+)\/ProfilePage/u.exec(url)?.[1]);
+    return profiles[id] === undefined
+      ? { status: 404 }
+      : { status: 200, body: { _idRow: id, _sHomepage: profiles[id] } };
+  };
+  return { read, requests };
+}
+const now = Date.parse("2026-11-28T12:00:00Z");
+const options = (read: (url: string) => Promise<Response>) => ({
+  now: () => now,
+  deadline: now + 60_000,
+  cadenceMs: 7 * 86_400_000,
+  staleAfterMs: 28 * 86_400_000,
+  listingNames: new Set(["starship"]),
+  read,
+});
+
+void test("a complete index and candidate profiles form one observation", async () => {
+  const fixture = provider(
+    [
+      [
+        { _idRow: 1, _sName: "Starship (Star Fox 64 PC Port)" },
+        { _idRow: 2, _sName: "Unrelated Game" },
+      ],
+      [{ _idRow: 3, _sName: "Unleashed Recompiled" }],
+    ],
+    { 1: "", 3: "https://github.com/hedge-dev/UnleashedRecomp" },
+  );
+  const result = await observeGameBananaSections(undefined, options(fixture.read));
+  assert.equal(result.progress.exception, null);
+  assert.deepEqual(result.progress.last_complete?.sections, [
+    { id: 1, name: "Starship (Star Fox 64 PC Port)", homepage: "" },
+    {
+      id: 3,
+      name: "Unleashed Recompiled",
+      homepage: "https://github.com/hedge-dev/UnleashedRecomp",
+    },
+  ]);
+  assert.equal(result.progress.last_complete?.indexed, 3);
+  // Two index pages and two candidate profiles; no profile for the unrelated game.
+  assert.equal(result.requests, 4);
+  validateGameBananaSectionsProgress(result.progress, now);
+
+  // A short index, a rate limit or a failed profile keeps the prior evidence.
+  const short = provider([[{ _idRow: 1, _sName: "Starship (Star Fox 64 PC Port)" }]], { 1: "" }, 5);
+  const shortResult = await observeGameBananaSections(result.progress, options(short.read));
+  assert.equal(shortResult.progress.exception, "unrecognized-schema");
+  assert.deepEqual(shortResult.progress.last_complete, result.progress.last_complete);
+  const limited = await observeGameBananaSections(
+    result.progress,
+    options(async () => ({ status: 429, retryAfter: "2026-11-28T13:00:00.000Z" })),
+  );
+  assert.equal(limited.progress.exception, "rate-limit");
+  assert.equal(limited.progress.next_due_at, "2026-11-28T13:00:00.000Z");
+  const missing = provider([[{ _idRow: 1, _sName: "Starship (Star Fox 64 PC Port)" }]], {});
+  assert.equal(
+    (await observeGameBananaSections(result.progress, options(missing.read))).progress.exception,
+    "unavailable",
+  );
+  assert.throws(() => validateGameBananaSectionsProgress({ ...result.progress, extra: true }, now));
+});
+
+void test("accepted sections project once, with the registry's linked community", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { observationHash } = await import("./upstream-observer.mts");
+  const listings = [starship, twoShip];
+  const catalog = { ports: [] };
+  const sections: GameBananaSectionsProgress = {
+    last_complete: {
+      policy: "gamebanana-port-sections/1",
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 28 * 86_400_000).toISOString(),
+      indexed: 2,
+      sections: [
+        { id: 21612, name: "Starship (Star Fox 64 PC Port)", homepage: "" },
+        { id: 20371, name: "2Ship2Harkinian (Majora's Mask PC Port)", homepage: "" },
+      ],
+    },
+    next_due_at: new Date(now + 7 * 86_400_000).toISOString(),
+    exception: null,
+  };
+  const communities = [
+    {
+      community: "2-ship-2-harkinian",
+      game_uuid: "12345678-9abc-4def-8123-123456789abc",
+      listed: true,
+      gamebanana_game: 20371,
+    },
+  ];
+  const registry = {
+    last_complete: {
+      format: 1 as const,
+      source:
+        "https://thunderstore.io/api/experimental/schema/ecosystem-json-data/latest/" as const,
+      schema: "0.3.0" as const,
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 6 * 3600_000).toISOString(),
+      response_sha256: "a".repeat(64),
+      communities_sha256: observationHash(communities),
+      communities,
+    },
+    next_due_at: new Date(now + 3600_000).toISOString(),
+    exception: null,
+  };
+  const state = { sources: {}, gamebanana_sections: sections, mod_provider_registry: registry };
+  const project = (
+    selected: Record<string, unknown>,
+    checkpoint: unknown,
+    previous?: Record<string, unknown>,
+    excluded = new Set<string>(),
+  ) =>
+    firstPartyListingModDefaults(catalog, listings, checkpoint, excluded, now)(selected, previous);
+
+  assert.deepEqual(project(starship, state), [gameBananaPortal(21612)]);
+  const two = project(twoShip, state);
+  assert.deepEqual(
+    two.map(({ id, url }) => [id, url]),
+    [
+      ["obs-gb-20371", "https://gamebanana.com/games/20371"],
+      [
+        "obs-ts-20371-12345678-9abc-4def-8123-123456789abc",
+        "https://thunderstore.io/c/2-ship-2-harkinian/",
+      ],
+    ],
+  );
+  // An authored GameBanana website takes priority; the community still follows.
+  const authored = {
+    ...twoShip,
+    mod_portals: [
+      {
+        id: "own",
+        site: "community_site",
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/1",
+        instructions: "x",
+      },
+    ],
+  };
+  assert.deepEqual(
+    project(authored, state).map(({ id }) => id),
+    ["obs-ts-20371-12345678-9abc-4def-8123-123456789abc"],
+  );
+  assert.deepEqual(project(starship, state, undefined, new Set(["starship"])), []);
+  // Expired evidence withdraws; an unreadable checkpoint keeps identical signed links.
+  const expired = {
+    ...state,
+    gamebanana_sections: {
+      ...sections,
+      last_complete: {
+        ...sections.last_complete!,
+        observed_at: new Date(now - 30 * 86_400_000).toISOString(),
+        expires_at: new Date(now - 1).toISOString(),
+      },
+    },
+  };
+  assert.deepEqual(project(starship, expired), []);
+  const signed = { ...starship, mod_portals: [gameBananaPortal(21612)] };
+  assert.deepEqual(project(starship, undefined, signed), [gameBananaPortal(21612)]);
+  assert.deepEqual(
+    project(starship, undefined, { ...signed, project_url: "https://github.com/x/y" }),
+    [],
+  );
+});

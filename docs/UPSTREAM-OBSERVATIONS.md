@@ -2000,6 +2000,39 @@ GameBanana and Thunderstore destinations enable the existing read-only browser
 in released clients. Other destinations open in the browser. Package and
 profile actions still require the existing operational contracts.
 
+### GameBanana port sections
+
+GameBanana runs separate mod sections for many native ports, named for example
+`Starship (Star Fox 64 PC Port)`. Once a week the observer reads GameBanana's
+complete public game index and the profile page of each candidate section. A
+candidate has a port-style name, a `Recompiled` name or a listing's exact name.
+The read uses GameBanana's own retry clock and none of the GitHub request
+allowance. It starts only with at least two minutes left in the opportunity. A
+short or shifted index, a rate limit or a failed profile read keeps the previous
+complete observation, which expires after 28 days.
+
+A section is associated with a listing by one of two rules:
+
+| Rule                | Evidence                                                                                                                                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `section-homepage`  | The section's declared homepage is the GitHub repository that exactly one listing names as its project.                                                                                                                                                              |
+| `port-section-name` | The section is named `<Port> (<Original> PC Port)` or `(<Original> Native Port)`. The port name equals exactly one listing's name, and the original equals that listing's original title or its subtitle after the last colon. No other section uses that port name. |
+
+Name similarity alone only makes a candidate. Two accepted sections for one
+listing establish neither.
+
+The signed publisher adds an accepted section as a descriptive GameBanana
+website with source ID `obs-gb-<game ID>`, which released clients browse
+read-only. When the Thunderstore registry links exactly one listed community to
+that same GameBanana game, the publisher also adds that community under the
+registry's generated ID. Authored websites, provider bindings, other generated
+GameBanana or Thunderstore websites and definition sources take precedence.
+`no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+the publisher keeps only an identical previously signed section for the same
+listing, project and original game. This association describes where a port's
+mods are published. It does not make every package in the section compatible
+with the port.
+
 ## Scheduled catalog media health
 
 Within the existing scheduled artwork-health opportunity, retained IGDB
