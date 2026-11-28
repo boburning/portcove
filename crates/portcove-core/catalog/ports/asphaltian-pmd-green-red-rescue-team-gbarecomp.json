@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "pokemon-mystery-dungeon-red-rescue-team",
       "evidence_urls": ["https://github.com/Asphaltian/pmd-green"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
+          "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
+          "system": "game-boy-advance",
+          "evidence_urls": [
+            "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/README.md",
+            "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/src/PMDGreen/Program.cs"
+          ]
+        }
+      ]
     },
     "original_game_title": "Pokémon Mystery Dungeon: Red Rescue Team",
     "artwork": {

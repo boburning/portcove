@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "mario-kart-ds",
       "evidence_urls": ["https://github.com/CameronStorer/MKDSrust"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mario-kart-ds-nintendo-ds-usa-amce-rev-0",
+          "title": "Mario Kart DS (Nintendo DS USA rev 0, AMCE)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/CameronStorer/MKDSrust/blob/9dae79a1ce96f6aab3aae9139b7e8e9efdd101c0/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mario Kart DS",
     "artwork": {

@@ -14,9 +14,11 @@
       "source_editions": [
         {
           "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
-          "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance)",
+          "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
           "system": "game-boy-advance",
-          "evidence_urls": ["https://github.com/Spacekillerz/PMDRedRescueTeamRecomp"]
+          "evidence_urls": [
+            "https://github.com/Spacekillerz/PMDRedRescueTeamRecomp/blob/59de0cd82348d9dbb4d623db821fdc4de0ee8030/README.md"
+          ]
         }
       ]
     },

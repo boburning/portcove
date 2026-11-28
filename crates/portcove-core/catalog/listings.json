@@ -8291,7 +8291,7 @@
         "source_editions": [
           {
             "id": "ace-combat-x-skies-of-deception-playstation-portable",
-            "title": "Ace Combat X: Skies of Deception (PSP)",
+            "title": "Ace Combat X: Skies of Deception (PSP USA, ULUS10176)",
             "system": "playstation-portable",
             "evidence_urls": [
               "https://github.com/sal063/Ace-Combat-X-Recompilation/blob/f6268e959cac75481989077a94305b22e55ec8ad/README.txt"
@@ -8314,7 +8314,16 @@
         "evidence_urls": [
           "https://github.com/uzir1127/AC-X-Windows-Native-Recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-x-skies-of-deception-playstation-portable",
+            "title": "Ace Combat X: Skies of Deception (PSP USA, ULUS10176)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/uzir1127/AC-X-Windows-Native-Recompilation/blob/6da26a957d382137fcfb8cae3fad709b53cce6c1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ace Combat X: Skies of Deception",
       "artwork": {
@@ -20587,7 +20596,17 @@
         "evidence_urls": [
           "https://github.com/Asphaltian/pmd-green"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
+            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
+            "system": "game-boy-advance",
+            "evidence_urls": [
+              "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/README.md",
+              "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/src/PMDGreen/Program.cs"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Mystery Dungeon: Red Rescue Team",
       "artwork": {
@@ -64171,7 +64190,16 @@
         "evidence_urls": [
           "https://github.com/Invictus-potens/smt4-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "shin-megami-tensei-iv-nintendo-3ds-usa-00040000000e5c00",
+            "title": "Shin Megami Tensei IV (Nintendo 3DS, USA, 00040000000E5C00)",
+            "system": "nintendo-3ds",
+            "evidence_urls": [
+              "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Shin Megami Tensei IV",
       "artwork": {
@@ -73856,11 +73884,11 @@
         ],
         "source_editions": [
           {
-            "id": "mario-kart-ds-nintendo-ds",
-            "title": "Mario Kart DS (Nintendo DS)",
+            "id": "mario-kart-ds-nintendo-ds-europe-amcp",
+            "title": "Mario Kart DS (Nintendo DS Europe, AMCP)",
             "system": "nintendo-ds",
             "evidence_urls": [
-              "https://github.com/AlonsoTlol/DS-Kart-Recompiled"
+              "https://github.com/AlonsoTlol/DS-Kart-Recompiled/blob/3dce349f7c7d0cb1882daa8584e2a49ccc55361e/README.md"
             ]
           }
         ]
@@ -73890,7 +73918,16 @@
         "evidence_urls": [
           "https://github.com/CameronStorer/MKDSrust"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-kart-ds-nintendo-ds-usa-amce-rev-0",
+            "title": "Mario Kart DS (Nintendo DS USA rev 0, AMCE)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/CameronStorer/MKDSrust/blob/9dae79a1ce96f6aab3aae9139b7e8e9efdd101c0/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario Kart DS",
       "artwork": {
@@ -87174,7 +87211,16 @@
         "evidence_urls": [
           "https://github.com/Okxmir/luigis-mansion-2-recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "luigis-mansion-2-nintendo-3ds-europe-ctr-p-aggp",
+            "title": "Luigi’s Mansion 2 (Nintendo 3DS, Europe, CTR-P-AGGP)",
+            "system": "nintendo-3ds",
+            "evidence_urls": [
+              "https://github.com/Okxmir/luigis-mansion-2-recompiled/blob/6dee93972115b5c379b643a6d2b89df030f2b4c4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Luigi's Mansion 2",
       "artwork": {
@@ -93359,10 +93405,10 @@
         "source_editions": [
           {
             "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
-            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance)",
+            "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
             "system": "game-boy-advance",
             "evidence_urls": [
-              "https://github.com/Spacekillerz/PMDRedRescueTeamRecomp"
+              "https://github.com/Spacekillerz/PMDRedRescueTeamRecomp/blob/59de0cd82348d9dbb4d623db821fdc4de0ee8030/README.md"
             ]
           }
         ]
