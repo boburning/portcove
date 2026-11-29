@@ -6,7 +6,7 @@ import { isRecord } from "./runtime-values.mts";
 const repository = "boburning/portcove";
 const repositoryId = 1354613114;
 const api = `https://api.github.com/repos/${repository}`;
-const admissionBranchPattern = "refs/heads/automation/catalog-admission-*";
+export const admissionBranchPattern = "refs/heads/automation/catalog-admission-*";
 const numericId = /^[1-9]\d{0,14}$/u;
 
 export function admissionReviewRun(body: unknown) {
@@ -14,6 +14,18 @@ export function admissionReviewRun(body: unknown) {
   const markers = [...body.matchAll(/^<!-- portcove-admission-review:([1-9]\d{0,14}) -->$/gmu)];
   if (markers.length !== 1) throw new Error("Admission proposal must name one review run locator.");
   return markers[0]![1]!;
+}
+
+/** One restriction of the reviewed admission branch ruleset. GitHub can omit
+ * the update parameters for the default restrictive setting. */
+export function isCatalogAdmissionFenceRule(rule: unknown, type: string) {
+  return (
+    isRecord(rule) &&
+    rule.type === type &&
+    (type !== "update" ||
+      rule.parameters === undefined ||
+      (isRecord(rule.parameters) && rule.parameters.update_allows_fetch_and_merge === false))
+  );
 }
 
 export function checkCatalogAdmissionBranchFence(
@@ -24,12 +36,7 @@ export function checkCatalogAdmissionBranchFence(
 ) {
   const conditions =
     isRecord(ruleset) && isRecord(ruleset.conditions) && ruleset.conditions.ref_name;
-  const isFence = (rule: unknown, type: string) =>
-    isRecord(rule) &&
-    rule.type === type &&
-    (type !== "update" ||
-      rule.parameters === undefined ||
-      (isRecord(rule.parameters) && rule.parameters.update_allows_fetch_and_merge === false));
+  const isFence = isCatalogAdmissionFenceRule;
   if (
     !isRecord(ruleset) ||
     ruleset.id !== id ||
