@@ -14,6 +14,10 @@ import {
   releaseReceiptWriter,
 } from "./release-ref-rulesets.mts";
 import { isRecord } from "./runtime-values.mts";
+import {
+  admissionBranchPattern,
+  isCatalogAdmissionFenceRule,
+} from "./discovery-admission-github.mts";
 import { GitHubApiError } from "./github-operation.mts";
 
 interface PullParameters extends Record<string, unknown> {
@@ -636,6 +640,39 @@ function sameReleaseRuleset(
   );
 }
 
+/** The catalog admission branch fence (owned by catalog admission, see
+ * docs/DAILY-PORT-DISCOVERY.md) shares the repository ruleset inventory. The
+ * release planner preserves it only in its exact reviewed shape and never
+ * creates, changes, deletes or counts it toward a release policy. */
+function isCatalogAdmissionFence(row: ReturnType<typeof releaseRulesetContract>) {
+  const conditions = isRecord(row.conditions) ? row.conditions : undefined;
+  const refName = conditions && isRecord(conditions.ref_name) ? conditions.ref_name : undefined;
+  return (
+    row.target === "branch" &&
+    row.enforcement === "active" &&
+    Array.isArray(row.bypass_actors) &&
+    row.bypass_actors.length === 0 &&
+    conditions !== undefined &&
+    Object.keys(conditions).length === 1 &&
+    refName !== undefined &&
+    Object.keys(refName).length === 2 &&
+    isDeepStrictEqual(refName.include, [admissionBranchPattern]) &&
+    isDeepStrictEqual(refName.exclude, []) &&
+    Array.isArray(row.rules) &&
+    row.rules.length === 2 &&
+    ["update", "deletion"].every((type) =>
+      (row.rules as unknown[]).some(
+        (rule) =>
+          isCatalogAdmissionFenceRule(rule, type) &&
+          isRecord(rule) &&
+          Object.keys(rule).every((key) => key === "type" || key === "parameters") &&
+          (rule.parameters === undefined ||
+            (isRecord(rule.parameters) && Object.keys(rule.parameters).length === 1)),
+      ),
+    )
+  );
+}
+
 /** Plan one stage. Establish and read back coverage before a later
  * invocation can remove any redundant objects. The two unrelated repository policies are
  * retained as part of the inventory binding. */
@@ -735,8 +772,11 @@ export function planReleaseRulesets(
       controllerTagPatterns.some((pattern) => matchesControllerTagPattern(pattern, ref))
     )
       retainIdentity(ref);
+  const admissionFences = rows.filter((row) => !known.has(row.id) && isCatalogAdmissionFence(row));
+  if (admissionFences.length > 1)
+    throw new Error("Multiple catalog admission branch rulesets; preserve them for review");
   for (const row of rows) {
-    if (known.has(row.id)) continue;
+    if (known.has(row.id) || admissionFences.includes(row)) continue;
     const conditions = record(record(row.conditions).ref_name);
     const first: unknown = Array.isArray(conditions.include) ? conditions.include[0] : undefined;
     const policy =
@@ -834,6 +874,8 @@ export function planReleaseRulesets(
     }),
     next,
     stable,
+    // Recognised non-release policies left exactly as they are.
+    preserved: { catalogAdmission: admissionFences.map(({ id }) => id) },
     historical: {
       writer: oldWriters,
       retention: oldRetention,

@@ -116,7 +116,7 @@ match the three flat tag prefixes `portcove-production-controller-*`,
 | Portcove nightly tag immutability           | Deny updates and deletion of `nightly-*` tags to everyone except the repository owner. Creation stays open.                |
 | Portcove release receipt tag immutability   | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
 | Portcove release receipt tag creation       | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
-| Portcove release receipt nested name denial | Deny creation of any name nested below a receipt name (`<receipt namespace>/*/**`), with no bypass.                        |
+| Portcove release receipt nested name denial | Deny creation of any name nested at any depth below a receipt name (`<receipt namespace>/*/**/*`), with no bypass.         |
 
 Protect main and Protect release tags continue as separate repository policies.
 Protect release tags still denies updating or deleting any `v*` tag, with no
@@ -164,18 +164,32 @@ Receipt-shaped names nested one or more levels deeper, such as
 patterns, and readers refuse a namespace that contains one (fail closed). The
 owner decision on #1422 (2026-11-24) closes that denial of service: the
 separate "Portcove release receipt nested name denial" policy denies creation
-of `portcove-production-prepared/*/**` and
-`portcove-production-prepared-source/*/**` to everyone, the writer App and
-owner included. Each `*` takes one path component and `**` crosses `/`, so the
-patterns need a further component after a receipt-shaped one and never match
-a real receipt. `--check-release-rulesets` fails when this policy is missing or
-weaker (another enforcement, any bypass actor, a missing pattern, an exclusion
-or a rule other than creation). Release consumers do not require it through
-`requireReceiptTagProtectionPolicy`: readers already fail closed on a nested
-name, and the two receipt policies keep their exact form, so controllers pinned
-before this policy ignore it. Adding it changes the complete ruleset inventory
-digest, so render held configuration again as for any ruleset change. Settings
-tooling older than this policy reports it as an unrecognized release ruleset.
+of `portcove-production-prepared/*/**/*` and
+`portcove-production-prepared-source/*/**/*` to everyone, the writer App and
+owner included. GitHub documents ruleset ref matching as Ruby `File.fnmatch`
+with `FNM_PATHNAME`: `*` takes one path component, `**/` takes zero or more
+whole components, and a trailing `**` acts as `*`. The patterns therefore need
+a receipt-shaped component and at least one more, at any depth, and never
+match a real receipt. The test matcher follows those documented semantics;
+only a live creation probe confirms GitHub's evaluator. `--check-release-rulesets`
+fails when this policy is missing or weaker (another enforcement, any bypass
+actor, a missing pattern, an exclusion or a rule other than creation). Release
+consumers do not require it through `requireReceiptTagProtectionPolicy`:
+readers already fail closed on a nested name, and the two receipt policies keep
+their exact form, so controllers pinned before this policy ignore it. Adding it
+changes the complete ruleset inventory digest, so render held configuration
+again as for any ruleset change. Settings tooling older than this policy
+reports it as an unrecognized release ruleset.
+The release planner also preserves the catalog admission branch fence for
+`refs/heads/automation/catalog-admission-*`, which catalog admission owns
+([daily port discovery](DAILY-PORT-DISCOVERY.md)). It recognises that ruleset
+only in its exact reviewed shape (active, no bypass actor or exclusion, update
+and deletion only, update fetch-and-merge disabled) and never creates, changes,
+deletes or counts it toward a release policy. Any other shape stops the plan as
+an unrecognized ruleset for review. The plan lists it under `preserved`.
+`--check-release-rulesets` prints `Release rulesets match the contract (N
+policies).`, where N counts every live repository ruleset, including Protect
+main, Protect release tags and the catalog admission fence.
 `node scripts/release-receipt-validation.mts` is the read-only cutover check:
 it verifies every existing pair against its source commit, prepared commit and
 preparation intent and prints the covered inventory, its digest and every

@@ -44,29 +44,54 @@ export function matchesReceiptTagPattern(pattern: string, ref: string) {
   );
 }
 
-/** Owner decision on #1422 (2026-11-24): nothing nested below a receipt name
- * may be created by anyone. Each pattern's `*` takes exactly one path
- * component and `**` crosses `/`, so it needs at least one more component after
- * a receipt-shaped one and never matches a real one-component receipt.
- * Release consumers do not require this policy: readers already refuse a
- * namespace containing a nested name, and this denial only removes that
- * denial of service. */
+// Owner decision on #1422 (2026-11-24): nothing nested below a receipt name
+// may be created by anyone. GitHub documents ruleset ref matching as Ruby
+// `File.fnmatch` with `FNM_PATHNAME`: `*` takes one path component, `**/`
+// takes zero or more whole components, and a `**` not followed by `/` acts
+// as `*`. So `<receipt prefix>/*/**/*` needs a receipt-shaped component plus
+// at least one more, at any depth, and never matches a real one-component
+// receipt. Only a live probe confirms GitHub's actual evaluator. Release
+// consumers do not require this policy: readers already refuse a namespace
+// containing a nested name, and this denial only removes that denial of
+// service.
 export function receiptNestedNamePatterns(namespace: string) {
-  return receiptTagPatterns(namespace).map((pattern) => `${pattern}/**`);
+  return receiptTagPatterns(namespace).map((pattern) => `${pattern}/**/*`);
 }
 
 export const receiptNestedNamePatternList: readonly string[] =
   receiptTagNamespaces.flatMap(receiptNestedNamePatterns);
 
-/** GitHub fnmatch with FNM_PATHNAME for `<prefix>/*` + `/**`: one component,
- * then a `/`, then anything (including further `/`). Real receipt names have
- * no `/` after the namespace prefix and never match. */
+/** Ruby `File.fnmatch(pattern, path, File::FNM_PATHNAME)` for patterns whose
+ * components are literals with `*` wildcards or a whole `**` component (no
+ * `?`, brackets, braces or escapes). Without `FNM_DOTMATCH` a wildcard never
+ * matches a leading `.` in a component; Git refuses such ref components. */
+function fnmatchPathname(pattern: string, path: string) {
+  const parts = pattern.split("/");
+  const names = path.split("/");
+  const component = (glob: string, name: string) =>
+    !(name.startsWith(".") && !glob.startsWith(".")) &&
+    new RegExp(
+      `^${glob
+        .split("*")
+        .map((literal) => literal.replace(/[.+?^${}()|[\]\\]/gu, "\\$&"))
+        .join("[^/]*")}$`,
+      "u",
+    ).test(name);
+  const match = (i: number, j: number): boolean => {
+    if (i === parts.length) return j === names.length;
+    const glob = parts[i]!;
+    if (glob === "**" && i < parts.length - 1)
+      return match(i + 1, j) || (j < names.length && !names[j]!.startsWith(".") && match(i, j + 1));
+    return (
+      j < names.length && component(glob === "**" ? "*" : glob, names[j]!) && match(i + 1, j + 1)
+    );
+  };
+  return match(0, 0);
+}
+
+/** Interprets only the ratified nested-name patterns. */
 export function matchesReceiptNestedNamePattern(pattern: string, ref: string) {
-  const prefix = pattern.slice(0, -"*/**".length);
-  const rest = ref.slice(prefix.length);
-  return (
-    receiptNestedNamePatternList.includes(pattern) && ref.startsWith(prefix) && rest.includes("/")
-  );
+  return receiptNestedNamePatternList.includes(pattern) && fnmatchPathname(pattern, ref);
 }
 
 export const releaseOwner = {

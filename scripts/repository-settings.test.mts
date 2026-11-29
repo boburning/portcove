@@ -651,8 +651,8 @@ void test("release ruleset migration expands live coverage before retiring equiv
   assert.deepEqual(final.stable.receiptNestedDenial?.conditions, {
     ref_name: {
       include: [
-        "refs/tags/portcove-production-prepared/*/**",
-        "refs/tags/portcove-production-prepared-source/*/**",
+        "refs/tags/portcove-production-prepared/*/**/*",
+        "refs/tags/portcove-production-prepared-source/*/**/*",
       ],
       exclude: [],
     },
@@ -678,6 +678,84 @@ void test("release ruleset migration expands live coverage before retiring equiv
   const converged = planReleaseRulesets(applied, refs, ruleset);
   assert.equal(converged.next, null);
   assert.equal(planReleaseRulesets(applied, refs, ruleset).observation, converged.observation);
+  // The live inventory also holds the catalog admission branch fence (ID
+  // 28295974, owned by catalog admission). The release planner preserves it
+  // only in its exact reviewed shape and never acts on or counts it.
+  const admission = {
+    ...source,
+    id: 28295974,
+    name: "Lock generated catalog admission proposals",
+    target: "branch",
+    enforcement: "active",
+    conditions: {
+      ref_name: { include: ["refs/heads/automation/catalog-admission-*"], exclude: [] },
+    },
+    rules: [{ type: "update" }, { type: "deletion" }],
+    bypass_actors: [],
+  };
+  const live = [...withoutNested, admission];
+  const liveStage = planReleaseRulesets(live, refs, ruleset);
+  assert.equal(liveStage.next?.action, "create");
+  assert.equal(liveStage.next.action === "create" && liveStage.next.payload.name, nestedName);
+  assert.deepEqual(liveStage.preserved, { catalogAdmission: [28295974] });
+  assert.equal(liveStage.count, withoutNested.length + 1);
+  const liveApplied = [...live, { ...source, id: 200, ...liveStage.next.payload }];
+  const liveFinal = planReleaseRulesets(liveApplied, refs, ruleset);
+  assert.equal(liveFinal.next, null);
+  assert.deepEqual(liveFinal.stable, converged.stable);
+  assert.deepEqual(liveFinal.preserved, { catalogAdmission: [28295974] });
+  assert.doesNotThrow(() => requireReceiptTagProtection(liveApplied));
+  // GitHub may report the default restrictive update parameter explicitly.
+  const explicit = structuredClone(liveApplied);
+  explicit.find((row) => row.id === 28295974)!.rules = [
+    { type: "update", parameters: { update_allows_fetch_and_merge: false } },
+    { type: "deletion" },
+  ];
+  assert.equal(planReleaseRulesets(explicit, refs, ruleset).next, null);
+  for (const change of [
+    { enforcement: "evaluate" },
+    { bypass_actors: [owner] },
+    { bypass_actors: [writer] },
+    { target: "tag" },
+    { rules: [{ type: "update" }] },
+    { rules: [{ type: "deletion" }] },
+    { rules: [{ type: "update" }, { type: "deletion" }, { type: "creation" }] },
+    {
+      rules: [
+        { type: "update", parameters: { update_allows_fetch_and_merge: true } },
+        { type: "deletion" },
+      ],
+    },
+    {
+      conditions: {
+        ref_name: { include: ["refs/heads/automation/catalog-admission-*"], exclude: ["x"] },
+      },
+    },
+    {
+      conditions: {
+        ref_name: {
+          include: ["refs/heads/automation/catalog-admission-*", "refs/heads/other"],
+          exclude: [],
+        },
+      },
+    },
+    { conditions: { ref_name: { include: ["refs/heads/automation/*"], exclude: [] } } },
+  ]) {
+    const weakened = structuredClone(liveApplied);
+    Object.assign(
+      weakened.find((row) => row.id === 28295974)!,
+      change,
+    );
+    assert.throws(
+      () => planReleaseRulesets(weakened, refs, ruleset),
+      /Unrecognized release ruleset 28295974; preserve it for review/u,
+      JSON.stringify(change),
+    );
+  }
+  assert.throws(
+    () => planReleaseRulesets([...liveApplied, { ...admission, id: 28295975 }], refs, ruleset),
+    /Multiple catalog admission branch rulesets/u,
+  );
   for (const change of [
     { enforcement: "evaluate" },
     { enforcement: "disabled" },
@@ -688,7 +766,7 @@ void test("release ruleset migration expands live coverage before retiring equiv
     {
       conditions: {
         ref_name: {
-          include: ["refs/tags/portcove-production-prepared/*/**"],
+          include: ["refs/tags/portcove-production-prepared/*/**/*"],
           exclude: [],
         },
       },
@@ -697,10 +775,22 @@ void test("release ruleset migration expands live coverage before retiring equiv
       conditions: {
         ref_name: {
           include: [
+            "refs/tags/portcove-production-prepared/*/**/*",
+            "refs/tags/portcove-production-prepared-source/*/**/*",
+          ],
+          exclude: ["refs/tags/portcove-production-prepared/*/x"],
+        },
+      },
+    },
+    // The 349f0f33 shape: a trailing `**` acts as `*`, so it misses depth 2+.
+    {
+      conditions: {
+        ref_name: {
+          include: [
             "refs/tags/portcove-production-prepared/*/**",
             "refs/tags/portcove-production-prepared-source/*/**",
           ],
-          exclude: ["refs/tags/portcove-production-prepared/*/x"],
+          exclude: [],
         },
       },
     },
@@ -839,48 +929,60 @@ void test("receipt tag patterns match real slash-separated receipt names and ref
     assert.equal(matchesReceiptTagPattern(pattern, ref), false, ref);
 });
 
-void test("receipt nested-name patterns cover only names below a receipt name", async () => {
+void test("receipt nested-name patterns cover every depth below a receipt name and no receipt", async () => {
   const {
     matchesReceiptNestedNamePattern,
     matchesReceiptTagPattern,
     receiptNestedNamePatternList,
   } = await import("./release-ref-rulesets.mts");
   const [versions, sources] = receiptNestedNamePatternList;
-  assert.equal(versions, "refs/tags/portcove-production-prepared/*/**");
-  assert.equal(sources, "refs/tags/portcove-production-prepared-source/*/**");
+  assert.equal(versions, "refs/tags/portcove-production-prepared/*/**/*");
+  assert.equal(sources, "refs/tags/portcove-production-prepared-source/*/**/*");
   const source = "27328c8a1b30bf92868bcf3cde313f2720c8fd1e";
-  for (const [pattern, ref] of [
-    [versions, "refs/tags/portcove-production-prepared/v1.0.0/x"],
-    [versions, "refs/tags/portcove-production-prepared/v1.0.0/x/y/z"],
-    [versions, "refs/tags/portcove-production-prepared/not-a-version/x"],
-    [sources, `refs/tags/portcove-production-prepared-source/${source}/x`],
-    [sources, `refs/tags/portcove-production-prepared-source/${source}/a/b/c`],
-  ] as const) {
-    assert.equal(matchesReceiptNestedNamePattern(pattern, ref), true, ref);
-    // The existing one-component receipt patterns never covered these names.
-    assert.equal(matchesReceiptTagPattern(pattern.slice(0, -"/**".length), ref), false, ref);
-  }
-  for (const [pattern, ref] of [
-    // Real receipts stay creatable by the release state writer.
-    [versions, "refs/tags/portcove-production-prepared/v1.0.0"],
-    [versions, "refs/tags/portcove-production-prepared/v0.1.0-alpha.3"],
-    [sources, `refs/tags/portcove-production-prepared-source/${source}`],
-    // The bare namespace.
-    [versions, "refs/tags/portcove-production-prepared"],
-    [versions, "refs/tags/portcove-production-prepared/"],
-    [sources, "refs/tags/portcove-production-prepared-source"],
+  const prepared = "refs/tags/portcove-production-prepared";
+  const prepSource = "refs/tags/portcove-production-prepared-source";
+  // Expected values are Ruby `File.fnmatch(pattern, ref, File::FNM_PATHNAME)`,
+  // which GitHub documents for ruleset ref matching (checked with Ruby 2026-11-29).
+  // A live probe remains the only confirmation of GitHub's evaluator.
+  for (const [pattern, ref, expected] of [
+    // Depth 0: real receipts stay creatable by the release state writer.
+    [versions, `${prepared}/v1.0.0`, false],
+    [versions, `${prepared}/v0.1.0-alpha.3`, false],
+    [sources, `${prepSource}/${source}`, false],
+    // Depth 1, 2 and 5 below a receipt-shaped name.
+    [versions, `${prepared}/v1.0.0/x`, true],
+    [versions, `${prepared}/v1.0.0/x/y`, true],
+    [versions, `${prepared}/v1.0.0/a/b/c/d/e`, true],
+    [versions, `${prepared}/not-a-version/x`, true],
+    [sources, `${prepSource}/${source}/x`, true],
+    [sources, `${prepSource}/${source}/x/y`, true],
+    [sources, `${prepSource}/${source}/a/b/c/d/e`, true],
+    // The bare namespace, with and without a trailing slash.
+    [versions, prepared, false],
+    [versions, `${prepared}/`, false],
+    [sources, prepSource, false],
+    [sources, `${prepSource}/`, false],
     // Sibling prefixes.
-    [versions, `refs/tags/portcove-production-prepared-source/${source}/x`],
-    [versions, "refs/tags/portcove-production-preparedv1.0.0/x"],
-    [sources, `refs/tags/portcove-production-prepared-sourcex/${source}/x`],
-    // Other namespaces.
-    [versions, "refs/tags/portcove-public-prepared/v1.0.0/x"],
-    [sources, `refs/tags/portcove-public-prepared-source/${source}/x`],
-    [versions, "refs/heads/portcove-production-prepared/v1.0.0/x"],
+    [versions, `${prepSource}/${source}/x`, false],
+    [versions, `${prepared}v1.0.0/x`, false],
+    [sources, `${prepSource}x/${source}/x`, false],
+    // Other namespaces and branch refs.
+    [versions, "refs/tags/portcove-public-prepared/v1.0.0/x", false],
+    [sources, `refs/tags/portcove-public-prepared-source/${source}/x/y`, false],
+    [versions, "refs/heads/portcove-production-prepared/v1.0.0/x", false],
+    [sources, `refs/heads/portcove-production-prepared-source/${source}/x/y`, false],
+    // Components Git refuses: a wildcard never matches a leading dot.
+    [versions, `${prepared}/v1.0.0/.x`, false],
+    [versions, `${prepared}/v1.0.0/.d/x`, false],
     // Only the ratified patterns are interpreted.
-    ["refs/tags/portcove-production-*/**", "refs/tags/portcove-production-prepared/v1.0.0/x"],
-  ] as const)
-    assert.equal(matchesReceiptNestedNamePattern(pattern, ref), false, ref);
+    ["refs/tags/portcove-production-*/**/*", `${prepared}/v1.0.0/x`, false],
+    [`${prepared}/*/**`, `${prepared}/v1.0.0/x`, false],
+  ] as const) {
+    assert.equal(matchesReceiptNestedNamePattern(pattern, ref), expected, `${pattern} ${ref}`);
+    // The one-component receipt patterns never cover a nested name.
+    if (expected)
+      assert.equal(matchesReceiptTagPattern(pattern.slice(0, -"/**/*".length), ref), false, ref);
+  }
 });
 
 void test("an added nested-name denial leaves existing receipt and controller checks unchanged", async () => {
@@ -931,7 +1033,7 @@ void test("an added nested-name denial leaves existing receipt and controller ch
   const denial = row(
     3,
     "Portcove release receipt nested name denial",
-    receipts.map((pattern) => `${pattern}/**`),
+    receipts.map((pattern) => `${pattern}/**/*`),
     ["creation"],
     [],
   );
