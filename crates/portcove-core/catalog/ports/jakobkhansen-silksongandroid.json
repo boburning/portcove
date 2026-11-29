@@ -38,9 +38,19 @@
       "id": "hollow-knight-silksong",
       "evidence_urls": [
         "https://github.com/jakobkhansen/SilksongAndroid/blob/v2.0.0/README.md",
-        "https://github.com/jakobkhansen/SilksongAndroid"
+        "https://github.com/jakobkhansen/SilksongAndroid",
+        "https://github.com/jakobkhansen/SilksongAndroid/blob/35f23e206a0bedc0c053e2045bd00201efc37fb7/README.md#L44-L50"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hollow-knight-silksong-steam-linux",
+          "title": "Hollow Knight: Silksong (Steam Linux depot 1030303)",
+          "system": "linux",
+          "evidence_urls": [
+            "https://github.com/jakobkhansen/SilksongAndroid/blob/35f23e206a0bedc0c053e2045bd00201efc37fb7/README.md#L44-L50"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hollow Knight: Silksong"
   }

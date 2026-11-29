@@ -46,9 +46,35 @@
         "https://github.com/SSBUArena/ssbu-arena",
         "https://api.github.com/repositories/1428182133",
         "https://api.github.com/repos/SSBUArena/ssbu-arena/contributors",
-        "https://api.github.com/repos/Acid236/ssbu-arena"
+        "https://api.github.com/repos/Acid236/ssbu-arena",
+        "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-2",
+          "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.2)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+          ]
+        },
+        {
+          "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-4",
+          "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.4)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+          ]
+        },
+        {
+          "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-5",
+          "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.5)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

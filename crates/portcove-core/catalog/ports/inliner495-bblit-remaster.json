@@ -49,9 +49,27 @@
       "id": "bugs-bunny-lost-in-time",
       "evidence_urls": [
         "https://github.com/InLineR495/BBLIT-Remaster#readme",
-        "https://github.com/InLineR495/BBLIT-Remaster"
+        "https://github.com/InLineR495/BBLIT-Remaster",
+        "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bugs-bunny-lost-in-time-pc-europe-1-0",
+          "title": "Bugs Bunny Lost in Time (PC Europe 1.0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
+          ]
+        },
+        {
+          "id": "bugs-bunny-lost-in-time-pc-north-america-1-6",
+          "title": "Bugs Bunny Lost in Time (PC North America 1.6)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
+          ]
+        }
+      ]
     }
   }
 }
