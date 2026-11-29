@@ -902,7 +902,8 @@ mod tests {
         };
         assert_eq!(
             redact_report_text("/home/bobby/x /home/bob/x", &prefix),
-            "/home/bobby/x <home>/x"
+            // `bobby` is another account, not a partial match of the home folder.
+            "/home/<user>/x <home>/x"
         );
     }
 
@@ -942,11 +943,15 @@ mod tests {
         r"users\alice",
     ];
 
-    fn assert_redacted(text: &str) {
+    fn assert_none_remain(text: &str) {
         let lower = text.to_lowercase();
         for canary in MUST_NOT_REMAIN {
             assert!(!lower.contains(canary), "{canary} remained in {text}");
         }
+    }
+
+    fn assert_redacted(text: &str) {
+        assert_none_remain(text);
         // Stated in the dialog: other paths and file names can remain.
         assert!(text.contains(r"E:\Emulation\Roms\mario.z64"), "{text}");
         assert!(text.contains("zelda.z64"), "{text}");
@@ -1041,7 +1046,8 @@ mod tests {
             assert_redacted(&decoded);
 
             let issue = report_issue(kind, &fields, &canary_redactions()).unwrap();
-            assert_redacted(&issue.title);
+            // The title is a shortened first line, so only the removals apply.
+            assert_none_remain(&issue.title);
             assert_redacted(&issue.body);
             assert_eq!(issue.labels, ["needs-triage"]);
         }
