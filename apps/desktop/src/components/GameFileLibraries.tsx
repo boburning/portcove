@@ -1068,6 +1068,8 @@ function useSavedFolderFocus({
   };
 }
 
+type SavedScanLandingPhase = "checking" | "failed" | "unavailable" | "confirmed";
+
 function SavedScanLanding({
   phase,
   readError,
@@ -1076,7 +1078,7 @@ function SavedScanLanding({
   retry,
   showCurrent,
 }: {
-  phase: "checking" | "failed" | "unavailable";
+  phase: Exclude<SavedScanLandingPhase, "confirmed">;
   readError: string | undefined;
   heading: RefObject<HTMLHeadingElement | null>;
   headingId: string;
@@ -1117,67 +1119,18 @@ function SavedScanLanding({
   );
 }
 
-export function GameFileLibraries({
-  instanceId = "game-file-libraries",
-  active = true,
-  generation,
-  ports,
-  profiles,
-  registeredSources = [],
-  statuses = new Map(),
-  workspaceRefreshFailed = false,
-  onAdded,
-  onOpenPort,
-  setupSource,
-  setSetupSource,
-  scanAfterAdd = false,
-  scanRequest,
-  onOpenScan,
-}: {
-  instanceId?: string;
-  active?: boolean;
-  generation: number;
-  ports: PortDefinition[];
-  profiles: SourceProfile[];
-  registeredSources?: SourceRecord[];
-  statuses?: ReadonlyMap<string, PortStatus>;
-  workspaceRefreshFailed?: boolean;
-  onAdded?: (() => Promise<unknown>) | undefined;
-  onOpenPort?:
-    | ((portId: string, originKey: string, destination?: DetailDestination) => void)
-    | undefined;
-  setupSource?: SourceRecord | undefined;
-  setSetupSource?: ((source?: SourceRecord) => void) | undefined;
-  /** One intention: choosing a folder also scans the saved folders. */
-  scanAfterAdd?: boolean;
-  scanRequest?: ScanResultRequest | undefined;
-  onOpenScan?: (() => void) | undefined;
-}) {
-  const perform = useOperationPresentation()?.perform;
-  const headingId = `${instanceId}-heading`;
-  const returnOrigin = `${instanceId}-setup`;
-  const openPort = onOpenPort ? (id: string) => onOpenPort(id, returnOrigin) : undefined;
-  const readyNoticeSettings = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState("");
-  const scanState = useGameFileScanObserver(generation);
-  const { scanning, operationId, completedBatches, candidates: liveCandidates } = scanState;
-  const [error, setError] = useState<string>();
+function useSavedScanLanding(
+  generation: number,
+  active: boolean,
+  headingId: string,
+  scanRequest: ScanResultRequest | undefined,
+) {
   const [releasedRequest, setReleasedRequest] = useState<number>();
   const requested =
     scanRequest?.expected && scanRequest.sequence !== releasedRequest ? scanRequest : undefined;
   const view = useSavedFolderView(generation, active, requested?.sequence);
-  const {
-    roots,
-    snapshot,
-    readConfirmed,
-    settledRead,
-    readError,
-    refresh,
-    refreshRoots,
-    retireRead,
-    acceptRootPreflight,
-  } = view;
-  const scanLanding =
+  const { snapshot, readConfirmed, settledRead } = view;
+  const scanLanding: SavedScanLandingPhase | undefined =
     requested &&
     (settledRead !== requested.sequence
       ? "checking"
@@ -1212,15 +1165,42 @@ export function GameFileLibraries({
   const releaseResult = () => {
     if (requested) setReleasedRequest(requested.sequence);
   };
-  // Browsing shows the preview plus any pages the player has loaded.
-  const reloadScan = useCallback(() => void refresh(() => true).catch(() => {}), [refresh]);
-  const more = useMoreMatches(snapshot, generation, reloadScan, requested?.expected);
-  const shownCandidates = [...(snapshot?.report.candidates ?? []), ...more.candidates];
-  const shownPreliminary = snapshot
-    ? [...(snapshot.report.preliminary_selections ?? []), ...more.preliminary]
-    : undefined;
+  const showCurrentResults = () => {
+    focusCurrentResults.current = true;
+    releaseResult();
+  };
+  return {
+    requested,
+    view,
+    scanLanding,
+    completedHeading,
+    landingHeading,
+    releaseResult,
+    showCurrentResults,
+  };
+}
+
+function useRetainedSetupReview({
+  includeSetupReview,
+  scanning,
+  readConfirmed,
+  snapshot,
+  registeredSources,
+  generation,
+  expected,
+  reloadScan,
+}: {
+  includeSetupReview: boolean;
+  scanning: boolean;
+  readConfirmed: boolean;
+  snapshot: GameFileScanSnapshot | null | undefined;
+  registeredSources: SourceRecord[];
+  generation: number;
+  expected: string | undefined;
+  reloadScan: () => void;
+}) {
   const retainedScope =
-    !onOpenScan &&
+    includeSetupReview &&
     !scanning &&
     readConfirmed &&
     snapshot?.freshness === "inputs_match" &&
@@ -1239,7 +1219,6 @@ export function GameFileLibraries({
   useEffect(() => {
     if (!retainedScope) return;
     let active = true;
-    const expected = requested?.expected;
     const request = {
       scope: retainedScope,
       generation,
@@ -1262,27 +1241,84 @@ export function GameFileLibraries({
     return () => {
       active = false;
     };
-  }, [retainedScope, generation, registeredSources, requested?.expected, reloadScan]);
+  }, [retainedScope, generation, registeredSources, expected, reloadScan]);
   const currentRetainedReview =
     retainedReview?.scope === retainedScope &&
     retainedReview?.generation === generation &&
     retainedReview?.registrations === registeredSources &&
-    retainedReview.expected === requested?.expected
+    retainedReview.expected === expected
       ? retainedReview
       : undefined;
-  const reviewCandidates = currentRetainedReview?.matches?.candidates ?? shownCandidates;
-  const reviewPreliminary =
-    currentRetainedReview?.matches?.preliminary_selections ?? shownPreliminary;
-  const owner = useRef<number | undefined>(undefined);
-  useLayoutEffect(() => {
-    owner.current = generation;
-    return () => {
-      owner.current = undefined;
-    };
-  }, [generation]);
-  const accepts = () => owner.current === generation;
-  const viewCompletion = useCompletedScanView(scanState, view);
-  const [notice, setNotice] = useState<string>();
+  return { retainedScope, currentRetainedReview };
+}
+
+function SavedFolderScanRoute({
+  onOpenScan,
+  snapshot,
+  scanState,
+  refreshFolders,
+  scanActions,
+  liveResults,
+  completedScan,
+}: {
+  onOpenScan: (() => void) | undefined;
+  snapshot: GameFileScanSnapshot | null | undefined;
+  scanState: GameFileScan;
+  refreshFolders: () => ReactNode;
+  scanActions: () => ReactNode;
+  liveResults: () => ReactNode;
+  completedScan: () => ReactNode;
+}) {
+  const { scanning, operationId, completedBatches } = scanState;
+  return onOpenScan ? (
+    <div className="flex flex-wrap gap-2">
+      {refreshFolders()}
+      <Button data-focusable data-open-game-file-scan variant="outline" onClick={onOpenScan}>
+        {scanning ? "View active scan" : snapshot ? "View scan results" : "Scan in Add games"}
+      </Button>
+    </div>
+  ) : (
+    <>
+      {scanActions()}
+      {scanning && (
+        <p role="status">
+          Scanning selected folders…
+          {completedBatches &&
+            ` ${completedBatches} ${completedBatches === 1 ? "batch" : "batches"} saved.`}
+        </p>
+      )}
+      {operationId && <OperationCancellation operationId={operationId} label="Cancel scan" />}
+      {liveResults()}
+      {scanState.error && <p role="alert">{scanState.error}</p>}
+      {scanState.notice && <p role="status">{scanState.notice}</p>}
+      {completedScan()}
+    </>
+  );
+}
+
+function SavedFolderFeedback({
+  busy,
+  error,
+  notice,
+}: {
+  busy: string;
+  error: string | undefined;
+  notice: string | undefined;
+}) {
+  return (
+    <>
+      {busy && <p role="status">{busy}</p>}
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+    </>
+  );
+}
+
+function useSavedFolderBatchReview(
+  generation: number,
+  heading: RefObject<HTMLHeadingElement | null>,
+  accepts: () => boolean,
+) {
   const [batchReview, setBatchReview] = useState<{
     portIds: string[];
     origin: HTMLButtonElement;
@@ -1297,45 +1333,6 @@ export function GameFileLibraries({
     | undefined
   >(undefined);
   const currentBatchReview = batchReview?.generation === generation ? batchReview : undefined;
-  const [removingId, setRemovingId] = useState<string>();
-  const [reviewedPlan, setReviewedPlan] = useState<{
-    generation: number;
-    plan: SourceImportPlan;
-  }>();
-  const plan = reviewedPlan?.generation === generation ? reviewedPlan.plan : undefined;
-  const setPlan = useCallback(
-    (next: SourceImportPlan | undefined) => {
-      if (owner.current !== generation) return;
-      setReviewedPlan(next ? { generation, plan: next } : undefined);
-    },
-    [generation],
-  );
-  const [registeredSource, setRegisteredSource] = useContinuationSource(
-    registeredSources,
-    setupSource,
-    setSetupSource,
-  );
-  const [refreshConfirmed, setRefreshConfirmed] = useState(true);
-  const sourceVisible = Boolean(
-    refreshConfirmed &&
-    !workspaceRefreshFailed &&
-    registeredSource &&
-    registeredSources.some((source) => JSON.stringify(source) === JSON.stringify(registeredSource)),
-  );
-  const {
-    heading,
-    rememberScanCandidate,
-    rememberReviewedCandidate,
-    restoreReviewFocus,
-    focusSetupAfterReview,
-  } = useSavedFolderFocus({
-    scanning,
-    snapshot,
-    viewCompletion,
-    completion: scanState.completion,
-    plan,
-    busy,
-  });
   useLayoutEffect(() => {
     const pending = pendingBatchReturn.current;
     pendingBatchReturn.current = undefined;
@@ -1357,6 +1354,52 @@ export function GameFileLibraries({
       return;
     focusAndReveal(target, { centerBeforeFocus: true });
   }, [batchReview, generation, heading]);
+  const startBatchReview = (portIds: string[], origin: HTMLButtonElement, owner: HTMLElement) => {
+    pendingBatchReturn.current = undefined;
+    setBatchReview({ portIds, origin, owner, generation });
+  };
+  const cancelBatchReview = (departing: HTMLElement | null) => {
+    if (!currentBatchReview || !accepts()) return;
+    pendingBatchReturn.current = { review: currentBatchReview, departing };
+    setBatchReview(undefined);
+  };
+  const finishBatchReview = (departing: HTMLElement | null) => {
+    if (!accepts()) return;
+    const target = heading.current;
+    if (
+      target?.getClientRects().length &&
+      navigationScope().contains(target) &&
+      !target.closest("[inert], [hidden], [aria-hidden=true]") &&
+      departing?.contains(document.activeElement)
+    )
+      focusAndReveal(target);
+    setBatchReview(undefined);
+  };
+  return { currentBatchReview, startBatchReview, cancelBatchReview, finishBatchReview };
+}
+
+function useSavedFolderActions({
+  accepts,
+  generation,
+  releaseResult,
+  scanAfterAdd,
+  scanState,
+  setPlan,
+  view,
+}: {
+  accepts: () => boolean;
+  generation: number;
+  releaseResult: () => void;
+  scanAfterAdd: boolean;
+  scanState: GameFileScan;
+  setPlan: (next: SourceImportPlan | undefined) => void;
+  view: ReturnType<typeof useSavedFolderView>;
+}) {
+  const { refresh, refreshRoots, retireRead, acceptRootPreflight } = view;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [removingId, setRemovingId] = useState<string>();
   const run = (
     label: string,
     task: () => Promise<void>,
@@ -1433,6 +1476,142 @@ export function GameFileLibraries({
     setNotice(undefined);
     return scanState.start(refreshRoots, finishScanId);
   };
+  return {
+    busy,
+    error,
+    notice,
+    setNotice,
+    removingId,
+    setRemovingId,
+    run,
+    add,
+    relink,
+    remove,
+    scan,
+  };
+}
+
+type GameFileLibrariesProps = {
+  instanceId?: string;
+  active?: boolean;
+  generation: number;
+  ports: PortDefinition[];
+  profiles: SourceProfile[];
+  registeredSources?: SourceRecord[];
+  statuses?: ReadonlyMap<string, PortStatus>;
+  workspaceRefreshFailed?: boolean;
+  onAdded?: (() => Promise<unknown>) | undefined;
+  onOpenPort?:
+    | ((portId: string, originKey: string, destination?: DetailDestination) => void)
+    | undefined;
+  setupSource?: SourceRecord | undefined;
+  setSetupSource?: ((source?: SourceRecord) => void) | undefined;
+  /** One intention: choosing a folder also scans the saved folders. */
+  scanAfterAdd?: boolean;
+  scanRequest?: ScanResultRequest | undefined;
+  onOpenScan?: (() => void) | undefined;
+};
+
+function useGameFileLibraries({
+  instanceId = "game-file-libraries",
+  active = true,
+  generation,
+  ports,
+  profiles,
+  registeredSources,
+  workspaceRefreshFailed = false,
+  onAdded,
+  onOpenPort,
+  setupSource,
+  setSetupSource,
+  scanAfterAdd = false,
+  scanRequest,
+  onOpenScan,
+}: GameFileLibrariesProps & { registeredSources: SourceRecord[] }) {
+  const perform = useOperationPresentation()?.perform;
+  const headingId = `${instanceId}-heading`;
+  const returnOrigin = `${instanceId}-setup`;
+  const openPort = onOpenPort ? (id: string) => onOpenPort(id, returnOrigin) : undefined;
+  const readyNoticeSettings = useRef<HTMLDivElement>(null);
+  const scanState = useGameFileScanObserver(generation);
+  const { scanning } = scanState;
+  const landing = useSavedScanLanding(generation, active, headingId, scanRequest);
+  const { requested, view, releaseResult } = landing;
+  const { snapshot, readConfirmed, refresh } = view;
+  // Browsing shows the preview plus any pages the player has loaded.
+  const reloadScan = useCallback(() => void refresh(() => true).catch(() => {}), [refresh]);
+  const more = useMoreMatches(snapshot, generation, reloadScan, requested?.expected);
+  const shownCandidates = [...(snapshot?.report.candidates ?? []), ...more.candidates];
+  const shownPreliminary = snapshot
+    ? [...(snapshot.report.preliminary_selections ?? []), ...more.preliminary]
+    : undefined;
+  const retainedReview = useRetainedSetupReview({
+    includeSetupReview: !onOpenScan,
+    scanning,
+    readConfirmed,
+    snapshot,
+    registeredSources,
+    generation,
+    expected: requested?.expected,
+    reloadScan,
+  });
+  const reviewCandidates =
+    retainedReview.currentRetainedReview?.matches?.candidates ?? shownCandidates;
+  const reviewPreliminary =
+    retainedReview.currentRetainedReview?.matches?.preliminary_selections ?? shownPreliminary;
+  const owner = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    owner.current = generation;
+    return () => {
+      owner.current = undefined;
+    };
+  }, [generation]);
+  const accepts = () => owner.current === generation;
+  const viewCompletion = useCompletedScanView(scanState, view);
+  const [reviewedPlan, setReviewedPlan] = useState<{
+    generation: number;
+    plan: SourceImportPlan;
+  }>();
+  const plan = reviewedPlan?.generation === generation ? reviewedPlan.plan : undefined;
+  const setPlan = useCallback(
+    (next: SourceImportPlan | undefined) => {
+      if (owner.current !== generation) return;
+      setReviewedPlan(next ? { generation, plan: next } : undefined);
+    },
+    [generation],
+  );
+  const folders = useSavedFolderActions({
+    accepts,
+    generation,
+    releaseResult,
+    scanAfterAdd,
+    scanState,
+    setPlan,
+    view,
+  });
+  const { run, busy, setNotice } = folders;
+  const [registeredSource, setRegisteredSource] = useContinuationSource(
+    registeredSources,
+    setupSource,
+    setSetupSource,
+  );
+  const [refreshConfirmed, setRefreshConfirmed] = useState(true);
+  const sourceVisible = Boolean(
+    refreshConfirmed &&
+    !workspaceRefreshFailed &&
+    registeredSource &&
+    registeredSources.some((source) => JSON.stringify(source) === JSON.stringify(registeredSource)),
+  );
+  const focus = useSavedFolderFocus({
+    scanning,
+    snapshot,
+    viewCompletion,
+    completion: scanState.completion,
+    plan,
+    busy,
+  });
+  const { rememberReviewedCandidate, restoreReviewFocus, focusSetupAfterReview } = focus;
+  const batch = useSavedFolderBatchReview(generation, focus.heading, accepts);
   const review = (candidate: Pick<SourceRecord, "profile_id" | "path">) =>
     run(
       "Checking game files…",
@@ -1525,6 +1704,88 @@ export function GameFileLibraries({
         );
       }
     });
+  const registrationConfirmed = refreshConfirmed && !workspaceRefreshFailed;
+  return {
+    identity: { headingId, returnOrigin, openPort, readyNoticeSettings },
+    scanState,
+    landing,
+    matches: {
+      more,
+      reloadScan,
+      shownCandidates,
+      ...retainedReview,
+      reviewCandidates,
+      reviewPreliminary,
+    },
+    folders,
+    focus,
+    batch,
+    registration: {
+      plan,
+      setPlan,
+      registeredSource,
+      registrationConfirmed,
+      sourceVisible,
+      review,
+      apply,
+      retryRefresh,
+    },
+    addToLibrary,
+  };
+}
+
+export function GameFileLibraries(props: GameFileLibrariesProps) {
+  const {
+    generation,
+    ports,
+    profiles,
+    registeredSources = [],
+    statuses = new Map(),
+    workspaceRefreshFailed = false,
+    onAdded,
+    onOpenPort,
+    scanAfterAdd = false,
+    onOpenScan,
+  } = props;
+  const {
+    identity,
+    scanState,
+    landing,
+    matches,
+    folders,
+    focus,
+    batch,
+    registration,
+    addToLibrary,
+  } = useGameFileLibraries({ ...props, registeredSources });
+  const { headingId, returnOrigin, openPort, readyNoticeSettings } = identity;
+  const { scanning, candidates: liveCandidates } = scanState;
+  const { requested, view, scanLanding, completedHeading, landingHeading, showCurrentResults } =
+    landing;
+  const { roots, snapshot, readConfirmed, readError, refresh } = view;
+  const {
+    more,
+    reloadScan,
+    shownCandidates,
+    retainedScope,
+    currentRetainedReview,
+    reviewCandidates,
+    reviewPreliminary,
+  } = matches;
+  const { busy, error, notice, removingId, setRemovingId, run, add, relink, remove, scan } =
+    folders;
+  const { heading, rememberScanCandidate, restoreReviewFocus } = focus;
+  const { currentBatchReview, startBatchReview, cancelBatchReview, finishBatchReview } = batch;
+  const {
+    plan,
+    setPlan,
+    registeredSource,
+    registrationConfirmed,
+    sourceVisible,
+    review,
+    apply,
+    retryRefresh,
+  } = registration;
   const renderHeading = () => (
     <div className="settings-title flex flex-wrap items-center justify-between gap-3">
       <h2 className="m-0 flex items-center gap-2" ref={heading} id={headingId} tabIndex={-1}>
@@ -1589,7 +1850,7 @@ export function GameFileLibraries({
         profiles={profiles}
         registeredSources={registeredSources}
         statuses={statuses}
-        registrationConfirmed={refreshConfirmed && !workspaceRefreshFailed}
+        registrationConfirmed={registrationConfirmed}
         workspaceRefreshFailed={workspaceRefreshFailed}
         ports={ports}
         onOpenPort={onOpenPort}
@@ -1608,7 +1869,7 @@ export function GameFileLibraries({
       profiles={profiles}
       registeredSources={registeredSources}
       statuses={statuses}
-      registrationConfirmed={refreshConfirmed && !workspaceRefreshFailed}
+      registrationConfirmed={registrationConfirmed}
       workspaceRefreshFailed={workspaceRefreshFailed}
       onOpenPort={openPort}
       busy={Boolean(busy)}
@@ -1633,8 +1894,7 @@ export function GameFileLibraries({
         preliminarySelections={scanning ? [] : reviewPreliminary}
         registeredSources={registeredSources}
         current={
-          refreshConfirmed &&
-          !workspaceRefreshFailed &&
+          registrationConfirmed &&
           (scanning ||
             (readConfirmed &&
               snapshot?.freshness === "inputs_match" &&
@@ -1643,10 +1903,7 @@ export function GameFileLibraries({
         busy={Boolean(busy) || Boolean(plan)}
         onOpenPort={openPort}
         onAddToLibrary={(portIds) => void addToLibrary(portIds)}
-        onReviewInstall={(portIds, origin, owner) => {
-          pendingBatchReturn.current = undefined;
-          setBatchReview({ portIds, origin, owner, generation });
-        }}
+        onReviewInstall={startBatchReview}
         focusFallback={() => heading.current}
       />
     </>
@@ -1658,24 +1915,9 @@ export function GameFileLibraries({
       ports={ports}
       portIds={currentBatchReview?.portIds}
       reviewOrigin={currentBatchReview?.origin}
-      onCancelReview={(departing) => {
-        if (!currentBatchReview || !accepts()) return;
-        pendingBatchReturn.current = { review: currentBatchReview, departing };
-        setBatchReview(undefined);
-      }}
+      onCancelReview={cancelBatchReview}
       onChanged={onAdded}
-      onDone={(departing) => {
-        if (!accepts()) return;
-        const target = heading.current;
-        if (
-          target?.getClientRects().length &&
-          navigationScope().contains(target) &&
-          !target.closest("[inert], [hidden], [aria-hidden=true]") &&
-          departing?.contains(document.activeElement)
-        )
-          focusAndReveal(target);
-        setBatchReview(undefined);
-      }}
+      onDone={finishBatchReview}
     />
   );
   const renderSourceReview = () => (
@@ -1708,13 +1950,9 @@ export function GameFileLibraries({
         heading={landingHeading}
         headingId={headingId}
         retry={reloadScan}
-        showCurrent={() => {
-          focusCurrentResults.current = true;
-          releaseResult();
-        }}
+        showCurrent={showCurrentResults}
       />
     );
-  const feedbackError = error ?? readError;
   return (
     <SettingsRow
       className="source-health col-span-full min-h-0"
@@ -1758,33 +1996,16 @@ export function GameFileLibraries({
           />
         )}
       />
-      {onOpenScan ? (
-        <div className="flex flex-wrap gap-2">
-          {renderRefreshFolders()}
-          <Button data-focusable data-open-game-file-scan variant="outline" onClick={onOpenScan}>
-            {scanning ? "View active scan" : snapshot ? "View scan results" : "Scan in Add games"}
-          </Button>
-        </div>
-      ) : (
-        <>
-          {renderScanActions()}
-          {scanning && (
-            <p role="status">
-              Scanning selected folders…
-              {completedBatches &&
-                ` ${completedBatches} ${completedBatches === 1 ? "batch" : "batches"} saved.`}
-            </p>
-          )}
-          {operationId && <OperationCancellation operationId={operationId} label="Cancel scan" />}
-          {renderLiveResults()}
-          {scanState.error && <p role="alert">{scanState.error}</p>}
-          {scanState.notice && <p role="status">{scanState.notice}</p>}
-          {renderCompletedScan()}
-        </>
-      )}
-      {busy && <p role="status">{busy}</p>}
-      {feedbackError && <p role="alert">{feedbackError}</p>}
-      {notice && <p role="status">{notice}</p>}
+      <SavedFolderScanRoute
+        onOpenScan={onOpenScan}
+        snapshot={snapshot}
+        scanState={scanState}
+        refreshFolders={renderRefreshFolders}
+        scanActions={renderScanActions}
+        liveResults={renderLiveResults}
+        completedScan={renderCompletedScan}
+      />
+      <SavedFolderFeedback busy={busy} error={error ?? readError} notice={notice} />
       <div ref={readyNoticeSettings} className="border-t border-pc-border pt-4">
         <ReadyNoticesSetting generation={generation} />
       </div>

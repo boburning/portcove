@@ -3,18 +3,15 @@ import { createHash } from "node:crypto";
 import { readApplicationPagesStateAsync } from "./application-release-site.mts";
 import { readFileSync } from "node:fs";
 import { mkdtemp, readFile, readdir, rm, mkdir } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import { withReadOnlyReleaseChildren } from "./release-readonly-child-environment.mts";
 import { withCoordinatorDeadline } from "./release-coordinator-deadline.mts";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createAuditZip } from "./fixtures/audit-zip-fixture.mts";
 import { releaseCanonicalDigest as digest } from "./release-canonical.mts";
 import { applicationReleaseTrust as trust } from "./application-release-policy.mts";
 import { sha256 } from "./application-release-io.mts";
-import { metadataProtectionConsumerReady } from "./application-release-private.mts";
 import type { ReleaseSourceAttestationExpectation } from "./release-source-attestation.mts";
 import {
   bootstrapAssetNames,
@@ -2659,49 +2656,6 @@ void test("protection expiry during provider preimage reads prevents the followi
   }
 });
 
-void test("two fixed worker process entries on one runner each create a private reader scope", async () => {
-  const parent = await mkdtemp(path.join(tmpdir(), "application-sequential-entry-"));
-  try {
-    for (let index = 0; index < 2; index++) {
-      // Both commands reach the private reader scope and refuse before any
-      // provider request. The observer may log its fixed stage only.
-      const result = spawnSync(
-        process.execPath,
-        [
-          fileURLToPath(new URL("./application-release-private.mts", import.meta.url)),
-          index === 0 ? "observe" : "inert-invalid-operation",
-        ],
-        {
-          cwd: fileURLToPath(new URL("../", import.meta.url)),
-          env: {
-            PATH: process.env.PATH,
-            RUNNER_TEMP: parent,
-            GH_TOKEN: "inert-fixture-reader-token",
-          },
-          timeout: 30000,
-          encoding: "utf8",
-        },
-      );
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /Fixed application role failed/u);
-      if (index === 0)
-        assert.equal(
-          result.stderr.trim(),
-          "Application protection observation refused at source.\nFixed application role failed; private subprocess output is not retained.",
-        );
-    }
-    const entries = await readdir(parent);
-    assert.equal(entries.length, 2);
-    for (const entry of entries) {
-      const homes = await readdir(path.join(parent, entry));
-      assert.equal(homes.length, 1);
-      assert.match(homes[0]!, /^readonly-cli-/u);
-    }
-  } finally {
-    await rm(parent, { recursive: true, force: true });
-  }
-});
-
 void test("ordinary publication accepts only the native metadata extension after source transfer", async () => {
   const f = ordinaryFixture("native-context-extension");
   assert.equal(f.expected.custody.metadata_contexts, undefined);
@@ -3444,42 +3398,4 @@ void test("actual draft recovery metadata retains the exact SDK preimage and ign
   routes.length = 0;
   assert.equal(await observe(), undefined);
   assert.deepEqual(routes, [release]);
-});
-
-void test("renewal protection follows the exact role even when other signers have settled", () => {
-  const current = {
-    run_id: "43218696774",
-    run_attempt: 2,
-    source: "e0598d4d82e24633e20bbdaaa5652b5fbcf63a9d",
-    ref: "refs/tags/fixture",
-  };
-  const ready = ["releases", "preview", "stable"].map((role) => ({
-    name: `${role} / execute`,
-    run_id: Number(current.run_id),
-    run_attempt: current.run_attempt,
-    head_sha: current.source,
-    status: "in_progress",
-    steps: [{ name: "Execute only the attested fixed role worker", status: "in_progress" }],
-  }));
-  const check = (jobs: typeof ready, next: string | null = null) =>
-    metadataProtectionConsumerReady(
-      current,
-      "metadata-preview",
-      { total_count: jobs.length, jobs },
-      next,
-    );
-
-  const releases = { ...ready[0]!, status: "completed" };
-  const preview = ready[1]!;
-  const stable = { ...ready[2]!, status: "queued", steps: [] };
-  assert.equal(check([releases, stable]), false);
-  assert.equal(check([releases, { ...preview, steps: [] }, stable]), false);
-  assert.equal(check([releases, preview, stable]), true);
-  assert.throws(() => check(ready, "next-page"));
-  assert.throws(() => check([...ready, preview]));
-  assert.throws(() => check([releases, { ...preview, run_attempt: 1 }, stable]));
-  assert.throws(
-    () => check([releases, { ...preview, status: "completed" }, stable]),
-    /settled before protection/u,
-  );
 });

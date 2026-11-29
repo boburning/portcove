@@ -43,9 +43,20 @@
       "id": "wolfenstein-3d",
       "evidence_urls": [
         "https://maniacsvault.net/ecwolf/",
-        "https://maniacsvault.net/ecwolf/download.php"
+        "https://maniacsvault.net/ecwolf/download.php",
+        "https://github.com/ECWolfEngine/ECWolf/blob/ca1143ef008869f05c9db112289f561a3c9aa1c3/wadsrc/static/iwadinfo.txt#L88-L96"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "wolfenstein-3d-shareware-pc",
+          "title": "Wolfenstein 3D Shareware (PC data, WL1)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ECWolfEngine/ECWolf/blob/ca1143ef008869f05c9db112289f561a3c9aa1c3/wadsrc/static/iwadinfo.txt#L88-L96",
+            "https://maniacsvault.net/ecwolf/download.php"
+          ]
+        }
+      ]
     }
   },
   "route_facts_v1": {

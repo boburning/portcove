@@ -554,10 +554,21 @@ artifact publication. Accepted page, validation or Core progress can automatical
 start another operation within that opportunity; each operation keeps its existing
 three-minute admission budget. Request counts and refreshed clocks alone cannot
 authorize another batch. A hosted opportunity's observation step spends at most 1,800 GitHub API
-requests, about a third of the observed hourly allowance, so upstream-health and
-other workflows sharing the token keep capacity. The ceiling is a hard total.
-Each batch receives only the remaining allowance, and release and registry
-requests count against it. When the cap is reached after accepted progress, one
+charged requests, about a third of the observed hourly allowance, so
+upstream-health and other workflows sharing the token keep capacity. The ceiling
+is a hard total of provider-charged requests, not of transport attempts. Each
+batch receives only the remaining allowance, and release and registry requests
+count against it. On the release, asset and checksum observation path, a
+token-authorized `304 Not Modified` revalidation that carries GitHub's
+`x-ratelimit-resource: core` header does not consume the primary rate limit, so
+it is reported as `uncharged_conditional_requests` and not charged. Every other
+attempt stays charged, including anonymous 304s, 304s without that header and the
+conditional reads of the identity, mod and popularity lanes; the mod and
+popularity allowances also count attempts. The report's `requests` counts every transport
+attempt, so an opportunity of mostly unchanged sources may make more attempts
+than the ceiling; the deadline, the per-source budget, the fair-source turn and
+the 5% provider reserve still bound it, and GitHub's secondary limits still
+count 304s through the existing deferral. When the cap is reached after accepted progress, one
 final operation may reproject still-fresh, complete GitHub facts for managed
 ports under the current Core policy. It receives zero provider requests and
 uses the existing deadline and handoff limits. It retains the original freshness
@@ -734,6 +745,10 @@ oversized diagnostic summary reports omission counts and the runtime-checkpoint
 digest instead of claiming complete exported coverage. The legacy artifact keeps
 its existing seven-day retention. Unique handoff directories prevent old outputs
 from being uploaded as a later invocation's evidence.
+
+An unclassified GitHub source-loop failure retains the last recorded observer
+operation. A later cleanup failure can follow that operation. The diagnostic
+uses predefined text. Typed failures retain their rules and continuation evidence.
 
 Retired configuration caches are removed only after replacement, under their
 existing exact checkpoint locks and validated configuration identities. Current
@@ -1431,6 +1446,20 @@ Listing scope binds each listing's normalized declaration and the release
 projection's implementation and platform inventory. Changes to declaration
 normalization reopen only scopes whose normalized declarations change.
 
+The publisher keeps a listing's prior signed observation when its release scope,
+admitted repository and catalog port presentation still match. Besides the
+fields the shared declaration hash already ignores (`listed_at`, `funding_urls`,
+`implementation`, `mod_portals` and `official_setup_id`), it also ignores:
+
+- artwork, collection covers and media;
+- the player-facing `summary` and `manual_setup` guide;
+- original-game evidence URLs appended in order (#9549), and descriptive source
+  editions added without changing an accepted one (#9365).
+
+The observer still binds the full declaration and re-reads a scope whose prose
+changed. Other release-relevant declaration changes drop the signed observation
+until the observer re-reads the repository.
+
 A source whose consumers are all descriptive listings also keeps each of its
 four newest published releases' own text, for generated registration's
 release-text rule only: its observer configuration says so
@@ -2096,6 +2125,27 @@ assert that every package at the destination is compatible with this port.
 GameBanana and Thunderstore destinations enable the existing read-only browser
 in released clients. Other destinations open in the browser. Package and
 profile actions still require the existing operational contracts.
+
+#### Reviewed mod support statements
+
+Many READMEs say the port loads mods but name no site where players find them.
+`crates/portcove-core/catalog/mod-support-statements.json` holds one reviewed
+statement per listing. Each entry gives the README blob and line where the
+statement was reviewed, and the SHA-256 of the line after Unicode
+normalization (NFKC) and whitespace collapsing. The first 726 entries come from
+the [2026-11-28 README mod survey](evidence/mod-ecosystem-survey-2026-11-28.md).
+A statement must be a line of at least four words; a bare heading such as
+`## Mods` could outlive the text it introduced. New entries need the same
+review. The observer never decides by itself that a
+README states mod support.
+
+Each time the lane reads a repository that has reviewed statements, it records
+every statement digest with the line where it now appears. If the line no
+longer appears, it records `null`. A statement can move within the README; only
+its text identifies it. A README the provider no longer serves withdraws every
+statement. A statement is an explanation, not a destination: it grants no
+website, browsing, installation or folder action. A listing that has any mod
+website does not need one.
 
 ### GameBanana port sections
 

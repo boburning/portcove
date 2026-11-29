@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "progear",
-      "evidence_urls": ["https://github.com/omegakatana92/Progear-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Progear-Recomp",
+        "https://github.com/omegakatana92/Progear-Recomp/blob/5c8629fd525441960044e75f2ea236f3ca3bf5d3/README.md#L3-L14"
+      ],
+      "source_editions": [
+        {
+          "id": "progear-cps2-progear",
+          "title": "Progear (CPS-2, Europe 010117, progear)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Progear-Recomp/blob/5c8629fd525441960044e75f2ea236f3ca3bf5d3/README.md#L3-L14"
+          ]
+        }
+      ]
     },
     "original_game_title": "Progear",
     "artwork": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "sonic-riders-zero-gravity",
-      "evidence_urls": ["https://github.com/KnivesDevilish/SR-ZGS"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/KnivesDevilish/SR-ZGS",
+        "https://github.com/KnivesDevilish/SR-ZGS/blob/d13556dae0a4a5f9b41f2446f6f3f093b9674111/README.md#L258-L271"
+      ],
+      "source_editions": [
+        {
+          "id": "sonic-riders-zero-gravity-wii",
+          "title": "Sonic Riders: Zero Gravity (Wii, NTSC-U RS9E8P)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/KnivesDevilish/SR-ZGS/blob/d13556dae0a4a5f9b41f2446f6f3f093b9674111/README.md#L258-L271"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sonic Riders: Zero Gravity",
     "artwork": {

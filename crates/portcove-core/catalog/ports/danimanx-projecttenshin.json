@@ -41,6 +41,14 @@
         }
       ]
     },
-    "original_game_title": "Dead or Alive 3"
+    "original_game_title": "Dead or Alive 3",
+    "artwork": {
+      "game_id": 1389,
+      "cover_id": 107355,
+      "image_id": "co2au3",
+      "image_sha256": "71ac6e59f8d26522f8b48f4382d3a1ff368ddfb38952f82d14a7fe6a5402e5c1",
+      "game_slug": "dead-or-alive-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

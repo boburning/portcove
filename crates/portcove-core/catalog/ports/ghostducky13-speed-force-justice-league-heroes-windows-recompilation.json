@@ -15,6 +15,14 @@
       ],
       "source_editions": []
     },
-    "original_game_title": "Justice League Heroes"
+    "original_game_title": "Justice League Heroes",
+    "artwork": {
+      "game_id": 5872,
+      "cover_id": 78916,
+      "image_id": "co1ow4",
+      "image_sha256": "709af6ef1f3c49c3b63b493ace779d751d7817e18a180e3448c25ce9196187f5",
+      "game_slug": "justice-league-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

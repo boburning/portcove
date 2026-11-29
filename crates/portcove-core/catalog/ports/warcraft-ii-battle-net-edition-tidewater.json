@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "warcraft-ii-battle-net-edition",
-      "evidence_urls": ["https://github.com/nlwstein/tidewater"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/nlwstein/tidewater",
+        "https://github.com/nlwstein/tidewater/blob/d759f5586e87f07aa13b7b18b1d42649786dc030/README.md#L3-L9"
+      ],
+      "source_editions": [
+        {
+          "id": "warcraft-ii-battle-net-edition-pc",
+          "title": "Warcraft II: Battle.net Edition (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/nlwstein/tidewater/blob/d759f5586e87f07aa13b7b18b1d42649786dc030/README.md#L3-L9"
+          ]
+        }
+      ]
     },
     "original_game_title": "Warcraft II: Battle.net Edition"
   }

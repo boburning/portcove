@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ultima-underworld",
-      "evidence_urls": ["https://github.com/PQMarine/UnderworldRevisited"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/PQMarine/UnderworldRevisited",
+        "https://github.com/PQMarine/UnderworldRevisited/blob/0e1397c3491d3b4fbd023fb911125430effb9bde/README.md#L17-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "ultima-underworld-pc",
+          "title": "Ultima Underworld: The Stygian Abyss (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/PQMarine/UnderworldRevisited/blob/0e1397c3491d3b4fbd023fb911125430effb9bde/README.md#L17-L20"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ultima Underworld I"
   }

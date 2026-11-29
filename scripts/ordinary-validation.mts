@@ -937,7 +937,6 @@ for (const [file, tests] of [
       "scripts/release-control-step-bridge.test.mts",
       "scripts/production-controller-admission.test.mts",
       "scripts/release-bootstrap-preparation.test.mts",
-      "scripts/application-release-native.test.mts",
       "scripts/release-publication-result-artifact.test.mts",
       "scripts/release-immutable-publication.test.mts",
       "scripts/release-candidate-signing-recovery.test.mts",
@@ -2409,33 +2408,14 @@ const applicationReleaseTests = ordinaryFamily("application-release-contract-tes
 for (const file of [
   "scripts/application-release-build-inputs.mts",
   "scripts/application-release-io.mts",
-  "scripts/application-release-tools.mts",
   "scripts/application-release-feed.mts",
   "scripts/application-release-run-title.mts",
-  "scripts/application-release-transfer.mts",
-  "scripts/application-release-source.mts",
   "scripts/application-release-source-git.mts",
-  "scripts/application-release-private.mts",
-  "scripts/application-release-native-execution.mts",
-  "scripts/application-release-native.mts",
-  "scripts/application-release-native-owner.ps1",
   "scripts/release-hosted-native-windows-owner-mechanism.ps1",
   "scripts/native-qualification-account.cs.txt",
 ])
   explicitNodeTests.set(file, [
     ...new Set([...(explicitNodeTests.get(file) ?? []), ...applicationReleaseTests]),
-  ]);
-
-for (const file of [
-  "package.json",
-  "pnpm-lock.yaml",
-  "scripts/github-client.mts",
-  "scripts/release-control-inputs.mts",
-  "scripts/release-semantic-disposition-reader.mts",
-])
-  explicitNodeTests.set(file, [
-    ...(explicitNodeTests.get(file) ?? []),
-    "scripts/application-release-budget.test.mts",
   ]);
 
 explicitNodeTests.set("scripts/release-controller-fixture-scope.mts", [
@@ -2470,13 +2450,11 @@ const workflowTests = new Map([
     ],
   ],
   ["release.yml", ["scripts/release-workflow.test.mts"]],
-  ["application-release.yml", applicationReleaseTests],
-  ["application-release-assembly.yml", applicationReleaseTests],
-  ["application-release-native.yml", applicationReleaseTests],
-  ["application-release-package.yml", applicationReleaseTests],
-  ["application-release-private.yml", applicationReleaseTests],
   ["qualification.yml", ["scripts/qualification-coverage.test.mts"]],
-  ["maintenance-inventory.yml", ["scripts/maintenance-inventory.test.mts"]],
+  [
+    "maintenance-inventory.yml",
+    ["scripts/maintenance-inventory.test.mts", "scripts/maintenance-digest-delivery.test.mts"],
+  ],
   [
     "configured-upstream-observer.yml",
     [
@@ -2641,8 +2619,6 @@ for (const file of [
     "scripts/release-hosted-native-windows-bootstrap.test.mts",
     "scripts/assembler-job-identity.test.mts",
     "scripts/release-bootstrap-preparation.test.mts",
-    "scripts/application-release-budget.test.mts",
-    "scripts/application-release-native.test.mts",
     "scripts/application-release-qualification.test.mts",
     "scripts/release-publication-source.test.mts",
     "scripts/release-publication-controller.test.mts",
@@ -2836,20 +2812,6 @@ explicitNodeTests.set("scripts/github-artifact-download.mts", [
   "scripts/release-signing-handoff.test.mts",
   "scripts/release-tuf-role-artifact.test.mts",
 ]);
-
-for (const file of [
-  "package.json",
-  "pnpm-lock.yaml",
-  "scripts/github-client.mts",
-  "scripts/github-artifact-download.mts",
-  "scripts/release-custody-provider.mts",
-])
-  explicitNodeTests.set(file, [
-    ...new Set([
-      ...(explicitNodeTests.get(file) ?? []),
-      "scripts/application-release-artifacts.test.mts",
-    ]),
-  ]);
 
 for (const name of [
   "ci-health",

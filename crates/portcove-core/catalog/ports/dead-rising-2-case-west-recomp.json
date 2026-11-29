@@ -68,9 +68,21 @@
       "id": "dead-rising-2-case-west",
       "evidence_urls": [
         "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp",
-        "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/releases/tag/v1.1.2"
+        "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/releases/tag/v1.1.2",
+        "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L5-L10",
+        "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L46-L55"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dead-rising-2-case-west-xbox-360",
+          "title": "Dead Rising 2: Case West (Xbox 360 XBLA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L5-L10",
+            "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L46-L55"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dead Rising 2: Case West"
   }

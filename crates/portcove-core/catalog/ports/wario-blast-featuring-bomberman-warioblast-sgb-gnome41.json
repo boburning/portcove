@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "wario-blast-featuring-bomberman",
-      "evidence_urls": ["https://github.com/gnome41/WarioBlast-SGB"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/gnome41/WarioBlast-SGB",
+        "https://github.com/gnome41/WarioBlast-SGB/blob/0429049fe35f65310d17cbfd6cfd4be6a255deb8/README.md#L8-L21"
+      ],
+      "source_editions": [
+        {
+          "id": "wario-blast-featuring-bomberman-game-boy-usa-europe-sgb",
+          "title": "Wario Blast Featuring Bomberman! (Game Boy, USA/Europe, SGB-enhanced)",
+          "system": "game-boy",
+          "evidence_urls": [
+            "https://github.com/gnome41/WarioBlast-SGB/blob/0429049fe35f65310d17cbfd6cfd4be6a255deb8/README.md#L8-L21"
+          ]
+        }
+      ]
     },
     "original_game_title": "Wario Blast Featuring Bomberman!"
   }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/razzconnect/basara4-native-pc"],
       "source_editions": []
     },
-    "original_game_title": "Sengoku Basara 4 Sumeragi"
+    "original_game_title": "Sengoku Basara 4 Sumeragi",
+    "artwork": {
+      "game_id": 42976,
+      "cover_id": 592333,
+      "image_id": "cocp1p",
+      "image_sha256": "9ecd4b7430725816c0813bda50112ea02ad0ad3aba65bde2b1575467d8f26dc4",
+      "game_slug": "sengoku-basara-4-sumeragi",
+      "match_kind": "underlying-game"
+    }
   }
 }

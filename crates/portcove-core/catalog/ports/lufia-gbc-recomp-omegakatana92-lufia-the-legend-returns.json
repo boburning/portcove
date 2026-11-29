@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lufia-gbc-recomp-omegakatana92-lufia-the-legend-returns",
+    "project_url": "https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp",
+    "name": "Lufia: The Legend Returns / Lufia GBC Recomp (omegakatana92)",
+    "summary": "A fan-made recompilation of Lufia: The Legend Returns for Game Boy Color. Requires the user's own legally obtained ROM. No copyrighted ROM or game assets are included. Supports fullscreen with Alt+Enter, keyboard controls, and community contributions. Switch 2 support may be considered.",
+    "issue_number": 3363,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "lufia-the-legend-returns",
+      "evidence_urls": ["https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Lufia: The Legend Returns"
+  }
+}

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "giga-wing",
-      "evidence_urls": ["https://github.com/omegakatana92/Gigawing-Recomp-"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Gigawing-Recomp-",
+        "https://github.com/omegakatana92/Gigawing-Recomp-/blob/aba122619a8d73d1e8c48410b9eb25383532afc9/README.md#L61-L68"
+      ],
+      "source_editions": [
+        {
+          "id": "giga-wing-cps2-gigawing",
+          "title": "Giga Wing (CPS-2, USA 990222, gigawing)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Gigawing-Recomp-/blob/aba122619a8d73d1e8c48410b9eb25383532afc9/README.md#L61-L68"
+          ]
+        }
+      ]
     },
     "original_game_title": "Giga Wing",
     "artwork": {

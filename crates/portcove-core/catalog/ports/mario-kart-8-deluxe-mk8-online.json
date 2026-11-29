@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "mario-kart-8-deluxe",
-      "evidence_urls": ["https://github.com/Vnnc1/MK8-online"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Vnnc1/MK8-online",
+        "https://github.com/Vnnc1/MK8-online/blob/647035c5ca1a67f72276e46bb7f2bc1dff5cdcb0/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "mario-kart-8-deluxe-switch-4-0-1",
+          "title": "Mario Kart 8 Deluxe (Nintendo Switch, version 4.0.1)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Vnnc1/MK8-online/blob/647035c5ca1a67f72276e46bb7f2bc1dff5cdcb0/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mario Kart 8 Deluxe",
     "artwork": {

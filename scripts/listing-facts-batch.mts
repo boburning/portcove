@@ -79,6 +79,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -171,6 +172,44 @@ export const batchBranchPrefix = "automation/listing-facts-batch-";
 export const inputsArtifactPrefix = "listing-facts-batch-inputs-";
 /** The run's outputs record: digests of the facts table and batch patch it produced. */
 export const outputsArtifactPrefix = "listing-facts-batch-outputs-";
+/** The combining job's inspection receipts, kept apart from the evictable cache. */
+export const inspectionsArtifactPrefix = "listing-facts-inspections-";
+
+/**
+ * Earlier runs whose retained inspection receipts may be reused, newest first:
+ * only this repository's scheduled or dispatched `main` runs of this workflow,
+ * and after a re-run this run's own earlier attempts. Each entry names the
+ * exact artifact to look up.
+ */
+export function retainedInspectionCandidates(
+  runs: unknown,
+  repo: string,
+  current: { runId: string; attempt: number },
+): { runId: string; name: string }[] {
+  if (!isRecord(runs) || !Array.isArray(runs.workflow_runs)) return [];
+  const names: { runId: string; name: string }[] = [];
+  for (const run of runs.workflow_runs) {
+    if (
+      !isRecord(run) ||
+      typeof run.id !== "number" ||
+      !Number.isSafeInteger(run.id) ||
+      typeof run.run_attempt !== "number" ||
+      !Number.isSafeInteger(run.run_attempt) ||
+      run.run_attempt < 1 ||
+      run.head_branch !== "main" ||
+      !isRecord(run.head_repository) ||
+      run.head_repository.full_name !== repo ||
+      (run.event !== "schedule" && run.event !== "workflow_dispatch")
+    )
+      continue;
+    const id = String(run.id);
+    const last =
+      id === current.runId ? Math.min(run.run_attempt, current.attempt) - 1 : run.run_attempt;
+    for (let attempt = last; attempt >= 1; attempt -= 1)
+      names.push({ runId: id, name: `${inspectionsArtifactPrefix}${id}-${attempt}` });
+  }
+  return names;
+}
 /** Title prefix of the one issue per stop condition. */
 export const stopIssuePrefix = "Listing facts batch stopped: ";
 export const freshnessIssueTitle = "Listing facts batch: facts are falling behind the clock";
@@ -3881,6 +3920,51 @@ async function main(argv: string[]): Promise<string> {
       }
       return "No verified proposal inspection receipts were recovered.\n";
     }
+    case "restore-retained-inspections": {
+      // The Actions cache can be evicted; the combining job also keeps its
+      // receipts as an artifact. `attach-inspections` validates them next.
+      const attempt = Number(option["run-attempt"]);
+      if (!option.output || !option["run-id"] || !Number.isSafeInteger(attempt) || attempt < 1)
+        throw new Error("Retained inspection restore needs --output, --run-id and --run-attempt.");
+      if (existsSync(option.output) && statSync(option.output).size > 0)
+        return "Inspection receipts are already present.\n";
+      const credential = token();
+      if (!credential) return "No token to read retained inspection receipts.\n";
+      const repo = repository();
+      const runs = await githubJson(
+        `https://api.github.com/repos/${repo}/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30`,
+        credential,
+      ).catch((error: unknown) => {
+        process.stderr.write(
+          `This workflow's recent runs could not be read: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        return undefined;
+      });
+      for (const candidate of retainedInspectionCandidates(runs, repo, {
+        runId: option["run-id"],
+        attempt,
+      })) {
+        const facts = await readRetainedInspections(
+          candidate.runId,
+          candidate.name,
+          credential,
+        ).catch((error: unknown) => {
+          process.stderr.write(
+            `Retained inspections ${candidate.name} are unavailable: ${error instanceof Error ? error.message : String(error)}\n`,
+          );
+          return undefined;
+        });
+        if (!facts) continue;
+        // Written beside the target and moved in whole: a partial file would
+        // hide the receipts from the later recovery step.
+        mkdirSync(path.dirname(option.output), { recursive: true });
+        const temporary = `${option.output}.${process.pid}.tmp`;
+        writeFileSync(temporary, facts, { flag: "wx" });
+        renameSync(temporary, option.output);
+        return `Restored retained inspections ${candidate.name} (${facts.length} bytes).\n`;
+      }
+      return "No retained inspection artifact was found.\n";
+    }
     case "delivery-rules-check": {
       if (!option.base || !option.head)
         throw new Error("delivery-rules-check needs --base and --head.");
@@ -4548,6 +4632,49 @@ async function runArtifact(
   });
   if (!response.ok) return `The run's ${name} artifact answered ${response.status}.`;
   return artifactFiles(Buffer.from(await response.arrayBuffer()), allowed);
+}
+
+/** One retained receipts artifact's `facts.json`, or undefined when unusable. */
+async function readRetainedInspections(runId: string, name: string, credential: string) {
+  const repo = repository();
+  const result = await githubJson(
+    `https://api.github.com/repos/${repo}/actions/runs/${runId}/artifacts?name=${name}`,
+    credential,
+  );
+  if (!isRecord(result) || !Array.isArray(result.artifacts) || result.artifacts.length !== 1)
+    return;
+  const artifact: unknown = result.artifacts[0];
+  if (
+    !isRecord(artifact) ||
+    artifact.name !== name ||
+    artifact.expired !== false ||
+    !isRecord(artifact.workflow_run) ||
+    String(artifact.workflow_run.id) !== runId ||
+    typeof artifact.id !== "number" ||
+    !Number.isSafeInteger(artifact.id) ||
+    artifact.id < 1 ||
+    typeof artifact.size_in_bytes !== "number" ||
+    !Number.isSafeInteger(artifact.size_in_bytes) ||
+    artifact.size_in_bytes < 22 ||
+    // The bounded download helper's default ceiling.
+    artifact.size_in_bytes > 8 * 1024 * 1024 ||
+    typeof artifact.digest !== "string" ||
+    !/^sha256:[a-f0-9]{64}$/u.test(artifact.digest)
+  )
+    return;
+  const { downloadGitHubArtifactArchive } = await import("./github-artifact-download.mts");
+  const archive = await downloadGitHubArtifactArchive(
+    `repos/${repo}/actions/artifacts/${artifact.id}/zip`,
+    {
+      credential: { kind: "explicit", token: credential },
+      maxBytes: artifact.size_in_bytes,
+      deadline: performance.now() + Math.min(60_000, (stepDeadline.at ?? Infinity) - Date.now()),
+    },
+  );
+  if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
+    return;
+  const facts = artifactFiles(archive, ["facts.json"]).get("facts.json");
+  return facts?.length ? facts : undefined;
 }
 
 async function readSealedProposedOutputs(runId: string) {

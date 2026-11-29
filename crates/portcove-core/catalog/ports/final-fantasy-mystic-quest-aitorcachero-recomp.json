@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "final-fantasy-mystic-quest-aitorcachero-recomp",
+    "origin": {
+      "project_url": "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1454274816"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "final-fantasy-mystic-quest-aitorcachero-recomp",
+    "project_url": "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp",
+    "release_url": "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp/releases",
+    "name": "Final Fantasy: Mystic Quest / FF Mystic Quest Recomp (aitorcachero)",
+    "summary": "Windows recompilation of the Super Nintendo game Final Fantasy: Mystic Quest. Upstream documents an integrated launcher and an original ROM requirement.",
+    "listed_at": "2026-11-29",
+    "original_game_title": "Final Fantasy: Mystic Quest",
+    "original_game": {
+      "format_version": 1,
+      "id": "final-fantasy-mystic-quest",
+      "evidence_urls": [
+        "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp/blob/92eda9f135ad39804f67a9cce394ee96cf911df1/README.md#L1-L6"
+      ],
+      "source_editions": []
+    }
+  }
+}

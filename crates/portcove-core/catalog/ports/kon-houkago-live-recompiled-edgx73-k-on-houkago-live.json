@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "k-on-houkago-live",
-      "evidence_urls": ["https://github.com/EDGX73/KOn-Houkago-Live-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/EDGX73/KOn-Houkago-Live-Recompiled",
+        "https://github.com/EDGX73/KOn-Houkago-Live-Recompiled/blob/690ed0b7d52a4da2b0cc2aa001700b47f3ec4170/README.md#L47-L50"
+      ],
+      "source_editions": [
+        {
+          "id": "k-on-houkago-live-psp-japan-uljm05709",
+          "title": "K-On! Houkago Live!! (PSP, Japan ULJM05709)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/EDGX73/KOn-Houkago-Live-Recompiled/blob/690ed0b7d52a4da2b0cc2aa001700b47f3ec4170/README.md#L47-L50"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

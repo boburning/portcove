@@ -52,8 +52,6 @@ export const controllerToolChildren = Object.freeze([
 ] as const);
 export const controllerToolAssets = Object.freeze([
   "deny.toml",
-  ".github/workflows/application-release.yml",
-  ".github/workflows/application-release-package.yml",
   ".github/workflows/application-update-production.yml",
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",

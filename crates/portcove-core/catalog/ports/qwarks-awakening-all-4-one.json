@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
-    "original_game_title": "Ratchet & Clank: All 4 One"
+    "original_game_title": "Ratchet & Clank: All 4 One",
+    "artwork": {
+      "game_id": 1796,
+      "cover_id": 97228,
+      "image_id": "co230s",
+      "image_sha256": "d16d75c112ec328ba8e47e39edcbd630fbe48abb3ec62ade14dd93b68196c1d0",
+      "game_slug": "ratchet-clank-all-4-one",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -21,10 +21,18 @@
 #   checkpoint. Push and scheduled runs never pass it; without a published
 #   checkpoint pointer they publish exactly as before history existed.
 #
-# - Listing-body retention (#1422) is at `ledger`: each run serves the verified
-#   listing-floor ledger and prunes nothing. The lead activates `window` in a
-#   separate reviewed change once a run has published the ledger and the next
-#   run has verified it (docs/RELEASING.md, "Catalog listing-body window"). It
+# - Pages hosting (#1422, docs/design/PUBLICATION-HOSTING.md): the live Pages
+#   source selects the route. Under "Deploy from a branch" the publish job pushes
+#   `gh-pages` exactly as before and then mirrors the pushed tree into a verified
+#   `pages-state` generation, failing the run loudly (after publication) if the
+#   generation composed from the previous one differs from the pushed tree.
+#   Under "GitHub Actions" it composes from the verified `pages-state` tip, never
+#   writes `gh-pages`, and `pages-deploy.yml` deploys the tip.
+#
+# - Listing-body retention (#1422) is at `window`: each run serves the verified
+#   listing-floor ledger and prunes superseded listing bodies from the served
+#   tree; they stay in gh-pages history. Turning it off is `ledger`, the full
+#   restore, then `all` (docs/RELEASING.md, "Catalog listing-body window"). It
 #   never runs beside checkpointed history.
 #
 # Each signing job runs in its own catalog signing environment, which only
@@ -92,7 +100,7 @@ concurrency:
 env:
   # all: serve every listing body (unchanged). ledger: also serve the verified
   # listing-floor ledger. window: also prune superseded listing bodies.
-  CATALOG_RETAIN_BODIES: ledger
+  CATALOG_RETAIN_BODIES: window
 
 jobs:
   prepare:
@@ -107,6 +115,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pages: read
     outputs:
       publish: ${{ steps.decide.outputs.publish }}
       commit: ${{ steps.commit.outputs.commit }}
@@ -134,22 +143,20 @@ jobs:
       # The GitHub client loads @octokit/core from the locked dependencies.
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Read the published catalog
+        id: site
         run: |
           set -euo pipefail
-          # Fail closed: only a missing branch means nothing is published yet.
-          # ls-remote exits 2 only for a missing branch; any other failure stops the run.
-          rc=0; git ls-remote --exit-code --heads origin gh-pages > /dev/null || rc=$?
-          if [ "$rc" = 0 ]; then
-            # Every later step reads only the published tree, never its history.
-            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            git worktree add --quiet --detach site refs/remotes/origin/gh-pages
-          elif [ "$rc" != 2 ]; then
-            echo "::error::Could not read gh-pages (git ls-remote exited $rc)"; exit 1
-          fi
+          # Branch source: a depth-1 `gh-pages` worktree, as before (only a missing
+          # branch means nothing is published yet). Workflow source, or a branch
+          # source after a flip-back: the verified pages-state generation as a
+          # local worktree. Every later step reads only the published tree.
+          node scripts/pages-site.mts checkout --site site
           if [ -d site/catalog ]; then echo "PRIOR=site/catalog" >> "$GITHUB_ENV"; else echo "PRIOR=none" >> "$GITHUB_ENV"; fi
       - name: Read back the previous catalog publication after the Pages queue
         id: late-readback
-        if: github.event_name == 'schedule'
+        # Commit-based; under a generation the deploy job's served-marker read-back
+        # and the hourly reconciler observe the previous publication instead.
+        if: github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'
         continue-on-error: true
         timeout-minutes: 2
         run: |
@@ -420,7 +427,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: write # gh-pages (branch source) and the pages-state pointer
+      actions: read # verifies and downloads generation artifacts
+      pages: read # reads the live Pages source
+    outputs:
+      mode: ${{ steps.publish.outputs.mode }}
+      parity: ${{ steps.generation.outputs.parity }}
+      generation_failed: ${{ steps.generation-outcome.outputs.failed }}
+      generation: ${{ steps.generation.outputs.generation }}
     env:
       COMMIT: ${{ needs.prepare.outputs.commit }}
       PRIOR_DIGEST: ${{ needs.prepare.outputs.prior_digest }}
@@ -429,8 +443,9 @@ jobs:
       HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
       CATALOG_READER_ACTIVATION: ${{ needs.prepare.outputs.reader_activation }}
       RETAIN_BODIES: ${{ needs.prepare.outputs.retain_bodies || 'all' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # Credentials stay for the gh-pages push.
+      # Credentials stay for the gh-pages and pages-state pushes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.commit }}
@@ -479,16 +494,14 @@ jobs:
             --revision "$COMMIT" --observed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --prior "$RUNNER_TEMP/catalog-work/prior-browse" \
             --output "$RUNNER_TEMP/catalog-work/repository/browse"
-      - name: Publish the repository to the Pages branch
+      - name: Publish the repository to the Pages branch or compose it from the verified generation
+        id: publish
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           repository="$RUNNER_TEMP/catalog-work/repository"
-          for attempt in 1 2 3 4; do
-            # The new commit needs only the current head as its parent.
-            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+          stage_catalog() {
             # A reader withdrawn or replaced on the fresh Pages base stops the push.
             if [ -n "$CATALOG_READER_ACTIVATION" ]; then
               node scripts/catalog-released-reader.mts site
@@ -512,6 +525,27 @@ jobs:
             fi
             node scripts/catalog-definition-reader-gate.mts recheck "$RUNNER_TEMP/catalog-work" site
             node scripts/listing-cover-reader-proof.mts "$RUNNER_TEMP/catalog-work" site
+          }
+          # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+          node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+          mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" = workflow ]; then
+            # Segmented history restores PRIOR_COMMIT from gh-pages; it has no
+            # generation route yet and never runs beside the body window.
+            if [ -n "$HISTORY_MODE" ]; then echo "::error::Checkpointed catalog history is not supported under the GitHub Actions Pages source"; exit 1; fi
+            # The verified tip; its catalog must still be the prior prepare read.
+            node scripts/pages-site.mts checkout --mode workflow --site site
+            stage_catalog
+            exit 0
+          fi
+          for attempt in 1 2 3 4; do
+            # The new commit needs only the current head as its parent.
+            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+            # After a flip-back, gh-pages first takes the verified generation.
+            node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            stage_catalog
             git -C site commit --quiet -m "Publish the official catalog from $COMMIT"
             # Bound the actual complete Pages tree, including the application and
             # browse output. Keep margin below GitHub Pages' published 1 GB limit.
@@ -526,6 +560,79 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::error::Could not publish the catalog to gh-pages"; exit 1
+      # Branch source: these mirror the pushed tree and prove parity after the
+      # publication, so they never block it; the readback job fails the run on a
+      # parity failure. Workflow source: they are the publication.
+      - id: generation
+        continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
+        # A hung mirror must not skip the work upload and readback below.
+        timeout-minutes: 15
+        uses: ./.github/actions/pages-generation
+        with:
+          mode: ${{ steps.publish.outputs.mode }}
+          component: catalog
+      - name: Record whether the Pages generation steps completed
+        id: generation-outcome
+        if: always()
+        env:
+          OUTCOME: ${{ steps.generation.outcome }}
+        run: |
+          if [ "$OUTCOME" = failure ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
+      # The readback job needs the assembled files after this job ends.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalog-published-work
+          path: ${{ runner.temp }}/catalog-work
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: publish
+    if: needs.publish.result == 'success' && needs.publish.outputs.mode == 'workflow'
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-deploy.yml
+
+  readback:
+    needs: [prepare, publish, deploy]
+    # A pending producer deploy can be cancelled by a newer one in the `pages`
+    # group; the step below then proves the served generation contains ours.
+    if: >-
+      always() && needs.publish.result == 'success' &&
+      (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+      HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
+      PAGES_MODE: ${{ needs.publish.outputs.mode }}
+      PAGES_PARITY: ${{ needs.publish.outputs.parity }}
+      PAGES_GENERATION_FAILED: ${{ needs.publish.outputs.generation_failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalog-published-work
+          path: ${{ runner.temp }}/catalog-work
+      - name: Prove a superseding deploy serves this generation
+        if: needs.deploy.result == 'cancelled'
+        env:
+          GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |
@@ -607,9 +714,13 @@ jobs:
       # listing changes unpublished, or a capacity guard failure
       # measured on the staged target, still fails the run so a person
       # resolves it instead of it repeating silently.
-      - name: Fail the run when listing publication stopped or is pending, or the capacity guard failed
+      - name: Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed
         run: |
           set -euo pipefail
+          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
+            echo "::error title=Pages parity::The catalog was published to gh-pages, but the pages-state generation (parity: ${PAGES_PARITY:-none}) failed; see the publish job's Pages steps."
+            pages_failed=1
+          fi
           node --input-type=module -e '
             import {appendFileSync, existsSync, readFileSync} from "node:fs";
             const report = JSON.parse(readFileSync(process.argv[1], "utf8"));
@@ -645,3 +756,4 @@ jobs:
             }
             process.exit(1);
           ' "$RUNNER_TEMP/catalog-work/observation-projection.json" "$RUNNER_TEMP/catalog-work/capacity-guard.json"
+          exit "${pages_failed:-0}"

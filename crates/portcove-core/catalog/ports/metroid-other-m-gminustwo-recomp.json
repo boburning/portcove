@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "metroid-other-m",
-      "evidence_urls": ["https://github.com/gminustwo/otherm-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/gminustwo/otherm-recomp",
+        "https://github.com/gminustwo/otherm-recomp/blob/7f0bbd2771b085e6b231f30f429b21712ef38fe2/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "metroid-other-m-wii-usa-r3oe01-rev1",
+          "title": "Metroid: Other M (Wii, USA R3OE01 revision 1)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/gminustwo/otherm-recomp/blob/7f0bbd2771b085e6b231f30f429b21712ef38fe2/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Metroid: Other M"
+    "original_game_title": "Metroid: Other M",
+    "artwork": {
+      "game_id": 1113,
+      "cover_id": 528942,
+      "image_id": "cobc4u",
+      "image_sha256": "ae10b5ca7962e1e9b88b168d920bd3e13ad2950600839a1fb6ebad99b2a65d62",
+      "game_slug": "metroid-other-m",
+      "match_kind": "underlying-game"
+    }
   }
 }

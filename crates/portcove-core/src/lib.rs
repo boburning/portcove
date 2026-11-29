@@ -439,7 +439,7 @@ pub use package_shape::{
 pub use port_recommendation::{
     PORT_RECOMMENDATION_POLICY, PortRecommendationAssessment, PortRecommendationInput,
     PortRecommendationStatus, RecommendationCandidate, RecommendationCandidateAssessment,
-    RecommendationClaim, RecommendationContext, RecommendationDimension,
+    RecommendationClaim, RecommendationCondition, RecommendationContext, RecommendationDimension,
     RecommendationDimensionAssessment, RecommendationDimensionState, RecommendationEvidence,
     RecommendationEvidenceAssessment, RecommendationEvidenceDisposition,
     RecommendationEvidenceKind, RecommendationOperationEligibility, RecommendationReason,

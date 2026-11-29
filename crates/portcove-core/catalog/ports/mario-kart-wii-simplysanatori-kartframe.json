@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "mario-kart-wii",
-      "evidence_urls": ["https://github.com/simplysanatori/KartFrame"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/simplysanatori/KartFrame",
+        "https://github.com/simplysanatori/KartFrame/blob/d91c2c6a85e81a6368b6a8a0221c4db49592b061/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "mario-kart-wii-wii-pal-rmcp01",
+          "title": "Mario Kart Wii (Wii, PAL RMCP01)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/simplysanatori/KartFrame/blob/d91c2c6a85e81a6368b6a8a0221c4db49592b061/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Mario Kart Wii"
+    "original_game_title": "Mario Kart Wii",
+    "artwork": {
+      "game_id": 2183,
+      "cover_id": 94766,
+      "image_id": "co214e",
+      "image_sha256": "99649b10acf61fded11decddbd2ad02ddb1b91e2ebbc92123b1a5242029cf9e9",
+      "game_slug": "mario-kart-wii",
+      "match_kind": "underlying-game"
+    }
   }
 }

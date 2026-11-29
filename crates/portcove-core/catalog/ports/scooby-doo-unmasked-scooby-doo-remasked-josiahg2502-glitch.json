@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "scooby-doo-unmasked-scooby-doo-remasked-josiahg2502-glitch",
+    "project_url": "https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked",
+    "name": "Scooby-Doo! Unmasked / Scooby-Doo-ReMasked",
+    "summary": "Statically recompiled PC port of Scooby-Doo! Unmasked (GameCube): 4K, true widescreen, 120 fps, HDR. Bring your own disc.",
+    "issue_number": 8676,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "scooby-doo-unmasked",
+      "evidence_urls": ["https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked"],
+      "source_editions": []
+    },
+    "original_game_title": "Scooby-Doo! Unmasked"
+  }
+}

@@ -20,8 +20,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-legend-of-zelda-twilight-princess",
-      "evidence_urls": ["https://github.com/TwilitRealm/dusklight"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/TwilitRealm/dusklight",
+        "https://github.com/TwilitRealm/dusklight/blob/77705f8bb95ef7b7dca4675b149c4bcb6a48da34/README.md#L26-L37"
+      ],
+      "source_editions": [
+        {
+          "id": "the-legend-of-zelda-twilight-princess-nintendo-gamecube",
+          "title": "The Legend of Zelda: Twilight Princess (GameCube)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/TwilitRealm/dusklight/blob/77705f8bb95ef7b7dca4675b149c4bcb6a48da34/README.md#L26-L37"
+          ]
+        }
+      ]
     }
   },
   "integration": {

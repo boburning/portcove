@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/IvanBarbosaFilho/Yakuza-2---PC-Port"],
       "source_editions": []
     },
-    "original_game_title": "Yakuza 2"
+    "original_game_title": "Yakuza 2",
+    "artwork": {
+      "game_id": 2060,
+      "cover_id": 112062,
+      "image_id": "co2egu",
+      "image_sha256": "ab4acd8f5cc5f820bb401bbaa4c4f516ac19723f41ad90fb972727d9c4379e93",
+      "game_slug": "yakuza-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

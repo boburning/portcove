@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dennisabalo18-red-dead-revolver-xbox-pal-native-pc",
+    "project_url": "https://github.com/dennisabalo18-bot/red-dead-revolver-pc",
+    "name": "Red Dead Revolver (original Xbox PAL Europe) / dennisabalo18-bot native recomp",
+    "summary": "Red Dead Revolver (Xbox, PAL/Europe version) running natively on PC — static recompilation port",
+    "issue_number": 4432,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "red-dead-revolver",
+      "evidence_urls": ["https://github.com/dennisabalo18-bot/red-dead-revolver-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Red Dead Revolver"
+  }
+}

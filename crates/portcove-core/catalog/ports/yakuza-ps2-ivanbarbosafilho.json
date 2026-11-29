@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/IvanBarbosaFilho/Yakuza-Pc-Port"],
       "source_editions": []
     },
-    "original_game_title": "Yakuza"
+    "original_game_title": "Yakuza",
+    "artwork": {
+      "game_id": 2059,
+      "cover_id": 106045,
+      "image_id": "co29tp",
+      "image_sha256": "5829aa1e717f76e53a3527fb67d3cb1df4a6e42f2e9e7a25a099a82bc4fe68a2",
+      "game_slug": "yakuza",
+      "match_kind": "underlying-game"
+    }
   }
 }

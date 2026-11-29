@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/vfjoo888/SuperWonders"],
       "source_editions": []
     },
-    "original_game_title": "Super Mario Bros. Wonder"
+    "original_game_title": "Super Mario Bros. Wonder",
+    "artwork": {
+      "game_id": 254339,
+      "cover_id": 310593,
+      "image_id": "co6nnl",
+      "image_sha256": "705e383706f6007474af88c107b779702a5a1616f20aecd60e8d1efb9bd1e68d",
+      "game_slug": "super-mario-bros-wonder",
+      "match_kind": "underlying-game"
+    }
   }
 }

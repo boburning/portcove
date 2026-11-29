@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "3d-dot-game-heroes",
-      "evidence_urls": ["https://github.com/irnutsmurt/Cubic.Heroes"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/irnutsmurt/Cubic.Heroes",
+        "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
+      ],
+      "source_editions": [
+        {
+          "id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100",
+          "title": "3D Dot Game Heroes (PlayStation 3 USA, BLUS-30490, v01.00)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
+          ]
+        }
+      ]
     },
-    "original_game_title": "3D Dot Game Heroes"
+    "original_game_title": "3D Dot Game Heroes",
+    "artwork": {
+      "game_id": 7265,
+      "cover_id": 86634,
+      "image_id": "co1uui",
+      "image_sha256": "3fd8af4d3905cace5735714fce10ee1a11146b874ecb9956c82426e17379ed24",
+      "game_slug": "3d-dot-game-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

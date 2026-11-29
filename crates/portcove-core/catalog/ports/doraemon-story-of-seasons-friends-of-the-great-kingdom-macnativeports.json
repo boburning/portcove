@@ -42,8 +42,20 @@
     "original_game": {
       "format_version": 1,
       "id": "doraemon-story-of-seasons-friends-of-the-great-kingdom",
-      "evidence_urls": ["https://github.com/colonnellotong/MacNativePorts"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/colonnellotong/MacNativePorts",
+        "https://github.com/colonnellotong/MacNativePorts/blob/392ef4d748dddea5937b642f54608482eac2911c/README.md#L12-L25"
+      ],
+      "source_editions": [
+        {
+          "id": "doraemon-story-of-seasons-friends-of-the-great-kingdom-nintendo-switch",
+          "title": "Doraemon Story of Seasons: Friends of the Great Kingdom (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/colonnellotong/MacNativePorts/blob/392ef4d748dddea5937b642f54608482eac2911c/README.md#L12-L25"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

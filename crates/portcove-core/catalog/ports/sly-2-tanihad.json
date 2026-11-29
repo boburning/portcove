@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "sly-2-band-of-thieves",
-      "evidence_urls": ["https://github.com/tanihad/Sly-2-Native-Pc-port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tanihad/Sly-2-Native-Pc-port",
+        "https://github.com/tanihad/Sly-2-Native-Pc-port/blob/0a679cee9c8069f03f35ed232c5a8e1a5bd3e10f/README.md#L11-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-usa-scus-97316",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 USA, SCUS-97316)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/tanihad/Sly-2-Native-Pc-port/blob/0a679cee9c8069f03f35ed232c5a8e1a5bd3e10f/README.md#L11-L23"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Sly 2: Band of Thieves"
+    "original_game_title": "Sly 2: Band of Thieves",
+    "artwork": {
+      "game_id": 1799,
+      "cover_id": 529961,
+      "image_id": "cobcx5",
+      "image_sha256": "704b6346cb3670fd3f41ae96949181cdfc9e9c5b854f5905645dc77f5cf9ad19",
+      "game_slug": "sly-2-band-of-thieves",
+      "match_kind": "underlying-game"
+    }
   }
 }

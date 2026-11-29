@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/meathax/sinandpun"],
       "source_editions": []
     },
-    "original_game_title": "Sin & Punishment: Star Successor"
+    "original_game_title": "Sin & Punishment: Star Successor",
+    "artwork": {
+      "game_id": 1468,
+      "cover_id": 567806,
+      "image_id": "coc64e",
+      "image_sha256": "2e6a3e07d417a24ccee4086e97ccbd68ec89f3a34fd1f73bccd368396ae3b932",
+      "game_slug": "sin-punishment-star-successor",
+      "match_kind": "underlying-game"
+    }
   }
 }

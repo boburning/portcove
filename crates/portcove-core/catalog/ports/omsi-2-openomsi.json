@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "omsi-2",
-      "evidence_urls": ["https://github.com/openOMSI-org/openOMSI"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/openOMSI-org/openOMSI",
+        "https://github.com/openOMSI-org/openOMSI/blob/e28b658774deaeea9d47d372e682f252e1c654cb/README.md#L24-L30"
+      ],
+      "source_editions": [
+        {
+          "id": "omsi-2-pc",
+          "title": "OMSI 2 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/openOMSI-org/openOMSI/blob/e28b658774deaeea9d47d372e682f252e1c654cb/README.md#L24-L30"
+          ]
+        }
+      ]
     },
     "original_game_title": "OMSI 2",
     "artwork": {

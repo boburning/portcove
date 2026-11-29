@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/UgaTEC/grand-prix-circuit-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Grand Prix Circuit"
+    "original_game_title": "Grand Prix Circuit",
+    "artwork": {
+      "game_id": 12124,
+      "cover_id": 346429,
+      "image_id": "co7fb1",
+      "image_sha256": "250e43dc24a19c5b13a5c2e600f6c79c358fac5fb1a6d7150e43259175e2ef03",
+      "game_slug": "grand-prix-circuit",
+      "match_kind": "underlying-game"
+    }
   }
 }

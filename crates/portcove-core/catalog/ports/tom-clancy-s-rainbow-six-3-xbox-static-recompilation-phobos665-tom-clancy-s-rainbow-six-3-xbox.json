@@ -40,8 +40,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tom-clancys-rainbow-six-3-xbox",
-      "evidence_urls": ["https://github.com/phobos665/Rainbow-six-three-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/phobos665/Rainbow-six-three-recomp",
+        "https://github.com/phobos665/Rainbow-six-three-recomp/blob/80b2b866d531831ab5d848ce6424fd6a1362840f/README.md#L137-L153"
+      ],
+      "source_editions": [
+        {
+          "id": "tom-clancys-rainbow-six-3-xbox-55530013",
+          "title": "Tom Clancy's Rainbow Six 3 (Xbox, Title ID 55530013, supported XBE revisions)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/phobos665/Rainbow-six-three-recomp/blob/80b2b866d531831ab5d848ce6424fd6a1362840f/README.md#L137-L153"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

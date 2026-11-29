@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/roz1077/true-crime-new-york-city-recomp"],
       "source_editions": []
     },
-    "original_game_title": "True Crime: New York City"
+    "original_game_title": "True Crime: New York City",
+    "artwork": {
+      "game_id": 4215,
+      "cover_id": 388426,
+      "image_id": "co8bpm",
+      "image_sha256": "ec56915bfa15c2381830c8d80ffb392bcfcaaef1992d89ef12ae75a694bb13da",
+      "game_slug": "true-crime-new-york-city",
+      "match_kind": "underlying-game"
+    }
   }
 }

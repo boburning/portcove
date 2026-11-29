@@ -3973,6 +3973,13 @@
               }
             ]
           },
+          "recommended_conditions": {
+            "description": "Conditions of the recommended starting point; empty when unconditional.",
+            "items": {
+              "$ref": "#/$defs/RecommendationCondition"
+            },
+            "type": "array"
+          },
           "retained_regressions": {
             "description": "Feed this union back through the existing observation store on refresh.\nCorrections do not erase original failure evidence.",
             "items": {
@@ -4008,6 +4015,13 @@
       },
       "RecommendationCandidateAssessment": {
         "properties": {
+          "conditions": {
+            "description": "Conditions of eligible advice, such as original files to register first.",
+            "items": {
+              "$ref": "#/$defs/RecommendationCondition"
+            },
+            "type": "array"
+          },
           "dimensions": {
             "items": {
               "$ref": "#/$defs/RecommendationDimensionAssessment"
@@ -4121,6 +4135,27 @@
             },
             "required": [
               "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "RecommendationCondition": {
+        "description": "A condition attached to advice, separate from operation readiness.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "requires-original-files",
+                "type": "string"
+              },
+              "source_profile_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "source_profile_id"
             ],
             "type": "object"
           }
@@ -4333,6 +4368,30 @@
             "required": [
               "kind",
               "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The only missing prerequisite is the player's original files. This is a\nstated condition of advice, never setup, install or launch readiness.",
+            "properties": {
+              "kind": {
+                "const": "awaiting-original-files",
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "source_profile_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "reason",
+              "source_profile_ids"
             ],
             "type": "object"
           }
@@ -4559,6 +4618,13 @@
         },
         "type": "array",
         "uniqueItems": true
+      },
+      "source_profile_labels": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Catalog names of profiles named by recommendation conditions.",
+        "type": "object"
       }
     },
     "required": [

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "virtua-racing-deluxe",
-      "evidence_urls": ["https://github.com/s32xfan/virtuaracing"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/s32xfan/virtuaracing",
+        "https://github.com/s32xfan/virtuaracing/blob/48f379991f8986bc887d93e7a13d8fbd5b3fed97/README.md#L20-L21"
+      ],
+      "source_editions": [
+        {
+          "id": "virtua-racing-deluxe-sega-32x-north-america-rev-00",
+          "title": "Virtua Racing Deluxe (Sega 32X, North America, rev. 00)",
+          "system": "sega-32x",
+          "evidence_urls": [
+            "https://github.com/s32xfan/virtuaracing/blob/48f379991f8986bc887d93e7a13d8fbd5b3fed97/README.md#L20-L21"
+          ]
+        }
+      ]
     },
     "original_game_title": "Virtua Racing Deluxe",
     "artwork": {

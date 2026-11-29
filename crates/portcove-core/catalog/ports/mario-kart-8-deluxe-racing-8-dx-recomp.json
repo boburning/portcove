@@ -42,8 +42,28 @@
     "original_game": {
       "format_version": 1,
       "id": "mario-kart-8-deluxe",
-      "evidence_urls": ["https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp",
+        "https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp/blob/1bb936dc900b9268181e665f65c5302a7e7a4ed1/README.md#L40-L68"
+      ],
+      "source_editions": [
+        {
+          "id": "mario-kart-8-deluxe-switch-3-0-4",
+          "title": "Mario Kart 8 Deluxe (Nintendo Switch, version 3.0.4)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp/blob/1bb936dc900b9268181e665f65c5302a7e7a4ed1/README.md#L40-L68"
+          ]
+        },
+        {
+          "id": "mario-kart-8-deluxe-switch-4-0-1",
+          "title": "Mario Kart 8 Deluxe (Nintendo Switch, version 4.0.1)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp/blob/1bb936dc900b9268181e665f65c5302a7e7a4ed1/README.md#L40-L68"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

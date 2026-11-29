@@ -932,7 +932,8 @@ product version. Later gaps need their own demonstrated owner and migration.
 query as Desktop. Optional `--edition`, `--platform`, `--environment`, repeatable
 `--require` and repeatable `--source-profile` describe the comparison context.
 An explicit source context is hypothetical; an explicit environment is not a
-claim that this device was tested. `--refresh` reuses the configured release
+claim that this device was tested. A suggestion that still needs original files
+lists them as `Requires these original files before setup: Label (id)`. `--refresh` reuses the configured release
 provider and its normal cache/network policy; `--evaluated-at` pins the Unix-seconds
 replay clock. The default query does not create a new polling or discovery service.
 

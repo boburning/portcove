@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "minecraft-classic-crosscraft-client",
+    "origin": {
+      "project_url": "https://github.com/CrossCraft/CrossCraft",
+      "repository": {
+        "host": "github.com",
+        "id": "807380141"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "minecraft-classic-crosscraft-client",
+    "project_url": "https://github.com/CrossCraft/CrossCraft",
+    "release_url": "https://github.com/CrossCraft/CrossCraft/releases/tag/classic-client%2Fv1.1",
+    "name": "CrossCraft Classic",
+    "original_game": {
+      "format_version": 1,
+      "id": "minecraft-classic",
+      "source_editions": [],
+      "evidence_urls": [
+        "https://github.com/CrossCraft/CrossCraft/blob/4078ac38c4b344e5a8e572a86c35a32786108ec9/README.md#classic-client--server"
+      ]
+    },
+    "summary": "Build and explore in a clean-room recreation of Minecraft Classic 0.30, with single-player and multiplayer.",
+    "listed_at": "2026-11-29",
+    "issue_number": 6720,
+    "original_game_title": "Minecraft Classic",
+    "artwork": {
+      "game_id": 325724,
+      "cover_id": 427257,
+      "image_id": "co95o9",
+      "image_sha256": "307c0903b192b4c4b687d67237e5bbd54592766c40507f8b300e1f407a255e47",
+      "game_slug": "minecraft-classic",
+      "match_kind": "underlying-game"
+    }
+  }
+}

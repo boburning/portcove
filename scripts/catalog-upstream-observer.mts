@@ -62,8 +62,9 @@ import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
-  listingObservationReleaseIds,
+  listingAssetReleaseIds,
   listingProjectionHash,
+  listingTagNamespace,
   listingDeclarationHash,
 } from "./listing-upstream-observation.mts";
 import {
@@ -164,6 +165,24 @@ export interface ObservableSource {
 }
 function listingOnly(source: ObservableSource) {
   return source.ports.every((port) => port.kind === "listing");
+}
+
+// The audited v3 projection exports its existing namespace predicate unchanged.
+// Its unnamespaced listing-only projection and asset window are identical to v2.
+// Keep shipped v3 bindings elsewhere. Any subsequent implementation or platform
+// inventory change uses its own fingerprint and must earn new completion.
+const auditedListingProjection = "1cefcac661a604b325b6d79b42403ae56e5fe20b8fe8408329d06b5c03aeec3d";
+const shippedListingProjectionV2 =
+  "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+const shippedListingProjectionV3 =
+  "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+
+function listingProjectionBinding(source: ObservableSource) {
+  if (listingProjectionHash !== auditedListingProjection) return listingProjectionHash;
+  return listingOnly(source) &&
+    source.ports.every((port) => port.listing && !listingTagNamespace(port.listing))
+    ? shippedListingProjectionV2
+    : shippedListingProjectionV3;
 }
 
 export interface CatalogObservationScopePolicy {
@@ -462,12 +481,14 @@ export function catalogObservationSources(input: unknown) {
   }
   return {
     port_ids: [...seen],
-    sources: [...sources.values()].map((source) => ({
-      ...source,
-      ports: source.ports.toSorted((a, b) => a.id.localeCompare(b.id)),
-      scope_sha256: observationHash(
-        source.ports
-          .map((port) => ({
+    sources: [...sources.values()].map((source) => {
+      const projectionPolicy = listingProjectionBinding(source);
+      const ports = source.ports.toSorted((a, b) => a.id.localeCompare(b.id));
+      return {
+        ...source,
+        ports,
+        scope_sha256: observationHash(
+          ports.map((port) => ({
             id: port.id,
             definition_sha256: port.definition_sha256,
             ...(port.n64_authoring_scope_sha256
@@ -477,13 +498,13 @@ export function catalogObservationSources(input: unknown) {
               ? {
                   kind: port.kind ?? "managed-with-listing",
                   listing_sha256: listingDeclarationHash(port.listing),
-                  projection_policy: listingProjectionHash,
+                  projection_policy: projectionPolicy,
                 }
               : {}),
-          }))
-          .toSorted((a, b) => a.id.localeCompare(b.id)),
-      ),
-    })),
+          })),
+        ),
+      };
+    }),
     held,
   };
 }
@@ -954,6 +975,14 @@ export async function advanceCatalogObservations(
   let responseBytes = 0;
   let operationBytes = 0;
   let unknownSizeResponses = 0;
+  // An authorized GitHub REST 304 does not consume the primary rate limit, so
+  // it consumes no share of the hosted ceiling either. Admission still counts
+  // every transport attempt. Only a token-bearing collector earns the credit
+  // (anonymous 304s are charged), and only GitHub's own `core` resource header
+  // proves the response belongs to the shared allowance the ceiling protects.
+  const authorizedProvider = typeof options.token === "string" && options.token.length > 0;
+  let unchargedConditional = 0;
+  const chargedRequests = () => requests - unchargedConditional;
   let notifyException = false;
   // Only exceptions that can affect what players install, or the configured and
   // scheduled acceptance scopes that feed definition delivery, fail the job. A
@@ -1003,6 +1032,12 @@ export async function advanceCatalogObservations(
   };
   const observeResponse = (response: Response) => {
     sampleRequestLatency();
+    if (
+      authorizedProvider &&
+      response.status === 304 &&
+      response.headers.get("x-ratelimit-resource") === "core"
+    )
+      unchargedConditional++;
     const integer = (name: string) => {
       const raw = response.headers.get(name);
       return raw !== null && /^\d+$/u.test(raw) && Number.isSafeInteger(Number(raw))
@@ -1102,7 +1137,7 @@ export async function advanceCatalogObservations(
             remaining === null
               ? template.budget.requests - requests
               : remaining - Math.max(1, Math.ceil((providerLimit ?? remaining) * 0.05)),
-            requestCeiling - requests,
+            requestCeiling - chargedRequests(),
             Math.floor((deadline - now()) / forecastRequestMs()),
           ),
         );
@@ -1331,7 +1366,7 @@ export async function advanceCatalogObservations(
     options.modProviderRegistryFetch &&
     !options.signal?.aborted &&
     deadline - now() >= 1000 &&
-    Math.min(template.budget.requests, requestCeiling) - requests > 1 &&
+    Math.min(template.budget.requests - requests, requestCeiling - chargedRequests()) > 1 &&
     modProviderRegistryDue(state.mod_provider_registry, now())
   ) {
     const retainedRegistry = state.mod_provider_registry;
@@ -1666,7 +1701,7 @@ export async function advanceCatalogObservations(
               0,
               Math.min(
                 template.budget.requests - requests,
-                requestCeiling - requests,
+                requestCeiling - chargedRequests(),
                 Math.floor((deadline - now()) / forecastRequestMs()),
               ),
             );
@@ -2092,16 +2127,19 @@ export async function advanceCatalogObservations(
         "Observation cancelled before retaining Core projection",
       );
     const retained = retainedCoreProjection(policy);
-    return port.kind !== "listing" && port.listing
-      ? {
-          ...retained,
-          listing_update: projectListingObservation(
-            port.listing,
-            observation,
-            template.stale_after_hours,
-          ).listing_update,
-        }
-      : retained;
+    if (port.kind === "listing" || !port.listing) return retained;
+    const listingPolicy = projectListingObservation(
+      port.listing,
+      observation,
+      template.stale_after_hours,
+    );
+    return {
+      ...retained,
+      listing_update: listingPolicy.listing_update,
+      ...("publication_observation" in listingPolicy
+        ? { publication_observation: listingPolicy.publication_observation }
+        : {}),
+    };
   };
   for (const [index, source] of pending.entries()) {
     if (options.signal?.aborted || now() >= deadline) break;
@@ -2226,7 +2264,7 @@ export async function advanceCatalogObservations(
             maximumRequests: Math.min(
               64,
               template.budget.requests,
-              Math.max(0, requestCeiling - requests),
+              Math.max(0, requestCeiling - chargedRequests()),
             ),
             maximumBytes: template.budget.total_bytes,
             ...(options.signal ? { signal: options.signal } : {}),
@@ -2254,7 +2292,7 @@ export async function advanceCatalogObservations(
                 }
               : {}),
             admit: () => {
-              if (requests >= requestCeiling)
+              if (chargedRequests() >= requestCeiling)
                 throw new ObservationFailure("budget", "Shared provider request budget exhausted");
               requests++;
             },
@@ -2470,6 +2508,7 @@ export async function advanceCatalogObservations(
     // The source's last retained continuation position, so a failure outside
     // the observation itself still states where the next run resumes.
     let retainedCursor: string | null = null;
+    let failureStage = "binding repository identity";
     try {
       const configured = isConfigured(source);
       if (
@@ -2497,6 +2536,8 @@ export async function advanceCatalogObservations(
         progress.repository_id = identity;
         await commitCheckpoint();
       }
+      failureStage = "preparing the observation configuration";
+      const projectionPolicy = listingProjectionBinding(source);
       const config: ObserverConfig = configured
         ? configuredCandidateObserverConfig(template)
         : validateObserverConfig({
@@ -2518,7 +2559,7 @@ export async function advanceCatalogObservations(
                   ? {
                       kind: port.kind ?? "managed-with-listing",
                       listing_sha256: listingDeclarationHash(port.listing),
-                      projection_policy: listingProjectionHash,
+                      projection_policy: projectionPolicy,
                     }
                   : {}),
               })),
@@ -2526,12 +2567,15 @@ export async function advanceCatalogObservations(
           });
       const configHash = observationHash(config);
       const saveSourceCheckpoint = async (checkpoint: unknown) => {
+        const priorStage = failureStage;
+        failureStage = "saving the source checkpoint";
         await options.save(config, checkpoint);
-        if (progress.current_config && observationHash(progress.current_config) === configHash)
-          return;
-        if (progress.current_config) progress.retired_configs.push(progress.current_config);
-        progress.current_config = config;
-        await commitCheckpoint();
+        if (!progress.current_config || observationHash(progress.current_config) !== configHash) {
+          if (progress.current_config) progress.retired_configs.push(progress.current_config);
+          progress.current_config = config;
+          await commitCheckpoint();
+        }
+        failureStage = priorStage;
       };
       const policies: unknown[] = [];
       const scoped = (observation: ProviderObservation, portId: string) => ({
@@ -2657,7 +2701,7 @@ export async function advanceCatalogObservations(
           const port = source.ports[index]!;
           const policy = await projectBound(port, config.repository_id, scoped(headers, port.id));
           if (port.listing)
-            for (const id of listingObservationReleaseIds(headers)) candidates.add(id);
+            for (const id of listingAssetReleaseIds(headers, port.listing)) candidates.add(id);
           for (const projection of policy.projections as unknown[]) {
             if (isRecord(projection) && port.channels.includes(String(projection.channel)))
               for (const id of projectionAssetReleaseIds(projection)) candidates.add(id);
@@ -2675,7 +2719,9 @@ export async function advanceCatalogObservations(
         }
         return selection.release_ids;
       };
+      failureStage = "acquiring the source checkpoint lock";
       const result = await options.withSourceLock(config, async () => {
+        failureStage = "loading the source checkpoint";
         const retainedSource = decodeStoredObserverCheckpoint(
           await options.load(config),
           deadline,
@@ -2711,6 +2757,7 @@ export async function advanceCatalogObservations(
         retainedCursor = continuationCursor(
           isRecord(priorSource) ? priorSource.continuation : null,
         );
+        failureStage = "collecting and projecting the source observation";
         const result = await advanceObservation(config, priorSource, {
           deadline,
           ...(options.fetch ? { fetch: options.fetch } : {}),
@@ -2738,7 +2785,10 @@ export async function advanceCatalogObservations(
             );
           },
         });
-        if (offlinePolicyOnly && result.report.transition === "deferred") return result;
+        if (offlinePolicyOnly && result.report.transition === "deferred") {
+          failureStage = "releasing the source checkpoint lock";
+          return result;
+        }
         const continuation = result.checkpoint.continuation;
         const readProgress =
           continuation &&
@@ -2750,6 +2800,7 @@ export async function advanceCatalogObservations(
         // Historical projections retain their own facts/definition identities.
         // A changed configuration may have no current observation at all.
         const fallback = progress.last_complete_policies;
+        failureStage = "collecting optional original and build evidence";
         const readOriginalRecognition = options.readOriginalRecognition;
         if (!result.report.exception && readOriginalRecognition) {
           const account = {
@@ -2977,9 +3028,12 @@ export async function advanceCatalogObservations(
             policy[evidenceKey] = { state: recognitionState, last_complete: complete };
           }
         }
+        failureStage = "exporting the source handoff";
         await options.export(source, config, result, result.report.exception ? fallback : policies);
+        failureStage = "releasing the source checkpoint lock";
         return result;
       });
+      failureStage = "recording the source result";
       if (offlinePolicyOnly && result.report.transition === "deferred") continue;
       if (result.report.exception) {
         if (
@@ -3130,7 +3184,7 @@ export async function advanceCatalogObservations(
         details:
           error instanceof ObservationFailure
             ? error.message
-            : "Source operation failed before an observation could be completed; inspect its exact scope and retained execution evidence.",
+            : `Unexpected source failure. Last recorded operation was ${failureStage}.`,
         coverage: progress.coverage,
       });
     }
@@ -3363,6 +3417,7 @@ export async function advanceCatalogObservations(
       held,
       failures,
       requests,
+      uncharged_conditional_requests: unchargedConditional,
       request_accounting:
         "admitted transport attempts; internal GitHub CLI requests and actual provider charges may differ",
       provider_capacity: state.provider_retry_at

@@ -62,9 +62,21 @@
       "id": "warcraft-iii",
       "evidence_urls": [
         "https://github.com/corepunch/open-realm/blob/v0.0.11-alpha/README.md",
-        "https://github.com/corepunch/open-realm"
+        "https://github.com/corepunch/open-realm",
+        "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L93-L103",
+        "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L140"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "warcraft-iii-the-frozen-throne-pc",
+          "title": "Warcraft III: The Frozen Throne (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L93-L103",
+            "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L140"
+          ]
+        }
+      ]
     }
   },
   "integration": {

@@ -4908,9 +4908,13 @@ export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
   const line = (entry: DigestEntry) => {
     const handoff = parseHandoffSubject(entry.subject_key);
     const registered = handoff && handoffEntry(handoff.kind);
+    const route = registered ? registered.agent_route : undefined;
+    const routeLabel = route
+      ? `agent route: ${route.scope}${route.scope === "prepare" ? ` — ${route.description}` : ""}`
+      : "owner action; dispatch disabled";
     const action =
       handoff && entry.state === "needs-attention"
-        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (dispatch disabled)`
+        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${routeLabel})`
         : "";
     return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}`;
   };
@@ -4959,6 +4963,18 @@ export function acknowledgeDigest(
     { executor: true },
   ).trim();
   return { delivered: Number(delivered) };
+}
+
+/**
+ * The admission request for one hosted acknowledgement. The default key
+ * `github:<run>:inspect:<revision>` also names the run's migration, so sharing
+ * it would read as an equivalent completed request and defer acknowledgement.
+ */
+export function acknowledgeRequest(environment: NodeJS.ProcessEnv) {
+  const run = environment.GITHUB_RUN_ID;
+  return run
+    ? `github:${run}:acknowledge:${environment.GITHUB_SHA ?? "unknown"}:${environment.GITHUB_RUN_ATTEMPT ?? "1"}`
+    : undefined;
 }
 
 function option(args: string[], name: string) {
@@ -5179,6 +5195,10 @@ export async function main(argv = process.argv.slice(2)) {
       : "inspect";
   let complete = true;
   let request: string | undefined;
+  // An acknowledgement is its own delivery request. The run's earlier migration
+  // is also an inspect operation, and the shared default key would read as an
+  // equivalent completed request and defer every scheduled acknowledgement.
+  if (command === "acknowledge") request = acknowledgeRequest(environment);
   if (
     catalogOnly &&
     environment.GITHUB_SHA &&

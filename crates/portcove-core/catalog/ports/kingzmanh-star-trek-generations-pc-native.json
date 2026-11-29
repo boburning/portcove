@@ -45,9 +45,19 @@
       "id": "star-trek-generations",
       "evidence_urls": [
         "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/v0.1.1/README.md",
-        "https://github.com/kingzmanh/star-trek-generations-pc-native"
+        "https://github.com/kingzmanh/star-trek-generations-pc-native",
+        "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/409d8b1676f98f2ce1052091049bea62f709128d/README.md#L3-L8"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "star-trek-generations-windows-95-2-cd",
+          "title": "Star Trek Generations (Windows 95, 2-CD)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/409d8b1676f98f2ce1052091049bea62f709128d/README.md#L3-L8"
+          ]
+        }
+      ]
     }
   }
 }

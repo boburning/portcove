@@ -92,6 +92,8 @@ jobs:
     outputs:
       postgres_major: ${{ steps.postgres.outputs.major }}
       backup_artifact: ${{ steps.backup.outputs.artifact }}
+      digest_entries: ${{ steps.report.outputs.digest_entries }}
+      report_artifact: ${{ steps.report.outcome == 'success' && inputs.purpose != 'verify-recovery' && format('maintenance-report-{0}-{1}', github.run_id, github.run_attempt) || '' }}
     env:
       PORTCOVE_STEP_TIMES: ${{ github.workspace }}/work/maintenance-evidence/step-times.tsv
       PORTCOVE_MAINTENANCE_RUNNER: github-actions-ubuntu-latest
@@ -328,6 +330,7 @@ jobs:
             --output work/maintenance-report/report
           node scripts/maintenance-inventory.mts digest --database-env PORTCOVE_MAINTENANCE_LOCAL_URL \
             --output work/maintenance-report/digest
+          echo "digest_entries=$(jq -e '.entries | length' work/maintenance-report/digest/digest.json)" >> "$GITHUB_OUTPUT"
           printf 'report\t%s\t%s\n' "$started" "$EPOCHSECONDS" >> "$PORTCOVE_STEP_TIMES"
       # The sample reads only the GitHub Actions API. It runs on every schedule,
       # including runs whose store work, backup or report deferred, and records
@@ -578,7 +581,23 @@ jobs:
 
       - name: Check that collection kept the reconciled intake fence
         if: ${{ !cancelled() && github.event_name == 'schedule' && steps.collect.outputs.completed == 'true' && needs.reconcile-intake-receipts.result == 'success' && needs.reconcile-intake-receipts.outputs.receipt_outcome == 'verified' }}
-        run: jq -e '.hosted_intake.receipt_fence == "verified"' work/maintenance-evidence/collect.json > /dev/null
+        # The intake queue revision changes whenever an intake comment arrives, so a
+        # newer revision at collection time is expected on an active queue. The
+        # collector then records a partial hosted-intake run with an
+        # intake-receipt-fence gap, keeps the earlier handoffs current and retries
+        # next run; only a failed or incomplete intake observation fails the run.
+        run: |
+          fence=$(jq -r '.hosted_intake.receipt_fence // "missing"' work/maintenance-evidence/collect.json)
+          reason=$(jq -r '.hosted_intake.receipt_fence_reason // ""' work/maintenance-evidence/collect.json)
+          if [[ "$fence" == verified ]]; then
+            exit 0
+          elif [[ "$fence" == deferred && "$reason" == revision_mismatch ]]; then
+            echo "::warning title=Intake fence deferred::The intake queue changed after receipt reconciliation; hosted-intake handoffs stay at the last reconciled collection and the next run retries."
+            echo 'Intake receipt fence deferred: the queue changed after reconciliation (revision_mismatch).' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=Intake fence failed::receipt_fence=$fence reason=${reason:-none}"
+            exit 1
+          fi
       - name: Admit the game media pass within the remaining job time
         id: game-media-window
         if: ${{ !cancelled() && github.event_name == 'schedule' && steps.core-cli.outcome == 'success' }}
@@ -638,19 +657,21 @@ jobs:
             mkdir "$scratch/checkpoint"
             cp -a -- "$state/." "$scratch/checkpoint/"
           fi
+          limit=$(node --input-type=module -e 'const { scheduledGameMediaDueLimit } = await import("./scripts/scheduled-game-media-bound.mts"); process.stdout.write(String(scheduledGameMediaDueLimit));')
           env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" \
             node scripts/generate-catalog.mts --prepare-proposal crates/portcove-core/catalog/catalog.json \
               --hero-media igdb --credentials-file "$scratch/credentials.json" \
-              --media-checkpoint "$scratch/checkpoint" --media-due-limit 48 --media-image-budget-mib 32 \
+              --media-checkpoint "$scratch/checkpoint" --media-due-limit "$limit" --media-image-budget-mib 32 \
               --media-provider-checkpoint "$base/maintenance-game-media-provider" \
               --validator-cli "$GITHUB_WORKSPACE/target/debug/portcove" \
               --output-dir "$evidence/proposal" > "$scratch/result.json"
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             import { snapshotGameMediaCheckpoint } from "./scripts/artwork-preparation-progress.mts";
+            import { scheduledGameMediaDueLimit } from "./scripts/scheduled-game-media-bound.mts";
             const [source, destination, result] = process.argv.slice(1);
             const { media_due: queue } = JSON.parse(readFileSync(result, "utf8"));
-            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > 48)
+            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > scheduledGameMediaDueLimit)
               throw new Error("Missing bounded game media outcome");
             const checkpoint = snapshotGameMediaCheckpoint(source, destination);
             process.stdout.write(JSON.stringify({ format_version: 1, ...queue, checkpoint }) + "\n");
@@ -862,6 +883,77 @@ jobs:
             work/discovery-worker/listing-preview/discovery-listing-admission-*.patch
           if-no-files-found: warn
           retention-days: 30
+
+  # Delivers the changes-only digest to the maintenance issue and records that
+  # comment as the delivery receipt (#4129, audit A48). An unchanged run has no
+  # pending entries and posts nothing. A retry finds the comment by the digest's
+  # content marker instead of posting again, and acknowledgement changes only
+  # notifications that are still pending. Executor dispatch stays disabled.
+  deliver-digest:
+    needs: collect
+    if: >-
+      !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      needs.collect.outputs.report_artifact != '' && needs.collect.outputs.digest_entries != '' &&
+      needs.collect.outputs.digest_entries != '0'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: portcove-maintenance-digest-delivery
+      cancel-in-progress: false
+    env:
+      DIGEST_ISSUE: "4129"
+      DIGEST_DIR: work/maintenance-delivery/digest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies before credentials
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Ensure the maintenance PostgreSQL client is available
+        run: command -v psql || sudo apt-get install -y --no-install-recommends postgresql-client
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # The collect attempt's own artifact, so rerunning only this job finds it.
+          name: ${{ needs.collect.outputs.report_artifact }}
+          path: work/maintenance-delivery
+      - name: Post the digest once
+        id: post
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/maintenance-digest-delivery.mts "$DIGEST_DIR" "$GITHUB_REPOSITORY" "$DIGEST_ISSUE" "$RUN_URL" \
+            > work/maintenance-delivery/delivery.json
+          receipt=$(jq -er .receipt work/maintenance-delivery/delivery.json)
+          echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
+      - name: Acknowledge the delivered notifications
+        timeout-minutes: 5
+        env:
+          # The executor login (member of portcove_maintenance_executor), not the collector.
+          PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}
+          PORTCOVE_NEON_METER_TOKEN: ${{ secrets.PORTCOVE_NEON_METER_TOKEN }}
+          PORTCOVE_MAINTENANCE_PURPOSE: schedule
+          RECEIPT: ${{ steps.post.outputs.receipt }}
+        run: |
+          rc=0
+          node scripts/maintenance-inventory.mts acknowledge --digest "$DIGEST_DIR/digest.json" \
+            --receipt "$RECEIPT" > work/maintenance-delivery/acknowledge.json || rc=$?
+          if [[ "$rc" == 75 ]]; then
+            echo "Digest delivered at $RECEIPT; acknowledgement deferred. Its notifications stay pending for the next digest." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$rc" == 0 ]]
+          echo "Digest delivered at $RECEIPT; acknowledged $(jq -r .delivered work/maintenance-delivery/acknowledge.json) notifications." >> "$GITHUB_STEP_SUMMARY"
 
   resume-intake-audits:
     needs: [collect, reconcile-intake-receipts]

@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "silent-hill-shattered-memories-fantasy003-recomp",
+    "origin": {
+      "project_url": "https://github.com/Fantasy003/SHSMPSP-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1476158949"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "silent-hill-shattered-memories-fantasy003-recomp",
+    "project_url": "https://github.com/Fantasy003/SHSMPSP-recomp",
+    "release_url": "https://github.com/Fantasy003/SHSMPSP-recomp/releases",
+    "name": "Silent Hill: Shattered Memories / SHSMPSP-recomp (Fantasy003)",
+    "summary": "Experimental Windows recompilation of Silent Hill: Shattered Memories from the PSP release. Upstream documents a local builder for a player-owned USA v1.00 copy.",
+    "listed_at": "2026-11-29",
+    "original_game_title": "Silent Hill: Shattered Memories",
+    "original_game": {
+      "format_version": 1,
+      "id": "silent-hill-shattered-memories",
+      "evidence_urls": [
+        "https://github.com/Fantasy003/SHSMPSP-recomp/blob/09ca8fd565e92f0abc68c218be7cb4e3d698cdb3/README.md#L5-L7"
+      ],
+      "source_editions": [
+        {
+          "id": "silent-hill-shattered-memories-psp-usa-ulus10450-v1-00",
+          "title": "Silent Hill: Shattered Memories (PSP, USA, v1.00)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Fantasy003/SHSMPSP-recomp/blob/09ca8fd565e92f0abc68c218be7cb4e3d698cdb3/README.md#L5-L7"
+          ]
+        }
+      ]
+    }
+  }
+}

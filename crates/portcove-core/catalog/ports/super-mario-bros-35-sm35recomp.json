@@ -42,8 +42,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-mario-bros-35",
-      "evidence_urls": ["https://github.com/sm35recomp/sm35recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sm35recomp/sm35recomp",
+        "https://github.com/sm35recomp/sm35recomp/blob/b000777bb293675aadc5e18dcb6659d10a030301/README.md#L41-L44"
+      ],
+      "source_editions": [
+        {
+          "id": "super-mario-bros-35-nintendo-switch-v1-0-2",
+          "title": "Super Mario Bros. 35 (Nintendo Switch, v1.0.2)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/sm35recomp/sm35recomp/blob/b000777bb293675aadc5e18dcb6659d10a030301/README.md#L41-L44"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -4,7 +4,7 @@
     "id": "street-fighter-zero-2-alpha-cps2-recomp",
     "name": "Street Fighter Zero 2 Alpha (CPS-2 Recomp)",
     "summary": "Play Street Fighter Zero 2 Alpha in CPS-2 Recomp using your own matching arcade files.",
-    "original_game_title": "Street Fighter Alpha 2",
+    "original_game_title": "Street Fighter Zero 2 Alpha",
     "project_url": "https://github.com/tmcleroy/cps2recomp",
     "availability": "packages",
     "platforms": ["windows-x86-64", "linux-x86-64", "macos-x86-64", "macos-aarch64"],

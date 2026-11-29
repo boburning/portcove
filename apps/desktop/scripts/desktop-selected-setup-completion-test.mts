@@ -215,6 +215,134 @@ export async function retainCompletionReport<T extends object>(options: {
   if (artifactFailure) throw artifactFailure.error;
 }
 
+const connectFolderAction = '[aria-label="Connect your game files"] > button';
+
+async function captureSelectedSetupStage(
+  browser: WebDriver,
+  output: string,
+  artifacts: string[],
+  report: CompletionReport,
+  name: string,
+) {
+  const targets: Readonly<Record<string, string>> = {
+    "initial-folder-connection": '[aria-label="Connect your game files"]',
+    "connected-folder-management": "#game-file-libraries-heading",
+    "selected-setup-prepared": "[data-detail-workspace]",
+    "selected-setup-queue-return": '[aria-label="Selected setup reviews"]',
+    "selected-setup-bios-queue-return": '[aria-label="Selected setup reviews"]',
+    "selected-setup-bios-settled-return": '[aria-label="Selected setup reviews"]',
+  };
+  const target = targets[name] ?? '[aria-labelledby="install-review-title"]';
+  const enlargedTargets: Readonly<Record<string, string>> = {
+    "initial-folder-connection": connectFolderAction,
+    "connected-folder-management": "#game-file-libraries-heading",
+    "selected-setup-prepared": '[data-task-owner] > [data-slot="current-state-summary"] h3',
+    "selected-setup-queue-return": '[aria-label="Selected setup reviews"] > h3',
+    "selected-setup-bios-queue-return": '[aria-label="Selected setup reviews"] > h3',
+    "selected-setup-bios-settled-return": '[aria-label="Selected setup reviews"] > h3',
+  };
+  // Full panels deliberately scroll at 400%. Capture a bounded heading or
+  // primary action, keeping full-panel readiness and complete-target validation.
+  const captureTarget = enlargedTargets[name] ?? "#install-review-title";
+  const preparedTarget = await prepareCaptureTarget({
+    target: captureTarget,
+    label: `400% ${name} target`,
+    scroll: () =>
+      executeBrowserScript(
+        browser,
+        (selector) => {
+          document
+            .querySelector(selector)
+            ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        },
+        captureTarget,
+      ),
+    observe: () =>
+      executeBrowserScript(browser, observeVisibleTarget, captureTarget, "visual" as const),
+  });
+  const capture = await captureSettledVisual({
+    browser,
+    output,
+    name,
+    scenario: "native-selected-setup-completion",
+    target: captureTarget,
+    observeTarget: async () => {
+      const state = await executeBrowserScript(
+        browser,
+        observeVisibleTarget,
+        captureTarget,
+        "visual" as const,
+      );
+      requireUnchangedCaptureTarget(preparedTarget.observation, state);
+      return state;
+    },
+    readiness: () =>
+      executeBrowserScript(
+        browser,
+        (phase, selector) => {
+          const node = document.querySelector(selector);
+          const controls = [...(node?.querySelectorAll("button") ?? [])];
+          const enabled = (label: string) =>
+            controls.some(
+              (control) => (control.textContent ?? "").trim() === label && !control.disabled,
+            );
+          const ready =
+            phase === "initial-folder-connection"
+              ? controls.some((control) => !control.disabled)
+              : phase === "connected-folder-management"
+                ? Boolean(node && !document.querySelector('[aria-label="Source import review"]'))
+                : phase === "selected-setup-prepared"
+                  ? enabled("Try launch")
+                  : phase.includes("queue-return") || phase.includes("settled-return")
+                    ? Boolean(
+                        node &&
+                        !document.querySelector(
+                          '[aria-labelledby="install-review-title"], [aria-labelledby="preparation-review-title"]',
+                        ),
+                      )
+                    : enabled("Cancel review") &&
+                      Boolean(document.querySelector("#install-review-title"));
+          return { ready, phase };
+        },
+        name,
+        target,
+      ),
+  });
+  artifacts.push(capture.image.path, capture.receipt);
+  (report.observations.geometry ??= {})[name] = capture.observation;
+}
+
+async function captureSetupFailure(
+  browser: WebDriver,
+  output: string,
+  artifacts: string[],
+  report: CompletionReport,
+  zoomAttempted: boolean,
+  error: unknown,
+) {
+  let failure = { error };
+  report.failure = {
+    message: errorMessage(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  };
+  if (zoomAttempted) {
+    try {
+      const image = path.join(output, "selected-setup-enlargement-failure.png");
+      await writeFile(image, await browser.takeScreenshot(), {
+        encoding: "base64",
+        flag: "wx",
+      });
+      artifacts.push(image);
+    } catch (captureError) {
+      failure = {
+        error: new AggregateError([error, captureError], "Setup and failure capture failed"),
+      };
+      report.enlargement_capture_failure = errorMessage(captureError);
+    }
+  }
+  return failure;
+}
+
 export async function selectedSetupCompletionScenario({
   browser,
   invoke,
@@ -239,6 +367,10 @@ export async function selectedSetupCompletionScenario({
     const { button } = reviewControls(browser);
     let clickOptions: ReviewClickOptions = {};
     const click = (locator: Locator) => reviewControls(browser, clickOptions).click(locator);
+    const clickInstall = (locator: Locator) =>
+      clickOptions.dispatch === "webkit-window-pointer"
+        ? click(locator)
+        : browser.findElement(locator).click();
     const coreEnvironment = {
       ...process.env,
       PORTCOVE_QUALIFICATION_CATALOG: fixture.catalogPath,
@@ -315,97 +447,8 @@ export async function selectedSetupCompletionScenario({
         (item) =>
           item.operation === operation && item.target_id === port.id && item.status === terminal,
       );
-    const connectFolderAction = '[aria-label="Connect your game files"] > button';
-    const screenshot = async (name: string) => {
-      const targets: Readonly<Record<string, string>> = {
-        "initial-folder-connection": '[aria-label="Connect your game files"]',
-        "connected-folder-management": "#game-file-libraries-heading",
-        "selected-setup-prepared": "[data-detail-workspace]",
-        "selected-setup-queue-return": '[aria-label="Selected setup reviews"]',
-        "selected-setup-bios-queue-return": '[aria-label="Selected setup reviews"]',
-        "selected-setup-bios-settled-return": '[aria-label="Selected setup reviews"]',
-      };
-      const target = targets[name] ?? '[aria-labelledby="install-review-title"]';
-      const enlargedTargets: Readonly<Record<string, string>> = {
-        "initial-folder-connection": connectFolderAction,
-        "connected-folder-management": "#game-file-libraries-heading",
-        "selected-setup-prepared": '[data-task-owner] > [data-slot="current-state-summary"] h3',
-        "selected-setup-queue-return": '[aria-label="Selected setup reviews"] > h3',
-        "selected-setup-bios-queue-return": '[aria-label="Selected setup reviews"] > h3',
-        "selected-setup-bios-settled-return": '[aria-label="Selected setup reviews"] > h3',
-      };
-      // Full panels deliberately scroll at 400%. Capture a bounded heading or
-      // primary action, keeping full-panel readiness and complete-target validation.
-      const captureTarget = enlargedTargets[name] ?? "#install-review-title";
-      const preparedTarget = await prepareCaptureTarget({
-        target: captureTarget,
-        label: `400% ${name} target`,
-        scroll: () =>
-          executeBrowserScript(
-            browser,
-            (selector) => {
-              document
-                .querySelector(selector)
-                ?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-            },
-            captureTarget,
-          ),
-        observe: () =>
-          executeBrowserScript(browser, observeVisibleTarget, captureTarget, "visual" as const),
-      });
-      const capture = await captureSettledVisual({
-        browser,
-        output,
-        name,
-        scenario: "native-selected-setup-completion",
-        target: captureTarget,
-        observeTarget: async () => {
-          const state = await executeBrowserScript(
-            browser,
-            observeVisibleTarget,
-            captureTarget,
-            "visual" as const,
-          );
-          requireUnchangedCaptureTarget(preparedTarget.observation, state);
-          return state;
-        },
-        readiness: () =>
-          executeBrowserScript(
-            browser,
-            (phase, selector) => {
-              const node = document.querySelector(selector);
-              const controls = [...(node?.querySelectorAll("button") ?? [])];
-              const enabled = (label: string) =>
-                controls.some(
-                  (control) => (control.textContent ?? "").trim() === label && !control.disabled,
-                );
-              const ready =
-                phase === "initial-folder-connection"
-                  ? controls.some((control) => !control.disabled)
-                  : phase === "connected-folder-management"
-                    ? Boolean(
-                        node && !document.querySelector('[aria-label="Source import review"]'),
-                      )
-                    : phase === "selected-setup-prepared"
-                      ? enabled("Try launch")
-                      : phase.includes("queue-return") || phase.includes("settled-return")
-                        ? Boolean(
-                            node &&
-                            !document.querySelector(
-                              '[aria-labelledby="install-review-title"], [aria-labelledby="preparation-review-title"]',
-                            ),
-                          )
-                        : enabled("Cancel review") &&
-                          Boolean(document.querySelector("#install-review-title"));
-              return { ready, phase };
-            },
-            name,
-            target,
-          ),
-      });
-      artifacts.push(capture.image.path, capture.receipt);
-      (report.observations.geometry ??= {})[name] = capture.observation;
-    };
+    const screenshot = (name: string) =>
+      captureSelectedSetupStage(browser, output, artifacts, report, name);
     const report: CompletionReport = {
       scope: `${process.platform} synthetic selected setup: ordinary install, inert N64 preparation, BIOS-plus-game review and saved-input restart`,
       limitations: [
@@ -493,6 +536,7 @@ export async function selectedSetupCompletionScenario({
       assert.equal((await status()).active, null, "No adopted installation may seed completion");
 
       async function connectSetupFolderWithNativePicker() {
+        if (!fixture.nativeConnectionJourney) return;
         assert.ok(typeof chooseGameFileFolder === "function");
         // Windows job 136689042471 observed a 5.3 s add worker while the
         // previous 5 s Selenium wait was reading the outgoing root snapshot.
@@ -630,9 +674,7 @@ export async function selectedSetupCompletionScenario({
         assert.equal(required(initial.coverage).can_resume, true);
         await screenshot("connected-folder-management");
       }
-      if (fixture.nativeConnectionJourney) {
-        await connectSetupFolderWithNativePicker();
-      }
+      await connectSetupFolderWithNativePicker();
       {
         await selectPrimaryNavigation(browser, "Library", clickOptions);
         await click(button("Add games"));
@@ -942,7 +984,8 @@ export async function selectedSetupCompletionScenario({
       assert.deepEqual(await status(), beforeReview, "Dismissal must preserve authoritative state");
       assert.equal(fixture.requests.length, 0);
 
-      async function reviewSetupWithController() {
+      async function reviewNativeController() {
+        if (!fixture.nativeConnectionJourney) return;
         await openInstall();
         await browser.wait(
           () =>
@@ -1129,13 +1172,10 @@ export async function selectedSetupCompletionScenario({
         assert.deepEqual(await status(), beforeReview);
         assert.equal(fixture.requests.length, 0);
       }
-      if (fixture.nativeConnectionJourney) {
-        await reviewSetupWithController();
-      }
+      await reviewNativeController();
 
       await openInstall();
-      if (clickOptions.dispatch === "webkit-window-pointer") await click(install);
-      else await browser.findElement(install).click();
+      await clickInstall(install);
       await browser.wait(() => (fixture.requests[0]?.bytes_sent ?? 0) > 0, 15_000);
       const running = required(await browser.wait(() => activity("install", "running"), 15_000));
       assert.equal(required(running.cancellation).requested, false);
@@ -1179,8 +1219,7 @@ export async function selectedSetupCompletionScenario({
       );
       report.observations.cancelled_review_closed = true;
       await openInstall(required(retryTrigger || undefined));
-      if (clickOptions.dispatch === "webkit-window-pointer") await click(install);
-      else await browser.findElement(install).click();
+      await clickInstall(install);
       const installedActivity = required(
         await browser.wait(() => activity("install", "succeeded"), 30_000),
       );
@@ -1742,26 +1781,7 @@ export async function selectedSetupCompletionScenario({
         artifacts,
       );
     } catch (error) {
-      failure = { error };
-      report.failure = {
-        message: errorMessage(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      };
-      if (zoomAttempted) {
-        try {
-          const image = path.join(output, "selected-setup-enlargement-failure.png");
-          await writeFile(image, await browser.takeScreenshot(), {
-            encoding: "base64",
-            flag: "wx",
-          });
-          artifacts.push(image);
-        } catch (captureError) {
-          failure = {
-            error: new AggregateError([error, captureError], "Setup and failure capture failed"),
-          };
-          report.enlargement_capture_failure = errorMessage(captureError);
-        }
-      }
+      failure = await captureSetupFailure(browser, output, artifacts, report, zoomAttempted, error);
     }
     async function restoreSetupViewport() {
       if (zoomAttempted) {

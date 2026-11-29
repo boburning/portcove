@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/LucaPazienza/gravityrush_pc"],
       "source_editions": []
     },
-    "original_game_title": "Gravity Rush"
+    "original_game_title": "Gravity Rush",
+    "artwork": {
+      "game_id": 11701,
+      "cover_id": 271474,
+      "image_id": "co5tgy",
+      "image_sha256": "762455a914642109a6cbfeb708a723bd554a5aedf14d72c0a8c8314bb5b6d6eb",
+      "game_slug": "gravity-rush",
+      "match_kind": "underlying-game"
+    }
   }
 }

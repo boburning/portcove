@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "dungeon-siege",
-      "evidence_urls": ["https://github.com/codingncaffeine/SiegeFX"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/codingncaffeine/SiegeFX",
+        "https://github.com/codingncaffeine/SiegeFX/blob/1d21c5f6da0b16ff527f403aeec53af45ac76360/README.md#L5-L7"
+      ],
+      "source_editions": [
+        {
+          "id": "dungeon-siege-pc",
+          "title": "Dungeon Siege (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/codingncaffeine/SiegeFX/blob/1d21c5f6da0b16ff527f403aeec53af45ac76360/README.md#L5-L7"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Dungeon Siege"
+    "original_game_title": "Dungeon Siege",
+    "artwork": {
+      "game_id": 329,
+      "cover_id": 97352,
+      "image_id": "co2348",
+      "image_sha256": "916d34141868c80d9c7d178af505e52c6b11dfb42315484ce449310e98c08fd4",
+      "game_slug": "dungeon-siege",
+      "match_kind": "underlying-game"
+    }
   }
 }

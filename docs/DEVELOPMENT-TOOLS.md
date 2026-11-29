@@ -1122,7 +1122,10 @@ historical timing hints from `.config/rust-test-timing-hints.json`; hints affect
 scheduling only. Refresh them by dispatching the `Refresh Rust timing hints` workflow with a recent
 hosted CI run ID: it downloads that run's `runtime-diagnostics-windows-*` artifacts and
 uploads the regenerated file as the `rust-test-timing-hints` artifact (read-only; commit
-it through the ordinary pull request route). The same generator runs locally with
+it through the ordinary pull request route). The generator covers only the test
+binaries the source run executed, and impact selection often runs a subset. Use a
+run whose Windows partitions executed every workspace test binary, or keep the
+committed entries for each binary the run skipped and name both sources. The same generator runs locally with
 `node scripts/rust-timing-hints.mts generate <junit.xml>...`; `summary --timeout SECONDS`
 lists tests near a timeout, and CI prints that list for each Windows partition. The independently discovered current inventory owns coverage,
 including new tests without a timing hint. Each selected test belongs to exactly

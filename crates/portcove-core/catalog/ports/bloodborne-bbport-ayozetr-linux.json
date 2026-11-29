@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "bloodborne",
-      "evidence_urls": ["https://github.com/ayozetr/bloodborne_linux"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ayozetr/bloodborne_linux",
+        "https://github.com/ayozetr/bloodborne_linux/blob/974a544244fa3f4757579e6f7ae6d19ddf8fd923/docs/COMPATIBILITY.md#L3-L31"
+      ],
+      "source_editions": [
+        {
+          "id": "bloodborne-playstation-4-us-cusa00900-1-09",
+          "title": "Bloodborne (PlayStation 4, USA CUSA00900, update 1.09)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/ayozetr/bloodborne_linux/blob/974a544244fa3f4757579e6f7ae6d19ddf8fd923/docs/COMPATIBILITY.md#L3-L31"
+          ]
+        },
+        {
+          "id": "bloodborne-playstation-4-europe-goty-cusa03173-1-09",
+          "title": "Bloodborne (PlayStation 4, European GOTY CUSA03173, update 1.09)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/ayozetr/bloodborne_linux/blob/974a544244fa3f4757579e6f7ae6d19ddf8fd923/docs/COMPATIBILITY.md#L3-L31"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bloodborne",
     "artwork": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tank-battles",
-      "evidence_urls": ["https://github.com/leomoon/tank-battles-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/leomoon/tank-battles-recomp",
+        "https://github.com/leomoon/tank-battles-recomp/blob/bf2297e22c29d6deeffad7a7ff99b405b2e8e600/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tank-battles-ps3-npub30154",
+          "title": "Tank Battles (PlayStation 3, NPUB30154)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/leomoon/tank-battles-recomp/blob/bf2297e22c29d6deeffad7a7ff99b405b2e8e600/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tank Battles"
   }

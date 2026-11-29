@@ -66,6 +66,8 @@ jobs:
     if: needs.prepare.outputs.tag != ''
     permissions:
       contents: write
+      actions: read # the feed step reads pages-state generation artifacts
+      pages: read # the feed step reads the live Pages source
     uses: ./.github/workflows/app-release-build.yml
     # A called workflow sees its environment's secrets only when the caller passes
     # them; the shared build references only the two signing secrets, in its signing step.
@@ -77,3 +79,14 @@ jobs:
       feeds: ${{ needs.prepare.outputs.feeds }}
       environment: release
       commit: ${{ needs.prepare.outputs.commit }}
+
+  pages:
+    # GitHub Actions Pages source: deploy the generation the feed step advanced.
+    needs: release
+    if: needs.release.result == 'success' && needs.release.outputs.pages_mode == 'workflow'
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-deploy.yml

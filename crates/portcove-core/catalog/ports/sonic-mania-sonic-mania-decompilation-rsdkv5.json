@@ -57,9 +57,43 @@
       "id": "sonic-mania",
       "evidence_urls": [
         "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md",
-        "https://github.com/RSDKModding/Sonic-Mania-Decompilation"
+        "https://github.com/RSDKModding/Sonic-Mania-Decompilation",
+        "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md#L1-L12"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sonic-mania-windows",
+          "title": "Sonic Mania (Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md#L1-L12"
+          ]
+        },
+        {
+          "id": "sonic-mania-nintendo-switch",
+          "title": "Sonic Mania (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md#L1-L12"
+          ]
+        },
+        {
+          "id": "sonic-mania-playstation-4",
+          "title": "Sonic Mania (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md#L1-L12"
+          ]
+        },
+        {
+          "id": "sonic-mania-xbox-one",
+          "title": "Sonic Mania (Xbox One)",
+          "system": "xbox-one",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/Sonic-Mania-Decompilation/blob/56cf1bbac45ebf9da5df781c2983317c3fbb6d5f/README.md#L1-L12"
+          ]
+        }
+      ]
     }
   }
 }

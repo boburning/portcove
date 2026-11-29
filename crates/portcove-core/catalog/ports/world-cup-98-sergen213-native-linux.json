@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ea-sports-world-cup-98",
-      "evidence_urls": ["https://github.com/sergen213/worldcup98-native"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sergen213/worldcup98-native",
+        "https://github.com/sergen213/worldcup98-native/blob/8056a97817444b8195496508aebce2656082b4ad/README.md#L3-L4"
+      ],
+      "source_editions": [
+        {
+          "id": "ea-sports-world-cup-98-pc",
+          "title": "EA Sports World Cup 98 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/sergen213/worldcup98-native/blob/8056a97817444b8195496508aebce2656082b4ad/README.md#L3-L4"
+          ]
+        }
+      ]
     },
     "original_game_title": "EA Sports World Cup 98"
   }

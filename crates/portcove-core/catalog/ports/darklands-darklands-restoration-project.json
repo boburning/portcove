@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "darklands",
-      "evidence_urls": ["https://github.com/Arkana-Mechanika-Studios/darklands-restoration"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Arkana-Mechanika-Studios/darklands-restoration",
+        "https://github.com/Arkana-Mechanika-Studios/darklands-restoration/blob/3bd9600735b3646834a42b540fad2c50529926ac/README.md#L31-L36"
+      ],
+      "source_editions": [
+        {
+          "id": "darklands-dos-483-07",
+          "title": "Darklands (DOS, version 483.07)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/Arkana-Mechanika-Studios/darklands-restoration/blob/3bd9600735b3646834a42b540fad2c50529926ac/README.md#L31-L36"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Darklands"
+    "original_game_title": "Darklands",
+    "artwork": {
+      "game_id": 2467,
+      "cover_id": 181892,
+      "image_id": "co3wck",
+      "image_sha256": "33200421dda9b137276112d29dd4cd9394ad241c0f4fdef6761a2290a0f1d499",
+      "game_slug": "darklands",
+      "match_kind": "underlying-game"
+    }
   }
 }

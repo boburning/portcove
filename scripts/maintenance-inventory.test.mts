@@ -46,6 +46,7 @@ import {
   assessmentSubject,
   readAssessmentPlatform,
   acknowledgeDigest,
+  acknowledgeRequest,
   buildDigest,
   renderDigestMarkdown,
   buildReport,
@@ -281,6 +282,46 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
+void test("digest handoff entries name the agent route or the owner action", () => {
+  const entry = (subject_key: string) => ({
+    notification_key: `n:${subject_key}`,
+    subject_key,
+    sequence: 2,
+    previous_state: "ready",
+    state: "needs-attention",
+    returns_to_earlier_result: false,
+    recorded_at: "2026-11-29T00:00:00Z",
+    handoff_condition: null,
+  });
+  const markdown = renderDigestMarkdown({
+    format: "portcove-maintenance-digest",
+    format_version: 1,
+    entries: [
+      entry("handoff:release-health-condition:release-health"),
+      entry("handoff:hosted-intake-holds:hosted-intake"),
+      entry("handoff:release-content-finding:port:2ship2harkinian"),
+    ],
+  });
+  assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
+  assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*confirmed false positive gets a reviewed \.github\/release-content-accounting\.json entry instead/u,
+  );
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*\(agent route: prepare — [^\n]*prepares the hold PR; a person confirms the finding before it merges\)/u,
+  );
+});
+
+void test("a hosted acknowledgement never shares the run's migration admission key", () => {
+  const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
+  assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
+  // The resource policy's default key for the same run's migrate (an inspect operation).
+  assert.notEqual(acknowledgeRequest(environment), "github:42:inspect:abc");
+  assert.equal(acknowledgeRequest({}), undefined);
+});
+
 void test("the hosted workflow runs daily on main with least privilege and a read-only Project credential", (context) => {
   const source = readFileSync(
     new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
@@ -331,7 +372,11 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
   assert.match(media.if!, /github.event_name == 'schedule'/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
-  assert.match(media.run!, /--media-due-limit 48 --media-image-budget-mib 32/u);
+  // The workset bound comes from the one constant the publisher also enforces.
+  assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
+  assert.match(media.run!, /scheduled-game-media-bound\.mts/u);
+  assert.match(media.run!, /queue\.selected > scheduledGameMediaDueLimit/u);
+  assert.doesNotMatch(media.run!, /\b48\b/u);
   assert.match(media.run!, /provider-credentials-unavailable/u);
   assert.match(media.run!, /env -i [^\n]*\n\s*node scripts\/generate-catalog\.mts/u);
   const backup = collect!.steps.find(
@@ -389,9 +434,54 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "reconcile-intake-receipts",
     "collect",
     "discover",
+    "deliver-digest",
     "resume-intake-audits",
     "restore-proof",
   ]);
+  // Digest delivery is the only job that writes an issue comment. It holds no
+  // Project or intake credential, posts only a non-empty report-backed digest,
+  // reuses a comment whose content marker already exists, and acknowledges with
+  // the comment URL as the executor receipt.
+  const delivery = workflow.jobs["deliver-digest"]!;
+  assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
+  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
+  assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
+  assert.match(
+    collect!.steps.find((step) => step.name === "Render the report and digest on local PostgreSQL")!
+      .run!,
+    /digest_entries=\$\(jq -e '\.entries \| length'/u,
+  );
+  assert.doesNotMatch(JSON.stringify(delivery), /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_IGDB/u);
+  const download = delivery.steps.find((step) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  )!;
+  assert.equal(download.with?.name, "${{ needs.collect.outputs.report_artifact }}");
+  const upload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.match(String(upload.with?.name), /'maintenance-report'/u);
+  assert.match(
+    collect!.outputs.report_artifact!,
+    /steps\.report\.outcome == 'success' && inputs\.purpose != 'verify-recovery' && format\('maintenance-report-\{0\}-\{1\}', github\.run_id, github\.run_attempt\)/u,
+  );
+  const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
+  assert.match(
+    post.run!,
+    /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
+  );
+  assert.match(post.run!, /^receipt=\$\(jq -er \.receipt/mu);
+  const acknowledge = delivery.steps.find(
+    (step) => step.name === "Acknowledge the delivered notifications",
+  )!;
+  assert.match(acknowledge.run!, /acknowledge --digest "\$DIGEST_DIR\/digest\.json"/u);
+  assert.match(acknowledge.run!, /--receipt "\$RECEIPT"/u);
+  assert.equal(acknowledge.env?.RECEIPT, "${{ steps.post.outputs.receipt }}");
+  assert.equal(
+    acknowledge.env?.PORTCOVE_MAINTENANCE_DATABASE_URL,
+    "${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}",
+  );
+  assert.match(acknowledge.run!, /if \[\[ "\$rc" == 75 \]\]; then/u);
   // Discovery collection is read-only toward GitHub, isolated on its own runner and
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;
@@ -580,7 +670,14 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     (step) => step.name === "Check that collection kept the reconciled intake fence",
   )!;
   assert.ok(collect!.steps.indexOf(fence) < collect!.steps.indexOf(media));
-  assert.match(fence.run ?? "", /receipt_fence == "verified"/u);
+  // A changed queue revision is an expected, recorded deferral; any other
+  // non-verified fence (failed, incomplete or missing) still fails the run.
+  assert.match(fence.run ?? "", /if \[\[ "\$fence" == verified \]\]; then\s+exit 0/u);
+  assert.match(
+    fence.run ?? "",
+    /elif \[\[ "\$fence" == deferred && "\$reason" == revision_mismatch \]\]; then/u,
+  );
+  assert.match(fence.run ?? "", /else\s+echo "::error title=Intake fence failed::[^"]*"\s+exit 1/u);
   assert.match(
     fence.if ?? "",
     /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,

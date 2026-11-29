@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "dead-or-alive-xtreme-3-fortune",
-      "evidence_urls": ["https://github.com/negroISO/doax3-fortune-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/negroISO/doax3-fortune-pc",
+        "https://github.com/negroISO/doax3-fortune-pc/blob/821c03584cd3ac88c09be309bd73f3e1ea1ddaed/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dead-or-alive-xtreme-3-fortune-ps4-cusa04555-v0119",
+          "title": "Dead or Alive Xtreme 3 Fortune (PlayStation 4, CUSA04555, v01.19)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/negroISO/doax3-fortune-pc/blob/821c03584cd3ac88c09be309bd73f3e1ea1ddaed/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Dead or Alive Xtreme 3: Fortune"
+    "original_game_title": "Dead or Alive Xtreme 3: Fortune",
+    "artwork": {
+      "game_id": 24525,
+      "cover_id": 126838,
+      "image_id": "co2pva",
+      "image_sha256": "ba4791d454dd12ddf0ada15d672af9c43eb1757af85cb2079d6987710ae3183e",
+      "game_slug": "dead-or-alive-xtreme-3-fortune",
+      "match_kind": "underlying-game"
+    }
   }
 }

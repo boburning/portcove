@@ -106,12 +106,31 @@ by its unchanged weight. Unknown, conflicting and not-applicable dimensions keep
 their neutral contribution with zero strength. An entirely unknown result exposes
 no score, rather than displaying the neutral internal 50/100.
 
-A default additionally requires allowed existing Core operation eligibility,
-matching context/source, every explicit capability requirement satisfied, no
+A default additionally requires allowed existing Core operation eligibility
+(or a wait whose only cause is missing original files, below), matching context, every explicit capability requirement satisfied, no
 invalid/conflicting current evidence, no unresolved accepted critical regression,
 at least 650/1000 weighted coverage, and exact-scope observed gameplay and stability
 each rated at least three. Unknown requirements remain different from unsupported
-ones. Quality never overrides an integrity, permission, source or operation hold.
+ones. Missing original files condition advice rather than erase it.
+When Core's install check for a not-yet-installed port waits only for
+`missing_source`/`missing_bios`, its operation eligibility is
+`awaiting-original-files` and lists every declared, still-unregistered game and
+BIOS profile, so registering the first never hides a second requirement. Optional
+game sources are never listed. The candidate's assessment carries matching
+`requires-original-files` conditions and a recommended starting point reports
+`recommended_conditions`: "Suggested for this platform and edition; requires
+these original files." The report's `source_profile_labels` names each listed
+profile. Conditions never satisfy evidence, platform, environment, requirement
+or regression gates, and they never change Setup, Install, Update or Play: those
+keep their own waiting state and guards. Update and Play waits, a real hold, an
+unknown operation, an unreadable source inventory, or a wait with no declared
+unregistered profile still withhold a default. An explicit source context remains
+hypothetical: selected profiles are not listed as conditions, and a wait they
+would only hypothetically satisfy stays unknown rather than allowed. The
+`source-not-selected` reason remains readable for compatibility but is no longer
+produced; a candidate that previously had only that reason now reports its
+evidence gates instead, so `no-suitable-candidate` may become
+`insufficient-evidence`. Quality never overrides an integrity, permission, source or operation hold.
 
 Among otherwise eligible options, a two-level gameplay or stability advantage
 with no disadvantage in the other playing dimension excludes the materially worse
@@ -175,12 +194,27 @@ Historical queries cannot overwrite newer release memory. Compare-and-swap slot
 updates and committed readback prevent concurrent refreshes from replacing an
 unseen newer observation.
 
-The existing atomic host-preference writer retains at most 64 release slots and
-128 accepted failures/corrections per library, within its existing aggregate size
-limit. Capacity, unknown versions or corrupt history withhold recommendations;
-they never evict critical failures into apparent success or block game operations.
-Old host-preference readers preserve unknown extension fields. This changes no
-Library database, installed contract or executable-trust authority.
+Release slots and accepted failures/corrections live in an indexed SQLite file
+(`<preferences file>.recommendations.sqlite3`) beside the host preferences, keyed by library,
+release slot, and accepted record digest with a per-game index. There is no
+per-library count cap; each row is bounded at 256 KiB and refused, never
+truncated, above it. A comparison reads only its own (at most 64) release slots
+and its game's accepted failures/corrections, so the size of unrelated history,
+or a malformed row of another game, cannot withhold its guidance. Slot updates
+remain compare-and-swap inside one immediate transaction with committed readback.
+
+The legacy `recommendation_observations_by_library` JSON extension is imported
+by union whenever its content differs from the last imported digest, so a
+failure an older app accepted after an upgrade and downgrade is not lost; the
+extension is left unchanged for older readers. An unreadable or future legacy record is not
+marked imported and withholds history rather than being reset. A future store
+version also withholds history. Critical failures are never evicted to make
+room, and unavailable history never blocks game operations. This changes no
+Library database, installed contract or executable-trust authority. A
+comparison that carries metadata regressions or corrections opens one write
+transaction (and creates the store on first use). The evidence snapshot ID now
+covers only this game's accepted history, so it changes once on upgrade for
+unchanged inputs and no longer moves with other games' history.
 
 ## Followed projects and comparison interaction
 

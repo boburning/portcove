@@ -3048,6 +3048,20 @@ void test("only the measured six-case install and Steam aggregate receives its c
 void test("large lifecycle profiles receive a bounded profile-scale watchdog", () => {
   assert.equal(
     desktopHarnessDeadlineMs(resolveDesktopSelection({ profile: "presentation" })),
+    900_000,
+  );
+  assert.equal(
+    desktopHarnessDeadlineMs(resolveDesktopSelection({ scenarios: ["keyboard-layout"] })),
+    360_000,
+  );
+  assert.equal(
+    desktopHarnessDeadlineMs(
+      resolveDesktopSelection({
+        scenarios: DESKTOP_PROFILES.presentation.filter(
+          (id) => id !== "native-expanded-navigation-copy",
+        ),
+      }),
+    ),
     360_000,
   );
   assert.equal(

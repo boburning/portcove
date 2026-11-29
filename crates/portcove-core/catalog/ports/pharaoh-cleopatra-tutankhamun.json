@@ -6,11 +6,27 @@
     "name": "Pharaoh + Cleopatra / Tutankhamun (dalerank)",
     "summary": "Open-source re-implementation of Pharaoh + Cleopatra (Impressions Games, 2000) in C: same game logic, original saves, needs the original game files",
     "issue_number": 7266,
-    "listed_at": "2026-11-28"
-  },
-  "original_game_review": {
-    "disposition": "multi-game",
-    "reason": "The upstream route covers more than one distinct original game (Pharaoh + Cleopatra / Tutankhamun (dalerank)), so a single original-game identity would misstate its scope. Review again if the upstream separates them.",
-    "evidence_urls": ["https://github.com/dalerank/tutankhamun"]
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "pharaoh",
+      "evidence_urls": [
+        "https://github.com/boburning/portcove/issues/7266",
+        "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L13-L23",
+        "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L51-L55"
+      ],
+      "source_editions": [
+        {
+          "id": "pharaoh-pc-v2-1-cleopatra",
+          "title": "Pharaoh + Cleopatra (PC, v2.1)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L13-L23",
+            "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L51-L55"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Pharaoh + Cleopatra"
   }
 }

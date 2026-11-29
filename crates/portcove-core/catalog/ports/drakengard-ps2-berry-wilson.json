@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "drakengard",
-      "evidence_urls": ["https://github.com/Berry-Wilson/Drakengard-PC"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Berry-Wilson/Drakengard-PC",
+        "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "drakengard-ps2-usa-slus20732",
+          "title": "Drakengard (PlayStation 2 USA, SLUS-20732)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Drakengard"
+    "original_game_title": "Drakengard",
+    "artwork": {
+      "game_id": 11635,
+      "cover_id": 200193,
+      "image_id": "co4agx",
+      "image_sha256": "d00597cc082e76a67df129f4f38f1dda8e0fb3f9c914692bea9572b36ce78eee",
+      "game_slug": "drakengard",
+      "match_kind": "underlying-game"
+    }
   }
 }

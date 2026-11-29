@@ -1086,6 +1086,12 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
         type: "boolean",
         default: false,
       },
+      activate_project_popularity: {
+        description:
+          "Owner activation only - enable GitHub-star project facts after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
       cover_replacement_packet: {
         description: "Exact independently reviewed cover replacement packet JSON",
         type: "string",
@@ -1129,7 +1135,10 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
     /if \[ -n "\$history_mode" \]; then\n[^]*?limit-signer-history[^]*?\n\s*fi/u,
   );
   assert.equal(source.match(/HISTORY_BOOTSTRAP=requested/gu)?.length, 1);
-  const publish = workflow.jobs.publish!.steps!.map((step) => step.run ?? "").join("\n");
+  // The readback job reads the publication back after any Pages deployment.
+  const publish = [...workflow.jobs.publish!.steps!, ...workflow.jobs.readback!.steps!]
+    .map((step) => step.run ?? "")
+    .join("\n");
   assert.match(
     publish,
     /if \[ -n "\$HISTORY_MODE" \]; then\n\s*node scripts\/catalog-publish\.mts stage-history/u,
@@ -1243,8 +1252,23 @@ type Workflow = {
 const read = (name: string) => parse(readFileSync(path.join(workflows, name), "utf8")) as Workflow;
 
 void test("the existing Pages readback emits the receipt only after matching live evidence", () => {
-  const steps = read("catalog-publish.yml").jobs.publish!.steps!;
+  // The readback job runs after publish and, under the GitHub Actions Pages
+  // source, after the deploy job (#1422); under the branch source it runs right
+  // after the push, as the publish job's readback step did.
+  const workflow = read("catalog-publish.yml");
+  const job = workflow.jobs.readback! as Job & { needs?: string[] };
+  assert.deepEqual(job.needs, ["prepare", "publish", "deploy"]);
+  assert.match(
+    job.if!,
+    /needs\.publish\.result == 'success' &&\s+\(needs\.deploy\.result == 'success' \|\| needs\.deploy\.result == 'skipped' \|\| needs\.deploy\.result == 'cancelled'\)/u,
+  );
+  assert.deepEqual(job.permissions, { contents: "read" });
+  const steps = job.steps!;
   const index = steps.findIndex(({ id }) => id === "readback");
+  // A deploy cancelled by a newer pending one is accepted only after the
+  // served generation is proven to contain this publication's.
+  const proof = steps.findIndex(({ run }) => run?.includes("pages-site.mts readback") ?? false);
+  assert.ok(proof >= 0 && proof < index);
   const readback = steps[index]!.run!;
   assert.match(
     readback,
@@ -1290,6 +1314,8 @@ void test("compact listing activation selects the released reader and rechecks i
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_covers == true }}",
     ACTIVATE_LANDSCAPE_COVERS:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}",
+    ACTIVATE_PROJECT_POPULARITY:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}",
     PORTCOVE_COVER_REVIEW_PACKET:
       "${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}",
     PORTCOVE_COVER_REVIEW_SHA256:
@@ -1318,24 +1344,35 @@ void test("compact listing activation selects the released reader and rechecks i
   assert.ok(steps.indexOf(observe) < steps.findIndex(({ id }) => id === "prepare"));
   const outputs = (prepare as Job & { outputs?: Record<string, string> }).outputs!;
   assert.equal(outputs.reader_activation, "${{ steps.observe.outputs.reader_activation }}");
-  // The prepare job reads anonymously; activation adds no permission.
-  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read" });
+  // The prepare job reads anonymously; activation adds no permission. Reading
+  // the live Pages source (#1422) is the only addition, and it is read-only.
+  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read", pages: "read" });
 
   const publish = workflow.jobs.publish! as Job & { env?: Record<string, string> };
   assert.equal(
     publish.env?.CATALOG_READER_ACTIVATION,
     "${{ needs.prepare.outputs.reader_activation }}",
   );
-  assert.deepEqual(publish.permissions, { contents: "write" });
+  assert.deepEqual(publish.permissions, { contents: "write", actions: "read", pages: "read" });
   const push = publish.steps!.find((step) => step.run?.includes("for attempt in"))!;
   // Each fresh Pages base is rechecked after the worktree is recreated and
   // before anything is staged or pushed.
   const loop = push.run!;
+  // The recheck lives in `stage_catalog`, which every attempt calls after
+  // recreating the worktree, and which the generation route calls after
+  // materializing the verified tip.
   const worktree = loop.indexOf("git worktree add --quiet --force site");
   const recheck = loop.indexOf("node scripts/catalog-released-reader.mts site");
-  assert.ok(loop.indexOf("for attempt in") < worktree && worktree < recheck);
+  const attempt = loop.indexOf("for attempt in");
+  const stage = loop.indexOf("stage_catalog", attempt);
+  assert.ok(attempt < worktree && worktree < stage);
+  assert.ok(stage < loop.indexOf("git -C site push"));
+  assert.ok(loop.indexOf("stage_catalog() {") < recheck);
   assert.ok(recheck < loop.indexOf("catalog-pages-overlay.mts"));
-  assert.ok(recheck < loop.indexOf("git -C site push"));
+  const generation = loop.indexOf(
+    "node scripts/pages-site.mts checkout --mode workflow --site site",
+  );
+  assert.ok(generation > 0 && generation < loop.indexOf("stage_catalog", generation));
   assert.match(
     loop,
     /if \[ -n "\$CATALOG_READER_ACTIVATION" \]; then\n\s*node scripts\/catalog-released-reader\.mts site\n\s*fi/u,
@@ -1350,17 +1387,18 @@ void test("a stopped listing publication, pending activation or capacity guard f
     observe.run!,
     /--withdrawals crates\/portcove-core\/catalog\/listing-withdrawals\.json \\\n/u,
   );
-  const steps = workflow.jobs.publish!.steps!;
+  const steps = workflow.jobs.readback!.steps!;
   const stop = steps.findIndex(
     ({ name }) =>
       name ===
-      "Fail the run when listing publication stopped or is pending, or the capacity guard failed",
+      "Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed",
   );
-  const push = steps.findIndex(({ run }) => run?.includes("git -C site push"));
   const readback = steps.findIndex(({ id }) => id === "readback");
-  // Last: freshness, definitions and policy are pushed and read back first.
+  // Last: freshness, definitions and policy are published (pushed, or deployed
+  // by the needed deploy job) and read back first.
   assert.equal(stop, steps.length - 1);
-  assert.ok(push < readback && readback < stop);
+  assert.ok(workflow.jobs.publish!.steps!.some(({ run }) => run?.includes("git -C site push")));
+  assert.ok(readback >= 0 && readback < stop);
   assert.equal(steps[stop]!.if, undefined);
   assert.equal(steps[stop]!["continue-on-error"], undefined);
   // The prepare job measures the staged compact target, after the catalog
@@ -1470,8 +1508,12 @@ void test("late catalog readback stays in the existing read-only scheduled prepa
   const { permissions, steps } = workflow.jobs.prepare!;
   const index = steps!.findIndex(({ id }) => id === "late-readback");
   const continuation = steps![index]!;
-  assert.deepEqual(permissions, { contents: "read", actions: "read" });
-  assert.equal(continuation.if, "github.event_name == 'schedule'");
+  assert.deepEqual(permissions, { contents: "read", actions: "read", pages: "read" });
+  // Commit-based: it runs only while the prior site is the `gh-pages` branch.
+  assert.equal(
+    continuation.if,
+    "github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'",
+  );
   assert.match(continuation.run!, /catalog-publication-continuation\.mts --site site --output/u);
   assert.equal(steps![index + 1]!.if, "steps.late-readback.outputs.observation == 'true'");
   assert.match(String(steps![index + 1]!.with!.name), /^catalog-publication-late-observation-/u);
@@ -1534,8 +1576,25 @@ void test("catalog keys reach only one signing step per role, from main", async 
     "sign-policy",
   ]);
   assert.deepEqual(publish.jobs["sign-timestamp"]!.needs, ["prepare", "sign-snapshot"]);
-  // Only the publish job writes, and it holds no catalog key.
-  assert.deepEqual(publish.jobs.publish!.permissions, { contents: "write" });
+  // Only the publish job writes repository contents, and it holds no catalog
+  // key or Pages authority. Only the reusable deploy job (pages-deploy.yml) may
+  // deploy Pages, and it receives no secrets (#1422).
+  assert.deepEqual(publish.jobs.publish!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  const deploy = publish.jobs.deploy! as Job & { needs?: string; secrets?: unknown };
+  assert.equal(deploy.uses, "./.github/workflows/pages-deploy.yml");
+  assert.equal(deploy.secrets, undefined);
+  assert.equal(deploy.needs, "publish");
+  assert.deepEqual(deploy.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "write",
+    "id-token": "write",
+  });
+  assert.deepEqual(publish.jobs.readback!.permissions, { contents: "read" });
   assert.doesNotMatch(JSON.stringify(publish), /\bsecrets\./u);
   const currentSource = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.match(currentSource, /browse_unchanged=\$\(node scripts\/public-catalog.mts unchanged/u);
@@ -2032,6 +2091,58 @@ void test("descriptive edition enrollment preserves independent release observat
     view(projectListingDelivery(directory(added), [], fromSigned.bytes, { now }).bytes),
     { ...added, upstream_observation: observed },
   );
+
+  // Appending original-game evidence, alone or with an added edition, keeps the
+  // signed observation. Removing, replacing or reordering evidence does not.
+  const cited = {
+    ...after,
+    original_game: {
+      ...after.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+    },
+  };
+  const citedWithEdition = {
+    ...cited,
+    original_game: { ...cited.original_game, source_editions: [edition, another] },
+  };
+  for (const enriched of [cited, citedWithEdition])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(enriched), [], fromSigned.bytes, { now }).bytes),
+      { ...enriched, upstream_observation: observed },
+    );
+  // Without an added edition, appended evidence keeps editions in their exact order.
+  const twoEditions = {
+    ...after,
+    original_game: { ...original, source_editions: [edition, another] },
+  };
+  const twoSigned = projectListingDelivery(directory(twoEditions), [], fromSigned.bytes, { now });
+  const reordered = {
+    ...twoEditions,
+    original_game: {
+      ...twoEditions.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+      source_editions: [another, edition],
+    },
+  };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(reordered), [], twoSigned.bytes, { now }).bytes),
+    reordered,
+  );
+  for (const evidence of [
+    [],
+    ["https://example.com/other"],
+    ["https://example.com/game/readme", "https://example.com/game"],
+    ["https://example.com/game", "https://example.com/game"],
+  ]) {
+    const changed = {
+      ...after,
+      original_game: { ...after.original_game, evidence_urls: evidence },
+    };
+    assert.deepEqual(
+      view(projectListingDelivery(directory(changed), [], fromSigned.bytes, { now }).bytes),
+      changed,
+    );
+  }
 });
 
 void test("scheduled media projects the exact edition, retains signed defaults, and respects later exclusions", async () => {
@@ -3430,9 +3541,59 @@ void test("format 15 restrictions require the released reader and never reach ol
   assert.equal(decoded.directory.listings[0]!.download_block_reason, reason);
   assert.deepEqual(decoded.directory.listings[0]!.restrictions, restrictions);
 
+  // The first format beyond the newest one the publisher can project.
+  const { projectPopularityListingFormat } = await import("./repository-popularity.mts");
   assert.throws(
-    () => projectListingDelivery({ format_version: 22, listings: [current] }, [], null, { now: 0 }),
+    () =>
+      projectListingDelivery(
+        { format_version: projectPopularityListingFormat + 1, listings: [current] },
+        [],
+        null,
+        { now: 0 },
+      ),
     /supported bounded canonical directory/u,
+  );
+});
+
+void test("summary and manual setup edits preserve an independent signed release observation", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const directory = (listing: Record<string, unknown>) => ({
+    format_version: 16,
+    listings: [listing],
+  });
+  const view = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      )[0],
+    );
+  const now = Date.parse("2026-11-10T00:01:00Z");
+  const prior = projectListingDelivery(
+    directory(fixtureListing),
+    [fixturePolicy(fixtureListing).listing_update],
+    null,
+    { now },
+  );
+  const observed = requiredFixture(view(prior.bytes).upstream_observation);
+  const guide = {
+    steps: [{ title: "Get the game", instruction: "Use the upstream release page." }],
+    warnings: [],
+  };
+  for (const edited of [
+    { ...fixtureListing, summary: "A rewritten player summary." },
+    { ...fixtureListing, manual_setup: guide },
+  ])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(edited), [], prior.bytes, { now }).bytes),
+      { ...edited, upstream_observation: observed },
+    );
+  // Release identity fields still invalidate the signed observation.
+  const renamed = { ...fixtureListing, name: "A different listing" };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(renamed), [], prior.bytes, { now }).bytes),
+    renamed,
   );
 });
 
@@ -3683,6 +3844,60 @@ void test("an absent observed digest frees signed capacity without counting a re
   assert.equal(replay.revision, bounded.revision);
   assert.equal(replay.updated, 0);
   assert.deepEqual(replay.bytes, bounded.bytes);
+});
+
+void test("descriptive delivery replaces a mixed historical release window with the bound namespace", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const root = "https://github.com/owner/game/releases";
+  const listing = { ...fixtureListing, release_url: `${root}/tag/client%2Fv1` };
+  const directory = { format_version: 11, listings: [listing] };
+  const observation = fixtureRecord(fixturePolicy().listing_update.upstream_observation);
+  const release = requiredFixture(fixtureRecords(observation.releases)[0]);
+  const scopedRelease = {
+    ...release,
+    version: "client/v1",
+    release_url: `${root}/tag/client%2Fv1`,
+    assets: [],
+  };
+  const scoped = {
+    ...listing,
+    upstream_observation: { ...observation, releases: [scopedRelease] },
+  };
+  const valid = projectListingDelivery(directory, [scoped], null);
+  const retained = fixtureRecord(JSON.parse(valid.bytes.toString()));
+  const rows = fixtureRecords(fixtureRecord(retained.directory).listings);
+  const retainedObservation = fixtureRecord(requiredFixture(rows[0]).upstream_observation);
+  const mixed = [
+    {
+      ...scopedRelease,
+      id: Number(release.id) + 1,
+      version: "server/v2",
+      release_url: `${root}/tag/server%2Fv2`,
+    },
+    scopedRelease,
+  ];
+  retainedObservation.releases = mixed;
+  const old = Buffer.from(JSON.stringify(retained));
+  const rejected = projectListingDelivery(
+    directory,
+    [{ ...listing, upstream_observation: { ...observation, releases: mixed } }],
+    old,
+  );
+  const check = (bytes: Buffer) =>
+    fixtureRecord(
+      requiredFixture(
+        fixtureRecords(
+          fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+        )[0],
+      ),
+    );
+  assert.equal(check(rejected.bytes).upstream_observation, undefined);
+  const replacement = projectListingDelivery(directory, [scoped], old);
+  assert.deepEqual(fixtureRecord(check(replacement.bytes).upstream_observation).releases, [
+    scopedRelease,
+  ]);
 });
 
 void test("descriptive delivery encodes an exact GitHub slash tag from a retained observation", async () => {
@@ -4884,4 +5099,21 @@ void test("a listing-only port reuses exact edition evidence for its own mod sou
   assert.equal(ambiguous.has(donorId), true);
   assert.equal(ambiguous.has(conflictingId), true);
   assert.equal(ambiguous.has(recipient.id), false);
+});
+
+void test("the scheduled game media receipt honours the shared due-identity bound", async () => {
+  const { readScheduledGameMediaProposal } = await import("./listing-scheduled-game-media.mts");
+  const { scheduledGameMediaDueLimit } = await import("./scheduled-game-media-bound.mts");
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `subject-${index}`);
+  const receipt = (count: number) => ({
+    format_version: 1,
+    selected_ids: ids(count),
+    additions: [],
+  });
+  assert.equal(scheduledGameMediaDueLimit, 80);
+  assert.deepEqual(
+    readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit)).selected_ids,
+    ids(scheduledGameMediaDueLimit),
+  );
+  assert.throws(() => readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit + 1)));
 });

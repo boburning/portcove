@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "diablo-ii-lord-of-destruction",
-      "evidence_urls": ["https://github.com/Nugwa628/d2gamma"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Nugwa628/d2gamma",
+        "https://github.com/Nugwa628/d2gamma/blob/eaee24180a6ba85d130168d6cbdfac4a94a3845c/README.md#L3-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "diablo-ii-lord-of-destruction-pc",
+          "title": "Diablo II: Lord of Destruction (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Nugwa628/d2gamma/blob/eaee24180a6ba85d130168d6cbdfac4a94a3845c/README.md#L3-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "Diablo II: Lord of Destruction",
     "artwork": {

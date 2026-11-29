@@ -48,9 +48,19 @@
       "id": "mercenaries-2-world-in-flames",
       "evidence_urls": [
         "https://github.com/bstoney-yt/Mercenaries-2-Decompilation/blob/beta-20261021/README.md",
-        "https://github.com/bstoney-yt/Mercenaries-2-Decompilation"
+        "https://github.com/bstoney-yt/Mercenaries-2-Decompilation",
+        "https://github.com/bstoney-yt/Mercenaries-2-Decompilation/blob/f8b0600b2e4b13dfa5950034f82f9d680da54067/README.md#L92-L93"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mercenaries-2-world-in-flames-pc",
+          "title": "Mercenaries 2: World in Flames (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/bstoney-yt/Mercenaries-2-Decompilation/blob/f8b0600b2e4b13dfa5950034f82f9d680da54067/README.md#L92-L93"
+          ]
+        }
+      ]
     }
   },
   "integration": {

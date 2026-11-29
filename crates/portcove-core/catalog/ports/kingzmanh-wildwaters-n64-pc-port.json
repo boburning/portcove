@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/kingzmanh/wildwaters-n64-pc-port"],
       "source_editions": []
     },
-    "original_game_title": "WildWaters"
+    "original_game_title": "WildWaters",
+    "artwork": {
+      "game_id": 47735,
+      "cover_id": 133603,
+      "image_id": "co2v37",
+      "image_sha256": "8af8df6d7d74593d6a61ed07d5da874345e965aca8ba4061a6956105dfb9a027",
+      "game_slug": "wildwaters",
+      "match_kind": "underlying-game"
+    }
   }
 }

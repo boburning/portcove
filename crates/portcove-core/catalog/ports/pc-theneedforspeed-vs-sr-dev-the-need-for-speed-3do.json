@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-need-for-speed-3do",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-theneedforspeed"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-theneedforspeed",
+        "https://github.com/vs-sr-dev/pc-theneedforspeed/blob/06b22d04d1d6704ceabbfd62c95e5ffaa10e0a14/README.md#L3-L11"
+      ],
+      "source_editions": [
+        {
+          "id": "the-need-for-speed-3do",
+          "title": "The Need for Speed (3DO)",
+          "system": "3do",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-theneedforspeed/blob/06b22d04d1d6704ceabbfd62c95e5ffaa10e0a14/README.md#L3-L11"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/panedivitasei/CrashCourse2Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Doritos Crash Course 2"
+    "original_game_title": "Doritos Crash Course 2",
+    "artwork": {
+      "game_id": 18042,
+      "cover_id": 234070,
+      "image_id": "co50ly",
+      "image_sha256": "d62220d66fe7717477b02c18cc4c03186b2fb5ee4f11a13639e04f833f6a55db",
+      "game_slug": "doritos-crash-course-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "pinball-fantasies",
-      "evidence_urls": ["https://github.com/voobrazimoe/pinball-fantasies-native"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/voobrazimoe/pinball-fantasies-native",
+        "https://github.com/voobrazimoe/pinball-fantasies-native/blob/4cca37471edf4511b0836fca0af88c9aded139c9/README.md#L27-L34"
+      ],
+      "source_editions": [
+        {
+          "id": "pinball-fantasies-dos",
+          "title": "Pinball Fantasies (DOS)",
+          "system": "ms-dos",
+          "evidence_urls": [
+            "https://github.com/voobrazimoe/pinball-fantasies-native/blob/4cca37471edf4511b0836fca0af88c9aded139c9/README.md#L27-L34"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Pinball Fantasies"
+    "original_game_title": "Pinball Fantasies",
+    "artwork": {
+      "game_id": 6023,
+      "cover_id": 114644,
+      "image_id": "co2ggk",
+      "image_sha256": "0a716d697158385be34e88628821029c4ee373fbb39ba156aed2409ac2ad9eb7",
+      "game_slug": "pinball-fantasies",
+      "match_kind": "underlying-game"
+    }
   }
 }

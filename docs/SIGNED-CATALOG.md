@@ -136,7 +136,7 @@ catalog measured 4,263,284 bytes, the compact catalog 3,271,875 bytes and its
 representative signed envelope 3,449,316 bytes. The generated listing
 directory measured 6,449,993 bytes. The complete retained graph remains
 available for existing installs and rollback. A per-port retention redesign
-requires separate work. Once the lead activates the [listing-body window](RELEASING.md#catalog-listing-body-window), superseded listing bodies leave the served tree. They stay in `gh-pages` Git history, and the listing-floor ledger keeps what history verification derives from them. Metadata, current and previous bodies, and pinned publications stay served. Metadata stale across two or more publications inside the 600-second Pages cache window can name a pruned body and get a 404; the client treats that as an incomplete delivery and recovers on its next refresh.
+requires separate work. Once the lead activates the [listing-body window](RELEASING.md#catalog-listing-body-window), superseded listing bodies leave the served tree. They stay in `gh-pages` Git history (publications before the Pages source switch) or in Pages generation artifacts and pins (after it; [Pages hosting](RELEASING.md#pages-hosting-generations-and-pages-state)), and the listing-floor ledger keeps what history verification derives from them. Metadata, current and previous bodies, and pinned publications stay served. Metadata stale across two or more publications inside the 600-second Pages cache window can name a pruned body and get a 404; the client treats that as an incomplete delivery and recovers on its next refresh.
 
 ### Reader generations
 
@@ -532,11 +532,14 @@ raise; an ordinary compact publication does not select or probe it.
 The compact carrier is published first, or raised to a newer listing format,
 only after preparation verifies that the current released preview reads it.
 `--official-released-reader` selects that reader from the protected
-`gh-pages` Preview pointer (`updates/preview/latest.json`, which also follows
-newer Beta and Stable releases) and verifies it without credentials. The
-pointer is read from the commit checked out in the Pages worktree that holds
-`--prior`, the same commit the prior catalog comes from, never from a
-remote-tracking ref:
+Preview pointer (`updates/preview/latest.json`, which also follows newer Beta
+and Stable releases) and verifies it without credentials. The pointer is read
+from the commit checked out in the Pages worktree that holds `--prior`, the same
+commit the prior catalog comes from, never from a remote-tracking ref. That
+worktree is `gh-pages` under the branch Pages source, and a deterministic local
+commit of the verified `pages-state` generation under the GitHub Actions source
+([Pages hosting](RELEASING.md#pages-hosting-generations-and-pages-state)); URLs,
+formats and the client contract are the same either way:
 
 - The version must not be listed in `updates/withdrawn.json`. An absent file
   lists no version.

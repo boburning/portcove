@@ -2189,8 +2189,16 @@ only when exactly one game remains; it never admits a game that the exact
 identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
 hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
 systems, an IGDB entry typed as a Port whose platforms include none of them is
-refused, because it describes a separate system release. All supplied identity
-facts must agree before
+refused, because it describes a separate system release. If that leaves only a
+game not released on any reviewed system while other exact-title releases were
+refused, the identity stays ambiguous. Without reviewed
+systems, several exact-title games may still resolve through IGDB's own
+relationships: a Mod or Port whose IGDB parent game is another candidate folds
+into that parent, unless only the folded entry carries the declared title and
+the parent matched through an alternative name. A sole remaining Port whose
+parent is not a candidate is not accepted. One remaining game is accepted;
+remakes and unrelated games stay ambiguous. All supplied identity facts must
+agree before
 image acquisition. A coverless port falls through to its identified original game.
 Missing, ambiguous, mismatched or
 unusable assets produce specific nonblocking cover exceptions and generated
@@ -2362,7 +2370,8 @@ retry deadlines when it receives them. The command reports attempted,
 deferred and due work for the operator. The proposal still requires acceptance
 through the catalog delivery path.
 
-Scheduled Maintenance inventory uses this queue for up to 48 due identities
+Scheduled Maintenance inventory uses this queue for up to
+`scheduledGameMediaDueLimit` (80) due identities
 after retaining its inventory and recovery artifacts. It uses the Core CLI
 already built by the job for validation. When the main work leaves too little
 time for the bounded media pass, the job defers it to the next schedule and
@@ -5207,7 +5216,7 @@ included) and decide every generated release window alike
 The observer feeds the rule. For a source whose consumers are all
 descriptive listings, its configuration keeps release text
 (`release_text: "listing-window"`), and its facts keep, for each of the
-newest four published releases (`releaseTextWindow`, the listing
+newest four published releases (`releaseTextWindow`, the repository
 observation window), the release name and of the body only the line the rule
 judges (`text: { title, line, line_complete }`), so keeping less never
 changes a statement. A source's kept text is bounded by the checkpoint's
@@ -5237,6 +5246,20 @@ retained before the observer kept text (until its source is next observed)
 leaves those releases' text unobserved. A port with more than one completed
 projection in one source is reported in the read's `gaps`, never chosen
 between. The handoff does not carry the text.
+
+A descriptive listing whose GitHub release URL names a slash-delimited tag
+namespace shows up to four published releases from that same namespace.
+The observer admits their asset reads alongside the repository-wide window
+using the existing provider budget. The publisher rejects a previously
+retained window containing a different namespace and waits for current scoped
+evidence. Package-facts reproduction still uses the repository-wide window
+and its release text to assess other product lines.
+
+The audited namespace change preserves the previous whole-repository scope
+binding for listing-only sources whose listings all use the repository
+window. Mixed and namespaced sources keep the shipped v3 binding. The
+compatibility rule is tied to the exact reviewed projector and platform
+inventory. It preserves the existing observation clocks and freshness rules.
 
 Unobserved text is UNKNOWN optional evidence, never a statement either way,
 and the fit never offers a release on it: an offered release whose text is
@@ -6181,7 +6204,16 @@ Each run, in one concurrency group (`listing-facts-batch`):
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
 
-If the independent inspection cache expires, the next deriving run can recover
+The combining job also keeps its inspection receipts as a 14-day
+`listing-facts-inspections-<run id>-<attempt>` artifact. The repository's
+Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
+entries. When the cache misses, the next deriving run restores the newest
+unexpired receipts artifact from one of this workflow's 30 most recent
+scheduled or dispatched runs of this repository's `main`. It checks the archive against the digest GitHub records for the
+artifact. `attach-inspections` then validates the receipts under the same
+rules as cached ones.
+
+If both are missing, the next deriving run can recover
 inspection receipts from the newest verified proposal in its five most recent
 worker history records. It verifies the appointed App, repository, source workflow and
 facts-table digest from the retained outputs. The current worker uses the
@@ -6618,12 +6650,12 @@ records a time ahead of the clock, the job files
 the job, whose next batch is the remedy. Every job and every step has a
 finite timeout, and each job's timeout is at least the sum of its steps', so
 a slow step fails inside the job and the stop assessment still runs. These
-are harness budgets, not limits on what lands: the plan job 130 minutes (the
+are harness budgets, not limits on what lands: the plan job 135 minutes (the
 CLI build 30, the plan 30); each `inspect` shard the hosted job's 360-minute
 limit, with the worker's deadline set to that limit less the shard's other
 steps (330 minutes); each `reproduce` shard 125 minutes, the sum of its
 steps, whose reproduction step (90) outlasts the shared
-`reproductionDeadlineMinutes` (85); `combine` 80; `decide` 120; the deliver
+`reproductionDeadlineMinutes` (85); `combine` 82; `decide` 120; the deliver
 job 45; `merge` 45; `gate` 20; `notify` 30.
 
 When a stop issue cannot be filed (a spent quota, the step's deadline),

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/RicemanRhys/ProjectWrath"],
       "source_editions": []
     },
-    "original_game_title": "Crash Bandicoot: The Wrath of Cortex"
+    "original_game_title": "Crash Bandicoot: The Wrath of Cortex",
+    "artwork": {
+      "game_id": 1188,
+      "cover_id": 240297,
+      "image_id": "co55ex",
+      "image_sha256": "8b2ad3559133ad1542daec2f0606e11e437a65f02d167ee00bad2b45eed80f17",
+      "game_slug": "crash-bandicoot-the-wrath-of-cortex",
+      "match_kind": "underlying-game"
+    }
   }
 }

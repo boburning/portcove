@@ -10,8 +10,36 @@
     "original_game": {
       "format_version": 1,
       "id": "pandoras-tower",
-      "evidence_urls": ["https://github.com/RecompPort/pandora-tower-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RecompPort/pandora-tower-pc",
+        "https://github.com/RecompPort/pandora-tower-pc/blob/a6c5413c68ae6eef52b40a1e33d320149e7246ae/README.md#L39-L44"
+      ],
+      "source_editions": [
+        {
+          "id": "pandoras-tower-wii-north-america",
+          "title": "Pandora's Tower (Wii, North America)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/RecompPort/pandora-tower-pc/blob/a6c5413c68ae6eef52b40a1e33d320149e7246ae/README.md#L39-L44"
+          ]
+        },
+        {
+          "id": "pandoras-tower-wii-europe",
+          "title": "Pandora's Tower (Wii, Europe)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/RecompPort/pandora-tower-pc/blob/a6c5413c68ae6eef52b40a1e33d320149e7246ae/README.md#L39-L44"
+          ]
+        },
+        {
+          "id": "pandoras-tower-wii-japan",
+          "title": "Pandora's Tower (Wii, Japan)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/RecompPort/pandora-tower-pc/blob/a6c5413c68ae6eef52b40a1e33d320149e7246ae/README.md#L39-L44"
+          ]
+        }
+      ]
     },
     "original_game_title": "Pandora's Tower",
     "artwork": {

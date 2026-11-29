@@ -10,9 +10,38 @@
     "original_game": {
       "format_version": 1,
       "id": "spyro-a-heros-tail",
-      "evidence_urls": ["https://github.com/Starkka15/spyro-aht-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Starkka15/spyro-aht-pc",
+        "https://github.com/Starkka15/spyro-aht-pc/blob/d86495873fb9aefd9d6fee39e53f4efe4722e0d6/README.md#L12-L23",
+        "https://github.com/Starkka15/spyro-aht-pc/blob/d86495873fb9aefd9d6fee39e53f4efe4722e0d6/README.md#L12-L24"
+      ],
+      "source_editions": [
+        {
+          "id": "spyro-a-heros-tail-xbox-usa",
+          "title": "Spyro: A Hero's Tail (Xbox, USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Starkka15/spyro-aht-pc/blob/d86495873fb9aefd9d6fee39e53f4efe4722e0d6/README.md#L12-L23"
+          ]
+        },
+        {
+          "id": "spyro-a-heros-tail-xbox-europe",
+          "title": "Spyro: A Hero's Tail (Xbox, Europe)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Starkka15/spyro-aht-pc/blob/d86495873fb9aefd9d6fee39e53f4efe4722e0d6/README.md#L12-L24"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Spyro: A Hero's Tail"
+    "original_game_title": "Spyro: A Hero's Tail",
+    "artwork": {
+      "game_id": 1580,
+      "cover_id": 197528,
+      "image_id": "co48ew",
+      "image_sha256": "db4061115aae60c72701f7bbfa04913f23897bbf303280979f29931e0218279c",
+      "game_slug": "spyro-a-hero-s-tail",
+      "match_kind": "underlying-game"
+    }
   }
 }

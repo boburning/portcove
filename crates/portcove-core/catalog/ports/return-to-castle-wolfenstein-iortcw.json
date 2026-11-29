@@ -54,9 +54,19 @@
       "id": "return-to-castle-wolfenstein",
       "evidence_urls": [
         "https://github.com/iortcw/iortcw/tree/c42648b0d30c1e560cdbeea1018f28990d0d69c5",
-        "https://github.com/iortcw/iortcw"
+        "https://github.com/iortcw/iortcw",
+        "https://github.com/iortcw/iortcw/blob/438e7d413b5f7277187c35b032eb0ef9093ae778/README.md#L34-L41"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "return-to-castle-wolfenstein-pc",
+          "title": "Return to Castle Wolfenstein (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/iortcw/iortcw/blob/438e7d413b5f7277187c35b032eb0ef9093ae778/README.md#L34-L41"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
