@@ -2032,6 +2032,37 @@ void test("descriptive edition enrollment preserves independent release observat
     view(projectListingDelivery(directory(added), [], fromSigned.bytes, { now }).bytes),
     { ...added, upstream_observation: observed },
   );
+
+  // Appending original-game evidence, alone or with an added edition, keeps the
+  // signed observation. Removing, replacing or reordering evidence does not.
+  const cited = {
+    ...after,
+    original_game: {
+      ...after.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+    },
+  };
+  const citedWithEdition = {
+    ...cited,
+    original_game: { ...cited.original_game, source_editions: [edition, another] },
+  };
+  for (const enriched of [cited, citedWithEdition])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(enriched), [], fromSigned.bytes, { now }).bytes),
+      { ...enriched, upstream_observation: observed },
+    );
+  for (const evidence of [
+    [],
+    ["https://example.com/other"],
+    ["https://example.com/game/readme", "https://example.com/game"],
+    ["https://example.com/game", "https://example.com/game"],
+  ]) {
+    const changed = { ...after, original_game: { ...after.original_game, evidence_urls: evidence } };
+    assert.deepEqual(
+      view(projectListingDelivery(directory(changed), [], fromSigned.bytes, { now }).bytes),
+      changed,
+    );
+  }
 });
 
 void test("scheduled media projects the exact edition, retains signed defaults, and respects later exclusions", async () => {
