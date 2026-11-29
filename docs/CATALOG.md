@@ -507,6 +507,10 @@ or its platform is unknown. Recognized GameBanana and Thunderstore community
 URLs also enable read-only browsing in Portcove. Operational bindings govern
 package acquisition and installation. An operational source ID takes
 precedence over a matching listing link.
+When a definition is present, the listing must match its exact project URL.
+The two records must also agree on the canonical original-game ID or both omit
+it. A signed listing can revise edition and evidence details independently of
+the definition.
 
 The generator also derives GameBanana and Thunderstore websites from exact,
 explicitly reviewed provider coordinates on the same implementation. An
