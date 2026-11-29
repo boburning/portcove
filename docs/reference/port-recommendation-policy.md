@@ -19,12 +19,27 @@ capability requirements and optional catalog source-profile IDs. Without an
 explicit source context, Core uses this library's registrations. A supplied source
 context is labelled hypothetical, not newly verified. Source matching, current
 library readiness, operation eligibility and gameplay evidence remain separate.
-The default `unqualified-host` environment cannot inherit another device's
-observations. Selecting an environment explicitly is not hardware qualification.
+Selecting an environment explicitly is not hardware qualification.
+
+Applicability follows the kind of fact (policy `balanced-v2`). Performance is
+device-specific: it applies only when the request names the environment it was
+observed in, so the default `unqualified-host` environment never inherits another
+device's performance. Gameplay, stability, controls, setup, maintenance and
+capability facts describe the exact release, artifact, source and route on their
+platform, so an observation recorded on one device of that platform applies on
+any device, including the default. Every other identity must still match; a
+different release, artifact, platform, source profile or route stays historical.
+Ratings from several devices are not summed: the strongest applies, and
+disagreeing ratings remain conflicting. A failure or regression without a stated
+dimension applies platform-wide, so failures reach at least as far as the
+successes they would cancel. `balanced-v1` required an exact environment match for
+every fact; a report labelled with the old version is refused as unsupported.
 
 Optional `presentation.recommendation` format 1 holds attributable observations,
 not a per-port numeric ranking. Each record binds game, edition, independent port,
-offered release, exact artifact, platform, environment, source profile and route.
+offered release, exact artifact, platform, environment, source profile and route;
+the environment names where it was observed, and applicability follows the rules
+above.
 Named outcomes map to the six rubrics below; the same accepted facts generate
 scores and explanations. Unknown/not-applicable are explicit outcomes. Provenance
 must use bounded public HTTPS URLs without credentials or query strings. No
@@ -92,8 +107,8 @@ ratings use the strongest applicable evidence, never a report-count bonus.
 Contradictory ratings, or a rating versus not-applicable, remain conflicting and
 cannot support a default. Duplicate IDs carrying different facts are invalid.
 
-A correction must explicitly name the superseded IDs, match their exact scope and
-dimension, be strictly later, and have at least their evidence strength. Strict
+A correction must explicitly name the superseded IDs, match their scope (the
+environment too for performance) and dimension, be strictly later, and have at least their evidence strength. Strict
 time ordering rules out cycles. A new timestamp alone does not resolve a conflict;
 a release-note claim cannot supersede an observed gameplay failure.
 
@@ -109,7 +124,7 @@ no score, rather than displaying the neutral internal 50/100.
 A default additionally requires allowed existing Core operation eligibility
 (or a wait whose only cause is missing original files, below), matching context, every explicit capability requirement satisfied, no
 invalid/conflicting current evidence, no unresolved accepted critical regression,
-at least 650/1000 weighted coverage, and exact-scope observed gameplay and stability
+at least 650/1000 weighted coverage, and applicable observed gameplay and stability
 each rated at least three. Unknown requirements remain different from unsupported
 ones. Missing original files condition advice rather than erase it.
 When Core's install check for a not-yet-installed port waits only for
@@ -158,7 +173,8 @@ observation time. Correction ambiguity uses the same evaluation-time cutoff.
 The shared query retains that union in a bounded extension of the existing host
 preference store; the pure engine performs no IO. A failure persists across omission from the latest
 collection, elapsed time and a new release/artifact for the same game, edition,
-implementation, platform, environment, source profile and route. This means an
+implementation, platform, source profile and route, and for the same environment
+only when the regression is a performance one. This means an
 unresolved regression prevents a default; it does not assert that every later
 artifact is proven broken or create an executable hold.
 

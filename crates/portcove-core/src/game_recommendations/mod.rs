@@ -26,7 +26,8 @@ pub struct GameComparisonRequest {
     #[serde(default)]
     pub platform: Option<Platform>,
     /// An explicit observation environment, not a claim that this machine matches it.
-    /// Omission uses an unqualified environment and cannot inherit another device's evidence.
+    /// Omission uses an unqualified environment: platform-level evidence for the
+    /// exact release still applies, device-specific performance evidence does not.
     #[serde(default)]
     pub environment_id: Option<String>,
     #[serde(default)]
