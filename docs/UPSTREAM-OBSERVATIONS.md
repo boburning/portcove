@@ -1431,6 +1431,17 @@ Listing scope binds each listing's normalized declaration and the release
 projection's implementation and platform inventory. Changes to declaration
 normalization reopen only scopes whose normalized declarations change.
 
+The publisher keeps a listing's prior signed observation through edits that do
+not change release collection, while the observer still re-reads the scope:
+
+- artwork, collection covers and media;
+- the player-facing `summary` and `manual_setup` guide;
+- original-game evidence URLs appended in order, and descriptive source
+  editions added without changing an accepted one.
+
+Any other declaration change drops the signed observation until the observer
+re-reads the repository.
+
 A source whose consumers are all descriptive listings also keeps each of its
 four newest published releases' own text, for generated registration's
 release-text rule only: its observer configuration says so
