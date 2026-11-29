@@ -1285,6 +1285,7 @@ export async function runCatalogOpportunity(
               readme_mod_sources: batch.report.readme_mod_sources,
               repository_popularity: batch.report.repository_popularity,
               requests: batch.report.requests,
+              uncharged_conditional_requests: batch.report.uncharged_conditional_requests ?? 0,
               response_bytes: batch.report.response_bytes_charged,
               completed: batch.report.completed_source_keys.length,
               pending: batch.report.pending_source_keys.length,

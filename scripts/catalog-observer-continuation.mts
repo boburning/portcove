@@ -321,6 +321,8 @@ interface BatchReport {
     coverage?: StatedSourceCoverage;
   }[];
   requests: number;
+  /** Authorized GitHub 304 responses within `requests`; the provider does not charge them. */
+  uncharged_conditional_requests?: number;
   response_bytes_charged: number;
   unknown_response_size_requests?: number;
   provider_capacity?: { availability: string };
@@ -373,17 +375,20 @@ export async function continueCatalogBatches<
   let unknownResponseSizes: number | undefined;
   let notify = false,
     requests = 0,
+    uncharged = 0,
     bytes = 0,
     batches = 0;
   for (;;) {
     if (signal?.aborted)
       throw new ObservationFailure("cancelled", "Observation cancelled between bounded batches");
-    const allowance = maxRequests - requests;
+    // The ceiling bounds provider-charged requests; uncharged 304s are reported, not charged.
+    const allowance = maxRequests - (requests - uncharged);
     const result = await operation(excluded, allowance);
     batches++;
     // Publish original batch evidence before bounded aggregate admission can fail.
     await onBatch(result, allowance);
-    if (result.report.requests > allowance)
+    const batchUncharged = result.report.uncharged_conditional_requests ?? 0;
+    if (result.report.requests - batchUncharged > allowance)
       throw new ObservationFailure(
         "budget",
         "Catalog observer batch exceeded its request allowance",
@@ -401,6 +406,7 @@ export async function continueCatalogBatches<
         (unknownResponseSizes ?? 0) + result.report.unknown_response_size_requests;
     notify ||= result.notify_exception;
     requests += result.report.requests;
+    uncharged += batchUncharged;
     bytes += result.report.response_bytes_charged;
     // The hosted opportunity reserves these provider reads for its first batch.
     gameBananaSections = result.report.gamebanana_sections ?? gameBananaSections;
@@ -487,7 +493,7 @@ export async function continueCatalogBatches<
       !more ||
       !result.made_progress ||
       result.handoff_exhausted ||
-      (requests >= maxRequests && (!finishOffline || allowance === 0)) ||
+      (requests - uncharged >= maxRequests && (!finishOffline || allowance === 0)) ||
       now() >= deadline ||
       signal?.aborted
     )
@@ -498,6 +504,7 @@ export async function continueCatalogBatches<
         report: {
           ...result.report,
           requests,
+          uncharged_conditional_requests: uncharged,
           response_bytes_charged: bytes,
           ...(unknownResponseSizes === undefined
             ? {}
