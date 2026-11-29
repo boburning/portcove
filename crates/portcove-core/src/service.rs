@@ -19092,7 +19092,7 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let source_root = temporary.path().join("owned-source-set");
         fs::create_dir(&source_root).unwrap();
-        let mut document = Catalog::embedded().unwrap().authoritative_document();
+        let mut document = crate::catalog::managed_route_fixture_document();
         let host = Platform::current().unwrap();
         let executable_name = if host == Platform::WindowsX86_64 {
             "owned-game.exe"
@@ -24153,7 +24153,7 @@ fn main() {
         let platform = Platform::current().unwrap();
         if !Catalog::embedded()
             .unwrap()
-            .port("g-diffuser")
+            .port("blizz127-brave-fencer-musashi-decomp-port")
             .unwrap()
             .platforms
             .contains(&platform)
@@ -24164,14 +24164,20 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let path = library
             .versions_dir()
-            .join("g-diffuser")
+            .join("blizz127-brave-fencer-musashi-decomp-port")
             .join("a".repeat(64));
         fs::create_dir_all(&path).unwrap();
-        write_host_test_executable(&path, "g-diffuser");
-        register_existing_test_install(&library, "g-diffuser", "v1", &path, true);
+        write_host_test_executable(&path, "blizz127-brave-fencer-musashi-decomp-port");
+        register_existing_test_install(
+            &library,
+            "blizz127-brave-fencer-musashi-decomp-port",
+            "v1",
+            &path,
+            true,
+        );
         let blocker = release_blocker("v2");
         let service = PortcoveService::with_provider(library.clone(), blocker.provider).unwrap();
-        let reconcile = service.reconcile("g-diffuser", |_| {});
+        let reconcile = service.reconcile("blizz127-brave-fencer-musashi-decomp-port", |_| {});
         tokio::pin!(reconcile);
         let deadline = tokio::time::sleep(RELEASE_START_TIMEOUT);
         let channel = tokio::select! {
@@ -24183,7 +24189,10 @@ fn main() {
         assert_eq!(channel, ReleaseChannel::Stable);
 
         library
-            .set_channel("g-diffuser", ReleaseChannel::Beta)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Beta,
+            )
             .unwrap();
         blocker.resume.send(()).unwrap();
 

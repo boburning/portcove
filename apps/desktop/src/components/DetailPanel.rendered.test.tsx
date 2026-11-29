@@ -1688,10 +1688,10 @@ describe("desktop components", () => {
   it("explains folder and ZIP choices for an exact game-file set", () => {
     const html = renderToStaticMarkup(
       <DetailPanel
-        port={currentCatalogPort("g-diffuser")}
+        port={currentCatalogPort("diablo-hellfire-devilutionx")}
         sourceProfile={{
           ...sourceProfile(),
-          id: "g-diffuser-source-set",
+          id: "diablo-hellfire-devilutionx-originals",
           label: "F-Zero X G-Diffuser cartridge, Expansion Kit, and 64DD IPL set",
           kind: "file-set",
           accepted_extensions: [],

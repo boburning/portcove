@@ -51,6 +51,28 @@ their certification, source checks, settings and consent semantics.
 | [Advance Wars #166](https://github.com/boburning/portcove/issues/166)                                                                  | Product deferral/upstream dependency; no admitted current definition         | The removed recipe had synthetic fixtures only, with no identified installed consumer. Its serialized identifier is reserved and refused, not reused or advertised as supported runtime compatibility.                                                                                                                                                     |
 | [Arcanum #828](https://github.com/boburning/portcove/issues/828)                                                                       | Upstream dependency/product deferral pending a useful executable/setup route | No active Core builder or admitted definition existed. Dated private filesystem/save-parser/codec patches and reproductions remain historical/upstream-contribution evidence. They establish no actual game-data or runtime acceptance.                                                                                                                    |
 
+### Self-updating upstreams moved to registration · November 29, 2026
+
+The owner decided on [#2926](https://github.com/boburning/portcove/issues/2926)
+to move five ports whose players install their own updates, with no switch that
+removes every update path, from managed acquisition to guided download and
+registration:
+
+- BattleShip;
+- F-Zero X G-Diffuser;
+- Gen2Recomped Gold, Silver and Crystal.
+
+What changes and what stays:
+
+- **New installs:** the official package is downloaded and registered, and upstream's updater owns runtime replacement.
+- **Existing managed installs:** they keep their captured contracts and source contracts. Nothing is converted, moved or forcibly reinstalled.
+- **Older clients:** the schema-1 compatibility reader keeps the managed definitions.
+- **Tests:** Core tests that exercise managed mechanisms through those definitions use them as a dated fixture (`crates/portcove-core/src/testdata/managed-route-fixtures-2026-11-29.json`).
+
+Severed Chains stays managed for now. Its launcher downloads Java and builds a
+version-specific classpath, so a registration with literal arguments would not
+survive its own updates.
+
 The removed creation responsibilities include NES cycle patches, GBA/SNES
 generation/build graphs, Render96 extraction/resource/audio/compiler/linker
 orchestration, Gundam's replacement setup and feature-altering patches, and

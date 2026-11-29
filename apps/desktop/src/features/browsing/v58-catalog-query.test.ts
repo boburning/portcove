@@ -51,7 +51,7 @@ const ids = (result: ReturnType<typeof evaluateCatalogQuery>) =>
 it.each([
   ["beetle-recomp", ["stable", "rolling"]],
   ["re-blue", ["stable", "rolling"]],
-  ["g-diffuser", ["stable", "beta"]],
+  ["blizz127-brave-fencer-musashi-decomp-port", ["stable", "beta"]],
   ["mega-man-x6-recompiled", ["stable", "beta"]],
 ] as const)(
   "matches every production offered channel for %s without changing durable IDs",

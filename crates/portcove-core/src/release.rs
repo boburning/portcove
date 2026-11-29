@@ -5215,7 +5215,7 @@ mod tests {
             "testdata/battleship-v1.6-release-2026-10-25.json"
         ))
         .unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("battleship").unwrap();
         for &platform in &port.platforms {
             let asset = choose_asset(port, platform, &release.assets).unwrap_or_else(|error| {

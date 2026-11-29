@@ -469,7 +469,6 @@ it.each([
 
 it.each([
   ["automobili-lamborghini-recompiled", "windows-x86-64", "US Automobili Lamborghini", "Android"],
-  ["battleship", "windows-x86-64", "Super Smash Bros. 64 USA 1.0", "disk image"],
   ["kirby-letsgo-oracles-decomp", "windows-x86-64", "Add ROM", "AppImage"],
   ["lighthouse", "linux-x86-64", "supported Banjo-Kazooie", "disk image"],
   ["perfect-dark", "windows-x86-64", "US Rev 1 Perfect Dark", "SDL2.framework"],

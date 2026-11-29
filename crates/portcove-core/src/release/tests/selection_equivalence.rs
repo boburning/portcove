@@ -725,7 +725,8 @@ const MECHANISM_FIXTURE_PORTS: &[(&str, &str)] = &[
 
 #[test]
 fn typed_selection_matches_legacy_selection_except_named_defects() {
-    let catalog = crate::Catalog::embedded().unwrap();
+    // Former managed definitions keep their recorded release fixtures in coverage.
+    let catalog = crate::catalog::managed_route_fixture_catalog();
     let mechanisms = crate::mechanism_fixtures::catalog();
     let lists = fixture_release_lists();
     assert!(
