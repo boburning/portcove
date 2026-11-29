@@ -2362,7 +2362,8 @@ retry deadlines when it receives them. The command reports attempted,
 deferred and due work for the operator. The proposal still requires acceptance
 through the catalog delivery path.
 
-Scheduled Maintenance inventory uses this queue for up to 48 due identities
+Scheduled Maintenance inventory uses this queue for up to
+`scheduledGameMediaDueLimit` (80) due identities
 after retaining its inventory and recovery artifacts. It uses the Core CLI
 already built by the job for validation. When the main work leaves too little
 time for the bounded media pass, the job defers it to the next schedule and

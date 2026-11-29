@@ -340,7 +340,11 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
   assert.match(media.if!, /github.event_name == 'schedule'/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
-  assert.match(media.run!, /--media-due-limit 48 --media-image-budget-mib 32/u);
+  // The workset bound comes from the one constant the publisher also enforces.
+  assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
+  assert.match(media.run!, /scheduled-game-media-bound\.mts/u);
+  assert.match(media.run!, /queue\.selected > scheduledGameMediaDueLimit/u);
+  assert.doesNotMatch(media.run!, /\b48\b/u);
   assert.match(media.run!, /provider-credentials-unavailable/u);
   assert.match(media.run!, /env -i [^\n]*\n\s*node scripts\/generate-catalog\.mts/u);
   const backup = collect!.steps.find(
