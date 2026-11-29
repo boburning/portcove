@@ -199,6 +199,54 @@ function harness(requests = 256) {
   };
 }
 
+void test("unexpected source failures retain the last operation without exposing exception text", async () => {
+  const h = harness();
+  const privateDetail = "fixture private exception text";
+  const cleanupDetail = "fixture private cleanup exception";
+  const closeLock = (repository: string) =>
+    repository === "owner/shared" ? Promise.reject(new Error(cleanupDetail)) : Promise.resolve();
+  const result = await advanceCatalogObservations(h.input, null, {
+    ...h.options,
+    load: async (current) => {
+      if (current.repository === "owner/shared") throw new Error(privateDetail);
+      return h.options.load(current);
+    },
+    withSourceLock: async (current, operation) => {
+      try {
+        return await h.options.withSourceLock(current, operation);
+      } finally {
+        await closeLock(current.repository);
+      }
+    },
+    export: async (...values) => {
+      if (values[0].repository === "owner/other") throw new Error(privateDetail);
+      await h.options.export(...values);
+    },
+  });
+  assert.deepEqual(
+    result.report.failures
+      .map(({ repository, rule, details }) => ({ repository, rule, details }))
+      .toSorted((left, right) => left.repository.localeCompare(right.repository)),
+    [
+      {
+        repository: "owner/other",
+        rule: "source-operation-failed",
+        details:
+          "Unexpected source failure. Last recorded operation was exporting the source handoff.",
+      },
+      {
+        repository: "owner/shared",
+        rule: "source-operation-failed",
+        details:
+          "Unexpected source failure. Last recorded operation was loading the source checkpoint.",
+      },
+    ],
+  );
+  const retained = JSON.stringify({ report: result.report, checkpoint: result.checkpoint });
+  assert.equal(retained.includes(privateDetail), false);
+  assert.equal(retained.includes(cleanupDetail), false);
+});
+
 void test("fresh-baseline provenance survives real bounded provider progress without supplying freshness", async () => {
   const h = harness(2);
   const prior = newCatalogObserverCheckpoint();
