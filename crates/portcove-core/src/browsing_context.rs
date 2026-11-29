@@ -568,6 +568,7 @@ mod tests {
 
     fn status(id: &str) -> PortStatus {
         PortStatus {
+            pending_reclamation: None,
             exact_release: None,
             exact_release_hold: None,
             carried_files: None,

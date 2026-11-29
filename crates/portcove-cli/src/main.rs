@@ -29,6 +29,7 @@ use catalog::CatalogCommand;
 mod game_settings;
 mod human;
 mod human_adapters;
+mod installation_reclamation_human;
 mod profile;
 mod progress;
 mod retained_build_human;
@@ -1112,6 +1113,84 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                     &authorization.token,
                 )?,
                 |value| retained_build_human::retired(value, service.catalog()),
+            )?;
+        }
+        Commands::Installation {
+            command: InstallationCommand::Generations { port_id },
+        } => render_read_success(
+            mode,
+            "installation.generations",
+            service.installation_generations(&port_id)?,
+            |value| installation_reclamation_human::inventory(value, service.catalog()),
+        )?,
+        Commands::Installation {
+            command: InstallationCommand::ReclaimPlan { port_id },
+        } => render_read_success(
+            mode,
+            "installation.reclaim-plan",
+            service.preview_installation_reclamation(&port_id)?,
+            |value| installation_reclamation_human::plan(value, service.catalog()),
+        )?,
+        Commands::Installation {
+            command:
+                InstallationCommand::Reclaim {
+                    port_id,
+                    expected_plan,
+                    yes,
+                },
+        } => {
+            if mode == OutputMode::Human {
+                // Show the plan being applied: a recorded resume or replay
+                // reports that plan, not today's review.
+                let plan = service.review_installation_reclamation(&port_id, &expected_plan)?;
+                println!(
+                    "{}",
+                    installation_reclamation_human::plan(&plan, service.catalog())
+                );
+            }
+            // Core compares the fingerprint, including a plan that finishes an
+            // interrupted cleanup or one that was already applied.
+            let authorization =
+                service.authorize_installation_reclamation(&port_id, &expected_plan)?;
+            require_confirmation(
+                "Delete these superseded installed versions? Player data, saves and backups stay in place.",
+                yes,
+                cli.non_interactive,
+            )?;
+            render_read_success(
+                mode,
+                "installation.reclaim",
+                service.reclaim_installations(&port_id, &expected_plan, &authorization.token)?,
+                |value| installation_reclamation_human::result(value, service.catalog()),
+            )?;
+        }
+        Commands::Installation {
+            command:
+                InstallationCommand::ReclaimAbandon {
+                    port_id,
+                    expected_plan,
+                    release_unrestored,
+                    yes,
+                },
+        } => {
+            require_confirmation(
+                if release_unrestored {
+                    "Cancel the interrupted cleanup and stop tracking versions that cannot be moved back? Nothing is deleted; their files stay where they are listed."
+                } else {
+                    "Cancel the interrupted cleanup and move its folders back? Nothing is deleted."
+                },
+                yes,
+                cli.non_interactive,
+            )?;
+            render_read_success(
+                mode,
+                "installation.reclaim-abandon",
+                service.abandon_installation_reclamation(
+                    &port_id,
+                    expected_plan.as_deref(),
+                    release_unrestored,
+                )?,
+                |value| installation_reclamation_human::abandoned(value, service.catalog()),
             )?;
         }
         Commands::Installation {
@@ -4301,6 +4380,10 @@ fn command_name(command: &Commands) -> &'static str {
             InstallationCommand::ReferenceRemove { .. } => "installation.reference-remove",
             InstallationCommand::ReferenceRetirePlan { .. } => "installation.reference-retire-plan",
             InstallationCommand::ReferenceRetire { .. } => "installation.reference-retire",
+            InstallationCommand::Generations { .. } => "installation.generations",
+            InstallationCommand::ReclaimPlan { .. } => "installation.reclaim-plan",
+            InstallationCommand::Reclaim { .. } => "installation.reclaim",
+            InstallationCommand::ReclaimAbandon { .. } => "installation.reclaim-abandon",
             InstallationCommand::Plan { .. } => "installation.plan",
             InstallationCommand::Run { .. } => "installation.run",
             #[cfg(feature = "qualification-fixtures")]

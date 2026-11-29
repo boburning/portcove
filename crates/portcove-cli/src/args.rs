@@ -552,6 +552,41 @@ pub(crate) enum InstallationCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// List this game's installed versions, their size on disk and why each one is kept.
+    Generations {
+        /// Catalog port ID whose managed installation versions should be listed.
+        port_id: String,
+    },
+    /// Review removing superseded installed versions that nothing uses; changes nothing.
+    ReclaimPlan {
+        /// Catalog port ID whose superseded installed versions should be reviewed.
+        port_id: String,
+    },
+    /// Remove exactly the reviewed superseded versions; player data and saves stay in place.
+    Reclaim {
+        /// Catalog port ID used in the preceding `installation reclaim-plan` review.
+        port_id: String,
+        /// Plan SHA-256 from `installation reclaim-plan`; changed inputs refuse the cleanup.
+        #[arg(long)]
+        expected_plan: String,
+        /// Confirm the reviewed cleanup without a prompt; the plan check still applies.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Cancel an interrupted cleanup: move its folders back where possible; deletes nothing.
+    ReclaimAbandon {
+        /// Catalog port ID whose interrupted cleanup should be cancelled.
+        port_id: String,
+        /// Pending plan SHA-256 from `installation generations`; omit only when its record is unreadable.
+        #[arg(long)]
+        expected_plan: Option<String>,
+        /// Drop the cleanup record even if some versions cannot be moved back; deletes nothing and lists where their files are. Needs `--expected-plan`.
+        #[arg(long)]
+        release_unrestored: bool,
+        /// Confirm the cancellation without a prompt.
+        #[arg(long)]
+        yes: bool,
+    },
     #[cfg(feature = "qualification-fixtures")]
     #[command(hide = true)]
     QualificationUpdatePlan {

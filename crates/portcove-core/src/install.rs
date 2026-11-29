@@ -2733,6 +2733,48 @@ impl Installer {
         )
     }
 
+    /// Differences from the installation's verified manifest wherever its
+    /// folder is now: regular files the manifest does not list (apart from
+    /// Portcove's manifest and launch marker), and listed files that are
+    /// missing or changed. Mutable and generated paths count as unshipped:
+    /// games keep progress and settings there, so a cleanup that must never
+    /// delete player data treats them as such. Needs no path-bound
+    /// qualification, so it also checks a folder moved aside for cleanup.
+    pub(crate) fn manifest_differences(
+        install: &InstallRecord,
+    ) -> Result<(Vec<String>, Vec<String>)> {
+        let manifest = verified_manifest(install)?;
+        let shipped = manifest
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        let mut unshipped = Vec::new();
+        for candidate in walk_files(&install.path)? {
+            let relative = manifest_relative(&install.path, &candidate)?;
+            if relative != ".portcove-manifest.json"
+                && relative != ".portcove-launched"
+                && !shipped.contains(relative.as_str())
+            {
+                unshipped.push(relative);
+            }
+        }
+        let mut changed = Vec::new();
+        for file in &manifest.files {
+            let candidate = manifest_member(&install.path, &file.path)?;
+            if !is_regular_file_without_symlink(&candidate) {
+                changed.push(format!("missing: {}", file.path));
+                continue;
+            }
+            let (sha256, size) = hash_file(&candidate)?;
+            if size != file.size || sha256 != file.sha256 {
+                changed.push(format!("changed: {}", file.path));
+            }
+        }
+        unshipped.sort();
+        Ok((unshipped, changed))
+    }
+
     pub(crate) fn verify_source_only_repair(
         &self,
         install: &InstallRecord,

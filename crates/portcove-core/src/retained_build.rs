@@ -28,8 +28,8 @@ pub(crate) mod tests;
 /// interrupted switch still needs, in the same transaction that publishes the
 /// new binding, so updates never stop at this bound. Retirement only stops
 /// offering a build and is recorded in `retained_build_retirements`. The
-/// installation stays registered and on disk (no single-installation cleanup
-/// route exists yet; only whole-port removal), every profile revision that used
+/// installation stays registered and on disk until a reviewed
+/// `installation_reclamation` plan removes it, every profile revision that used
 /// the build keeps its exact identity as inspectable history, and a retired
 /// build can be bound again. The bound keeps each stored reference inside `MAX_REFERENCE_BYTES`.
 pub const MAX_OFFERED_REVISIONS: usize = 16;
@@ -1033,7 +1033,7 @@ fn require_preview(actual: &str, expected: &str) -> Result<()> {
     Ok(())
 }
 
-fn validate_identifier(value: &str, name: &str) -> Result<()> {
+pub(crate) fn validate_identifier(value: &str, name: &str) -> Result<()> {
     if value.is_empty()
         || value.len() > 128
         || !value
@@ -1317,6 +1317,8 @@ pub(crate) fn write_successor_reference(
     build: RetainedBuildIdentity,
     previous: Option<&RetainedBuildReference>,
 ) -> Result<(RetainedBuildReference, Vec<RetainedBuildRevision>)> {
+    // Binding or advancing a setup selects a build for later launch.
+    crate::installation_reclamation::require_no_pending_reclamation(library, &build.port_id)?;
     let now = Library::now();
     let pins = RetentionPins::read(library, connection, &build.port_id, setup_id)?;
     let SuccessorHistory { history, retired } =

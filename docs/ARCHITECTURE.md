@@ -623,6 +623,51 @@ Recovery retains the post-lock journal read and unstarted legacy-intent handling
 Checked forward transitions preserve quarantine, metadata and cleanup ordering;
 interrupted operations retain their journal and recover under the existing locks.
 
+## Superseded installation reclamation
+
+`installation_reclamation` in Core inventories a port's registered managed
+installations and plans removing only superseded ones that nothing protects. It
+reads the existing authorities: `port_settings` active and previous, `staged`,
+retained-build references (setups, profiles and their recovery offers), the
+selected profile revision, `lifecycle_operations`, open `launch_sessions`,
+pending `carried_files`, the setup-switch journal and mod-file preservation.
+Folder ownership comes from the same `output_root::removal_paths` check port
+removal uses. A candidate folder must hold exactly its verified manifest's files
+(`Installer::manifest_differences`, for every adapter, counting mutable and
+generated paths), verify unchanged (`verify_managed_with_unknown`) and pass the portable
+classification port removal backs up first; TFE recovery data, ReGaiden
+graphics exports, links and special files also keep it. Kept folders are not
+backed up or touched. It adds no retention
+authority, table or library schema change.
+
+The plan digest binds the exact generations, folders and byte counts and the
+database facts above. Apply consumes one-use consent, holds the port lock and
+recomputes the plan. A per-port JSON record under the library recovery folder,
+written before any folder moves, is the crash authority: quarantine via
+`removal_paths`, delete the rows in one immediate transaction that rechecks
+every protection (moving folders back if one appeared), delete the quarantine,
+then mark the record completed. A resume re-verifies every still-registered
+planned folder against the record before moving anything and moves everything
+back when one differs. A resume that cannot continue keeps the record and
+reports `RecoveryRequired`; `abandon_installation_reclamation` moves
+quarantined folders of still-registered installations back, reports the rest,
+removes only empty quarantine folders and clears the record (fsyncing its
+folder). An unreadable record is a per-port hold reported in status and moved
+aside on cancellation, never a library-wide failure. The same plan resumes an interrupted record or
+replays a completed one. It is not a lifecycle journal kind, so older clients
+neither recover nor misread it.
+
+While a record is pending, Library rollback, staged activation, install and
+prepared-copy registration, port removal, output relocation, archive-data
+transition, library moves, setup reference successors (binding and advancing a
+setup), setup switching and profile successors refuse with the plan SHA-256, and launch-session creation refuses for an installation in the
+plan. Inventory and `PortStatus.pending_reclamation` report each planned
+installation's quarantine and record state. Resume at startup is a follow-up.
+
+Retired recovery offers do not protect an installation, as a deliberate rule:
+only a reference's current build and its remaining offers do. Profile revisions
+naming a retired build stay inspectable history, as retirement documents.
+
 ## Privileged webview boundary
 
 The Tauri host permits application navigation only within its bundled
