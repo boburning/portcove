@@ -352,7 +352,7 @@ jobs:
       (needs.gate.outputs.pr_state == 'none' ||
       (github.event_name == 'workflow_dispatch' && inputs.dry_run))
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 135
     permissions:
       contents: read
       actions: read
@@ -426,6 +426,21 @@ jobs:
           path: work/listing-facts-batch/inspection-receipts/facts.json
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: listing-facts-inspections-v1-
+      # The repository's Actions cache runs over GitHub's 10 GB limit, so the
+      # cache above is often evicted between runs. `combine` also keeps the
+      # same receipts as a 14-day artifact; restore the newest digest-checked
+      # one from this repository's own main runs. `attach-inspections`
+      # validates the content.
+      - name: Restore retained inspections from an earlier run when the cache was evicted
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/listing-facts-batch.mts restore-retained-inspections \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --deadline-minutes 2 \
+            --output "$WORK/inspection-receipts/facts.json"
       - name: Recover sealed proposal inspections when the cache is missing
         timeout-minutes: 1
         continue-on-error: true
@@ -643,6 +658,16 @@ jobs:
         with:
           path: work/listing-facts-batch/inspection-receipts/facts.json
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep completed inspections where cache eviction cannot reach them
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: listing-facts-inspections-${{ github.run_id }}-${{ github.run_attempt }}
+          path: work/listing-facts-batch/inspection-receipts/facts.json
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Regenerate the catalog from merged inspection facts
         id: generate
         timeout-minutes: 5
