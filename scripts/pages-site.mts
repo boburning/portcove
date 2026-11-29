@@ -2518,16 +2518,31 @@ export async function publishPin(
   note: string,
 ) {
   apiBudget().reserve(pinPublicationCalls, `the pin of ${generation}`);
-  const release = (await releaseApi("POST", `/repos/${repository}/releases`, {
-    tag_name: pinTag(generation),
-    target_commitish: "main",
-    name: `Pages generation pin ${generation.slice(0, 16)}`,
-    body: `${marker}\n${note}\n\nGeneration \`${generation}\`. Not an application release.`,
-    draft: true,
-    prerelease: true,
-    make_latest: "false",
-  }))!;
-  const id = Number(release.id);
+  const tag = pinTag(generation);
+  let release: Record<string, unknown> | null;
+  try {
+    release = await releaseApi("POST", `/repos/${repository}/releases`, {
+      tag_name: tag,
+      target_commitish: "main",
+      name: `Pages generation pin ${generation.slice(0, 16)}`,
+      body: `${marker}\n${note}\n\nGeneration \`${generation}\`. Not an application release.`,
+      draft: true,
+      prerelease: true,
+      make_latest: "false",
+    });
+  } catch (error) {
+    if (error instanceof ApiRefusal || error instanceof PagesStateError) throw error;
+    // The draft may exist without this run knowing its ID; a draft has no
+    // tag yet, so the next pin-sync would not see it either.
+    throw new PinUncertain(
+      `pin ${tag}: creating its draft release ${errorMessage(error)}; a draft for tag ${tag} may exist and must be reconciled`,
+    );
+  }
+  const id = Number(release?.id);
+  if (!Number.isSafeInteger(id) || id <= 0 || release?.tag_name !== tag)
+    throw new PinUncertain(
+      `pin ${tag}: the draft release was created but its response names no matching ID and tag; a draft for tag ${tag} must be reconciled`,
+    );
   // GitHub names the upload endpoint in the release (an RFC 6570 template).
   const upload =
     typeof release.upload_url === "string"
@@ -2544,17 +2559,23 @@ export async function publishPin(
     // A refusal applied nothing. Anything else may have applied: the release
     // is read back, and a published pin is never deleted.
     if (!(error instanceof ApiRefusal || error instanceof PagesStateError)) {
-      let published: boolean;
+      let back: Record<string, unknown> | null;
       try {
-        published = (await releaseApi("GET", release_))?.draft === false;
+        back = await releaseApi("GET", release_);
       } catch (readError) {
         throw new PinUncertain(
-          `pin ${pinTag(generation)}: ${errorMessage(error)}, and release ${id} could not be read back (${errorMessage(readError)}); it was neither kept nor deleted`,
+          `pin ${tag}: ${errorMessage(error)}, and release ${id} could not be read back (${errorMessage(readError)}); it was neither kept nor deleted`,
         );
       }
-      if (published) {
+      // Only an exact match of ID and tag with an explicit draft state decides.
+      const matches = back !== null && Number(back.id) === id && back.tag_name === tag;
+      if (!matches || typeof back?.draft !== "boolean")
+        throw new PinUncertain(
+          `pin ${tag}: ${errorMessage(error)}, and release ${id} read back without a matching ID, tag and draft state; cleanup is deferred`,
+        );
+      if (back.draft === false) {
         summary(
-          `::warning title=Pages pin::${pinTag(generation)}: ${errorMessage(error)}, but release ${id} reads back published; it is kept.`,
+          `::warning title=Pages pin::${tag}: ${errorMessage(error)}, but release ${id} reads back published; it is kept.`,
         );
         return "published" as const;
       }
@@ -2563,7 +2584,7 @@ export async function publishPin(
       await releaseApi("DELETE", release_);
     } catch (cleanupError) {
       throw new PinUncertain(
-        `pin ${pinTag(generation)}: ${errorMessage(error)}, and draft release ${id} could not be deleted (${errorMessage(cleanupError)}); it is still pending`,
+        `pin ${tag}: ${errorMessage(error)}, and draft release ${id} could not be deleted (${errorMessage(cleanupError)}); it is still pending`,
       );
     }
     throw error;

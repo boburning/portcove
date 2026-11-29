@@ -2320,7 +2320,9 @@ void test("a pin reserves its publication, keeps a pin that published, and surfa
   // change applied, or a server error.
   let upload: "ok" | "refuse" | "error" = "ok";
   let patch: "ok" | "lost" = "ok";
-  let readBack: "ok" | "error" = "ok";
+  let create: "ok" | "lost" | "malformed" = "ok";
+  let readBack: "ok" | "error" | "no-draft" | "wrong-tag" = "ok";
+  const tag = `pages-pin-${"a".repeat(16)}`;
   let published = false;
   const server = createServer((request, response) => {
     const route = `${request.method} ${(request.url ?? "").split("?")[0]}`;
@@ -2334,7 +2336,14 @@ void test("a pin reserves its publication, keeps a pin that published, and surfa
       if (route === "POST /repos/boburning/portcove/releases") {
         const { port } = server.address() as { port: number };
         published = false;
-        json(201, { id: 7, upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}` });
+        if (create === "lost") request.socket.destroy();
+        else if (create === "malformed") json(201, { upload_url: "x" });
+        else
+          json(201, {
+            id: 7,
+            tag_name: tag,
+            upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}`,
+          });
       } else if (route === "POST /uploads/7/assets") {
         json(upload === "ok" ? 201 : upload === "refuse" ? 422 : 502, {});
       } else if (route === "PATCH /repos/boburning/portcove/releases/7") {
@@ -2343,7 +2352,9 @@ void test("a pin reserves its publication, keeps a pin that published, and surfa
         else json(200, {});
       } else if (route === "GET /repos/boburning/portcove/releases/7") {
         if (readBack === "error") json(503, {});
-        else json(200, { id: 7, draft: !published });
+        else if (readBack === "no-draft") json(200, { id: 7, tag_name: tag });
+        else if (readBack === "wrong-tag") json(200, { id: 7, tag_name: "other", draft: true });
+        else json(200, { id: 7, tag_name: tag, draft: !published });
       } else if (route === "DELETE /repos/boburning/portcove/releases/7") {
         response.writeHead(204);
         response.end();
@@ -2423,6 +2434,44 @@ void test("a pin reserves its publication, keeps a pin that published, and surfa
       /error=PinUncertain: .*could not be read back.*neither kept nor deleted/u,
     );
     assert.deepEqual(calls, [draft, asset, publishCall, get]);
+    // Ambiguous, and the read-back lacks an explicit draft state, or names
+    // another tag: cleanup is deferred, nothing is deleted.
+    patch = "ok";
+    upload = "error";
+    for (const state of ["no-draft", "wrong-tag"] as const) {
+      readBack = state;
+      const deferred = await publish();
+      assert.match(
+        deferred.output,
+        /error=PinUncertain: .*without a matching ID, tag and draft state; cleanup is deferred/u,
+        state,
+      );
+      assert.deepEqual(calls, [draft, asset, get], state);
+    }
+    // The draft's creation itself is ambiguous: surfaced with the tag to
+    // reconcile, and nothing else is attempted.
+    upload = "ok";
+    readBack = "ok";
+    create = "lost";
+    const lost = await publish();
+    assert.match(
+      lost.output,
+      new RegExp(
+        `error=PinUncertain: .*a draft for tag ${tag} may exist and must be reconciled`,
+        "u",
+      ),
+    );
+    assert.deepEqual(calls, [draft]);
+    create = "malformed";
+    const malformed = await publish();
+    assert.match(
+      malformed.output,
+      new RegExp(
+        `error=PinUncertain: .*no matching ID and tag; a draft for tag ${tag} must be reconciled`,
+        "u",
+      ),
+    );
+    assert.deepEqual(calls, [draft]);
   } finally {
     server.close();
     rmSync(base, { recursive: true, force: true });
