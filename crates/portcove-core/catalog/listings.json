@@ -99631,6 +99631,27 @@
       "summary": "Open-source re-implementation of Pharaoh + Cleopatra (Impressions Games, 2000) in C: same game logic, original saves, needs the original game files",
       "issue_number": 7266,
       "listed_at": "2026-11-28",
+      "original_game": {
+        "format_version": 1,
+        "id": "pharaoh",
+        "evidence_urls": [
+          "https://github.com/boburning/portcove/issues/7266",
+          "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L13-L23",
+          "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L51-L55"
+        ],
+        "source_editions": [
+          {
+            "id": "pharaoh-pc-v2-1-cleopatra",
+            "title": "Pharaoh + Cleopatra (PC, v2.1)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L13-L23",
+              "https://github.com/dalerank/tutankhamun/blob/a012b1a137b1d5307a2382bfea8efacbbc8dbe43/README.md#L51-L55"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Pharaoh + Cleopatra",
       "platforms": [],
       "availability": "unknown"
     },
@@ -105800,6 +105821,27 @@
       "summary": "This is the official GitHub mirror for the FTEQW project.",
       "issue_number": 5676,
       "listed_at": "2026-11-28",
+      "original_game": {
+        "format_version": 1,
+        "id": "quake",
+        "evidence_urls": [
+          "https://github.com/boburning/portcove/issues/5676",
+          "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L13-L16",
+          "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L90-L100"
+        ],
+        "source_editions": [
+          {
+            "id": "quake-pc",
+            "title": "Quake (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L13-L16",
+              "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L90-L100"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Quake",
       "platforms": [],
       "availability": "unknown"
     },
@@ -133755,6 +133797,27 @@
       "summary": "A static recompilation of Tropico and Tropico 2: Pirate Cove",
       "issue_number": 6836,
       "listed_at": "2026-11-28",
+      "original_game": {
+        "format_version": 1,
+        "id": "tropico",
+        "evidence_urls": [
+          "https://github.com/boburning/portcove/issues/6836",
+          "https://github.com/GameRecomp/TropicoRecomp/blob/90809b17fd5f0e7d8237f421811998323d9cc4cf/README.md#L19-L32",
+          "https://github.com/GameRecomp/TropicoRecomp/blob/90809b17fd5f0e7d8237f421811998323d9cc4cf/README.md#L43-L55"
+        ],
+        "source_editions": [
+          {
+            "id": "tropico-pc-gog-2001",
+            "title": "Tropico (2001, PC, GOG edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/GameRecomp/TropicoRecomp/blob/90809b17fd5f0e7d8237f421811998323d9cc4cf/README.md#L19-L32",
+              "https://github.com/GameRecomp/TropicoRecomp/blob/90809b17fd5f0e7d8237f421811998323d9cc4cf/README.md#L43-L55"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Tropico",
       "platforms": [],
       "availability": "unknown"
     },
@@ -138662,6 +138725,29 @@
       "summary": "Static recompilation of Command & Conquer: Tiberian Sun and Firestorm",
       "issue_number": 5815,
       "listed_at": "2026-11-24",
+      "original_game": {
+        "format_version": 1,
+        "id": "command-and-conquer-tiberian-sun",
+        "evidence_urls": [
+          "https://github.com/boburning/portcove/issues/5815",
+          "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L5-L7",
+          "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L50-L57",
+          "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L92-L97"
+        ],
+        "source_editions": [
+          {
+            "id": "command-and-conquer-tiberian-sun-pc-steam-ultimate-collection-firestorm",
+            "title": "Command & Conquer: Tiberian Sun with Firestorm (PC, Steam Ultimate Collection)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L5-L7",
+              "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L50-L57",
+              "https://github.com/sp00nznet/tiberiansun-recomp/blob/4df2552612d63b14c4d13d983321eab68ce0bf1a/README.md#L92-L97"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Command & Conquer: Tiberian Sun and Firestorm",
       "platforms": [],
       "availability": "unknown"
     },
