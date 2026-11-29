@@ -1141,3 +1141,123 @@ void test("workflows: producers gate on the live Pages source and only the deplo
     assert.ok(existsSync(path.join(".github/workflows", producer)));
   }
 });
+
+void test("released-reader selection reads the served generation's feeds, verified against pages-state", async () => {
+  const { servedGenerationFeeds } = await import("./catalog-released-reader.mts");
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", ["0.1.0-preview.15"]));
+  const state = (await h.read())!;
+  const served = mkdtempSync(path.join(h.base, "served-"));
+  materialize(state.base!.pointer, h.store, served);
+  writeMarkers(state.base!.pointer, served);
+  const fetcher = (async (url: string) => {
+    const file = path.join(served, new URL(url).pathname.replace(/^\/portcove\//u, ""));
+    return existsSync(file)
+      ? new Response(readFileSync(file))
+      : new Response("missing", { status: 404 });
+  }) as typeof fetch;
+  const result = await servedGenerationFeeds(h.checkout, fetcher);
+  assert.equal(result!.revision, state.tip);
+  assert.equal(
+    readJsonText<{ version: string }>(result!.pagesFile("updates/preview/latest.json")!).version,
+    "0.1.0-preview.16",
+  );
+  assert.equal(result!.pagesFile("catalog/metadata/timestamp.json"), null);
+  // A served feed that differs from the generation is refused.
+  writeFileSync(path.join(served, "updates/preview/latest.json"), '{"version":"9.9.9"}');
+  await assert.rejects(
+    servedGenerationFeeds(h.checkout, fetcher),
+    /differs from the pages-state generation/u,
+  );
+  // Under the branch source nothing is served as a generation.
+  rmSync(path.join(served, "site-generation.json"));
+  assert.equal(await servedGenerationFeeds(h.checkout, fetcher), null);
+});
+
+function readJsonText<T>(bytes: Buffer) {
+  return JSON.parse(bytes.toString("utf8")) as T;
+}
+
+void test("T-RESTORE: generation pins archive deterministically and restore pinned bodies forward", async () => {
+  const { archiveGeneration, pinnedBodies, restoreBodies, verifyPinArchive } =
+    await import("./pages-site.mts");
+  const { parsePublicationPins } = await import("./catalog-publication-pins.mts");
+  const h = harness();
+  const site = startSite(h);
+  // A signed-shaped policy version 3 naming one compact listing body.
+  const body = Buffer.from("pinned listing body");
+  const { createHash } = await import("node:crypto");
+  const bodyDigest = createHash("sha256").update(body).digest("hex");
+  const target = "policy/official/catalog.listings.compact.json";
+  write(site, `catalog/targets/${bodyDigest}.${target}`, body);
+  write(
+    site,
+    "catalog/metadata/3.official-policy.json",
+    JSON.stringify({
+      signed: {
+        version: 3,
+        targets: { [target]: { length: body.length, hashes: { sha256: bodyDigest } } },
+      },
+    }),
+  );
+  const { pointer } = genesis(h, site);
+  const served = mkdtempSync(path.join(h.base, "pin-"));
+  materialize(pointer, h.store, served);
+  writeMarkers(pointer, served);
+  const a = path.join(h.base, "a.tar.gz");
+  const b = path.join(h.base, "b.tar.gz");
+  archiveGeneration(served, a);
+  archiveGeneration(served, b);
+  assert.deepEqual(readFileSync(a), readFileSync(b));
+  const extracted = path.join(h.base, "extracted");
+  assert.equal(
+    generationId(verifyPinArchive(a, pointer.generation, extracted)),
+    pointer.generation,
+  );
+  assert.throws(
+    () => verifyPinArchive(a, "f".repeat(64), path.join(h.base, "other")),
+    /another generation/u,
+  );
+  // A tampered archive is refused.
+  writeFileSync(path.join(served, "updates/preview/latest.json"), '{"version":"9.9.9"}');
+  const tampered = path.join(h.base, "t.tar.gz");
+  archiveGeneration(served, tampered);
+  assert.throws(
+    () => verifyPinArchive(tampered, pointer.generation, path.join(h.base, "t")),
+    /differs from its header/u,
+  );
+  // The generation pin's bodies come back into a site that pruned them.
+  const [pin] = parsePublicationPins(
+    JSON.stringify({
+      schema_version: 1,
+      pins: [{ name: "gen", generation: pointer.generation, policy_version: 3, reason: "test" }],
+    }),
+  );
+  const bodies = pinnedBodies(h.checkout, pin!, extracted);
+  assert.deepEqual(
+    bodies.map(({ path: file }) => file),
+    [`targets/${bodyDigest}.${target}`],
+  );
+  const pruned = mkdtempSync(path.join(h.base, "pruned-"));
+  assert.deepEqual(restoreBodies(pruned, bodies), [`targets/${bodyDigest}.${target}`]);
+  assert.deepEqual(restoreBodies(pruned, bodies), []);
+  assert.deepEqual(
+    readFileSync(path.join(pruned, "catalog", `targets/${bodyDigest}.${target}`)),
+    body,
+  );
+  // Existing pages_commit pins stay valid in the same store.
+  assert.equal(
+    parsePublicationPins(readFileSync("release/catalog-publication-pins.json", "utf8"))[0]!
+      .pages_commit?.length,
+    40,
+  );
+  assert.throws(() =>
+    parsePublicationPins(
+      JSON.stringify({
+        schema_version: 1,
+        pins: [{ name: "x", generation: "abc", policy_version: 1, reason: "r" }],
+      }),
+    ),
+  );
+});

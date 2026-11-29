@@ -317,6 +317,8 @@ jobs:
             --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
       - name: Fail the run when Pages parity failed after the feed was published
         if: always() && steps.feed.outcome == 'success' && (steps.stage.outputs.parity == 'failed' || steps.stage.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.advance.outcome == 'failure')
+        env:
+          PARITY: ${{ steps.stage.outputs.parity || 'none' }}
         run: |
-          echo "::error title=Pages parity::The feed was published, but the pages-state generation (parity: ${{ steps.stage.outputs.parity || 'none' }}) failed; see the Pages steps above."
+          echo "::error title=Pages parity::The feed was published, but the pages-state generation (parity: $PARITY) failed; see the Pages steps above."
           exit 1

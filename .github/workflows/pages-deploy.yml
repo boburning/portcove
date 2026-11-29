@@ -11,6 +11,10 @@
 # - Branch (legacy) source: never deploys. The schedule dry-runs the same
 #   materialization, proves it equals `gh-pages` file for file and records the
 #   checkpoint. `operation: genesis` (lead, once) creates the pointer root.
+# - `operation: restore` (lead, workflow source) copies the listing bodies of a
+#   pin-store entry merged to main forward into one new generation (design 5.6);
+#   the schedule keeps chosen generation pins and a weekly rolling pin as
+#   `pages-pin-<16 hex>` prereleases.
 #
 # Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
 # in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
@@ -23,10 +27,14 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: reconcile (default), or genesis (lead, once, before the switch)
+        description: reconcile (default); genesis (lead, once, before the switch); restore (lead, a pin-store entry merged to main)
         type: choice
         default: reconcile
-        options: [reconcile, genesis]
+        options: [reconcile, genesis, restore]
+      restore_pin:
+        description: restore only - the pin-store entry name (release/catalog-publication-pins.json on main)
+        type: string
+        default: ""
   workflow_call: {}
 
 permissions:
@@ -57,9 +65,65 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/pages-site.mts mode
 
-  deploy:
+  restore:
     needs: mode
-    if: needs.mode.outputs.mode == 'workflow' && inputs.operation != 'genesis'
+    if: needs.mode.outputs.mode == 'workflow' && github.event_name == 'workflow_dispatch' && inputs.operation == 'restore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages-catalog-restore
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESTORE_PIN: ${{ inputs.restore_pin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Copy the pinned listing bodies forward
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts checkout --mode workflow --site site
+          node scripts/pages-site.mts restore --mode workflow --site site --restore-pin "$RESTORE_PIN"
+      - name: Stage the restored generation
+        id: stage
+        run: |
+          node scripts/pages-site.mts stage --mode workflow --component catalog --site site \
+            --restore-pin "$RESTORE_PIN" --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
+      - id: upload
+        if: steps.stage.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.artifact }}
+          path: ${{ runner.temp }}/pages-stage
+          retention-days: 90
+          if-no-files-found: error
+      - name: Advance pages-state
+        if: steps.stage.outputs.upload == 'true'
+        env:
+          NAME: ${{ steps.stage.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          node scripts/pages-site.mts advance --mode workflow --staged "$RUNNER_TEMP/pages-stage.json" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+
+  deploy:
+    needs: [mode, restore]
+    if: >-
+      always() && needs.mode.result == 'success' && needs.mode.outputs.mode == 'workflow' &&
+      inputs.operation != 'genesis' && (needs.restore.result == 'success' || needs.restore.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: github-pages
@@ -139,7 +203,7 @@ jobs:
 
   dry-run:
     needs: mode
-    if: needs.mode.outputs.mode == 'legacy' && inputs.operation != 'genesis'
+    if: needs.mode.outputs.mode == 'legacy' && inputs.operation != 'genesis' && inputs.operation != 'restore'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
@@ -220,7 +284,7 @@ jobs:
       group: pages
       cancel-in-progress: false
     permissions:
-      contents: write # pages-state refresh records only
+      contents: write # pages-state refresh records and pages-pin-* prereleases only
       actions: read
       pages: read
     env:
@@ -259,6 +323,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/pages-site.mts refresh --mode "$MODE" --component "$COMPONENTS" \
             --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+      - name: Keep the chosen and weekly rolling generation pins
+        if: needs.mode.outputs.mode == 'workflow'
+        run: node scripts/pages-site.mts pin-sync --mode "$MODE"
 
   genesis:
     needs: mode

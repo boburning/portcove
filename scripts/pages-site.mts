@@ -27,6 +27,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import {
+  type PublicationPin,
+  readPublicationPins,
+  verifyPublicationPin,
+} from "./catalog-publication-pins.mts";
 import { priorVersions } from "./catalog-publish.mts";
 import { releaseCanonicalJson } from "./release-canonical.mts";
 import { errorMessage, isRecord } from "./runtime-values.mts";
@@ -1859,6 +1864,181 @@ export function chainContains(git: PagesGit, tip: string, newer: string, generat
 }
 
 // ---------------------------------------------------------------------------
+// Generation pins and restore without commits (design 5.6)
+
+export const pinTagPrefix = "pages-pin-";
+const rollingMarker = "<!-- portcove-pages-pin: rolling -->";
+const chosenMarker = "<!-- portcove-pages-pin: chosen -->";
+export const pinTag = (generation: string) => `${pinTagPrefix}${generation.slice(0, 16)}`;
+export const pinAsset = (generation: string) => `generation-${generation}.tar.gz`;
+
+/** A deterministic archive of a materialized generation (markers included). */
+export function archiveGeneration(site: string, file: string) {
+  const result = spawn("tar", [
+    "--sort=name",
+    "--mtime=@0",
+    "--owner=0",
+    "--group=0",
+    "--numeric-owner",
+    "-czf",
+    file,
+    "-C",
+    site,
+    ".",
+  ]);
+  if (result.status !== 0) throw new Error("could not archive the generation");
+}
+
+/** Extracts and verifies a pin archive: the manifest names `generation`, its
+ * header hashes to it, and every file matches the manifest and the header. */
+export function verifyPinArchive(archive: string, generation: string, directory: string) {
+  mkdirSync(directory, { recursive: true });
+  const listing = spawn("tar", ["-tzvf", archive]);
+  if (listing.status !== 0 || /^[^-d]/mu.test(listing.stdout))
+    throw new KnownFailure("POINTER_CONTENT: the pin archive holds a link or special file");
+  if (spawn("tar", ["-xzf", archive, "-C", directory, "--no-same-owner"]).status !== 0)
+    throw new KnownFailure("POINTER_CONTENT: the pin archive does not extract");
+  const manifest = JSON.parse(readFileSync(path.join(directory, "site-manifest.json"), "utf8")) as {
+    generation?: unknown;
+    header?: Header;
+  };
+  if (
+    manifest.generation !== generation ||
+    !manifest.header ||
+    generationId(manifest.header) !== generation
+  )
+    throw new KnownFailure("POINTER_CONTENT: the pin archive names another generation");
+  const parts = splitComponents(listSite(directory));
+  for (const component of ["catalog", "updates", "site"] as const)
+    if (
+      inventoryDigest(parts[component]) !== manifest.header.components[component].inventory_sha256
+    )
+      throw new KnownFailure(
+        `POINTER_CONTENT: the pin archive's ${component} differs from its header`,
+      );
+  return manifest.header;
+}
+
+/** The listing bodies a pin's signed policy version names, read through Git
+ * (`verifyPublicationPin`), from the frozen `gh-pages` commit or a synthetic
+ * commit of the pinned generation. */
+export function pinnedBodies(checkout: string, pin: PublicationPin, generationSite?: string) {
+  let commit = pin.pages_commit;
+  if (!commit) {
+    if (!generationSite) throw new Error("a generation pin needs its verified files");
+    commit = syntheticCommit(
+      checkout,
+      generationSite,
+      `Publish the official catalog from ${"0".repeat(40)}\n\nPages generation pin ${pin.name}`,
+    );
+  } else if (spawn("git", ["-C", checkout, "cat-file", "-e", `${commit}^{commit}`]).status !== 0) {
+    const fetched = spawn("git", [
+      "-C",
+      checkout,
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      "--depth=2",
+      "origin",
+      commit,
+    ]);
+    if (fetched.status !== 0) throw new EvidenceUnknown(`gh-pages commit ${commit} is unavailable`);
+  }
+  const evidence = verifyPublicationPin(checkout, {
+    ...pin,
+    pages_commit: commit,
+  } as PublicationPin);
+  return evidence.bodies.map((body) => ({
+    ...body,
+    bytes: execFileSync(
+      "git",
+      ["-C", checkout, "cat-file", "blob", `${commit}:catalog/${body.path}`],
+      {
+        maxBuffer: 64 * 1024 ** 2,
+      },
+    ),
+  }));
+}
+
+/** Copies a pin's listing bodies into `site` where they are absent; returns the paths added. */
+export function restoreBodies(
+  site: string,
+  bodies: readonly { path: string; sha256: string; bytes: Buffer }[],
+) {
+  const added: string[] = [];
+  for (const body of bodies) {
+    if (sha256(body.bytes) !== body.sha256)
+      throw new KnownFailure(`POINTER_CONTENT: ${body.path} differs`);
+    const destination = path.join(site, "catalog", body.path);
+    if (existsSync(destination)) continue;
+    mkdirSync(path.dirname(destination), { recursive: true });
+    writeFileSync(destination, body.bytes, { flag: "wx" });
+    added.push(body.path);
+  }
+  return added;
+}
+
+type Release = {
+  id: number;
+  tag_name: string;
+  body: string | null;
+  created_at: string;
+  draft: boolean;
+};
+
+async function releaseApi(
+  method: string,
+  pathname: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+) {
+  const response = await api(pathname, {
+    method,
+    ...(body === undefined ? {} : { body: Buffer.isBuffer(body) ? body : JSON.stringify(body) }),
+    headers,
+  });
+  if (!response.ok && !(method === "DELETE" && response.status === 404))
+    throw new Error(`GitHub ${method} ${pathname.split("?")[0]} returned ${response.status}`);
+  return response.status === 204 || method === "DELETE"
+    ? null
+    : ((await response.json()) as Record<string, unknown>);
+}
+
+async function pinReleases() {
+  const releases: Release[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const rows = (await releaseApi(
+      "GET",
+      `/repos/${repository}/releases?per_page=100&page=${page}`,
+    )) as unknown as Release[];
+    releases.push(...rows.filter((row) => row.tag_name.startsWith(pinTagPrefix)));
+    if (rows.length < 100) return releases;
+  }
+  throw new Error("the release inventory exceeds 2,000 releases");
+}
+
+/** Publishes a pin release: draft, asset, then publish (immutable releases). */
+async function publishPin(generation: string, archive: string, marker: string, note: string) {
+  const release = (await releaseApi("POST", `/repos/${repository}/releases`, {
+    tag_name: pinTag(generation),
+    target_commitish: "main",
+    name: `Pages generation pin ${generation.slice(0, 16)}`,
+    body: `${marker}\n${note}\n\nGeneration \`${generation}\`. Not an application release.`,
+    draft: true,
+    prerelease: true,
+    make_latest: "false",
+  }))!;
+  const id = Number(release.id);
+  await releaseApi(
+    "POST",
+    `https://uploads.github.com/repos/${repository}/releases/${id}/assets?name=${pinAsset(generation)}`,
+    readFileSync(archive),
+    { "content-type": "application/gzip" },
+  );
+  await releaseApi("PATCH", `/repos/${repository}/releases/${id}`, { draft: false });
+}
+
+// ---------------------------------------------------------------------------
 // CLI
 
 function output(values: Record<string, string | number | boolean>) {
@@ -2359,6 +2539,126 @@ async function main(argv: string[]) {
         if (pushed) return output({ refreshed: pushed });
       }
       throw new PagesStateError("PAGES_STATE_CONTENDED", "could not record the refresh");
+    }
+    case "pin-sync": {
+      // Chosen generation pins and a weekly rolling pin of the verified tip
+      // become `pages-pin-<16 hex>` prereleases (design 4.7, 5.6).
+      const state = await read();
+      if (!state?.base || state.walk.status !== "verified") return output({ pinned: "" });
+      const pins = readPublicationPins("release/catalog-publication-pins.json");
+      const releases = await pinReleases();
+      const has = (generation: string) =>
+        releases.some((r) => r.tag_name === pinTag(generation) && !r.draft);
+      const chain = git.history(state.tip, walkBound).flatMap((entry) => {
+        try {
+          return [parsePointer(entry.text)];
+        } catch {
+          return [];
+        }
+      });
+      const wanted: { generation: string; marker: string; note: string }[] = [];
+      for (const pin of pins)
+        if (pin.generation && !has(pin.generation))
+          wanted.push({
+            generation: pin.generation,
+            marker: chosenMarker,
+            note: `Chosen pin ${pin.name}: ${pin.reason}`,
+          });
+      const rolling = releases
+        .filter((r) => (r.body ?? "").startsWith(rollingMarker) && !r.draft)
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      const tip = state.base.pointer.generation;
+      const newest = rolling[0];
+      if (
+        !has(tip) &&
+        (!newest || Date.now() - Date.parse(newest.created_at) > rollingPinDays * 86_400_000)
+      )
+        wanted.push({
+          generation: tip,
+          marker: rollingMarker,
+          note: "Weekly rolling pin of the verified pages-state tip.",
+        });
+      const created: string[] = [];
+      for (const pin of wanted) {
+        const pointer = chain.find((p) => p.generation === pin.generation);
+        if (!pointer) {
+          summary(
+            `::warning::Generation ${pin.generation} is not on the pages-state chain; its pin cannot be created.`,
+          );
+          continue;
+        }
+        const scratch = mkdtempSync(path.join(os.tmpdir(), "pages-pin-"));
+        try {
+          materializeVerified(pointer, path.join(scratch, "site"), state.evidence);
+          writeMarkers(pointer, path.join(scratch, "site"));
+          archiveGeneration(
+            path.join(scratch, "site"),
+            path.join(scratch, pinAsset(pin.generation)),
+          );
+          await publishPin(
+            pin.generation,
+            path.join(scratch, pinAsset(pin.generation)),
+            pin.marker,
+            pin.note,
+          );
+          created.push(pinTag(pin.generation));
+        } catch (error) {
+          // A chosen pin older than its artifacts' 90 days cannot be created.
+          summary(`::warning::Pin for ${pin.generation} was not created: ${errorMessage(error)}`);
+        } finally {
+          rmSync(scratch, { recursive: true, force: true });
+        }
+      }
+      // Keep the newest rolling pins; chosen pins are never deleted here.
+      const chosen = new Set(
+        pins.flatMap((pin) => (pin.generation ? [pinTag(pin.generation)] : [])),
+      );
+      const keep = created.some((tag) => tag === pinTag(tip)) ? rollingPins - 1 : rollingPins;
+      for (const release of rolling.slice(keep)) {
+        if (chosen.has(release.tag_name)) continue;
+        await releaseApi("DELETE", `/repos/${repository}/releases/${release.id}`);
+        await releaseApi("DELETE", `/repos/${repository}/git/refs/tags/${release.tag_name}`);
+      }
+      summary(
+        `Pages pins: ${created.length ? `created ${created.join(", ")}` : "none created"}; ${rolling.length} rolling before this run.`,
+      );
+      return output({ pinned: created.join(" ") });
+    }
+    case "restore": {
+      // Restore a pin-store entry merged to main: its listing bodies are copied
+      // forward into the verified tip's worktree; stage/advance follow.
+      const site = values.site ?? "site";
+      const name = values["restore-pin"];
+      const pin = readPublicationPins("release/catalog-publication-pins.json").find(
+        (p) => p.name === name,
+      );
+      if (!pin)
+        throw new PagesStateError(
+          "PAGES_RESTORE",
+          `${String(name)} is not in the pin store on main`,
+        );
+      let generationSite: string | undefined;
+      if (pin.generation) {
+        const scratch = mkdtempSync(path.join(os.tmpdir(), "pages-restore-"));
+        const archive = path.join(scratch, pinAsset(pin.generation));
+        const fetched = spawn("curl", [
+          "-fsSL",
+          "--max-time",
+          "600",
+          "-o",
+          archive,
+          `https://github.com/${repository}/releases/download/${pinTag(pin.generation)}/${pinAsset(pin.generation)}`,
+        ]);
+        if (fetched.status !== 0)
+          throw new EvidenceUnknown(`pin release ${pinTag(pin.generation)} is unavailable`);
+        generationSite = path.join(scratch, "site");
+        verifyPinArchive(archive, pin.generation, generationSite);
+      }
+      const added = restoreBodies(site, pinnedBodies(checkout, pin, generationSite));
+      summary(
+        `Restore ${pin.name}: ${added.length ? added.join(", ") : "every pinned body is already served"}.`,
+      );
+      return output({ restored: added.length });
     }
     default:
       throw new Error(`unknown pages-site command ${String(command)}`);
