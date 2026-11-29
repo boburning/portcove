@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "beavis-and-butt-head-snes-rac08241988-recomp",
+    "origin": {
+      "project_url": "https://github.com/rac08241988/BeavisAndButtHead-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1452109669"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "beavis-and-butt-head-snes-rac08241988-recomp",
+    "project_url": "https://github.com/rac08241988/BeavisAndButtHead-Recomp",
+    "release_url": "https://github.com/rac08241988/BeavisAndButtHead-Recomp/releases",
+    "name": "Beavis and Butt-Head (SNES) / Beavis and Butt-Head Recompiled (rac08241988)",
+    "summary": "Windows recompilation of the Super Nintendo game Beavis and Butt-Head using snesrecomp. Upstream provides a local builder for a player-owned USA ROM.",
+    "listed_at": "2026-11-29",
+    "original_game_title": "Beavis and Butt-Head (SNES)",
+    "original_game": {
+      "format_version": 1,
+      "id": "beavis-and-butt-head-snes",
+      "evidence_urls": [
+        "https://github.com/rac08241988/BeavisAndButtHead-Recomp/blob/344f5c131dccadffec3ed599170acef561c508a7/README.md#L7-L9"
+      ],
+      "source_editions": [
+        {
+          "id": "beavis-and-butt-head-snes-usa",
+          "title": "Beavis and Butt-Head (SNES, USA)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/rac08241988/BeavisAndButtHead-Recomp/blob/344f5c131dccadffec3ed599170acef561c508a7/README.md#L36-L43"
+          ]
+        }
+      ]
+    }
+  }
+}
