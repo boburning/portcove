@@ -13,6 +13,7 @@ import { ListingMaintenanceFacts } from "../features/browsing/ListingMaintenance
 import {
   DownloadHoldDetails,
   downloadHoldCopy,
+  downloadHoldRoute,
   downloadHoldStatus,
 } from "../features/browsing/DownloadHoldNotice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
@@ -199,11 +200,9 @@ export function ListingDetailPanel({
   // Core's hold applies only to a fresh download; registration and pending
   // setup keep their own routes and copy.
   const hold = !registered && !entry.pendingSetup ? entry.listingStatus?.download_hold : undefined;
-  const existingInstallation = listingActionAssessment(
-    entry.listingStatus,
-    "attach-existing",
-  ).allowed;
-  const holdCopy = hold && downloadHoldCopy(t, hold, existingInstallation);
+  const holdRoute = downloadHoldRoute(entry);
+  const existingInstallation = holdRoute === "existing";
+  const holdCopy = hold && downloadHoldCopy(t, hold, holdRoute);
   const holdStatus = hold && downloadHoldStatus(t, hold);
   const setupActionLabel = registered
     ? "Review launch details"
@@ -212,7 +211,7 @@ export function ListingDetailPanel({
       : holdStatus
         ? existingInstallation
           ? t("selfService.useExisting")
-          : "Open Game files"
+          : t("downloadHold.openGameFiles")
         : "Set up game";
 
   const links = listing && (
@@ -364,7 +363,7 @@ export function ListingDetailPanel({
                       <p>
                         <strong>{holdCopy.lead}</strong> {holdCopy.reason} {holdCopy.next}{" "}
                         <Button variant="link" onClick={() => reveal("files")}>
-                          Open Game files
+                          {t("downloadHold.openGameFiles")}
                         </Button>
                       </p>
                       <DownloadHoldDetails hold={hold} />

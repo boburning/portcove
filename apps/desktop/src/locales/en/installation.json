@@ -94,23 +94,26 @@
     },
     "lead": {
       "listing": "Portcove can’t download this game.",
-      "packages": "Portcove can’t download some files for this game.",
+      "packages": "Portcove can’t download some packages for this game.",
       "platform": "Portcove can’t download this game on this device.",
       "releases": "Portcove can’t download some releases of this game.",
-      "reviewedPackagesOnly": "Portcove can download only reviewed files for this game."
+      "reviewedPackagesOnly": "Portcove can download only reviewed packages for this game."
     },
     "next": {
       "existing": "If you already have the game, choose Use an existing installation.",
-      "otherPackages": "You can still choose another file.",
-      "otherReleases": "You can still choose another release.",
-      "project": "Follow the project’s setup instructions to get the game.",
-      "reviewedPackages": "Choose one of the reviewed files."
+      "otherPackages": "This doesn’t apply to the game’s other packages.",
+      "otherReleases": "This doesn’t apply to the game’s other releases.",
+      "projectWebsite": "Check the project’s website for other ways to get the game.",
+      "registered": "Your current installation stays as it is.",
+      "reviewedPackages": "This doesn’t apply to packages Portcove has reviewed.",
+      "setupGuide": "Follow the project’s setup guide to get the game."
     },
+    "openGameFiles": "Open Game files",
     "reason": {
-      "bundledGameData": "The packages include game data, and permission to download it isn’t confirmed.",
+      "bundledGameData": "The packages include original game files, and permission to download them isn’t confirmed.",
       "knownDefectiveArtifact": "A known problem affects these packages.",
       "legacyRightsReview": "Permission to download these packages is still under review.",
-      "legacyUnclassified": "Downloads are paused while Portcove reviews them.",
+      "legacyUnclassified": "The catalog doesn’t give a specific reason.",
       "noUsefulRoute": "These packages don’t provide a usable copy of this game.",
       "packageFactsUnresolved": "Portcove hasn’t confirmed the right package and its terms yet.",
       "safetyEvidenceMismatch": "The project’s published safety check doesn’t match these packages.",

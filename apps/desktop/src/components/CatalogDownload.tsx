@@ -16,8 +16,8 @@ import {
   writeDownloadChoice,
   type DownloadChoice,
 } from "../features/browsing/download-choice";
-import { listingActionAssessment, type CatalogEntry } from "../features/browsing/catalog-entry";
-import { DownloadHoldNotice } from "../features/browsing/DownloadHoldNotice";
+import type { CatalogEntry } from "../features/browsing/catalog-entry";
+import { DownloadHoldNotice, downloadHoldRoute } from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { pickInstallFolder } from "../file-picker";
 import { gameIdentityLabel } from "../port-identity";
@@ -403,9 +403,7 @@ function DownloadChoicesView({
         // Core's typed hold leads; its authored note stays in Technical details.
         <DownloadHoldNotice
           hold={model.result.download_hold}
-          existingInstallation={
-            listingActionAssessment(model.entry.listingStatus, "attach-existing").allowed
-          }
+          route={downloadHoldRoute(model.entry)}
         />
       ) : null}
       {model.result &&

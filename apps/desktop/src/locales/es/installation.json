@@ -103,23 +103,26 @@
     },
     "lead": {
       "listing": "Portcove no puede descargar este juego.",
-      "packages": "Portcove no puede descargar algunos archivos de este juego.",
+      "packages": "Portcove no puede descargar algunos paquetes de este juego.",
       "platform": "Portcove no puede descargar este juego en este dispositivo.",
       "releases": "Portcove no puede descargar algunas versiones de este juego.",
-      "reviewedPackagesOnly": "Portcove solo puede descargar archivos revisados de este juego."
+      "reviewedPackagesOnly": "Portcove solo puede descargar paquetes revisados de este juego."
     },
     "next": {
       "existing": "Si ya tienes el juego, elige Usar una instalación existente.",
-      "otherPackages": "Aún puedes elegir otro archivo.",
-      "otherReleases": "Aún puedes elegir otra versión.",
-      "project": "Sigue las instrucciones de configuración del proyecto para obtener el juego.",
-      "reviewedPackages": "Elige uno de los archivos revisados."
+      "otherPackages": "Esto no afecta a los demás paquetes del juego.",
+      "otherReleases": "Esto no afecta a las demás versiones del juego.",
+      "projectWebsite": "Consulta el sitio web del proyecto para conocer otras formas de obtener el juego.",
+      "registered": "Tu instalación actual no cambia.",
+      "reviewedPackages": "Esto no afecta a los paquetes que Portcove ha revisado.",
+      "setupGuide": "Sigue la guía de configuración del proyecto para obtener el juego."
     },
+    "openGameFiles": "Abrir Archivos del juego",
     "reason": {
-      "bundledGameData": "Los paquetes incluyen datos del juego y no se ha confirmado el permiso para descargarlos.",
+      "bundledGameData": "Los paquetes incluyen archivos originales del juego y no se ha confirmado el permiso para descargarlos.",
       "knownDefectiveArtifact": "Un problema conocido afecta a estos paquetes.",
       "legacyRightsReview": "El permiso para descargar estos paquetes sigue en revisión.",
-      "legacyUnclassified": "Las descargas están en pausa mientras Portcove las revisa.",
+      "legacyUnclassified": "El catálogo no indica un motivo concreto.",
       "noUsefulRoute": "Estos paquetes no ofrecen una copia utilizable de este juego.",
       "packageFactsUnresolved": "Portcove aún no ha confirmado el paquete correcto ni sus condiciones.",
       "safetyEvidenceMismatch": "La comprobación de seguridad publicada por el proyecto no coincide con estos paquetes.",

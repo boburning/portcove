@@ -7,7 +7,12 @@ import { catalogEntries } from "../features/browsing/catalog-entry";
 import type { DownloadHold } from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { portStatus } from "../test-fixtures";
-import type { CatalogDownloadCandidates, PortListing, PortListingStatus } from "../types";
+import type {
+  CatalogDownloadCandidates,
+  PortListing,
+  PortListingStatus,
+  PortStatus,
+} from "../types";
 import { ListingDetailPanel } from "./ListingDetailPanel";
 
 // The reference case from #9503: a whole-listing hold for bundled game data,
@@ -113,7 +118,11 @@ const withheld: CatalogDownloadCandidates = {
 };
 const perform: Perform = async (_name, task) => task(vi.fn());
 
-function entryWith(hold: DownloadHold | undefined, attachAllowed = true) {
+function entryWith(
+  hold: DownloadHold | undefined,
+  attachAllowed = true,
+  change: Partial<PortListing> = {},
+) {
   const listingStatus: PortListingStatus = {
     port_id: listing.id,
     status,
@@ -128,7 +137,7 @@ function entryWith(hold: DownloadHold | undefined, attachAllowed = true) {
   };
   return catalogEntries(
     undefined,
-    { format_version: 1, listings: [listing] },
+    { format_version: 1, listings: [{ ...listing, ...change }] },
     [listingStatus],
     [],
   )[0]!;
@@ -188,7 +197,7 @@ it("leads a held listing with the player explanation and names the remaining rou
   const attention = header();
   expect(attention.textContent).toContain("Portcove can’t download this game.");
   expect(attention.textContent).toContain(
-    "The packages include game data, and permission to download it isn’t confirmed.",
+    "The packages include original game files, and permission to download them isn’t confirmed.",
   );
   expect(attention.textContent).toContain(
     "If you already have the game, choose Use an existing installation.",
@@ -272,12 +281,17 @@ it.each([
   [
     "releases",
     "Portcove can’t download some releases of this game.",
-    "You can still choose another release.",
+    "This doesn’t apply to the game’s other releases.",
   ],
   [
     "packages",
-    "Portcove can’t download some files for this game.",
-    "You can still choose another file.",
+    "Portcove can’t download some packages for this game.",
+    "This doesn’t apply to the game’s other packages.",
+  ],
+  [
+    "reviewed-packages-only",
+    "Portcove can download only reviewed packages for this game.",
+    "This doesn’t apply to packages Portcove has reviewed.",
   ],
 ] as const)(
   "keeps the download offer for a %s-scoped hold and says so",
@@ -326,16 +340,95 @@ it("renders an unheld listing exactly as before", async () => {
   expect(document.body.textContent).not.toContain("Portcove can’t download");
 });
 
-it("names the project route when Core does not offer an existing installation", async () => {
+it.each([
+  [undefined, "Check the project’s website for other ways to get the game."],
+  ["https://example.com/abuse/setup", "Follow the project’s setup guide to get the game."],
+] as const)(
+  "names only a route that exists when Core refuses an existing installation (guide %s)",
+  async (setupUrl, next) => {
+    vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue(withheld);
+    await render(
+      <ListingDetailPanel
+        entry={entryWith(whole, false, setupUrl ? { setup_url: setupUrl } : {})}
+        status={status}
+        generation={3}
+        perform={perform}
+        onChanged={vi.fn()}
+        close={vi.fn()}
+      />,
+    );
+    await expect
+      .element(page.getByText("Portcove can’t download this game", { exact: true }))
+      .toBeVisible();
+    expect(header().textContent).toContain(next);
+    expect(header().textContent).not.toContain("choose Use an existing installation");
+    await expect
+      .element(page.getByRole("button", { name: "Open Game files" }).first())
+      .toBeVisible();
+    await act(async () => undefined);
+  },
+);
+
+it("never sends a registered player elsewhere when they check another download", async () => {
   vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue(withheld);
-  await renderDetail(whole, false);
-  await expect
-    .element(page.getByText("Portcove can’t download this game", { exact: true }))
-    .toBeVisible();
-  expect(header().textContent).toContain(
-    "Follow the project’s setup instructions to get the game.",
+  const registeredStatus: PortStatus = {
+    ...status,
+    external_runtime: {
+      id: "registered-abuse",
+      port_id: listing.id,
+      path: "/home/player/Games/Abuse",
+      executable: "/home/player/Games/Abuse/abuse",
+      version: "user-managed",
+      platform: "linux-x86-64",
+      archive_sha256: "",
+      immutable_tree_sha256: "",
+      registered_at: 1,
+      user_selected: { arguments: [] },
+    },
+  };
+  // Core refuses attach-existing whenever the listing is already registered.
+  const [entry] = catalogEntries(
+    undefined,
+    { format_version: 1, listings: [listing] },
+    [
+      {
+        port_id: listing.id,
+        status: registeredStatus,
+        actions: [
+          {
+            action: "attach-existing",
+            allowed: false,
+            reason: "This port already has an external registration.",
+          },
+          { action: "relink-existing", allowed: true },
+        ],
+        download_hold: whole,
+      },
+    ],
+    [],
   );
-  expect(header().textContent).not.toContain("choose Use an existing installation");
-  await expect.element(page.getByRole("button", { name: "Open Game files" }).first()).toBeVisible();
-  await act(async () => undefined);
+  await render(
+    <ListingDetailPanel
+      entry={entry!}
+      status={registeredStatus}
+      generation={3}
+      perform={perform}
+      onChanged={vi.fn()}
+      close={vi.fn()}
+    />,
+  );
+  // The registered header keeps its own route and copy.
+  expect(document.body.textContent).not.toContain("Portcove can’t download this game on");
+  expect(document.querySelector(".detail-attention [data-download-hold]")).toBeNull();
+  await page.getByRole("tab", { name: "Game files", exact: true }).click();
+  await page.getByText("Download another version or package", { exact: true }).click();
+  await page.getByRole("button", { name: "Check upstream downloads", exact: true }).click();
+  const notice = page.getByRole("region", { name: "Download from upstream", exact: true });
+  await vi.waitFor(() =>
+    expect(notice.element().querySelector('[data-download-hold] [role="status"]')).not.toBeNull(),
+  );
+  const text = notice.element().querySelector('[data-download-hold] [role="status"]')!.textContent;
+  expect(text).toContain("Portcove can’t download this game.");
+  expect(text).toContain("Your current installation stays as it is.");
+  expect(text).not.toMatch(/get the game|Use an existing installation/u);
 });

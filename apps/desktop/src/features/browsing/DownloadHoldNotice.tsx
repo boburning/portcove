@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { useAppTranslation } from "../../localization";
 import type { PortListingStatus } from "../../types";
+import { listingActionAssessment, type CatalogEntry } from "./catalog-entry";
 
 /** Core's summary of the download hold that applies on this device. */
 export type DownloadHold = NonNullable<PortListingStatus["download_hold"]>;
@@ -57,12 +58,25 @@ function reason(t: TFunction<"installation">, code: DownloadHold["reason"]): str
   }
 }
 
-function next(
-  t: TFunction<"installation">,
-  hold: DownloadHold,
-  existingInstallation: boolean,
-): string {
+/**
+ * The route the explanation names, from Core facts only: a registered
+ * installation stays as it is; otherwise Core's attach-existing assessment,
+ * then the listing's own setup guide, then the project's website.
+ */
+export type DownloadHoldRoute = "registered" | "existing" | "setup-guide" | "project-website";
+
+export function downloadHoldRoute(entry: CatalogEntry): DownloadHoldRoute {
+  if (entry.listingStatus?.status.external_runtime) return "registered";
+  if (listingActionAssessment(entry.listingStatus, "attach-existing").allowed) return "existing";
+  return entry.listing?.setup_url ? "setup-guide" : "project-website";
+}
+
+function next(t: TFunction<"installation">, hold: DownloadHold, route: DownloadHoldRoute): string {
+  // A registered copy is unaffected by any download hold.
+  if (route === "registered") return t("downloadHold.next.registered");
   switch (hold.extent) {
+    // Core does not know whether an unheld release or package exists, so
+    // these state only the hold's scope.
     case "reviewed-packages-only":
       return t("downloadHold.next.reviewedPackages");
     case "releases":
@@ -71,25 +85,27 @@ function next(
       return t("downloadHold.next.otherPackages");
     case "listing":
     case "platform":
-      return existingInstallation
-        ? t("downloadHold.next.existing")
-        : t("downloadHold.next.project");
+      switch (route) {
+        case "existing":
+          return t("downloadHold.next.existing");
+        case "setup-guide":
+          return t("downloadHold.next.setupGuide");
+        case "project-website":
+          return t("downloadHold.next.projectWebsite");
+      }
   }
 }
 
-/**
- * Player copy for Core's typed hold. `existingInstallation` is Core's current
- * attach-existing assessment; this decides no eligibility of its own.
- */
+/** Player copy for Core's typed hold; this decides no eligibility of its own. */
 export function downloadHoldCopy(
   t: TFunction<"installation">,
   hold: DownloadHold,
-  existingInstallation: boolean,
+  route: DownloadHoldRoute,
 ): DownloadHoldCopy {
   return {
     lead: lead(t, hold.extent),
     reason: reason(t, hold.reason),
-    next: next(t, hold, existingInstallation),
+    next: next(t, hold, route),
   };
 }
 
@@ -125,13 +141,13 @@ export function DownloadHoldDetails({ hold }: { hold: DownloadHold }) {
 /** The hold explanation in Game files: situation, reason and the route that still works. */
 export function DownloadHoldNotice({
   hold,
-  existingInstallation,
+  route,
 }: {
   hold: DownloadHold;
-  existingInstallation: boolean;
+  route: DownloadHoldRoute;
 }) {
   const { t } = useAppTranslation("installation");
-  const copy = downloadHoldCopy(t, hold, existingInstallation);
+  const copy = downloadHoldCopy(t, hold, route);
   return (
     <div className="grid gap-2" data-download-hold={hold.extent}>
       <div role="status" className="grid gap-1">
