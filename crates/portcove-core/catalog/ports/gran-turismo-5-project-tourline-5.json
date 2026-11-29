@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-5-ps3",
+    "origin": {
+      "project_url": "https://github.com/mathewdouglas/Project-Tourline-5",
+      "repository": {
+        "host": "github.com",
+        "id": "1446476478"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "gran-turismo-5-project-tourline-5",
     "project_url": "https://github.com/mathewdouglas/Project-Tourline-5",

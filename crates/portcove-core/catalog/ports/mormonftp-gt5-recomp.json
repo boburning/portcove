@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-5-ps3",
+    "origin": {
+      "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1451951768"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "mormonftp-gt5-recomp",
     "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
