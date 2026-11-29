@@ -6,19 +6,23 @@
 //
 //   pause  --record <file> --rehearsal-commit <sha> [--wait-minutes 30]
 //   check  --record <file> [--after-switch] [--accept-tip <sha>]
-//   resume --record <file> [--accept-tip <sha>]
+//   resume --record <file> [--abort] [--accept-tip <sha>] [--wait-minutes 30]
 //
-// The record keeps each workflow's initial state, read at execution time; the
-// workflows this operation disabled (only those are re-enabled); the rehearsal
-// commit the pre-switch gate ran on; the release-tag snapshot; and one epoch
-// (Pages source and `pages-state` tip) per verified transition.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// The record is a journal, saved atomically before every mutation. It keeps
+// each workflow's initial state, read at execution time; the publishers this
+// operation disables (each recorded before its disable request, so a lost
+// response never loses ownership); the rehearsal commit the pre-switch gate ran
+// on; the release-tag snapshot; and one epoch (Pages source and `pages-state`
+// tip) per verified transition.
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { classifyRelease } from "./app-release.mts";
 import { errorMessage, isRecord } from "./runtime-values.mts";
 
 export const repository = "boburning/portcove";
+export const feedBase = "https://boburning.github.io/portcove/updates";
 
 /** Workflows that publish and are paused for the switch. */
 export const publishers = [
@@ -29,9 +33,10 @@ export const publishers = [
   "withdraw-release.yml",
 ] as const;
 
-/** Writers already held by a separate decision: they must stay disabled and
- * idle through the pause, its success and its abort, and are never enabled
- * here. `application-update-production.yml` has its own `github-pages` job. */
+/** Writers already held by a separate decision: they must keep their exact
+ * recorded state and stay idle through the pause, its success and its abort,
+ * and are never enabled here. `application-update-production.yml` has its own
+ * `github-pages` job. */
 export const heldWriters = ["application-update-production.yml"] as const;
 
 /** Controllers that stay enabled (the lead dispatches the one intended
@@ -63,8 +68,15 @@ export const activeStatuses = [
   "in_progress",
 ] as const;
 
+/** Catch-up dispatches, each made only when the pause re-enabled that workflow. */
+export const catchUp: Partial<Record<(typeof publishers)[number], string>> = {
+  "catalog-publish.yml": "gh workflow run catalog-publish.yml --ref main",
+  "nightly-preview.yml":
+    "gh workflow run nightly-preview.yml --ref main   # only if the pause covered 05:37 UTC",
+};
+
 export type PauseRecord = {
-  schema_version: 1;
+  schema_version: 2;
   started_at: string;
   rehearsal_commit: string;
   initial: Record<string, string>;
@@ -105,7 +117,29 @@ export function restApi(
   };
 }
 
+/** Reads a published feed's version; a missing or unreadable feed throws. */
+export type Feed = (channel: string) => Promise<string>;
+
+export const liveFeed: Feed = async (channel) => {
+  let response: Response;
+  try {
+    response = await fetch(`${feedBase}/${channel}/latest.json`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    throw new PauseError(`the ${channel} feed is unreachable: ${errorMessage(error)}`);
+  }
+  if (!response.ok) throw new PauseError(`the ${channel} feed returned ${response.status}`);
+  const value: unknown = await response.json();
+  if (!isRecord(value) || typeof value.version !== "string")
+    throw new PauseError(`the ${channel} feed has no version`);
+  return value.version;
+};
+
 const workflowPath = (file: string) => `/repos/${repository}/actions/workflows/${file}`;
+const isCommit = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{40}$/u.test(value);
 
 export async function workflowState(api: Api, file: string) {
   const value = await api("GET", workflowPath(file));
@@ -128,6 +162,7 @@ export async function activeRuns(api: Api, file: string) {
   return total;
 }
 
+/** Every `v*` tag ref and the object it points at (a commit, or an annotated tag). */
 export async function releaseTags(api: Api) {
   const tags: Record<string, string> = {};
   const value = await api("GET", `/repos/${repository}/git/matching-refs/tags/v`);
@@ -135,39 +170,72 @@ export async function releaseTags(api: Api) {
   for (const entry of value) {
     const ref = isRecord(entry) ? entry.ref : undefined;
     const object = isRecord(entry) && isRecord(entry.object) ? entry.object : null;
-    if (typeof ref !== "string" || typeof object?.sha !== "string")
+    if (typeof ref !== "string" || !isCommit(object?.sha))
       throw new PauseError("a release tag is unreadable");
     tags[ref] = object.sha;
   }
   return tags;
 }
 
-/** Live `main` and whether a path the rehearsal covered changed since it. */
-export async function rehearsalGate(api: Api, rehearsal: string) {
-  const head = await api("GET", `/repos/${repository}/commits/main`);
-  const live = isRecord(head) && typeof head.sha === "string" ? head.sha : null;
-  if (!live) throw new PauseError("live main is unreadable");
-  if (live === rehearsal) return { live, changed: [] as string[] };
-  const compare = await api("GET", `/repos/${repository}/compare/${rehearsal}...${live}`);
-  if (!isRecord(compare) || compare.status !== "ahead" || !Array.isArray(compare.files))
-    throw new PauseError(
-      `main ${live} is not a descendant of the rehearsal commit ${rehearsal} (or the comparison is unreadable)`,
-    );
-  // The compare API lists at most 300 files: a longer list cannot prove absence.
-  if (compare.files.length >= 300)
-    throw new PauseError("too many files changed since the rehearsal to verify the reviewed paths");
-  const reviewed = new Set<string>(pagesPaths);
-  const changed = compare.files.flatMap((file) => {
-    const name = isRecord(file) && typeof file.filename === "string" ? file.filename : null;
-    const previous =
-      isRecord(file) && typeof file.previous_filename === "string" ? file.previous_filename : null;
-    if (name === null) throw new PauseError("a changed file is unreadable");
-    return [name, previous].filter((n): n is string => n !== null && reviewed.has(n));
-  });
-  return { live, changed: [...new Set(changed)] };
+/** The commit a tag ref's object names, peeling annotated tags. */
+export async function peelTag(api: Api, sha: string) {
+  let current = sha;
+  for (let depth = 0; depth < 5; depth += 1) {
+    let value: unknown;
+    try {
+      value = await api("GET", `/repos/${repository}/git/tags/${current}`);
+    } catch (error) {
+      // Only a lightweight tag (a commit) has no tag object.
+      if (/returned 404$/u.test(errorMessage(error))) return current;
+      throw error;
+    }
+    const object = isRecord(value) && isRecord(value.object) ? value.object : null;
+    if (!isCommit(object?.sha) || typeof object.type !== "string")
+      throw new PauseError(`tag object ${current} is unreadable`);
+    if (object.type === "commit") return object.sha;
+    if (object.type !== "tag") throw new PauseError(`tag object ${current} names a ${object.type}`);
+    current = object.sha;
+  }
+  throw new PauseError(`tag object ${sha} is nested too deeply`);
 }
 
-/** The live Pages source; anything but the two known values is unreadable. */
+/** `base...head`: "identical", "ahead" (head descends from base), "behind" or "diverged". */
+async function relation(api: Api, base: string, head: string) {
+  if (base === head) return "identical";
+  const compare = await api("GET", `/repos/${repository}/compare/${base}...${head}`);
+  const status = isRecord(compare) ? compare.status : undefined;
+  if (status !== "identical" && status !== "ahead" && status !== "behind" && status !== "diverged")
+    throw new PauseError(`the relation of ${head} to ${base} is unreadable`);
+  return status;
+}
+
+/** Live `main`, and every reviewed path a commit after the rehearsal touched.
+ * Each path's newest commit on live `main` must be the rehearsal commit or one
+ * of its ancestors, so a change later reverted still counts (a net comparison
+ * would miss it), and so does a rename from or to a reviewed path. Any unreadable
+ * answer throws: an inconclusive gate is never a pass. */
+export async function rehearsalGate(api: Api, rehearsal: string) {
+  const head = await api("GET", `/repos/${repository}/commits/main`);
+  const live = isRecord(head) && isCommit(head.sha) ? head.sha : null;
+  if (!live) throw new PauseError("live main is unreadable");
+  const descent = await relation(api, rehearsal, live);
+  if (descent !== "identical" && descent !== "ahead")
+    throw new PauseError(`main ${live} is not a descendant of the rehearsal commit ${rehearsal}`);
+  const changed: string[] = [];
+  for (const file of pagesPaths) {
+    const value = await api(
+      "GET",
+      `/repos/${repository}/commits?sha=${live}&path=${encodeURIComponent(file)}&per_page=1`,
+    );
+    const newest = Array.isArray(value) && isRecord(value[0]) ? value[0].sha : undefined;
+    if (!isCommit(newest)) throw new PauseError(`the history of ${file} is unreadable`);
+    const order = await relation(api, newest, rehearsal);
+    if (order !== "identical" && order !== "ahead") changed.push(file);
+  }
+  return { live, changed };
+}
+
+/** The Pages source; anything but the two known values is unreadable. */
 export async function pagesSource(api: Api) {
   const pages = await api("GET", `/repos/${repository}/pages`);
   const build = isRecord(pages) ? pages.build_type : undefined;
@@ -180,8 +248,7 @@ export async function pagesSource(api: Api) {
 export async function pagesTip(api: Api) {
   const value = await api("GET", `/repos/${repository}/git/ref/heads/pages-state`);
   const sha = isRecord(value) && isRecord(value.object) ? value.object.sha : undefined;
-  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/u.test(sha))
-    throw new PauseError("the pages-state tip is unreadable");
+  if (!isCommit(sha)) throw new PauseError("the pages-state tip is unreadable");
   return sha;
 }
 
@@ -194,7 +261,11 @@ export async function verifyEpoch(
   api: Api,
   record: PauseRecord,
   step: string,
-  options: { source?: "legacy" | "workflow"; accept?: string | undefined; now?: () => Date } = {},
+  options: {
+    source?: "legacy" | "workflow" | undefined;
+    accept?: string | undefined;
+    now?: () => Date;
+  } = {},
 ) {
   for (const controller of controllers) {
     const running = await activeRuns(api, controller);
@@ -219,24 +290,62 @@ export async function verifyEpoch(
   return epoch;
 }
 
-function readRecord(file: string): PauseRecord {
+/** Reads and validates the journal: every named writer has a recorded initial
+ * state, and the pause owns only publishers that were active when it began. */
+export function readRecord(file: string): PauseRecord {
   if (!existsSync(file)) throw new PauseError(`no pause record at ${file}`);
-  const value = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new PauseError(`${file} is unreadable: ${errorMessage(error)}`);
+  }
+  const invalid = (reason: string) =>
+    new PauseError(`${file} is not a valid pause record: ${reason}`);
+  if (!isRecord(value) || value.schema_version !== 2) throw invalid("schema");
+  const record = value as PauseRecord;
+  if (!isCommit(record.rehearsal_commit)) throw invalid("rehearsal commit");
+  if (!isRecord(record.initial) || !isRecord(record.tags) || !Array.isArray(record.epochs))
+    throw invalid("fields");
+  for (const writer of [...publishers, ...heldWriters])
+    if (typeof record.initial[writer] !== "string" || !record.initial[writer])
+      throw invalid(`no initial state for ${writer}`);
+  for (const writer of heldWriters)
+    if (record.initial[writer] === "active") throw invalid(`${writer} was not held`);
   if (
-    value.schema_version !== 1 ||
-    !Array.isArray(value.disabled_by_pause) ||
-    !Array.isArray(value.epochs)
+    !Array.isArray(record.disabled_by_pause) ||
+    new Set(record.disabled_by_pause).size !== record.disabled_by_pause.length
   )
-    throw new PauseError(`${file} is not a pause record`);
-  return value;
+    throw invalid("disabled_by_pause");
+  for (const entry of record.disabled_by_pause)
+    if (!(publishers as readonly string[]).includes(entry) || record.initial[entry] !== "active")
+      throw invalid(`${String(entry)} is not a publisher this pause could own`);
+  return record;
 }
 
-function saveRecord(file: string, record: PauseRecord) {
-  writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
+/** Saves the journal atomically: a crash leaves the old or the new record. */
+export function saveRecord(file: string, record: PauseRecord) {
+  const temporary = `${file}.tmp-${process.pid}`;
+  writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`);
+  renameSync(temporary, file);
 }
 
-/** Verifies the pause holds: every publisher and held writer is disabled and
- * idle, no reviewed path changed on live `main` since the rehearsal, the
+/** Each held writer keeps its exact recorded state and has no run in flight. */
+async function verifyHolds(api: Api, record: PauseRecord) {
+  for (const writer of heldWriters) {
+    const state = await workflowState(api, writer);
+    if (state !== record.initial[writer])
+      throw new PauseError(
+        `${writer} reads ${state}, but its recorded hold is ${record.initial[writer]}`,
+      );
+    const running = await activeRuns(api, writer);
+    if (running) throw new PauseError(`${writer} has ${running} run(s) not completed`);
+  }
+}
+
+/** Verifies the pause holds: every publisher this pause owns is disabled and
+ * every other one keeps its initial state, all of them and the held writers
+ * are idle, no reviewed path changed on live `main` since the rehearsal, the
  * controller is drained, and the Pages source and tip are the expected ones.
  * The verified epoch is appended to `record`. */
 export async function checkPause(
@@ -250,19 +359,22 @@ export async function checkPause(
   } = {},
 ) {
   const log = options.log ?? console.log;
-  for (const file of [...publishers, ...heldWriters]) {
+  await verifyHolds(api, record);
+  for (const file of publishers) {
     const state = await workflowState(api, file);
     if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
+    if (!record.disabled_by_pause.includes(file) && state !== record.initial[file])
+      throw new PauseError(`${file} reads ${state}, but it was ${record.initial[file]}`);
     const running = await activeRuns(api, file);
     if (running) throw new PauseError(`${file} has ${running} run(s) not completed`);
   }
   const gate = await rehearsalGate(api, record.rehearsal_commit);
   if (gate.changed.length)
     throw new PauseError(
-      `the rehearsal is invalidated: ${gate.changed.join(", ")} changed on live main ${gate.live}` +
+      `the rehearsal is invalidated: ${gate.changed.join(", ")} changed on live main ${gate.live} after it` +
         (options.afterSwitch
-          ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4) before resuming"
-          : "; resume and repeat the pre-switch gate"),
+          ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4), then resume --abort"
+          : "; resume --abort and repeat the pre-switch gate"),
     );
   const epoch = await verifyEpoch(api, record, options.step ?? "check", {
     source: options.afterSwitch ? "workflow" : "legacy",
@@ -288,8 +400,7 @@ export async function pause(
 ) {
   const log = options.log ?? console.log;
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
-  if (!/^[0-9a-f]{40}$/u.test(rehearsal))
-    throw new PauseError("--rehearsal-commit must be a full commit ID");
+  if (!isCommit(rehearsal)) throw new PauseError("--rehearsal-commit must be a full commit ID");
   if (existsSync(file)) throw new PauseError(`${file} exists; resume or remove it first`);
   const initial: Record<string, string> = {};
   for (const writer of heldWriters) {
@@ -299,7 +410,7 @@ export async function pause(
   }
   for (const publisher of publishers) initial[publisher] = await workflowState(api, publisher);
   const record: PauseRecord = {
-    schema_version: 1,
+    schema_version: 2,
     started_at: (options.now?.() ?? new Date()).toISOString(),
     rehearsal_commit: rehearsal,
     initial,
@@ -307,15 +418,18 @@ export async function pause(
     tags: await releaseTags(api),
     epochs: [],
   };
+  await verifyHolds(api, record);
   saveRecord(file, record);
   for (const publisher of publishers) {
     if (initial[publisher] !== "active") {
       log(`${publisher} was already ${initial[publisher]}; it is left as it was.`);
       continue;
     }
-    await api("PUT", `${workflowPath(publisher)}/disable`);
+    // Intent first: if the response is lost after GitHub applied the disable,
+    // the journal still owns it, and resume re-enables it (enable is idempotent).
     record.disabled_by_pause.push(publisher);
     saveRecord(file, record);
+    await api("PUT", `${workflowPath(publisher)}/disable`);
     const state = await workflowState(api, publisher);
     if (state === "active") throw new PauseError(`${publisher} still reads active after disable`);
     log(`${publisher}: disabled (${state}).`);
@@ -340,87 +454,156 @@ export async function pause(
 
 export type TagReport = {
   tag: string;
-  sha: string;
-  verdict: "published" | "recover";
+  commit: string;
+  verdict: "published" | "pending" | "check" | "recover";
   detail: string;
 };
 
-/** Each tag created or moved since the snapshot, reconciled against its
- * `app-release.yml` run and its release: a tag whose release was published
- * by a successful run needs nothing; any other needs owner recovery. */
-export async function reconcileTags(api: Api, before: Record<string, string>) {
-  const after = await releaseTags(api);
-  const reports: TagReport[] = [];
-  for (const [ref, sha] of Object.entries(after)) {
-    if (before[ref] === sha) continue;
-    const tag = ref.replace(/^refs\/tags\//u, "");
+/** Reconciles one tag created or moved during the pause against its exact
+ * `app-release.yml` push run (waited to a terminal state), its release and the
+ * feed of its own channel. Only a tag with no run, or a run that concluded
+ * unsuccessfully, is given recovery; any other mismatch is for the lead to read. */
+export async function reconcileTag(
+  api: Api,
+  ref: string,
+  object: string,
+  options: { feed: Feed; waitMinutes: number; sleep: (ms: number) => Promise<void> },
+): Promise<TagReport> {
+  const tag = ref.replace(/^refs\/tags\//u, "");
+  const commit = await peelTag(api, object);
+  const deadline = Date.now() + options.waitMinutes * 60_000;
+  let run: Record<string, unknown> | undefined;
+  for (;;) {
     const runs = await api(
       "GET",
       `${workflowPath("app-release.yml")}/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=20`,
     );
     const list = isRecord(runs) && Array.isArray(runs.workflow_runs) ? runs.workflow_runs : null;
     if (!list) throw new PauseError(`the app-release runs of ${tag} are unreadable`);
-    const succeeded = list.some(
-      (run) => isRecord(run) && run.head_sha === sha && run.conclusion === "success",
+    const exact = list.filter(
+      (entry): entry is Record<string, unknown> => isRecord(entry) && entry.head_sha === commit,
     );
-    let release: unknown = null;
-    try {
-      release = await api("GET", `/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
-    } catch (error) {
-      if (!/returned 404$/u.test(errorMessage(error))) throw error;
-    }
-    const published =
-      isRecord(release) &&
-      release.draft === false &&
-      Array.isArray(release.assets) &&
-      release.assets.length > 0;
-    reports.push(
-      succeeded && published
-        ? {
-            tag,
-            sha,
-            verdict: "published",
-            detail: "app-release run succeeded and the release has assets; check its feed entry",
-          }
-        : {
-            tag,
-            sha,
-            verdict: "recover",
-            detail: `${succeeded ? "run succeeded" : "no successful app-release run for this commit"}, ${published ? "release published" : "release missing, draft or without assets"}`,
-          },
-    );
+    run = exact.find((entry) => entry.status !== "completed") ?? exact[0];
+    if (!run || run.status === "completed") break;
+    if (Date.now() >= deadline)
+      return {
+        tag,
+        commit,
+        verdict: "pending",
+        detail: `run ${String(run.id)} is ${String(run.status)}`,
+      };
+    await options.sleep(15_000);
   }
-  return reports;
+  if (!run)
+    return {
+      tag,
+      commit,
+      verdict: "recover",
+      detail:
+        "no app-release run for this commit (its push event was dropped while app-release.yml was disabled): owner recovery, re-push the tag where the version-tag rulesets allow it, or tag the next version",
+    };
+  if (run.conclusion !== "success")
+    return {
+      tag,
+      commit,
+      verdict: "recover",
+      detail: `run ${String(run.id)} concluded ${String(run.conclusion)}: read its log, then re-run it, or take owner recovery`,
+    };
+  let release: unknown = null;
+  try {
+    release = await api("GET", `/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
+  } catch (error) {
+    if (!/returned 404$/u.test(errorMessage(error))) throw error;
+  }
+  const published =
+    isRecord(release) &&
+    release.draft === false &&
+    Array.isArray(release.assets) &&
+    release.assets.length > 0;
+  if (!published)
+    return {
+      tag,
+      commit,
+      verdict: "check",
+      detail: `run ${String(run.id)} succeeded, but the release is missing, a draft or without assets`,
+    };
+  const version = tag.replace(/^v/u, "");
+  const { channel } = classifyRelease(version);
+  const served = await options.feed(channel);
+  return served === version
+    ? { tag, commit, verdict: "published", detail: `run, release and the ${channel} feed agree` }
+    : {
+        tag,
+        commit,
+        verdict: "check",
+        detail: `run and release are published, but the ${channel} feed names ${served}`,
+      };
 }
 
 export async function resume(
   api: Api,
   file: string,
-  options: { accept?: string | undefined; log?: (line: string) => void } = {},
+  options: {
+    abort?: boolean;
+    accept?: string | undefined;
+    feed?: Feed;
+    waitMinutes?: number;
+    sleep?: (ms: number) => Promise<void>;
+    log?: (line: string) => void;
+  } = {},
 ) {
   const log = options.log ?? console.log;
+  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const record = readRecord(file);
-  for (const file_ of [...publishers, ...heldWriters]) {
-    const running = await activeRuns(api, file_);
-    if (running) throw new PauseError(`${file_} has ${running} run(s) not completed`);
+  // Before the first enable: exact holds, recorded states and empty queues.
+  await verifyHolds(api, record);
+  for (const publisher of publishers) {
+    const state = await workflowState(api, publisher);
+    if (record.disabled_by_pause.includes(publisher)) {
+      if (state === "active")
+        log(`${publisher} reads active; its disable was recorded but did not apply.`);
+    } else if (state !== record.initial[publisher])
+      throw new PauseError(`${publisher} reads ${state}, but it was ${record.initial[publisher]}`);
+    const running = await activeRuns(api, publisher);
+    if (running) throw new PauseError(`${publisher} has ${running} run(s) not completed`);
   }
-  // An invalidated rehearsal is fine to resume from only while the branch
-  // source still serves: after the switch it needs the flip-back first.
-  const gate = await rehearsalGate(api, record.rehearsal_commit);
-  const { build_type: build, tip } = await verifyEpoch(api, record, "resume", {
+  // Forward resume needs a clean gate under the Actions source. An abort needs
+  // the branch source; there an invalidated or inconclusive gate is reported,
+  // and the pre-switch gate is repeated before the next attempt.
+  const source = await pagesSource(api);
+  if (options.abort) {
+    if (source !== "legacy")
+      throw new PauseError("the Actions source serves; flip back before resume --abort");
+    try {
+      const gate = await rehearsalGate(api, record.rehearsal_commit);
+      if (gate.changed.length)
+        log(
+          `::warning title=Pages gate::${gate.changed.join(", ")} changed since the rehearsal; repeat the pre-switch gate before the next attempt.`,
+        );
+    } catch (error) {
+      log(
+        `::warning title=Pages gate::the gate is inconclusive (${errorMessage(error)}); repeat the pre-switch gate before the next attempt.`,
+      );
+    }
+  } else {
+    if (source !== "workflow")
+      throw new PauseError("the branch source serves; use resume --abort for an aborted switch");
+    const gate = await rehearsalGate(api, record.rehearsal_commit);
+    if (gate.changed.length)
+      throw new PauseError(
+        `the rehearsal is invalidated (${gate.changed.join(", ")}); flip back, then resume --abort`,
+      );
+  }
+  const { tip } = await verifyEpoch(api, record, options.abort ? "resume --abort" : "resume", {
+    source: options.abort ? "legacy" : "workflow",
     accept: options.accept,
   });
   saveRecord(file, record);
-  if (gate.changed.length) {
-    if (build === "workflow")
-      throw new PauseError(
-        `the rehearsal is invalidated (${gate.changed.join(", ")}) and the Actions source serves; flip back before resuming`,
-      );
-    log(
-      `::warning title=Pages gate::${gate.changed.join(", ")} changed since the rehearsal; repeat the pre-switch gate before the next attempt.`,
-    );
-  }
-  log(`Pages source: ${build}; pages-state tip ${tip}; live main ${gate.live}.`);
+  log(`Pages source: ${source}; pages-state tip ${tip}.`);
+  // The tags created or moved during the pause, fixed before anything is enabled,
+  // so a release that starts after re-enabling is never mistaken for one of them.
+  const now = await releaseTags(api);
+  const delta = Object.entries(now).filter(([ref, object]) => record.tags[ref] !== object);
   for (const publisher of record.disabled_by_pause) {
     await api("PUT", `${workflowPath(publisher)}/enable`);
     const state = await workflowState(api, publisher);
@@ -430,18 +613,39 @@ export async function resume(
   for (const publisher of publishers)
     if (!record.disabled_by_pause.includes(publisher))
       log(`${publisher}: left ${record.initial[publisher]}, as it was before the pause.`);
-  for (const writer of heldWriters) {
-    const state = await workflowState(api, writer);
-    if (state === "active") throw new PauseError(`${writer} became active; its hold was lost`);
-    log(`${writer}: still held (${state}).`);
-  }
-  const tags = await reconcileTags(api, record.tags);
-  for (const report of tags)
+  await verifyHolds(api, record);
+  for (const writer of heldWriters) log(`${writer}: still held (${record.initial[writer]}).`);
+  const reports: TagReport[] = [];
+  for (const [ref, object] of delta) {
+    let report: TagReport;
+    try {
+      report = await reconcileTag(api, ref, object, {
+        feed: options.feed ?? liveFeed,
+        waitMinutes: options.waitMinutes ?? 30,
+        sleep,
+      });
+    } catch (error) {
+      report = {
+        tag: ref.replace(/^refs\/tags\//u, ""),
+        commit: object,
+        verdict: "check",
+        detail: `unreadable: ${errorMessage(error)}`,
+      };
+    }
+    reports.push(report);
     log(
-      `${report.verdict === "recover" ? "::error title=Release tag::" : ""}${report.tag} (${report.sha}): ${report.verdict}: ${report.detail}`,
+      `${report.verdict === "published" ? "" : `::error title=Release tag ${report.verdict}::`}${report.tag} (${report.commit}): ${report.verdict}: ${report.detail}`,
     );
-  if (!tags.length) log("No release tag was created or moved during the pause.");
-  return tags;
+  }
+  if (!delta.length) log("No release tag was created or moved during the pause.");
+  const dispatches = record.disabled_by_pause.flatMap((publisher) => {
+    const command = catchUp[publisher as (typeof publishers)[number]];
+    return command ? [command] : [];
+  });
+  for (const command of dispatches) log(`Catch-up: ${command}`);
+  if (!dispatches.length)
+    log("Catch-up: none; the pause re-enabled no catalog or nightly publisher.");
+  return { reports, dispatches };
 }
 
 async function main(argv: string[]) {
@@ -454,15 +658,17 @@ async function main(argv: string[]) {
       "wait-minutes": { type: "string" },
       "after-switch": { type: "boolean" },
       "accept-tip": { type: "string" },
+      abort: { type: "boolean" },
     },
   });
   const file = path.resolve(values.record ?? "pages-publishing-pause.json");
   const api = restApi();
+  const waitMinutes = values["wait-minutes"] ? Number(values["wait-minutes"]) : 30;
+  if (!Number.isFinite(waitMinutes) || waitMinutes < 0)
+    throw new PauseError("--wait-minutes must be a non-negative number");
   const command = positionals[0];
   if (command === "pause") {
-    await pause(api, file, values["rehearsal-commit"] ?? "", {
-      waitMinutes: values["wait-minutes"] ? Number(values["wait-minutes"]) : 30,
-    });
+    await pause(api, file, values["rehearsal-commit"] ?? "", { waitMinutes });
   } else if (command === "check") {
     const record = readRecord(file);
     await checkPause(api, record, {
@@ -472,10 +678,16 @@ async function main(argv: string[]) {
     });
     saveRecord(file, record);
   } else if (command === "resume") {
-    const tags = await resume(api, file, { accept: values["accept-tip"] });
-    if (tags.some((report) => report.verdict === "recover")) process.exitCode = 2;
+    const { reports } = await resume(api, file, {
+      abort: values.abort ?? false,
+      accept: values["accept-tip"],
+      waitMinutes,
+    });
+    if (reports.some((report) => report.verdict !== "published")) process.exitCode = 2;
   } else
-    throw new PauseError("usage: pages-publishing-pause.mts pause|check|resume --record <file>");
+    throw new PauseError(
+      "usage: pages-publishing-pause.mts pause|check|resume --record <file> [options]",
+    );
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

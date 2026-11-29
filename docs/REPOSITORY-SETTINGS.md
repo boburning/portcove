@@ -286,9 +286,12 @@ under the other. `scripts/pages-publishing-pause.mts` performs the pause.
 
 - It checks every GitHub answer and fails closed on any failed or unreadable
   one. An unreadable run list never reads as an empty queue.
-- It records each workflow's initial state, read when `pause` runs rather than
-  taken from an earlier review, and resumes only the workflows it disabled
-  itself.
+- Its record is a journal, saved atomically before every change. It holds
+  each workflow's initial state, read when `pause` runs rather than taken from
+  an earlier review. Each publisher it disables is recorded before the disable
+  request, so a response lost after GitHub applied it never loses ownership.
+  `resume` re-enables only the publishers in that journal, and enabling is
+  idempotent.
 - At every transition it drains `pages-deploy.yml` and records the Pages
   source and `pages-state` tip as an epoch in the record.
 
@@ -311,10 +314,16 @@ node scripts/pages-publishing-pause.mts pause --record pause.json --rehearsal-co
 node scripts/pages-publishing-pause.mts check --record pause.json
 # after the intended reconcile, before O-H2b: <tip> is the checkpoint that reconcile recorded
 node scripts/pages-publishing-pause.mts check --record pause.json --after-switch --accept-tip <tip>
-# after O-H2b, or after the abort below (--accept-tip only for a tip the lead verified)
+# after O-H2b (--accept-tip only for a tip the lead verified)
 node scripts/pages-publishing-pause.mts resume --record pause.json [--accept-tip <tip>]
-gh workflow run catalog-publish.yml --ref main
+# after any abort, once the branch source serves again
+node scripts/pages-publishing-pause.mts resume --record pause.json --abort [--accept-tip <tip>]
+# then run exactly the "Catch-up:" lines resume printed
 ```
+
+If `pause` stops partway (for example on a lost response), the lead runs
+`resume --abort` with the same record: it re-enables only what the journal
+owns.
 
 `pause` does the following, and stops at the first failure:
 
@@ -323,8 +332,9 @@ gh workflow run catalog-publish.yml --ref main
    `in_progress`.
 2. It records the initial state of every publisher and the `v*` tag
    snapshot.
-3. It disables each active publisher and reads the state back. A disable that
-   did not take stops the pause.
+3. For each active publisher it records the intent in the journal, then
+   disables it and reads the state back. A disable that did not take stops
+   the pause.
 4. It waits until no publisher, held writer or `pages-deploy.yml` run is
    non-completed. Disabling does not cancel runs that are already going.
 5. It runs the gate below and records the first epoch.
@@ -360,23 +370,48 @@ before O-H4 and before O-H2b.
   `check --after-switch --accept-tip` then binds that checkpoint as the
   expected tip before O-H2b.
 
-`resume` does the following:
+`resume` does the following, and stops at the first failure before it
+enables anything:
 
-1. It confirms that no run is in flight.
-2. It re-runs the gate, drains `pages-deploy.yml` and verifies the tip as
-   above.
-3. It re-enables only the publishers this pause disabled, and reads each one
-   back.
-4. It confirms that the held writer is still held.
-5. It reconciles every `v*` tag created or moved since the snapshot. For each
-   one it finds the tag's `app-release.yml` push run for that exact commit, and
-   the release and its assets:
-   - A successful run with a published release that has assets was released
-     normally. The lead still checks its feed entry.
-   - Anything else prints `::error title=Release tag::`, and `resume` exits
-     with status 2. That tag's release needs owner recovery: delete and
-     re-push the tag where the version-tag rulesets allow it, or else tag the
-     next version.
+1. It validates the journal: every publisher and held writer has an initial
+   state, and the pause owns only publishers that were `active` when it
+   began.
+2. It requires each held writer's exact recorded state and an empty queue. Each
+   publisher the pause does not own must keep its initial state, and no
+   publisher may have a run in flight.
+3. A forward `resume` requires the Actions source and a passing gate. A
+   `resume --abort` requires the branch source; there, an invalidated or
+   inconclusive gate is a warning, and the pre-switch gate is repeated before
+   the next attempt.
+4. It drains `pages-deploy.yml` and verifies the tip as above.
+5. It fixes the set of `v*` tags created or moved since the snapshot. A
+   release that starts after re-enabling is never mistaken for one of them.
+6. It re-enables only the publishers in the journal and reads each one back,
+   then re-verifies the held writer.
+7. It reconciles each tag in that set:
+   1. It peels an annotated tag to its commit.
+   2. It waits until that exact commit's `app-release.yml` push run reaches a
+      terminal state.
+   3. It reads back the release and the feed of the tag's own channel
+      (`https://boburning.github.io/portcove/updates/<channel>/latest.json`).
+
+   Each tag gets one verdict:
+   - `published`: the run succeeded, the release has assets, and the feed
+     names the version.
+   - `pending`: the run was still going at the deadline. Read it again later.
+   - `check`: the run succeeded, but the release or the feed disagrees, or
+     an answer was unreadable. The lead reads it before deciding anything.
+   - `recover`: there is no run for that commit (its push event was dropped
+     while `app-release.yml` was disabled), or the run concluded
+     unsuccessfully. For a failed run, read its log and re-run it. For a
+     missing run, take owner recovery: re-push the tag where the version-tag
+     rulesets allow it, or tag the next version.
+
+   Every verdict except `published` prints `::error`, and `resume` exits with
+   status 2.
+
+8. It prints a `Catch-up:` dispatch only for a catalog or nightly publisher it
+   re-enabled. A publisher held before the pause gets none.
 
 **The rehearsal gate, bound to live `main`.**
 
@@ -393,15 +428,19 @@ before O-H4 and before O-H2b.
 - The lead announces a freeze on exactly those paths on #1422 for the window.
   Other merges continue.
 - The gate in `pause`, `check` and `resume` reads live `main` from the API, not
-  a local `origin/main`. It compares live `main` with the rehearsal commit and
-  fails on these:
-  - any change to a reviewed path, renames included;
-  - a live `main` that does not descend from the rehearsal commit;
-  - a comparison too large to prove that no reviewed path changed.
-- If the gate fails before O-H4, `resume` warns and resumes, and the lead
+  a local `origin/main`. It requires live `main` to descend from the rehearsal
+  commit.
+- For each reviewed path, the gate reads the newest commit on live `main` that
+  touched it. That commit must be the rehearsal commit or one of its
+  ancestors. So a change that was later reverted still counts, which a net
+  comparison would miss, and so does a rename from or to a reviewed path.
+- Any unreadable answer makes the gate inconclusive, and that never counts as
+  a pass. It stops `pause`, `check` and a forward `resume`; only
+  `resume --abort` under the branch source proceeds past it.
+- If the gate fails before O-H4, the lead aborts with `resume --abort` and
   repeats the pre-switch gate before the next attempt.
-- If it fails after O-H4 (`check --after-switch`), `resume` refuses while the
-  Actions source serves. The lead takes the flip-back below first.
+- If it fails after O-H4 (`check --after-switch`), the lead takes the
+  flip-back below, then `resume --abort`.
 - Re-runs of producer attempts that started before the Pages workflows merged
   (#9551) stay forbidden at any time, because they carry the old workflow and
   push `gh-pages` directly.
@@ -410,25 +449,25 @@ before O-H4 and before O-H2b.
 
 - **CI-triggered catalog runs.** A `workflow_run` trigger that fires while
   `catalog-publish.yml` is disabled is dropped, not queued. Nothing is lost:
-  every catalog run publishes the newest CI-green `main`, so the dispatch
-  after `resume` publishes everything merged meanwhile.
+  every catalog run publishes the newest CI-green `main`, so the catch-up
+  dispatch `resume` prints publishes everything merged meanwhile.
 - **Scheduled runs.** Choose a window clear of 05:13 and 17:13 UTC (catalog
   renewals) and 05:37 UTC (the nightly). If the window covered 05:37, also
-  dispatch `gh workflow run nightly-preview.yml --ref main` after `resume`.
+  run the nightly catch-up line `resume` prints.
 - **Tags.** Tag creation is owner-only, so the owner pushes no `v*` tag in the
   window. `resume` reconciles any tag that appeared anyway (above).
 - **Withdrawals.** These are owner-dispatched and wait for the window to end.
 
 **Abort with the publishers paused.**
 
-- **Before O-H2a:** run `resume`. Nothing changed.
+- **Before O-H2a:** run `resume --abort`. Nothing changed.
 - **After O-H2a, before O-H4:** the environment still admits `main`.
   1. Remove that admission through the owner route: the O-H2a abort,
      `gh api -X DELETE repos/boburning/portcove/environments/github-pages/deployment-branch-policies/<main-policy-id>`.
      Then `--check-pages-cutover` must print `Pages cutover stage: legacy.`
   2. If the owner keeps O-H2a for a later attempt instead, record that staged
      state, with its secret exposure (S3e), on #1422.
-  3. Run `resume`.
+  3. Run `resume --abort`.
 - **After O-H4:** keep the publishers paused through the whole flip-back.
   1. Sync `gh-pages` with `PORTCOVE_PAGES_EVIDENCE_BUDGET` set.
   2. Apply O-H4r and read it back.
@@ -436,8 +475,8 @@ before O-H4 and before O-H2b.
      reports `equals gh-pages` and records a checkpoint. This is the existing
      equal, budgeted dry-run gate in
      [RELEASING](RELEASING.md#pages-hosting-generations-and-pages-state).
-  4. Only then run `resume --accept-tip <tip>`, where `<tip>` is the
-     `pages-state` commit that checkpoint recorded.
+  4. Only then run `resume --abort --accept-tip <tip>`, where `<tip>` is
+     the `pages-state` commit that checkpoint recorded.
 
 **Environment and source steps.** The Pages cutover modes read
 `GET /repos/boburning/portcove/pages` and

@@ -12,14 +12,19 @@ import {
   pause,
   PauseError,
   publishers,
+  readRecord,
   resume,
 } from "./pages-publishing-pause.mts";
 
+const base = "0".repeat(40);
 const rehearsal = "a".repeat(40);
-const later = "b".repeat(40);
+const repo = "/repos/boburning/portcove";
 
-/** A GitHub stand-in: workflow states, run counts, live main, a comparison,
- * release tags, runs per tag, releases and the Pages source. */
+type Run = { id: number; head_sha: string; status: string; conclusion: string | null };
+
+/** A GitHub stand-in: workflow states and run counts, a linear `main` history
+ * with the newest commit per path, release tags (lightweight or annotated),
+ * runs per tag, releases, the Pages source and the `pages-state` tip. */
 function fakeGitHub() {
   const state: Record<string, string> = Object.fromEntries(
     [...publishers, ...heldWriters, ...controllers].map((file) => [file, "active"]),
@@ -27,16 +32,25 @@ function fakeGitHub() {
   state["application-update-production.yml"] = "disabled_manually";
   const running: Record<string, number> = {};
   const failing = new Set<string>();
+  const history = [base, rehearsal];
+  const pathHead: Record<string, string> = {};
   let main = rehearsal;
-  let changed: { filename: string; previous_filename?: string }[] = [];
-  let compareStatus = "ahead";
   let build = "legacy";
   let tip = "c".repeat(40);
   let ignoreDisable = false;
+  let loseDisableResponse = false;
   const tags: Record<string, string> = { "refs/tags/v0.1.0": "1".repeat(40) };
-  const tagRuns: Record<string, { head_sha: string; conclusion: string }[]> = {};
+  const tagObjects: Record<string, { sha: string; type: string }> = {};
+  const tagRuns: Record<string, Run[]> = {};
   const releases: Record<string, unknown> = {};
   const calls: string[] = [];
+  let onEnable: (file: string) => void = () => {};
+  const relation = (a: string, b: string) => {
+    const ia = history.indexOf(a);
+    const ib = history.indexOf(b);
+    if (ia < 0 || ib < 0) return "diverged";
+    return ia === ib ? "identical" : ia < ib ? "ahead" : "behind";
+  };
   const api: Api = (method, pathname) => {
     calls.push(`${method} ${pathname}`);
     if (failing.has(pathname.split("?")[0]!))
@@ -46,10 +60,13 @@ function fakeGitHub() {
       const [, file, action, query] = workflow as unknown as [string, string, string?, string?];
       if (action === "/disable") {
         if (!ignoreDisable) state[file] = "disabled_manually";
-        return Promise.resolve(null);
+        return loseDisableResponse
+          ? Promise.reject(new PauseError(`${method} ${pathname} failed: socket hang up`))
+          : Promise.resolve(null);
       }
       if (action === "/enable") {
         state[file] = "active";
+        onEnable(file);
         return Promise.resolve(null);
       }
       if (action === "/runs") {
@@ -62,19 +79,30 @@ function fakeGitHub() {
       }
       return Promise.resolve({ state: state[file] });
     }
-    if (pathname.endsWith("/commits/main")) return Promise.resolve({ sha: main });
-    if (pathname.includes("/compare/"))
-      return Promise.resolve({ status: compareStatus, files: changed });
-    if (pathname.endsWith("/git/matching-refs/tags/v"))
+    if (pathname === `${repo}/commits/main`) return Promise.resolve({ sha: main });
+    if (pathname.startsWith(`${repo}/commits?`)) {
+      const params = new URLSearchParams(pathname.split("?")[1]);
+      return Promise.resolve([{ sha: pathHead[params.get("path")!] ?? base }]);
+    }
+    const compare = /\/compare\/([0-9a-f]+)\.\.\.([0-9a-f]+)$/u.exec(pathname);
+    if (compare) return Promise.resolve({ status: relation(compare[1]!, compare[2]!) });
+    if (pathname === `${repo}/git/matching-refs/tags/v`)
       return Promise.resolve(Object.entries(tags).map(([ref, sha]) => ({ ref, object: { sha } })));
+    const tagObject = /\/git\/tags\/([0-9a-f]+)$/u.exec(pathname);
+    if (tagObject) {
+      const value = tagObjects[tagObject[1]!];
+      return value
+        ? Promise.resolve({ object: value })
+        : Promise.reject(new PauseError("GET returned 404"));
+    }
     const release = /\/releases\/tags\/(.+)$/u.exec(pathname);
     if (release) {
       const value = releases[decodeURIComponent(release[1]!)];
       return value ? Promise.resolve(value) : Promise.reject(new PauseError("GET returned 404"));
     }
-    if (pathname.endsWith("/git/ref/heads/pages-state"))
+    if (pathname === `${repo}/git/ref/heads/pages-state`)
       return Promise.resolve({ object: { sha: tip } });
-    if (pathname.endsWith("/pages")) return Promise.resolve({ build_type: build });
+    if (pathname === `${repo}/pages`) return Promise.resolve({ build_type: build });
     return Promise.reject(new PauseError(`unexpected ${method} ${pathname}`));
   };
   return {
@@ -83,25 +111,32 @@ function fakeGitHub() {
     running,
     failing,
     tags,
+    tagObjects,
     tagRuns,
     releases,
     calls,
-    setMain: (sha: string, files: typeof changed, status = "ahead") => {
+    /** A new commit on main touching `files`. */
+    commit: (sha: string, files: string[] = []) => {
+      history.push(sha);
+      for (const file of files) pathHead[file] = sha;
       main = sha;
-      changed = files;
-      compareStatus = status;
     },
+    diverge: (sha: string) => (main = sha),
     setBuild: (value: string) => (build = value),
     setTip: (value: string) => (tip = value),
     ignoreDisable: () => (ignoreDisable = true),
+    loseDisableResponse: () => (loseDisableResponse = true),
+    onEnable: (hook: (file: string) => void) => (onEnable = hook),
   };
 }
 
 const quiet = () => {};
+const noWait = () => Promise.resolve();
 const recordFile = () =>
   path.join(mkdtempSync(path.join(os.tmpdir(), "pages-pause-")), "pause.json");
+const enables = (calls: string[]) => calls.filter((call) => call.endsWith("/enable"));
 
-void test("pause disables only active publishers, reads each back, waits for runs and keeps holds", async () => {
+void test("pause records intent before each disable, reads it back, waits for runs and keeps holds", async () => {
   const gh = fakeGitHub();
   gh.state["withdraw-release.yml"] = "disabled_manually"; // held before the pause
   gh.running["catalog-publish.yml"] = 1;
@@ -116,7 +151,8 @@ void test("pause disables only active publishers, reads each back, waits for run
     },
   });
   assert.equal(polls, 1, "waited for the in-progress run");
-  const record = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
+  const record = readRecord(file);
+  assert.equal(record.schema_version, 2);
   assert.deepEqual(record.disabled_by_pause, [
     "catalog-publish.yml",
     "catalog-publish-after-observation.yml",
@@ -131,8 +167,21 @@ void test("pause disables only active publishers, reads each back, waits for run
   rmSync(path.dirname(file), { recursive: true, force: true });
 });
 
-void test("pause fails closed on a disable that did not take, an unreadable run list or an active held writer", async () => {
-  // A disable request that is accepted but not applied.
+void test("a lost disable response leaves the journal owning the publisher, and the abort restores it", async () => {
+  const gh = fakeGitHub();
+  gh.loseDisableResponse();
+  const file = recordFile();
+  await assert.rejects(pause(gh.api, file, rehearsal, { log: quiet }), /socket hang up/u);
+  assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "GitHub applied it");
+  assert.deepEqual(readRecord(file).disabled_by_pause, ["catalog-publish.yml"]);
+  await resume(gh.api, file, { abort: true, log: quiet });
+  assert.equal(gh.state["catalog-publish.yml"], "active");
+  assert.deepEqual(enables(gh.calls), [
+    "PUT /repos/boburning/portcove/actions/workflows/catalog-publish.yml/enable",
+  ]);
+});
+
+void test("pause fails closed on a disable that did not take, an unreadable answer or a writer that is not held", async () => {
   const ignored = fakeGitHub();
   ignored.ignoreDisable();
   await assert.rejects(
@@ -141,12 +190,11 @@ void test("pause fails closed on a disable that did not take, an unreadable run 
   );
   // A run-list read that fails is never an empty queue.
   const unreadable = fakeGitHub();
-  unreadable.failing.add("/repos/boburning/portcove/actions/workflows/nightly-preview.yml/runs");
+  unreadable.failing.add(`${repo}/actions/workflows/nightly-preview.yml/runs`);
   await assert.rejects(
-    pause(unreadable.api, recordFile(), rehearsal, { log: quiet, sleep: () => Promise.resolve() }),
+    pause(unreadable.api, recordFile(), rehearsal, { log: quiet, sleep: noWait }),
     /runs\?status=requested&per_page=1 returned 502/u,
   );
-  // The held Pages writer must be held before anything is disabled.
   const unheld = fakeGitHub();
   unheld.state["application-update-production.yml"] = "active";
   await assert.rejects(
@@ -154,108 +202,94 @@ void test("pause fails closed on a disable that did not take, an unreadable run 
     /application-update-production\.yml is active, but it must stay held/u,
   );
   assert.ok(!unheld.calls.some((call) => call.endsWith("/disable")));
-  // An unreadable workflow state stops it too.
   const noState = fakeGitHub();
-  noState.failing.add("/repos/boburning/portcove/actions/workflows/app-release.yml");
+  noState.failing.add(`${repo}/actions/workflows/app-release.yml`);
   await assert.rejects(
     pause(noState.api, recordFile(), rehearsal, { log: quiet }),
     /returned 502/u,
   );
-  // A held writer with a run in flight keeps the pause from completing.
+  // A held writer with a run in flight stops the pause before anything is disabled.
   const busy = fakeGitHub();
   busy.running["application-update-production.yml"] = 1;
   await assert.rejects(
-    pause(busy.api, recordFile(), rehearsal, {
-      log: quiet,
-      waitMinutes: 0,
-      sleep: () => Promise.resolve(),
-    }),
-    /application-update-production\.yml \(1\)/u,
+    pause(busy.api, recordFile(), rehearsal, { log: quiet }),
+    /application-update-production\.yml has 1 run/u,
   );
-  // A second pause never overwrites a record.
+  assert.ok(!busy.calls.some((call) => call.endsWith("/disable")));
   const file = recordFile();
   writeFileSync(file, "{}");
   await assert.rejects(pause(fakeGitHub().api, file, rehearsal, { log: quiet }), /exists/u);
 });
 
-void test("the gate reads live main and refuses a reviewed path, a rename or a non-descendant", async () => {
+void test("the gate inspects each reviewed path's history: a revert, a rename and divergence all invalidate", async () => {
   const gh = fakeGitHub();
   const file = recordFile();
   await pause(gh.api, file, rehearsal, { log: quiet });
-  const record = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
+  const record = readRecord(file);
   // Unrelated merges keep the rehearsal valid.
-  gh.setMain(later, [{ filename: "crates/portcove-core/catalog/catalog.json" }]);
-  assert.equal((await checkPause(gh.api, record, { log: quiet })).live, later);
-  // A reviewed path invalidates it; after the switch the remedy is the flip-back.
-  gh.setMain(later, [{ filename: "scripts/pages-site.mts" }]);
+  gh.commit("b".repeat(40), ["crates/portcove-core/catalog/catalog.json"]);
+  assert.equal((await checkPause(gh.api, record, { log: quiet })).live, "b".repeat(40));
+  // A reviewed-path change followed by its revert leaves no net change but still counts.
+  gh.commit("d".repeat(40), ["scripts/pages-site.mts"]);
+  gh.commit("e".repeat(40), ["scripts/pages-site.mts"]);
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet, afterSwitch: true }),
-    /scripts\/pages-site\.mts changed on live main .*flip back/u,
+    /scripts\/pages-site\.mts changed on live main e{40} after it; flip back/u,
   );
-  gh.setMain(later, [
-    { filename: "x.mts", previous_filename: ".github/workflows/pages-deploy.yml" },
-  ]);
-  await assert.rejects(checkPause(gh.api, record, { log: quiet }), /pages-deploy\.yml/u);
-  // A main that does not descend from the rehearsal is unknown, so it fails.
-  gh.setMain(later, [], "diverged");
-  await assert.rejects(checkPause(gh.api, record, { log: quiet }), /not a descendant/u);
-  // A publisher re-enabled by someone else breaks the pause.
-  gh.setMain(rehearsal, []);
+  // A rename away from a reviewed path touches that path.
+  const renamed = fakeGitHub();
+  const renamedFile = recordFile();
+  await pause(renamed.api, renamedFile, rehearsal, { log: quiet });
+  renamed.commit("f".repeat(40), [".github/workflows/pages-deploy.yml", "x.yml"]);
+  await assert.rejects(
+    checkPause(renamed.api, readRecord(renamedFile), { log: quiet }),
+    /pages-deploy\.yml/u,
+  );
+  // A main that does not descend from the rehearsal fails.
+  const diverged = fakeGitHub();
+  const divergedFile = recordFile();
+  await pause(diverged.api, divergedFile, rehearsal, { log: quiet });
+  diverged.diverge("9".repeat(40));
+  await assert.rejects(
+    checkPause(diverged.api, readRecord(divergedFile), { log: quiet }),
+    /not a descendant/u,
+  );
+  // An unreadable history is inconclusive, never a pass.
+  const blind = fakeGitHub();
+  const blindFile = recordFile();
+  await pause(blind.api, blindFile, rehearsal, { log: quiet });
+  blind.failing.add(`${repo}/commits`);
+  await assert.rejects(checkPause(blind.api, readRecord(blindFile), { log: quiet }), /502/u);
+});
+
+void test("check refuses a re-enabled publisher or a changed hold", async () => {
+  const gh = fakeGitHub();
+  gh.state["withdraw-release.yml"] = "disabled_inactivity";
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  const record = readRecord(file);
   gh.state["nightly-preview.yml"] = "active";
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet }),
     /nightly-preview\.yml is active/u,
   );
-});
-
-void test("resume re-enables only what the pause disabled, keeps holds and reconciles each tag delta", async () => {
-  const gh = fakeGitHub();
+  gh.state["nightly-preview.yml"] = "disabled_manually";
   gh.state["withdraw-release.yml"] = "disabled_manually";
-  const file = recordFile();
-  await pause(gh.api, file, rehearsal, { log: quiet });
-  // Two tags appeared: one released normally, one never built.
-  gh.tags["refs/tags/v0.2.0"] = "2".repeat(40);
-  gh.tagRuns["v0.2.0"] = [{ head_sha: "2".repeat(40), conclusion: "success" }];
-  gh.releases["v0.2.0"] = { draft: false, assets: [{ name: "x" }] };
-  gh.tags["refs/tags/v0.3.0"] = "3".repeat(40);
-  const lines: string[] = [];
-  const reports = await resume(gh.api, file, { log: (line) => lines.push(line) });
-  for (const publisher of publishers)
-    assert.equal(
-      gh.state[publisher],
-      publisher === "withdraw-release.yml" ? "disabled_manually" : "active",
-      publisher,
-    );
-  assert.equal(gh.state["application-update-production.yml"], "disabled_manually");
-  assert.deepEqual(
-    reports.map(({ tag, verdict }) => [tag, verdict]),
-    [
-      ["v0.2.0", "published"],
-      ["v0.3.0", "recover"],
-    ],
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet }),
+    /withdraw-release\.yml reads disabled_manually, but it was disabled_inactivity/u,
   );
-  assert.ok(lines.some((line) => line.startsWith("::error title=Release tag::v0.3.0")));
-});
-
-void test("resume after an invalidated rehearsal: allowed under the branch source, refused after the switch", async () => {
-  const gh = fakeGitHub();
-  const file = recordFile();
-  await pause(gh.api, file, rehearsal, { log: quiet });
-  gh.setMain(later, [{ filename: ".github/workflows/catalog-publish.yml" }]);
-  gh.setBuild("workflow");
-  await assert.rejects(resume(gh.api, file, { log: quiet }), /flip back before resuming/u);
-  assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "nothing was re-enabled");
-  gh.setBuild("legacy");
-  const lines: string[] = [];
-  await resume(gh.api, file, { log: (line) => lines.push(line) });
-  assert.equal(gh.state["catalog-publish.yml"], "active");
-  assert.ok(lines.some((line) => /repeat the pre-switch gate/u.test(line)));
+  gh.state["withdraw-release.yml"] = "disabled_inactivity";
+  gh.state["application-update-production.yml"] = "disabled_inactivity";
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet }),
+    /recorded hold is disabled_manually/u,
+  );
 });
 
 void test("every transition drains pages-deploy.yml and verifies the Pages source and pages-state tip", async () => {
   const gh = fakeGitHub();
   const file = recordFile();
-  // pause waits for an in-flight controller run (any mode: restore, genesis, refresh, reconcile).
   gh.running["pages-deploy.yml"] = 1;
   let polls = 0;
   await pause(gh.api, file, rehearsal, {
@@ -268,19 +302,17 @@ void test("every transition drains pages-deploy.yml and verifies the Pages sourc
   });
   assert.equal(polls, 1);
   assert.equal(gh.state["pages-deploy.yml"], "active", "the controller stays enabled");
-  const record = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
+  const record = readRecord(file);
   assert.deepEqual(
     record.epochs.map(({ step, build_type, tip }) => [step, build_type, tip]),
     [["pause", "legacy", "c".repeat(40)]],
   );
-  // check refuses while a controller run is in flight; it never waits it out silently.
   gh.running["pages-deploy.yml"] = 1;
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet }),
     /pages-deploy\.yml has 1 run\(s\) not completed/u,
   );
   gh.running["pages-deploy.yml"] = 0;
-  // A tip that moved is refused unless the lead accepts exactly that tip.
   gh.setTip("d".repeat(40));
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet }),
@@ -290,7 +322,6 @@ void test("every transition drains pages-deploy.yml and verifies the Pages sourc
     checkPause(gh.api, record, { log: quiet, accept: "e".repeat(40) }),
     /pages-state moved/u,
   );
-  // The source must match the transition: legacy before O-H4, workflow after it.
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "d".repeat(40) }),
     /the Pages source is legacy, but workflow is expected/u,
@@ -298,25 +329,150 @@ void test("every transition drains pages-deploy.yml and verifies the Pages sourc
   gh.setBuild("workflow");
   await checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "d".repeat(40) });
   assert.equal(record.epochs.at(-1)?.tip, "d".repeat(40));
-  // An accepted tip that is not the live one is refused even when nothing moved.
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "e".repeat(40) }),
     /is not the pages-state tip/u,
   );
-  // An unreadable tip fails closed.
-  gh.failing.add("/repos/boburning/portcove/git/ref/heads/pages-state");
+  gh.failing.add(`${repo}/git/ref/heads/pages-state`);
   await assert.rejects(
     checkPause(gh.api, record, { log: quiet, afterSwitch: true }),
     /returned 502/u,
   );
-  gh.failing.clear();
-  // resume verifies the tip too, then records it.
+});
+
+void test("resume verifies the exact holds and the journal before the first enable, and catches up only what it re-enabled", async () => {
+  // A held writer that changed state stops resume before any enable.
+  const changed = fakeGitHub();
+  const changedFile = recordFile();
+  await pause(changed.api, changedFile, rehearsal, { log: quiet });
+  changed.state["application-update-production.yml"] = "disabled_inactivity";
+  await assert.rejects(
+    resume(changed.api, changedFile, { abort: true, log: quiet }),
+    /recorded hold is disabled_manually/u,
+  );
+  assert.deepEqual(enables(changed.calls), []);
+  // A journal claiming a publisher that was not active when the pause began is refused.
+  const tampered = fakeGitHub();
+  tampered.state["withdraw-release.yml"] = "disabled_manually";
+  const tamperedFile = recordFile();
+  await pause(tampered.api, tamperedFile, rehearsal, { log: quiet });
+  const record = JSON.parse(readFileSync(tamperedFile, "utf8")) as PauseRecord;
+  record.disabled_by_pause.push("withdraw-release.yml");
+  writeFileSync(tamperedFile, JSON.stringify(record));
+  await assert.rejects(
+    resume(tampered.api, tamperedFile, { abort: true, log: quiet }),
+    /withdraw-release\.yml is not a publisher this pause could own/u,
+  );
+  assert.deepEqual(enables(tampered.calls), []);
+  // Catch-up follows the saved ownership: a catalog publisher held before stays unprompted.
+  const held = fakeGitHub();
+  held.state["catalog-publish.yml"] = "disabled_manually";
+  const heldFile = recordFile();
+  await pause(held.api, heldFile, rehearsal, { log: quiet });
+  const { dispatches } = await resume(held.api, heldFile, { abort: true, log: quiet });
+  assert.equal(held.state["catalog-publish.yml"], "disabled_manually");
+  assert.deepEqual(dispatches, [
+    "gh workflow run nightly-preview.yml --ref main   # only if the pause covered 05:37 UTC",
+  ]);
+});
+
+void test("forward resume needs the Actions source and a clean gate; an abort needs the branch source and tolerates an inconclusive gate", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  await assert.rejects(
+    resume(gh.api, file, { log: quiet }),
+    /the branch source serves; use resume --abort/u,
+  );
+  gh.setBuild("workflow");
+  gh.commit("b".repeat(40), [".github/workflows/catalog-publish.yml"]);
+  await assert.rejects(
+    resume(gh.api, file, { log: quiet }),
+    /rehearsal is invalidated .*flip back, then resume --abort/u,
+  );
+  await assert.rejects(
+    resume(gh.api, file, { abort: true, log: quiet }),
+    /the Actions source serves; flip back before resume --abort/u,
+  );
+  assert.deepEqual(enables(gh.calls), []);
+  // After the flip-back the abort proceeds even with an unreadable history.
   gh.setBuild("legacy");
-  gh.setTip("f".repeat(40));
-  await assert.rejects(resume(gh.api, file, { log: quiet }), /pages-state moved/u);
-  assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "nothing was re-enabled");
-  await resume(gh.api, file, { log: quiet, accept: "f".repeat(40) });
+  gh.failing.add(`${repo}/commits`);
+  const lines: string[] = [];
+  await resume(gh.api, file, { abort: true, log: (line) => lines.push(line) });
   assert.equal(gh.state["catalog-publish.yml"], "active");
+  assert.ok(lines.some((line) => /the gate is inconclusive/u.test(line)));
+  // A clean forward resume under the Actions source.
+  const forward = fakeGitHub();
+  const forwardFile = recordFile();
+  await pause(forward.api, forwardFile, rehearsal, { log: quiet });
+  forward.setBuild("workflow");
+  forward.setTip("d".repeat(40));
+  await assert.rejects(resume(forward.api, forwardFile, { log: quiet }), /pages-state moved/u);
+  const { dispatches } = await resume(forward.api, forwardFile, {
+    accept: "d".repeat(40),
+    log: quiet,
+  });
+  assert.equal(dispatches[0], "gh workflow run catalog-publish.yml --ref main");
+});
+
+void test("resume reconciles each tag delta fixed before re-enabling: peeled, run waited to terminal, release and feed read back", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  const commit = (digit: string) => digit.repeat(40);
+  // v0.2.0: annotated, released, feed agrees after the run finishes.
+  gh.tags["refs/tags/v0.2.0"] = "7".repeat(40);
+  gh.tagObjects["7".repeat(40)] = { sha: commit("2"), type: "commit" };
+  const v2: Run = { id: 2, head_sha: commit("2"), status: "in_progress", conclusion: null };
+  gh.tagRuns["v0.2.0"] = [v2];
+  gh.releases["v0.2.0"] = { draft: false, assets: [{ name: "x" }] };
+  // v0.3.0: never built (its push event was dropped).
+  gh.tags["refs/tags/v0.3.0"] = commit("3");
+  // v0.4.0: built, but the beta feed names another version.
+  gh.tags["refs/tags/v0.4.0"] = commit("4");
+  gh.tagRuns["v0.4.0"] = [
+    { id: 4, head_sha: commit("4"), status: "completed", conclusion: "success" },
+  ];
+  gh.releases["v0.4.0"] = { draft: false, assets: [{ name: "x" }] };
+  // v0.5.0: its run failed.
+  gh.tags["refs/tags/v0.5.0"] = commit("5");
+  gh.tagRuns["v0.5.0"] = [
+    { id: 5, head_sha: commit("5"), status: "completed", conclusion: "failure" },
+  ];
+  // A tag pushed after re-enabling is outside the pause.
+  gh.onEnable(() => (gh.tags["refs/tags/v0.6.0"] = commit("6")));
+  const feeds: Record<string, string> = { beta: "0.2.0" };
+  let polls = 0;
+  const { reports } = await resume(gh.api, file, {
+    abort: true,
+    log: quiet,
+    feed: (channel) => Promise.resolve(feeds[channel]!),
+    sleep: () => {
+      polls += 1;
+      v2.status = "completed";
+      v2.conclusion = "success";
+      return Promise.resolve();
+    },
+  });
+  assert.equal(polls, 1, "waited for v0.2.0's run to finish");
+  assert.deepEqual(
+    reports.map(({ tag, commit: sha, verdict }) => [tag, sha, verdict]),
+    [
+      ["v0.2.0", commit("2"), "published"],
+      ["v0.3.0", commit("3"), "recover"],
+      ["v0.4.0", commit("4"), "check"],
+      ["v0.5.0", commit("5"), "recover"],
+    ],
+  );
+  // A run still going at the deadline is pending, not recovery.
+  const slow = fakeGitHub();
+  const slowFile = recordFile();
+  await pause(slow.api, slowFile, rehearsal, { log: quiet });
+  slow.tags["refs/tags/v0.7.0"] = commit("8");
+  slow.tagRuns["v0.7.0"] = [{ id: 8, head_sha: commit("8"), status: "queued", conclusion: null }];
+  const pending = await resume(slow.api, slowFile, { abort: true, log: quiet, waitMinutes: 0 });
+  assert.equal(pending.reports[0]?.verdict, "pending");
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
