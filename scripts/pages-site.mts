@@ -177,13 +177,20 @@ export function checkBounds(entries: readonly FileEntry[]) {
   const bytes = entries.reduce((sum, [, length]) => sum + length, 0);
   if (bytes > maximumSiteBytes)
     throw new PagesStateError("PAGES_BOUND", `site is ${bytes} of ${maximumSiteBytes} bytes`);
-  if (files > heldControllerFiles || bytes > heldControllerBytes)
-    throw new PagesStateError(
-      "PAGES_BOUND",
-      `site is ${files} files and ${bytes} bytes, over the held controller's ${heldControllerFiles} files / ${heldControllerBytes} bytes; the body window (CATALOG_RETAIN_BODIES=window) is required`,
-    );
-  return { files, bytes };
+  // The held controller is inactive; its activation re-checks its own bound.
+  // Refusing here would stop all publication if the body window were turned
+  // off, so it is a warning (design 4.1 listed it as a refusal).
+  const warning =
+    files > heldControllerFiles || bytes > heldControllerBytes
+      ? `site is ${files} files and ${bytes} bytes, over the held application controller's ${heldControllerFiles} files / ${heldControllerBytes} bytes`
+      : null;
+  return { files, bytes, warning };
 }
+
+/** Before the switch each mirrored generation is a 90-day artifact. Mirroring
+ * starts once the body window keeps a generation within this budget; above it
+ * parity is reported as `bound` and nothing is mirrored (`all`/`ledger` today). */
+export const mirrorBudgetBytes = 256 * 1024 ** 2;
 
 // ---------------------------------------------------------------------------
 // Component facts, headers and generation IDs (design 4.2)
@@ -1380,15 +1387,55 @@ export async function servedGeneration(): Promise<string | null> {
   }
 }
 
-/** Evidence for the pointers that the walk may need, read up front. */
+/** Evidence for the pointers the walk needs, read up front: the commits after
+ * the newest checkpoint whose receipt looks verifiable (or the whole chain back
+ * to genesis), never the older history. */
 export async function collectEvidence(chain: readonly PointerCommit[]): Promise<PagesEvidence> {
   const artifacts = new Map<number, ArtifactEvidence | null>();
   const runs = new Map<number, RunEvidence | null>();
   const tags = new Map<string, string | null>();
+  const fetchArtifact = async (ref: ArtifactRef) => {
+    if (!artifacts.has(ref.artifact_id)) {
+      const value = await apiJson(`/repos/${repository}/actions/artifacts/${ref.artifact_id}`);
+      const run = value && isRecord(value.workflow_run) ? value.workflow_run : {};
+      artifacts.set(
+        ref.artifact_id,
+        value
+          ? {
+              id: Number(value.id),
+              name: String(value.name),
+              digest: typeof value.digest === "string" ? value.digest : "",
+              expired: value.expired === true,
+              created_at: typeof value.created_at === "string" ? value.created_at : "",
+              run_id: Number(run.id),
+            }
+          : null,
+      );
+    }
+    return artifacts.get(ref.artifact_id) ?? null;
+  };
+  const fetchRun = async (id: number) => {
+    if (!runs.has(id)) {
+      const value = await apiJson(`/repos/${repository}/actions/runs/${id}`);
+      runs.set(
+        id,
+        value
+          ? {
+              id: Number(value.id),
+              path: String(value.path).replace(/@.*$/u, ""),
+              event: String(value.event),
+              head_branch: String(value.head_branch),
+              head_sha: String(value.head_sha),
+            }
+          : null,
+      );
+    }
+    return runs.get(id) ?? null;
+  };
   const refs: ArtifactRef[] = [];
-  // Newest first, stopping after the newest verifiable checkpoint's record is
-  // included plus genesis: older commits are never walked.
+  let stopAt: string | null = null;
   for (const entry of chain) {
+    if (entry.commit === stopAt) break;
     let pointer: Pointer;
     try {
       pointer = parsePointer(entry.text);
@@ -1396,42 +1443,21 @@ export async function collectEvidence(chain: readonly PointerCommit[]): Promise<
       continue;
     }
     for (const component of producerComponents) refs.push(pointer.artifacts[component]);
-    if (pointer.checkpoint) refs.push(pointer.checkpoint.receipt);
+    if (stopAt === null && pointer.checkpoint) {
+      const receipt = pointer.checkpoint.receipt;
+      refs.push(receipt);
+      const artifact = await fetchArtifact(receipt);
+      const run = artifact && !artifact.expired ? await fetchRun(artifact.run_id) : null;
+      if (
+        run &&
+        producerWorkflows[run.path] &&
+        receipt.name === `pages-deployed-${pointer.checkpoint.commit}`
+      )
+        stopAt = pointer.checkpoint.commit;
+    }
   }
-  for (const ref of refs.slice(0, 4_000)) {
-    if (artifacts.has(ref.artifact_id)) continue;
-    const value = await apiJson(`/repos/${repository}/actions/artifacts/${ref.artifact_id}`);
-    const run = value && isRecord(value.workflow_run) ? value.workflow_run : {};
-    artifacts.set(
-      ref.artifact_id,
-      value
-        ? {
-            id: Number(value.id),
-            name: String(value.name),
-            digest: typeof value.digest === "string" ? value.digest : "",
-            expired: value.expired === true,
-            created_at: typeof value.created_at === "string" ? value.created_at : "",
-            run_id: Number(run.id),
-          }
-        : null,
-    );
-  }
-  for (const artifact of artifacts.values()) {
-    if (!artifact || runs.has(artifact.run_id)) continue;
-    const value = await apiJson(`/repos/${repository}/actions/runs/${artifact.run_id}`);
-    runs.set(
-      artifact.run_id,
-      value
-        ? {
-            id: Number(value.id),
-            path: String(value.path).replace(/@.*$/u, ""),
-            event: String(value.event),
-            head_branch: String(value.head_branch),
-            head_sha: String(value.head_sha),
-          }
-        : null,
-    );
-  }
+  for (const ref of refs) await fetchArtifact(ref);
+  for (const artifact of artifacts.values()) if (artifact) await fetchRun(artifact.run_id);
   for (const tag of new Set([
     "main",
     ...[...runs.values()].flatMap((run) =>
@@ -1677,11 +1703,12 @@ export function planStage(input: {
       "PAGES_SITE_FILES",
       "README.md or .nojekyll differ from the composer's",
     );
-  try {
-    checkBounds(entries);
-  } catch (error) {
-    if (input.mode === "workflow") throw error;
-    result.parity = { status: "bound", detail: errorMessage(error) };
+  const bounds = checkBounds(entries);
+  if (input.mode === "legacy" && bounds.bytes > mirrorBudgetBytes) {
+    result.parity = {
+      status: "bound",
+      detail: `the site is ${bounds.bytes} bytes, over the ${mirrorBudgetBytes}-byte mirror budget; mirroring starts once the body window is active`,
+    };
     return result;
   }
   const base = input.state?.base?.pointer ?? null;
@@ -2004,17 +2031,23 @@ async function releaseApi(
     : ((await response.json()) as Record<string, unknown>);
 }
 
+/** Pin releases, found through their tags (no whole-release inventory). */
 async function pinReleases() {
+  const listed = spawn("git", [
+    "ls-remote",
+    "--tags",
+    "--refs",
+    "origin",
+    `refs/tags/${pinTagPrefix}*`,
+  ]);
+  if (listed.status !== 0) throw new EvidenceUnknown("pin tags are unreadable");
   const releases: Release[] = [];
-  for (let page = 1; page <= 20; page++) {
-    const rows = (await releaseApi(
-      "GET",
-      `/repos/${repository}/releases?per_page=100&page=${page}`,
-    )) as unknown as Release[];
-    releases.push(...rows.filter((row) => row.tag_name.startsWith(pinTagPrefix)));
-    if (rows.length < 100) return releases;
+  for (const line of listed.stdout.trim().split("\n").filter(Boolean)) {
+    const tag = line.split("\t")[1]!.slice("refs/tags/".length);
+    const release = await apiJson(`/repos/${repository}/releases/tags/${tag}`);
+    if (release) releases.push(release as unknown as Release);
   }
-  throw new Error("the release inventory exceeds 2,000 releases");
+  return releases;
 }
 
 /** Publishes a pin release: draft, asset, then publish (immutable releases). */
@@ -2367,6 +2400,9 @@ async function main(argv: string[]) {
       summary(
         `Pages generation ${pointer.generation}: ${bounds.files} files, ${bounds.bytes} bytes (bounds ${heldControllerFiles} files, ${heldControllerBytes} bytes, ${maximumSiteBytes} bytes); walk ${state.walk.length} commits.`,
       );
+      if (bounds.warning) summary(`::warning title=Pages bound::${bounds.warning}`);
+      if (bounds.bytes > 0.7 * maximumSiteBytes)
+        summary(`::warning title=Pages bound::the site uses over 70% of ${maximumSiteBytes} bytes`);
       const served = state.evidence.servedGeneration();
       if (mode === "legacy") {
         const scratch = mkdtempSync(path.join(os.tmpdir(), "pages-legacy-"));
