@@ -1633,6 +1633,53 @@ void test("catalog keys reach only one signing step per role, from main", async 
   }
 });
 
+void test("a signed upstream mod support statement honors the current opt-out on retention", async () => {
+  const { fixtureListing } = await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const port = { ...fixtureListing, project_url: "https://github.com/fixture/port" };
+  const canonical = { format_version: upstreamModSupportListingFormat, listings: [port] };
+  const fact = {
+    provider: "github" as const,
+    repository_id: 42,
+    repository: "fixture/port",
+    readme_path: "README.md",
+    readme_blob_sha: "1".repeat(40),
+    line: 7,
+    statement_sha256: "a".repeat(64),
+    observed_at: "2026-11-29T00:00:00.000Z",
+    fresh_until: "2026-12-27T00:00:00.000Z",
+  };
+  const statement = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      ).find(({ id }) => id === port.id),
+    ).upstream_mod_support;
+  const first = projectListingDelivery(canonical, [], null, {
+    now,
+    upstreamSupportDefaults: () => fact,
+    upstreamSupportExcluded: new Set(),
+  });
+  assert.deepEqual(statement(first.bytes), fact);
+  // An unreadable checkpoint keeps the fresh statement of an eligible listing.
+  const outage = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set(),
+  });
+  assert.deepEqual(statement(outage.bytes), fact);
+  // A new opt-out removes it even though the checkpoint is unreadable.
+  const optedOut = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set([port.id]),
+  });
+  assert.equal(statement(optedOut.bytes), undefined);
+  // Opt-outs that cannot be read retain nothing.
+  const unknown = projectListingDelivery(canonical, [], first.bytes, { now });
+  assert.equal(statement(unknown.bytes), undefined);
+});
+
 void test("exact provider cross-links enrich the signed listing without changing package authority", async () => {
   const { fixtureListing, fixturePolicy } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");
