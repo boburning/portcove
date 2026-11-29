@@ -959,6 +959,16 @@
       "target": "policy/official/catalog.listings.compact.json",
       "withdrawn_ids_count": 0,
       "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "6b2eaf792bba6c88a2ed6111699cc8f87af4e2bf3116d6a0a51f27b468a7ff77",
+      "length": 5155255,
+      "policy_version": 110,
+      "revision": 97,
+      "sha256": "4abdc56e877ddc3365bc70dace589ce6db5d77e8349498862d7182610412462c",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ],
   "kind": "catalog-listing-floor-ledger",
