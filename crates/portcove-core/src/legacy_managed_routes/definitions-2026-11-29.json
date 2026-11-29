@@ -1,5 +1,5 @@
 {
-  "note": "Managed definitions as published before these ports moved to guided download and registration (2026-11-29, #2926). Core tests use them as fixtures for the managed mechanisms they exercise; the embedded catalog no longer offers these routes.",
+  "note": "Managed definitions published at main b61ab6ba6 before these ports moved to guided download and registration on 2026-11-29 (#2926). Production compatibility data: installations whose manifest has no captured contract are read through these definitions, exactly as they were before the move. Core tests also use them for the managed mechanisms they exercise.",
   "ports": [
     {
       "id": "gen2recomp-gold",

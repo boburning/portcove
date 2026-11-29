@@ -2619,35 +2619,45 @@ fn rom_patch_declaration_is_valid(
             .is_some_and(|digest| is_sha256(digest))
 }
 
-/// The embedded catalog with the managed definitions of ports that have since
-/// moved to guided download and registration. Tests that exercise managed
-/// mechanisms through those definitions (G-Diffuser's three-input source set,
-/// BattleShip's libultraship route, Gen2Recomped's shared importer) keep them.
-#[cfg(test)]
+/// Ports whose managed route moved to guided download and registration on
+/// 2026-11-29 (#2926). Their frozen managed definitions live in
+/// `legacy_managed_routes/`.
+pub(crate) const MOVED_MANAGED_ROUTE_PORTS: [&str; 5] = [
+    "battleship",
+    "g-diffuser",
+    "gen2recomp-gold",
+    "gen2recomp-silver",
+    "gen2recomp-crystal",
+];
+
+/// The embedded catalog with the frozen managed definitions of the ports in
+/// [`MOVED_MANAGED_ROUTE_PORTS`]. Pre-contract installations of those ports are
+/// read through it, exactly as they were read from the current catalog before
+/// the move; tests also use it for the managed mechanisms they exercise.
 pub(crate) fn managed_route_fixture_document() -> CatalogDocument {
     #[derive(serde::Deserialize)]
-    struct Fixture {
+    struct Frozen {
         ports: Vec<PortDefinition>,
     }
-    let fixture: Fixture = serde_json::from_str(include_str!(
-        "testdata/managed-route-fixtures-2026-11-29.json"
+    let frozen: Frozen = serde_json::from_str(include_str!(
+        "legacy_managed_routes/definitions-2026-11-29.json"
     ))
-    .unwrap();
-    let mut document = Catalog::embedded().unwrap().authoritative_document();
-    for managed in fixture.ports {
-        let port = document
-            .ports
-            .iter_mut()
-            .find(|port| port.id == managed.id)
-            .unwrap();
-        *port = managed;
+    .expect("frozen managed definitions are valid");
+    let mut document = Catalog::embedded()
+        .expect("embedded catalog is valid")
+        .authoritative_document();
+    for managed in frozen.ports {
+        debug_assert!(MOVED_MANAGED_ROUTE_PORTS.contains(&managed.id.as_str()));
+        if let Some(port) = document.ports.iter_mut().find(|port| port.id == managed.id) {
+            *port = managed;
+        }
     }
     document
 }
 
-#[cfg(test)]
 pub(crate) fn managed_route_fixture_catalog() -> Catalog {
-    Catalog::from_document(managed_route_fixture_document()).unwrap()
+    Catalog::from_document(managed_route_fixture_document())
+        .expect("frozen managed definitions validate against the embedded catalog")
 }
 
 /// Port whose file-set source the ROM patch fixtures rebind.
@@ -4699,7 +4709,8 @@ mod tests {
         gen1.executable_hints.remove(&Platform::MacosX86_64);
         gen1.executable_hints.remove(&Platform::MacosAarch64);
         // Gen2Recomped's fused runtime downloads newer Lua payloads into its shared
-        // LOVE save folder. The current definitions switch that to notify-only.
+        // LOVE save folder. Its managed definitions switched that to notify-only
+        // before the route moved to registration (see the move below).
         for id in ["gen2recomp-gold", "gen2recomp-silver", "gen2recomp-crystal"] {
             let port = expected_ports
                 .iter_mut()
@@ -4825,8 +4836,9 @@ mod tests {
             .iter_mut()
             .find(|port| port.id == "battleship")
             .unwrap();
-        // The frozen reader still accepts the old DMG claim; fresh creation
-        // now uses the upstream macOS handoff instead of managed extraction.
+        // The frozen reader still accepts the old DMG claim; the managed route
+        // later used the upstream macOS handoff before the whole route moved to
+        // registration (see the move below).
         assert!(battleship.platforms.contains(&Platform::MacosAarch64));
         battleship.platforms = vec![Platform::WindowsX86_64, Platform::LinuxX86_64];
         assert_eq!(
@@ -5259,6 +5271,10 @@ mod tests {
                 .unwrap();
             assert_eq!(current.release.provider, ReleaseSource::UserPrepared);
             assert!(current.source_profile.is_none());
+            // Only the route moved: identity and upstream stay exactly the same.
+            assert_eq!(current.name, frozen.name);
+            assert_eq!(current.project_url, frozen.project_url);
+            assert_eq!(current.release.repository, frozen.release.repository);
             *frozen = current.clone();
         }
         assert_eq!(
@@ -6438,6 +6454,10 @@ mod tests {
             "re-blue",
             "g-diffuser",
             "openpete",
+            "battleship",
+            "gen2recomp-gold",
+            "gen2recomp-silver",
+            "gen2recomp-crystal",
         ] {
             let port = catalog.port(id).unwrap();
             assert!(port.automated_tested_platforms.is_empty());

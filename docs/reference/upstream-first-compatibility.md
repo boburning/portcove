@@ -65,13 +65,16 @@ registration:
 What changes and what stays:
 
 - **New installs:** the official package is downloaded and registered, and upstream's updater owns runtime replacement.
-- **Existing managed installs:** they keep their captured contracts and source contracts. Nothing is converted, moved or forcibly reinstalled.
-- **Older clients:** the schema-1 compatibility reader keeps the managed definitions.
-- **Tests:** Core tests that exercise managed mechanisms through those definitions use them as a dated fixture (`crates/portcove-core/src/testdata/managed-route-fixtures-2026-11-29.json`).
+- **Existing managed installs:**
+  - Installs with a captured installed contract keep it, along with their source contracts.
+  - Pre-contract installs (manifest schema 5 or earlier) are read through the frozen managed definitions in `crates/portcove-core/src/legacy_managed_routes/`, which is the reading they had before the move.
+  - Nothing is converted, moved or forcibly reinstalled.
+  - These installs still launch, back up and remove as managed copies. They are not offered or checked for updates, because the current route offers no managed update.
+  - The listing guide explains how to move to the official package.
+- **Older clients:** the frozen schema-1 reader inputs keep the managed definitions; the exported projection carries the registration route.
+- **Tests:** Core tests that exercise managed mechanisms through these ports use the same frozen definitions.
 
-Severed Chains stays managed for now. Its launcher downloads Java and builds a
-version-specific classpath, so a registration with literal arguments would not
-survive its own updates.
+**Open owner decision: Severed Chains.** It meets the same updater rule but is not moved here. Its launcher downloads Java and builds a version-specific classpath, so a registration with literal arguments would not survive its own updates. Until the owner decides on #2926, it remains a managed route that violates the updater rule.
 
 The removed creation responsibilities include NES cycle patches, GBA/SNES
 generation/build graphs, Render96 extraction/resource/audio/compiler/linker

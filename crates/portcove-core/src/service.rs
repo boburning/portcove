@@ -9450,9 +9450,7 @@ mod tests {
     fn channel_choices_follow_catalog_and_survive_restart_without_installation_changes() {
         let temporary = tempfile::tempdir().unwrap();
         let root = temporary.path().join("library");
-        let mut service = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
-        // G-Diffuser's former managed route still exercises a Stable/Beta port.
-        service.replace_catalog_for_test(crate::catalog::managed_route_fixture_catalog());
+        let service = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
         let cases = [
             ("ghostship", vec![ReleaseChannel::Stable]),
             (
@@ -9460,7 +9458,7 @@ mod tests {
                 vec![ReleaseChannel::Stable, ReleaseChannel::Rolling],
             ),
             (
-                "g-diffuser",
+                "blizz127-brave-fencer-musashi-decomp-port",
                 vec![ReleaseChannel::Stable, ReleaseChannel::Beta],
             ),
         ];
@@ -9482,8 +9480,7 @@ mod tests {
                     serde_json::to_value(&changed.staged).unwrap(),
                     serde_json::to_value(&before.staged).unwrap()
                 );
-                let mut reopened = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
-                reopened.replace_catalog_for_test(crate::catalog::managed_route_fixture_catalog());
+                let reopened = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
                 assert_eq!(reopened.status(port_id).unwrap().channel, *channel);
             }
             let selected = service.status(port_id).unwrap().channel;
@@ -9508,8 +9505,7 @@ mod tests {
         let temporary = tempfile::tempdir().unwrap();
         let library = Library::open(temporary.path().join("library")).unwrap();
         let mut service = PortcoveService::new(library.clone()).unwrap();
-        // G-Diffuser's former managed route still exercises a Stable/Beta port.
-        let mut document = crate::catalog::managed_route_fixture_document();
+        let mut document = service.catalog.authoritative_document();
         let port = document
             .ports
             .iter_mut()
@@ -9533,24 +9529,39 @@ mod tests {
             crate::ErrorCode::Unsupported
         );
         service
-            .set_channel("g-diffuser", ReleaseChannel::Stable)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Stable,
+            )
             .unwrap();
         let guard = library
-            .try_lock_port("g-diffuser", "fixture-operation")
+            .try_lock_port(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                "fixture-operation",
+            )
             .unwrap();
         assert!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .is_err()
         );
         assert_eq!(
-            service.status("g-diffuser").unwrap().channel,
+            service
+                .status("blizz127-brave-fencer-musashi-decomp-port")
+                .unwrap()
+                .channel,
             ReleaseChannel::Stable
         );
         drop(guard);
         assert_eq!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .unwrap()
                 .channel,
             ReleaseChannel::Beta
