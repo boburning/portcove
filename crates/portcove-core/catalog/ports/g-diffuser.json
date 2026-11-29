@@ -60,7 +60,16 @@
       ],
       "warnings": [],
       "help_url": "https://github.com/Zorkats/G-Diffuser/releases"
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/26366",
+        "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+      }
+    ]
   },
   "integration": {
     "support_tier": "beta",

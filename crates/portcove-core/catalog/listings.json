@@ -935,6 +935,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/24910",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -3351,6 +3360,15 @@
         "warnings": [],
         "help_url": "https://github.com/Zorkats/G-Diffuser/releases"
       },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/26366",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -6646,6 +6664,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/22798",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ],
       "availability": "unknown"
     },
     {
@@ -30574,6 +30601,15 @@
         ],
         "source_editions": []
       },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/19773",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -72089,6 +72125,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/26176",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -81731,7 +81776,16 @@
           "https://github.com/Anuken/Mindustry"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/6518",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "mine-bombers-mine-bombers-reloaded",
@@ -107495,6 +107549,13 @@
           "name": "Ring Racers server add-ons",
           "url": "https://ms.kartkrew.org/",
           "instructions": "Browse the add-ons listed on Ring Racers servers. Check the add-on's game version before using it."
+        },
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/20201",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
         }
       ],
       "original_game": {
@@ -108588,7 +108649,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/26158",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ]
     },
     {
       "id": "ror-port-raikodenpa-rule-of-rose",
@@ -110085,7 +110155,16 @@
           "https://sourceforge.net/projects/sauerbraten/"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/572",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "saulob-13-sentinels-aegis-rim-ps4-trg-x86-64",
@@ -117099,7 +117178,16 @@
           }
         ]
       },
-      "original_game_title": "Sonic Free Riders"
+      "original_game_title": "Sonic Free Riders",
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/26040",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ]
     },
     {
       "id": "sonic-generations-recompiled-xbox-360-player124413-sonic-generations-xbox-360",
@@ -117402,7 +117490,16 @@
           "https://github.com/STJr/SRB2"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/6786",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "sonic-the-hedgehog-2-2013-mobile-edition-rsdkv4-decompilation",
@@ -126614,7 +126711,16 @@
           "https://github.com/SuperTux/supertux"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/16207",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "supertuxkart",
@@ -126693,7 +126799,16 @@
           "https://github.com/supertuxkart/stk-code"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/6390",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "surge-the-rabbit-opensurge",
@@ -139985,7 +140100,16 @@
           }
         ]
       },
-      "original_game_title": "Yu-Gi-Oh! Forbidden Memories"
+      "original_game_title": "Yu-Gi-Oh! Forbidden Memories",
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/25979",
+          "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+        }
+      ]
     },
     {
       "id": "undecuple-project-helghast-killzone-3",
@@ -149215,7 +149339,16 @@
           "https://gitlab.com/xonotic/xonotic"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "reviewed-gamebanana",
+          "site": "community_site",
+          "name": "GameBanana",
+          "url": "https://gamebanana.com/games/4966",
+          "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+        }
+      ]
     },
     {
       "id": "xpxavierx-bleach-soul-resurreccion-ps3-blus30769-d3d12",
