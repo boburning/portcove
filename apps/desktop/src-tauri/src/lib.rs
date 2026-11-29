@@ -3092,6 +3092,19 @@ pub fn run() -> std::process::ExitCode {
     }
     // Before any window exists, so every window uses the same taskbar identity.
     recent_play_shortcuts::adopt_installed_identity();
+    // Portcove's custom WebView2 environment is created before Wry builds its
+    // first webview. Keep the UI thread's STA alive through the event loop.
+    #[cfg(windows)]
+    let _ui_apartment = match webview_environment::webview2::UiThreadApartment::enter() {
+        Ok(apartment) => apartment,
+        Err(error) => {
+            eprintln!(
+                "Portcove desktop stopped: could not initialize the WebView2 thread: {error}"
+            );
+            diagnostics::shutdown(&mut diagnostic_guard);
+            return std::process::ExitCode::FAILURE;
+        }
+    };
     let configured_root = std::env::var_os("PORTCOVE_LIBRARY")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from);
