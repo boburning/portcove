@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "disciples-ii-rise-of-the-elves",
-      "evidence_urls": ["https://github.com/Betreazen/disciples2-godot"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Betreazen/disciples2-godot",
+        "https://github.com/Betreazen/disciples2-godot/blob/2eae2eb344f6bfa4e810c2940d9bc4244552b9ce/README.md#L28-L39"
+      ],
+      "source_editions": [
+        {
+          "id": "disciples-ii-rise-of-the-elves-pc-gog-3-01-english",
+          "title": "Disciples II: Rise of the Elves (PC GOG 3.01, English)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Betreazen/disciples2-godot/blob/2eae2eb344f6bfa4e810c2940d9bc4244552b9ce/README.md#L28-L39"
+          ]
+        }
+      ]
     },
     "original_game_title": "Disciples II: Rise of the Elves",
     "artwork": {

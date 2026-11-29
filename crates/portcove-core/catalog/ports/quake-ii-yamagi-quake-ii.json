@@ -54,9 +54,19 @@
       "id": "quake-ii",
       "evidence_urls": [
         "https://github.com/yquake2/yquake2/tree/76e81f9f3fc3ed859006d81904bfeb6cb33fb525",
-        "https://github.com/yquake2/yquake2"
+        "https://github.com/yquake2/yquake2",
+        "https://github.com/yquake2/yquake2/blob/7e75145ce43e2dcc7b76d1a7468908b4cb3d76ed/doc/020_installation.md#L6-L56"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-ii-pc-classic-full-3-20-ctf",
+          "title": "Quake II (classic full PC data with 3.20 CTF patch)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/yquake2/yquake2/blob/7e75145ce43e2dcc7b76d1a7468908b4cb3d76ed/doc/020_installation.md#L6-L56"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

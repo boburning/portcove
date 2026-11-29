@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "luigi-s-mansion",
-      "evidence_urls": ["https://github.com/Recoi1/LmCoop"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Recoi1/LmCoop",
+        "https://github.com/Recoi1/LmCoop/blob/f17eaa8beee50f3f68371ace423d1b6813d7fab1/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "luigi-s-mansion-gamecube-usa-glme01-rev0",
+          "title": "Luigi's Mansion (GameCube, USA GLME01 revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/Recoi1/LmCoop/blob/f17eaa8beee50f3f68371ace423d1b6813d7fab1/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Luigi's Mansion"
   }

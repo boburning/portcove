@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "wtf-work-time-fun",
-      "evidence_urls": ["https://github.com/sp00nznet/wtf-psp-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sp00nznet/wtf-psp-recomp",
+        "https://github.com/sp00nznet/wtf-psp-recomp/blob/4a14da0ccb269b017b4fd09b36d9e4a8a5d3e79c/README.md#L35-L47"
+      ],
+      "source_editions": [
+        {
+          "id": "wtf-work-time-fun-psp-usa",
+          "title": "WTF: Work Time Fun (PSP, USA)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/wtf-psp-recomp/blob/4a14da0ccb269b017b4fd09b36d9e4a8a5d3e79c/README.md#L35-L47"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

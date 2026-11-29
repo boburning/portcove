@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "disruptor",
-      "evidence_urls": ["https://github.com/RecompTeam/DisruptorRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RecompTeam/DisruptorRecomp",
+        "https://github.com/RecompTeam/DisruptorRecomp/blob/07d009bd432e6cd393145f6138200399aa30276a/docs/PLAYING.md#L69-L76"
+      ],
+      "source_editions": [
+        {
+          "id": "disruptor-playstation-usa-slus-00224",
+          "title": "Disruptor (PlayStation USA, SLUS-00224)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/RecompTeam/DisruptorRecomp/blob/07d009bd432e6cd393145f6138200399aa30276a/docs/PLAYING.md#L69-L76"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

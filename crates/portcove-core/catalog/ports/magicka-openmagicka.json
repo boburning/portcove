@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "magicka",
-      "evidence_urls": ["https://github.com/vogster/OpenMagicka"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vogster/OpenMagicka",
+        "https://github.com/vogster/OpenMagicka/blob/05ce7abd0abaf5dc9c40871ad8769f6593dad688/docs/TESTING.md#L3-L9"
+      ],
+      "source_editions": [
+        {
+          "id": "magicka-pc-1-10-4-2",
+          "title": "Magicka (PC, version 1.10.4.2)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/vogster/OpenMagicka/blob/05ce7abd0abaf5dc9c40871ad8769f6593dad688/docs/TESTING.md#L3-L9"
+          ]
+        }
+      ]
     },
     "original_game_title": "Magicka",
     "artwork": {

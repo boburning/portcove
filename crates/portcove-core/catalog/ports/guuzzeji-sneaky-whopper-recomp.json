@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "sneak-king",
-      "evidence_urls": ["https://github.com/Guuzzeji/sneaky-whopper-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Guuzzeji/sneaky-whopper-recomp",
+        "https://github.com/Guuzzeji/sneaky-whopper-recomp/blob/ff28014c043a5d0d5df346212898d68d08891ab9/README.md#L121-L125"
+      ],
+      "source_editions": [
+        {
+          "id": "sneak-king-xbox-usa-hybrid-disc",
+          "title": "Sneak King (Original Xbox, USA hybrid-disc XBE)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Guuzzeji/sneaky-whopper-recomp/blob/ff28014c043a5d0d5df346212898d68d08891ab9/README.md#L121-L125"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sneak King"
   }

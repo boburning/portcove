@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "wwe-2k16",
-      "evidence_urls": ["https://github.com/itsbybanshee/wwe2k16-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/itsbybanshee/wwe2k16-pc",
+        "https://github.com/itsbybanshee/wwe2k16-pc/blob/9566efe14db72230b5698cecf8ecee7ba095bc61/README.md#L5-L6"
+      ],
+      "source_editions": [
+        {
+          "id": "wwe-2k16-xbox-360",
+          "title": "WWE 2K16 (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/itsbybanshee/wwe2k16-pc/blob/9566efe14db72230b5698cecf8ecee7ba095bc61/README.md#L5-L6"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

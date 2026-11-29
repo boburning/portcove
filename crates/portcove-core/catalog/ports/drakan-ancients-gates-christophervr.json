@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "drakan-the-ancients-gates",
-      "evidence_urls": ["https://github.com/ChristopherVR/Drakan2PC"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ChristopherVR/Drakan2PC",
+        "https://github.com/ChristopherVR/Drakan2PC/blob/529931234affa0207000146c85e10f3d378716e6/README.md#L81-L88"
+      ],
+      "source_editions": [
+        {
+          "id": "drakan-the-ancients-gates-playstation-2-pal-sces-50006",
+          "title": "Drakan: The Ancients' Gates (PlayStation 2, PAL SCES-50006)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/ChristopherVR/Drakan2PC/blob/529931234affa0207000146c85e10f3d378716e6/README.md#L81-L88"
+          ]
+        }
+      ]
     },
     "original_game_title": "Drakan: The Ancients' Gates"
   }
