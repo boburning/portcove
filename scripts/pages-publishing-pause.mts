@@ -7,6 +7,7 @@
 //   pause  --record <file> --rehearsal-commit <sha> [--wait-minutes 30]
 //   check  --record <file> [--after-switch] [--accept-tip <sha>]
 //   resume --record <file> [--abort] [--accept-tip <sha>] [--wait-minutes 30]
+//          [--pending restored|retry]   (only to settle an uncertain enable)
 //   tags   --record <file> [--wait-minutes 30]   (read-only tag follow-up)
 //
 // The record is a journal, saved atomically before every mutation. It keeps
@@ -94,6 +95,12 @@ export type PauseRecord = {
   epochs: PauseEpoch[];
   /** Publishers whose enable completed and was read back; never replayed. */
   restored: string[];
+  /** A publisher whose enable was requested but not confirmed: uncertain until
+   * the operator settles it with `--pending restored|retry`. */
+  pending_enable?: string;
+  /** Tags read once the `app-release.yml` disable was confirmed: the start of
+   * the proven disabled interval. Absent when it was never proven. */
+  release_disabled?: { tags: Record<string, string> };
   /** Tag snapshots just before and just after the `app-release.yml` enable. */
   release_bracket?: { before: Record<string, string>; after?: Record<string, string> };
   /** Set once restoration completes; resume then refuses and `tags` follows up. */
@@ -346,6 +353,17 @@ export function readRecord(file: string): PauseRecord {
   )
     throw invalid("restored");
   if (
+    record.pending_enable !== undefined &&
+    (!record.disabled_by_pause.includes(record.pending_enable) ||
+      record.restored.includes(record.pending_enable))
+  )
+    throw invalid("pending_enable");
+  if (
+    record.release_disabled !== undefined &&
+    (!isRecord(record.release_disabled) || !isRecord(record.release_disabled.tags))
+  )
+    throw invalid("release_disabled");
+  if (
     record.release_bracket !== undefined &&
     (!isRecord(record.release_bracket) ||
       !isRecord(record.release_bracket.before) ||
@@ -357,6 +375,7 @@ export function readRecord(file: string): PauseRecord {
     (!isRecord(record.restoration) ||
       !isRecord(record.restoration.tag_delta) ||
       !Array.isArray(record.restoration.dispatches) ||
+      record.pending_enable !== undefined ||
       record.restored.length !== record.disabled_by_pause.length)
   )
     throw invalid("restoration");
@@ -476,6 +495,11 @@ export async function pause(
     const state = await workflowState(api, publisher);
     if (state === "active") throw new PauseError(`${publisher} still reads active after disable`);
     log(`${publisher}: disabled (${state}).`);
+    if (publisher === "app-release.yml") {
+      // The proven disabled interval for release tags starts here.
+      record.release_disabled = { tags: await releaseTags(api) };
+      saveRecord(file, record);
+    }
   }
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   for (;;) {
@@ -615,6 +639,7 @@ export async function resume(
   options: {
     abort?: boolean;
     accept?: string | undefined;
+    pending?: "restored" | "retry" | undefined;
     feed?: Feed;
     waitMinutes?: number;
     sleep?: (ms: number) => Promise<void>;
@@ -627,6 +652,20 @@ export async function resume(
     throw new PauseError(
       `restoration completed at ${record.restoration.completed_at}; use the read-only tags command to follow up`,
     );
+  // An enable requested but never confirmed is uncertain: it may have applied,
+  // and an operator may have placed a hold since. Only the operator settles it.
+  const interrupted = record.restored.length > 0 || record.pending_enable !== undefined;
+  if (record.pending_enable !== undefined) {
+    const uncertain = record.pending_enable;
+    if (!options.pending)
+      throw new PauseError(
+        `the enable of ${uncertain} was requested but not confirmed; read its state, then rerun with --pending restored (count it as restored and leave it as it is) or --pending retry (enable it again)`,
+      );
+    if (options.pending === "restored") record.restored.push(uncertain);
+    delete record.pending_enable;
+    saveRecord(file, record);
+    log(`${uncertain}: the uncertain enable is settled as ${options.pending}.`);
+  }
   const pending = record.disabled_by_pause.filter((entry) => !record.restored.includes(entry));
   // Before any enable: exact holds, recorded states and empty queues. A
   // publisher already restored is the operator's again and is not touched.
@@ -645,7 +684,7 @@ export async function resume(
     const running = await activeRuns(api, publisher);
     if (running) throw new PauseError(`${publisher} has ${running} run(s) not completed`);
   }
-  if (record.restored.length) {
+  if (interrupted) {
     // The transition was committed by the earlier resume; restored publishers
     // may already have moved the tip, so only the remaining restores follow.
     log(`Continuing an interrupted restoration: ${record.restored.join(", ")} already restored.`);
@@ -691,28 +730,42 @@ export async function resume(
       record.release_bracket = { before: await releaseTags(api) };
       saveRecord(file, record);
     }
+    // Intent first; the confirmed restore is journaled before any other read.
+    record.pending_enable = publisher;
+    saveRecord(file, record);
     await api("PUT", `${workflowPath(publisher)}/enable`);
     const state = await workflowState(api, publisher);
     if (state !== "active") throw new PauseError(`${publisher} reads ${state} after enable`);
     record.restored.push(publisher);
-    if (publisher === "app-release.yml" && record.release_bracket)
-      record.release_bracket.after = await releaseTags(api);
+    delete record.pending_enable;
     saveRecord(file, record);
     log(`${publisher}: enabled.`);
+    if (publisher === "app-release.yml" && record.release_bracket) {
+      record.release_bracket.after = await releaseTags(api);
+      saveRecord(file, record);
+    }
   }
   for (const publisher of publishers)
     if (!record.disabled_by_pause.includes(publisher))
       log(`${publisher}: left ${record.initial[publisher]}, as it was before the pause.`);
   await verifyHolds(api, record);
   for (const writer of heldWriters) log(`${writer}: still held (${record.initial[writer]}).`);
-  // Without an app-release.yml enable (it was held before the pause), it stayed
-  // disabled throughout, so every tag delta belongs to the disabled window.
-  const before = record.release_bracket?.before ?? (await releaseTags(api));
-  const after = record.release_bracket?.after ?? before;
+  // A tag belongs to the disabled window only when it appeared inside the
+  // proven interval: after app-release.yml's disable was confirmed (or from the
+  // start, when it was held before the pause) and before its enable. Any other
+  // delta tag, including every one when no interval was proven, is ambiguous.
+  const start =
+    record.initial["app-release.yml"] !== "active" ? record.tags : record.release_disabled?.tags;
+  const now = await releaseTags(api);
+  const before = record.release_bracket?.before ?? now;
+  const after = record.release_bracket?.after ?? now;
   const tagDelta: Record<string, { object: string; window: TagWindow }> = {};
   for (const [ref, object] of Object.entries(after))
     if (record.tags[ref] !== object)
-      tagDelta[ref] = { object, window: before[ref] === object ? "disabled" : "ambiguous" };
+      tagDelta[ref] = {
+        object,
+        window: start && start[ref] !== object && before[ref] === object ? "disabled" : "ambiguous",
+      };
   const dispatches = record.disabled_by_pause.flatMap((publisher) => {
     const command = catchUp[publisher as (typeof publishers)[number]];
     return command ? [command] : [];
@@ -783,6 +836,7 @@ async function main(argv: string[]) {
       "after-switch": { type: "boolean" },
       "accept-tip": { type: "string" },
       abort: { type: "boolean" },
+      pending: { type: "string" },
     },
   });
   const file = path.resolve(values.record ?? "pages-publishing-pause.json");
@@ -802,9 +856,12 @@ async function main(argv: string[]) {
     });
     saveRecord(file, record);
   } else if (command === "resume") {
+    if (values.pending !== undefined && values.pending !== "restored" && values.pending !== "retry")
+      throw new PauseError("--pending must be restored or retry");
     const { reports } = await resume(api, file, {
       abort: values.abort ?? false,
       accept: values["accept-tip"],
+      pending: values.pending,
       waitMinutes,
     });
     if (reports.some((report) => report.verdict !== "published")) process.exitCode = 2;

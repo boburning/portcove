@@ -381,6 +381,15 @@ because the transition was already committed. Once restoration completes,
 `resume` refuses, and only the read-only `tags` command follows up. That
 command never enables a workflow or repeats a catch-up line.
 
+Each enable is journaled as intent before its request. It is recorded as
+restored only after its read-back, and before any other read. If the request
+or its read-back fails, the outcome is uncertain: the enable may have applied,
+and an operator may have placed a hold since. A retry then refuses until the
+lead reads that workflow's state and reruns with either option:
+
+- `--pending restored` counts it as restored and leaves its state alone;
+- `--pending retry` enables it again.
+
 1. It validates the journal: every publisher and held writer has an initial
    state, and the pause owns only publishers that were `active` when it
    began.
@@ -396,11 +405,16 @@ command never enables a workflow or repeats a catch-up line.
    restored, reads each one back and journals it, then re-verifies the held
    writer. The `v*` tags are read just before and just after the exact
    `app-release.yml` enable:
-   - A tag created or moved since the pause snapshot and already present
-     before the enable belongs to the disabled window. Its push event was
-     dropped.
-   - A tag present only after the enable is ambiguous. It may have been pushed
-     after the workflow resumed.
+   - The disabled interval for release tags is proven only from the confirmed
+     `app-release.yml` disable, when `pause` reads the tags again, or from the
+     start of the pause if it was held before. The interval lasts until its
+     enable.
+   - A tag that appeared inside that interval belongs to the disabled window,
+     because its push event was dropped.
+   - Any other delta tag is ambiguous:
+     - a tag pushed before the disable was confirmed;
+     - a tag present only after the enable;
+     - every tag, when the pause stopped before the disable was proven.
 6. It saves that tag delta and the catch-up lines as the completed
    restoration, prints the catch-up lines once, and reconciles each tag:
    1. It peels an annotated tag to its commit.

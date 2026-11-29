@@ -46,6 +46,8 @@ function fakeGitHub() {
   const releases: Record<string, unknown> = {};
   const calls: string[] = [];
   let onEnable: (file: string) => void = () => {};
+  const unreadableAfterEnable = new Set<string>();
+  const unreadable = new Set<string>();
   const relation = (a: string, b: string) => {
     const ia = history.indexOf(a);
     const ib = history.indexOf(b);
@@ -68,6 +70,7 @@ function fakeGitHub() {
       if (action === "/enable") {
         state[file] = "active";
         onEnable(file);
+        if (unreadableAfterEnable.delete(file)) unreadable.add(file);
         return Promise.resolve(null);
       }
       if (action === "/runs") {
@@ -78,6 +81,8 @@ function fakeGitHub() {
           total_count: params.get("status") === "in_progress" ? (running[file] ?? 0) : 0,
         });
       }
+      if (unreadable.delete(file))
+        return Promise.reject(new PauseError(`${method} ${pathname} returned 502`));
       return Promise.resolve({ state: state[file] });
     }
     if (pathname === `${repo}/commits/main`) return Promise.resolve({ sha: main });
@@ -128,6 +133,8 @@ function fakeGitHub() {
     ignoreDisable: () => (ignoreDisable = true),
     loseDisableResponse: () => (loseDisableResponse = true),
     onEnable: (hook: (file: string) => void) => (onEnable = hook),
+    /** The next state read of `file` after its enable fails. */
+    unreadableAfterEnable: (file: string) => unreadableAfterEnable.add(file),
   };
 }
 
@@ -552,8 +559,14 @@ void test("completed restores survive a retry, and follow-up after restoration i
   // An operator places a separate hold on a restored publisher before the retry.
   gh.state["catalog-publish.yml"] = "disabled_manually";
   gh.failing.clear();
+  // The failed enable request is uncertain: a retry needs the operator's decision.
+  assert.equal(readRecord(file).pending_enable, "nightly-preview.yml");
+  await assert.rejects(
+    resume(gh.api, file, { abort: true, log: quiet }),
+    /enable of nightly-preview\.yml was requested but not confirmed/u,
+  );
   gh.calls.length = 0;
-  const { dispatches } = await resume(gh.api, file, { abort: true, log: quiet });
+  const { dispatches } = await resume(gh.api, file, { abort: true, pending: "retry", log: quiet });
   assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "the separate hold stands");
   assert.deepEqual(enables(gh.calls), [
     `PUT ${repo}/actions/workflows/nightly-preview.yml/enable`,
@@ -569,6 +582,57 @@ void test("completed restores survive a retry, and follow-up after restoration i
   gh.calls.length = 0;
   await followTags(gh.api, readRecord(file), { log: quiet });
   assert.ok(gh.calls.every((call) => call.startsWith("GET ")));
+});
+
+void test("an enable that applied but could not be read back is never replayed over a later hold", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  gh.unreadableAfterEnable("nightly-preview.yml");
+  await assert.rejects(resume(gh.api, file, { abort: true, log: quiet }), /returned 502/u);
+  assert.equal(gh.state["nightly-preview.yml"], "active", "GitHub applied the enable");
+  assert.equal(readRecord(file).pending_enable, "nightly-preview.yml");
+  // An operator holds it again; the retry settles the uncertain enable as restored.
+  gh.state["nightly-preview.yml"] = "disabled_manually";
+  gh.calls.length = 0;
+  await resume(gh.api, file, { abort: true, pending: "restored", log: quiet });
+  assert.equal(gh.state["nightly-preview.yml"], "disabled_manually", "the later hold stands");
+  assert.ok(!enables(gh.calls).some((call) => call.includes("nightly-preview.yml")));
+  assert.ok(readRecord(file).restored.includes("nightly-preview.yml"));
+});
+
+void test("without a proven disabled interval for app-release.yml every new tag stays ambiguous", async () => {
+  // The pause stops at its first disable, before app-release.yml was ever disabled.
+  const gh = fakeGitHub();
+  gh.loseDisableResponse();
+  const file = recordFile();
+  await assert.rejects(pause(gh.api, file, rehearsal, { log: quiet }), /socket hang up/u);
+  assert.equal(readRecord(file).release_disabled, undefined);
+  gh.tags["refs/tags/v0.3.0"] = "3".repeat(40); // its run may simply not be visible yet
+  const { reports } = await resume(gh.api, file, {
+    abort: true,
+    log: quiet,
+    feed: () => Promise.resolve("0.1.0"),
+    sleep: noWait,
+  });
+  assert.deepEqual(
+    reports.map(({ tag, verdict }) => [tag, verdict]),
+    [["v0.3.0", "check"]],
+  );
+  assert.equal(readRecord(file).restoration?.tag_delta["refs/tags/v0.3.0"]?.window, "ambiguous");
+  // With a completed pause the interval is proven, and the same tag is disabled-window.
+  const proven = fakeGitHub();
+  const provenFile = recordFile();
+  await pause(proven.api, provenFile, rehearsal, { log: quiet });
+  assert.ok(readRecord(provenFile).release_disabled);
+  proven.tags["refs/tags/v0.3.0"] = "3".repeat(40);
+  const settled = await resume(proven.api, provenFile, {
+    abort: true,
+    log: quiet,
+    feed: () => Promise.resolve("0.1.0"),
+    sleep: noWait,
+  });
+  assert.equal(settled.reports[0]?.verdict, "recover");
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
