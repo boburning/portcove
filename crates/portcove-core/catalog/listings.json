@@ -24372,6 +24372,34 @@
       "availability": "unknown"
     },
     {
+      "id": "beavis-and-butt-head-snes-rac08241988-recomp",
+      "project_url": "https://github.com/rac08241988/BeavisAndButtHead-Recomp",
+      "release_url": "https://github.com/rac08241988/BeavisAndButtHead-Recomp/releases",
+      "name": "Beavis and Butt-Head (SNES) / Beavis and Butt-Head Recompiled (rac08241988)",
+      "summary": "Windows recompilation of the Super Nintendo game Beavis and Butt-Head using snesrecomp. Upstream provides a local builder for a player-owned USA ROM.",
+      "listed_at": "2026-11-29",
+      "original_game_title": "Beavis and Butt-Head (SNES)",
+      "original_game": {
+        "format_version": 1,
+        "id": "beavis-and-butt-head-snes",
+        "evidence_urls": [
+          "https://github.com/rac08241988/BeavisAndButtHead-Recomp/blob/344f5c131dccadffec3ed599170acef561c508a7/README.md#L7-L9"
+        ],
+        "source_editions": [
+          {
+            "id": "beavis-and-butt-head-snes-usa",
+            "title": "Beavis and Butt-Head (SNES, USA)",
+            "system": "super-nintendo",
+            "evidence_urls": [
+              "https://github.com/rac08241988/BeavisAndButtHead-Recomp/blob/344f5c131dccadffec3ed599170acef561c508a7/README.md#L36-L43"
+            ]
+          }
+        ]
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "ben-10-cosmic-recomp",
       "project_url": "https://github.com/nour9264/Cosmic-Recomp-work",
       "name": "Ben 10 Ultimate Alien: Cosmic Destruction / Cosmic Recomp",
@@ -55429,6 +55457,25 @@
           "-win64.zip"
         ]
       }
+    },
+    {
+      "id": "final-fantasy-mystic-quest-aitorcachero-recomp",
+      "project_url": "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp",
+      "release_url": "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp/releases",
+      "name": "Final Fantasy: Mystic Quest / FF Mystic Quest Recomp (aitorcachero)",
+      "summary": "Windows recompilation of the Super Nintendo game Final Fantasy: Mystic Quest. Upstream documents an integrated launcher and an original ROM requirement.",
+      "listed_at": "2026-11-29",
+      "original_game_title": "Final Fantasy: Mystic Quest",
+      "original_game": {
+        "format_version": 1,
+        "id": "final-fantasy-mystic-quest",
+        "evidence_urls": [
+          "https://github.com/aitorcachero/FF-Mystic-Quest-Recomp/blob/92eda9f135ad39804f67a9cce394ee96cf911df1/README.md#L1-L6"
+        ],
+        "source_editions": []
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "final-fantasy-nes-usa-ff1-recomp",
@@ -120364,6 +120411,34 @@
           }
         ]
       }
+    },
+    {
+      "id": "silent-hill-shattered-memories-fantasy003-recomp",
+      "project_url": "https://github.com/Fantasy003/SHSMPSP-recomp",
+      "release_url": "https://github.com/Fantasy003/SHSMPSP-recomp/releases",
+      "name": "Silent Hill: Shattered Memories / SHSMPSP-recomp (Fantasy003)",
+      "summary": "Experimental Windows recompilation of Silent Hill: Shattered Memories from the PSP release. Upstream documents a local builder for a player-owned USA v1.00 copy.",
+      "listed_at": "2026-11-29",
+      "original_game_title": "Silent Hill: Shattered Memories",
+      "original_game": {
+        "format_version": 1,
+        "id": "silent-hill-shattered-memories",
+        "evidence_urls": [
+          "https://github.com/Fantasy003/SHSMPSP-recomp/blob/09ca8fd565e92f0abc68c218be7cb4e3d698cdb3/README.md#L5-L7"
+        ],
+        "source_editions": [
+          {
+            "id": "silent-hill-shattered-memories-psp-usa-ulus10450-v1-00",
+            "title": "Silent Hill: Shattered Memories (PSP, USA, v1.00)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/Fantasy003/SHSMPSP-recomp/blob/09ca8fd565e92f0abc68c218be7cb4e3d698cdb3/README.md#L5-L7"
+            ]
+          }
+        ]
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "silent-hill-silent-hill-decomp-pc-branch",

@@ -821,6 +821,14 @@ export type RepairItemKind =
   | "backup_recovery_required";
 export type JournalValidationStage =
   "columns" | "kind" | "phase" | "payload" | "family" | "acquisition" | "acquisition_inventory";
+/**
+ * A condition attached to advice, separate from operation readiness.
+ */
+export type RecommendationCondition = {
+  kind: "requires-original-files";
+  source_profile_id: string;
+  [k: string]: unknown;
+};
 export type RecommendationDimension = "gameplay" | "stability" | "performance" | "controls" | "setup" | "maintenance";
 export type RecommendationDimensionState = "known" | "unknown" | "not-applicable" | "conflicting";
 export type RecommendationEvidenceDisposition =
@@ -860,6 +868,12 @@ export type RecommendationOperationEligibility =
   | {
       kind: "held";
       reason: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "awaiting-original-files";
+      reason: string;
+      source_profile_ids: string[];
       [k: string]: unknown;
     };
 export type RecommendationReason =
@@ -4597,6 +4611,12 @@ export interface OutputGameComparison {
   required_capabilities: string[];
   source_context_is_hypothetical: boolean;
   source_profile_ids: string[];
+  /**
+   * Catalog names of profiles named by recommendation conditions.
+   */
+  source_profile_labels?: {
+    [k: string]: string;
+  };
   [k: string]: unknown;
 }
 export interface PortRecommendationAssessment {
@@ -4607,6 +4627,10 @@ export interface PortRecommendationAssessment {
   policy_version: string;
   recommended: RecommendationScope | null;
   /**
+   * Conditions of the recommended starting point; empty when unconditional.
+   */
+  recommended_conditions?: RecommendationCondition[];
+  /**
    * Feed this union back through the existing observation store on refresh.
    * Corrections do not erase original failure evidence.
    */
@@ -4615,6 +4639,10 @@ export interface PortRecommendationAssessment {
   [k: string]: unknown;
 }
 export interface RecommendationCandidateAssessment {
+  /**
+   * Conditions of eligible advice, such as original files to register first.
+   */
+  conditions?: RecommendationCondition[];
   dimensions: RecommendationDimensionAssessment[];
   evidence: RecommendationEvidenceAssessment[];
   /**
@@ -4748,6 +4776,12 @@ export interface ComparisonPort {
     | {
         kind: "held";
         reason: string;
+        [k: string]: unknown;
+      }
+    | {
+        kind: "awaiting-original-files";
+        reason: string;
+        source_profile_ids: string[];
         [k: string]: unknown;
       };
   port_id: string;

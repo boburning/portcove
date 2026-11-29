@@ -1449,7 +1449,8 @@ node scripts/maintenance-inventory.mts handoffs --record
 - No dispatch command exists.
 
 **Report.** "Next action" columns in the subjects and hosted-intake tables show
-the action, invocation, authority, `dispatch disabled: <reason>; resume:
+the action, invocation, authority, the agent route when one is authorized
+(`Agent route (<scope>): …`), `dispatch disabled: <reason>; resume:
 <condition>`, the receipt, and the open operation with its fence (marked stale
 when it predates the current sequence or applicable assessment). Handoffs are not listed as inventory
 subjects. The changes-only digest includes handoff transitions with their
@@ -1466,9 +1467,24 @@ condition and existing executor.
 **Executor contract.** `handoffContracts` in the same module gives every kind a
 typed contract. It is pure data and a pure reducer, `applyHandoffEvent`. It
 reads no store, makes no network call, uses no credential and dispatches
-nothing. Dispatch stays `disabled` for all six kinds, and a test asserts it.
-That includes the three routine kinds: their dispatch also stays disabled
-until the owner explicitly decides how executor credentials are delegated.
+nothing. Store-driven dispatch stays `disabled` for all six kinds, and a test
+asserts it.
+
+**Agent routes.** On 2026-11-29 the owner authorized a daily agent executor
+(#9530). It reads the delivered digest on #4129 and acts through the owner
+account's existing guarded-merge route. It uses no new credential. Each
+registry entry's `agent_route` states its scope, and both the report's next
+action and the digest show it:
+
+| Kind                                                      | Route      | What the executor may do                                                                                                   |
+| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `release-health-condition`, `upstream-observer-exception` | `deliver`  | Open and guarded-merge the accounting or fix PR. The original scheduled report or retained checkpoint remains the receipt. |
+| `release-content-finding`                                 | `prepare`  | Open the hold PR. It merges only after a person confirms the finding.                                                      |
+| `release-health-relocation`                               | `evidence` | Dispatch the read-only `upstream-relocation-evidence.yml`. The rename stays a reviewed catalog change.                     |
+| `hosted-intake-blocked`, `hosted-intake-holds`            | none       | Owner-only: they spend the Project credential and change intake decisions.                                                 |
+
+The store still clears a handoff only from its original receipt. An agent PR or
+dispatch is never recorded as completion.
 
 - **Deciding facts:** the source, the stored facts, the condition fields covered
   by the assessment's `input_digest` and the excluded fields. They match the
@@ -1564,11 +1580,13 @@ never comment on or edit issues or Project fields, or dispatch any workflow. It
 must never use the Project, signing or publication credentials or any delegated
 token. It must never publish, call an AI service, choose a remedy or act on a
 moved fence. The release-content plan also never confirms game data, writes a
-hold or accounting entry, or starts relocation evidence.
+hold or accounting entry, or starts relocation evidence. These limits apply to
+this deterministic job. The owner-authorized daily agent executor acts
+separately, within each kind's [agent route](#executor-handoffs).
 
-The owner-only kinds (`release-health-relocation`, `hosted-intake-blocked`,
-`hosted-intake-holds`) stay inert owner intake. Their executors need owner
-authority, which has not been granted.
+The intake kinds (`hosted-intake-blocked`, `hosted-intake-holds`) stay inert
+owner intake. `release-health-relocation` remains owner authority for the
+rename. The agent executor may only dispatch its read-only evidence workflow.
 
 **Persistence not yet added.** The `operations` table holds the fence sequence
 and assessment, executor, state, revision and receipt reference and SHA-256.
@@ -1593,7 +1611,14 @@ from that recovery point on a local PostgreSQL server. Core results whose
 [scoped dependencies](#storage-contract) are unchanged are reused; the store
 selects the subjects whose inputs changed or whose clock-dated facts became
 visible. A full Core pass still runs when no complete full pass finished in
-the last seven days. A failed
+the last seven days. Collection is fenced to the hosted intake revision that
+`reconcile-intake-receipts` verified at the start of the run. Intake comments
+arrive continuously, so a newer revision at collection time (`revision_mismatch`)
+is a recorded deferral: the hosted-intake run is recorded as partial with an
+`intake-receipt-fence` gap, so its handoffs are not reassessed and the last
+reconciled ones stay current; the evidence records the reason, the run warns and
+the next run retries. A failed, incomplete or missing
+intake observation still fails the run. A failed
 source preserves its last verified data. The backup checks the committed store
 independently of the collection exit status.
 

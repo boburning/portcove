@@ -581,7 +581,23 @@ jobs:
 
       - name: Check that collection kept the reconciled intake fence
         if: ${{ !cancelled() && github.event_name == 'schedule' && steps.collect.outputs.completed == 'true' && needs.reconcile-intake-receipts.result == 'success' && needs.reconcile-intake-receipts.outputs.receipt_outcome == 'verified' }}
-        run: jq -e '.hosted_intake.receipt_fence == "verified"' work/maintenance-evidence/collect.json > /dev/null
+        # The intake queue revision changes whenever an intake comment arrives, so a
+        # newer revision at collection time is expected on an active queue. The
+        # collector then records a partial hosted-intake run with an
+        # intake-receipt-fence gap, keeps the earlier handoffs current and retries
+        # next run; only a failed or incomplete intake observation fails the run.
+        run: |
+          fence=$(jq -r '.hosted_intake.receipt_fence // "missing"' work/maintenance-evidence/collect.json)
+          reason=$(jq -r '.hosted_intake.receipt_fence_reason // ""' work/maintenance-evidence/collect.json)
+          if [[ "$fence" == verified ]]; then
+            exit 0
+          elif [[ "$fence" == deferred && "$reason" == revision_mismatch ]]; then
+            echo "::warning title=Intake fence deferred::The intake queue changed after receipt reconciliation; hosted-intake handoffs stay at the last reconciled collection and the next run retries."
+            echo 'Intake receipt fence deferred: the queue changed after reconciliation (revision_mismatch).' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=Intake fence failed::receipt_fence=$fence reason=${reason:-none}"
+            exit 1
+          fi
       - name: Admit the game media pass within the remaining job time
         id: game-media-window
         if: ${{ !cancelled() && github.event_name == 'schedule' && steps.core-cli.outcome == 'success' }}
@@ -641,19 +657,21 @@ jobs:
             mkdir "$scratch/checkpoint"
             cp -a -- "$state/." "$scratch/checkpoint/"
           fi
+          limit=$(node --input-type=module -e 'const { scheduledGameMediaDueLimit } = await import("./scripts/scheduled-game-media-bound.mts"); process.stdout.write(String(scheduledGameMediaDueLimit));')
           env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" \
             node scripts/generate-catalog.mts --prepare-proposal crates/portcove-core/catalog/catalog.json \
               --hero-media igdb --credentials-file "$scratch/credentials.json" \
-              --media-checkpoint "$scratch/checkpoint" --media-due-limit 48 --media-image-budget-mib 32 \
+              --media-checkpoint "$scratch/checkpoint" --media-due-limit "$limit" --media-image-budget-mib 32 \
               --media-provider-checkpoint "$base/maintenance-game-media-provider" \
               --validator-cli "$GITHUB_WORKSPACE/target/debug/portcove" \
               --output-dir "$evidence/proposal" > "$scratch/result.json"
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             import { snapshotGameMediaCheckpoint } from "./scripts/artwork-preparation-progress.mts";
+            import { scheduledGameMediaDueLimit } from "./scripts/scheduled-game-media-bound.mts";
             const [source, destination, result] = process.argv.slice(1);
             const { media_due: queue } = JSON.parse(readFileSync(result, "utf8"));
-            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > 48)
+            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > scheduledGameMediaDueLimit)
               throw new Error("Missing bounded game media outcome");
             const checkpoint = snapshotGameMediaCheckpoint(source, destination);
             process.stdout.write(JSON.stringify({ format_version: 1, ...queue, checkpoint }) + "\n");

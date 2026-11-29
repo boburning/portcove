@@ -230,6 +230,10 @@ it.each(["different edition", "retained offer"] as const)(
       if (!report.required_capabilities.length) {
         report.assessment!.status = "recommended-starting-point";
         report.assessment!.recommended = candidate.scope;
+        if (stale)
+          report.assessment!.recommended_conditions = [
+            { kind: "requires-original-files", source_profile_id: "fixture-original" },
+          ];
       } else {
         report.assessment!.status = "insufficient-evidence";
       }
@@ -240,7 +244,12 @@ it.each(["different edition", "retained offer"] as const)(
     await page.getByRole("button", { name: "Compare projects", exact: true }).click();
     const options = page.getByRole("region", { name: "Comparison options", exact: true });
     const result = options.getByRole("status");
-    await expect.element(result).toHaveTextContent("Suggested starting point · Fixture project");
+    // Advice before setup names its condition; readiness stays with Setup.
+    const conditional =
+      " · Suggested for this platform and edition; requires these original files: fixture-original. Setup still checks your files before anything is installed.";
+    await expect
+      .element(result)
+      .toHaveTextContent(`Suggested starting point · Fixture project${stale ? conditional : ""}`);
     await expect.element(options.getByText(/Comparing Fixture original on Windows/)).toBeVisible();
     await page.getByText("Comparison settings", { exact: true }).click();
     await page.getByRole("checkbox", { name: "Multiplayer", exact: true }).click();

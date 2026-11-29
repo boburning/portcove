@@ -1,6 +1,6 @@
 //! Game-centered, read-only discovery. Observations describe an offered artifact;
 //! they never grant an operation or change a player's installed/selected identity.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -154,6 +154,9 @@ pub struct GameComparison {
     pub environment_id: String,
     pub source_profile_ids: BTreeSet<String>,
     pub source_context_is_hypothetical: bool,
+    /// Catalog names of profiles named by recommendation conditions.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub source_profile_labels: BTreeMap<String, String>,
     pub required_capabilities: BTreeSet<String>,
     pub evaluated_at: u64,
     pub input_id: String,

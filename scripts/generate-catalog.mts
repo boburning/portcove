@@ -1,4 +1,5 @@
 import { coverBackedMediaMatches } from "./shared-cover-projection.mts";
+import { scheduledGameMediaDueLimit } from "./scheduled-game-media-bound.mts";
 import {
   requireOriginalGameDecision,
   checkOriginalGameConsistency,
@@ -878,7 +879,7 @@ async function prepareArtworkProposalRun(
       "Game media worksets require selected catalog identities and matching refresh ids.",
     );
   const scheduledCoverTools =
-    mediaDue && mediaPlan && mediaDue.limit <= 48
+    mediaDue && mediaPlan && mediaDue.limit <= scheduledGameMediaDueLimit
       ? await import("./listing-scheduled-cover.mts")
       : undefined;
   const coverBudget =
@@ -1080,7 +1081,7 @@ async function prepareArtworkProposalRun(
   });
   if (listingProposal && listingCheck)
     writeFileSync(join(outputRoot, "listing-media-proposal.json"), listingProposal, { flag: "wx" });
-  if (mediaDue && mediaPlan && gameMedia && mediaDue.limit <= 48) {
+  if (mediaDue && mediaPlan && gameMedia && mediaDue.limit <= scheduledGameMediaDueLimit) {
     const { scheduledGameMediaFile, scheduledGameMediaProposal } =
       await import("./listing-scheduled-game-media.mts");
     const data = scheduledGameMediaProposal(gameMedia, mediaPlan.selected);

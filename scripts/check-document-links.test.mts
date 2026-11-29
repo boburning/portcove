@@ -284,6 +284,32 @@ void test("restriction register citations resolve and name every production boun
   assert.deepEqual([...new Set(problems)], []);
 });
 
+void test("the restriction register summary states appendix F's actual row and class counts", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const register = readFileSync(path.join(root, "docs/RESTRICTION-REGISTER.md"), "utf8");
+  const start = register.indexOf("\n## F. Other named bounds");
+  assert.ok(start >= 0, "appendix F exists");
+  const next = register.indexOf("\n## ", start + 1);
+  const appendix = register.slice(start, next < 0 ? undefined : next);
+  const classes = new Map<string, number>();
+  let rows = 0;
+  for (const line of appendix.split("\n")) {
+    if (!line.startsWith("| `")) continue;
+    rows++;
+    const value = line.split("|")[4]!.trim();
+    classes.set(value, (classes.get(value) ?? 0) + 1);
+  }
+  assert.match(register, new RegExp(`Appendix F has ${rows} rows of further named bounds\\.`, "u"));
+  const order = [...classes.keys()].sort((left, right) =>
+    left === "UNKNOWN" ? 1 : right === "UNKNOWN" ? -1 : Number(left) - Number(right),
+  );
+  const stated = order.map((value) => `class ${value} ${classes.get(value)}`).join(", ");
+  assert.ok(
+    register.includes(`Appendix F by class: ${stated}.`),
+    `expected "Appendix F by class: ${stated}."`,
+  );
+});
+
 void test("restriction register matching uses whole words and bound-shaped names", () => {
   assert.ok(occurs("const MAX_ITEMS: usize = 1;", "MAX_ITEMS"));
   assert.ok(!occurs("const MAX_ITEMS_2: usize = 1;", "MAX_ITEMS"));
