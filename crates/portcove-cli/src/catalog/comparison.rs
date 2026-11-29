@@ -35,6 +35,23 @@ pub(super) fn render(report: &GameComparison) -> String {
                 clean(name),
                 clean(&scope.port_id)
             ));
+            // Advice only: Setup, Install and Play keep their own checks.
+            for condition in &assessment.recommended_conditions {
+                match condition {
+                    portcove_core::RecommendationCondition::RequiresOriginalFiles {
+                        source_profile_id,
+                    } => lines.push(format!(
+                        "  Requires these original files before setup: {}",
+                        report
+                            .source_profile_labels
+                            .get(source_profile_id)
+                            .map_or_else(
+                                || clean(source_profile_id),
+                                |label| format!("{} ({})", clean(label), clean(source_profile_id)),
+                            )
+                    )),
+                }
+            }
         }
     }
     for limitation in &report.limitations {
@@ -86,7 +103,8 @@ pub(super) fn render(report: &GameComparison) -> String {
         ));
         match &port.operation {
             RecommendationOperationEligibility::Held { reason }
-            | RecommendationOperationEligibility::Unknown { reason } => {
+            | RecommendationOperationEligibility::Unknown { reason }
+            | RecommendationOperationEligibility::AwaitingOriginalFiles { reason, .. } => {
                 lines.push(format!("  Action: {}", clean(reason)));
             }
             RecommendationOperationEligibility::Allowed => {}
