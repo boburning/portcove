@@ -4233,6 +4233,65 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
 
 const SCOPED_HOLD: &str = "Sibling packages bundle original game data.";
 
+#[tokio::test]
+async fn listing_download_uses_its_namespace_in_mixed_observations_and_at_offer() {
+    let (_temporary, mut service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let provider = github.provider.clone();
+    drop(github);
+    let mut listing = service.catalog.listing(&request.port_id).unwrap().clone();
+    let root = "https://github.com/owner/game/releases";
+    listing.release_url = Some(format!("{root}/tag/client%2Fv1"));
+    shared_browse_observation(&mut listing, "complete", 0);
+    let releases = &mut listing.upstream_observation.as_mut().unwrap().releases;
+    releases[0].version = "client/v1".into();
+    releases[0].release_url = format!("{root}/tag/client%2Fv1");
+    releases[0].assets[0].url = format!("{root}/download/client%2Fv1/game.zip");
+    let mut server = releases[0].clone();
+    server.id = 8.into();
+    server.version = "server/v2".into();
+    server.release_url = format!("{root}/tag/server%2Fv2");
+    server.published_at = "2026-01-02T00:00:00Z".into();
+    server.assets.clear();
+    releases.insert(0, server);
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(crate::CatalogListingDocument {
+            format_version: 4,
+            listings: vec![listing],
+        })
+        .unwrap();
+    let result = service
+        .catalog_download_options_with_provider(&request.port_id, None, None, Some(&provider))
+        .await
+        .unwrap();
+    assert_eq!(result.selected_release_id, Some(7.into()));
+    assert_eq!(result.releases.len(), 1);
+    assert_eq!(result.releases[0].tag, "client/v1");
+    assert_eq!(result.candidates[0].release_tag, "client/v1");
+    assert!(
+        service
+            .require_download_artifact(
+                &request.port_id,
+                "server/v2",
+                "game.zip",
+                None,
+                Phase::Offer
+            )
+            .is_err()
+    );
+    service
+        .require_download_artifact(
+            &request.port_id,
+            "client/v1",
+            "game.zip",
+            None,
+            Phase::Offer,
+        )
+        .unwrap();
+}
+
 /// A whole download hold with one reviewed package permitted through data alone.
 fn permit_reviewed_package(service: &mut PortcoveService, sha256: &str) {
     let mut document = service.catalog.listing_document().clone();
