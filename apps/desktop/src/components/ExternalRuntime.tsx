@@ -651,6 +651,12 @@ function useExternalRegistration(
   return run;
 }
 
+function selectedRuntimeConfirmLabel(finished: boolean, inline: boolean, relink: boolean) {
+  if (finished) return "Added";
+  if (inline) return relink ? "Use downloaded copy" : "Finish adding game";
+  return relink ? "Save launch details" : "Use this installation";
+}
+
 function SelectedRuntimeDialog({
   port,
   generation,
@@ -764,15 +770,7 @@ function SelectedRuntimeDialog({
             disabled={Boolean(pending) || finished || busy}
             onClick={() => void execute()}
           >
-            {finished
-              ? "Added"
-              : inline
-                ? relink
-                  ? "Use downloaded copy"
-                  : "Finish adding game"
-                : relink
-                  ? "Save launch details"
-                  : "Use this installation"}
+            {selectedRuntimeConfirmLabel(finished, inline, relink)}
           </Button>
         ) : (
           <Button disabled={Boolean(pending)} onClick={() => void review()}>
