@@ -146,7 +146,7 @@ contract.
 ## A. Summary
 
 Section B holds 250 traced rows. Of these, 77 class-4 rows and 26 UNKNOWN rows
-have no open pull request. Appendix F has 472 rows of further named bounds.
+have no open pull request. Appendix F has 473 rows of further named bounds.
 
 | Area                      | Class 1 | Class 2 | Class 3 | Class 4 | UNKNOWN | Rows    |
 | ------------------------- | ------- | ------- | ------- | ------- | ------- | ------- |
@@ -165,7 +165,7 @@ have no open pull request. Appendix F has 472 rows of further named bounds.
 
 Rows by session: unassigned 162, #8634 24, #8633 14, #8637 11, #8641 9, #8640 8, #8638 5, #8632 5, #8619 3, #8661 3, #8630 3, #8635 1, #8631 1, #8626 1.
 
-Appendix F by class: class 1 28, class 2 165, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
+Appendix F by class: class 1 28, class 2 166, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
 
 **Resolved by #8633.** SC-16 recorded that incomplete store detection could
 permit a Move out of a store-owned folder. Store ownership now reports
@@ -1175,6 +1175,7 @@ UNKNOWN and it needs tracing.
 | `pushRequestLimit`                         | `scripts/observe-catalog-upstreams.mts`                                           | 900 charged requests (half of 1,800) for push runs; uncharged 304s excluded; catalog pipeline         | 3       | Unit: one gap-filling push run; shares hourly token allowance; rotation continues                                                        | Pending sources wait for later runs                                                 | Retain (as DM-15)                                                                  |
 | `maximumDestinations`                      | `scripts/readme-mod-sources.mts`                                                  | 6 accepted mod destinations recorded per upstream README; catalog pipeline                            | 3       | Unit: one README proof; a listing shows at most 8 mod websites in total, so further destinations could not be published                  | Later destinations in document order are not recorded                               | Retain                                                                             |
 | `maximumReadmeBytes`                       | `scripts/readme-mod-sources.mts`                                                  | 256 KiB decoded README per repository; catalog pipeline                                               | 2       | Containment: bounded parse of one upstream document; the largest measured catalog README (2026-11-28) was 228 KiB                        | README held as `project-document-too-large`, withdrawing its links until it shrinks | Retain                                                                             |
+| `repositoryPopularityBatchSize`            | `scripts/repository-popularity.mts`                                               | 100 GitHub project repositories per verified GraphQL star read; catalog pipeline                      | 2       | Containment: bounded query and response; one admitted request reads up to 100 projects                                                   | Remaining projects use further batches or REST reads                                | Retain                                                                             |
 | `repositoryPopularityMaximum`              | `scripts/repository-popularity.mts`                                               | 16,384 tracked GitHub project repositories in the stars checkpoint lane; catalog pipeline             | 2       | Containment: bounded checkpoint parse; the catalog had 2,501 distinct GitHub projects on 2026-11-29, so about 6.5× headroom              | New projects are not enrolled (`capacity_blocked`); enrolled ones keep renewing     | Retain                                                                             |
 | `maximumIndexPages`                        | `scripts/gamebanana-port-sections.mts`                                            | 400 GameBanana index pages of 50 games (20,000 games) per weekly read; catalog pipeline               | 3       | Unit: one complete index read; the index held 4,883 games on 2026-11-28                                                                  | The read records `unrecognized-schema` and keeps the prior complete observation     | Retain                                                                             |
 | `maximumCandidates`                        | `scripts/gamebanana-port-sections.mts`                                            | 256 candidate section profiles per weekly read; catalog pipeline                                      | 3       | Unit: one read; 44 candidates on 2026-11-28                                                                                              | The read records `unrecognized-schema` and keeps the prior complete observation     | Retain                                                                             |

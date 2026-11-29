@@ -8473,3 +8473,87 @@ void test("bounded batches charge only provider-charged requests against the opp
   assert.equal(result.report.requests, 1800);
   assert.equal(result.report.uncharged_conditional_requests, 800);
 });
+
+void test("GitHub stars batch many projects per request and leave unverified ones to REST", async () => {
+  const h = harness();
+  const listings = Array.from({ length: 150 }, (_, index) => ({
+    id: `port-${index}`,
+    project_url: `https://github.com/owner/project-${index}`,
+  }));
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  const batches: number[][] = [];
+  const rest: string[] = [];
+  const options = (
+    batch: CatalogObservationOptions["observeRepositoryPopularityBatch"],
+  ): CatalogObservationOptions => ({
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    repositoryPopularityRequestLimit: 20,
+    ...(batch ? { observeRepositoryPopularityBatch: batch } : {}),
+    observeRepositoryPopularity: async (subject, _etag, _pinnedId, account) => {
+      account.admitRequest();
+      rest.push(subject.key);
+      return {
+        status: "observed",
+        etag: null,
+        body: { id: 9000 + rest.length, full_name: subject.slug, stargazers_count: 1 },
+      };
+    },
+  });
+  // The provider verifies everything except project-7, which is left due.
+  const first = await advanceCatalogObservations(
+    input,
+    null,
+    options(async (subjects, account) => {
+      account.admitRequest();
+      batches.push(subjects.map(({ slug }) => Number(slug.split("-")[1])));
+      return new Map(
+        subjects
+          .filter(({ key }) => key !== "owner/project-7")
+          .map(({ key, slug }, index) => [
+            key,
+            { id: 100 + index, full_name: slug, stargazers_count: index },
+          ]),
+      );
+    }),
+  );
+  assert.deepEqual(
+    batches.map((batch) => batch.length),
+    [100, 50],
+  );
+  assert.ok(batches.every((batch) => batch.every((index) => Number.isInteger(index))));
+  assert.deepEqual(rest, ["owner/project-7"]);
+  const summary = first.report.repository_popularity!;
+  assert.equal(summary.observed, 150);
+  assert.equal(summary.never_attempted, 0);
+  // Two batched requests plus one REST read for the unverified project.
+  assert.equal(summary.requests, 3);
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+
+  // A batch quota failure falls back to bounded REST reads; nothing is lost.
+  rest.length = 0;
+  const fallback = await advanceCatalogObservations(
+    input,
+    null,
+    options(async (_subjects, account) => {
+      account.admitRequest();
+      throw new ObservationFailure("rate-limit", "fixture GraphQL quota", undefined);
+    }),
+  );
+  // One failed batch request, then REST reads within the remaining allowance.
+  assert.equal(fallback.report.repository_popularity?.requests, 1 + rest.length);
+  assert.ok(rest.length > 0 && rest.length <= 19);
+  assert.equal(fallback.report.repository_popularity?.observed, rest.length);
+
+  // An unavailable batch path (no token or GraphQL quota) is the REST lane.
+  rest.length = 0;
+  const unavailable = await advanceCatalogObservations(
+    input,
+    null,
+    options(async () => undefined),
+  );
+  assert.equal(unavailable.report.repository_popularity?.requests, rest.length);
+  assert.ok(rest.length > 0);
+});
