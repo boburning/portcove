@@ -702,6 +702,22 @@ function activityLinkLabel(activityId: string | undefined, onActivity: boolean) 
   return activityId ? "View task in Activity" : "Open Activity";
 }
 
+function failureNoticeTitle({
+  presentation,
+  committed,
+  neutral,
+  cancelled,
+  readbackOnly,
+}: ReturnType<typeof noticePresentation>) {
+  if (readbackOnly) return "The action finished, but Portcove couldn’t refresh this screen.";
+  if (committed) return "Your change was saved. Check the result before trying again.";
+  if (neutral) return "Operation cancelled";
+  if (!cancelled) return "Portcove couldn’t finish that action";
+  return presentation?.mutation_state === "recovery_required"
+    ? "Cancelled operation needs recovery review"
+    : "We couldn’t confirm that cancellation finished. Check the task in Activity before continuing.";
+}
+
 function ErrorNotice({
   error,
   clearError,
@@ -721,8 +737,8 @@ function ErrorNotice({
   openActivity?: ((id?: string) => void) | undefined;
   announceNeutral?: boolean;
 }) {
-  const { presentation, committed, neutral, summary, code, cancelled, readbackOnly } =
-    noticePresentation(error, invocation);
+  const notice = noticePresentation(error, invocation);
+  const { presentation, committed, neutral, summary, code, cancelled, readbackOnly } = notice;
   const renderFailureDetails = () => (
     <div>
       {invocation && (
@@ -730,19 +746,7 @@ function ErrorNotice({
           {invocation.context.action} · {invocation.context.target.label}
         </p>
       )}
-      <strong>
-        {readbackOnly
-          ? "The action finished, but Portcove couldn’t refresh this screen."
-          : committed
-            ? "Your change was saved. Check the result before trying again."
-            : neutral
-              ? "Operation cancelled"
-              : cancelled
-                ? presentation?.mutation_state === "recovery_required"
-                  ? "Cancelled operation needs recovery review"
-                  : "We couldn’t confirm that cancellation finished. Check the task in Activity before continuing."
-                : "Portcove couldn’t finish that action"}
-      </strong>
+      <strong>{failureNoticeTitle(notice)}</strong>
       {!((neutral || committed || cancelled) && summary === "The operation was cancelled.") && (
         <p>{summary}</p>
       )}
@@ -2884,18 +2888,7 @@ function PendingInvocation({
   );
 }
 
-function SettledInvocation({
-  record,
-  latestSuccess,
-  readyToPlay,
-  openInstalledGame,
-  openExternalGame,
-  openSavedSource,
-  completedActivityAvailable,
-  dismissInvocation,
-  openActivity,
-  onActivity,
-}: {
+type CompletionNoticeProps = {
   record: InvocationRecord;
   latestSuccess: number | undefined;
   readyToPlay: ((record: InvocationRecord) => (() => void) | undefined) | undefined;
@@ -2906,142 +2899,151 @@ function SettledInvocation({
   dismissInvocation: ((id: number) => void) | undefined;
   openActivity: ((id?: string, section?: "history") => void) | undefined;
   onActivity: boolean;
-}) {
+};
+
+function CompletionDismiss({
+  record,
+  dismissInvocation,
+}: Pick<CompletionNoticeProps, "record" | "dismissInvocation">) {
+  if (!dismissInvocation) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label={`Dismiss completion for ${record.context.action}`}
+      onClick={(event) => {
+        const trigger = event.currentTarget;
+        const workspace = trigger.closest<HTMLElement>("main");
+        const fallback = workspace?.querySelector<HTMLElement>("h1[tabindex]") ?? workspace;
+        if (document.activeElement === trigger && fallback) focusAndReveal(fallback);
+        dismissInvocation(record.id);
+      }}
+    >
+      Dismiss
+    </Button>
+  );
+}
+
+function SavedResultSummary({ record }: Pick<CompletionNoticeProps, "record">) {
+  const label = record.context.target.label;
   const savedSource = record.sourceRegistration?.source;
-  if (
-    record.outcome === "succeeded" &&
-    (record.installed || record.externalRegistration || savedSource)
-  ) {
-    const registration = record.externalRegistration;
-    const openResult = savedSource
-      ? openSavedSource?.(record)
-      : registration
-        ? openExternalGame?.(record)
-        : openInstalledGame?.(record);
-    const origin = (registration ? "external-result:" : "install-result:") + record.id;
-    const activityId = record.context.activityId;
+  if (savedSource) {
     return (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">
-          {savedSource ? (
-            <>
-              Saved file location for {record.context.target.label} · <bdi>{savedSource.path}</bdi>
-            </>
-          ) : registration ? (
-            "Saved external launch details for " + record.context.target.label
-          ) : (
-            (record.context.operation === "change_managed_route"
-              ? "Created a managed copy of "
-              : "Installed ") +
-            record.context.target.label +
-            " · " +
-            record.installed?.version
-          )}
-        </p>
-        <div data-slot="notice-actions">
-          {openResult && (
-            <Button
-              data-focusable
-              data-detail-origin={savedSource ? undefined : origin}
-              variant="primary"
-              size="sm"
-              onClick={openResult}
-            >
-              {savedSource ? "View saved location" : "Open game"}
-            </Button>
-          )}
-          {activityId && openActivity && (completedActivityAvailable?.(activityId) ?? true) && (
-            <Button
-              data-focusable
-              variant="ghost"
-              size="sm"
-              onClick={() => openActivity(activityId, "history")}
-            >
-              View in Activity
-            </Button>
-          )}
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={(event) => {
-                const trigger = event.currentTarget;
-                const workspace = trigger.closest<HTMLElement>("main");
-                const fallback = workspace?.querySelector<HTMLElement>("h1[tabindex]") ?? workspace;
-                if (document.activeElement === trigger && fallback) focusAndReveal(fallback);
-                dismissInvocation(record.id);
-              }}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
+      <>
+        {`Saved file location for ${label} · `}
+        <bdi>{savedSource.path}</bdi>
+      </>
     );
   }
+  if (record.externalRegistration) return `Saved external launch details for ${label}`;
+  const action =
+    record.context.operation === "change_managed_route" ? "Created a managed copy of" : "Installed";
+  return `${action} ${label} · ${record.installed?.version}`;
+}
+
+function SavedInvocationResult({
+  record,
+  openInstalledGame,
+  openExternalGame,
+  openSavedSource,
+  completedActivityAvailable,
+  dismissInvocation,
+  openActivity,
+}: Omit<CompletionNoticeProps, "latestSuccess" | "readyToPlay" | "onActivity">) {
+  const savedSource = record.sourceRegistration?.source;
+  const registration = record.externalRegistration;
+  const openResult = savedSource
+    ? openSavedSource?.(record)
+    : registration
+      ? openExternalGame?.(record)
+      : openInstalledGame?.(record);
+  const origin = (registration ? "external-result:" : "install-result:") + record.id;
+  const activityId = record.context.activityId;
   return (
-    invocationFailure(record) === undefined &&
-    (record.id === latestSuccess && readyToPlay?.(record) ? (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">{record.context.target.label} is ready to play.</p>
-        <div data-slot="notice-actions">
+    <Notice intent="success" className="mb-0 items-center">
+      <p data-slot="notice-body">
+        <SavedResultSummary record={record} />
+      </p>
+      <div data-slot="notice-actions">
+        {openResult && (
+          <Button
+            data-focusable
+            data-detail-origin={savedSource ? undefined : origin}
+            variant="primary"
+            size="sm"
+            onClick={openResult}
+          >
+            {savedSource ? "View saved location" : "Open game"}
+          </Button>
+        )}
+        {activityId && openActivity && (completedActivityAvailable?.(activityId) ?? true) && (
+          <Button
+            data-focusable
+            variant="ghost"
+            size="sm"
+            onClick={() => openActivity(activityId, "history")}
+          >
+            View in Activity
+          </Button>
+        )}
+        <CompletionDismiss record={record} dismissInvocation={dismissInvocation} />
+      </div>
+    </Notice>
+  );
+}
+
+function SettledInvocation(props: CompletionNoticeProps) {
+  const { record, latestSuccess, readyToPlay, dismissInvocation, openActivity, onActivity } = props;
+  if (
+    record.outcome === "succeeded" &&
+    (record.installed || record.externalRegistration || record.sourceRegistration?.source)
+  ) {
+    return <SavedInvocationResult {...props} />;
+  }
+  if (invocationFailure(record) !== undefined) return null;
+  const latest = record.id === latestSuccess;
+  const canPlay = Boolean(latest && readyToPlay?.(record));
+  const showFinished =
+    latest && !(record.context.operation === "launch" && record.outcome === "succeeded");
+  if (!canPlay && !showFinished) {
+    return record.outcome === "cancelled" ? (
+      <p className="sr-only">
+        {record.context.action} · {record.context.target.label}: cancelled.
+      </p>
+    ) : null;
+  }
+  const activityId = record.context.activityId;
+  return (
+    <Notice intent="success" className="mb-0 items-center">
+      <p data-slot="notice-body">
+        {canPlay
+          ? `${record.context.target.label} is ready to play.`
+          : `${record.context.action} · ${record.context.target.label}: finished.`}
+      </p>
+      <div data-slot="notice-actions">
+        {canPlay ? (
           <Button
             data-focusable
             variant="primary"
             size="sm"
             aria-label={`Play: ${record.context.target.label}`}
             onClick={() => {
-              readyToPlay(record)?.();
+              readyToPlay?.(record)?.();
               dismissInvocation?.(record.id);
             }}
           >
             Play
           </Button>
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={() => dismissInvocation(record.id)}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
-    ) : record.id === latestSuccess &&
-      !(record.context.operation === "launch" && record.outcome === "succeeded") ? (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">
-          {record.context.action} · {record.context.target.label}: finished.
-        </p>
-        <div data-slot="notice-actions">
-          {record.context.activityId && openActivity && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => openActivity(record.context.activityId)}
-            >
+        ) : (
+          activityId &&
+          openActivity && (
+            <Button variant="ghost" size="sm" onClick={() => openActivity(activityId)}>
               {onActivity ? "Show task" : "View in Activity"}
             </Button>
-          )}
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={() => dismissInvocation(record.id)}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
-    ) : record.outcome === "cancelled" ? (
-      <p className="sr-only">
-        {record.context.action} · {record.context.target.label}: cancelled.
-      </p>
-    ) : null)
+          )
+        )}
+        <CompletionDismiss record={record} dismissInvocation={dismissInvocation} />
+      </div>
+    </Notice>
   );
 }
