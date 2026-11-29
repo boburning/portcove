@@ -2446,3 +2446,91 @@ void test("the Port guard never leaves an off-system game as the only match", as
   // A reviewed PlayStation edition still resolves to the PlayStation original.
   assert.equal(requiredFixture(result.catalog.ports[1]).presentation?.artwork?.game_id, 1);
 });
+
+void test("IGDB family folding keeps the entry that carries the title and refuses partial families", async () => {
+  const { prepareCatalogArtwork } = await import("./inspect-igdb-artwork.mts");
+  const port = (id: string, title: string, hints?: number[]) => ({
+    id,
+    name: `${id} port`,
+    project_url: `https://github.com/example/${id}`,
+    underlying_game: {
+      names: [title],
+      project_url: `https://github.com/example/${id}`,
+      evidence_url: `https://github.com/example/${id}`,
+    },
+    ...(hints ? { original_platform_hint_ids: hints } : {}),
+  });
+  const game = (id: number, name: string, type: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name,
+    slug: `game-${id}`,
+    platforms: [6],
+    game_type: { type },
+    cover: { id, image_id: `co${id}` },
+    ...extra,
+  });
+  const games: Record<string, unknown[]> = {
+    // The parent matches only through an alias; the Port is the titled game.
+    "Strategy 64": [
+      game(1, "Strategy", "Main Game", { alternative_names: [{ name: "Strategy 64" }] }),
+      game(2, "Strategy 64", "Port", { parent_game: 1, platforms: [4] }),
+    ],
+    // A Mod without a parent among the candidates is not folded away.
+    "Lone Mod": [game(3, "Lone Mod", "Main Game"), game(4, "Lone Mod", "Mod")],
+    // Removing a Mod must not leave a Port of an unmatched game.
+    "Orphan Port": [
+      game(5, "Orphan Port", "Mod", { parent_game: 6 }),
+      game(6, "Orphan Port", "Port", { parent_game: 999 }),
+    ],
+    // A Port -> Port -> Main chain still resolves to the root.
+    Chain: [
+      game(7, "Chain", "Main Game"),
+      game(8, "Chain", "Port", { parent_game: 7 }),
+      game(9, "Chain", "Port", { parent_game: 8 }),
+    ],
+    // An on-system unique game is unaffected by off-system Ports.
+    Hinted: [
+      game(10, "Hinted", "Main Game", { platforms: [11] }),
+      game(11, "Hinted", "Port", { parent_game: 10, platforms: [6] }),
+    ],
+    // A single off-system game with no other releases is still accepted.
+    Single: [game(12, "Single", "Main Game", { platforms: [7] })],
+  };
+  const result = await prepareCatalogArtwork(
+    {
+      ports: [
+        port("strategy", "Strategy 64"),
+        port("mod", "Lone Mod"),
+        port("orphan", "Orphan Port"),
+        port("chain", "Chain"),
+        port("hinted", "Hinted", [11]),
+        port("single", "Single", [11]),
+      ],
+    },
+    {
+      acceptedCatalog: { ports: [] },
+      inspectGame: async ({ names }) => games[names[0]!] ?? [],
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const selected = (index: number) =>
+    requiredFixture(result.catalog.ports[index]).presentation?.artwork?.game_id;
+  for (const index of [0, 1, 2]) {
+    assert.equal(selected(index), undefined);
+    assert.ok(
+      requiredFixture(result.records[index]).exceptions.some(
+        ({ reason }) => reason === "identity-not-unique",
+      ),
+    );
+  }
+  assert.equal(selected(3), 7);
+  assert.equal(selected(4), 10);
+  assert.equal(selected(5), 12);
+});

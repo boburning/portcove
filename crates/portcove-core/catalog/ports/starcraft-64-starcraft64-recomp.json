@@ -13,14 +13,6 @@
       "evidence_urls": ["https://github.com/n0madic/StarCraft64-recomp"],
       "source_editions": []
     },
-    "original_game_title": "StarCraft 64",
-    "artwork": {
-      "game_id": 230,
-      "cover_id": 449950,
-      "image_id": "co9n6m",
-      "image_sha256": "1966bf1ef5e47ff39a961e4a8f21a9d3bd15b0b2c3bcffa5c0ae52f00593cdfa",
-      "game_slug": "starcraft",
-      "match_kind": "underlying-game"
-    }
+    "original_game_title": "StarCraft 64"
   }
 }

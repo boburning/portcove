@@ -562,21 +562,30 @@ function identifiedGame(
   // Without reviewed systems, IGDB's own relationships separate one game
   // family: a Mod is never the original, and a Port of another candidate is
   // that candidate's system release. Remakes and other games stay distinct.
-  const roots =
+  const primary = (game: ObservedGame) =>
+    declared.names.some((name) => nameKey(name) === nameKey(game.name));
+  // A Mod or Port folds into another exact candidate that IGDB names as its
+  // parent, unless only the folded entry carries the declared title itself.
+  const folded = (game: ObservedGame) => {
+    if (game.game_type?.type !== "Mod" && game.game_type?.type !== "Port") return false;
+    const parent = exact.find(({ id }) => id === game.parent_game);
+    return parent !== undefined && (primary(parent) || !primary(game));
+  };
+  const familyRoots =
     exact.length > 1 &&
     !declared.platform_hint_ids?.length &&
     declared.kind === "underlying-game" &&
     declared.game_id == null
-      ? exact.filter(
-          (game) =>
-            game.game_type?.type !== "Mod" &&
-            !(
-              game.game_type?.type === "Port" &&
-              game.parent_game != null &&
-              exact.some(({ id }) => id === game.parent_game)
-            ),
-        )
+      ? exact.filter((game) => !folded(game))
       : [];
+  // A lone Port whose parent is not a candidate is a system release of an
+  // unmatched game, not the identified original.
+  const roots =
+    familyRoots.length === 1 &&
+    familyRoots[0]!.game_type?.type === "Port" &&
+    !exact.some(({ id }) => id === familyRoots[0]!.parent_game)
+      ? []
+      : familyRoots;
   const eligible = hinted.length === 1 ? hinted : roots.length === 1 ? roots : exact;
   let game = eligible.length === 1 ? eligible[0] : undefined;
   // The Port guard only narrows. When it leaves one game that was not

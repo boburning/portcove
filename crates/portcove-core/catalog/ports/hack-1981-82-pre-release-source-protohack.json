@@ -13,14 +13,6 @@
       "evidence_urls": ["https://github.com/Critlist/protoHack"],
       "source_editions": []
     },
-    "original_game_title": "Hack",
-    "artwork": {
-      "game_id": 2875,
-      "cover_id": 327065,
-      "image_id": "co70d5",
-      "image_sha256": "4b1e90b0208d7894783f9aac808e49edc2356bb1705d82df45354e5153af3566",
-      "game_slug": "hack",
-      "match_kind": "underlying-game"
-    }
+    "original_game_title": "Hack"
   }
 }

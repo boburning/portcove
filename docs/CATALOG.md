@@ -2193,8 +2193,10 @@ refused, because it describes a separate system release. If that leaves only a
 game not released on any reviewed system while other exact-title releases were
 refused, the identity stays ambiguous. Without reviewed
 systems, several exact-title games may still resolve through IGDB's own
-relationships: an entry typed as a Mod is dropped, and a Port whose parent game
-is another candidate folds into that parent. One remaining game is accepted;
+relationships: a Mod or Port whose IGDB parent game is another candidate folds
+into that parent, unless only the folded entry carries the declared title and
+the parent matched through an alternative name. A sole remaining Port whose
+parent is not a candidate is not accepted. One remaining game is accepted;
 remakes and unrelated games stay ambiguous. All supplied identity facts must
 agree before
 image acquisition. A coverless port falls through to its identified original game.

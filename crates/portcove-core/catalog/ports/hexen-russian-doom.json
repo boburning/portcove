@@ -13,15 +13,7 @@
       "evidence_urls": ["https://github.com/Russian-Doom/russian-doom"],
       "source_editions": []
     },
-    "original_game_title": "Hexen",
-    "artwork": {
-      "game_id": 3512,
-      "cover_id": 76354,
-      "image_id": "co1mwy",
-      "image_sha256": "4b88f98af3997f8fb298284318b37aefd24c925bdf7c375c7e92153107c80ecb",
-      "game_slug": "hexen-beyond-heretic",
-      "match_kind": "underlying-game"
-    }
+    "original_game_title": "Hexen"
   },
   "mod_ecosystem_v1": {
     "families": ["idgames"],

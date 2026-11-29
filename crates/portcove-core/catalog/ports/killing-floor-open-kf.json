@@ -13,14 +13,6 @@
       "evidence_urls": ["https://github.com/Scronkfinkle/open-kf"],
       "source_editions": []
     },
-    "original_game_title": "Killing Floor",
-    "artwork": {
-      "game_id": 2949,
-      "cover_id": 130437,
-      "image_id": "co2sn9",
-      "image_sha256": "a3a60625854cbe68b8551ae5fe7e8dc7ae7e8d9ee67c79fc8990198e11f3dd0b",
-      "game_slug": "killing-floor",
-      "match_kind": "underlying-game"
-    }
+    "original_game_title": "Killing Floor"
   }
 }

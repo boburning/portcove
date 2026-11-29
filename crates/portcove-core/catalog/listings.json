@@ -7946,14 +7946,6 @@
         "source_editions": []
       },
       "original_game_title": "Abuse",
-      "artwork": {
-        "game_id": 586,
-        "cover_id": 130164,
-        "image_id": "co2sfo",
-        "image_sha256": "e4ffa1a3537f7174634208e1084335e6cda41c597c80f08a4e23d92242a3c0e4",
-        "game_slug": "abuse",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -8043,14 +8035,6 @@
         "source_editions": []
       },
       "original_game_title": "Abuse",
-      "artwork": {
-        "game_id": 586,
-        "cover_id": 130164,
-        "image_id": "co2sfo",
-        "image_sha256": "e4ffa1a3537f7174634208e1084335e6cda41c597c80f08a4e23d92242a3c0e4",
-        "game_slug": "abuse",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -18848,14 +18832,6 @@
         "source_editions": []
       },
       "original_game_title": "Alien Resurrection",
-      "artwork": {
-        "game_id": 44995,
-        "cover_id": 504131,
-        "image_id": "coaszn",
-        "image_sha256": "4a5c0dbbfb4f7c8f6815e2c171d5eb9f0e2efb5a657c4ff5b5acd6726c39c704",
-        "game_slug": "alien-resurrection",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -63630,14 +63606,6 @@
         "source_editions": []
       },
       "original_game_title": "Hack",
-      "artwork": {
-        "game_id": 2875,
-        "cover_id": 327065,
-        "image_id": "co70d5",
-        "image_sha256": "4b1e90b0208d7894783f9aac808e49edc2356bb1705d82df45354e5153af3566",
-        "game_slug": "hack",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -65781,14 +65749,6 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
-      "artwork": {
-        "game_id": 3512,
-        "cover_id": 76354,
-        "image_id": "co1mwy",
-        "image_sha256": "4b88f98af3997f8fb298284318b37aefd24c925bdf7c375c7e92153107c80ecb",
-        "game_slug": "hexen-beyond-heretic",
-        "match_kind": "underlying-game"
-      },
       "mod_portals": [
         {
           "id": "family-idgames",
@@ -65817,14 +65777,6 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
-      "artwork": {
-        "game_id": 3512,
-        "cover_id": 76354,
-        "image_id": "co1mwy",
-        "image_sha256": "4b88f98af3997f8fb298284318b37aefd24c925bdf7c375c7e92153107c80ecb",
-        "game_slug": "hexen-beyond-heretic",
-        "match_kind": "underlying-game"
-      },
       "mod_portals": [
         {
           "id": "family-idgames",
@@ -65853,14 +65805,6 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
-      "artwork": {
-        "game_id": 3512,
-        "cover_id": 76354,
-        "image_id": "co1mwy",
-        "image_sha256": "4b88f98af3997f8fb298284318b37aefd24c925bdf7c375c7e92153107c80ecb",
-        "game_slug": "hexen-beyond-heretic",
-        "match_kind": "underlying-game"
-      },
       "mod_portals": [
         {
           "id": "family-idgames",
@@ -73069,14 +73013,6 @@
         "source_editions": []
       },
       "original_game_title": "Killing Floor",
-      "artwork": {
-        "game_id": 2949,
-        "cover_id": 130437,
-        "image_id": "co2sn9",
-        "image_sha256": "a3a60625854cbe68b8551ae5fe7e8dc7ae7e8d9ee67c79fc8990198e11f3dd0b",
-        "game_slug": "killing-floor",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -126392,14 +126328,6 @@
         "source_editions": []
       },
       "original_game_title": "StarCraft 64",
-      "artwork": {
-        "game_id": 230,
-        "cover_id": 449950,
-        "image_id": "co9n6m",
-        "image_sha256": "1966bf1ef5e47ff39a961e4a8f21a9d3bd15b0b2c3bcffa5c0ae52f00593cdfa",
-        "game_slug": "starcraft",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -132184,14 +132112,6 @@
         "source_editions": []
       },
       "original_game_title": "Syobon Action",
-      "artwork": {
-        "game_id": 78662,
-        "cover_id": 111367,
-        "image_id": "co2dxj",
-        "image_sha256": "c64b9e20ca9dc646a8e0932c8102a08e4c42ef2b0ba5be306161334a2db0949a",
-        "game_slug": "shobon-no-action",
-        "match_kind": "underlying-game"
-      },
       "platforms": [],
       "availability": "unknown"
     },

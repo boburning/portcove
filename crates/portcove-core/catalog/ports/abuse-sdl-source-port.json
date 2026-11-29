@@ -13,14 +13,6 @@
       "evidence_urls": ["https://github.com/metinc/abuse"],
       "source_editions": []
     },
-    "original_game_title": "Abuse",
-    "artwork": {
-      "game_id": 586,
-      "cover_id": 130164,
-      "image_id": "co2sfo",
-      "image_sha256": "e4ffa1a3537f7174634208e1084335e6cda41c597c80f08a4e23d92242a3c0e4",
-      "game_slug": "abuse",
-      "match_kind": "underlying-game"
-    }
+    "original_game_title": "Abuse"
   }
 }
