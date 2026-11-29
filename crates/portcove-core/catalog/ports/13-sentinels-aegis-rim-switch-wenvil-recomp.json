@@ -25,6 +25,14 @@
       "evidence_urls": ["https://github.com/WenVil/13SentinelsRecomp"],
       "source_editions": []
     },
-    "original_game_title": "13 Sentinels: Aegis Rim"
+    "original_game_title": "13 Sentinels: Aegis Rim",
+    "artwork": {
+      "game_id": 28337,
+      "cover_id": 132976,
+      "image_id": "co2uls",
+      "image_sha256": "4ae77adc76d4a8f68cef82c567f94fa626ff7e15b81e373bb4929d23d5765aca",
+      "game_slug": "13-sentinels-aegis-rim",
+      "match_kind": "underlying-game"
+    }
   }
 }

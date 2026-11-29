@@ -25,6 +25,14 @@
       "evidence_urls": ["https://github.com/linuxopt/PokeZ-ARecomp-Online"],
       "source_editions": []
     },
-    "original_game_title": "Pokémon Legends: Z-A"
+    "original_game_title": "Pokémon Legends: Z-A",
+    "artwork": {
+      "game_id": 288327,
+      "cover_id": 462648,
+      "image_id": "co9wzc",
+      "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+      "game_slug": "pokemon-legends-z-a",
+      "match_kind": "underlying-game"
+    }
   }
 }
