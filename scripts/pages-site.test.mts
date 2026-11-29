@@ -1,0 +1,1760 @@
+// Offline tests for Pages generations and the `pages-state` pointer (#1422;
+// design docs/design/PUBLICATION-HOSTING.md section 10). A local bare remote
+// stands in for GitHub; artifacts, runs and the served marker are fakes.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { parse } from "yaml";
+import {
+  type ArtifactEvidence,
+  type ArtifactRef,
+  type ArtifactStore,
+  type PagesEvidence,
+  type Pointer,
+  type ProducerComponent,
+  type RunEvidence,
+  type State,
+  advance,
+  advanceOrReport,
+  chainContains,
+  collectEvidence,
+  chainWindow,
+  checkBounds,
+  composeNext,
+  composeRecord,
+  EvidenceUnknown,
+  generationId,
+  gitPort,
+  heldControllerBytes,
+  inventoryDigest,
+  listSite,
+  materialize,
+  materializeVerified,
+  parsePointer,
+  parseSkipList,
+  planStage,
+  pointerText,
+  pushPointer,
+  readState,
+  recordCheckpoint,
+  repairPointer,
+  servedStore,
+  siteFiles,
+  splitComponents,
+  syncLegacy,
+  syntheticCommit,
+  verifyRehearsal,
+  walkBound,
+  writeMarkers,
+} from "./pages-site.mts";
+
+// Tests never use the developer's global Git configuration (signing, negotiation).
+process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+process.env.GIT_CONFIG_NOSYSTEM = "1";
+
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", ["-C", cwd, ...args], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@t",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@t",
+    },
+  }).trim();
+
+const readJson = <T,>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
+
+function write(root: string, file: string, content: string | Buffer) {
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), content);
+}
+
+/** A realistic site: signed metadata chain, content-addressed listing bodies
+ * (window modes), browse pages, history ledger and update feeds. */
+function catalogTree(
+  root: string,
+  version: number,
+  options: { mode?: "all" | "ledger" | "window"; bodies?: number } = {},
+) {
+  const mode = options.mode ?? "all";
+  const catalog = path.join(root, "catalog");
+  rmSync(catalog, { recursive: true, force: true });
+  for (let v = 1; v <= version; v++) {
+    write(
+      catalog,
+      `metadata/${v}.official-definitions.json`,
+      JSON.stringify({ signed: { version: v } }),
+    );
+    write(
+      catalog,
+      `metadata/${v}.official-policy.json`,
+      JSON.stringify({ signed: { version: v } }),
+    );
+    write(
+      catalog,
+      `metadata/${v}.snapshot.json`,
+      JSON.stringify({
+        signed: {
+          version: v,
+          meta: {
+            "official-definitions.json": { version: v },
+            "official-policy.json": { version: v },
+          },
+        },
+      }),
+    );
+  }
+  write(catalog, "metadata/1.root.json", JSON.stringify({ signed: { version: 1 } }));
+  write(catalog, "metadata/1.targets.json", JSON.stringify({ signed: { version: 1 } }));
+  write(
+    catalog,
+    "metadata/timestamp.json",
+    JSON.stringify({ signed: { version, meta: { "snapshot.json": { version } } } }),
+  );
+  const bodies = options.bodies ?? version;
+  const first = mode === "window" ? Math.max(1, version - 1) : 1;
+  for (let v = first; v <= bodies; v++) {
+    const digest = String(v).padStart(64, "0");
+    write(
+      catalog,
+      `targets/${digest}.policy/official/catalog.listings.compact.json`,
+      `body ${v} `.repeat(200),
+    );
+  }
+  if (mode !== "all")
+    write(catalog, "history-ledger/listing-floors.json", JSON.stringify({ entries: bodies }));
+  for (let game = 0; game < 40; game++)
+    write(catalog, `browse/games/game-${game}/index.html`, `<h1>${game} at ${version}</h1>`);
+  write(catalog, "browse/index.html", `<html>${version}</html>`);
+  write(catalog, "browse/search-index.json", "[]");
+}
+
+function feeds(root: string, preview: string, withdrawn: string[] = [], beta?: string) {
+  rmSync(path.join(root, "updates"), { recursive: true, force: true });
+  write(root, "updates/preview/latest.json", JSON.stringify({ version: preview }));
+  if (beta) write(root, "updates/beta/latest.json", JSON.stringify({ version: beta }));
+  if (withdrawn.length) write(root, "updates/withdrawn.json", JSON.stringify(withdrawn));
+}
+
+function siteRoot(root: string) {
+  for (const [name, bytes] of Object.entries(siteFiles)) write(root, name, bytes);
+}
+
+/** Remote with `main` and an empty `pages-state`, a checkout tracking it, and
+ * fakes for artifacts, runs and the served site. */
+function harness() {
+  const base = mkdtempSync(path.join(os.tmpdir(), "pages-site-test-"));
+  const remote = path.join(base, "remote.git");
+  const checkout = path.join(base, "checkout");
+  execFileSync("git", ["init", "--quiet", "--bare", "--initial-branch=main", remote]);
+  execFileSync("git", ["init", "--quiet", "--initial-branch=main", checkout]);
+  git(checkout, "remote", "add", "origin", remote);
+  const mainCommits: string[] = [];
+  const mainCommit = () => {
+    write(
+      checkout,
+      "release/catalog-publication-pins.json",
+      JSON.stringify({ schema_version: 1, pins: [{ name: "last-good" }] }),
+    );
+    write(checkout, "counter", String(mainCommits.length));
+    git(checkout, "add", "-A");
+    git(checkout, "commit", "--quiet", "-m", `main ${mainCommits.length}`);
+    git(checkout, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+    git(checkout, "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main");
+    const sha = git(checkout, "rev-parse", "HEAD");
+    mainCommits.push(sha);
+    return sha;
+  };
+  const head = mainCommit();
+  const port = gitPort(checkout);
+  const artifacts = new Map<number, ArtifactEvidence & { files: string }>();
+  const runs = new Map<number, RunEvidence>();
+  const tags = new Map<string, string | null>([["main", null]]);
+  let served: string | null = null;
+  let build: "legacy" | "workflow" = "workflow";
+  let nextArtifact = 1;
+  let nextRun = 100;
+  const evidence: PagesEvidence = {
+    artifact: (id) => artifacts.get(id) ?? null,
+    run: (id) => runs.get(id) ?? null,
+    tagCommit: (tag) => (tags.has(tag) ? tags.get(tag)! : null),
+    servedGeneration: () => served,
+    buildType: () => build,
+  };
+  const store: ArtifactStore = {
+    download(ref, directory) {
+      const artifact = artifacts.get(ref.artifact_id);
+      if (!artifact || artifact.expired) throw new EvidenceUnknown("missing");
+      cpSync(artifact.files, directory, { recursive: true });
+    },
+  };
+  /** Uploads `out` as an artifact of a fresh run of `workflow`. */
+  const upload = (
+    out: string,
+    run: Partial<RunEvidence> & { id?: number } = {},
+    name = "pages-x",
+  ) => {
+    const id = run.id ?? nextRun++;
+    runs.set(id, {
+      id,
+      path: ".github/workflows/catalog-publish.yml",
+      event: "schedule",
+      head_branch: "main",
+      head_sha: head,
+      ...run,
+    });
+    const artifact = nextArtifact++;
+    const files = path.join(base, `artifact-${artifact}`);
+    // An empty `out` registers evidence only (never downloaded).
+    if (out) cpSync(out, files, { recursive: true });
+    const digest = `sha256:${String(artifact).padStart(64, "a")}`;
+    artifacts.set(artifact, {
+      id: artifact,
+      name,
+      digest,
+      expired: false,
+      created_at: new Date().toISOString(),
+      run_id: id,
+      files,
+    });
+    return {
+      ref: { run_id: id, artifact_id: artifact, name, digest } satisfies ArtifactRef,
+      run: id,
+    };
+  };
+  const read = (knownBad?: ReadonlySet<string>) =>
+    readState(port, { evidence: async () => evidence, knownBad });
+  return {
+    base,
+    checkout,
+    remote,
+    port,
+    evidence,
+    store,
+    artifacts,
+    runs,
+    tags,
+    head,
+    mainCommit,
+    upload,
+    read,
+    setServed: (value: string | null) => (served = value),
+    setBuild: (value: "legacy" | "workflow") => (build = value),
+    runFor: (id: number) => ({ producer_run: id, source_commit: runs.get(id)?.head_sha ?? head }),
+  };
+}
+type Harness = ReturnType<typeof harness>;
+
+/** Creates genesis from `site` (both components) as a main run would. */
+function genesis(h: Harness, site: string, legacyCommit = "1".repeat(40)) {
+  const out = path.join(h.base, "genesis-out");
+  const id = 50;
+  const staged = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site,
+    state: null,
+    git: h.port,
+    run: { producer_run: id, source_commit: h.head },
+    legacyCommit,
+    legacyParent: null,
+    restorePin: null,
+    out,
+  });
+  assert.equal(staged.parity.status, "unavailable");
+  // Genesis stages every component.
+  const parts = splitComponents(listSite(site));
+  const all = path.join(h.base, "genesis-all");
+  rmSync(all, { recursive: true, force: true });
+  mkdirSync(all);
+  cpSync(path.join(site, "catalog"), path.join(all, "catalog"), { recursive: true });
+  cpSync(path.join(site, "updates"), path.join(all, "updates"), { recursive: true });
+  writeFileSync(
+    path.join(all, "pages-component.json"),
+    JSON.stringify({
+      schema_version: 1,
+      components: { catalog: parts.catalog, updates: parts.updates },
+    }),
+  );
+  const { ref } = h.upload(all, { id }, "pages-genesis-50");
+  const facts = {
+    catalog: {
+      inventory_sha256: inventoryDigest(parts.catalog),
+      producer_run: id,
+      source_commit: h.head,
+      metadata_versions: readVersions(site),
+    },
+    updates: {
+      inventory_sha256: inventoryDigest(parts.updates),
+      producer_run: id,
+      source_commit: h.head,
+      ...readUpdates(site),
+    },
+  };
+  const pointer = composeNext(null, {
+    kind: "genesis",
+    component: null,
+    facts,
+    artifact: ref,
+    legacy_commit: legacyCommit,
+  });
+  const commit = pushPointer(h.port, null, pointer, "genesis");
+  assert.ok(commit);
+  return { pointer, commit: commit };
+}
+
+function readVersions(site: string) {
+  return staged(site).catalog;
+}
+function readUpdates(site: string) {
+  const s = staged(site).updates;
+  return { feed_versions: s.feed_versions, withdrawn: s.withdrawn };
+}
+function staged(site: string) {
+  // Reuse the composer's fact readers through componentFacts in composeNext's inputs.
+  const run = { producer_run: 1, source_commit: "0".repeat(40) };
+  const parts = splitComponents(listSite(site));
+  const catalog = (
+    planFacts(site, "catalog", parts) as { metadata_versions: Record<string, number> }
+  ).metadata_versions;
+  const updates = planFacts(site, "updates", parts) as {
+    feed_versions: Record<string, string>;
+    withdrawn: string[];
+  };
+  void run;
+  return { catalog, updates };
+}
+import { componentFacts } from "./pages-site.mts";
+function planFacts(
+  site: string,
+  component: ProducerComponent,
+  parts: ReturnType<typeof splitComponents>,
+) {
+  return componentFacts(site, component, parts[component], {
+    producer_run: 1,
+    source_commit: "0".repeat(40),
+  });
+}
+
+/** One post-switch producer run: materialize the verified tip, change one
+ * component, stage, upload and advance. */
+async function produce(
+  h: Harness,
+  component: ProducerComponent,
+  change: (site: string) => void,
+  options: {
+    run?: Partial<RunEvidence>;
+    restorePin?: string;
+    state?: State | null;
+    beforeAdvance?: () => Promise<void>;
+  } = {},
+) {
+  const state = options.state ?? (await h.read());
+  assert.ok(state?.base, "a verified tip");
+  const site = mkdtempSync(path.join(h.base, "site-"));
+  materialize(state.base.pointer, h.store, site);
+  change(site);
+  const out = `${site}-out`;
+  const id = options.run?.id ?? 1000 + Math.floor(Math.random() * 1e6);
+  const run = { producer_run: id, source_commit: options.run?.head_sha ?? h.head };
+  const plan = planStage({
+    mode: "workflow",
+    component,
+    site,
+    state,
+    git: h.port,
+    run,
+    legacyCommit: null,
+    legacyParent: null,
+    restorePin: options.restorePin ?? null,
+    out,
+  });
+  const { ref } = plan.staged.length
+    ? h.upload(out, { ...options.run, id }, `pages-${component}-${id}`)
+    : { ref: null };
+  await options.beforeAdvance?.();
+  return advance(h.port, plan, ref, () => h.read(), { sleep: async () => {} });
+}
+
+function startSite(h: Harness, mode: "all" | "ledger" | "window" = "window") {
+  const site = path.join(h.base, "start");
+  siteRoot(site);
+  catalogTree(site, 3, { mode });
+  feeds(site, "0.1.0-preview.15");
+  return site;
+}
+
+/** Pushes `pointer` directly, as a writer with `contents: write` could. */
+function forge(h: Harness, tip: string, pointer: Pointer) {
+  const commit = pushPointer(h.port, tip, pointer, "forged");
+  assert.ok(commit);
+  return commit;
+}
+
+void test("composer: deterministic generations, refused links and paths, bounds", () => {
+  const a = mkdtempSync(path.join(os.tmpdir(), "pages-a-"));
+  const b = mkdtempSync(path.join(os.tmpdir(), "pages-b-"));
+  for (const root of [a, b]) {
+    siteRoot(root);
+    catalogTree(root, 4);
+    feeds(root, "0.1.0-preview.15");
+  }
+  assert.deepEqual(listSite(a), listSite(b));
+  // Markers never enter the inventory they describe.
+  writeFileSync(path.join(a, "site-generation.json"), "{}");
+  assert.deepEqual(listSite(a), listSite(b));
+  symlinkSync("README.md", path.join(a, "catalog", "link"));
+  assert.throws(() => listSite(a), /PAGES_LINK_REFUSED/u);
+  rmSync(path.join(a, "catalog", "link"));
+  linkSync(path.join(a, "README.md"), path.join(a, "catalog", "hard"));
+  assert.throws(() => listSite(a), /hard link/u);
+  rmSync(path.join(a, "catalog", "hard"));
+  write(a, "index.html", "x");
+  assert.throws(() => listSite(a), /PAGES_PATH_UNOWNED/u);
+  rmSync(path.join(a, "index.html"));
+  assert.throws(() => checkBounds([["catalog/x", 900_000_001, "0".repeat(64)]]), /PAGES_BOUND/u);
+  // The held controller's bound warns; refusing it would stop publication
+  // whenever the body window is off.
+  assert.match(
+    checkBounds([["catalog/x", heldControllerBytes + 1, "0".repeat(64)]]).warning ?? "",
+    /held application controller/u,
+  );
+  assert.equal(checkBounds([["catalog/x", 1, "0".repeat(64)]]).warning, null);
+});
+
+void test("T-PARITY: a realistic gh-pages tree mirrors through every body-window mode", async () => {
+  const h = harness();
+  const site = startSite(h, "all");
+  // The realistic `gh-pages` repository: one commit per publication.
+  const pages = path.join(h.base, "gh-pages");
+  cpSync(site, pages, { recursive: true });
+  git(pages, "init", "--quiet", "--initial-branch=gh-pages");
+  git(pages, "add", "-A");
+  git(pages, "commit", "--quiet", "-m", "start");
+  const first = genesis(h, pages, git(pages, "rev-parse", "HEAD"));
+  let previous = git(pages, "rev-parse", "HEAD");
+  h.setBuild("legacy");
+  let version = 3;
+  for (const mode of ["all", "ledger", "window", "window"] as const) {
+    version += 1;
+    catalogTree(pages, version, { mode });
+    git(pages, "add", "-A");
+    git(pages, "commit", "--quiet", "-m", `Publish the official catalog (${mode})`);
+    const commit = git(pages, "rev-parse", "HEAD");
+    // `isAncestor` reads gh-pages history through the checkout.
+    git(h.checkout, "fetch", "--quiet", pages, `+gh-pages:refs/remotes/origin/gh-pages`);
+    const state = await h.read();
+    const out = path.join(h.base, `out-${version}`);
+    const run = h.upload(path.join(h.base, "start"), {}, "pages-unused").run;
+    const plan = planStage({
+      mode: "legacy",
+      component: "catalog",
+      site: pages,
+      state,
+      git: h.port,
+      run: h.runFor(run),
+      legacyCommit: commit,
+      legacyParent: previous,
+      restorePin: null,
+      out,
+    });
+    assert.equal(plan.parity.status, "clean", `${mode}: ${plan.parity.detail}`);
+    assert.deepEqual(plan.staged, ["catalog"]);
+    const { ref } = h.upload(out, { id: run }, `pages-catalog-${run}`);
+    const result = await advance(h.port, plan, ref, () => h.read(), { sleep: async () => {} });
+    assert.equal(result.result, "advanced");
+    // The materialized generation equals the pushed tree, file for file.
+    const back = mkdtempSync(path.join(h.base, "back-"));
+    materialize((result as { pointer: Pointer }).pointer, h.store, back);
+    assert.deepEqual(listSite(back), listSite(pages));
+    previous = commit;
+  }
+  // A feed commit in between, mirrored by the catalog producer, is raced, not failed.
+  feeds(pages, "0.1.0-preview.16");
+  git(pages, "commit", "--quiet", "-am", "Publish Portcove 0.1.0-preview.16");
+  const feedCommit = git(pages, "rev-parse", "HEAD");
+  catalogTree(pages, version + 1, { mode: "window" });
+  git(pages, "add", "-A");
+  git(pages, "commit", "--quiet", "-m", "Publish the official catalog");
+  git(h.checkout, "fetch", "--quiet", pages, `+gh-pages:refs/remotes/origin/gh-pages`);
+  const state = await h.read();
+  const plan = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site: pages,
+    state,
+    git: h.port,
+    run: h.runFor(h.upload(site).run),
+    legacyCommit: git(pages, "rev-parse", "HEAD"),
+    legacyParent: feedCommit,
+    restorePin: null,
+    out: path.join(h.base, "raced"),
+  });
+  assert.equal(plan.parity.status, "raced");
+  assert.deepEqual(plan.staged, ["catalog", "updates"]);
+  // A contiguous commit that changed another component is a loud parity failure.
+  const contiguous = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site: pages,
+    state,
+    git: h.port,
+    run: h.runFor(1),
+    legacyCommit: git(pages, "rev-parse", "HEAD"),
+    legacyParent: state!.base!.pointer.legacy_commit,
+    restorePin: null,
+    out: path.join(h.base, "failed"),
+  });
+  assert.equal(contiguous.parity.status, "failed");
+  // A covered commit (already mirrored by a later generation) advances nothing.
+  const covered = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site: pages,
+    state,
+    git: h.port,
+    run: h.runFor(1),
+    legacyCommit: first.pointer.legacy_commit!,
+    legacyParent: null,
+    restorePin: null,
+    out: path.join(h.base, "covered"),
+  });
+  assert.equal(covered.parity.status, "covered");
+  // Under `all` a site over the held controller's bound is reported, not mirrored.
+  write(pages, "catalog/targets/big.policy/official/x.json", Buffer.alloc(heldControllerBytes));
+  const bound = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site: pages,
+    state,
+    git: h.port,
+    run: h.runFor(1),
+    legacyCommit: null,
+    legacyParent: null,
+    restorePin: null,
+    out: path.join(h.base, "bound"),
+  });
+  assert.equal(bound.parity.status, "bound");
+});
+
+void test("T-CONCURRENT: producers race the compare-and-swap without losing a change", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  // The feed producer pushes while the catalog producer is between upload and push.
+  let feedResult: Awaited<ReturnType<typeof produce>> | undefined;
+  const catalog = await produce(h, "catalog", (site) => catalogTree(site, 4, { mode: "window" }), {
+    beforeAdvance: async () => {
+      feedResult = await produce(h, "updates", (site) => feeds(site, "0.1.0-preview.16"));
+    },
+  });
+  assert.equal(feedResult!.result, "advanced");
+  assert.equal(catalog.result, "advanced");
+  const state = (await h.read())!;
+  assert.equal(state.walk.status, "verified");
+  const site = mkdtempSync(path.join(h.base, "final-"));
+  materialize(state.base!.pointer, h.store, site);
+  assert.equal(
+    readJson<{ version: string }>(path.join(site, "updates/preview/latest.json")).version,
+    "0.1.0-preview.16",
+  );
+  assert.equal(
+    readJson<{ signed: { version: number } }>(path.join(site, "catalog/metadata/timestamp.json"))
+      .signed.version,
+    4,
+  );
+  // A same-component race is refused instead of overwriting the other change.
+  const before = (await h.read())!;
+  await assert.rejects(
+    produce(h, "updates", (s) => feeds(s, "0.1.0-preview.17"), {
+      state: before,
+      beforeAdvance: async () => {
+        await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.18"));
+      },
+    }),
+    /PAGES_STATE_CONTENDED/u,
+  );
+  // A producer may not change another component after the switch.
+  await assert.rejects(
+    produce(h, "catalog", (s) => feeds(s, "0.1.0-preview.19")),
+    /PAGES_COMPONENT/u,
+  );
+  // The readback accepts a newer served generation that contains its own.
+  const tip = h.port.tip()!;
+  assert.ok(chainContains(h.port, tip, state.base!.pointer.generation, feedResult!.generation));
+  assert.ok(!chainContains(h.port, tip, feedResult!.generation, state.base!.pointer.generation));
+});
+
+void test("T-INTERRUPT: a deploy lost after pages-state advanced heals; orphan artifacts are never used", async () => {
+  const h = harness();
+  const g = genesis(h, startSite(h));
+  h.setServed(g.pointer.generation);
+  const published = await produce(h, "catalog", (site) => catalogTree(site, 4, { mode: "window" }));
+  // The deploy failed: the served marker still names genesis. The reconciler
+  // plans the verified tip and the read-back accepts it once served.
+  const state = (await h.read())!;
+  assert.equal(state.base!.pointer.generation, published.generation);
+  assert.notEqual(h.evidence.servedGeneration(), state.base!.pointer.generation);
+  const out = mkdtempSync(path.join(h.base, "deploy-"));
+  rmSync(out, { recursive: true });
+  materializeVerified(state.base!.pointer, out, h.evidence, {
+    artifacts: h.store,
+    served: h.store,
+  });
+  writeMarkers(state.base!.pointer, out);
+  assert.equal(
+    readJson<{ generation: string }>(path.join(out, "site-generation.json")).generation,
+    published.generation,
+  );
+  // An uploaded artifact whose pointer push never happened is never named.
+  const orphan = h.upload(out);
+  const after = (await h.read())!;
+  assert.ok(
+    !Object.values(after.base!.pointer.artifacts).some(
+      (ref) => ref.artifact_id === orphan.ref.artifact_id,
+    ),
+  );
+  // A checkpoint receipt from a main run advances the checkpoint.
+  const receipt = h.upload(
+    out,
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${after.tip}`,
+  ).ref;
+  const recorded = await recordCheckpoint(h.port, after.tip, receipt, () => h.read());
+  assert.ok(recorded);
+  assert.equal((await h.read())!.walk.checkpoint, after.tip);
+  // Recording again is a no-op.
+  assert.equal(await recordCheckpoint(h.port, after.tip, receipt, () => h.read()), null);
+});
+
+void test("T-POISON: forged pointers are refused, repaired automatically, and never deployed", async () => {
+  const h = harness();
+  const g = genesis(h, startSite(h));
+  const one = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const two = await produce(h, "updates", (s) =>
+    feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"),
+  );
+  const verified = (await h.read())!;
+  const v = verified.base!.pointer;
+  const older = parsePointer(h.port.history(h.port.tip()!, 10)[1]!.text);
+  const forgeries: [string, (tip: string) => Pointer][] = [
+    ["older genuine generation", () => ({ ...older, kind: "advance" })],
+    ["header digest mismatch", () => ({ ...v, generation: "f".repeat(64) })],
+    ["second genesis", () => ({ ...v, kind: "genesis" })],
+    [
+      "lower catalog versions",
+      () => {
+        const site = mkdtempSync(path.join(h.base, "low-"));
+        catalogTree(site, 2, { mode: "window" });
+        const facts = planFacts(site, "catalog", splitComponents(listSite(site)));
+        return composeNext(v, {
+          kind: "advance",
+          component: "catalog",
+          facts: { catalog: { ...facts, producer_run: 9 } },
+          artifact: v.artifacts.catalog,
+          legacy_commit: null,
+        });
+      },
+    ],
+    [
+      "shrunken withdrawals and lowered feed",
+      () =>
+        composeNext(v, {
+          kind: "advance",
+          component: "updates",
+          facts: {
+            updates: {
+              ...v.header.components.updates,
+              inventory_sha256: "e".repeat(64),
+              feed_versions: { preview: "0.1.0-preview.1" },
+            },
+          },
+          artifact: v.artifacts.updates,
+          legacy_commit: null,
+        }),
+    ],
+  ];
+  for (const [label, make] of forgeries) {
+    const tip = h.port.tip()!;
+    const bad = forge(h, tip, make(tip));
+    const state = (await h.read())!;
+    assert.equal(state.walk.status, "repair", label);
+    assert.equal(
+      state.base!.pointer.generation,
+      v.generation,
+      `${label}: nothing composes from the forgery`,
+    );
+    // The next producer writes a repair on V and publication continues.
+    const repaired = await produce(h, "catalog", (s) =>
+      catalogTree(s, 5 + forgeries.findIndex(([l]) => l === label), { mode: "window" }),
+    );
+    assert.equal(repaired.result, "repaired", label);
+    const after = (await h.read())!;
+    assert.equal(after.walk.status, "verified", label);
+    assert.ok(parsePointer(h.port.history(h.port.tip()!, 1)[0]!.text).skipped.includes(bad));
+    Object.assign(v, after.base!.pointer);
+  }
+  void g;
+  void one;
+  void two;
+  // Provenance: a run on another branch, a tag named main, a foreign workflow
+  // and a non-allowlisted event are refused; a deleted run is UNKNOWN.
+  let feedMinor = 0;
+  for (const [label, run, expected] of [
+    ["branch", { head_branch: "topic" }, "repair"],
+    ["workflow", { path: ".github/workflows/other.yml" }, "repair"],
+    ["event", { event: "pull_request" }, "repair"],
+  ] as const) {
+    const before = (await h.read())!;
+    const site = mkdtempSync(path.join(h.base, `prov-${label}-`));
+    materialize(before.base!.pointer, h.store, site);
+    catalogTree(site, 30, { mode: "window" });
+    const out = `${site}-out`;
+    const id = 7000 + label.length;
+    const plan = planStage({
+      mode: "workflow",
+      component: "catalog",
+      site,
+      state: before,
+      git: h.port,
+      run: { producer_run: id, source_commit: h.head },
+      legacyCommit: null,
+      legacyParent: null,
+      restorePin: null,
+      out,
+    });
+    const { ref } = h.upload(out, { id, ...run }, `pages-catalog-${id}`);
+    await advance(h.port, plan, ref, () => h.read(), { sleep: async () => {} });
+    assert.equal((await h.read())!.walk.status, expected, label);
+    await produce(h, "updates", (s) => {
+      feedMinor += 1;
+      feeds(s, `0.1.${feedMinor}-preview.1`, [], `0.1.${feedMinor}-preview.1`);
+    });
+    const healed = (await h.read())!.walk;
+    assert.equal(
+      healed.status,
+      "verified",
+      `${label}: ${JSON.stringify(healed.status === "repair" ? healed.reasons : "")}`,
+    );
+  }
+  h.tags.set("main", h.head);
+  const withTag = await h.read();
+  h.tags.set("main", null);
+  assert.equal(
+    withTag!.walk.status,
+    "unknown",
+    JSON.stringify(withTag!.walk.status === "repair" ? withTag!.walk.reasons : ""),
+  );
+  // Missing evidence never makes a commit skippable.
+  const before = (await h.read())!;
+  const unknown = await produce(h, "catalog", (s) => catalogTree(s, 40, { mode: "window" }));
+  h.runs.delete(parsePointer(h.port.history(h.port.tip()!, 1)[0]!.text).artifacts.catalog.run_id);
+  const stalled = (await h.read())!;
+  assert.equal(stalled.walk.status, "unknown");
+  assert.equal(stalled.base, null);
+  await assert.rejects(
+    produce(h, "updates", (s) => feeds(s, "0.9.0", [], "0.9.0"), { state: before }),
+    /POINTER_EVIDENCE_MISSING/u,
+  );
+  // A lead-reviewed skip lets a repair pass it.
+  const skipped = h.port.tip()!;
+  write(
+    h.checkout,
+    "release/pages-skip.json",
+    JSON.stringify({ schema_version: 1, skip: [{ commit: skipped, reason: "lost run" }] }),
+  );
+  h.mainCommit();
+  assert.deepEqual(
+    parseSkipList(readFileSync(path.join(h.checkout, "release/pages-skip.json"), "utf8")),
+    [skipped],
+  );
+  const reviewed = await readState(h.port, {
+    evidence: async () => h.evidence,
+    skipListAt: "refs/remotes/origin/main",
+  });
+  assert.equal(reviewed!.walk.status, "repair");
+  assert.ok(repairPointer(h.port, reviewed!));
+  assert.equal(
+    (await readState(h.port, {
+      evidence: async () => h.evidence,
+      skipListAt: "refs/remotes/origin/main",
+    }))!.walk.status,
+    "verified",
+  );
+  void unknown;
+});
+
+void test("T-POISON: repairs may not skip verified, checkpointed or served generations", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const state = (await h.read())!;
+  const v = state.base!.pointer;
+  // A repair whose previous skips the verified generation is a known failure.
+  const repair = composeNext(parsePointer(h.port.history(state.tip, 2)[1]!.text), {
+    kind: "repair",
+    component: null,
+    facts: {},
+    artifact: null,
+    legacy_commit: null,
+    skipped: [],
+  });
+  forge(h, state.tip, repair);
+  assert.equal((await h.read())!.walk.status, "repair");
+  assert.equal((await h.read())!.base!.pointer.generation, v.generation);
+  // A checkpointed commit can never be skipped by a repair.
+  const fresh = await h.read();
+  repairPointer(h.port, fresh!);
+  const clean = (await h.read())!;
+  const receipt = h.upload(
+    path.join(h.base, "start"),
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${clean.tip}`,
+  ).ref;
+  await recordCheckpoint(h.port, clean.tip, receipt, () => h.read());
+  const known = (await h.read())!;
+  assert.equal(known.walk.checkpoint, clean.tip);
+  // Forged checkpoint records with a receipt from a branch run do not count.
+  const tip = h.port.tip()!;
+  const fakeReceipt = h.upload(
+    path.join(h.base, "start"),
+    { path: ".github/workflows/pages-deploy.yml", head_branch: "topic" },
+    `pages-deployed-${tip}`,
+  ).ref;
+  forge(
+    h,
+    tip,
+    composeRecord(known.base!.pointer, "checkpoint", {
+      checkpoint: { commit: tip, receipt: fakeReceipt },
+    }),
+  );
+  assert.equal((await h.read())!.walk.checkpoint, clean.tip);
+});
+
+void test("T-STALL: 1,000 publications with every deployment failing keep a fast walk", async () => {
+  const h = harness();
+  const g = genesis(h, startSite(h));
+  let base = g.pointer;
+  let tip = h.port.tip()!;
+  const site = path.join(h.base, "start");
+  // One fast-import builds the 1,000 pointer commits (process spawns per
+  // commit would measure the runner, not the walk).
+  let stream = `reset refs/heads/stall\nfrom ${tip}\n\n`;
+  for (let i = 0; i < 1000; i++) {
+    const facts = {
+      ...base.header.components.updates,
+      inventory_sha256: "",
+      feed_versions: { preview: `0.2.${i}` },
+    };
+    const id = 20_000 + i;
+    const { ref } = h.upload("", { id }, `pages-updates-${id}`);
+    const pointer = composeNext(base, {
+      kind: "advance",
+      component: "updates",
+      facts: {
+        updates: {
+          ...facts,
+          inventory_sha256: i.toString(16).padStart(64, "0"),
+          producer_run: id,
+          source_commit: h.head,
+        },
+      },
+      artifact: ref,
+      legacy_commit: null,
+    });
+    const text = Buffer.from(pointerText(pointer));
+    stream += `commit refs/heads/stall\ncommitter t <t@t> 0 +0000\ndata 2\np${i % 10}\n`;
+    stream += `deleteall\nM 100644 inline current.json\ndata ${text.length}\n${text.toString()}\n`;
+    base = pointer;
+  }
+  execFileSync("git", ["-C", h.checkout, "fast-import", "--quiet"], { input: stream });
+  tip = git(h.checkout, "rev-parse", "refs/heads/stall");
+  assert.ok(h.port.push(tip));
+  const started = performance.now();
+  const state = (await h.read())!;
+  assert.equal(state.walk.status, "verified");
+  assert.equal(state.walk.length, 1001);
+  assert.ok(performance.now() - started < 30_000);
+  // One successful deployment's receipt moves the checkpoint to the tip.
+  const receipt = h.upload(
+    site,
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${tip}`,
+  ).ref;
+  await recordCheckpoint(h.port, tip, receipt, () => h.read());
+  assert.equal((await h.read())!.walk.length, 2);
+});
+
+void test("durability: expired artifacts stall unless served; refresh and served rebuild keep a generation recomposable", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const published = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const state = (await h.read())!;
+  const pointer = state.base!.pointer;
+  // A refresh re-uploads the same files under a pages-deploy run.
+  const files = mkdtempSync(path.join(h.base, "refresh-"));
+  materialize(pointer, h.store, files);
+  const out = `${files}-out`;
+  const { writeComponents } = await import("./pages-site.mts");
+  writeComponents(files, ["catalog"], out);
+  const refreshed = h.upload(
+    out,
+    { path: ".github/workflows/pages-deploy.yml" },
+    "pages-refresh-catalog-1",
+  ).ref;
+  pushPointer(
+    h.port,
+    state.tip,
+    composeRecord(pointer, "refresh", { artifacts: { catalog: refreshed } }),
+    "refresh",
+  );
+  let after = (await h.read())!;
+  assert.equal(after.walk.status, "verified");
+  assert.equal(after.base!.pointer.generation, published.generation);
+  // The hourly reconciler's checkpoint means no walk re-reads the old upload.
+  const receipt = h.upload(
+    out,
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${after.tip}`,
+  ).ref;
+  await recordCheckpoint(h.port, after.tip, receipt, () => h.read());
+  after = (await h.read())!;
+  // The original artifact may now expire: the generation is still recomposable.
+  h.artifacts.get(pointer.artifacts.catalog.artifact_id)!.expired = true;
+  const again = mkdtempSync(path.join(h.base, "again-"));
+  rmSync(again, { recursive: true });
+  materializeVerified(after.base!.pointer, again, h.evidence, {
+    artifacts: h.store,
+    served: h.store,
+  });
+  assert.deepEqual(listSite(again), listSite(files));
+  // Without a refresh, an expired artifact is UNKNOWN (a stall), not a repair.
+  const stale = await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  h.artifacts.get(
+    parsePointer(h.port.history(h.port.tip()!, 1)[0]!.text).artifacts.catalog.artifact_id,
+  )!.expired = true;
+  assert.equal((await h.read())!.walk.status, "unknown");
+  // A served generation is rebuilt from the served site instead.
+  h.artifacts.get(
+    parsePointer(h.port.history(h.port.tip()!, 1)[0]!.text).artifacts.catalog.artifact_id,
+  )!.expired = false;
+  const tip = (await h.read())!.base!.pointer;
+  const servedSite = mkdtempSync(path.join(h.base, "served-"));
+  materialize(tip, h.store, servedSite);
+  writeMarkers(tip, servedSite);
+  h.setServed(tip.generation);
+  const missing: ArtifactStore = {
+    download: () => {
+      throw new EvidenceUnknown("gone");
+    },
+  };
+  const fromServed: ArtifactStore = {
+    download(ref, directory) {
+      const component = (["catalog", "updates"] as const).find(
+        (c) => tip.artifacts[c].artifact_id === ref.artifact_id,
+      )!;
+      const manifest = readJson<{ components: Record<string, [string, number, string][]> }>(
+        path.join(servedSite, "site-manifest.json"),
+      );
+      mkdirSync(directory, { recursive: true });
+      for (const [name] of manifest.components[component] ?? [])
+        cpSync(path.join(servedSite, name), path.join(directory, name));
+      writeFileSync(
+        path.join(directory, "pages-component.json"),
+        JSON.stringify({ components: { [component]: manifest.components[component] } }),
+      );
+    },
+  };
+  const rebuilt = mkdtempSync(path.join(h.base, "rebuilt-"));
+  rmSync(rebuilt, { recursive: true });
+  materializeVerified(tip, rebuilt, h.evidence, { artifacts: missing, served: fromServed });
+  assert.deepEqual(listSite(rebuilt), listSite(servedSite));
+  assert.equal(typeof servedStore(tip).download, "function");
+  void stale;
+});
+
+void test("flip-back: a workflow-era tip syncs gh-pages first and parity stays clean", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const workflowEra = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const state = (await h.read())!;
+  assert.equal(state.base!.pointer.legacy_commit, null);
+  // The legacy producer's worktree after the sync commit equals the tip.
+  const pages = mkdtempSync(path.join(h.base, "synced-"));
+  materialize(state.base!.pointer, h.store, pages);
+  git(pages, "init", "--quiet");
+  git(pages, "add", "-A");
+  git(
+    pages,
+    "commit",
+    "--quiet",
+    "-m",
+    `Sync the served site from generation ${workflowEra.generation}`,
+  );
+  const sync = git(pages, "rev-parse", "HEAD");
+  catalogTree(pages, 5, { mode: "window" });
+  git(pages, "add", "-A");
+  git(pages, "commit", "--quiet", "-m", "Publish the official catalog");
+  const plan = planStage({
+    mode: "legacy",
+    component: "catalog",
+    site: pages,
+    state,
+    git: h.port,
+    run: h.runFor(1),
+    legacyCommit: git(pages, "rev-parse", "HEAD"),
+    legacyParent: sync,
+    restorePin: null,
+    out: path.join(h.base, "flip"),
+  });
+  assert.equal(plan.parity.status, "clean");
+  const { ref } = h.upload(path.join(h.base, "flip"), { id: 1 }, "pages-catalog-1");
+  const result = await advance(
+    h.port,
+    { ...plan, facts: { catalog: { ...plan.facts.catalog!, producer_run: 1 } } },
+    ref,
+    () => h.read(),
+    { sleep: async () => {} },
+  );
+  assert.equal(result.result, "advanced");
+  assert.equal((await h.read())!.walk.status, "verified");
+});
+
+void test("T-RESTORE: a restore needs a pin-store entry on main and only adds catalog files", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const restored = await produce(
+    h,
+    "catalog",
+    (s) =>
+      write(
+        s,
+        "catalog/targets/" + "9".repeat(64) + ".policy/official/catalog.listings.compact.json",
+        "restored",
+      ),
+    { restorePin: "last-good" },
+  );
+  assert.equal(restored.result, "advanced");
+  assert.equal((await h.read())!.walk.status, "verified");
+  await produce(
+    h,
+    "catalog",
+    (s) =>
+      write(
+        s,
+        "catalog/targets/" + "8".repeat(64) + ".policy/official/catalog.listings.compact.json",
+        "x",
+      ),
+    { restorePin: "unknown-pin" },
+  );
+  assert.equal((await h.read())!.walk.status, "repair");
+});
+
+void test("synthetic commits are deterministic so Git-based readers see a generation", () => {
+  const h = harness();
+  const site = startSite(h);
+  const a = syntheticCommit(h.checkout, site, "Pages generation x");
+  const b = syntheticCommit(h.checkout, site, "Pages generation x");
+  assert.equal(a, b);
+  assert.equal(
+    git(h.checkout, "show", `${a}:updates/preview/latest.json`),
+    JSON.stringify({ version: "0.1.0-preview.15" }),
+  );
+});
+
+void test("pointer documents round-trip and stay small", () => {
+  const h = harness();
+  const { pointer } = genesis(h, startSite(h));
+  assert.deepEqual(parsePointer(pointerText(pointer)), pointer);
+  assert.equal(generationId(pointer.header), pointer.generation);
+  assert.ok(pointerText(pointer).length < 2048);
+  assert.throws(() => parsePointer("{}"), /POINTER_MALFORMED/u);
+  assert.throws(
+    () => parsePointer(pointerText({ ...pointer, restore_pin: "../x" })),
+    /POINTER_MALFORMED/u,
+  );
+});
+
+void test("release inventory ignores pages-pin prereleases", async () => {
+  const { publishedReleases } = await import("./app-release.mts");
+  assert.deepEqual(
+    publishedReleases([
+      {
+        id: 1,
+        tag_name: "pages-pin-0123456789abcdef",
+        draft: false,
+        prerelease: true,
+        body: "",
+        published_at: "",
+        name: "",
+      } as never,
+    ]),
+    [],
+  );
+});
+
+void test("workflows: producers gate on the live Pages source and only the deploy job deploys", () => {
+  type Jobs = {
+    jobs: Record<
+      string,
+      { environment?: unknown; permissions?: Record<string, string>; uses?: string }
+    >;
+  };
+  const load = (name: string) =>
+    parse(readFileSync(path.join(".github/workflows", name), "utf8")) as Jobs;
+  const deploy = load("pages-deploy.yml");
+  const deployJobs = Object.entries(
+    deploy.jobs as Record<string, { environment?: unknown; permissions?: Record<string, string> }>,
+  );
+  for (const [name, job] of deployJobs) {
+    if (job.permissions?.pages === "write") {
+      assert.equal(name, "deploy");
+      assert.equal(job.environment, "github-pages");
+      assert.equal(job.permissions["id-token"], "write");
+    } else assert.equal(job.environment, undefined, name);
+  }
+  for (const producer of [
+    "catalog-publish.yml",
+    "nightly-preview.yml",
+    "app-release.yml",
+    "withdraw-release.yml",
+    "app-release-build.yml",
+  ]) {
+    const workflow = load(producer);
+    for (const [name, job] of Object.entries(
+      workflow.jobs as Record<string, { permissions?: Record<string, string>; uses?: string }>,
+    )) {
+      if (job.uses === "./.github/workflows/pages-deploy.yml") continue;
+      assert.notEqual(job.permissions?.pages, "write", `${producer} ${name}`);
+      assert.notEqual(
+        job.permissions?.["id-token"],
+        "write",
+        `${producer} ${name} must not mint OIDC tokens`,
+      );
+    }
+    assert.ok(existsSync(path.join(".github/workflows", producer)));
+  }
+});
+
+void test("released-reader selection reads the served generation's feeds, verified against pages-state", async () => {
+  const { servedGenerationFeeds } = await import("./catalog-released-reader.mts");
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", ["0.1.0-preview.15"]));
+  const state = (await h.read())!;
+  const served = mkdtempSync(path.join(h.base, "served-"));
+  materialize(state.base!.pointer, h.store, served);
+  writeMarkers(state.base!.pointer, served);
+  const fetcher = (async (url: string) => {
+    const file = path.join(served, new URL(url).pathname.replace(/^\/portcove\//u, ""));
+    return existsSync(file)
+      ? new Response(readFileSync(file))
+      : new Response("missing", { status: 404 });
+  }) as typeof fetch;
+  const result = await servedGenerationFeeds(h.checkout, fetcher);
+  assert.equal(result!.revision, state.tip);
+  assert.equal(
+    readJsonText<{ version: string }>(result!.pagesFile("updates/preview/latest.json")!).version,
+    "0.1.0-preview.16",
+  );
+  assert.equal(result!.pagesFile("catalog/metadata/timestamp.json"), null);
+  // A served feed that differs from the generation is refused.
+  writeFileSync(path.join(served, "updates/preview/latest.json"), '{"version":"9.9.9"}');
+  await assert.rejects(
+    servedGenerationFeeds(h.checkout, fetcher),
+    /differs from the pages-state generation/u,
+  );
+  // Under the branch source nothing is served as a generation.
+  rmSync(path.join(served, "site-generation.json"));
+  assert.equal(await servedGenerationFeeds(h.checkout, fetcher), null);
+});
+
+function readJsonText<T>(bytes: Buffer) {
+  return JSON.parse(bytes.toString("utf8")) as T;
+}
+
+void test("T-RESTORE: generation pins archive deterministically and restore pinned bodies forward", async () => {
+  const { archiveGeneration, pinnedBodies, restoreBodies, verifyPinArchive } =
+    await import("./pages-site.mts");
+  const { parsePublicationPins } = await import("./catalog-publication-pins.mts");
+  const h = harness();
+  const site = startSite(h);
+  // A signed-shaped policy version 3 naming one compact listing body.
+  const body = Buffer.from("pinned listing body");
+  const { createHash } = await import("node:crypto");
+  const bodyDigest = createHash("sha256").update(body).digest("hex");
+  const target = "policy/official/catalog.listings.compact.json";
+  write(site, `catalog/targets/${bodyDigest}.${target}`, body);
+  write(
+    site,
+    "catalog/metadata/3.official-policy.json",
+    JSON.stringify({
+      signed: {
+        version: 3,
+        targets: { [target]: { length: body.length, hashes: { sha256: bodyDigest } } },
+      },
+    }),
+  );
+  const { pointer } = genesis(h, site);
+  const served = mkdtempSync(path.join(h.base, "pin-"));
+  materialize(pointer, h.store, served);
+  writeMarkers(pointer, served);
+  const a = path.join(h.base, "a.tar.gz");
+  const b = path.join(h.base, "b.tar.gz");
+  archiveGeneration(served, a);
+  archiveGeneration(served, b);
+  assert.deepEqual(readFileSync(a), readFileSync(b));
+  const extracted = path.join(h.base, "extracted");
+  assert.equal(
+    generationId(verifyPinArchive(a, pointer.generation, extracted)),
+    pointer.generation,
+  );
+  assert.throws(
+    () => verifyPinArchive(a, "f".repeat(64), path.join(h.base, "other")),
+    /another generation/u,
+  );
+  // A tampered archive is refused.
+  writeFileSync(path.join(served, "updates/preview/latest.json"), '{"version":"9.9.9"}');
+  const tampered = path.join(h.base, "t.tar.gz");
+  archiveGeneration(served, tampered);
+  assert.throws(
+    () => verifyPinArchive(tampered, pointer.generation, path.join(h.base, "t")),
+    /differs from its header/u,
+  );
+  // The generation pin's bodies come back into a site that pruned them.
+  const [pin] = parsePublicationPins(
+    JSON.stringify({
+      schema_version: 1,
+      pins: [{ name: "gen", generation: pointer.generation, policy_version: 3, reason: "test" }],
+    }),
+  );
+  const bodies = pinnedBodies(h.checkout, pin!, extracted);
+  assert.deepEqual(
+    bodies.map(({ path: file }) => file),
+    [`targets/${bodyDigest}.${target}`],
+  );
+  const pruned = mkdtempSync(path.join(h.base, "pruned-"));
+  assert.deepEqual(restoreBodies(pruned, bodies), [`targets/${bodyDigest}.${target}`]);
+  assert.deepEqual(restoreBodies(pruned, bodies), []);
+  assert.deepEqual(
+    readFileSync(path.join(pruned, "catalog", `targets/${bodyDigest}.${target}`)),
+    body,
+  );
+  // Existing pages_commit pins stay valid in the same store.
+  assert.equal(
+    parsePublicationPins(readFileSync("release/catalog-publication-pins.json", "utf8"))[0]!
+      .pages_commit?.length,
+    40,
+  );
+  assert.throws(() =>
+    parsePublicationPins(
+      JSON.stringify({
+        schema_version: 1,
+        pins: [{ name: "x", generation: "abc", policy_version: 1, reason: "r" }],
+      }),
+    ),
+  );
+});
+
+void test("flip-back sync: only a lagging gh-pages is synced; a mirror that failed after the flip-back is never reverted", async () => {
+  const { legacyRelation } = await import("./pages-site.mts");
+  const h = harness();
+  const { pointer: g } = genesis(h, startSite(h));
+  // Two workflow-era generations after the switch.
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  const state = (await h.read())!;
+  const chain = h.port.history(state.tip, 50).map((entry) => parsePointer(entry.text));
+  const tip = chain[0]!;
+  const inventories = (p: Pointer) => ({
+    catalog: p.header.components.catalog.inventory_sha256,
+    updates: p.header.components.updates.inventory_sha256,
+    site: p.header.components.site.inventory_sha256,
+  });
+  // gh-pages frozen at genesis lags the tip: sync.
+  assert.equal(legacyRelation(inventories(g), chain, []), "lagging");
+  // gh-pages already synced to the tip: nothing to do.
+  assert.equal(legacyRelation(inventories(tip), chain, [tip.generation]), "equal");
+  // After the flip-back the first legacy producer pushed C1 on top of the sync
+  // commit, and its continue-on-error mirror failed: the tip is still
+  // workflow-era. gh-pages is ahead, so the next producer must build on it,
+  // never overwrite C1 with the older generation.
+  const c1 = { ...inventories(tip), catalog: "c".repeat(64) };
+  assert.equal(legacyRelation(c1, chain, [tip.generation]), "ahead");
+  // gh-pages that matches nothing known (a foreign push, or an unsynced
+  // change) stops the run loudly.
+  assert.equal(legacyRelation(c1, chain, []), "diverged");
+  assert.equal(legacyRelation(c1, [], []), "diverged");
+});
+
+void test("the Pages source read retries, and falls back to legacy only while pages-state is not workflow-era", async () => {
+  const { liveMode } = await import("./pages-site.mts");
+  const h = harness();
+  let calls = 0;
+  const failing = () => {
+    calls += 1;
+    return Promise.reject(new Error("Pages API returned 502"));
+  };
+  // No pages-state: the branch source must still be serving.
+  assert.equal(await liveMode(h.port, failing, [0, 0, 0]), "legacy");
+  assert.equal(calls, 3);
+  assert.equal(await liveMode(h.port, () => Promise.resolve("workflow"), [0]), "workflow");
+  // A pre-switch (mirror) tip is not workflow-era: legacy.
+  genesis(h, startSite(h));
+  assert.equal(await liveMode(h.port, failing, [0]), "legacy");
+  // A workflow-era tip with an unreadable API stops the run.
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await assert.rejects(liveMode(h.port, failing, [0]), /502/u);
+  // Step 0.5: the result says whether the API was read or the source assumed.
+  const { liveModeResult } = await import("./pages-site.mts");
+  const fresh = harness();
+  assert.deepEqual(await liveModeResult(fresh.port, () => Promise.resolve("legacy"), [0]), {
+    mode: "legacy",
+    api: "ok",
+    reason: "",
+  });
+  assert.equal((await liveModeResult(fresh.port, failing, [0])).api, "fallback");
+});
+
+void test("evidence reads spend a bounded per-job API budget and defer with a typed outcome", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  for (let v = 4; v < 9; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const history = h.port.history(h.port.tip()!, 100);
+  let calls = 0;
+  const api = (pathname: string) => {
+    calls += 1;
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null); // refs/tags/main is absent
+  };
+  const served = () => Promise.resolve(null);
+  const cacheFile = path.join(h.base, "evidence-cache.json");
+  // Six generations without a checkpoint: every artifact, run and the main tag.
+  const evidence = await collectEvidence(history, { budget: 100, api, served, cacheFile });
+  const first = calls;
+  assert.ok(first > 6 && first < 30, `first read spent ${first} calls`);
+  assert.ok(evidence.artifact(h.artifacts.keys().next().value!));
+  // Later reads in the same job reuse artifacts and runs: only the tag is re-read.
+  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  assert.equal(calls, first + 1);
+  // The budget covers the whole job: the count carries across reads.
+  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  await assert.rejects(
+    collectEvidence(history, { budget: first + 2, api, served, cacheFile }),
+    /POINTER_EVIDENCE_DEFERRED/u,
+  );
+  // A small budget defers the first read too, before any walk.
+  await assert.rejects(
+    collectEvidence(history, {
+      budget: 3,
+      api,
+      served,
+      cacheFile: path.join(h.base, "other-job-cache.json"),
+    }),
+    /POINTER_EVIDENCE_DEFERRED/u,
+  );
+});
+
+void test("released-reader selection treats an unreadable marker as none only under the branch source", async () => {
+  const { servedGenerationFeeds } = await import("./catalog-released-reader.mts");
+  const h = harness();
+  const broken = (() => Promise.reject(new Error("timeout"))) as unknown as typeof fetch;
+  // The reader fetches anonymously into its own private repository.
+  const reader = path.join(h.base, "reader.git");
+  execFileSync("git", ["init", "--quiet", "--bare", reader]);
+  git(reader, "remote", "add", "origin", h.remote);
+  // No pages-state yet: the branch source serves, so this is no marker.
+  assert.equal(await servedGenerationFeeds(reader, broken), null);
+  genesis(h, startSite(h));
+  assert.equal(await servedGenerationFeeds(reader, broken), null);
+  // After the switch an unreadable marker stops selection.
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await assert.rejects(servedGenerationFeeds(reader, broken), /timeout/u);
+});
+
+void test("walks read only back to the newest verifiable checkpoint", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  for (let v = 4; v < 10; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const state = (await h.read())!;
+  const receipt = h.upload(
+    "",
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${state.tip}`,
+  ).ref;
+  await recordCheckpoint(h.port, state.tip, receipt, () => h.read());
+  for (let v = 10; v < 14; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  // A window of 2 commits holds no checkpoint: the read grows until it does,
+  // and the walk starts at the checkpoint, not at genesis.
+  const read = await readState(h.port, { evidence: () => Promise.resolve(h.evidence), window: 2 });
+  assert.equal(read!.walk.status, "verified");
+  assert.equal(read!.walk.checkpoint, state.tip);
+  assert.equal(read!.walk.length, 6);
+  // Without any checkpoint the window grows back to genesis.
+  const fresh = harness();
+  genesis(fresh, startSite(fresh));
+  for (let v = 4; v < 9; v++)
+    await produce(fresh, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const deep = await readState(fresh.port, {
+    evidence: () => Promise.resolve(fresh.evidence),
+    window: 2,
+  });
+  assert.equal(deep!.walk.status, "verified");
+  assert.equal(deep!.walk.length, 6);
+});
+
+void test("a lost race within updates re-composes on the new tip", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const before = (await h.read())!;
+  // Attempt 1 loses to another feed producer.
+  await assert.rejects(
+    produce(h, "updates", (s) => feeds(s, "0.1.0-preview.17"), {
+      state: before,
+      beforeAdvance: async () => {
+        await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"));
+      },
+    }),
+    /PAGES_STATE_CONTENDED/u,
+  );
+  // Attempt 2 composes on the new tip and advances, keeping both changes.
+  const second = await produce(h, "updates", (s) => {
+    const beta = readJson<{ version: string }>(path.join(s, "updates/beta/latest.json")).version;
+    feeds(s, "0.1.0-preview.17", [], beta);
+  });
+  assert.equal(second.result, "advanced");
+  const site = mkdtempSync(path.join(h.base, "after-race-"));
+  materialize((await h.read())!.base!.pointer, h.store, site);
+  assert.equal(
+    readJson<{ version: string }>(path.join(site, "updates/preview/latest.json")).version,
+    "0.1.0-preview.17",
+  );
+  assert.equal(
+    readJson<{ version: string }>(path.join(site, "updates/beta/latest.json")).version,
+    "0.1.0-preview.16",
+  );
+});
+
+void test("a rehearsal stages the unchanged tip for the workflow path and never advances", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const state = (await h.read())!;
+  const site = mkdtempSync(path.join(h.base, "rehearsal-"));
+  materialize(state.base!.pointer, h.store, site);
+  const out = `${site}-out`;
+  const staged = planStage({
+    mode: "workflow",
+    component: "catalog",
+    site,
+    state,
+    git: h.port,
+    run: { producer_run: 77, source_commit: h.head },
+    legacyCommit: null,
+    legacyParent: null,
+    restorePin: null,
+    out,
+    rehearse: true,
+  });
+  assert.equal(staged.rehearsal, true);
+  assert.deepEqual(staged.staged, ["catalog"]);
+  const next = composeNext(state.base!.pointer, {
+    kind: "advance",
+    component: "catalog",
+    facts: staged.facts,
+    artifact: h.upload(out).ref,
+    legacy_commit: null,
+  });
+  assert.equal(next.header.files_sha256, state.base!.pointer.header.files_sha256);
+  assert.deepEqual(next.header.components, state.base!.pointer.header.components);
+  assert.equal(next.header.previous, state.base!.pointer.generation);
+  // A rehearsal of a changed tree, or under the branch source, is refused.
+  catalogTree(site, 9, { mode: "window" });
+  assert.throws(
+    () =>
+      planStage({
+        mode: "workflow",
+        component: "catalog",
+        site,
+        state,
+        git: h.port,
+        run: { producer_run: 77, source_commit: h.head },
+        legacyCommit: null,
+        legacyParent: null,
+        restorePin: null,
+        out,
+        rehearse: true,
+      }),
+    /PAGES_REHEARSAL/u,
+  );
+});
+
+void test("rehearse-verify checks the composed-from generation; a moved tip is raced, never failed", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const state = (await h.read())!;
+  const from = state.base!.pointer.generation;
+  const site = mkdtempSync(path.join(h.base, "rehearsal-"));
+  materialize(state.base!.pointer, h.store, site);
+  const out = `${site}-out`;
+  const plan = (current: State, rehearseFrom: string) =>
+    planStage({
+      mode: "workflow",
+      component: "catalog",
+      site,
+      state: current,
+      git: h.port,
+      run: { producer_run: 77, source_commit: h.head },
+      legacyCommit: null,
+      legacyParent: null,
+      restorePin: null,
+      out,
+      rehearse: true,
+      rehearseFrom,
+    });
+  const staged = plan(state, from);
+  assert.equal(staged.base_generation, from);
+  const { ref } = h.upload(out);
+  // Another producer advances after staging: the verification still names the
+  // generation the rehearsal composed from, and is clean.
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"));
+  const moved = (await h.read())!;
+  assert.notEqual(moved.base!.pointer.generation, from);
+  assert.deepEqual(verifyRehearsal(h.port, staged, ref, h.store).base, from);
+  // Staging after the tip moved past the checkout is raced: nothing staged.
+  const raced = plan(moved, from);
+  assert.match(raced.rehearsal_raced ?? "", /moved from generation/u);
+  assert.deepEqual(raced.staged, []);
+  assert.throws(() => verifyRehearsal(h.port, raced, ref, h.store), /PAGES_REHEARSAL/u);
+  // A corrupted upload fails: the download and component verification carry
+  // the evidence (the recomposition alone is a consistency check).
+  const corrupt = h.upload(out);
+  writeFileSync(
+    path.join(h.artifacts.get(corrupt.ref.artifact_id)!.files, "pages-component.json"),
+    "{}",
+  );
+  assert.throws(() => verifyRehearsal(h.port, staged, corrupt.ref, h.store));
+  // A stage naming a different base generation than its pointer commit fails.
+  assert.throws(
+    () => verifyRehearsal(h.port, { ...staged, base_generation: "f".repeat(64) }, ref, h.store),
+    /PAGES_REHEARSAL/u,
+  );
+  // A rehearsal never advances, with or without --contended-ok.
+  await assert.rejects(
+    advanceOrReport(h.port, staged, ref, () => h.read(), true),
+    /PAGES_REHEARSAL/u,
+  );
+});
+
+void test("--contended-ok reports a lost race within the component; without it the attempt fails", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const before = (await h.read())!;
+  const site = mkdtempSync(path.join(h.base, "contended-"));
+  materialize(before.base!.pointer, h.store, site);
+  feeds(site, "0.1.0-preview.17");
+  const out = `${site}-out`;
+  const staged = planStage({
+    mode: "workflow",
+    component: "updates",
+    site,
+    state: before,
+    git: h.port,
+    run: h.runFor(4242),
+    legacyCommit: null,
+    legacyParent: null,
+    restorePin: null,
+    out,
+  });
+  const { ref } = h.upload(out, { id: 4242 }, "pages-updates-4242");
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"));
+  const tip = h.port.tip();
+  const options = { sleep: async () => {} };
+  assert.deepEqual(await advanceOrReport(h.port, staged, ref, () => h.read(), true, options), {
+    result: "contended",
+  });
+  await assert.rejects(
+    advanceOrReport(h.port, staged, ref, () => h.read(), false, options),
+    /PAGES_STATE_CONTENDED/u,
+  );
+  assert.equal(h.port.tip(), tip, "a contended attempt pushes nothing");
+});
+
+void test("sync-legacy after a flip-back syncs a real lagging gh-pages worktree once, and never reverts one ahead", async () => {
+  const h = harness();
+  const { pointer: g } = genesis(h, startSite(h));
+  // gh-pages, frozen at the switch: a real worktree of the genesis tree.
+  const ghPages = path.join(h.base, "gh-pages-tree");
+  materialize(g, h.store, ghPages);
+  execFileSync("git", ["init", "--quiet", "--initial-branch=gh-pages", ghPages]);
+  git(ghPages, "add", "-A");
+  git(ghPages, "commit", "--quiet", "-m", "Publish the official catalog");
+  git(h.checkout, "fetch", "--quiet", ghPages, "+gh-pages:refs/remotes/origin/gh-pages");
+  git(h.checkout, "config", "user.name", "Pages test");
+  git(h.checkout, "config", "user.email", "pages@example.invalid");
+  const site = path.join(h.base, "site-worktree");
+  git(h.checkout, "worktree", "add", "--quiet", "--detach", site, "refs/remotes/origin/gh-pages");
+  // Two workflow-era generations, then the flip-back.
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  const tip = (await h.read())!.base!.pointer;
+  const read = () => h.read();
+  const none = async () => [] as string[];
+  // A window too short to reach the genesis generation calls gh-pages diverged.
+  await assert.rejects(syncLegacy(h.port, site, read, none, 1, h.store), /--chain-window/u);
+  const synced = await syncLegacy(h.port, site, read, none, chainWindow, h.store);
+  assert.deepEqual(synced, { synced: true, relation: "lagging", generation: tip.generation });
+  assert.equal(
+    git(site, "log", "-1", "--format=%s"),
+    `Sync the served site from generation ${tip.generation}`,
+  );
+  const files = mkdtempSync(path.join(h.base, "tip-"));
+  materialize(tip, h.store, files);
+  const tracked = (root: string) =>
+    listSite(root).map(([name, size, sha]) => `${name} ${size} ${sha}`);
+  assert.deepEqual(tracked(site), tracked(files));
+  // Already synced: nothing to write.
+  const head = git(site, "rev-parse", "HEAD");
+  assert.deepEqual(await syncLegacy(h.port, site, read, none, chainWindow, h.store), {
+    synced: false,
+    relation: "equal",
+  });
+  // A legacy producer pushed on top of the sync and its mirror failed:
+  // gh-pages is ahead and is never reverted.
+  catalogTree(site, 6, { mode: "window" });
+  git(site, "add", "-A");
+  git(site, "commit", "--quiet", "-m", "Publish the official catalog");
+  const ahead = git(site, "rev-parse", "HEAD");
+  assert.notEqual(ahead, head);
+  assert.deepEqual(
+    await syncLegacy(h.port, site, read, async () => [tip.generation], chainWindow, h.store),
+    { synced: false, relation: "ahead" },
+  );
+  assert.equal(git(site, "rev-parse", "HEAD"), ahead);
+  assert.ok(chainWindow <= walkBound);
+});
+
+void test("pages-deploy keeps maintenance off producer calls and guards lead-only operations", () => {
+  type Job = {
+    if?: string;
+    concurrency?: { group?: string };
+    steps?: { id?: string; run?: string }[];
+  };
+  const workflow = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
+    on: { workflow_call: { inputs: { called: { default: boolean } } } };
+    jobs: Record<string, Job>;
+  };
+  // Inside a call, github.event_name is the caller's: an input tells calls apart.
+  assert.equal(workflow.on.workflow_call.inputs.called.default, true);
+  assert.match(workflow.jobs.refresh!.if!, /inputs\.called != true/u);
+  assert.doesNotMatch(workflow.jobs.refresh!.if!, /event_name != 'workflow_call'/u);
+  assert.equal(workflow.jobs.refresh!.concurrency?.group, "pages-maintenance");
+  assert.equal(workflow.jobs.deploy!.concurrency?.group, "pages");
+  for (const job of ["genesis", "restore"])
+    assert.match(
+      workflow.jobs[job]!.if!,
+      /github\.actor_id == '43177418' && github\.triggering_actor == 'boburning'/u,
+    );
+  // The rehearsal is its own job, so the dry run's receipt and checkpoint
+  // never depend on it (F9); it stages from the generation it checked out.
+  const dry = workflow.jobs["dry-run"]!.steps!.map((step) => step.run ?? "").join("\n");
+  assert.match(dry, /checkpoint --mode legacy/u);
+  assert.doesNotMatch(dry, /rehearse/u);
+  const rehearsal = workflow.jobs.rehearsal!;
+  assert.match(rehearsal.if!, /needs\.dry-run\.result == 'success'/u);
+  const steps = rehearsal.steps!.map((step) => step.run ?? "").join("\n");
+  assert.match(steps, /checkout --mode workflow --site rehearsal/u);
+  assert.match(steps, /--rehearse/u);
+  assert.match(steps, /--generation "\$GENERATION"/u);
+  assert.match(steps, /rehearse-verify/u);
+  // Step 0.5: the Pages API read is a job result of its own.
+  assert.match(workflow.jobs["pages-api"]!.steps![0]!.run!, /API read ok, no fallback/u);
+  // The deploy group comment no longer calls a cancelled pending deploy harmless.
+  assert.doesNotMatch(readFileSync(".github/workflows/pages-deploy.yml", "utf8"), /harmless/u);
+});
+
+void test("dependents of a producer-called deploy accept a cancelled deploy only after a containment readback", () => {
+  type Job = { if?: string; steps?: { name?: string; if?: string; run?: string }[] };
+  const jobs = (name: string) =>
+    (
+      parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
+        jobs: Record<string, Job>;
+      }
+    ).jobs;
+  for (const [name, job] of [
+    ["catalog-publish.yml", "readback"],
+    ["withdraw-release.yml", "release"],
+  ] as const) {
+    const dependent = jobs(name)[job]!;
+    assert.match(dependent.if!, /needs\.deploy\.result == 'cancelled'/u, name);
+    const proof = dependent.steps!.find((step) => step.run?.includes("readback --mode workflow"));
+    assert.ok(proof, name);
+    assert.equal(proof.if, "needs.deploy.result == 'cancelled'", name);
+    assert.match(proof.run!, /--generation "\$GENERATION"/u);
+  }
+});
+
+void test("producers keep the Pages API fallback visible and bound their generation steps", () => {
+  type Step = {
+    id?: string;
+    run?: string;
+    "timeout-minutes"?: number;
+    uses?: string;
+    name?: string;
+    if?: string;
+  };
+  for (const [name, job] of [
+    ["catalog-publish.yml", "publish"],
+    ["app-release-build.yml", "publish"],
+    ["withdraw-release.yml", "withdraw"],
+  ] as const) {
+    const text = readFileSync(path.join(".github/workflows", name), "utf8");
+    assert.doesNotMatch(text, /mode=\$\(node scripts\/pages-site\.mts mode \|/u, name);
+    assert.match(
+      text,
+      /node scripts\/pages-site\.mts mode \| tee "\$RUNNER_TEMP\/pages-mode\.out"/u,
+      name,
+    );
+    const steps = (parse(text) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
+    const generations = steps.filter((step) => step.uses === "./.github/actions/pages-generation");
+    assert.ok(generations.length > 0, name);
+    for (const step of generations)
+      assert.ok((step["timeout-minutes"] ?? 0) > 0, `${name} ${step.id}`);
+  }
+  const build = (
+    parse(readFileSync(".github/workflows/app-release-build.yml", "utf8")) as {
+      jobs: Record<string, { steps: Step[] }>;
+    }
+  ).jobs.publish!.steps;
+  const feed = build.find((step) => step.id === "feed")!.run!;
+  assert.match(feed, /changed\) ;;/u);
+  assert.match(feed, /\*\) echo "::error::feed-write returned/u);
+  const failure = build.find((step) =>
+    step.name?.startsWith("Fail the run when the Pages mirror"),
+  )!;
+  assert.match(failure.if!, /steps\.feed\.outputs\.mode == 'legacy'/u);
+});
