@@ -52,7 +52,8 @@ pub(crate) enum CatalogCommand {
         /// Target operating system/architecture, independent of the source console.
         #[arg(long)]
         platform: Option<String>,
-        /// Explicit evidence environment ID; omission does not borrow other-device gameplay.
+        /// Recorded evidence environment ID for device-specific performance; omission uses no
+        /// device's performance. Other facts for the exact release apply on its whole platform.
         #[arg(long)]
         environment: Option<String>,
         /// Required capability ID, repeatable. Unknown is not treated as satisfied.

@@ -120,7 +120,8 @@ pub struct RecommendationObservation {
     pub observed_at: u64,
     #[serde(default)]
     pub supersedes: BTreeSet<String>,
-    /// Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.
+    /// Explicit accepted fixes. Only applicable (exact release and artifact) observed
+    /// gameplay/save success can clear a failure.
     #[serde(default)]
     pub fixes: BTreeSet<String>,
 }
@@ -321,7 +322,7 @@ pub(crate) fn normalize(port: &crate::PortDefinition, evaluated_at: u64) -> Norm
         });
     }
     // A typed claim alone is not an accepted correction. Require the policy's
-    // current, exact-scope, unambiguous observation and a nonconflicting playing dimension.
+    // current, applicable, unambiguous observation and a nonconflicting playing dimension.
     for observation in observations
         .iter()
         .filter(|record| !record.fixes.is_empty() && record.observed_at <= evaluated_at)
@@ -393,10 +394,11 @@ pub(crate) fn capability_states(
 ) -> BTreeMap<String, RecommendationRequirement> {
     use RecommendationRequirement as State;
     let mut current: BTreeMap<&str, Vec<&RecommendationCapabilityObservation>> = BTreeMap::new();
-    for observation in observations
-        .iter()
-        .filter(|record| record.scope == *scope && record.observed_at <= evaluated_at)
-    {
+    for observation in observations.iter().filter(|record| {
+        // Capabilities describe the release on its platform, not one device.
+        crate::port_recommendation::applies_to_scope(&record.scope, None, scope)
+            && record.observed_at <= evaluated_at
+    }) {
         let entries = current.entry(&observation.capability).or_default();
         if !entries.contains(&observation) {
             entries.push(observation);

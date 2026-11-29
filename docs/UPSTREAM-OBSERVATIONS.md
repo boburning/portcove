@@ -1542,8 +1542,23 @@ by project path. The measured cohort at `857ecab8c` is 2,785 listings, 2,766 wit
 GitHub project URLs and 2,501 distinct repositories (91 shared by several
 listings, the largest by 32); 19 listings have no GitHub project and are
 unsupported. That needs about 30 reads an hour, and conditional reads of
-unchanged repositories return `304`. Initial backfill takes about 17 admitted
-runs. A delivered count is current for seven days after its last success, which
+unchanged repositories return `304`.
+
+Production opportunities first read due projects in verified GraphQL batches of
+up to 100 (`repositoryPopularityBatchSize`), one admitted request each from the
+same lane allowance and the observation token's GraphQL quota. The query asks only
+for `databaseId`, `nameWithOwner`, `isPrivate` and `stargazerCount`. A batched
+count is accepted only for a public repository whose name equals the listing's
+project path and, once pinned, whose ID equals the pinned ID; GraphQL follows
+renames silently, so a renamed, transferred, missing or mismatched project is
+omitted and stays due for the ordinary REST read above, which alone applies the
+redirect and held-identity rules. A batched success records the count without a
+validator. A GraphQL quota or availability failure, or a query error that answers
+no project, stops batching for that run and leaves every remaining project to
+REST reads. Each batch request is limited to five seconds so a slow query cannot
+consume the release lanes' time. With batching, the whole
+cohort fits in one opportunity (about 26 requests); without it, initial backfill
+takes about 17 admitted runs. A delivered count is current for seven days after its last success, which
 covers the observed multi-hour delays of hosted schedules. Each report carries
 complete accounting (`enrolled_projects`, `enrolled_listings`, `observed`,
 `fresh`, `stale_retained`, `unavailable_without_count`, `held_identity`,

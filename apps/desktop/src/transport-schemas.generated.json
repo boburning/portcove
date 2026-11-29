@@ -17338,7 +17338,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -17528,7 +17528,7 @@
       },
       "environment_id": {
         "default": null,
-        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment and cannot inherit another device's evidence.",
+        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment: platform-level evidence for the\nexact release still applies, device-specific performance evidence does not.",
         "type": [
           "string",
           "null"
@@ -36988,7 +36988,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -49672,7 +49672,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -60541,7 +60541,7 @@
           },
           "fixes": {
             "default": [],
-            "description": "Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.",
+            "description": "Explicit accepted fixes. Only applicable (exact release and artifact) observed\ngameplay/save success can clear a failure.",
             "items": {
               "type": "string"
             },
@@ -60750,7 +60750,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {

@@ -64,7 +64,7 @@ export function useGameComparison({
         if (sequence.current !== invocation) return;
         if (
           report.format_version !== 1 ||
-          report.policy_version !== "balanced-v1" ||
+          report.policy_version !== "balanced-v2" ||
           !Array.isArray(report.ports)
         ) {
           throw new Error("Unsupported optional comparison result");

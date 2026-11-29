@@ -7140,6 +7140,14 @@
         "source_editions": []
       },
       "original_game_title": "13 Sentinels: Aegis Rim",
+      "artwork": {
+        "game_id": 28337,
+        "cover_id": 132976,
+        "image_id": "co2uls",
+        "image_sha256": "4ae77adc76d4a8f68cef82c567f94fa626ff7e15b81e373bb4929d23d5765aca",
+        "game_slug": "13-sentinels-aegis-rim",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -9741,7 +9749,16 @@
         "evidence_urls": [
           "https://github.com/AksharDP/xc2-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "xenoblade-chronicles-2-nintendo-switch-na-eu-3-0-1",
+            "title": "Xenoblade Chronicles 2 (Nintendo Switch, North America/Europe, 3.0.1)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/AksharDP/xc2-recomp/blob/acc493a919c192e7aa18383593be60c03a0ce348/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Xenoblade Chronicles 2",
       "platforms": [],
@@ -30622,7 +30639,16 @@
         "evidence_urls": [
           "https://github.com/CapTiveEel20/civrev-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "civilization-revolution-playstation-3-europe-bles00238",
+            "title": "Civilization Revolution (PlayStation 3, Europe, BLES00238)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/CapTiveEel20/civrev-port/blob/b60a36b8e9fc8abc85960e24da3b13b87db9e5e1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Civilization Revolution",
       "platforms": [],
@@ -34098,7 +34124,16 @@
         "evidence_urls": [
           "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mary-kate-and-ashley-magical-mystery-mall-playstation-us",
+            "title": "Mary-Kate and Ashley: Magical Mystery Mall (PlayStation, USA)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp/blob/29da9909ac4b0c27729b9f1a67756b9915e7c4a2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall",
       "platforms": [],
@@ -39282,7 +39317,16 @@
         "evidence_urls": [
           "https://github.com/TheBozos/DC_Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dark-cloud-playstation-2-us-scus-97111-1-02",
+            "title": "Dark Cloud (PlayStation 2, USA, SCUS-97111 v1.02)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/TheBozos/DC_Recomp/blob/a043405eab40ef0b3223dbe9588a37ab4e6d9f59/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dark Cloud",
       "platforms": [],
@@ -42755,7 +42799,16 @@
         "evidence_urls": [
           "https://github.com/dennisabalo18-bot/red-dead-revolver-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "red-dead-revolver-xbox-europe-pal",
+            "title": "Red Dead Revolver (Xbox, Europe/PAL)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dennisabalo18-bot/red-dead-revolver-pc/blob/f0756cdd21c940b06b157e4b39ba308fe42e9e45/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Red Dead Revolver",
       "platforms": [],
@@ -47735,6 +47788,14 @@
         "source_editions": []
       },
       "original_game_title": "Doritos Crash Course",
+      "artwork": {
+        "game_id": 18041,
+        "cover_id": 108900,
+        "image_id": "co2c10",
+        "image_sha256": "64392f98e3f43a30e035ffb7a831dcfcf640c9b7c327e153061b67cb841fb20a",
+        "game_slug": "doritos-crash-course",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -55938,7 +55999,16 @@
         "evidence_urls": [
           "https://github.com/Azzulin/FEW-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fire-emblem-warriors-nintendo-switch-us-1-5-0",
+            "title": "Fire Emblem Warriors (Nintendo Switch, USA, 1.5.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Azzulin/FEW-Recomp/blob/70d7d38a0fb29539abd1868c8ece3a7a4cae9389/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fire Emblem Warriors",
       "platforms": [],
@@ -70673,7 +70743,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/FF7Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "final-fantasy-vii-playstation-us-retail",
+            "title": "Final Fantasy VII (PlayStation, USA retail, 3 discs)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jcoker85/FF7Recomp/blob/a7a380dbc2e795f886f425c98cf9cef256ee470a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Final Fantasy VII",
       "platforms": [],
@@ -74297,7 +74376,16 @@
         "evidence_urls": [
           "https://github.com/Acranon/kf1-enhanced"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Acranon/kf1-enhanced/blob/ac147450249c95b8d7683300292a2761796cb611/README.md"
+            ],
+            "system": "playstation",
+            "id": "kings-field-japan-playstation",
+            "title": "King's Field (Japan, SLPS-00017)"
+          }
+        ]
       },
       "original_game_title": "King's Field (Japan)",
       "platforms": [],
@@ -76843,6 +76931,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -76862,6 +76958,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -76878,9 +76982,26 @@
         "evidence_urls": [
           "https://github.com/guisaifora-lab/LASRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-links-awakening-2019-switch-nintendo-switch-1-0-0",
+            "title": "The Legend of Zelda: Link's Awakening (2019 Switch, 1.0.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/guisaifora-lab/LASRecomp/blob/259513147dce1ec031263d1fbc7de5396801d697/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -81397,6 +81518,14 @@
         "source_editions": []
       },
       "original_game_title": "Marvel Ultimate Alliance 3: The Black Order",
+      "artwork": {
+        "game_id": 113109,
+        "cover_id": 81944,
+        "image_id": "co1r88",
+        "image_sha256": "e629fe3d533e1368dc13c728db276b9a3a5d55a35e4ff44dd9320e136741cfc0",
+        "game_slug": "marvel-ultimate-alliance-3-the-black-order",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -86882,6 +87011,14 @@
         "source_editions": []
       },
       "original_game_title": "Monster Hunter Tri",
+      "artwork": {
+        "game_id": 2268,
+        "cover_id": 130623,
+        "image_id": "co2ssf",
+        "image_sha256": "abc8c2ce40aadbf898611d982cccfe3e2fcc6c4f531afb42fa6ef3d489190d92",
+        "game_slug": "monster-hunter-tri",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -86920,6 +87057,14 @@
         "source_editions": []
       },
       "original_game_title": "Gran Turismo 5",
+      "artwork": {
+        "game_id": 1602,
+        "cover_id": 93730,
+        "image_id": "co20bm",
+        "image_sha256": "6072f26d5a971c4bda0e764d1caac7575398d998a502de9a60b90af40ec6bc33",
+        "game_slug": "gran-turismo-5",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103267,9 +103412,34 @@
         "evidence_urls": [
           "https://github.com/linuxopt/PokeZ-ARecomp-Online"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103286,9 +103456,34 @@
         "evidence_urls": [
           "https://github.com/lucabravi/MonZaMac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143953,6 +144148,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143972,6 +144175,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143991,6 +144202,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -144010,6 +144229,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -147707,6 +147934,14 @@
         "source_editions": []
       },
       "original_game_title": "Unicorn Overlord",
+      "artwork": {
+        "game_id": 68353,
+        "cover_id": 330516,
+        "image_id": "co7310",
+        "image_sha256": "82d5a9db373079330736b880d24d2d4d751bfdf418499684a46bd333e1a9ec85",
+        "game_slug": "unicorn-overlord--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },

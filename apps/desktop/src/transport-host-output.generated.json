@@ -4481,7 +4481,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -31660,7 +31660,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {

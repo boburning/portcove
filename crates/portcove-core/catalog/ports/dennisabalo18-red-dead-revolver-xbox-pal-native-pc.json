@@ -23,7 +23,16 @@
       "format_version": 1,
       "id": "red-dead-revolver",
       "evidence_urls": ["https://github.com/dennisabalo18-bot/red-dead-revolver-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "red-dead-revolver-xbox-europe-pal",
+          "title": "Red Dead Revolver (Xbox, Europe/PAL)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/dennisabalo18-bot/red-dead-revolver-pc/blob/f0756cdd21c940b06b157e4b39ba308fe42e9e45/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Red Dead Revolver"
   }

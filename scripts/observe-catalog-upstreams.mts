@@ -4,6 +4,10 @@ import {
 } from "./listing-upstream-observation.mts";
 import type { RepositoryPopularityRead } from "./repository-popularity.mts";
 import {
+  repositoryPopularityQuery,
+  verifiedRepositoryPopularityReads,
+} from "./repository-popularity.mts";
+import {
   acceptedObservationPosition,
   acceptedObservationAdvanced,
   catalogProgressPosition,
@@ -281,6 +285,8 @@ export async function runCatalogUpstreams(
     gameBananaFetch?: typeof fetch;
     quiverFetch?: typeof fetch;
     observeFirstPartyModLinks?: boolean;
+    /** Production opportunities only: batched GraphQL star reads. */
+    batchRepositoryPopularity?: boolean;
     launcherRootAvailability?: LauncherRootAvailability;
     launcherModRequestLimit?: number;
     reciprocalModRequestLimit?: number;
@@ -796,6 +802,99 @@ export async function runCatalogUpstreams(
         : {}),
       ...(popularityMetadata
         ? {
+            // One verified GraphQL read for many projects. It shares the
+            // launcher root query's GraphQL quota view; any failure leaves
+            // every project due for its ordinary REST read below.
+            ...(runtime.batchRepositoryPopularity &&
+            observationToken &&
+            launcherRootToken === observationToken
+              ? {
+                  observeRepositoryPopularityBatch: async (subjects, account) => {
+                    const quota = launcherRootAvailability.rate;
+                    if (
+                      launcherRootAvailability.unavailable ||
+                      (githubScope.deferral.primary.get("graphql") ?? 0) > Date.now() ||
+                      (quota?.limit != null &&
+                        quota.remaining != null &&
+                        quota.remaining <= Math.max(1, Math.ceil(quota.limit * 0.05)) &&
+                        Date.parse(quota.resetAt ?? "") > now())
+                    )
+                      return undefined;
+                    const client = await createGitHubClient({
+                      credential: { kind: "explicit", token: observationToken },
+                      // A slow batch must not consume the release lanes' time;
+                      // REST reads remain the fallback.
+                      deadline: Math.min(githubScope.deadline, performance.now() + 5000),
+                      maxBytes: Math.min(256 * 1024, config.budget.response_bytes),
+                      deferral: githubScope.deferral,
+                      ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+                      allowRequest: (method, url) =>
+                        method === "POST" && url.href === "https://api.github.com/graphql",
+                    });
+                    let accountingFailure: ObservationFailure | undefined;
+                    try {
+                      const response = await client.request({
+                        method: "POST",
+                        url: "https://api.github.com/graphql",
+                        data: { query: repositoryPopularityQuery(subjects) },
+                        request: {
+                          portcove: {
+                            replay: "pure-query",
+                            attempts: 0,
+                            maxAttempts: 1,
+                            reserve: () => {
+                              account.admitRequest();
+                              return {
+                                consumeBytes: (bytes: number) => {
+                                  try {
+                                    account.consumeResponseBytes(bytes);
+                                  } catch (error) {
+                                    if (error instanceof ObservationFailure)
+                                      accountingFailure = error;
+                                    throw error;
+                                  }
+                                },
+                                settle: ({ rate }: GitHubAttemptObservation) => {
+                                  if (rate?.resource === "graphql")
+                                    launcherRootAvailability.rate = rate;
+                                },
+                              };
+                            },
+                          },
+                        },
+                      });
+                      const envelope: unknown = response.data;
+                      // Partial GraphQL errors (for example one missing
+                      // repository) still verify every answered alias; an
+                      // error that answered nothing stops batching this run.
+                      if (response.status !== 200 || !isRecord(envelope)) return undefined;
+                      const reads = verifiedRepositoryPopularityReads(subjects, envelope.data);
+                      if (envelope.errors !== undefined && reads.size === 0) return undefined;
+                      return reads;
+                    } catch (error) {
+                      if (accountingFailure) throw accountingFailure;
+                      if (!(error instanceof GitHubApiError)) throw error;
+                      if (
+                        error.code === "rate_limited" &&
+                        githubScope.deferral.secondary > Date.now()
+                      ) {
+                        const retryAt = boundedProviderRetryTime(
+                          Date.now(),
+                          githubScope.deferral.secondary,
+                        );
+                        throw new ObservationFailure(
+                          "rate-limit",
+                          "GitHub secondary quota defers the shared observer",
+                          retryAt === null ? undefined : new Date(retryAt).toISOString(),
+                        );
+                      }
+                      if (error.status === 401 || error.status === 403)
+                        launcherRootAvailability.unavailable = true;
+                      return undefined;
+                    }
+                  },
+                }
+              : {}),
             observeRepositoryPopularity: async (subject, etag, pinnedId, account) => {
               const read: PopularityRead = async (endpoint, validator) => {
                 account.admitRequest();
@@ -1392,6 +1491,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             gameBananaFetch: fetch,
             quiverFetch: fetch,
             observeFirstPartyModLinks: true,
+            batchRepositoryPopularity: true,
           });
     if (process.env.GITHUB_OUTPUT && deadline === undefined) {
       if (/[\r\n]/u.test(result.handoff_directory)) throw new Error("Invalid artifact output path");

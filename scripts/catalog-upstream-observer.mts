@@ -3,12 +3,14 @@ import {
   dueRepositoryPopularitySubjects,
   recordRepositoryPopularityAttempt,
   repositoryPopularityAccounting,
+  repositoryPopularityBatchSize,
   repositoryPopularityMaximum,
   repositoryPopularitySubjects,
   validateRepositoryPopularityProgress,
 } from "./repository-popularity.mts";
 import type {
   RepositoryPopularityAccounting,
+  RepositoryPopularityBatchSubject,
   RepositoryPopularityProgress,
   RepositoryPopularityRead,
   RepositoryPopularitySubject,
@@ -785,6 +787,19 @@ export interface CatalogObservationOptions extends Pick<
       Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
     >,
   ) => Promise<RepositoryPopularityRead>;
+  /**
+   * Optional verified GraphQL read of many projects in one admitted request.
+   * Returns REST-shaped bodies only for exactly verified projects; omitted
+   * projects stay due for `observeRepositoryPopularity`. `undefined` means
+   * the batch path is unavailable for this run.
+   */
+  observeRepositoryPopularityBatch?: (
+    subjects: RepositoryPopularityBatchSubject[],
+    account: {
+      admitRequest: () => void;
+      consumeResponseBytes: (bytes: number | null) => void;
+    },
+  ) => Promise<Map<string, unknown> | undefined>;
   repositoryPopularityRequestLimit?: number;
   readmeProjectId?: (
     slug: string,
@@ -2042,7 +2057,65 @@ export async function advanceCatalogObservations(
     const account = { admitRequest, observeResponse, consumeResponseBytes };
     const allowance = Math.max(0, Math.floor(options.repositoryPopularityRequestLimit ?? 0));
     let popularityCapacityBlocked = false;
-    for (const subject of due) {
+    // At the lane's tracked-project bound, existing entries keep renewing
+    // and new projects wait; the checkpoint never exceeds its validator.
+    const withinBound = (key: string) => {
+      if (progress[key] || Object.keys(progress).length < repositoryPopularityMaximum) return true;
+      popularityCapacityBlocked = true;
+      return false;
+    };
+    const admissible = due;
+    const batched = new Set<string>();
+    if (options.observeRepositoryPopularityBatch) {
+      // Leave room for at least one REST read and its ID-bound follow-up.
+      for (
+        let offset = 0;
+        offset < admissible.length &&
+        !options.signal?.aborted &&
+        requests - before + 3 <= allowance &&
+        capacity() >= 1 &&
+        deadline - now() >= 1000;
+        offset += repositoryPopularityBatchSize
+      ) {
+        const chunk = admissible
+          .slice(offset, offset + repositoryPopularityBatchSize)
+          .filter((subject) => withinBound(subject.key));
+        if (chunk.length === 0) continue;
+        let reads: Map<string, unknown> | undefined;
+        try {
+          reads = await options.observeRepositoryPopularityBatch(
+            chunk.map(({ key, slug }) => ({
+              key,
+              slug,
+              pinnedId: progress[key]?.repository_id ?? null,
+            })),
+            { admitRequest: () => admitRequest("graphql"), consumeResponseBytes },
+          );
+        } catch (cause) {
+          if (!(cause instanceof ObservationFailure)) throw cause;
+          if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+          // The REST path below still runs within its own allowance.
+          break;
+        }
+        if (!reads) break;
+        for (const subject of chunk) {
+          const body = reads.get(subject.key);
+          if (body === undefined || !withinBound(subject.key)) continue;
+          const previous = progress[subject.key];
+          progress[subject.key] = recordRepositoryPopularityAttempt(
+            subject,
+            { status: "observed", etag: null, body },
+            previous,
+            now(),
+            template.cadence_hours,
+          );
+          attempts.push({ key: subject.key, previous });
+          batched.add(subject.key);
+        }
+      }
+    }
+    for (const subject of admissible) {
+      if (batched.has(subject.key)) continue;
       if (
         options.signal?.aborted ||
         // A moved repository may need a second, ID-bound read.
@@ -2051,13 +2124,8 @@ export async function advanceCatalogObservations(
         deadline - now() < 1000
       )
         break;
+      if (!withinBound(subject.key)) continue;
       const previous = progress[subject.key];
-      // At the lane's tracked-project bound, existing entries keep renewing
-      // and new projects wait; the checkpoint never exceeds its validator.
-      if (!previous && Object.keys(progress).length >= repositoryPopularityMaximum) {
-        popularityCapacityBlocked = true;
-        continue;
-      }
       let read: RepositoryPopularityRead;
       try {
         read = await options.observeRepositoryPopularity(

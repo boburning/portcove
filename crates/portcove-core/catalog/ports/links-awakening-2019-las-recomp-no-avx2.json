@@ -23,8 +23,25 @@
       "format_version": 1,
       "id": "the-legend-of-zelda-links-awakening-2019-switch",
       "evidence_urls": ["https://github.com/guisaifora-lab/LASRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-legend-of-zelda-links-awakening-2019-switch-nintendo-switch-1-0-0",
+          "title": "The Legend of Zelda: Link's Awakening (2019 Switch, 1.0.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/guisaifora-lab/LASRecomp/blob/259513147dce1ec031263d1fbc7de5396801d697/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)"
+    "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+    "artwork": {
+      "game_id": 115284,
+      "cover_id": 81482,
+      "image_id": "co1qve",
+      "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+      "game_slug": "the-legend-of-zelda-links-awakening--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -25,6 +25,14 @@
       "evidence_urls": ["https://github.com/Dittobyte/Zonith"],
       "source_editions": []
     },
-    "original_game_title": "The Legend of Zelda: Tears of the Kingdom"
+    "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+    "artwork": {
+      "game_id": 119388,
+      "cover_id": 274264,
+      "image_id": "co5vmg",
+      "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+      "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+      "match_kind": "underlying-game"
+    }
   }
 }

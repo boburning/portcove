@@ -17,6 +17,9 @@ export const repositoryPopularityFreshDays = 7;
 /** Bounded number of tracked projects; the catalog holds about 2,500. */
 export const repositoryPopularityMaximum = 16384;
 
+/** Repositories per verified GraphQL read; one admitted request each. */
+export const repositoryPopularityBatchSize = 100;
+
 const slugPattern = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/u;
 const reasonPattern = /^[a-z0-9-]{1,96}$/u;
 
@@ -426,4 +429,64 @@ export function deliveredProjectPopularity(
       fresh_until: prior.fresh_until,
     };
   return generated;
+}
+
+/** A due project for one batched read; the pinned ID must answer if present. */
+export interface RepositoryPopularityBatchSubject {
+  key: string;
+  slug: string;
+  pinnedId: number | null;
+}
+
+/**
+ * One GraphQL query for up to `repositoryPopularityBatchSize` repositories.
+ * Only public identity and the star count are requested.
+ */
+export function repositoryPopularityQuery(subjects: readonly RepositoryPopularityBatchSubject[]) {
+  if (subjects.length < 1 || subjects.length > repositoryPopularityBatchSize)
+    throw new Error(
+      `Repository popularity query must contain one to ${repositoryPopularityBatchSize} repositories`,
+    );
+  const aliases = subjects.map(({ slug }, index) => {
+    if (!slugPattern.test(slug)) throw new Error("Invalid repository popularity binding");
+    const [owner, name] = slug.split("/");
+    return `project${index}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { databaseId nameWithOwner isPrivate stargazerCount }`;
+  });
+  return `query PortcoveRepositoryPopularity { ${aliases.join("\n")} rateLimit { cost } }`;
+}
+
+/**
+ * REST-shaped bodies for the batched repositories GraphQL answered for exactly
+ * the listed public project: the same name (GraphQL silently follows renames,
+ * which only the ID-bound REST path may accept) and, once pinned, the same
+ * numeric identity. Anything else is omitted and stays due for its REST read.
+ */
+export function verifiedRepositoryPopularityReads(
+  subjects: readonly RepositoryPopularityBatchSubject[],
+  data: unknown,
+) {
+  const reads = new Map<string, { id: number; full_name: string; stargazers_count: number }>();
+  if (!isRecord(data)) return reads;
+  subjects.forEach(({ key, slug, pinnedId }, index) => {
+    const project = data[`project${index}`];
+    if (
+      !isRecord(project) ||
+      project.isPrivate !== false ||
+      !Number.isSafeInteger(project.databaseId) ||
+      Number(project.databaseId) <= 0 ||
+      (pinnedId !== null && project.databaseId !== pinnedId) ||
+      typeof project.nameWithOwner !== "string" ||
+      project.nameWithOwner.toLowerCase() !== slug.toLowerCase() ||
+      !slugPattern.test(project.nameWithOwner) ||
+      !Number.isSafeInteger(project.stargazerCount) ||
+      Number(project.stargazerCount) < 0
+    )
+      return;
+    reads.set(key, {
+      id: Number(project.databaseId),
+      full_name: project.nameWithOwner,
+      stargazers_count: Number(project.stargazerCount),
+    });
+  });
+  return reads;
 }

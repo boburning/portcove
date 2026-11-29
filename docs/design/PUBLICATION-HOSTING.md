@@ -54,11 +54,13 @@ safe before the switch and the switch itself is the cutover.
     name the verified commit and the receipt artifact
     (`pages-deployed-<commit>`), because artifacts cannot be listed by prefix.
     The pre-switch dry run records them too, so walks stay short from day one.
-  - Evidence reads are bounded per job (40 GitHub API calls for a producer, 150
-    for the reconciler; `POINTER_EVIDENCE_DEFERRED` past it) against the
-    repository's 1,000 requests an hour, and history windows are capped at the
-    walk bound. A pending producer-called deploy cancelled by a newer one is
-    accepted by its dependents only after a containment readback.
+  - Every GitHub API call is bounded per job (60 for a producer, 150 for the
+    reconciler, at most 900 by dispatch; `POINTER_EVIDENCE_DEFERRED` past it)
+    against the repository's 1,000 requests an hour, and history windows are
+    capped at the walk bound. Pre-switch dry runs checkpoint a verified tip
+    even while it trails `gh-pages`, so a deferred chain heals. A pending
+    producer-called deploy cancelled by a newer one is accepted by its
+    dependents only after a containment readback that follows `previous`.
   - The held controller's 6,000-file / 256 MiB bound warns instead of refusing:
     refusing would stop all publication whenever the body window is off.
     Mirroring before the switch has its own 256 MiB budget, so the switch waits

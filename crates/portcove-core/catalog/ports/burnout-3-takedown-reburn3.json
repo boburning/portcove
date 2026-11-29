@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "burnout-3-takedown-reburn3",
+    "origin": {
+      "project_url": "https://github.com/reburndev/reburn3",
+      "repository": {
+        "host": "github.com",
+        "id": "626884701"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "burnout-3-takedown-reburn3",
     "project_url": "https://github.com/reburndev/reburn3",

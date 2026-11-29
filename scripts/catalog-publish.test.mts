@@ -5117,3 +5117,134 @@ void test("the scheduled game media receipt honours the shared due-identity boun
   );
   assert.throws(() => readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit + 1)));
 });
+
+void test("a selected source older than the Pages helpers publishes gh-pages as before, or stops before signing (source skew)", () => {
+  // Run 46287980969: this workflow ran from main's head, but the selected
+  // CI-green source predated #9551, so publish failed with MODULE_NOT_FOUND
+  // after signing. Before the switch such a source publishes exactly as
+  // before (mirror unavailable); otherwise it stops in prepare, before signing.
+  const workflow = read("catalog-publish.yml");
+  const steps = workflow.jobs.prepare!.steps!;
+  const guard = steps.find(({ name }) => name === "Require a compatible CI-green source")!;
+  const selected = steps.findIndex(({ id }) => id === "commit");
+  assert.ok(selected >= 0 && steps.indexOf(guard) > selected);
+  const run = (cwd: string, site: Record<string, string>) => {
+    const output = path.join(mkdtempSync(path.join(os.tmpdir(), "guard-out-")), "out");
+    writeFileSync(output, "");
+    try {
+      const stdout = execFileSync("bash", ["-e", "-c", guard.run!], {
+        cwd,
+        env: {
+          ...process.env,
+          HISTORY_BOOTSTRAP: "",
+          GITHUB_OUTPUT: output,
+          SITE_MODE: "",
+          SITE_SOURCE: "",
+          SITE_RELATION: "",
+          ...site,
+        },
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+      return { status: 0, stdout, output: readFileSync(output, "utf8") };
+    } catch (error) {
+      const failure = error as { status: number; stdout: string };
+      return {
+        status: failure.status,
+        stdout: failure.stdout,
+        output: readFileSync(output, "utf8"),
+      };
+    }
+  };
+  const branch = { SITE_MODE: "legacy", SITE_SOURCE: "gh-pages" };
+  const older = mkdtempSync(path.join(os.tmpdir(), "catalog-older-source-"));
+  try {
+    // An older source: the earlier catalog helpers, no Pages helpers.
+    for (const file of [
+      "scripts/catalog-pages-overlay.mts",
+      "scripts/catalog-definition-reader-gate.mts",
+      "scripts/listing-cover-reader-proof.mts",
+    ]) {
+      mkdirSync(path.dirname(path.join(older, file)), { recursive: true });
+      writeFileSync(path.join(older, file), "");
+    }
+    // Branch source, pre-switch pointer: publish as before, mirror unavailable.
+    const legacy = run(older, branch);
+    assert.equal(legacy.status, 0, legacy.stdout);
+    assert.match(legacy.output, /^pages_helpers=false$/mu);
+    assert.match(legacy.stdout, /publishing to gh-pages as before/u);
+    // The Actions source, or a workflow-era pointer after a flip-back, needs
+    // the helpers: stop before signing.
+    for (const site of [
+      { SITE_MODE: "workflow", SITE_SOURCE: "generation" },
+      { ...branch, SITE_RELATION: "equal" },
+      { SITE_MODE: "legacy", SITE_SOURCE: "generation" },
+    ]) {
+      const refused = run(older, site);
+      assert.equal(refused.status, 1, JSON.stringify(site));
+      assert.match(refused.stdout, /supports Pages generations/u);
+    }
+    // An older helper that lacks a subcommand this workflow calls counts as
+    // missing too (here: no `readback ... --generation tip`).
+    mkdirSync(path.join(older, ".github/actions/pages-generation"), { recursive: true });
+    writeFileSync(path.join(older, ".github/actions/pages-generation/action.yml"), "");
+    writeFileSync(
+      path.join(older, "scripts/pages-site.mts"),
+      [
+        'if (command === "mode") {}',
+        'switch (command) { case "checkout": case "sync-legacy": case "readback": }',
+        "export function syncLegacy() {}",
+        "export function advanceOrReport() {}",
+      ].join("\n"),
+    );
+    assert.match(run(older, branch).output, /^pages_helpers=false$/mu);
+    assert.equal(run(older, { SITE_MODE: "workflow", SITE_SOURCE: "generation" }).status, 1);
+  } finally {
+    rmSync(older, { recursive: true, force: true });
+  }
+  // This source has every helper the workflow calls.
+  const current = run(path.resolve(import.meta.dirname, ".."), {
+    SITE_MODE: "workflow",
+    SITE_SOURCE: "generation",
+  });
+  assert.equal(current.status, 0, current.stdout);
+  assert.match(current.output, /^pages_helpers=true$/mu);
+  // Signing jobs depend on prepare, so a refusal comes before any signing.
+  for (const [name, job] of Object.entries(workflow.jobs))
+    if (/sign/u.test(name)) assert.ok(([job.needs].flat() as string[]).includes("prepare"), name);
+  assert.equal(
+    (workflow.jobs.prepare as { outputs?: Record<string, string> }).outputs!.pages_helpers,
+    "${{ steps.source.outputs.pages_helpers }}",
+  );
+});
+
+void test("without the Pages helpers the workflow revision's controller gates every legacy push", () => {
+  // The behaviour (a complete, digest-bound pointer; the route changing during
+  // a retry) runs against a real remote in pages-site.test.mts. This pins the
+  // wiring: the gate comes from GITHUB_SHA, never from the older payload source.
+  const workflow = read("catalog-publish.yml");
+  const publish = workflow.jobs.publish!;
+  const route = publish.steps!.find(({ id }) => id === "route")!.run!;
+  assert.match(route, /git worktree add --quiet --detach "\$controller" "\$GITHUB_SHA"/u);
+  assert.match(route, /node "\$controller\/scripts\/pages-site\.mts" legacy-gate/u);
+  assert.doesNotMatch(route, /curl|legacy_commit/u);
+  const step = publish.steps!.find(({ id }) => id === "publish")!;
+  assert.match(step.run!, /mode="\$PAGES_MODE"/u);
+  assert.match(
+    step.run!,
+    /if \[ "\$PAGES_HELPERS" != false \]; then[\s\S]*?sync-legacy[\s\S]*?else[\s\S]*?"\$PAGES_CONTROLLER\/scripts\/pages-site\.mts" legacy-gate/u,
+  );
+  // Every retry fetches the new base with a forced refspec (a depth-1 fetch
+  // cannot prove it descends from the previous attempt's).
+  assert.match(step.run!, /git fetch --quiet --depth=1 origin \+refs\/heads\/gh-pages:/u);
+  assert.equal(
+    (publish.steps!.find(({ id }) => id === "generation") as { if?: string }).if,
+    "env.PAGES_HELPERS != 'false'",
+  );
+  // The readback job calls the helper only for a cancelled workflow-source
+  // deploy, which a source without the helpers never reaches.
+  const proof = workflow.jobs.readback!.steps!.find(({ run }) =>
+    run?.includes("pages-site.mts readback"),
+  )!;
+  assert.equal(proof.if, "needs.deploy.result == 'cancelled'");
+});

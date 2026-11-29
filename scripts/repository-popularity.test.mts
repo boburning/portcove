@@ -8,8 +8,11 @@ import {
   projectPopularity,
   recordRepositoryPopularityAttempt,
   repositoryPopularityAccounting,
+  repositoryPopularityBatchSize,
+  repositoryPopularityQuery,
   repositoryPopularitySubjects,
   validateRepositoryPopularityProgress,
+  verifiedRepositoryPopularityReads,
 } from "./repository-popularity.mts";
 import type { RepositoryPopularityProgress } from "./repository-popularity.mts";
 
@@ -320,4 +323,69 @@ void test("compact delivery carries stars only at format 22 and retains them acr
     { now: t0 + 300 * hour, compatible: { format_version: 22, listings: [listing] } },
   );
   assert.deepEqual(read(retained.bytes).project_popularity, delivered);
+});
+
+void test("a batched read accepts only the exact public project and its pinned identity", () => {
+  const subjects = [
+    { key: "owner/engine", slug: "Owner/Engine", pinnedId: null },
+    { key: "owner/pinned", slug: "owner/pinned", pinnedId: 7 },
+    { key: "owner/moved", slug: "owner/moved", pinnedId: null },
+    { key: "owner/swapped", slug: "owner/swapped", pinnedId: 9 },
+    { key: "owner/private", slug: "owner/private", pinnedId: null },
+    { key: "owner/missing", slug: "owner/missing", pinnedId: null },
+    { key: "owner/negative", slug: "owner/negative", pinnedId: null },
+    { key: "owner/zero", slug: "owner/zero", pinnedId: null },
+  ];
+  const query = repositoryPopularityQuery(subjects);
+  assert.match(query, /project0: repository\(owner: "Owner", name: "Engine"\)/u);
+  assert.match(query, /stargazerCount/u);
+  assert.doesNotMatch(query, /defaultBranchRef|issues|pullRequests/u);
+  const project = (id: number, name: string, stars: number, isPrivate = false) => ({
+    databaseId: id,
+    nameWithOwner: name,
+    isPrivate,
+    stargazerCount: stars,
+  });
+  const reads = verifiedRepositoryPopularityReads(subjects, {
+    project0: project(1, "owner/engine", 42),
+    project1: project(7, "owner/pinned", 3),
+    // GraphQL follows a rename; only the ID-bound REST path may accept it.
+    project2: project(3, "new-owner/moved", 5),
+    // The same path now names a different repository than the pinned one.
+    project3: project(10, "owner/swapped", 5),
+    project4: project(4, "owner/private", 5, true),
+    project5: null,
+    project6: project(6, "owner/negative", -1),
+    project7: project(8, "owner/zero", 0),
+  });
+  assert.deepEqual([...reads.keys()], ["owner/engine", "owner/pinned", "owner/zero"]);
+  assert.deepEqual(reads.get("owner/engine"), {
+    id: 1,
+    full_name: "owner/engine",
+    stargazers_count: 42,
+  });
+  // A verified body records exactly like a REST read, including a real zero.
+  const zero = recordRepositoryPopularityAttempt(
+    { key: "owner/zero", slug: "owner/zero", port_ids: ["z"] },
+    { status: "observed", etag: null, body: reads.get("owner/zero") },
+    undefined,
+    t0,
+    6,
+  );
+  assert.equal(zero.outcome, "observed");
+  assert.equal(zero.last_success?.stargazers_count, 0);
+  assert.equal(verifiedRepositoryPopularityReads(subjects, null).size, 0);
+  assert.throws(() => repositoryPopularityQuery([]));
+  assert.throws(() =>
+    repositoryPopularityQuery(
+      Array.from({ length: repositoryPopularityBatchSize + 1 }, (_, index) => ({
+        key: `o/r${index}`,
+        slug: `o/r${index}`,
+        pinnedId: null,
+      })),
+    ),
+  );
+  assert.throws(() =>
+    repositoryPopularityQuery([{ key: "x", slug: 'o/r") { x } #', pinnedId: null }]),
+  );
 });
