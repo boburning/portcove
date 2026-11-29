@@ -6119,8 +6119,12 @@ Each run, in one concurrency group (`listing-facts-batch`):
    `automation/listing-facts-batch-<run id>` and opened as a pull request by
    the job's App, after the deliver job checks, before it mints the token,
    that the applied patch and facts table are the ones the outputs record
-   names. Its required checks start on their own. Only then is the worker
-   state saved.
+   names. Before minting, delivery checks the patch against the current
+   protected main. It qualifies only the exact data-only composition, with
+   unchanged baseline facts, enrollment and qualification rules. If these
+   checks fail or main advances during qualification, delivery preserves the
+   artifacts and leaves the worker state in place. An opened pull request runs
+   its required checks normally. Only after it opens is the worker state saved.
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
 

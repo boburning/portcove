@@ -68,6 +68,7 @@ import {
   changedEntries,
   changedPaths,
   checkerChanges,
+  deliveryRuleChanges,
   checkerPaths,
   checkerSeparationProblem,
   factsEntryCount,
@@ -491,6 +492,20 @@ void test("the facts table and the code that checks it must be separate changes 
       checker,
     ),
     ["crates/portcove-core/src/package_shape/machine.rs"],
+  );
+  const runtime = "apps/desktop/src/catalog-values.generated.ts";
+  const declaration = "apps/desktop/src/transport-types.generated.d.ts";
+  assert.deepEqual(
+    deliveryRuleChanges(
+      [
+        runtime,
+        declaration,
+        ".github/workflows/ci.yml",
+        "scripts/catalog-generated-registration.mts",
+      ],
+      [...checker, declaration],
+    ),
+    [runtime, "scripts/catalog-generated-registration.mts"],
   );
   const facts = batchAllowlist[0];
   const enrollment = batchAllowlist[1];
@@ -2891,6 +2906,21 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
   );
   // The App token opens the pull request; the state is saved only after.
   const deliver = workflow.jobs.deliver!;
+  const qualification = deliver.steps.find((step) => step.id === "batch")!;
+  const mintDeliver = deliver.steps.findIndex((step) =>
+    step.uses?.startsWith("actions/create-github-app-token@"),
+  );
+  assert.ok(deliver.steps.indexOf(qualification) < mintDeliver);
+  assert.match(qualification.run!, /--run-id "\$GITHUB_RUN_ID" --producer-sha "\$base"/u);
+  assert.match(qualification.run!, /git merge-base --is-ancestor "\$base" "\$target"/u);
+  assert.ok(
+    qualification.run!.indexOf('delivery-rules-check --base "$base" --head "$target"') >= 0 &&
+      qualification.run!.indexOf('delivery-rules-check --base "$base" --head "$target"') <
+        qualification.run!.indexOf("merge-tree --write-tree"),
+  );
+  assert.match(qualification.run!, /git diff --quiet "\$commit" "\$tree" -- "\$\{inputs\[@\]\}"/u);
+  assert.match(qualification.run!, /jq -e '\.ok == true'/u);
+  assert.match(qualification.run!, /git ls-remote --exit-code origin refs\/heads\/main/u);
   const pushed = deliver.steps.find((step) => step.name === "Push the one-commit batch branch")!;
   const opened = deliver.steps.find((step) => /open-pull-request/u.test(step.run ?? ""))!;
   assert.ok(deliver.steps.indexOf(pushed) < deliver.steps.indexOf(opened));
@@ -2959,7 +2989,7 @@ void test("deliver and merge never execute batch or artifact content; the mint c
       assert.ok(!step.uses?.startsWith("./"), label);
       assert.doesNotMatch(
         body,
-        /\b(?:pnpm|npm|npx|yarn|corepack|cargo|make|source)\b|(?:^|[\s;&|(])(?:bash|sh|\.)\s+\S|(?:^|[\s;&|(])\.\//u,
+        /\b(?:pnpm(?!-(?:lock|workspace)\.yaml\b)|npm|npx|yarn|corepack|cargo|make|source)\b|(?:^|[\s;&|(])(?:bash|sh|\.)\s+\S|(?:^|[\s;&|(])\.\//u,
         label,
       );
       assert.doesNotMatch(
@@ -2969,11 +2999,18 @@ void test("deliver and merge never execute batch or artifact content; the mint c
       for (const match of body.matchAll(/(?:^|[\s;&|(=])node\s+(\S+)/gu)) {
         const script = match[1]!;
         if (trusted.test(script)) continue;
-        // The one exception: catalog generation in a checkout of main's tip
-        // that received only the allowlisted data files of the composition,
-        // proven equal to it before anything runs there.
-        assert.equal(name, "merge", `${label} runs ${script}`);
-        assert.equal(script, '"$RUNNER_TEMP/main/scripts/generate-catalog.mts"', label);
+        // A checkout of the protected target may run bounded checks after
+        // its exact data-only composition has been proved.
+        if (name === "merge") {
+          assert.equal(script, '"$RUNNER_TEMP/main/scripts/generate-catalog.mts"', label);
+        } else {
+          assert.equal(script, '"$RUNNER_TEMP/main/scripts/listing-facts-batch.mts"', label);
+          assert.match(
+            body.slice(match.index).split("\n", 1)[0]!,
+            /node "\$RUNNER_TEMP\/main\/scripts\/listing-facts-batch\.mts"\s+(?:verify --base "\$target" --own-run true --reproduce false|capacity --output "\$work\/delivery-capacity\.json")$/u,
+            label,
+          );
+        }
         const checked = body.indexOf(
           `test "$(git -C "$RUNNER_TEMP/main" rev-parse 'HEAD^{tree}')" = "$tree"`,
         );
