@@ -54,8 +54,28 @@
     "original_game": {
       "format_version": 1,
       "id": "lost-odyssey",
-      "evidence_urls": ["https://github.com/freefrank/LostOdysseyRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/freefrank/LostOdysseyRecomp",
+        "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
+      ],
+      "source_editions": [
+        {
+          "id": "lost-odyssey-xbox-360-asian-multilingual",
+          "title": "Lost Odyssey (Xbox 360, Asian multilingual four-disc set)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
+          ]
+        },
+        {
+          "id": "lost-odyssey-xbox-360-usa-europe",
+          "title": "Lost Odyssey (Xbox 360, USA/Europe four-disc set)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
+          ]
+        }
+      ]
     },
     "original_game_title": "Lost Odyssey"
   }

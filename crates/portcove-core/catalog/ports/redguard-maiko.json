@@ -46,8 +46,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-elder-scrolls-adventures-redguard",
-      "evidence_urls": ["https://github.com/michidk/maiko/blob/v1.1.0/README.md#setup"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/michidk/maiko/blob/v1.1.0/README.md#setup",
+        "https://github.com/michidk/maiko/blob/ae8117e0da3af07ed751c1ab62101d702861238f/README.md#L53-L53"
+      ],
+      "source_editions": [
+        {
+          "id": "the-elder-scrolls-adventures-redguard-dos-gog-cd",
+          "title": "The Elder Scrolls Adventures: Redguard (DOS, GOG or CD Glide build)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/michidk/maiko/blob/ae8117e0da3af07ed751c1ab62101d702861238f/README.md#L53-L53"
+          ]
+        }
+      ]
     },
     "artwork": {
       "game_id": 55,

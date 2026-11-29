@@ -38,9 +38,19 @@
       "id": "super-mario-world-2-yoshis-island",
       "evidence_urls": [
         "https://github.com/Edwin2929/sma3-recomp-android./blob/Descarga/README.md",
-        "https://github.com/Edwin2929/sma3-recomp-android."
+        "https://github.com/Edwin2929/sma3-recomp-android.",
+        "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-mario-advance-3-game-boy-advance-usa",
+          "title": "Yoshi’s Island: Super Mario Advance 3 (Game Boy Advance, USA)",
+          "system": "game-boy-advance",
+          "evidence_urls": [
+            "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Mario World 2: Yoshi's Island"
   }

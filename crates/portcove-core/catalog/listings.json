@@ -18869,9 +18869,19 @@
         "format_version": 1,
         "id": "alisia-dragoon",
         "evidence_urls": [
-          "https://github.com/ohackercego/AlisiaDragoonRecomp"
+          "https://github.com/ohackercego/AlisiaDragoonRecomp",
+          "https://github.com/ohackercego/AlisiaDragoonRecomp/blob/765da0bcfa6cb563859cbcb8435b0fde4718d6e5/README.md#L3-L16"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "alisia-dragoon-mega-drive-genesis-usa",
+            "title": "Alisia Dragoon (Sega Genesis, USA)",
+            "system": "mega-drive-genesis",
+            "evidence_urls": [
+              "https://github.com/ohackercego/AlisiaDragoonRecomp/blob/765da0bcfa6cb563859cbcb8435b0fde4718d6e5/README.md#L3-L16"
+            ]
+          }
+        ]
       }
     },
     {
@@ -19894,9 +19904,43 @@
         "format_version": 1,
         "id": "animal-crossing-new-horizons",
         "evidence_urls": [
-          "https://github.com/Nycolazs/ACNHRecomp"
+          "https://github.com/Nycolazs/ACNHRecomp",
+          "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "animal-crossing-new-horizons-nintendo-switch-1-0-0",
+            "title": "Animal Crossing: New Horizons (Nintendo Switch, 1.0.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+            ]
+          },
+          {
+            "id": "animal-crossing-new-horizons-nintendo-switch-2-0-7",
+            "title": "Animal Crossing: New Horizons (Nintendo Switch, 2.0.7)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+            ]
+          },
+          {
+            "id": "animal-crossing-new-horizons-nintendo-switch-3-0-2",
+            "title": "Animal Crossing: New Horizons (Nintendo Switch, 3.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+            ]
+          },
+          {
+            "id": "animal-crossing-new-horizons-nintendo-switch-3-0-3",
+            "title": "Animal Crossing: New Horizons (Nintendo Switch, 3.0.3)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+            ]
+          }
+        ]
       }
     },
     {
@@ -23456,9 +23500,21 @@
         "format_version": 1,
         "id": "kamen-rider-battride-war",
         "evidence_urls": [
-          "https://github.com/robertoqimin/battride-war-recomp"
+          "https://github.com/robertoqimin/battride-war-recomp",
+          "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L5-L5",
+          "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L21-L26"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kamen-rider-battride-war-playstation-3-japan-bljs10220",
+            "title": "Kamen Rider: Battride War (PlayStation 3, Japan, BLJS10220)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L5-L5",
+              "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L21-L26"
+            ]
+          }
+        ]
       }
     },
     {
@@ -28695,9 +28751,27 @@
         "id": "civilization-iii",
         "evidence_urls": [
           "https://github.com/C7-Game/OpenCiv3/blob/5a2a868b3411db71528d7b0fd51d80cdbb37aac1/README.md",
-          "https://github.com/C7-Game/OpenCiv3"
+          "https://github.com/C7-Game/OpenCiv3",
+          "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "civilization-iii-complete-pc",
+            "title": "Civilization III Complete (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
+            ]
+          },
+          {
+            "id": "civilization-iii-conquests-pc",
+            "title": "Civilization III: Conquests (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
+            ]
+          }
+        ]
       }
     },
     {
@@ -29552,9 +29626,19 @@
         "id": "outrun",
         "evidence_urls": [
           "https://github.com/Endprodukt/cannonball-dx/blob/afbe061c50ad1aa50795daa98e4ab689a4d3ca46/README.md",
-          "https://github.com/Endprodukt/cannonball-dx"
+          "https://github.com/Endprodukt/cannonball-dx",
+          "https://github.com/Endprodukt/cannonball-dx/blob/09edd625138d5b95bc41b184ee8bda0e0d7c4b8b/README.md#L129-L144"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "outrun-revision-b-arcade",
+            "title": "OutRun (arcade Revision B)",
+            "system": "arcade",
+            "evidence_urls": [
+              "https://github.com/Endprodukt/cannonball-dx/blob/09edd625138d5b95bc41b184ee8bda0e0d7c4b8b/README.md#L129-L144"
+            ]
+          }
+        ]
       }
     },
     {
@@ -29625,9 +29709,19 @@
         "id": "outrun",
         "evidence_urls": [
           "https://github.com/djyt/cannonball#readme",
-          "https://github.com/djyt/cannonball"
+          "https://github.com/djyt/cannonball",
+          "https://github.com/djyt/cannonball/blob/27493ebf62be3498dff93ed6a45e8e2db819bae1/README.md#L50-L55"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "outrun-revision-b-arcade",
+            "title": "OutRun (arcade Revision B)",
+            "system": "arcade",
+            "evidence_urls": [
+              "https://github.com/djyt/cannonball/blob/27493ebf62be3498dff93ed6a45e8e2db819bae1/README.md#L50-L55"
+            ]
+          }
+        ]
       }
     },
     {
@@ -40337,9 +40431,21 @@
         "id": "dead-rising-2-case-west",
         "evidence_urls": [
           "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp",
-          "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/releases/tag/v1.1.2"
+          "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/releases/tag/v1.1.2",
+          "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L5-L10",
+          "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L46-L55"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dead-rising-2-case-west-xbox-360",
+            "title": "Dead Rising 2: Case West (Xbox 360 XBLA)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L5-L10",
+              "https://github.com/wivi514/Dead_Rising_2_Case_West_Xenon_Recomp/blob/ba78bde572d654022f35e00eb9860be6c4583456/README.md#L46-L55"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dead Rising 2: Case West"
     },
@@ -49847,9 +49953,19 @@
         "id": "super-mario-world-2-yoshis-island",
         "evidence_urls": [
           "https://github.com/Edwin2929/sma3-recomp-android./blob/Descarga/README.md",
-          "https://github.com/Edwin2929/sma3-recomp-android."
+          "https://github.com/Edwin2929/sma3-recomp-android.",
+          "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-mario-advance-3-game-boy-advance-usa",
+            "title": "Yoshi’s Island: Super Mario Advance 3 (Game Boy Advance, USA)",
+            "system": "game-boy-advance",
+            "evidence_urls": [
+              "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+            ]
+          }
+        ]
       },
       "original_game_title": "Super Mario World 2: Yoshi's Island"
     },
@@ -51748,9 +51864,27 @@
         "id": "eternal-sonata",
         "evidence_urls": [
           "https://github.com/birabittoh/EternalSonataReprise",
-          "https://github.com/birabittoh/EternalSonataReprise/releases/tag/v1.3.7"
+          "https://github.com/birabittoh/EternalSonataReprise/releases/tag/v1.3.7",
+          "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "eternal-sonata-playstation-3",
+            "title": "Eternal Sonata (PlayStation 3, all regions)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
+            ]
+          },
+          {
+            "id": "eternal-sonata-xbox-360",
+            "title": "Eternal Sonata (Xbox 360, all regions)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
+            ]
+          }
+        ]
       },
       "original_game_title": "Eternal Sonata"
     },
@@ -52438,9 +52572,19 @@
         "id": "fallout-2",
         "evidence_urls": [
           "https://github.com/alexbatalov/fallout2-ce",
-          "https://github.com/alexbatalov/fallout2-ce/tree/9fb917c357b20d95d597bed4d67904c29cd5c753"
+          "https://github.com/alexbatalov/fallout2-ce/tree/9fb917c357b20d95d597bed4d67904c29cd5c753",
+          "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L9-L20"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fallout-2-pc",
+            "title": "Fallout 2 (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L9-L20"
+            ]
+          }
+        ]
       },
       "mod_portals": [
         {
@@ -52560,9 +52704,19 @@
         "id": "fallout",
         "evidence_urls": [
           "https://github.com/alexbatalov/fallout1-ce",
-          "https://github.com/alexbatalov/fallout1-ce/tree/a8c37ea47f3dd1c60bd1fa56b82e688ab4643856"
+          "https://github.com/alexbatalov/fallout1-ce/tree/a8c37ea47f3dd1c60bd1fa56b82e688ab4643856",
+          "https://github.com/alexbatalov/fallout1-ce/blob/0609bcfd0ec40ff0571d0f57fab2821eb461dc8b/README.md#L9-L19"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fallout-pc",
+            "title": "Fallout (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/alexbatalov/fallout1-ce/blob/0609bcfd0ec40ff0571d0f57fab2821eb461dc8b/README.md#L9-L19"
+            ]
+          }
+        ]
       }
     },
     {
@@ -57134,9 +57288,19 @@
         "id": "guitar-hero-iii-legends-of-rock",
         "evidence_urls": [
           "https://github.com/segovia-no/GH3-macOS-Recomp/blob/v0.1.0/docs/guides/install.md",
-          "https://github.com/segovia-no/GH3-macOS-Recomp"
+          "https://github.com/segovia-no/GH3-macOS-Recomp",
+          "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "guitar-hero-iii-legends-of-rock-pc-1-3-1",
+            "title": "Guitar Hero III: Legends of Rock (Windows, 1.3.1)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
+            ]
+          }
+        ]
       }
     },
     {
@@ -65731,9 +65895,19 @@
         "id": "hollow-knight",
         "evidence_urls": [
           "https://github.com/igawa6/dualsouls/blob/1.0.3/README.md",
-          "https://github.com/igawa6/dualsouls"
+          "https://github.com/igawa6/dualsouls",
+          "https://github.com/igawa6/dualsouls/blob/5c22451435b772acde0c7e6456f9019bc1baef73/README.md#L3-L10"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hollow-knight-pc-1-5-12620",
+            "title": "Hollow Knight (PC v1.5.12620 Voidheart)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/igawa6/dualsouls/blob/5c22451435b772acde0c7e6456f9019bc1baef73/README.md#L3-L10"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hollow Knight"
     },
@@ -66613,9 +66787,27 @@
         "id": "bugs-bunny-lost-in-time",
         "evidence_urls": [
           "https://github.com/InLineR495/BBLIT-Remaster#readme",
-          "https://github.com/InLineR495/BBLIT-Remaster"
+          "https://github.com/InLineR495/BBLIT-Remaster",
+          "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "bugs-bunny-lost-in-time-pc-europe-1-0",
+            "title": "Bugs Bunny Lost in Time (PC Europe 1.0)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
+            ]
+          },
+          {
+            "id": "bugs-bunny-lost-in-time-pc-north-america-1-6",
+            "title": "Bugs Bunny Lost in Time (PC North America 1.6)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/InLineR495/BBLIT-Remaster/blob/4b8f5fa34e6bcd70ddcc5cd50f06325674489765/README.md#L69-L78"
+            ]
+          }
+        ]
       }
     },
     {
@@ -68001,9 +68193,19 @@
         "id": "hollow-knight-silksong",
         "evidence_urls": [
           "https://github.com/jakobkhansen/SilksongAndroid/blob/v2.0.0/README.md",
-          "https://github.com/jakobkhansen/SilksongAndroid"
+          "https://github.com/jakobkhansen/SilksongAndroid",
+          "https://github.com/jakobkhansen/SilksongAndroid/blob/35f23e206a0bedc0c053e2045bd00201efc37fb7/README.md#L44-L50"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hollow-knight-silksong-steam-linux",
+            "title": "Hollow Knight: Silksong (Steam Linux depot 1030303)",
+            "system": "linux",
+            "evidence_urls": [
+              "https://github.com/jakobkhansen/SilksongAndroid/blob/35f23e206a0bedc0c053e2045bd00201efc37fb7/README.md#L44-L50"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hollow Knight: Silksong"
     },
@@ -68712,9 +68914,19 @@
         "id": "jetstrike",
         "evidence_urls": [
           "https://github.com/kylofon/jetstrike-sdl3/blob/v0.1.0/README.md",
-          "https://github.com/kylofon/jetstrike-sdl3"
+          "https://github.com/kylofon/jetstrike-sdl3",
+          "https://github.com/kylofon/jetstrike-sdl3/blob/2d0677d966367b5d335240acd88a6824b93d6661/README.md#L3-L6"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jetstrike-pc-dos-cd",
+            "title": "JetStrike (DOS CD-ROM)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/kylofon/jetstrike-sdl3/blob/2d0677d966367b5d335240acd88a6824b93d6661/README.md#L3-L6"
+            ]
+          }
+        ]
       }
     },
     {
@@ -71804,9 +72016,19 @@
         "id": "alien-odyssey",
         "evidence_urls": [
           "https://github.com/kingzmanh/alien-odyssey-pc/blob/v0.1.0/README.md",
-          "https://github.com/kingzmanh/alien-odyssey-pc"
+          "https://github.com/kingzmanh/alien-odyssey-pc",
+          "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "alien-odyssey-pc-dos",
+            "title": "Alien Odyssey (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8"
+            ]
+          }
+        ]
       }
     },
     {
@@ -71858,9 +72080,19 @@
         "id": "star-trek-generations",
         "evidence_urls": [
           "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/v0.1.1/README.md",
-          "https://github.com/kingzmanh/star-trek-generations-pc-native"
+          "https://github.com/kingzmanh/star-trek-generations-pc-native",
+          "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/409d8b1676f98f2ce1052091049bea62f709128d/README.md#L3-L8"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-trek-generations-windows-95-2-cd",
+            "title": "Star Trek Generations (Windows 95, 2-CD)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/kingzmanh/star-trek-generations-pc-native/blob/409d8b1676f98f2ce1052091049bea62f709128d/README.md#L3-L8"
+            ]
+          }
+        ]
       }
     },
     {
@@ -75349,9 +75581,27 @@
         "format_version": 1,
         "id": "lost-odyssey",
         "evidence_urls": [
-          "https://github.com/freefrank/LostOdysseyRecomp"
+          "https://github.com/freefrank/LostOdysseyRecomp",
+          "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "lost-odyssey-xbox-360-asian-multilingual",
+            "title": "Lost Odyssey (Xbox 360, Asian multilingual four-disc set)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
+            ]
+          },
+          {
+            "id": "lost-odyssey-xbox-360-usa-europe",
+            "title": "Lost Odyssey (Xbox 360, USA/Europe four-disc set)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/freefrank/LostOdysseyRecomp/blob/cea6b77699f0eeb85ddcd876d302453249d52b79/docs/INSTALLING.md#L52-L64"
+            ]
+          }
+        ]
       },
       "original_game_title": "Lost Odyssey"
     },
@@ -100784,9 +101034,21 @@
         "format_version": 1,
         "id": "prehistorik-2",
         "evidence_urls": [
-          "https://github.com/missingno7/pre2_port"
+          "https://github.com/missingno7/pre2_port",
+          "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L3-L8",
+          "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L66-L75"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "prehistorik-2-dos-gog",
+            "title": "Prehistorik 2 (DOS, GOG)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L3-L8",
+              "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L66-L75"
+            ]
+          }
+        ]
       }
     },
     {
@@ -106380,9 +106642,19 @@
         "format_version": 1,
         "id": "the-elder-scrolls-adventures-redguard",
         "evidence_urls": [
-          "https://github.com/michidk/maiko/blob/v1.1.0/README.md#setup"
+          "https://github.com/michidk/maiko/blob/v1.1.0/README.md#setup",
+          "https://github.com/michidk/maiko/blob/ae8117e0da3af07ed751c1ab62101d702861238f/README.md#L53-L53"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-elder-scrolls-adventures-redguard-dos-gog-cd",
+            "title": "The Elder Scrolls Adventures: Redguard (DOS, GOG or CD Glide build)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/michidk/maiko/blob/ae8117e0da3af07ed751c1ab62101d702861238f/README.md#L53-L53"
+            ]
+          }
+        ]
       },
       "artwork": {
         "game_id": 55,
@@ -113582,9 +113854,19 @@
         "format_version": 1,
         "id": "seal-team",
         "evidence_urls": [
-          "https://github.com/PlasticCog/SealTeam-Source-Port"
+          "https://github.com/PlasticCog/SealTeam-Source-Port",
+          "https://github.com/PlasticCog/SealTeam-Source-Port/blob/7c62732485174500d8bf10fffb7f835ebc966ca6/README.md#L3-L12"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "seal-team-dos",
+            "title": "SEAL Team (DOS, 1993)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/PlasticCog/SealTeam-Source-Port/blob/7c62732485174500d8bf10fffb7f835ebc966ca6/README.md#L3-L12"
+            ]
+          }
+        ]
       }
     },
     {
@@ -116228,9 +116510,21 @@
         "id": "skifree",
         "evidence_urls": [
           "https://github.com/sp00nznet/skifree/blob/v0.4.0/README.md#download",
-          "https://github.com/sp00nznet/skifree"
+          "https://github.com/sp00nznet/skifree",
+          "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
+          "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skifree-windows",
+            "title": "SkiFree (Windows, ski32.exe input)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
+              "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56"
+            ]
+          }
+        ]
       }
     },
     {
@@ -123928,9 +124222,19 @@
         "id": "street-rod",
         "evidence_urls": [
           "https://github.com/kylofon/street-rod-sdl3/blob/v0.1.0/README.md",
-          "https://github.com/kylofon/street-rod-sdl3"
+          "https://github.com/kylofon/street-rod-sdl3",
+          "https://github.com/kylofon/street-rod-sdl3/blob/0e5598e4fb45735b7c611a41b3595c91f16c3fa8/README.md#L8-L16"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "street-rod-dos",
+            "title": "Street Rod (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/kylofon/street-rod-sdl3/blob/0e5598e4fb45735b7c611a41b3595c91f16c3fa8/README.md#L8-L16"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126324,9 +126628,35 @@
           "https://github.com/SSBUArena/ssbu-arena",
           "https://api.github.com/repositories/1428182133",
           "https://api.github.com/repos/SSBUArena/ssbu-arena/contributors",
-          "https://api.github.com/repos/Acid236/ssbu-arena"
+          "https://api.github.com/repos/Acid236/ssbu-arena",
+          "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-2",
+            "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+            ]
+          },
+          {
+            "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-4",
+            "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.4)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+            ]
+          },
+          {
+            "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-5",
+            "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.5)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/SSBUArena/ssbu-arena/blob/1627e7255d7465c2c33efd372d99faa53a574840/README.md#L15-L28"
+            ]
+          }
+        ]
       }
     },
     {
@@ -127967,9 +128297,19 @@
         "id": "syphon-filter-2",
         "evidence_urls": [
           "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/releases/tag/v0.2.0",
-          "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp"
+          "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp",
+          "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/5066d264b50039ee3dd01e38b0fde51d0b91c3eb/README.md#L9-L11"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "syphon-filter-2-playstation-usa-scus-94451",
+            "title": "Syphon Filter 2 (PlayStation, USA, SCUS-94451, two discs)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/5066d264b50039ee3dd01e38b0fde51d0b91c3eb/README.md#L9-L11"
+            ]
+          }
+        ]
       },
       "original_game_title": "Syphon Filter 2"
     },
@@ -130692,9 +131032,19 @@
         "id": "thandor-the-invasion",
         "evidence_urls": [
           "https://github.com/idkFoxes/open-thandor/blob/v1.0.7/docs/BUILDING.md#patch-installer",
-          "https://github.com/idkFoxes/open-thandor"
+          "https://github.com/idkFoxes/open-thandor",
+          "https://github.com/idkFoxes/open-thandor/blob/1ef189c49bdb094d399043cc09a4cc3d9c5afb50/README.md#L28-L42"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "thandor-the-invasion-windows-full-version",
+            "title": "Thandor: The Invasion (Windows, full version)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/idkFoxes/open-thandor/blob/1ef189c49bdb094d399043cc09a4cc3d9c5afb50/README.md#L28-L42"
+            ]
+          }
+        ]
       }
     },
     {
@@ -151267,9 +151617,19 @@
         "id": "sonic-r",
         "evidence_urls": [
           "https://github.com/ZinexDa/sonic-r-android/blob/v1.3.1/README.md",
-          "https://github.com/ZinexDa/sonic-r-android"
+          "https://github.com/ZinexDa/sonic-r-android",
+          "https://github.com/ZinexDa/sonic-r-android/blob/77359ce26710d948964672f0f0437a520d33897e/README.md#L17-L22"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-r-retail-pc",
+            "title": "Sonic R (retail PC data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ZinexDa/sonic-r-android/blob/77359ce26710d948964672f0f0437a520d33897e/README.md#L17-L22"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sonic R"
     },

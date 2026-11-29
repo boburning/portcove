@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "alisia-dragoon",
-      "evidence_urls": ["https://github.com/ohackercego/AlisiaDragoonRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ohackercego/AlisiaDragoonRecomp",
+        "https://github.com/ohackercego/AlisiaDragoonRecomp/blob/765da0bcfa6cb563859cbcb8435b0fde4718d6e5/README.md#L3-L16"
+      ],
+      "source_editions": [
+        {
+          "id": "alisia-dragoon-mega-drive-genesis-usa",
+          "title": "Alisia Dragoon (Sega Genesis, USA)",
+          "system": "mega-drive-genesis",
+          "evidence_urls": [
+            "https://github.com/ohackercego/AlisiaDragoonRecomp/blob/765da0bcfa6cb563859cbcb8435b0fde4718d6e5/README.md#L3-L16"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

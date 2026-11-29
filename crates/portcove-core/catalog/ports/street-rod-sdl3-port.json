@@ -70,9 +70,19 @@
       "id": "street-rod",
       "evidence_urls": [
         "https://github.com/kylofon/street-rod-sdl3/blob/v0.1.0/README.md",
-        "https://github.com/kylofon/street-rod-sdl3"
+        "https://github.com/kylofon/street-rod-sdl3",
+        "https://github.com/kylofon/street-rod-sdl3/blob/0e5598e4fb45735b7c611a41b3595c91f16c3fa8/README.md#L8-L16"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "street-rod-dos",
+          "title": "Street Rod (DOS)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kylofon/street-rod-sdl3/blob/0e5598e4fb45735b7c611a41b3595c91f16c3fa8/README.md#L8-L16"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

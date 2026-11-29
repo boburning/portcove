@@ -58,9 +58,27 @@
       "id": "eternal-sonata",
       "evidence_urls": [
         "https://github.com/birabittoh/EternalSonataReprise",
-        "https://github.com/birabittoh/EternalSonataReprise/releases/tag/v1.3.7"
+        "https://github.com/birabittoh/EternalSonataReprise/releases/tag/v1.3.7",
+        "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "eternal-sonata-playstation-3",
+          "title": "Eternal Sonata (PlayStation 3, all regions)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
+          ]
+        },
+        {
+          "id": "eternal-sonata-xbox-360",
+          "title": "Eternal Sonata (Xbox 360, all regions)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/birabittoh/EternalSonataReprise/blob/88550b8b8f6a0b34c2a5694816a08310f5e6b270/README.md#L5-L7"
+          ]
+        }
+      ]
     },
     "original_game_title": "Eternal Sonata"
   }
