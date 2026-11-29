@@ -325,7 +325,8 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
       if (mutation === "prerequisites-before-workspace") {
         const recipe = steps(job);
         const index = recipe.indexOf(caller);
-        [recipe[index], recipe[index + 1]] = [recipe[index + 1], recipe[index]];
+        recipe[index] = requiredFixture(recipe[index + 1]);
+        recipe[index + 1] = caller;
         record(job).steps = recipe;
       }
       if (mutation === "desktop-runs-after-prerequisite-failure") {
@@ -347,7 +348,8 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
       if (mutation === "artifacts-before-report") {
         const recipe = steps(job);
         const index = recipe.indexOf(uploader);
-        [recipe[index - 1], recipe[index]] = [recipe[index], recipe[index - 1]];
+        recipe[index] = requiredFixture(recipe[index - 1]);
+        recipe[index - 1] = uploader;
         record(job).steps = recipe;
       }
       if (mutation === "success-only") uploader.if = "success()";
