@@ -93920,30 +93920,6 @@
             "evidence_urls": [
               "https://github.com/OpenRAC/OpenRAC/blob/484d637243ea8eb7ccf6f5769302a9dc446d24a1/baserom/README.md#L39-L43"
             ]
-          },
-          {
-            "id": "ratchet-and-clank-playstation-2-sces-50916-pal-v1-00",
-            "title": "Ratchet & Clank (PlayStation 2, PAL SCES-50916 v1.00)",
-            "system": "playstation-2",
-            "evidence_urls": [
-              "https://github.com/OpenRAC/OpenRAC/blob/484d637243ea8eb7ccf6f5769302a9dc446d24a1/baserom/README.md#L39-L43"
-            ]
-          },
-          {
-            "id": "ratchet-and-clank-playstation-2-scus-97199-v1-00",
-            "title": "Ratchet & Clank (PlayStation 2, USA SCUS-97199 v1.00)",
-            "system": "playstation-2",
-            "evidence_urls": [
-              "https://github.com/OpenRAC/OpenRAC/blob/484d637243ea8eb7ccf6f5769302a9dc446d24a1/baserom/README.md#L39-L43"
-            ]
-          },
-          {
-            "id": "ratchet-and-clank-playstation-2-scps-15037-japan-v1-02",
-            "title": "Ratchet & Clank (PlayStation 2, Japan SCPS-15037 v1.02)",
-            "system": "playstation-2",
-            "evidence_urls": [
-              "https://github.com/OpenRAC/OpenRAC/blob/484d637243ea8eb7ccf6f5769302a9dc446d24a1/baserom/README.md#L39-L43"
-            ]
           }
         ]
       }
@@ -141531,7 +141507,7 @@
         "source_editions": [
           {
             "id": "ultima-underworld-pc",
-            "title": "Ultima Underworld: The Stygian Abyss (PC, GOG, Steam or EA data)",
+            "title": "Ultima Underworld: The Stygian Abyss (PC)",
             "system": "pc",
             "evidence_urls": [
               "https://github.com/PQMarine/UnderworldRevisited/blob/0e1397c3491d3b4fbd023fb911125430effb9bde/README.md#L17-L20"

@@ -17,7 +17,7 @@
       "source_editions": [
         {
           "id": "ultima-underworld-pc",
-          "title": "Ultima Underworld: The Stygian Abyss (PC, GOG, Steam or EA data)",
+          "title": "Ultima Underworld: The Stygian Abyss (PC)",
           "system": "pc",
           "evidence_urls": [
             "https://github.com/PQMarine/UnderworldRevisited/blob/0e1397c3491d3b4fbd023fb911125430effb9bde/README.md#L17-L20"
