@@ -427,6 +427,27 @@ fn legacy_crawl_layout_correction_preserves_historical_and_current_presentation(
         serde_json::to_value(corrected_effective.port(selected).unwrap()).unwrap(),
         serde_json::to_value(expected_port).unwrap()
     );
+    // Current display artwork survives the legacy layout correction even
+    // though the immutable legacy contract predates it.
+    let current_artwork = current_baseline
+        .port(selected)
+        .unwrap()
+        .presentation
+        .as_ref()
+        .unwrap()
+        .artwork
+        .clone();
+    assert!(current_artwork.is_some());
+    assert_eq!(
+        corrected_effective
+            .port(selected)
+            .unwrap()
+            .presentation
+            .as_ref()
+            .unwrap()
+            .artwork,
+        current_artwork
+    );
     for (before, after) in current_baseline
         .ports()
         .iter()

@@ -65039,6 +65039,14 @@
           ],
           "warnings": [],
           "help_url": "https://crawl.develz.org/wordpress/about"
+        },
+        "artwork": {
+          "game_id": 16983,
+          "cover_id": 509867,
+          "image_id": "coaxez",
+          "image_sha256": "adb07890cb7db284ebea22aba88405075f936ecd13d65664f6db8bc478288b5d",
+          "game_slug": "dungeon-crawl-stone-soup",
+          "match_kind": "underlying-game"
         }
       },
       "launch_arguments": [
