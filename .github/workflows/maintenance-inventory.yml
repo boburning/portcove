@@ -641,19 +641,21 @@ jobs:
             mkdir "$scratch/checkpoint"
             cp -a -- "$state/." "$scratch/checkpoint/"
           fi
+          limit=$(node --input-type=module -e 'const { scheduledGameMediaDueLimit } = await import("./scripts/scheduled-game-media-bound.mts"); process.stdout.write(String(scheduledGameMediaDueLimit));')
           env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" \
             node scripts/generate-catalog.mts --prepare-proposal crates/portcove-core/catalog/catalog.json \
               --hero-media igdb --credentials-file "$scratch/credentials.json" \
-              --media-checkpoint "$scratch/checkpoint" --media-due-limit 48 --media-image-budget-mib 32 \
+              --media-checkpoint "$scratch/checkpoint" --media-due-limit "$limit" --media-image-budget-mib 32 \
               --media-provider-checkpoint "$base/maintenance-game-media-provider" \
               --validator-cli "$GITHUB_WORKSPACE/target/debug/portcove" \
               --output-dir "$evidence/proposal" > "$scratch/result.json"
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             import { snapshotGameMediaCheckpoint } from "./scripts/artwork-preparation-progress.mts";
+            import { scheduledGameMediaDueLimit } from "./scripts/scheduled-game-media-bound.mts";
             const [source, destination, result] = process.argv.slice(1);
             const { media_due: queue } = JSON.parse(readFileSync(result, "utf8"));
-            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > 48)
+            if (!queue || !Number.isSafeInteger(queue.selected) || queue.selected > scheduledGameMediaDueLimit)
               throw new Error("Missing bounded game media outcome");
             const checkpoint = snapshotGameMediaCheckpoint(source, destination);
             process.stdout.write(JSON.stringify({ format_version: 1, ...queue, checkpoint }) + "\n");

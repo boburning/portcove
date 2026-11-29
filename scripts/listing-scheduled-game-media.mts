@@ -1,6 +1,7 @@
 import type { CoverMediaMatch } from "./shared-cover-projection.mts";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { scheduledGameMediaDueLimit } from "./scheduled-game-media-bound.mts";
 import type { CatalogMediaAsset } from "../apps/desktop/src/transport-types.generated.d.ts";
 import {
   imagePattern,
@@ -31,7 +32,7 @@ import type { ScheduledCover } from "./listing-scheduled-cover.mts";
 export const scheduledGameMediaFile = "game-media-additions.json";
 export const scheduledGameMediaLimit = 2 * 1024 * 1024;
 const automaticPrefix = "auto-igdb-";
-const maxAssets = 48 * 14;
+const maxAssets = scheduledGameMediaDueLimit * 14;
 const assetFields = new Set([
   "id",
   "role",
@@ -180,7 +181,7 @@ export function readScheduledGameMediaProposal(value: unknown): Proposal {
     !isRecord(value) ||
     value.format_version !== 1 ||
     !Array.isArray(value.selected_ids) ||
-    value.selected_ids.length > 48 ||
+    value.selected_ids.length > scheduledGameMediaDueLimit ||
     !value.selected_ids.every(
       (id: unknown) => typeof id === "string" && /^[a-z0-9][a-z0-9-]{0,127}$/u.test(id),
     ) ||
