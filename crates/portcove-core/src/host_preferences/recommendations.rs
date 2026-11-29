@@ -66,7 +66,6 @@ pub(crate) struct ReleaseObservationPatch {
     pub observed: ReleaseObservation,
 }
 
-const STORE_FILE: &str = "recommendation-history.sqlite3";
 const STORE_VERSION: i64 = 1;
 /// Per-row bound; a larger row is refused, never truncated.
 const MAX_ROW_BYTES: usize = 256 * 1024;
@@ -87,8 +86,12 @@ impl AcceptedKind {
 }
 
 impl HostPreferenceStore {
+    /// Bound to this preference file, so isolated preference files beside
+    /// each other never share history.
     fn recommendation_store_path(&self) -> PathBuf {
-        self.path.with_file_name(STORE_FILE)
+        let mut name = self.path.file_name().unwrap_or_default().to_os_string();
+        name.push(".recommendations.sqlite3");
+        self.path.with_file_name(name)
     }
 
     /// Opens (creating when `create`) the indexed store. A missing store on a
@@ -126,7 +129,7 @@ impl HostPreferenceStore {
                      CREATE INDEX IF NOT EXISTS accepted_history_game
                        ON accepted_history(library_id, kind, game_id);
                      CREATE TABLE IF NOT EXISTS imported_libraries(
-                       library_id TEXT PRIMARY KEY) WITHOUT ROWID;
+                       library_id TEXT PRIMARY KEY, legacy_digest TEXT NOT NULL) WITHOUT ROWID;
                      PRAGMA user_version = 1;
                      COMMIT;",
                 )
@@ -135,32 +138,39 @@ impl HostPreferenceStore {
         Ok(Some(connection))
     }
 
-    /// Union-imports the legacy JSON extension once per library. An unreadable
-    /// or future legacy record is not marked imported, so it is never lost.
+    /// Union-imports the legacy JSON extension whenever its content differs
+    /// from the last imported digest, so an older app's later accepted failure
+    /// is never lost. An unreadable or future legacy record is not recorded as
+    /// imported and withholds history.
     fn import_legacy_history(
         &self,
         connection: &mut rusqlite::Connection,
         library_id: &str,
     ) -> Result<()> {
         let unavailable = |_| PortcoveError::state("recommendation history store is unavailable");
-        let imported = connection
+        let preferences = self.load()?;
+        let libraries = history_libraries(&preferences)?;
+        let raw = libraries.get(library_id);
+        let digest = fingerprint(&raw)?;
+        let imported: Option<String> = connection
             .query_row(
-                "SELECT 1 FROM imported_libraries WHERE library_id = ?1",
+                "SELECT legacy_digest FROM imported_libraries WHERE library_id = ?1",
                 [library_id],
-                |_| Ok(()),
+                |row| row.get(0),
             )
-            .map(|()| true)
+            .map(Some)
             .or_else(|error| match error {
-                rusqlite::Error::QueryReturnedNoRows => Ok(false),
+                rusqlite::Error::QueryReturnedNoRows => Ok(None),
                 other => Err(other),
             })
             .map_err(unavailable)?;
-        if imported {
+        if imported.as_deref() == Some(digest.as_str()) {
             return Ok(());
         }
-        let preferences = self.load()?;
-        let legacy = history_record(history_libraries(&preferences)?.get(library_id))?;
-        let transaction = connection.transaction().map_err(unavailable)?;
+        let legacy = history_record(raw)?;
+        let transaction = connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(unavailable)?;
         for (key, observation) in &legacy.releases {
             transaction
                 .execute(
@@ -176,7 +186,10 @@ impl HostPreferenceStore {
             &legacy.corrections,
         )?;
         transaction
-            .execute("INSERT INTO imported_libraries VALUES (?1)", [library_id])
+            .execute(
+                "INSERT OR REPLACE INTO imported_libraries VALUES (?1, ?2)",
+                (library_id, &digest),
+            )
             .map_err(unavailable)?;
         transaction.commit().map_err(unavailable)
     }
@@ -218,7 +231,11 @@ impl HostPreferenceStore {
             let _lock = self.lock()?;
             self.import_legacy_history(&mut connection, library_id)?;
         }
-        read_rows(&connection, library_id, scope)
+        // One read transaction, so a concurrent commit cannot mix snapshots.
+        let transaction = connection
+            .transaction()
+            .map_err(|_| PortcoveError::state("recommendation history store is unavailable"))?;
+        read_rows(&transaction, library_id, scope)
     }
 
     /// Accepted failures/corrections are a union, never latest-collection replacement.
@@ -739,6 +756,126 @@ mod tests {
         assert!(
             store
                 .recommendation_history_for(&id, &[], Some("game-b"))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn an_older_apps_later_legacy_failure_is_imported_again() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("preferences.json");
+        let store = HostPreferenceStore::new(path.clone()).unwrap();
+        let id = crate::Library::open(tmp.path().join("library"))
+            .unwrap()
+            .identity()
+            .unwrap();
+        let write_legacy = |regressions: Vec<crate::RecommendationRegression>| {
+            let legacy = RecommendationHistory {
+                format_version: 1,
+                releases: BTreeMap::new(),
+                regressions,
+                corrections: vec![],
+            };
+            fs::write(
+                &path,
+                serde_json::to_vec(&serde_json::json!({
+                    "format_version": 1, "library_root": null, KEY: {id.clone(): legacy}
+                }))
+                .unwrap(),
+            )
+            .unwrap();
+        };
+        write_legacy(vec![regression("game-a", 1)]);
+        store
+            .retain_recommendation_observations(
+                &id,
+                vec![],
+                &[regression("game-a", 2)],
+                &[],
+                &[],
+                Some("game-a"),
+            )
+            .unwrap();
+        // A downgraded app later accepts another failure in the legacy record.
+        write_legacy(vec![regression("game-a", 1), regression("game-a", 3)]);
+        let history = store
+            .recommendation_history_for(&id, &[], Some("game-a"))
+            .unwrap();
+        assert_eq!(history.regressions.len(), 3);
+    }
+
+    #[test]
+    fn future_legacy_or_store_versions_withhold_history_without_marking_import() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("preferences.json");
+        let store = HostPreferenceStore::new(path.clone()).unwrap();
+        let library = |name: &str| {
+            crate::Library::open(tmp.path().join(name))
+                .unwrap()
+                .identity()
+                .unwrap()
+        };
+        let (first, second) = (library("one"), library("two"));
+        store
+            .retain_recommendation_observations(
+                &first,
+                vec![],
+                &[regression("game-a", 1)],
+                &[],
+                &[],
+                Some("game-a"),
+            )
+            .unwrap();
+        fs::write(
+            &path,
+            serde_json::to_vec(&serde_json::json!({
+                "format_version": 1, "library_root": null,
+                KEY: {second.clone(): {"format_version": 7, "accepted_failures": ["keep"]}}
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(
+            store
+                .recommendation_history_for(&second, &[], Some("game-a"))
+                .is_err()
+        );
+        assert!(
+            store
+                .retain_recommendation_observations(
+                    &second,
+                    vec![],
+                    &[regression("game-a", 2)],
+                    &[],
+                    &[],
+                    Some("game-a")
+                )
+                .is_err()
+        );
+        let connection = store.recommendation_store(false).unwrap().unwrap();
+        let marked: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM imported_libraries WHERE library_id = ?1",
+                [&second],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(marked, 0);
+        // A comparison without a game relationship reads no accepted history.
+        assert!(
+            store
+                .recommendation_history_for(&first, &[], None)
+                .unwrap()
+                .regressions
+                .is_empty()
+        );
+        connection
+            .execute_batch("PRAGMA user_version = 2;")
+            .unwrap();
+        drop(connection);
+        assert!(
+            store
+                .recommendation_history_for(&first, &[], Some("game-a"))
                 .is_err()
         );
     }

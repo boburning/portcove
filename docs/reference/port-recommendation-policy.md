@@ -176,7 +176,7 @@ updates and committed readback prevent concurrent refreshes from replacing an
 unseen newer observation.
 
 Release slots and accepted failures/corrections live in an indexed SQLite file
-(`recommendation-history.sqlite3`) beside the host preferences, keyed by library,
+(`<preferences file>.recommendations.sqlite3`) beside the host preferences, keyed by library,
 release slot, and accepted record digest with a per-game index. There is no
 per-library count cap; each row is bounded at 256 KiB and refused, never
 truncated, above it. A comparison reads only its own (at most 64) release slots
@@ -185,12 +185,17 @@ or a malformed row of another game, cannot withhold its guidance. Slot updates
 remain compare-and-swap inside one immediate transaction with committed readback.
 
 The legacy `recommendation_observations_by_library` JSON extension is imported
-by union the first time a library's history is used or written, and is left
-unchanged for older readers. An unreadable or future legacy record is not
+by union whenever its content differs from the last imported digest, so a
+failure an older app accepted after an upgrade and downgrade is not lost; the
+extension is left unchanged for older readers. An unreadable or future legacy record is not
 marked imported and withholds history rather than being reset. A future store
 version also withholds history. Critical failures are never evicted to make
 room, and unavailable history never blocks game operations. This changes no
-Library database, installed contract or executable-trust authority.
+Library database, installed contract or executable-trust authority. A
+comparison that carries metadata regressions or corrections opens one write
+transaction (and creates the store on first use). The evidence snapshot ID now
+covers only this game's accepted history, so it changes once on upgrade for
+unchanged inputs and no longer moves with other games' history.
 
 ## Followed projects and comparison interaction
 

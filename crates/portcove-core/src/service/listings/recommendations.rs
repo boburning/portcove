@@ -146,13 +146,16 @@ impl PortcoveService {
         // Only this comparison's release slots and this game's accepted
         // history are read; other games' rows cannot withhold this guidance.
         let mut slot_keys = Vec::new();
+        let mut slot_key_by_port = BTreeMap::new();
         for listing in listings.iter().take(MAX_ASSESSED_PORTS) {
             if let Ok(port) = self.catalog.port(&listing.id) {
                 let channel = self.status(&listing.id).ok().map_or_else(
                     || super::super::default_channel(port),
                     |status| status.channel,
                 );
-                slot_keys.push(ReleaseObservation::key(&port.id, platform, channel)?);
+                let key = ReleaseObservation::key(&port.id, platform, channel)?;
+                slot_key_by_port.insert(port.id.clone(), key.clone());
+                slot_keys.push(key);
             }
         }
         let (mut history, mut history_available) = match preferences.recommendation_history_for(
@@ -197,7 +200,12 @@ impl PortcoveService {
                     || super::super::default_channel(port),
                     |status| status.channel,
                 );
-                let key = ReleaseObservation::key(&port.id, platform, channel)?;
+                // The slot read for this comparison; a concurrent channel change
+                // is picked up by the next comparison rather than mixed in.
+                let key = match slot_key_by_port.get(&port.id) {
+                    Some(key) => key.clone(),
+                    None => ReleaseObservation::key(&port.id, platform, channel)?,
+                };
                 let prior = history.releases.get(&key);
                 // A stored update is an invalidation signal, not an artifact fact:
                 // legacy update snapshots do not bind a platform or definition.
