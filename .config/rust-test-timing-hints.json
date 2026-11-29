@@ -1,763 +1,745 @@
 {
   "format_version": 1,
-  "source": "https://github.com/boburning/portcove/actions/runs/44370360698/attempts/1",
+  "source": "https://github.com/boburning/portcove/actions/runs/46219142785",
   "purpose": "Scheduling estimates only. Current nextest inventory owns membership; missing and new identities always receive a fallback weight.",
   "default_seconds": 0.5,
   "families": [
-    ["portcove-cli::bin/portcove", "args::tests::", 0.047],
-    ["portcove-cli::bin/portcove", "cancellation::tests::", 0.015],
-    ["portcove-cli::bin/portcove", "catalog::render::tests::", 0.06],
-    ["portcove-cli::bin/portcove", "game_settings::tests::", 0.02],
-    ["portcove-cli::bin/portcove", "human_adapters::tests::", 0.055],
-    ["portcove-cli::bin/portcove", "human::catalog_detail_tests::", 0.101],
-    ["portcove-cli::bin/portcove", "human::phases::tests::", 0.018],
-    ["portcove-cli::bin/portcove", "human::task_results::tests::", 0.152],
-    ["portcove-cli::bin/portcove", "human::tests::", 0.072],
-    ["portcove-cli::bin/portcove", "human::transfers::tests::", 0.138],
-    ["portcove-cli::bin/portcove", "profile::provider_text_tests::", 0.013],
-    ["portcove-cli::bin/portcove", "progress::tests::", 0.046],
-    ["portcove-cli::bin/portcove", "schema::tests::", 0.093],
-    ["portcove-cli::bin/portcove", "setup::selector_tests::", 0.012],
-    ["portcove-cli::bin/portcove", "startup::tests::", 0.139],
-    ["portcove-cli::bin/portcove", "steamgriddb::tests::", 0.026],
-    ["portcove-cli::bin/portcove", "tests::", 0.034],
-    ["portcove-cli::machine_contract", "artwork_contract::", 1.496],
-    ["portcove-cli::machine_contract", "definition_capability_contract::", 1.282],
-    ["portcove-cli::machine_contract", "folder_setup::", 1.16],
-    ["portcove-cli::machine_contract", "game_comparison::", 1.032],
-    ["portcove-cli::machine_contract", "human_presentation::", 1.339],
-    ["portcove-cli::machine_contract", "launch_contract::", 0.922],
-    ["portcove-cli::machine_contract", "launcher_library::", 0.883],
-    ["portcove-cli::machine_contract", "preparation_contract::", 5.959],
-    ["portcove-cli::machine_contract", "profiles::", 2.627],
-    ["portcove-cli::machine_contract", "ready_notices::", 1.103],
-    ["portcove-cli::machine_contract", "retained_build_contract::", 3.202],
-    ["portcove-cli::machine_contract", "self_service_contract::", 2.52],
-    ["portcove-cli::machine_contract", "update_inventory::", 3.835],
-    ["portcove-cli::runtime_diagnostics", "frontend_diagnostics::tests::", 0.013],
-    ["portcove-core", "activity_diagnostics::tests::", 0.285],
-    ["portcove-core", "adapter::admitted_zip_source::tests::", 0.032],
-    ["portcove-core", "adapter::disc_materialization_tests::", 0.063],
-    ["portcove-core", "adapter::psx_cue_set_tests::", 0.051],
-    ["portcove-core", "adapter::rom_patch_materialization_tests::", 0.063],
-    ["portcove-core", "adapter::source_conversion_tests::", 0.193],
-    ["portcove-core", "adapter::tests::", 0.193],
-    ["portcove-core", "application_runtime::tests::", 0.021],
-    ["portcove-core", "archive_data_transition::tests::", 0.555],
-    ["portcove-core", "archive_data::tests::", 0.213],
-    ["portcove-core", "archive::fuzz_seed_tests::", 0.034],
-    ["portcove-core", "archive::sevenz::tests::", 0.037],
+    ["portcove-core", "acquisition_restriction::acquisition_restriction_tests::", 0.148],
+    ["portcove-core", "activity_diagnostics::tests::", 0.232],
+    ["portcove-core", "adapter::admitted_zip_source::tests::", 0.035],
+    ["portcove-core", "adapter::disc_materialization_tests::", 0.065],
+    ["portcove-core", "adapter::psx_cue_set_tests::", 0.048],
+    ["portcove-core", "adapter::rom_patch_materialization_tests::", 0.083],
+    ["portcove-core", "adapter::source_conversion_tests::", 0.158],
+    ["portcove-core", "adapter::tests::", 0.249],
+    ["portcove-core", "application_runtime::tests::", 0.018],
+    ["portcove-core", "archive_data_transition::tests::", 0.509],
+    ["portcove-core", "archive_data::tests::", 0.266],
+    ["portcove-core", "archive::fuzz_seed_tests::", 0.046],
+    ["portcove-core", "archive::sevenz::tests::", 0.028],
     ["portcove-core", "archive::tests::", 0.029],
-    ["portcove-core", "archive::xz::tests::", 0.364],
-    ["portcove-core", "artwork_eviction::tests::", 0.015],
-    ["portcove-core", "artwork_image::role_derivative_tests::", 0.039],
-    ["portcove-core", "artwork_tests::", 0.557],
-    ["portcove-core", "artwork_tests::withdrawal::", 0.702],
-    ["portcove-core", "artwork::igdb_cache::tests::", 0.027],
-    ["portcove-core", "artwork::steamgriddb::check::tests::", 0.023],
-    ["portcove-core", "artwork::steamgriddb::tests::", 0.026],
-    ["portcove-core", "auth::tests::", 0.019],
-    ["portcove-core", "authorization::tests::", 0.03],
-    ["portcove-core", "browsing_context::tests::", 0.253],
-    ["portcove-core", "bug_report::tests::", 0.033],
-    ["portcove-core", "cancellation::managed_builder_tests::", 0.825],
-    ["portcove-core", "cancellation::tests::", 0.686],
-    ["portcove-core", "carried_files::tests::", 0.137],
-    ["portcove-core", "carry_ledger::tests::", 0.135],
+    ["portcove-core", "archive::xz::tests::", 0.381],
+    ["portcove-core", "artwork_eviction::tests::", 0.024],
+    ["portcove-core", "artwork_image::role_derivative_tests::", 0.02],
+    ["portcove-core", "artwork_tests::", 0.566],
+    ["portcove-core", "artwork_tests::withdrawal::", 0.628],
+    ["portcove-core", "artwork::", 0.024],
+    ["portcove-core", "artwork::igdb_cache::tests::", 0.058],
+    ["portcove-core", "artwork::steamgriddb::check::tests::", 0.02],
+    ["portcove-core", "artwork::steamgriddb::tests::", 0.024],
+    ["portcove-core", "auth::tests::", 0.017],
+    ["portcove-core", "authorization::tests::", 0.028],
+    ["portcove-core", "automatic_update_checks::tests::", 0.093],
+    ["portcove-core", "browsing_context::tests::", 0.342],
+    ["portcove-core", "bug_report::tests::", 0.028],
+    ["portcove-core", "cancellation::managed_builder_tests::", 0.653],
+    ["portcove-core", "cancellation::tests::", 0.601],
+    ["portcove-core", "carried_files::tests::", 0.05],
+    ["portcove-core", "carry_ledger::tests::", 0.127],
     ["portcove-core", "carry_plan::tests::", 0.023],
-    ["portcove-core", "carry_step::tests::", 0.044],
-    ["portcove-core", "cartridge_build::tests::", 0.499],
-    ["portcove-core", "catalog_media::tests::", 0.056],
-    ["portcove-core", "catalog_update::tests::", 1.529],
-    ["portcove-core", "catalog::", 0.219],
-    ["portcove-core", "catalog::listings::observation_metadata_tests::", 0.042],
-    ["portcove-core", "catalog::listings::tests::", 0.215],
-    ["portcove-core", "catalog::native_pin_tests::", 0.647],
-    ["portcove-core", "catalog::tests::", 0.312],
-    ["portcove-core", "credential_store::tests::", 0.02],
-    ["portcove-core", "curated_acquisition::tests::", 0.22],
-    ["portcove-core", "curated_cache::tests::", 0.05],
-    ["portcove-core", "database::concurrency_tests::", 0.815],
-    ["portcove-core", "database::tests::", 0.123],
-    ["portcove-core", "definition_acquisition::tests::", 0.106],
-    ["portcove-core", "definition_candidate::selection::", 2.947],
-    ["portcove-core", "definition_capabilities::tests::", 0.036],
-    ["portcove-core", "definition_entry::tests::", 0.146],
-    ["portcove-core", "definition_index::tests::", 0.047],
-    ["portcove-core", "definition_loader::tests::", 0.43],
-    ["portcove-core", "definition_policy_tests::", 0.066],
-    ["portcove-core", "definition_projection::tests::", 0.44],
-    ["portcove-core", "definition_publication::tests::", 0.99],
-    ["portcove-core", "definition_repository::publisher_policy::continuity_tests::", 0.044],
-    ["portcove-core", "definition_repository::publisher_policy::curated_status_tests::", 0.019],
+    ["portcove-core", "carry_step::tests::", 0.036],
+    ["portcove-core", "cartridge_build::tests::", 0.5],
+    ["portcove-core", "catalog_media::tests::", 0.058],
+    ["portcove-core", "catalog_store::artwork_cache_tests::", 0.336],
+    ["portcove-core", "catalog_update::tests::", 1.826],
+    ["portcove-core", "catalog::", 0.333],
+    ["portcove-core", "catalog::identity_index::tests::", 1.281],
+    ["portcove-core", "catalog::listings::observation_metadata_tests::", 0.078],
+    ["portcove-core", "catalog::listings::tests::", 0.275],
+    ["portcove-core", "catalog::native_pin_tests::", 0.916],
+    ["portcove-core", "catalog::tests::", 0.326],
+    ["portcove-core", "credential_store::tests::", 0.016],
+    ["portcove-core", "curated_acquisition::tests::", 0.251],
+    ["portcove-core", "curated_cache::tests::", 0.131],
+    ["portcove-core", "database::concurrency_tests::", 0.56],
+    ["portcove-core", "database::tests::", 0.12],
+    ["portcove-core", "definition_acquisition::tests::", 0.103],
+    ["portcove-core", "definition_candidate::selection::", 3.131],
+    ["portcove-core", "definition_capabilities::tests::", 0.038],
+    ["portcove-core", "definition_entry::tests::", 0.2],
+    ["portcove-core", "definition_index::tests::", 0.061],
+    ["portcove-core", "definition_loader::tests::", 0.446],
+    ["portcove-core", "definition_policy_tests::", 0.087],
+    ["portcove-core", "definition_projection::tests::", 0.509],
+    ["portcove-core", "definition_publication::tests::", 0.81],
+    ["portcove-core", "definition_repository::publisher_policy::continuity_tests::", 0.025],
+    ["portcove-core", "definition_repository::publisher_policy::curated_status_tests::", 0.053],
+    ["portcove-core", "definition_repository::publisher_policy::decision_schema_tests::", 0.39],
+    ["portcove-core", "definition_repository::publisher_policy::listing_delivery::", 0.644],
     [
       "portcove-core",
       "definition_repository::publisher_policy::listing_delivery::projection_tests::",
-      0.576
+      0.442
     ],
-    ["portcove-core", "definition_repository::tests::", 0.976],
-    ["portcove-core", "definition_repository::tests::publisher_policy_tests::", 3.125],
+    [
+      "portcove-core",
+      "definition_repository::publisher_policy::refresh::scheduled_subject_tests::",
+      0.023
+    ],
+    ["portcove-core", "definition_repository::tests::", 1.176],
+    ["portcove-core", "definition_repository::tests::publisher_policy_tests::", 2.776],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::authority_provisioning::",
-      0.215
+      0.193
+    ],
+    [
+      "portcove-core",
+      "definition_repository::tests::publisher_policy_tests::decision_schema::",
+      0.323
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::descriptive_listing_delivery::",
-      0.803
+      1.139
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::launch_assessments::",
-      0.651
+      0.706
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::ordinary_refresh::",
-      2.985
+      1.972
     ],
-    ["portcove-core", "disc_filesystem::fuzz_tests::", 0.792],
-    ["portcove-core", "disc_filesystem::tests::", 0.241],
-    ["portcove-core", "disc_filesystem::tests::cd::", 0.025],
-    ["portcove-core", "disc_filesystem::tests::cso::", 0.037],
-    ["portcove-core", "disc_product::tests::", 0.032],
-    ["portcove-core", "dump_dat::tests::", 0.052],
-    ["portcove-core", "durability::tests::", 0.282],
-    ["portcove-core", "error::tests::", 0.013],
-    ["portcove-core", "exit_explanation::tests::", 0.017],
-    ["portcove-core", "external_runtime::shared_preferences::smb1r::tests::", 0.108],
-    ["portcove-core", "external_runtime::shared_preferences::tests::", 0.043],
-    ["portcove-core", "external_runtime::tests::", 0.066],
-    ["portcove-core", "external_runtime::tfe_settings::tests::", 0.023],
-    ["portcove-core", "failure::tests::", 0.037],
-    ["portcove-core", "failure::upstream_classification_tests::", 0.014],
-    ["portcove-core", "game_file_query::tests::", 1.222],
-    ["portcove-core", "game_file_root::tests::", 0.122],
-    ["portcove-core", "game_recommendations::tests::", 0.029],
-    ["portcove-core", "game_settings::document::tests::", 0.189],
-    ["portcove-core", "game_settings::qualification::tests::", 0.024],
-    ["portcove-core", "game_settings::tests::", 0.027],
-    ["portcove-core", "game_settings::windows::security::tests::", 0.036],
-    ["portcove-core", "game_settings::windows::tests::", 0.025],
-    ["portcove-core", "gamebanana::tests::", 0.045],
-    ["portcove-core", "ghostship_data_store::tests::", 0.127],
-    ["portcove-core", "gitlab::catalog_download::tests::", 0.054],
-    ["portcove-core", "gitlab::tests::", 0.189],
-    ["portcove-core", "host_preferences::organization::tests::", 0.04],
-    ["portcove-core", "host_preferences::recommendations::tests::", 0.076],
-    ["portcove-core", "host_preferences::tests::", 0.049],
-    ["portcove-core", "host_tools::tests::", 0.441],
-    ["portcove-core", "import_execution::tests::", 1.597],
-    ["portcove-core", "install::legacy_dkr_tests::", 0.902],
-    ["portcove-core", "install::tests::", 0.796],
-    ["portcove-core", "install::tests::dynamic_policy::", 0.676],
-    ["portcove-core", "install::tests::native_paths::", 0.833],
-    ["portcove-core", "install::tests::network_download::", 0.505],
-    ["portcove-core", "install::tests::package_shape::", 0.855],
-    ["portcove-core", "install::tests::resumable_download::", 0.365],
-    ["portcove-core", "install::transfer::tests::", 0.021],
-    ["portcove-core", "installed_contract::tests::", 1.185],
-    ["portcove-core", "installed_mutability::marker_identity_tests::", 0.191],
-    ["portcove-core", "launch::child_diagnostic::tests::", 0.075],
-    ["portcove-core", "launch::session_job::tests::", 0.167],
-    ["portcove-core", "launch::tests::", 0.022],
-    ["portcove-core", "library_access::tests::", 0.091],
-    ["portcove-core", "library_import::", 0.204],
-    ["portcove-core", "library_import::tests::", 0.315],
-    ["portcove-core", "library_membership::tests::", 0.123],
-    ["portcove-core", "library_move::sequence_tests::", 2.658],
-    ["portcove-core", "library_move::tests::", 2.06],
-    ["portcove-core", "library_transfer::tests::", 1.204],
-    ["portcove-core", "library::tests::", 0.177],
-    ["portcove-core", "managed_chocolate::tests::", 0.05],
-    ["portcove-core", "managed_runtime_policy::tests::", 0.29],
-    ["portcove-core", "managed_shared_preferences::tests::", 0.336],
-    ["portcove-core", "managed_tfe::tests::", 0.061],
-    ["portcove-core", "mod_package::tests::", 0.026],
-    ["portcove-core", "n64_graphics::tests::", 0.21],
-    ["portcove-core", "native_external_profile::archive_siblings::tests::", 0.07],
-    ["portcove-core", "native_external_profile::doom3_linux::tests::", 0.096],
-    ["portcove-core", "native_external_profile::endless_sky::tests::", 0.206],
-    ["portcove-core", "native_external_profile::openjk::tests::", 0.063],
-    ["portcove-core", "native_external_profile::openmohaa::tests::", 0.116],
-    ["portcove-core", "native_external_profile::openomf::tests::", 0.197],
-    ["portcove-core", "native_external_profile::profile_siblings::tests::", 0.035],
-    ["portcove-core", "native_external_profile::quake_linux::tests::", 0.157],
-    ["portcove-core", "native_external_profile::recomp_direct::tests::", 0.085],
-    ["portcove-core", "native_external_profile::tests::", 0.11],
-    ["portcove-core", "native_external_profile::vcmi::tests::", 0.098],
-    ["portcove-core", "native_external_profile::z2rs::tests::", 0.072],
-    ["portcove-core", "native_mod_list::tests::", 0.043],
-    ["portcove-core", "native_portable_data::tests::", 0.213],
-    ["portcove-core", "native_temp::tests::", 0.072],
-    ["portcove-core", "operation::acquisition::tests::", 0.127],
-    ["portcove-core", "operation::game_settings::tests::", 0.182],
-    ["portcove-core", "operation::progress_semantics_tests::", 0.024],
-    ["portcove-core", "operation::publication::tests::", 0.198],
+    ["portcove-core", "dfu_mod::tests::", 0.036],
+    ["portcove-core", "disc_filesystem::fuzz_tests::", 0.276],
+    ["portcove-core", "disc_filesystem::tests::", 0.245],
+    ["portcove-core", "disc_filesystem::tests::cd::", 0.027],
+    ["portcove-core", "disc_filesystem::tests::cso::", 0.044],
+    ["portcove-core", "disc_product::tests::", 0.081],
+    ["portcove-core", "dump_dat::tests::", 0.064],
+    ["portcove-core", "durability::tests::", 0.241],
+    ["portcove-core", "error::tests::", 0.021],
+    ["portcove-core", "exit_explanation::tests::", 0.022],
+    ["portcove-core", "external_mod_portal::tests::", 0.42],
+    ["portcove-core", "external_runtime::shared_preferences::smb1r::tests::", 0.084],
+    ["portcove-core", "external_runtime::shared_preferences::tests::", 0.031],
+    ["portcove-core", "external_runtime::tests::", 0.043],
+    ["portcove-core", "external_runtime::tfe_settings::tests::", 0.024],
+    ["portcove-core", "failure::tests::", 0.051],
+    ["portcove-core", "failure::upstream_classification_tests::", 0.019],
+    ["portcove-core", "game_file_query::tests::", 0.997],
+    ["portcove-core", "game_file_root::tests::", 0.132],
+    ["portcove-core", "game_recommendations::tests::", 0.046],
+    ["portcove-core", "game_settings::document::tests::", 0.274],
+    ["portcove-core", "game_settings::qualification::tests::", 0.043],
+    ["portcove-core", "game_settings::tests::", 0.067],
+    ["portcove-core", "game_settings::windows::security::tests::", 0.033],
+    ["portcove-core", "game_settings::windows::tests::", 0.027],
+    ["portcove-core", "gamebanana::tests::", 0.056],
+    ["portcove-core", "ghostship_data_store::tests::", 0.164],
+    ["portcove-core", "github_mods::custody::tests::", 1.091],
+    ["portcove-core", "github_mods::tests::", 0.515],
+    ["portcove-core", "github_request_budget::tests::", 0.027],
+    ["portcove-core", "gitlab::catalog_download::tests::", 0.079],
+    ["portcove-core", "gitlab::observed_package_tests::", 0.329],
+    ["portcove-core", "gitlab::tests::", 0.236],
+    ["portcove-core", "historical_artifacts::tests::", 0.028],
+    ["portcove-core", "host_preferences::organization::tests::", 0.06],
+    ["portcove-core", "host_preferences::recommendations::tests::", 0.096],
+    ["portcove-core", "host_preferences::tests::", 0.044],
+    ["portcove-core", "host_tools::tests::", 0.459],
+    ["portcove-core", "import_execution::tests::", 1.704],
+    ["portcove-core", "install::legacy_dkr_tests::", 0.68],
+    ["portcove-core", "install::reviewed_loader_payload_tests::", 1.11],
+    ["portcove-core", "install::tests::", 0.966],
+    ["portcove-core", "install::tests::dynamic_policy::", 0.669],
+    ["portcove-core", "install::tests::native_paths::", 0.865],
+    ["portcove-core", "install::tests::network_download::", 0.359],
+    ["portcove-core", "install::tests::package_shape::", 1.121],
+    ["portcove-core", "install::tests::resumable_download::", 0.362],
+    ["portcove-core", "install::transfer::tests::", 0.041],
+    ["portcove-core", "installed_contract::tests::", 1.336],
+    ["portcove-core", "installed_mutability::marker_identity_tests::", 0.334],
+    ["portcove-core", "jakmods::tests::", 0.177],
+    ["portcove-core", "launch_paths::tests::", 0.022],
+    ["portcove-core", "launch::child_diagnostic::tests::", 0.027],
+    ["portcove-core", "launch::session_job::tests::", 0.209],
+    ["portcove-core", "launch::tests::", 0.02],
+    ["portcove-core", "library_access::tests::", 0.112],
+    ["portcove-core", "library_import::", 0.305],
+    ["portcove-core", "library_import::tests::", 0.473],
+    ["portcove-core", "library_membership::tests::", 0.105],
+    ["portcove-core", "library_metadata_document::tests::", 0.454],
+    ["portcove-core", "library_move::sequence_tests::", 2.718],
+    ["portcove-core", "library_move::tests::", 2.012],
+    ["portcove-core", "library_recovery_bundle::execution::tests::", 0.619],
+    ["portcove-core", "library_recovery_bundle::tests::", 0.432],
+    ["portcove-core", "library_transfer::tests::", 1.008],
+    ["portcove-core", "library::tests::", 0.204],
+    ["portcove-core", "managed_chocolate::tests::", 0.039],
+    ["portcove-core", "managed_runtime_policy::tests::", 0.353],
+    ["portcove-core", "managed_shared_preferences::tests::", 0.432],
+    ["portcove-core", "managed_tfe::tests::", 0.077],
+    ["portcove-core", "mechanism_fixtures::", 0.114],
+    ["portcove-core", "mod_package::tests::", 0.025],
+    ["portcove-core", "mod_portal_preferences::", 0.102],
+    ["portcove-core", "mod_source::tests::", 0.417],
+    ["portcove-core", "moddb_feed::tests::", 0.021],
+    ["portcove-core", "n64_graphics::tests::", 0.267],
+    ["portcove-core", "native_external_profile_consumer_tests::", 0.551],
+    ["portcove-core", "native_external_profile::archive_siblings::tests::", 0.081],
+    ["portcove-core", "native_external_profile::doom3_linux::tests::", 0.088],
+    ["portcove-core", "native_external_profile::endless_sky::tests::", 0.263],
+    ["portcove-core", "native_external_profile::openjk::tests::", 0.083],
+    ["portcove-core", "native_external_profile::openmohaa::tests::", 0.172],
+    ["portcove-core", "native_external_profile::openomf::tests::", 0.317],
+    ["portcove-core", "native_external_profile::profile_siblings::tests::", 0.04],
+    ["portcove-core", "native_external_profile::quake_linux::tests::", 0.196],
+    ["portcove-core", "native_external_profile::recomp_direct::tests::", 0.091],
+    ["portcove-core", "native_external_profile::tests::", 0.193],
+    ["portcove-core", "native_external_profile::vcmi::tests::", 0.116],
+    ["portcove-core", "native_external_profile::z2rs::tests::", 0.124],
+    ["portcove-core", "native_mod_list::tests::", 0.023],
+    ["portcove-core", "native_portable_data::tests::", 0.314],
+    ["portcove-core", "native_temp::tests::", 0.052],
+    ["portcove-core", "operation::acquisition::tests::", 0.114],
+    ["portcove-core", "operation::game_settings::tests::", 0.168],
+    ["portcove-core", "operation::progress_semantics_tests::", 0.023],
+    ["portcove-core", "operation::publication::tests::", 0.164],
     ["portcove-core", "operation::tests::", 0.021],
-    ["portcove-core", "output_relocation::tests::", 3.69],
-    ["portcove-core", "output_root::tests::", 0.12],
-    ["portcove-core", "package_layout::tests::", 0.074],
-    ["portcove-core", "package_shape::tests::", 0.277],
-    ["portcove-core", "package_shape::withheld::tests::", 0.224],
-    ["portcove-core", "path::", 0.026],
-    ["portcove-core", "path::property_tests::", 0.028],
-    ["portcove-core", "path::property_tests::bounded_reads::", 0.037],
-    ["portcove-core", "persistence::tests::", 0.164],
-    ["portcove-core", "port_recommendation::temporal_tests::", 0.03],
-    ["portcove-core", "port_recommendation::tests::", 0.03],
-    ["portcove-core", "portability_authority::tests::", 0.038],
-    ["portcove-core", "portability::tests::", 0.254],
-    ["portcove-core", "portable_saves::tests::", 0.029],
-    ["portcove-core", "portable_tree::tests::", 0.023],
-    ["portcove-core", "preparation::execution::capacity_tests::", 0.026],
-    ["portcove-core", "preparation::ghostship::tests::", 0.06],
-    ["portcove-core", "preparation::readiness::self_contained_tests::", 0.211],
-    ["portcove-core", "preparation::source::tests::", 1.044],
-    ["portcove-core", "preparation::tests::", 0.812],
-    ["portcove-core", "preparation::tests::execution_tests::", 1.229],
-    ["portcove-core", "process::tests::", 0.053],
-    ["portcove-core", "profile_deploy::tests::", 1.777],
-    ["portcove-core", "profile_loader::tests::", 0.318],
-    ["portcove-core", "profile_originals::tests::", 1.733],
-    ["portcove-core", "profile::tests::", 1.286],
-    ["portcove-core", "provider_auto_update::tests::", 1.463],
-    ["portcove-core", "provider_browse::tests::", 0.463],
-    ["portcove-core", "provider_install::tests::", 0.928],
-    ["portcove-core", "provider_observation::tests::", 0.223],
-    ["portcove-core", "provider_update::tests::", 1.466],
-    ["portcove-core", "providers::tests::", 0.02],
+    ["portcove-core", "output_relocation::tests::", 3.665],
+    ["portcove-core", "output_root::tests::", 0.111],
+    ["portcove-core", "package_layout::tests::", 0.087],
+    ["portcove-core", "package_shape::listing::tests::", 0.034],
+    ["portcove-core", "package_shape::tests::", 0.379],
+    ["portcove-core", "package_shape::tests::players::", 0.894],
+    ["portcove-core", "package_shape::withheld::tests::", 0.348],
+    ["portcove-core", "path::", 0.025],
+    ["portcove-core", "path::property_tests::", 0.026],
+    ["portcove-core", "path::property_tests::bounded_reads::", 0.023],
+    ["portcove-core", "persistence::tests::", 0.205],
+    ["portcove-core", "port_recommendation::temporal_tests::", 0.028],
+    ["portcove-core", "port_recommendation::tests::", 0.024],
+    ["portcove-core", "portability_authority::tests::", 0.195],
+    ["portcove-core", "portability::tests::", 0.295],
+    ["portcove-core", "portable_saves::tests::", 0.023],
+    ["portcove-core", "portable_tree::tests::", 0.022],
+    ["portcove-core", "preparation::execution::capacity_tests::", 0.033],
+    ["portcove-core", "preparation::ghostship::tests::", 0.076],
+    ["portcove-core", "preparation::readiness::self_contained_tests::", 0.28],
+    ["portcove-core", "preparation::source::tests::", 0.997],
+    ["portcove-core", "preparation::tests::", 0.907],
+    ["portcove-core", "preparation::tests::execution_tests::", 1.287],
+    ["portcove-core", "process::tests::", 0.055],
+    ["portcove-core", "profile_deploy::tests::", 1.972],
+    ["portcove-core", "profile_loader::tests::", 0.388],
+    ["portcove-core", "profile_originals::tests::", 2.012],
+    ["portcove-core", "profile::tests::", 1.262],
+    ["portcove-core", "provider_auto_update::tests::", 1.736],
+    ["portcove-core", "provider_binding::tests::", 0.226],
+    ["portcove-core", "provider_browse::tests::", 0.548],
+    ["portcove-core", "provider_http::tests::", 0.07],
+    ["portcove-core", "provider_install::tests::", 1.128],
+    ["portcove-core", "provider_observation::tests::", 0.258],
+    ["portcove-core", "provider_update::tests::", 1.446],
+    ["portcove-core", "providers::exact_tests::", 0.273],
+    ["portcove-core", "providers::tests::", 0.229],
+    ["portcove-core", "psx_tool_artifacts::player_classification_tests::", 0.026],
     ["portcove-core", "psx::tests::", 0.203],
-    ["portcove-core", "recipe::tests::", 1.433],
-    ["portcove-core", "recomp_mod_list::tests::", 0.034],
-    ["portcove-core", "recomp_mod::grammar_tests::", 0.029],
-    ["portcove-core", "recomp_mod::tests::", 0.025],
-    ["portcove-core", "relative_file_set::tests::", 0.106],
-    ["portcove-core", "release_notes::tests::", 0.025],
+    ["portcove-core", "quaddicted::tests::", 0.055],
+    ["portcove-core", "quake_mod_browser::tests::", 0.32],
+    ["portcove-core", "recipe::tests::", 1.741],
+    ["portcove-core", "recomp_companion_review::tests::", 0.04],
+    ["portcove-core", "recomp_mod_list::tests::", 0.04],
+    ["portcove-core", "recomp_mod::grammar_tests::", 0.041],
+    ["portcove-core", "recomp_mod::tests::", 0.032],
+    ["portcove-core", "relative_file_set::tests::", 0.131],
+    ["portcove-core", "release_notes::tests::", 0.023],
+    ["portcove-core", "release::", 0.019],
     ["portcove-core", "release::catalog_download::tests::", 0.032],
-    ["portcove-core", "release::forbidden_memories_qualification::tests::", 0.61],
-    ["portcove-core", "release::observation::tests::", 0.192],
-    ["portcove-core", "release::tests::", 0.227],
-    ["portcove-core", "release::tests::unchanged_definition::", 0.242],
-    ["portcove-core", "release::tests::uploader_progression::", 0.803],
-    ["portcove-core", "release::uploader_continuity::tests::", 0.2],
-    ["portcove-core", "retained_build::tests::", 1.567],
-    ["portcove-core", "rom_patch::fuzz_tests::", 0.04],
+    ["portcove-core", "release::forbidden_memories_qualification::tests::", 0.943],
+    ["portcove-core", "release::managed_observation::tests::", 0.295],
+    ["portcove-core", "release::managed_variant::tests::", 0.229],
+    ["portcove-core", "release::observation::tests::", 0.271],
+    ["portcove-core", "release::tests::", 0.231],
+    ["portcove-core", "release::tests::selection_equivalence::", 0.016],
+    ["portcove-core", "release::tests::unchanged_definition::", 0.312],
+    ["portcove-core", "release::tests::unchanged_definition::historical_selector_replay::", 0.239],
+    ["portcove-core", "release::tests::uploader_progression::", 0.873],
+    ["portcove-core", "release::uploader_continuity::tests::", 0.31],
+    ["portcove-core", "retained_build::tests::", 1.796],
+    ["portcove-core", "reviewed_forge::tests::", 0.157],
+    ["portcove-core", "reviewed_launch_contract::tests::", 0.233],
+    ["portcove-core", "rom_patch::fuzz_tests::", 0.027],
     ["portcove-core", "rom_patch::tests::", 0.023],
-    ["portcove-core", "runtime_data_policy::review::tests::", 0.087],
-    ["portcove-core", "runtime_data_policy::tests::", 0.214],
-    ["portcove-core", "runtime_diagnostics::qualification_marker_tests::", 0.024],
-    ["portcove-core", "runtime_path_policy::tests::", 0.583],
-    ["portcove-core", "service::", 0.048],
-    ["portcove-core", "service::adoption_batch::tests::", 0.416],
-    ["portcove-core", "service::archive_data_transition::tests::", 0.042],
-    ["portcove-core", "service::backups::assessment_tests::", 0.332],
-    ["portcove-core", "service::backups::guarded_archive::tests::", 0.335],
-    ["portcove-core", "service::backups::unknown_files::tests::", 0.943],
-    ["portcove-core", "service::capabilities::tests::", 0.023],
-    ["portcove-core", "service::carry::disclosure_tests::", 0.104],
-    ["portcove-core", "service::catalog_download_identity::tests::", 0.024],
-    ["portcove-core", "service::catalog_download::tests::", 0.473],
-    ["portcove-core", "service::forbidden_memories_qualification::tests::", 0.255],
-    ["portcove-core", "service::game_install_review::tests::", 1.018],
-    ["portcove-core", "service::game_settings::tests::", 1.102],
-    ["portcove-core", "service::game_update_acquisition::tests::", 0.9],
-    ["portcove-core", "service::game_update_review::tests::", 1.859],
-    ["portcove-core", "service::generated_cache_tests::", 1.232],
-    ["portcove-core", "service::ghostship_compatibility::legacy_save::tests::", 0.034],
-    ["portcove-core", "service::ghostship_compatibility::tests::", 0.405],
-    ["portcove-core", "service::ghostship_persistence_tests::", 1.326],
-    ["portcove-core", "service::ghostship_recovery_execution::tests::", 0.189],
-    ["portcove-core", "service::ghostship_safety::tests::", 0.335],
-    ["portcove-core", "service::install_batch::tests::", 0.715],
-    ["portcove-core", "service::journal_diagnostic_tests::", 0.646],
-    ["portcove-core", "service::launch_preparation::tests::", 0.452],
-    ["portcove-core", "service::launcher_library::tests::", 0.315],
-    ["portcove-core", "service::listings::recommendations::tests::", 0.825],
-    ["portcove-core", "service::listings::resource_url_tests::", 0.287],
-    ["portcove-core", "service::native_portable::tests::", 2.604],
-    ["portcove-core", "service::package_selection::tests::", 0.12],
-    ["portcove-core", "service::port_intent::tests::", 1.046],
-    ["portcove-core", "service::portable_saves::host_gate_tests::", 0.525],
-    ["portcove-core", "service::portable_saves::tests::", 3.238],
-    ["portcove-core", "service::protection::tests::", 0.674],
-    ["portcove-core", "service::psx_mod_data::tests::", 0.102],
-    ["portcove-core", "service::psx_mod_data::tests::lifecycle::", 0.909],
-    ["portcove-core", "service::psx_mod_data::tests::retained_scope::", 0.896],
-    ["portcove-core", "service::recent_play::tests::", 0.336],
-    ["portcove-core", "service::removal::tests::", 0.15],
-    ["portcove-core", "service::retained_direct_compatibility::tests::", 0.221],
-    ["portcove-core", "service::root_setup::tests::", 1.151],
-    ["portcove-core", "service::runtime_tests::", 0.732],
-    ["portcove-core", "service::runtime_tests::psx_progression::", 4.529],
-    ["portcove-core", "service::runtime_tests::reflectionhle_progression::", 9.564],
-    ["portcove-core", "service::setup_discovery::tests::", 0.044],
-    ["portcove-core", "service::shipwright_persistence_tests::", 1.656],
-    ["portcove-core", "service::tests::", 1.405],
-    ["portcove-core", "service::tests::backups::", 1.333],
-    ["portcove-core", "service::tests::channel_recommendations::", 1.159],
-    ["portcove-core", "service::tests::dynamic_policy::", 0.421],
-    ["portcove-core", "service::user_selected::tests::", 1.733],
-    ["portcove-core", "source_assessment::tests::", 0.025],
-    ["portcove-core", "source_batch::tests::", 0.68],
-    ["portcove-core", "source_catalog::tests::", 0.026],
-    ["portcove-core", "source_disc::tests::", 0.415],
-    ["portcove-core", "source_discovery::tests::", 0.533],
-    ["portcove-core", "source_file::tests::", 0.029],
-    ["portcove-core", "source_import::tests::", 0.71],
-    ["portcove-core", "source_inbox::tests::", 0.508],
-    ["portcove-core", "source_inspection::tests::", 0.298],
-    ["portcove-core", "source_report::tests::", 0.19],
-    ["portcove-core", "source_reuse::tests::", 0.537],
-    ["portcove-core", "source_zip::tests::", 0.04],
-    ["portcove-core", "source::tests::", 0.388],
-    ["portcove-core", "stfs::fuzz_tests::", 0.552],
-    ["portcove-core", "stfs::tests::", 0.06],
-    ["portcove-core", "store_install::tests::", 0.326],
-    ["portcove-core", "support_bundle_export::tests::", 0.058],
-    ["portcove-core", "support_bundle_read::tests::", 0.302],
-    ["portcove-core", "support_bundle::tests::", 0.039],
-    ["portcove-core", "target_inspection::tests::", 0.232],
-    ["portcove-core", "test_fixture::", 0.729],
-    ["portcove-core", "test_fixture::tests::", 0.033],
+    ["portcove-core", "route_facts::tests::", 0.023],
+    ["portcove-core", "runtime_data_policy::review::tests::", 0.109],
+    ["portcove-core", "runtime_data_policy::tests::", 0.277],
+    ["portcove-core", "runtime_diagnostics::qualification_marker_tests::", 0.026],
+    ["portcove-core", "runtime_path_policy::tests::", 0.559],
+    ["portcove-core", "scaling_profile_tests::", 1.979],
+    ["portcove-core", "service::", 0.039],
+    ["portcove-core", "service::adoption_batch::tests::", 0.611],
+    ["portcove-core", "service::archive_data_transition::tests::", 0.028],
+    ["portcove-core", "service::backups::assessment_tests::", 0.342],
+    ["portcove-core", "service::backups::guarded_archive::tests::", 0.373],
+    ["portcove-core", "service::backups::unknown_files::tests::", 0.471],
+    ["portcove-core", "service::capabilities::tests::", 0.024],
+    ["portcove-core", "service::carry::disclosure_tests::", 0.102],
+    ["portcove-core", "service::catalog_download_identity::tests::", 0.023],
+    ["portcove-core", "service::catalog_download::stage::tests::", 0.584],
+    ["portcove-core", "service::catalog_download::tests::", 0.56],
+    ["portcove-core", "service::exact_release::tests::", 0.447],
+    ["portcove-core", "service::external_upstream::tests::", 0.448],
+    ["portcove-core", "service::forbidden_memories_qualification::tests::", 0.33],
+    ["portcove-core", "service::game_install_review::tests::", 0.981],
+    ["portcove-core", "service::game_settings::activation_recovery::custody_tests::", 0.318],
+    ["portcove-core", "service::game_settings::activation_recovery::tests::", 0.02],
+    ["portcove-core", "service::game_settings::activation::activation_entrypoint_tests::", 1.273],
+    ["portcove-core", "service::game_settings::activation::tests::", 0.229],
+    ["portcove-core", "service::game_settings::tests::", 0.996],
+    ["portcove-core", "service::game_update_acquisition::tests::", 0.762],
+    ["portcove-core", "service::game_update_review::tests::", 2.055],
+    ["portcove-core", "service::generated_cache_tests::", 1.371],
+    ["portcove-core", "service::ghostship_compatibility::legacy_save::tests::", 0.031],
+    ["portcove-core", "service::ghostship_compatibility::tests::", 0.585],
+    ["portcove-core", "service::ghostship_persistence_tests::", 1.549],
+    ["portcove-core", "service::ghostship_recovery_execution::tests::", 0.191],
+    ["portcove-core", "service::ghostship_safety::tests::", 0.428],
+    ["portcove-core", "service::install_batch::tests::", 0.782],
+    ["portcove-core", "service::journal_diagnostic_tests::", 0.665],
+    ["portcove-core", "service::launch_preparation::tests::", 0.606],
+    ["portcove-core", "service::launcher_library::tests::", 0.385],
+    ["portcove-core", "service::listings::recommendations::tests::", 0.617],
+    ["portcove-core", "service::listings::resource_url_tests::", 0.408],
+    ["portcove-core", "service::native_portable::tests::", 3.477],
+    ["portcove-core", "service::other_host_downgrade_tests::", 0.03],
+    ["portcove-core", "service::package_selection::tests::", 0.204],
+    ["portcove-core", "service::port_intent::tests::", 1.353],
+    ["portcove-core", "service::portable_saves::host_gate_tests::", 0.568],
+    ["portcove-core", "service::portable_saves::tests::", 3.327],
+    ["portcove-core", "service::protection::tests::", 0.832],
+    ["portcove-core", "service::psx_mod_data::tests::", 0.106],
+    ["portcove-core", "service::psx_mod_data::tests::lifecycle::", 1.011],
+    ["portcove-core", "service::psx_mod_data::tests::retained_scope::", 0.863],
+    ["portcove-core", "service::recent_play::tests::", 0.5],
+    ["portcove-core", "service::referenced_disc_mechanism_tests::", 0.987],
+    ["portcove-core", "service::removal::tests::", 0.155],
+    ["portcove-core", "service::retained_direct_compatibility::tests::", 0.384],
+    ["portcove-core", "service::root_setup::tests::", 1.362],
+    ["portcove-core", "service::runtime_tests::", 0.808],
+    ["portcove-core", "service::runtime_tests::psx_progression::", 6.784],
+    ["portcove-core", "service::runtime_tests::reflectionhle_progression::", 9.246],
+    ["portcove-core", "service::setup_discovery::tests::", 0.067],
+    ["portcove-core", "service::shipwright_persistence_tests::", 1.892],
+    ["portcove-core", "service::sources::tests::", 0.908],
+    ["portcove-core", "service::tests::", 1.414],
+    ["portcove-core", "service::tests::backups::", 1.311],
+    ["portcove-core", "service::tests::channel_recommendations::", 0.873],
+    ["portcove-core", "service::tests::dynamic_policy::", 0.417],
+    ["portcove-core", "service::tests::pending_setup_actions::", 1.879],
+    ["portcove-core", "service::unattended_setup::tests::", 0.401],
+    ["portcove-core", "service::upstream_managed_setup_mechanism_tests::", 1.122],
+    ["portcove-core", "service::user_selected::tests::", 1.338],
+    ["portcove-core", "source_assessment::tests::", 0.024],
+    ["portcove-core", "source_batch::tests::", 0.595],
+    ["portcove-core", "source_catalog::tests::", 0.048],
+    ["portcove-core", "source_disc::tests::", 0.514],
+    ["portcove-core", "source_discovery::tests::", 0.687],
+    ["portcove-core", "source_file::tests::", 0.025],
+    ["portcove-core", "source_import::tests::", 0.587],
+    ["portcove-core", "source_inbox::tests::", 0.426],
+    ["portcove-core", "source_inspection::tests::", 0.36],
+    ["portcove-core", "source_instances::paging_tests::", 0.023],
+    ["portcove-core", "source_report::tests::", 0.255],
+    ["portcove-core", "source_reuse::tests::", 0.614],
+    ["portcove-core", "source_zip::tests::", 0.035],
+    ["portcove-core", "source::tests::", 0.657],
+    ["portcove-core", "stfs::fuzz_tests::", 0.347],
+    ["portcove-core", "stfs::tests::", 0.037],
+    ["portcove-core", "store_install::tests::", 0.685],
+    ["portcove-core", "support_bundle_export::tests::", 0.042],
+    ["portcove-core", "support_bundle_read::tests::", 0.201],
+    ["portcove-core", "support_bundle::tests::", 0.029],
+    ["portcove-core", "target_inspection::tests::", 0.255],
+    ["portcove-core", "temporary_failure::tests::", 0.024],
+    ["portcove-core", "test_fixture::", 1.088],
+    ["portcove-core", "test_fixture::tests::", 0.019],
     ["portcove-core", "test_http::requests::", 0.033],
-    ["portcove-core", "test_http::requests::tests::", 0.387],
-    ["portcove-core", "test_http::tests::", 0.044],
-    ["portcove-core", "thunderstore::lifecycle_tests::", 1.255],
-    ["portcove-core", "thunderstore::tests::", 0.036],
-    ["portcove-core", "tool_process::tests::", 0.446],
+    ["portcove-core", "test_http::requests::tests::", 0.385],
+    ["portcove-core", "test_http::tests::", 0.04],
+    ["portcove-core", "thunderstore::lifecycle_tests::", 1.484],
+    ["portcove-core", "thunderstore::tests::", 0.162],
+    ["portcove-core", "tool_process::tests::", 0.422],
     ["portcove-core", "tool_process::windows::diagnostics::tests::", 0.02],
-    ["portcove-core", "tool_process::windows::launch_tests::", 0.026],
-    ["portcove-core", "tool_process::windows::native_control_tests::", 0.127],
-    ["portcove-core", "tool_process::windows::proof_tests::", 0.484],
-    ["portcove-core", "transfer_copy::tests::", 0.079],
-    ["portcove-core", "windows_runtime::tests::", 0.07],
-    ["portcove-core::example/portable_lifecycle", "tests::", 0.01],
-    ["portcove-desktop", "adoption::batch_tests::", 0.022],
-    ["portcove-desktop", "adoption::tests::", 0.018],
-    ["portcove-desktop", "application_update_admission::tests::", 0.636],
-    ["portcove-desktop", "application_update::tests::", 0.017],
-    ["portcove-desktop", "artwork::tests::", 0.026],
-    ["portcove-desktop", "atomic_files::tests::", 0.017],
-    ["portcove-desktop", "backup_review::tests::", 0.015],
-    ["portcove-desktop", "bug_report::tests::", 0.019],
-    ["portcove-desktop", "catalog::capability_tests::", 0.043],
-    ["portcove-desktop", "cli_context::tests::", 0.61],
-    ["portcove-desktop", "diagnostics::tests::", 0.133],
-    ["portcove-desktop", "favorite_commands::tests::", 0.31],
-    ["portcove-desktop", "frontend_diagnostics::tests::", 0.022],
-    ["portcove-desktop", "game_settings_commands::tests::", 0.464],
-    ["portcove-desktop", "ghostship_recovery::tests::", 0.017],
-    ["portcove-desktop", "library_selection::tests::", 0.537],
-    ["portcove-desktop", "library_transfer::tests::", 0.81],
-    ["portcove-desktop", "managed_install_review::tests::", 0.029],
-    ["portcove-desktop", "mod_setup_commands::mod_recipe_review_tests::", 0.207],
-    ["portcove-desktop", "mod_setup_commands::tests::", 0.018],
-    ["portcove-desktop", "organization_commands::tests::", 0.273],
-    ["portcove-desktop", "portable_saves_commands::tests::", 0.015],
-    ["portcove-desktop", "recent_play_shortcuts::tests::", 0.025],
-    ["portcove-desktop", "removal::tests::", 0.017],
-    ["portcove-desktop", "runtime_support::tests::", 0.017],
-    ["portcove-desktop", "source_removal::tests::", 0.015],
-    ["portcove-desktop", "steam_artwork::tests::", 0.041],
-    ["portcove-desktop", "steam_entries::tests::", 0.109],
-    ["portcove-desktop", "steam_entry_commands::consent_tests::", 0.013],
-    ["portcove-desktop", "steam_entry_commands::tests::", 0.102],
-    ["portcove-desktop", "steam_entry_commands::withdrawn_source_tests::", 0.016],
-    ["portcove-desktop", "tests::", 0.435],
-    ["portcove-desktop", "transport::tests::", 0.016],
-    ["portcove-desktop", "webview_boundary::tests::", 0.033],
-    ["portcove-desktop", "windows_installation::tests::", 0.019],
-    ["portcove-diagnostics", "events::tests::", 0.017],
-    ["portcove-diagnostics", "sessions::tests::", 0.057],
-    ["portcove-diagnostics", "tests::", 0.16],
-    ["portcove-diagnostics", "writer::tests::", 0.032],
-    ["portcove-release-tools", "definition_repository::tests::", 0.427],
-    ["portcove-release-tools", "tuf_repository::isolated::renewal::canonical_tests::", 0.01],
-    ["portcove-release-tools", "tuf_repository::payload_key::tests::", 0.216],
-    ["portcove-release-tools::tuf_repository", "isolated_roles::", 0.478],
-    ["portcove-release-tools::tuf_repository", "isolated_roles::bootstrap::", 0.257],
-    ["portcove-release-tools::tuf_repository", "isolated_roles::renewal::", 0.419],
-    ["portcove-release-tools::tuf_repository", "offline_ceremony::", 1.01]
+    ["portcove-core", "tool_process::windows::launch_tests::", 0.023],
+    ["portcove-core", "tool_process::windows::native_control_tests::", 0.094],
+    ["portcove-core", "tool_process::windows::proof_tests::", 0.256],
+    ["portcove-core", "transfer_copy::tests::", 0.034],
+    ["portcove-core", "transfer_progress::tests::", 0.022],
+    ["portcove-core", "windows_runtime::tests::", 0.059],
+    ["portcove-core::example/portable_lifecycle", "tests::", 0.01]
   ],
   "tests": [
     [
-      "portcove-cli::machine_contract",
-      "artwork_contract::artwork_cli_keeps_cover_and_detail_independent_through_the_local_lifecycle",
-      14.618
+      "portcove-core",
+      "catalog::tests::upstream_maintenance_status_does_not_reinterpret_existing_port_contracts",
+      10.85
     ],
     [
-      "portcove-cli::machine_contract",
-      "preparation_contract::reusable_preparation_qualification_runs_real_cli_iso_case",
-      13.143
+      "portcove-core",
+      "definition_repository::tests::portable_active_restore_refuses_source_collision_in_both_subject_orders",
+      12.665
+    ],
+    [
+      "portcove-core",
+      "definition_repository::tests::publisher_policy_tests::curated_activation_recovery_withdrawal_permits_local_commit",
+      13.633
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_activation_withdrawal_permits_exact_retained_target",
-      16.795
+      10.921
     ],
     [
       "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_admitted_scope_resolves_missing_digest_and_revalidates_mutable_identity",
-      18.581
+      "definition_repository::tests::publisher_policy_tests::curated_adoption_prepared_revocation_preserves_evidence",
+      11.802
+    ],
+    [
+      "portcove-core",
+      "definition_repository::tests::publisher_policy_tests::curated_adoption_published_revocation_preserves_evidence",
+      11.931
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_cache_reuse_refuses_corruption_and_preserves_capacity_evidence",
-      18.442
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_install_published_revocation_preserves_owned_payload",
-      12.983
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_install_published_withdrawal_preserves_owned_payload",
-      10.466
+      14.416
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_installed_revocation_holds_critical_verification_and_fresh_acquisition",
-      15.586
+      16.779
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_installed_withdrawal_allows_critical_verification_but_holds_fresh_acquisition",
-      20.003
+      18.221
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_launch_boundary_shared_revocation_refuses_before_child_with_valid_baseline",
-      10.199
+      11.679
     ],
     [
       "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_preserved_tries_second_location_after_first_unavailable",
-      10.075
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_publication_recovery_published_revocation_preserves_payload",
-      10.529
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_publication_recovery_revocation_preserves_private_payload",
-      10.401
+      "definition_repository::tests::publisher_policy_tests::curated_publication_recovery_published_withdrawal_preserves_payload",
+      11.85
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_publication_recovery_withdrawal_preserves_private_payload",
-      10.548
+      10.468
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_retained_launch_revocation_prevents_child_start_after_reopen",
-      11.276
+      12.222
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_retained_launch_withdrawal_supervises_exact_owned_child_after_reopen",
-      10.738
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_rollback_revocation_preserves_unaffected_active_and_recovery_evidence",
-      11.244
+      17.515
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_rollback_withdrawal_permits_exact_retained_target",
-      20.407
-    ],
-    [
-      "portcove-core",
-      "definition_repository::tests::publisher_policy_tests::curated_status_revocation_holds_exact_current_and_retained_operations",
-      13.156
+      25.641
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::curated_status_withdrawal_holds_acquisition_and_permits_retained_launch",
-      10.898
+      14.724
     ],
     [
       "portcove-core",
       "definition_repository::tests::publisher_policy_tests::managed_ordinary_artifacts_and_compatible_correction_retain_exact_contract",
-      17.314
+      12.403
+    ],
+    [
+      "portcove-core",
+      "definition_repository::tests::publisher_policy_tests::ordinary_refresh::ordinary_refresh_retains_restrictive_admission_when_launch_companion_fails_then_recovers",
+      11.797
+    ],
+    [
+      "portcove-core",
+      "definition_repository::tests::publisher_policy_tests::ordinary_refresh::scheduled_refresh_shares_metadata_and_preserves_each_known_definition_scope",
+      17.801
+    ],
+    [
+      "portcove-core",
+      "import_execution::tests::a_ten_thousand_profile_library_beyond_the_old_document_ceiling_round_trips",
+      21.835
     ],
     [
       "portcove-core",
       "installed_contract::tests::partitioned_archive_envelope_preserves_origins_and_refuses_downgraded_readers",
-      10.677
+      13.567
     ],
     [
       "portcove-core",
-      "service::native_portable::tests::compatible_archive_progression_mega_man_x2",
-      26.921
+      "library_recovery_bundle::execution::tests::a_library_past_the_old_metadata_ceiling_bundles_resumes_and_restores",
+      24.891
     ],
     [
       "portcove-core",
-      "service::native_portable::tests::compatible_archive_progression_sonic",
-      37.933
+      "profile_deploy::tests::dfu_local_pointycursor_projects_only_owned_files_and_retains_clean_recovery",
+      23.503
+    ],
+    [
+      "portcove-core",
+      "profile_deploy::tests::mod_setup_drafts_past_the_former_sixteen_file_bound_apply_as_one_revision",
+      12.438
+    ],
+    [
+      "portcove-core",
+      "profile::tests::a_port_keeps_creating_setups_past_the_old_per_port_boundary_and_exports_them",
+      37.988
+    ],
+    [
+      "portcove-core",
+      "profile::tests::default_updates_past_the_old_history_boundary_retire_by_policy_and_keep_history_portable",
+      16.477
+    ],
+    [
+      "portcove-core",
+      "recipe::tests::a_setup_past_the_former_package_bounds_round_trips_through_recipe_import",
+      39.255
+    ],
+    [
+      "portcove-core",
+      "recipe::tests::a_shared_closure_costs_its_plan_once_in_records_and_the_review",
+      96.321
+    ],
+    [
+      "portcove-core",
+      "recipe::tests::recipe_acquisitions_past_the_former_thirty_two_file_bound_resume_and_apply",
+      21.332
+    ],
+    [
+      "portcove-core",
+      "recipe::tests::reviewing_and_applying_a_large_recipe_reads_the_port_history_once_not_per_package",
+      10.35
+    ],
+    [
+      "portcove-core",
+      "release::tests::selection_equivalence::typed_selection_matches_legacy_selection_except_named_defects",
+      11.128
+    ],
+    [
+      "portcove-core",
+      "release::tests::unchanged_definition::explicit_package_plan_applies_reopens_and_holds_stale_successor_proof",
+      11.272
+    ],
+    [
+      "portcove-core",
+      "retained_build::tests::binding_past_the_old_history_boundary_retires_explicitly_and_keeps_the_install",
+      10.994
+    ],
+    [
+      "portcove-core",
+      "service::game_update_acquisition::tests::a_dropped_connection_releases_the_acquisition_for_a_fresh_review_without_discard",
+      26.338
     ],
     [
       "portcove-core",
       "service::native_portable::tests::compatible_archive_progression_sonic_additive_settings",
-      69.471
+      11.979
     ],
     [
       "portcove-core",
-      "service::native_portable::tests::compatible_archive_progression_super_metroid",
-      29.874
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::compatible_archive_progression_winback",
-      36.043
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::direct_diagnostic_expansion_preserves_empty_source_and_refuses_populated_or_shrinking_scope",
-      10.316
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::managed_native_declared_body_harvest_recompiled",
-      11.731
+      "service::native_portable::tests::managed_native_declared_doom_3_classic_dhewm3",
+      12.024
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_dune_ii_dune_dynasty",
-      12.174
+      10.766
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_elasota_aerofoil",
-      11.868
+      11.903
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_heroes_of_might_and_magic_ii_fheroes2",
-      12.865
+      10.042
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_monster_hunter_portable_3rd_hd_yakumo",
-      16.426
+      26.476
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_n64hub_rayman_2_recomp_n64_usa",
-      10.774
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::managed_native_declared_n64hub_super_smash_bros_n64_usa_recomp",
-      11.125
+      12.643
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_nhl_94_genesis_ninety_four",
-      14.773
+      12.136
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_quake_ironwail",
-      11.571
+      17.042
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_quake_vkquake",
-      16.604
+      16.869
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_rustmania_racing_ray_m_w_muppet_racemania",
-      11.113
+      15.517
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_toy_story_2_buzz_lightyear_to_the_rescue_n64_spaceranger",
-      17.647
+      21.497
     ],
     [
       "portcove-core",
       "service::native_portable::tests::managed_native_declared_troyedwardsjr_z2rs",
-      10.463
+      20.515
     ],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_1878", 17.073],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2566", 11.541],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2568", 11.671],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2592", 11.143],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2593", 11.97],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2594", 10.474],
-    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2612", 10.629],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_1878", 14.923],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2565", 16.377],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2566", 14.159],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2568", 15.947],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2611", 11.527],
+    ["portcove-core", "service::native_portable::tests::native_engine_adoption_2612", 10.597],
     [
       "portcove-core",
       "service::native_portable::tests::ready_archive_profile_times_survive_update_backup_and_runtime_rollback",
-      19.109
+      12.444
     ],
     [
       "portcove-core",
       "service::native_portable::tests::ready_staged_archive_observed_lifecycle_cases",
-      28.333
+      22.125
     ],
     [
       "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_mmx2_populated_install",
-      24.28
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_preserves_changed_cleanup_survivor",
-      32.377
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_preserves_changed_quarantined_data",
-      32.295
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_canonical_published",
-      24.643
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_canonical_quarantined",
-      21.88
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_committed",
-      32.155
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_manifest_published",
-      32.726
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_manifest_recorded",
-      32.919
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_prepared",
-      32.695
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_recovers_receipt_fenced",
-      24.567
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_resumes_partial_cleanup",
-      32.309
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_sonic_populated_install",
-      36.281
-    ],
-    [
-      "portcove-core",
-      "service::native_portable::tests::reviewed_archive_transition_super_metroid_populated_install",
-      34.523
+      "service::native_portable::tests::ready_staged_archive_preserves_preplay_data_and_successor_cache_defaults",
+      14.433
     ],
     [
       "portcove-core",
       "service::native_portable::tests::tails_nativeportable_progression_rollback_backup_restore_recovery_1895",
-      11.813
+      15.312
+    ],
+    [
+      "portcove-core",
+      "service::port_intent::tests::assessment_reaches_the_513th_choice_after_restart_and_preserves_edits",
+      20.238
+    ],
+    [
+      "portcove-core",
+      "service::port_intent::tests::standing_setup_and_readiness_each_visit_both_halves",
+      85.642
+    ],
+    [
+      "portcove-core",
+      "service::portable_saves::tests::deletions_from_another_device_need_an_explicit_choice",
+      12.305
+    ],
+    [
+      "portcove-core",
+      "service::portable_saves::tests::local_only_slots_are_kept_unless_removal_is_chosen",
+      11.394
+    ],
+    [
+      "portcove-core",
+      "service::portable_saves::tests::long_push_history_stays_reviewable_and_pullable",
+      27.355
+    ],
+    [
+      "portcove-core",
+      "service::portable_saves::tests::offline_divergence_offers_a_choice_and_preserves_both_branches",
+      11.86
     ],
     [
       "portcove-core",
       "service::root_setup::tests::a_large_folder_never_keeps_another_from_moving_forward",
-      21.889
+      12.819
     ],
     [
       "portcove-core",
       "service::root_setup::tests::later_passes_continue_where_the_last_one_stopped",
-      40.591
-    ],
-    [
-      "portcove-core",
-      "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2683",
-      14.58
+      42.795
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2684",
-      13.083
+      12.799
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2685",
-      10.651
+      16.602
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2686",
-      14.781
+      12.832
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2687",
-      13.397
+      12.907
+    ],
+    [
+      "portcove-core",
+      "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2688",
+      12.975
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2689",
-      10.693
+      13.009
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2690",
-      13.253
+      12.803
     ],
     [
       "portcove-core",
       "service::runtime_tests::reflectionhle_progression::reflectionhle_progression_2692",
-      10.702
+      19.926
     ],
     [
       "portcove-core",
       "service::tests::authenticated_admission_survives_staging_rollback_activation_and_refresh",
-      12.185
+      13.036
     ],
+    ["portcove-core", "service::tests::backups::recovers_restore_version_synchronized", 15.145],
     [
       "portcove-core",
       "service::tests::mstan_snes_installations_update_with_the_disposable_preloaded_mod_state",
-      37.807
+      51.563
     ],
     [
       "portcove-core",
       "service::tests::sonic2_installations_before_the_disposable_replay_logs_keep_their_data_lifecycle",
-      12.206
+      13.04
     ],
     [
       "portcove-core",
-      "source_discovery::tests::a_large_tree_with_few_matches_ends_batches_before_checkpoint_storage_fills",
-      12.553
+      "service::upstream_managed_setup_mechanism_tests::interrupted_preparation_recovers_with_player_data_intact",
+      23.213
     ],
     [
       "portcove-core",
-      "source_discovery::tests::a_very_wide_library_either_completes_or_stops_with_an_explicit_narrower_folder_instruction",
-      10.441
-    ],
-    [
-      "portcove-core",
-      "source_discovery::tests::a_wide_frontier_still_advances_many_folders_per_batch",
-      14.758
-    ],
-    [
-      "portcove-release-tools",
-      "definition_repository::tests::expired_published_prior_still_advances_with_fresh_metadata",
-      20.578
+      "thunderstore::tests::stored_chunks_survive_heavy_use_of_the_shared_response_cache",
+      19.838
     ]
   ]
 }
