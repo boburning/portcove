@@ -269,6 +269,12 @@ export async function readWindowsApplicationQualification(
       "historical Windows qualification source or attempt differs",
     );
   }
+  // The application-release workflow family is retired (#9530). Only its
+  // pinned historical qualifications remain admissible; nothing reviews new runs.
+  assert.ok(
+    historical || run.path !== ".github/workflows/application-release.yml",
+    "the retired application-release workflow has no reviewed recipe for new qualifications",
+  );
   for (const workflow of [
     "ci.yml",
     ...(run.path === ".github/workflows/application-release.yml"

@@ -2190,35 +2190,16 @@ void test("production controller admission source and workflow retain their requ
   }
 });
 
-void test("locked SDK and provider changes select the fixed application package acquisition", () => {
+void test("retained Windows application release modules and fixed owner changes select their ordinary contracts", () => {
   for (const file of [
-    "package.json",
-    "pnpm-lock.yaml",
-    "scripts/github-client.mts",
-    "scripts/github-artifact-download.mts",
-    "scripts/release-custody-provider.mts",
-  ]) {
-    const { selection } = planFor([file]);
-    assert.ok(selection.nodeTests.has("scripts/application-release-artifacts.test.mts"), file);
-  }
-});
-
-void test("Windows application release workflow and fixed owner changes select their ordinary contracts", () => {
-  for (const file of [
-    ".github/workflows/application-release.yml",
-    ".github/workflows/application-release-native.yml",
-    ".github/workflows/application-release-private.yml",
     "scripts/application-release-build-inputs.mts",
     "scripts/application-release-io.mts",
     "scripts/application-release-run-title.mts",
-    "scripts/application-release-transfer.mts",
-    "scripts/application-release-private.mts",
     "scripts/release-hosted-native-windows-owner-mechanism.ps1",
     "scripts/native-qualification-account.cs.txt",
   ]) {
     const { selection } = planFor([file]);
     for (const test of [
-      "scripts/application-release-native.test.mts",
       "scripts/application-release-qualification.test.mts",
       "scripts/application-release-publication.test.mts",
       "scripts/application-release-site.test.mts",
@@ -4719,8 +4700,6 @@ void test("GitHub dependency changes select actual SDK and REST integration cont
       "scripts/assembler-job-identity.test.mts",
       "scripts/release-hosted-native-windows-bootstrap.test.mts",
       "scripts/release-bootstrap-preparation.test.mts",
-      "scripts/application-release-budget.test.mts",
-      "scripts/application-release-native.test.mts",
       "scripts/application-release-qualification.test.mts",
       "scripts/roadmap-sdk.test.mts",
       "scripts/roadmap-provider-inventory.test.mts",
@@ -4768,7 +4747,6 @@ void test("GitHub dependency changes select actual SDK and REST integration cont
     [{ status: "M", path: "scripts/release-custody-provider.mts" }],
     { fileExists: () => false },
   );
-  assert.ok(custodyChange.nodeTests.has("scripts/application-release-native.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/release-bootstrap-preparation.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/production-controller-admission.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/release-metadata-context-recovery.test.mts"));

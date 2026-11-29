@@ -20,20 +20,13 @@ export interface ReleaseSourceAttestationExpectation {
 }
 const repository = "boburning/portcove";
 const workflow = ".github/workflows/release.yml";
-type AttestationScope =
-  | "release"
-  | "upstream-rehearsal"
-  | "application-controller"
-  | "application-package"
-  | "application-assembly"
-  | "application-native";
+type AttestationScope = "release" | "upstream-rehearsal" | "application-assembly";
 function attestationWorkflow(scope: AttestationScope) {
   if (scope === "release") return workflow;
-  if (scope === "application-controller") return ".github/workflows/application-release.yml";
   if (scope === "upstream-rehearsal") return ".github/workflows/upstream-release-rehearsal.yml";
-  if (scope === "application-package") return ".github/workflows/application-release-package.yml";
+  // Historical signer identity only: the retired workflow file is gone, but the
+  // catalog bootstrap adoption still authenticates its retained assembly output.
   if (scope === "application-assembly") return ".github/workflows/application-release-assembly.yml";
-  if (scope === "application-native") return ".github/workflows/application-release-native.yml";
   throw new Error("unknown source attestation scope");
 }
 export const releaseProcessPredicate = "https://slsa.dev/provenance/v1";
@@ -50,11 +43,7 @@ export function inspectReleaseSourceAttestation(
   // in another attempt. Select the explicitly expected authenticated attempt;
   // duplicate attestations for that exact identity still refuse as ambiguous.
   if (
-    (scope === "upstream-rehearsal" ||
-      scope === "application-controller" ||
-      scope === "application-package" ||
-      scope === "application-assembly" ||
-      scope === "application-native") &&
+    (scope === "upstream-rehearsal" || scope === "application-assembly") &&
     Array.isArray(raw) &&
     raw.length > 1
   ) {
