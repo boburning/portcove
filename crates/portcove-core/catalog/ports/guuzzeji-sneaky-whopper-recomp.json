@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Sneak King"
+    "original_game_title": "Sneak King",
+    "artwork": {
+      "game_id": 2730,
+      "cover_id": 213202,
+      "image_id": "co4kia",
+      "image_sha256": "1e1f3389a904fc87bdfaddd8c844220fe04ec5abe505d164536c5d65f46cbea9",
+      "game_slug": "sneak-king",
+      "match_kind": "underlying-game"
+    }
   }
 }

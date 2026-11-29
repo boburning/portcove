@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/saintiron82/macross30-releases"],
       "source_editions": []
     },
-    "original_game_title": "Macross 30: Voices across the Galaxy"
+    "original_game_title": "Macross 30: Voices across the Galaxy",
+    "artwork": {
+      "game_id": 79292,
+      "cover_id": 473303,
+      "image_id": "coa57b",
+      "image_sha256": "7ecf8c3401feb98e4a25d3e38c997c80b427419217b0dd2bf7ce376af7f9a063",
+      "game_slug": "macross-30-voices-across-the-galaxy",
+      "match_kind": "underlying-game"
+    }
   }
 }

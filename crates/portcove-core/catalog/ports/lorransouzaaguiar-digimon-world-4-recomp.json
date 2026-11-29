@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Digimon World 4"
+    "original_game_title": "Digimon World 4",
+    "artwork": {
+      "game_id": 3878,
+      "cover_id": 111418,
+      "image_id": "co2dyy",
+      "image_sha256": "b0e71b9a939eceba221fcd664f6e09168a68390e1896588ee00e9012e8da379f",
+      "game_slug": "digimon-world-4",
+      "match_kind": "underlying-game"
+    }
   }
 }

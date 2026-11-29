@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "The Suffering"
+    "original_game_title": "The Suffering",
+    "artwork": {
+      "game_id": 6180,
+      "cover_id": 200171,
+      "image_id": "co4agb",
+      "image_sha256": "a9285cbdd9c1c4c3837fdfb387a4e937567fc4dc7a0bd745f583fc8a388e8ab4",
+      "game_slug": "the-suffering",
+      "match_kind": "underlying-game"
+    }
   }
 }

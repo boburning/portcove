@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Kagero: Deception II"
+    "original_game_title": "Kagero: Deception II",
+    "artwork": {
+      "game_id": 4124,
+      "cover_id": 481872,
+      "image_id": "coabtc",
+      "image_sha256": "1215bbdafacfa4ffae7e920553189a32ab3f7b4d9a4c14ed15ac1c5f7d3fa823",
+      "game_slug": "kagero-deception-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

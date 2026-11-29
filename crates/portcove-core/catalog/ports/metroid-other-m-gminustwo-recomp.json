@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Metroid: Other M"
+    "original_game_title": "Metroid: Other M",
+    "artwork": {
+      "game_id": 1113,
+      "cover_id": 528942,
+      "image_id": "cobc4u",
+      "image_sha256": "ae10b5ca7962e1e9b88b168d920bd3e13ad2950600839a1fb6ebad99b2a65d62",
+      "game_slug": "metroid-other-m",
+      "match_kind": "underlying-game"
+    }
   }
 }

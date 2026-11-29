@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Splatoon Raiders"
+    "original_game_title": "Splatoon Raiders",
+    "artwork": {
+      "game_id": 348977,
+      "cover_id": 557916,
+      "image_id": "cobyho",
+      "image_sha256": "b5737e9e2e8ffe81d6fb38429e0ccc6d2b6a6aff477190780425f962771ac159",
+      "game_slug": "splatoon-raiders",
+      "match_kind": "underlying-game"
+    }
   }
 }

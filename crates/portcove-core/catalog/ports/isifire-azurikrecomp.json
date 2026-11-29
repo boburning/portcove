@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Azurik: Rise of Perathia"
+    "original_game_title": "Azurik: Rise of Perathia",
+    "artwork": {
+      "game_id": 5733,
+      "cover_id": 220011,
+      "image_id": "co4prf",
+      "image_sha256": "6356d669bb78174df572d1c4ae1e71b0661c223271c36af9bf266fa60f8feef9",
+      "game_slug": "azurik-rise-of-perathia",
+      "match_kind": "underlying-game"
+    }
   }
 }

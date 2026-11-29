@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Voicedrew11/holyland"],
       "source_editions": []
     },
-    "original_game_title": "King's Field: The Ancient City"
+    "original_game_title": "King's Field: The Ancient City",
+    "artwork": {
+      "game_id": 9501,
+      "cover_id": 518209,
+      "image_id": "cob3up",
+      "image_sha256": "3373fe44f2c8be90b49b0bd0f5e41048129aafb28991757d4ec22b2501622152",
+      "game_slug": "kings-field-the-ancient-city",
+      "match_kind": "underlying-game"
+    }
   }
 }

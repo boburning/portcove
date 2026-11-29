@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Boron853/Souls-of-the-Reaper"],
       "source_editions": []
     },
-    "original_game_title": "Diablo III: Reaper of Souls"
+    "original_game_title": "Diablo III: Reaper of Souls",
+    "artwork": {
+      "game_id": 3182,
+      "cover_id": 161277,
+      "image_id": "co3gfx",
+      "image_sha256": "2f66fb8c7ad8f66641eb6021254e62478d2b96250084ace5f962fa1bd78a3146",
+      "game_slug": "diablo-iii-reaper-of-souls",
+      "match_kind": "underlying-game"
+    }
   }
 }

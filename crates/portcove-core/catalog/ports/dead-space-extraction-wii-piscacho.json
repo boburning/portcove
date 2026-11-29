@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Piscacho/Dead-Space-Extraction-PC"],
       "source_editions": []
     },
-    "original_game_title": "Dead Space: Extraction"
+    "original_game_title": "Dead Space: Extraction",
+    "artwork": {
+      "game_id": 985,
+      "cover_id": 88309,
+      "image_id": "co1w51",
+      "image_sha256": "253ffe3dcbda046374ab5fb758bbd30095039b8d6fd57bac12b1787567e3d3c0",
+      "game_slug": "dead-space-extraction",
+      "match_kind": "underlying-game"
+    }
   }
 }

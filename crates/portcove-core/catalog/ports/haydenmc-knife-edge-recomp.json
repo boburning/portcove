@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/haydenmc/knife-edge-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Knife Edge: Nose Gunner"
+    "original_game_title": "Knife Edge: Nose Gunner",
+    "artwork": {
+      "game_id": 3533,
+      "cover_id": 196671,
+      "image_id": "co47r3",
+      "image_sha256": "b6d479c5fa56a0436a5582e78eaded83d42b7be486740e828a48ed5e77629ae9",
+      "game_slug": "knife-edge-nose-gunner",
+      "match_kind": "underlying-game"
+    }
   }
 }

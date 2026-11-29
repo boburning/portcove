@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Starkka15/spyro-aht-pc"],
       "source_editions": []
     },
-    "original_game_title": "Spyro: A Hero's Tail"
+    "original_game_title": "Spyro: A Hero's Tail",
+    "artwork": {
+      "game_id": 1580,
+      "cover_id": 197528,
+      "image_id": "co48ew",
+      "image_sha256": "db4061115aae60c72701f7bbfa04913f23897bbf303280979f29931e0218279c",
+      "game_slug": "spyro-a-hero-s-tail",
+      "match_kind": "underlying-game"
+    }
   }
 }

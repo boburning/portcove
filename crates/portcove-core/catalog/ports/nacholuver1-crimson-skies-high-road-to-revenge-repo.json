@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Crimson Skies: High Road to Revenge"
+    "original_game_title": "Crimson Skies: High Road to Revenge",
+    "artwork": {
+      "game_id": 5793,
+      "cover_id": 114350,
+      "image_id": "co2g8e",
+      "image_sha256": "6aa5a3979828f4ea48d46caf071ecbfcc1c301e97462de673ccc270a953f3af1",
+      "game_slug": "crimson-skies-high-road-to-revenge",
+      "match_kind": "underlying-game"
+    }
   }
 }

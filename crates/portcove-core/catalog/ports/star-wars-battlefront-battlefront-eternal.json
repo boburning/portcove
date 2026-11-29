@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/centrevilletech/battlefront-eternal"],
       "source_editions": []
     },
-    "original_game_title": "Star Wars: Battlefront"
+    "original_game_title": "Star Wars: Battlefront",
+    "artwork": {
+      "game_id": 141,
+      "cover_id": 115415,
+      "image_id": "co2h1z",
+      "image_sha256": "9fe5313af65c801fd3cd7d4e455ebfd8b893a908fb030250554756da0f31cafa",
+      "game_slug": "star-wars-battlefront",
+      "match_kind": "underlying-game"
+    }
   }
 }

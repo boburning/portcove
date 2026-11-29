@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
-    "original_game_title": "Ratchet: Deadlocked HD"
+    "original_game_title": "Ratchet: Deadlocked HD",
+    "artwork": {
+      "game_id": 254579,
+      "cover_id": 311787,
+      "image_id": "co6okr",
+      "image_sha256": "963fdbef00c8662838625f36566a3e90f34c53b56cca96700efd23733ff67382",
+      "game_slug": "ratchet-deadlocked--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

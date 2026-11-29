@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/SimonLarsen/duckmarines"],
       "source_editions": []
     },
-    "original_game_title": "ChuChu Rocket!"
+    "original_game_title": "ChuChu Rocket!",
+    "artwork": {
+      "game_id": 6347,
+      "cover_id": 95646,
+      "image_id": "co21su",
+      "image_sha256": "7e0ef5ad48fe26616a7d3e7c917e5123c034fc5bb6c38ab2d3092250a885a056",
+      "game_slug": "chuchu-rocket",
+      "match_kind": "underlying-game"
+    }
   }
 }

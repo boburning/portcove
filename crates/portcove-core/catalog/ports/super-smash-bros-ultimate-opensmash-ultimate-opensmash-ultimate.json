@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate"],
       "source_editions": []
     },
-    "original_game_title": "Super Smash Bros. Ultimate"
+    "original_game_title": "Super Smash Bros. Ultimate",
+    "artwork": {
+      "game_id": 90101,
+      "cover_id": 96089,
+      "image_id": "co2255",
+      "image_sha256": "5a97625578f9d37f8c97ed1fd918be12a247b33fd7946b2274f8b6234838acd4",
+      "game_slug": "super-smash-bros-ultimate",
+      "match_kind": "underlying-game"
+    }
   }
 }

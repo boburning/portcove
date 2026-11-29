@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Drakan: The Ancients' Gates"
+    "original_game_title": "Drakan: The Ancients' Gates",
+    "artwork": {
+      "game_id": 7577,
+      "cover_id": 357184,
+      "image_id": "co7nls",
+      "image_sha256": "8a49237529e8834a3834ced3466347ce611d3c713b8c6146f3bf35d10d2f7b4a",
+      "game_slug": "drakan-the-ancients-gates",
+      "match_kind": "underlying-game"
+    }
   }
 }

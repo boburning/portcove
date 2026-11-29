@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Wrexxial/HarmonyRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Castlevania: Harmony of Despair"
+    "original_game_title": "Castlevania: Harmony of Despair",
+    "artwork": {
+      "game_id": 1147,
+      "cover_id": 126574,
+      "image_id": "co2pny",
+      "image_sha256": "0456313ad5b469b900e4fa900447807ce744aa4d201da56034104d8b587e7bb7",
+      "game_slug": "castlevania-harmony-of-despair",
+      "match_kind": "underlying-game"
+    }
   }
 }

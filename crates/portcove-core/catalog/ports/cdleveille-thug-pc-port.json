@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Tony Hawk's Underground"
+    "original_game_title": "Tony Hawk's Underground",
+    "artwork": {
+      "game_id": 2698,
+      "cover_id": 114131,
+      "image_id": "co2g2b",
+      "image_sha256": "739f4d4347d931e478de4ba422fcabd446bf04ebba90516f0bde700993a72ee6",
+      "game_slug": "tony-hawk-s-underground",
+      "match_kind": "underlying-game"
+    }
   }
 }

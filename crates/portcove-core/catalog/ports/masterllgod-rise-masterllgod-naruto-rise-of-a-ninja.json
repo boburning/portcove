@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Naruto: Rise of a Ninja"
+    "original_game_title": "Naruto: Rise of a Ninja",
+    "artwork": {
+      "game_id": 7101,
+      "cover_id": 85888,
+      "image_id": "co1u9s",
+      "image_sha256": "063d2845b3d71ef3cd99488243102ccdfc8ac003694201c8b70b1f15083d73dd",
+      "game_slug": "naruto-rise-of-a-ninja",
+      "match_kind": "underlying-game"
+    }
   }
 }
