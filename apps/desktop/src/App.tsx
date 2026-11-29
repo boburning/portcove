@@ -2366,33 +2366,7 @@ async function savedSetupOriginals(profileId: string, generation: number) {
   return { paths, limited: matches.next_offset !== null };
 }
 
-function SelectedPortPanel({
-  implementationControl,
-  managementSupplement,
-  favorites,
-  organization,
-  openSupport,
-  extraFiles,
-  openActivity,
-  opening,
-  backLabel,
-  model,
-  ui,
-  operations,
-  sourceHealth,
-  installPlanning,
-  backups,
-  activities,
-  libraryGeneration,
-  libraryRoot,
-  refreshAfterMutation,
-  checkAgain,
-  openSourceIntake,
-  setupOriginalRequests,
-  openHostTool,
-  openLibraryStorage,
-  close,
-}: {
+type SelectedPortPanelProps = {
   implementationControl?: ReactNode;
   managementSupplement?: ReactNode;
   favorites: ReturnType<typeof useFavorites>;
@@ -2418,33 +2392,37 @@ function SelectedPortPanel({
   openHostTool: (toolId: string) => void;
   openLibraryStorage: () => void;
   close: () => void;
+};
+
+function selectedPortSourceControls({
+  model,
+  port,
+  ui,
+  operations,
+  installPlanning,
+  libraryGeneration,
+  installReadbackPending,
+  installAvailability,
+  openSourceIntake,
+  setupOriginalRequests,
+}: Pick<
+  SelectedPortPanelProps,
+  | "model"
+  | "ui"
+  | "operations"
+  | "installPlanning"
+  | "libraryGeneration"
+  | "openSourceIntake"
+  | "setupOriginalRequests"
+> & {
+  port: PortDefinition;
+  installReadbackPending: boolean;
+  installAvailability:
+    | NonNullable<
+        NonNullable<SelectedPortPanelProps["model"]["status"]>["port_actions"]
+      >[number]["availability"]
+    | undefined;
 }) {
-  const selectedRoute = model.port?.id;
-  const selectedChannel = model.status?.channel;
-  const installReadbackPending =
-    selectedRoute !== undefined && operations.unreadInstallPorts.has(selectedRoute);
-  const installAction = model.status?.port_actions?.find((action) => action.action === "install");
-  useLayoutEffect(() => {
-    const requests = setupOriginalRequests.current;
-    return () => {
-      requests.begin();
-    };
-  }, [
-    libraryGeneration,
-    selectedRoute,
-    selectedChannel,
-    model.sourceProfile?.id,
-    model.biosProfile?.id,
-    installAction?.availability,
-    installAction?.reason,
-    model.status?.active?.id,
-    model.status?.external_runtime?.id,
-    installReadbackPending,
-    setupOriginalRequests,
-    ui.sourcePath,
-    ui.biosPath,
-  ]);
-  if (!model.port) return null;
   const setSourcePath = (path: string) => {
     ui.setSourcePath(path);
     installPlanning.invalidate();
@@ -2459,26 +2437,13 @@ function SelectedPortPanel({
         );
       }
     : undefined;
-  const port = model.port;
   const status = model.status;
-  const inspectionProfile = port.source_profile ?? undefined;
-  const inspectionRead = inspectionProfile
-    ? sourceHealth.inspectionReads.get(inspectionProfile)
-    : undefined;
-  const inspection = inspectionProfile
-    ? sourceHealth.inspections.get(inspectionProfile)
-    : undefined;
-  const displayPort = model.entry ?? port;
-  const reviewedGame = model.entry?.listing?.original_game;
-  const savedSource =
-    !ui.sourcePath.trim() || ui.sourcePath === model.source?.path ? model.source : undefined;
-
   const managedSetup =
     status &&
     !installReadbackPending &&
     !status.active &&
     !status.external_runtime &&
-    (installAction?.availability === "allowed" || installAction?.availability === "waiting");
+    (installAvailability === "allowed" || installAvailability === "waiting");
   const inspectSource = (
     profile: NonNullable<typeof model.sourceProfile>,
     suggestions?: Pick<
@@ -2548,6 +2513,120 @@ function SelectedPortPanel({
         );
       }
     : undefined;
+  return {
+    setSourcePath,
+    pickSource,
+    pickSourceArchive: pickArchive,
+    pickBios,
+    inspectSource,
+    chooseSetupSource,
+  };
+}
+
+function selectedPortSourceContext(
+  model: SelectedPortPanelProps["model"],
+  port: PortDefinition,
+  sourcePath: string,
+  sourceHealth: SourceHealthState,
+) {
+  const status = model.status;
+  const inspectionProfile = port.source_profile ?? undefined;
+  const inspectionRead = inspectionProfile
+    ? sourceHealth.inspectionReads.get(inspectionProfile)
+    : undefined;
+  const inspection = inspectionProfile
+    ? sourceHealth.inspections.get(inspectionProfile)
+    : undefined;
+  const displayPort = model.entry ?? port;
+  const reviewedGame = model.entry?.listing?.original_game;
+  const savedSource =
+    !sourcePath.trim() || sourcePath === model.source?.path ? model.source : undefined;
+
+  return {
+    mediaContext:
+      !inspectionRead || inspectionRead.status === "idle" || inspectionRead.status === "current"
+        ? activeSourceHeroMediaContext(displayPort, status, savedSource, inspection, reviewedGame)
+        : {},
+    sourceInspection: inspection,
+    savedSourceCheck:
+      inspectionProfile && savedSource && canCheckEditionArtwork(displayPort, reviewedGame)
+        ? {
+            status: inspectionRead?.status ?? "idle",
+            run: () => sourceHealth.inspectSource(inspectionProfile),
+          }
+        : undefined,
+    biosInspection: port.bios_source_profile
+      ? sourceHealth.inspections.get(port.bios_source_profile)
+      : undefined,
+  };
+}
+
+function SelectedPortPanel({
+  implementationControl,
+  managementSupplement,
+  favorites,
+  organization,
+  openSupport,
+  extraFiles,
+  openActivity,
+  opening,
+  backLabel,
+  model,
+  ui,
+  operations,
+  sourceHealth,
+  installPlanning,
+  backups,
+  activities,
+  libraryGeneration,
+  libraryRoot,
+  refreshAfterMutation,
+  checkAgain,
+  openSourceIntake,
+  setupOriginalRequests,
+  openHostTool,
+  openLibraryStorage,
+  close,
+}: SelectedPortPanelProps) {
+  const selectedRoute = model.port?.id;
+  const selectedChannel = model.status?.channel;
+  const installReadbackPending =
+    selectedRoute !== undefined && operations.unreadInstallPorts.has(selectedRoute);
+  const installAction = model.status?.port_actions?.find((action) => action.action === "install");
+  useLayoutEffect(() => {
+    const requests = setupOriginalRequests.current;
+    return () => {
+      requests.begin();
+    };
+  }, [
+    libraryGeneration,
+    selectedRoute,
+    selectedChannel,
+    model.sourceProfile?.id,
+    model.biosProfile?.id,
+    installAction?.availability,
+    installAction?.reason,
+    model.status?.active?.id,
+    model.status?.external_runtime?.id,
+    installReadbackPending,
+    setupOriginalRequests,
+    ui.sourcePath,
+    ui.biosPath,
+  ]);
+  if (!model.port) return null;
+  const sourceControls = selectedPortSourceControls({
+    model,
+    port: model.port,
+    ui,
+    operations,
+    installPlanning,
+    libraryGeneration,
+    installReadbackPending,
+    installAvailability: installAction?.availability,
+    openSourceIntake,
+    setupOriginalRequests,
+  });
+  const sourceContext = selectedPortSourceContext(model, model.port, ui.sourcePath, sourceHealth);
   return (
     <DetailPanel
       backLabel={backLabel}
@@ -2603,23 +2682,10 @@ function SelectedPortPanel({
       backupReadState={backups.readState}
       retryBackupRead={backups.refresh}
       source={model.source}
-      mediaContext={
-        !inspectionRead || inspectionRead.status === "idle" || inspectionRead.status === "current"
-          ? activeSourceHeroMediaContext(displayPort, status, savedSource, inspection, reviewedGame)
-          : {}
-      }
-      sourceInspection={inspection}
-      savedSourceCheck={
-        inspectionProfile && savedSource && canCheckEditionArtwork(displayPort, reviewedGame)
-          ? {
-              status: inspectionRead?.status ?? "idle",
-              run: () => sourceHealth.inspectSource(inspectionProfile),
-            }
-          : undefined
-      }
+      {...sourceContext}
+      {...sourceControls}
       sourceProfile={model.sourceProfile}
       sourcePath={ui.sourcePath}
-      setSourcePath={setSourcePath}
       cancellableActivities={activities.filter(
         (activity) => activity.target_id === model.port?.id && activity.cancellation,
       )}
@@ -2644,19 +2710,11 @@ function SelectedPortPanel({
         return refreshAfterMutation();
       }}
       checkAgain={checkAgain}
-      pickSource={pickSource}
-      pickSourceArchive={pickArchive}
       busy={operations.busy}
       bios={model.bios}
-      biosInspection={
-        model.port.bios_source_profile
-          ? sourceHealth.inspections.get(model.port.bios_source_profile)
-          : undefined
-      }
       biosProfile={model.biosProfile}
       biosPath={ui.biosPath}
       setBiosPath={ui.setBiosPath}
-      pickBios={pickBios}
       openSourceEvidence={(evidenceId) => {
         void operations.perform(
           "open source evidence",
@@ -2664,8 +2722,6 @@ function SelectedPortPanel({
           { refresh: "none", invalidateDiagnostics: false },
         );
       }}
-      inspectSource={inspectSource}
-      chooseSetupSource={chooseSetupSource}
       openHostTool={openHostTool}
       openLibraryStorage={openLibraryStorage}
       actions={detailActions({
