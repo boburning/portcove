@@ -854,11 +854,12 @@ issues, checks, caches or runs.
 The existing Maintenance inventory workflow also runs `node scripts/ci-health.mts
 --throughput` on its collect runner. The sample reads only the Actions API, so
 every scheduled run takes it, including runs whose store collection, backup or
-report deferred; a manual dispatch samples after a successful report. A failed
-read writes `ci-throughput.json` with `unavailable.reason` and the run evidence
-records `ci_throughput` as `observed`, `unavailable` or `not-run`. The Actions summary compares the last two
-hours with the same period 24 hours earlier. The existing maintenance report
-artifact contains `ci-throughput.json` with run counts by workflow, sampled job
+report deferred; manual dispatches do not sample. A failed or timed-out read
+writes `ci-throughput.json` with `unavailable.reason`, and the run evidence
+records `ci_throughput` as `observed`, `unavailable` or `not-run`. The Actions
+summary compares the last two hours with the same period 24 hours earlier. The
+run's retained artifact (`maintenance-report-*`, or `maintenance-evidence-*` when
+the report deferred) contains `ci-throughput.json` with run counts by workflow, sampled job
 timings by OS, cancellation duration, observed job time after a replacement and point-in-time
 queue depth. Job creation to runner start can include dependency and scheduler
 delay. Required-check timing starts at creation of the PR CI run and uses the

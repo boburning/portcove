@@ -334,7 +334,7 @@ jobs:
       # an explicit unavailable state when the read fails (#2420, audit A55).
       - name: Sample hosted Actions throughput
         id: throughput
-        if: ${{ !cancelled() && inputs.purpose != 'verify-recovery' && (github.event_name == 'schedule' || steps.report.outcome == 'success') }}
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
         continue-on-error: true
         timeout-minutes: 4
         env:
@@ -342,7 +342,8 @@ jobs:
         run: |
           output=work/maintenance-report/ci-throughput.json
           mkdir -p "$(dirname "$output")"
-          if ! node scripts/ci-health.mts --throughput --output "$output" >> "$GITHUB_STEP_SUMMARY"; then
+          # Stop the read before the step timeout so the fallback record is always written.
+          if ! timeout 200 node scripts/ci-health.mts --throughput --output "$output" >> "$GITHUB_STEP_SUMMARY"; then
             rm -f "$output"
             jq -n --arg repository "$GITHUB_REPOSITORY" --arg observed "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
               '{format: 1, repository: $repository, observedAt: $observed,
