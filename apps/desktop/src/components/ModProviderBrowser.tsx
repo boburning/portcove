@@ -5,6 +5,8 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type ReactNode,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import { Trans } from "react-i18next";
@@ -19,6 +21,7 @@ import {
   type ModDraft,
 } from "../features/mod-setups/mod-draft";
 import { useAppTranslation } from "../localization";
+import { LatestRequestGeneration } from "../shared/concurrency-state";
 import type {
   ModSetupDraftPreview,
   ModSetupRevision,
@@ -247,7 +250,7 @@ export function ReadOnlyModProviderBrowser({
   );
 }
 
-export function ModProviderBrowser({
+function useModProviderBrowser({
   portId,
   generation,
   sources,
@@ -257,18 +260,16 @@ export function ModProviderBrowser({
   onBrowse,
   disabled,
   draft,
-  localFiles = [],
-  undoLocal,
+  localFiles,
   setDraft,
   onBusyChange,
   onReviewChange,
   onInstalled,
   onRefresh,
   onApplying,
-  updates,
   reviewFromPlay,
   onAppliedFromPlay,
-}: Props) {
+}: Props & { localFiles: readonly LocalModSelection[] }) {
   const { t } = useAppTranslation("gameSettings");
   const { id: profileId, current_revision: revision } = selected.profile;
   const [sourceChoice, setSource] = useState<string>();
@@ -278,71 +279,34 @@ export function ModProviderBrowser({
       : sources.length === 1
         ? sources[0]
         : undefined;
-  const { catalogs, catalogFailures, loading, loadCatalog } = useProviderCatalogs(
-    portId,
-    generation,
-    source,
-    active && browsing,
-  );
-  const [project, setProject] = useState<Project>();
-  const [updateFiles, setUpdateFiles] = useState<readonly string[]>();
-  const [files, setFiles] = useState<ProviderProjectView>();
-  const [review, setReview] = useState(false);
-  const [playOrigin, setPlayOrigin] = useState(false);
-  const [lastPlayRequest, setLastPlayRequest] = useState(reviewFromPlay);
-  if (lastPlayRequest !== reviewFromPlay) {
-    setLastPlayRequest(reviewFromPlay);
-    if (draftSize(draft) > 0) {
-      setPlayOrigin(true);
-      setReview(true);
-    }
-  }
-  const [checkedDraft, setCheckedDraft] = useState<{
-    plans: ProviderInstallPlan[];
-    preview: ModSetupDraftPreview;
-  }>();
-  const plans = checkedDraft?.plans;
-  const edits = {
-    packages: draft.packages.map(({ native_id, enabled }) => ({ native_id, enabled })),
-    order: draft.order,
-    local_files: localFiles.map(({ path, review }) => ({
-      path,
-      expected_plan_sha256: review.plan_sha256,
-    })),
-  };
-  const [working, setWorking] = useState<"files" | "review" | "apply">();
+  const providerCatalogs = useProviderCatalogs(portId, generation, source, active && browsing);
+  const [working, setWorking] = useState<ProviderWork>();
   const [failure, setFailure] = useState<string>();
   const reviewId = useId();
   const reviewHeadingId = `${reviewId}-heading`;
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const reviewButton = useRef<HTMLButtonElement>(null);
   const alive = useRef(true);
-  const staged = useRef<ProviderInstallPlan[]>([]);
-  const cleanup = useRef<Promise<unknown>>(Promise.resolve());
-  const applying = useRef(false);
-  const requestId = useRef({ generation: 0 });
-  const discard = (items: readonly ProviderInstallPlan[]) => {
-    if (!items.length) return;
-    cleanup.current = cleanup.current.then(() =>
-      Promise.allSettled(
-        items.map((plan) => desktopApi.discardProviderInstall(portId, plan, generation)),
-      ),
-    );
-  };
-  useEffect(() => {
-    alive.current = true;
-    const request = requestId.current;
-    return () => {
-      alive.current = false;
-      request.generation++;
-      if (!applying.current) discard(staged.current);
-      staged.current = [];
-    };
-    // The component belongs to a single library generation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const requestId = useRef(new LatestRequestGeneration());
+  const draftReview = useProviderDraftReview({
+    portId,
+    generation,
+    profileId,
+    revision,
+    draft,
+    localFiles,
+    setDraft,
+    onInstalled,
+    onRefresh,
+    onApplying,
+    reviewFromPlay,
+    onAppliedFromPlay,
+    alive,
+    requestId,
+    setWorking,
+    setFailure,
+  });
+  const { review, closeReview } = draftReview;
   const busy = Boolean(working) || review;
   useEffect(() => {
     onBusyChange(busy);
@@ -355,23 +319,11 @@ export function ModProviderBrowser({
   useEffect(() => {
     if (review) reviewHeading.current?.focus();
   }, [review]);
-  useEffect(() => {
-    if (project) detailHeading.current?.focus();
-  }, [project]);
 
-  const installed = new Map<string, string[]>();
-  for (const item of selected.revision.packages ?? []) {
-    if (!item.provider) continue;
-    const { provider, project: projectId, binding } = item.provider;
-    const gameId = binding
-      ? binding.provider === "gamebanana"
-        ? String(binding.game_id)
-        : binding.community
-      : catalogs[provider]?.legacy_game_id;
-    if (!gameId) continue;
-    const key = modProjectKey(provider, projectId, gameId);
-    installed.set(key, [...(installed.get(key) ?? []), item.native_id]);
-  }
+  const installed = installedProviderProjects(
+    selected.revision.packages,
+    providerCatalogs.catalogs,
+  );
   const lookup = (item: Project) => modProjectKey(item.provider, item.project_id, item.game_id);
   const queued = (item: Project) =>
     draft.additions.some(
@@ -410,9 +362,351 @@ export function ModProviderBrowser({
           modProjectKey(provider, projectId, gameId),
       ),
     }));
+  const projectDetails = useProviderProjectDetails({
+    portId,
+    generation,
+    sources,
+    onBrowse,
+    setSource,
+    setWorking,
+    setFailure,
+    queue,
+    alive,
+    requestId,
+  });
+  const { project, inspect, closeDetails } = projectDetails;
+  useEffect(() => {
+    if (project) detailHeading.current?.focus();
+  }, [project]);
+
+  const projectKey = project ? lookup(project) : undefined;
+  const installedIds = projectKey ? installed.get(projectKey) : undefined;
+  const count = draftSize(draft);
+  const pendingAction = (item: Project) => (
+    <>
+      <span>{t("mods.workspace.pendingAddition")}</span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled || busy}
+        onClick={() => undo(item.provider, item.project_id, item.game_id)}
+      >
+        {t("mods.workspace.undo")}
+      </Button>
+    </>
+  );
+  const rowAction = (item: Project) =>
+    queued(item) ? (
+      pendingAction(item)
+    ) : (
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled || Boolean(working)}
+        onClick={() => void inspect(item, !installed.has(lookup(item)))}
+      >
+        {t(installed.has(lookup(item)) ? "mods.workspace.details" : "mods.workspace.add")}
+      </Button>
+    );
+  const root = useRef<HTMLDivElement>(null);
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (!active || event.key !== "Escape" || event.defaultPrevented) return;
+    if (review && !working) closeReview();
+    else if (project && !review) closeDetails();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  useEffect(() => {
+    const owner = root.current;
+    const onKey = (event: KeyboardEvent) => onEscape(event);
+    owner?.addEventListener("keydown", onKey);
+    return () => owner?.removeEventListener("keydown", onKey);
+  }, []);
+  return {
+    root,
+    working,
+    failure,
+    installed,
+    profileId,
+    busy,
+    count,
+    undo,
+    catalog: { source, setSource, providerCatalogs, rowAction },
+    details: { ...projectDetails, detailHeading, installedIds, queued, pendingAction, queue },
+    reviewState: { ...draftReview, reviewId, reviewHeadingId, reviewHeading },
+  };
+}
+
+export function ModProviderBrowser(props: Props) {
+  const {
+    portId,
+    generation,
+    sources,
+    selected,
+    browsing,
+    active = true,
+    disabled,
+    draft,
+    localFiles = [],
+    undoLocal,
+    setDraft,
+    updates,
+  } = props;
+  const {
+    root,
+    working,
+    failure,
+    installed,
+    catalog,
+    details,
+    reviewState,
+    profileId,
+    busy,
+    count,
+    undo,
+  } = useModProviderBrowser({ ...props, localFiles });
+  const { source, setSource, providerCatalogs, rowAction } = catalog;
+  const {
+    project,
+    files,
+    updateFiles,
+    closeDetails,
+    showUpdatedProject,
+    inspect,
+    detailHeading,
+    installedIds,
+    queued,
+    pendingAction,
+    queue,
+  } = details;
+  const {
+    review,
+    reviewButton,
+    checkedDraft,
+    clearPlans,
+    closeReview,
+    toggleReview,
+    prepare,
+    apply,
+    reviewId,
+    reviewHeadingId,
+    reviewHeading,
+  } = reviewState;
+  return (
+    <div className="grid min-w-0 gap-3" ref={root}>
+      <ProviderReviewHeader
+        count={count}
+        working={working}
+        disabled={disabled}
+        reviewButton={reviewButton}
+        review={review}
+        reviewId={reviewId}
+        toggleReview={toggleReview}
+        failure={failure}
+      />
+      <ProviderCatalogRegion
+        source={source}
+        sources={sources}
+        providerCatalogs={providerCatalogs}
+        working={working}
+        disabled={disabled}
+        visible={browsing && !review && !project}
+        active={active}
+        setSource={setSource}
+        installed={installed}
+        inspect={inspect}
+        rowAction={rowAction}
+        generation={generation}
+      />
+      {!review && browsing && project && (
+        <ProviderProjectDetails
+          portId={portId}
+          generation={generation}
+          active={active}
+          project={project}
+          files={files}
+          detailHeading={detailHeading}
+          closeDetails={closeDetails}
+          installedIds={installedIds}
+          queued={queued(project)}
+          pendingAction={pendingAction(project)}
+          disabled={disabled}
+          draft={draft}
+          setDraft={setDraft}
+          updateFiles={updateFiles}
+          queue={queue}
+        />
+      )}
+      {!browsing && !review && updates && sources.length > 0 && (
+        <ModUpdateControl
+          portId={portId}
+          profileId={profileId}
+          generation={generation}
+          disabled={disabled || busy}
+          {...updates}
+          providerForPackage={(nativeId) =>
+            selected.revision.packages?.find((item) => item.native_id === nativeId)?.provider
+              ?.provider
+          }
+          showProject={showUpdatedProject}
+        />
+      )}
+      {review && (
+        <ProviderDraftReview
+          reviewId={reviewId}
+          reviewHeadingId={reviewHeadingId}
+          reviewHeading={reviewHeading}
+          profileName={selected.profile.display_name}
+          draft={draft}
+          count={count}
+          localFiles={localFiles}
+          undoLocal={undoLocal}
+          setDraft={setDraft}
+          checkedDraft={checkedDraft}
+          working={working}
+          disabled={disabled}
+          clearPlans={clearPlans}
+          undo={undo}
+          closeReview={closeReview}
+          apply={apply}
+          prepare={prepare}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProviderReviewHeader({
+  count,
+  working,
+  disabled,
+  reviewButton,
+  review,
+  reviewId,
+  toggleReview,
+  failure,
+}: {
+  count: number;
+  working: ProviderWork | undefined;
+  disabled: boolean;
+  reviewButton: RefObject<HTMLButtonElement | null>;
+  review: boolean;
+  reviewId: string;
+  toggleReview: () => void;
+  failure: string | undefined;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {count > 0 && (
+        <ActionRow>
+          <span role="status">{t("mods.workspace.pendingCount", { count })}</span>
+          <Button
+            ref={reviewButton}
+            disabled={disabled || Boolean(working)}
+            aria-expanded={review}
+            aria-controls={review ? reviewId : undefined}
+            onClick={toggleReview}
+          >
+            {t("mods.workspace.review")}
+          </Button>
+        </ActionRow>
+      )}
+      {failure && (
+        <p role="alert">
+          <bdi>{failure}</bdi>
+        </p>
+      )}
+    </>
+  );
+}
+
+function ProviderCatalogRegion({
+  source,
+  sources,
+  providerCatalogs,
+  working,
+  disabled,
+  visible,
+  active,
+  setSource,
+  installed,
+  inspect,
+  rowAction,
+  generation,
+}: Pick<Props, "sources" | "disabled" | "generation"> & {
+  source: string | undefined;
+  providerCatalogs: ReturnType<typeof useProviderCatalogs>;
+  working: ProviderWork | undefined;
+  visible: boolean;
+  active: boolean;
+  setSource: (provider: string) => void;
+  installed: ReadonlyMap<string, readonly string[]>;
+  inspect: (item: Project, add: boolean) => Promise<void>;
+  rowAction: (item: Project) => ReactNode;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const { catalogs, catalogFailures, loading, loadCatalog } = providerCatalogs;
+  return (
+    <>
+      {working === "files" && source && (
+        <p role="status">{t("mods.browse.checking", { provider: providerName(source) })}</p>
+      )}
+      <div hidden={!visible}>
+        {sources.length > 0 && (
+          <ModProviderCatalog
+            catalog={source ? catalogs[source] : undefined}
+            source={source ?? ""}
+            sources={sources}
+            loading={Boolean(source && loading.has(source))}
+            failed={Boolean(source && catalogFailures[source])}
+            browseUrl={source ? catalogFailures[source]?.browseUrl : undefined}
+            locked={disabled}
+            setSource={setSource}
+            refresh={() => {
+              if (source) loadCatalog(source);
+            }}
+            installed={new Set(installed.keys())}
+            showProject={(item) => void inspect(item, false)}
+            action={rowAction}
+            providerLabel={providerName}
+            active={active && visible}
+            generation={generation}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+function useProviderProjectDetails({
+  portId,
+  generation,
+  sources,
+  onBrowse,
+  setSource,
+  setWorking,
+  setFailure,
+  queue,
+  alive,
+  requestId,
+}: Pick<Props, "portId" | "generation" | "sources" | "onBrowse"> & {
+  setSource: (provider: string) => void;
+  setWorking: Dispatch<SetStateAction<ProviderWork | undefined>>;
+  setFailure: Dispatch<SetStateAction<string | undefined>>;
+  queue: (item: Project, file: File) => void;
+  alive: RefObject<boolean>;
+  requestId: RefObject<LatestRequestGeneration>;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const [project, setProject] = useState<Project>();
+  const [updateFiles, setUpdateFiles] = useState<readonly string[]>();
+  const [files, setFiles] = useState<ProviderProjectView>();
+  const returnFocus = useRef<HTMLElement | null>(null);
   const inspect = async (item: Project, add: boolean) => {
-    const id = ++requestId.current.generation;
-    const isCurrent = () => alive.current && id === requestId.current.generation;
+    const id = requestId.current.begin();
+    const isCurrent = () => alive.current && requestId.current.isCurrent(id);
     returnFocus.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setFailure(undefined);
@@ -452,7 +746,7 @@ export function ModProviderBrowser({
     }
   };
   const closeDetails = () => {
-    requestId.current.generation++;
+    requestId.current.begin();
     setWorking(undefined);
     setProject(undefined);
     setUpdateFiles(undefined);
@@ -460,6 +754,135 @@ export function ModProviderBrowser({
     setFailure(undefined);
     requestAnimationFrame(() => returnFocus.current?.focus());
   };
+  const showUpdatedProject = (
+    projectId: string,
+    provider: string,
+    candidateFiles: readonly string[],
+  ) => {
+    if (!sources.includes(provider)) return;
+    onBrowse();
+    const request = requestId.current.begin();
+    setWorking("files");
+    setProject(undefined);
+    setFiles(undefined);
+    setFailure(undefined);
+    setSource(provider);
+    void desktopApi
+      .providerProject(portId, projectId, generation, provider)
+      .then((item) => {
+        if (!alive.current || !requestId.current.isCurrent(request)) return;
+        if (item.project.provider !== provider || item.project.project_id !== projectId) {
+          throw new Error(t("mods.gameChanged"));
+        }
+        setProject(item.project);
+        setFiles(item);
+        setUpdateFiles(candidateFiles);
+      })
+      .catch((error) => {
+        if (alive.current && requestId.current.isCurrent(request)) setFailure(errorText(error));
+      })
+      .finally(() => {
+        if (alive.current && requestId.current.isCurrent(request)) setWorking(undefined);
+      });
+  };
+  return { project, updateFiles, files, inspect, closeDetails, showUpdatedProject };
+}
+
+function installedProviderProjects(
+  packages: ModSetupView["revision"]["packages"],
+  catalogs: Record<string, ProviderCatalog>,
+) {
+  const installed = new Map<string, string[]>();
+  for (const item of packages ?? []) {
+    if (!item.provider) continue;
+    const { provider, project: projectId, binding } = item.provider;
+    const gameId = binding
+      ? binding.provider === "gamebanana"
+        ? String(binding.game_id)
+        : binding.community
+      : catalogs[provider]?.legacy_game_id;
+    if (!gameId) continue;
+    const key = modProjectKey(provider, projectId, gameId);
+    installed.set(key, [...(installed.get(key) ?? []), item.native_id]);
+  }
+  return installed;
+}
+
+function useProviderDraftReview({
+  portId,
+  generation,
+  profileId,
+  revision,
+  draft,
+  localFiles,
+  setDraft,
+  onInstalled,
+  onRefresh,
+  onApplying,
+  reviewFromPlay,
+  onAppliedFromPlay,
+  alive,
+  requestId,
+  setWorking,
+  setFailure,
+}: Pick<Props, "portId" | "generation" | "draft" | "setDraft" | "onInstalled"> & {
+  profileId: string;
+  revision: number;
+  localFiles: readonly LocalModSelection[];
+  onRefresh: Props["onRefresh"];
+  onApplying: Props["onApplying"];
+  reviewFromPlay: Props["reviewFromPlay"];
+  onAppliedFromPlay: Props["onAppliedFromPlay"];
+  alive: RefObject<boolean>;
+  requestId: RefObject<LatestRequestGeneration>;
+  setWorking: Dispatch<SetStateAction<ProviderWork | undefined>>;
+  setFailure: Dispatch<SetStateAction<string | undefined>>;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const [review, setReview] = useState(false);
+  const [playOrigin, setPlayOrigin] = useState(false);
+  const [lastPlayRequest, setLastPlayRequest] = useState(reviewFromPlay);
+  if (lastPlayRequest !== reviewFromPlay) {
+    setLastPlayRequest(reviewFromPlay);
+    if (draftSize(draft) > 0) {
+      setPlayOrigin(true);
+      setReview(true);
+    }
+  }
+  const [checkedDraft, setCheckedDraft] = useState<CheckedProviderDraft>();
+  const plans = checkedDraft?.plans;
+  const edits = {
+    packages: draft.packages.map(({ native_id, enabled }) => ({ native_id, enabled })),
+    order: draft.order,
+    local_files: localFiles.map(({ path, review }) => ({
+      path,
+      expected_plan_sha256: review.plan_sha256,
+    })),
+  };
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const staged = useRef<ProviderInstallPlan[]>([]);
+  const cleanup = useRef<Promise<unknown>>(Promise.resolve());
+  const applying = useRef(false);
+  const discard = (items: readonly ProviderInstallPlan[]) => {
+    if (!items.length) return;
+    cleanup.current = cleanup.current.then(() =>
+      Promise.allSettled(
+        items.map((plan) => desktopApi.discardProviderInstall(portId, plan, generation)),
+      ),
+    );
+  };
+  useEffect(() => {
+    alive.current = true;
+    const request = requestId.current;
+    return () => {
+      alive.current = false;
+      request.begin();
+      if (!applying.current) discard(staged.current);
+      staged.current = [];
+    };
+    // The component belongs to a single library generation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const clearPlans = () => {
     discard(staged.current);
     staged.current = [];
@@ -586,423 +1009,367 @@ export function ModProviderBrowser({
     }
   };
 
-  const projectKey = project ? lookup(project) : undefined;
-  const installedIds = projectKey ? installed.get(projectKey) : undefined;
-  const count = draftSize(draft);
+  const toggleReview = () => {
+    if (review) closeReview();
+    else {
+      setFailure(undefined);
+      setReview(true);
+    }
+  };
+  return {
+    review,
+    reviewButton,
+    checkedDraft,
+    clearPlans,
+    closeReview,
+    toggleReview,
+    prepare,
+    apply,
+  };
+}
+
+type CheckedProviderDraft = { plans: ProviderInstallPlan[]; preview: ModSetupDraftPreview };
+type ProviderWork = "files" | "review" | "apply";
+
+function ProviderDraftReview({
+  reviewId,
+  reviewHeadingId,
+  reviewHeading,
+  profileName,
+  draft,
+  count,
+  localFiles,
+  undoLocal,
+  setDraft,
+  checkedDraft,
+  working,
+  disabled,
+  clearPlans,
+  undo,
+  closeReview,
+  apply,
+  prepare,
+}: Pick<Props, "draft" | "setDraft" | "disabled"> & {
+  reviewId: string;
+  reviewHeadingId: string;
+  reviewHeading: RefObject<HTMLHeadingElement | null>;
+  profileName: string;
+  undoLocal: Props["undoLocal"];
+  count: number;
+  localFiles: readonly LocalModSelection[];
+  checkedDraft: CheckedProviderDraft | undefined;
+  working: ProviderWork | undefined;
+  clearPlans: () => void;
+  undo: (provider: string, projectId: string, gameId: string | null | undefined) => void;
+  closeReview: () => void;
+  apply: (allowCode: boolean) => Promise<void>;
+  prepare: () => Promise<void>;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const plans = checkedDraft?.plans;
   const codeMembers = (plan: ProviderInstallPlan) =>
     plan.members.filter((item) => item.runs_code?.length).map((item) => item.file_name);
   const needsPermission =
     Boolean(plans?.some((plan) => codeMembers(plan).length > 0)) ||
     Boolean(checkedDraft?.preview.local_code_packages?.length);
-  const pendingAction = (item: Project) => (
-    <>
-      <span>{t("mods.workspace.pendingAddition")}</span>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={disabled || busy}
-        onClick={() => undo(item.provider, item.project_id, item.game_id)}
-      >
-        {t("mods.workspace.undo")}
-      </Button>
-    </>
-  );
-  const rowAction = (item: Project) =>
-    queued(item) ? (
-      pendingAction(item)
-    ) : (
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={disabled || Boolean(working)}
-        onClick={() => void inspect(item, !installed.has(lookup(item)))}
-      >
-        {t(installed.has(lookup(item)) ? "mods.workspace.details" : "mods.workspace.add")}
-      </Button>
-    );
-  const root = useRef<HTMLDivElement>(null);
-  const onEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (!active || event.key !== "Escape" || event.defaultPrevented) return;
-    if (review && !working) closeReview();
-    else if (project && !review) closeDetails();
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-  });
-  useEffect(() => {
-    const owner = root.current;
-    const onKey = (event: KeyboardEvent) => onEscape(event);
-    owner?.addEventListener("keydown", onKey);
-    return () => owner?.removeEventListener("keydown", onKey);
-  }, []);
   return (
-    <div className="grid min-w-0 gap-3" ref={root}>
-      {count > 0 && (
+    <Notice intent="info">
+      <div id={reviewId} data-slot="notice-body" className="grid gap-3">
+        <h4 id={reviewHeadingId} ref={reviewHeading} tabIndex={-1} className="font-semibold">
+          {t("mods.workspace.review")}
+        </h4>
+        <p>
+          <bdi>{profileName}</bdi>
+        </p>
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {draft.additions.map((entry) => (
+            <li key={modProjectKey(entry.provider, entry.project, entry.gameId)}>
+              <ActionRow>
+                <span>
+                  {t("mods.workspace.pendingAddition")} <bdi>{entry.name}</bdi> ·{" "}
+                  <bdi>{entry.fileName}</bdi>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(working)}
+                  onClick={() => {
+                    clearPlans();
+                    undo(entry.provider, entry.project, entry.gameId);
+                    if (count === 1) closeReview();
+                  }}
+                >
+                  {t("mods.workspace.undo")}
+                </Button>
+              </ActionRow>
+            </li>
+          ))}
+          {localFiles.map(({ review }) => (
+            <li key={review.plan_sha256}>
+              <ActionRow>
+                <span>
+                  {t("mods.workspace.pendingAddition")} <bdi>{review.native_id}</bdi>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(working)}
+                  onClick={() => {
+                    clearPlans();
+                    undoLocal?.(review.plan_sha256);
+                    if (count === 1) closeReview();
+                  }}
+                >
+                  {t("mods.workspace.undo")}
+                </Button>
+              </ActionRow>
+              {checkedDraft?.preview.local_code_packages?.includes(review.native_id) && (
+                <Notice intent="warning">
+                  <div data-slot="notice-body">
+                    <p>
+                      <Trans
+                        t={t}
+                        i18nKey="mods.browse.code"
+                        count={1}
+                        components={{ names: <bdi>{review.native_id}</bdi> }}
+                      />
+                    </p>
+                    <code dir="ltr">{review.sha256}</code>
+                  </div>
+                </Notice>
+              )}
+            </li>
+          ))}
+          {draft.packages.map((edit) => (
+            <li key={edit.native_id}>
+              <ActionRow>
+                <span>
+                  {t(
+                    edit.enabled === null
+                      ? "mods.workspace.pendingRemoval"
+                      : edit.enabled
+                        ? "mods.workspace.pendingEnable"
+                        : "mods.workspace.pendingDisable",
+                  )}{" "}
+                  <bdi>{edit.native_id}</bdi>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(working)}
+                  onClick={() => {
+                    clearPlans();
+                    setDraft((current) => changeModEdit(current, [edit.native_id], undefined));
+                    if (count === 1 && edit.beforeRemoval === undefined) closeReview();
+                  }}
+                >
+                  {t("mods.workspace.undo")}
+                </Button>
+              </ActionRow>
+            </li>
+          ))}
+          {draft.order && (
+            <li>
+              <ActionRow>
+                <span>
+                  {t("mods.workspace.pendingOrder")} <bdi>{draft.order.join(" · ")}</bdi>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(working)}
+                  onClick={() => {
+                    clearPlans();
+                    setDraft((current) => ({ ...current, order: null }));
+                    if (count === 1) closeReview();
+                  }}
+                >
+                  {t("mods.workspace.undo")}
+                </Button>
+              </ActionRow>
+            </li>
+          )}
+        </ul>
+        {checkedDraft && <ModDraftPrecedence preview={checkedDraft.preview} />}
+        {plans?.map((plan) => (
+          <div key={plan.plan_sha256} className="grid gap-2">
+            <h5 className="font-semibold">
+              <bdi>{plan.project_name}</bdi>
+            </h5>
+            <ProviderInstallDetails plan={plan} codeMembers={codeMembers(plan)} />
+          </div>
+        ))}
+        {working && (
+          <p role="status">
+            {t(working === "apply" ? "mods.browse.installing" : "mods.workspace.checkingFiles")}
+          </p>
+        )}
         <ActionRow>
-          <span role="status">{t("mods.workspace.pendingCount", { count })}</span>
+          {plans ? (
+            <Button
+              disabled={disabled || Boolean(working)}
+              onClick={() => void apply(needsPermission)}
+            >
+              {t(needsPermission ? "mods.workspace.applyCode" : "mods.workspace.apply")}
+            </Button>
+          ) : (
+            <Button disabled={disabled || Boolean(working)} onClick={() => void prepare()}>
+              {t("mods.workspace.checkFiles")}
+            </Button>
+          )}
+          <Button variant="outline" disabled={Boolean(working)} onClick={closeReview}>
+            {t("mods.browse.cancel")}
+          </Button>
+        </ActionRow>
+      </div>
+    </Notice>
+  );
+}
+
+function ProviderProjectDetails({
+  portId,
+  generation,
+  active,
+  project,
+  files,
+  detailHeading,
+  closeDetails,
+  installedIds,
+  queued,
+  pendingAction,
+  disabled,
+  draft,
+  setDraft,
+  updateFiles,
+  queue,
+}: Pick<Props, "portId" | "generation" | "disabled" | "draft" | "setDraft"> & {
+  active: boolean;
+  project: Project;
+  files: ProviderProjectView | undefined;
+  detailHeading: RefObject<HTMLHeadingElement | null>;
+  closeDetails: () => void;
+  installedIds: readonly string[] | undefined;
+  queued: boolean;
+  pendingAction: ReactNode;
+  updateFiles: readonly string[] | undefined;
+  queue: (project: Project, file: File) => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <section className="mod-project-detail grid gap-3">
+      <ActionRow>
+        <Button variant="outline" size="sm" onClick={closeDetails}>
+          {t("mods.browse.back")}
+        </Button>
+      </ActionRow>
+      <h4 ref={detailHeading} tabIndex={-1} className="font-semibold">
+        <bdi>{project.name}</bdi>
+      </h4>
+      <ModArtwork project={project} generation={generation} active={active} />
+      {project.submitter && (
+        <p>
+          <Trans
+            t={t}
+            i18nKey="mods.browse.submittedBy"
+            components={{ name: <bdi>{project.submitter}</bdi> }}
+          />
+        </p>
+      )}
+      <div>
+        <ExternalLink
+          href={project.profile_url}
+          openUrl={() =>
+            desktopApi.openProviderModProject(
+              portId,
+              project.project_id,
+              generation,
+              project.provider,
+            )
+          }
+        >
+          {t("mods.browse.sourcePage", { provider: providerName(project.provider) })}
+        </ExternalLink>
+      </div>
+      {files?.freshness === "stale" && <p>{t("mods.workspace.cached")}</p>}
+      {files?.project.status_unknown ? (
+        <p>{t("mods.browse.eligibilityUnknown")}</p>
+      ) : files?.project.obsolete ? (
+        <p>{t("mods.browse.obsolete")}</p>
+      ) : null}
+      {installedIds && (
+        <ActionRow>
+          <span>{t("mods.workspace.installed")}</span>
           <Button
-            ref={reviewButton}
-            disabled={disabled || Boolean(working)}
-            aria-expanded={review}
-            aria-controls={review ? reviewId : undefined}
+            variant="outline"
+            disabled={disabled}
             onClick={() => {
-              if (review) closeReview();
-              else {
-                setFailure(undefined);
-                setReview(true);
-              }
+              setDraft((current) =>
+                changeModEdit(
+                  current,
+                  installedIds,
+                  installedIds.every((id) =>
+                    current.packages.some((edit) => edit.native_id === id && edit.enabled === null),
+                  )
+                    ? undefined
+                    : null,
+                ),
+              );
             }}
           >
-            {t("mods.workspace.review")}
+            {t(
+              installedIds.every((id) =>
+                draft.packages.some((edit) => edit.native_id === id && edit.enabled === null),
+              )
+                ? "mods.workspace.undoRemoval"
+                : "mods.workspace.remove",
+            )}
           </Button>
         </ActionRow>
       )}
-      {failure && (
-        <p role="alert">
-          <bdi>{failure}</bdi>
-        </p>
-      )}
-      {working === "files" && source && (
-        <p role="status">{t("mods.browse.checking", { provider: providerName(source) })}</p>
-      )}
-      <div hidden={review || !browsing || Boolean(project)}>
-        {sources.length > 0 && (
-          <ModProviderCatalog
-            catalog={source ? catalogs[source] : undefined}
-            source={source ?? ""}
-            sources={sources}
-            loading={Boolean(source && loading.has(source))}
-            failed={Boolean(source && catalogFailures[source])}
-            browseUrl={source ? catalogFailures[source]?.browseUrl : undefined}
-            locked={disabled}
-            setSource={setSource}
-            refresh={() => {
-              if (source) loadCatalog(source);
-            }}
-            installed={new Set(installed.keys())}
-            showProject={(item) => void inspect(item, false)}
-            action={rowAction}
-            providerLabel={providerName}
-            active={active && browsing && !review && !project}
-            generation={generation}
-          />
-        )}
-      </div>
-      {!review && browsing && project && (
-        <section className="mod-project-detail grid gap-3">
-          <ActionRow>
-            <Button variant="outline" size="sm" onClick={closeDetails}>
-              {t("mods.browse.back")}
-            </Button>
-          </ActionRow>
-          <h4 ref={detailHeading} tabIndex={-1} className="font-semibold">
-            <bdi>{project.name}</bdi>
-          </h4>
-          <ModArtwork project={project} generation={generation} active={active} />
-          {project.submitter && (
-            <p>
-              <Trans
-                t={t}
-                i18nKey="mods.browse.submittedBy"
-                components={{ name: <bdi>{project.submitter}</bdi> }}
-              />
-            </p>
-          )}
-          <div>
-            <ExternalLink
-              href={project.profile_url}
-              openUrl={() =>
-                desktopApi.openProviderModProject(
-                  portId,
-                  project.project_id,
-                  generation,
-                  project.provider,
-                )
-              }
-            >
-              {t("mods.browse.sourcePage", { provider: providerName(project.provider) })}
-            </ExternalLink>
-          </div>
-          {files?.freshness === "stale" && <p>{t("mods.workspace.cached")}</p>}
-          {files?.project.status_unknown ? (
-            <p>{t("mods.browse.eligibilityUnknown")}</p>
-          ) : files?.project.obsolete ? (
-            <p>{t("mods.browse.obsolete")}</p>
-          ) : null}
-          {installedIds && (
-            <ActionRow>
-              <span>{t("mods.workspace.installed")}</span>
-              <Button
-                variant="outline"
-                disabled={disabled}
-                onClick={() => {
-                  setDraft((current) =>
-                    changeModEdit(
-                      current,
-                      installedIds,
-                      installedIds.every((id) =>
-                        current.packages.some(
-                          (edit) => edit.native_id === id && edit.enabled === null,
-                        ),
-                      )
-                        ? undefined
-                        : null,
-                    ),
-                  );
-                }}
-              >
-                {t(
-                  installedIds.every((id) =>
-                    draft.packages.some((edit) => edit.native_id === id && edit.enabled === null),
-                  )
-                    ? "mods.workspace.undoRemoval"
-                    : "mods.workspace.remove",
-                )}
-              </Button>
-            </ActionRow>
-          )}
-          {queued(project) ? (
-            <ActionRow>{pendingAction(project)}</ActionRow>
-          ) : (
-            files &&
-            (!installedIds || updateFiles) && (
-              <>
-                {eligibleProjectFiles(files).length === 0 && (
-                  <p>{t("mods.workspace.browseOnly")}</p>
-                )}
-                {files.project.unreadable_files > 0 && (
-                  <p>
-                    {t("mods.browse.unreadable", {
-                      count: files.project.unreadable_files,
-                      provider: providerName(project.provider),
-                    })}
-                  </p>
-                )}
-                <ul className="m-0 grid list-none gap-2 p-0">
-                  {files.project.files
-                    .filter((file) => file.status_unknown)
-                    .map((file) => (
-                      <li key={file.file_id} className="flex flex-wrap items-center gap-2">
-                        <bdi>{file.file_name}</bdi>
-                        <span>{t("mods.browse.eligibilityUnknown")}</span>
-                      </li>
-                    ))}
-                  {eligibleProjectFiles(files)
-                    .filter((file) => !updateFiles || updateFiles.includes(file.file_id))
-                    .map((file) => (
-                      <li key={file.file_id} className="flex flex-wrap items-center gap-2">
-                        <bdi>{file.file_name}</bdi>
-                        <span>{formatBytes(file.size)}</span>
-                        <Button
-                          variant="outline"
-                          disabled={disabled}
-                          onClick={() => queue(project, file)}
-                        >
-                          {t("mods.workspace.addFile", { file: file.file_name })}
-                        </Button>
-                      </li>
-                    ))}
-                </ul>
-              </>
-            )
-          )}
-        </section>
-      )}
-      {!browsing && !review && updates && sources.length > 0 && (
-        <ModUpdateControl
-          portId={portId}
-          profileId={profileId}
-          generation={generation}
-          disabled={disabled || busy}
-          {...updates}
-          providerForPackage={(nativeId) =>
-            selected.revision.packages?.find((item) => item.native_id === nativeId)?.provider
-              ?.provider
-          }
-          showProject={(projectId, provider, candidateFiles) => {
-            if (!sources.includes(provider)) return;
-            onBrowse();
-            const request = ++requestId.current.generation;
-            setWorking("files");
-            setProject(undefined);
-            setFiles(undefined);
-            setFailure(undefined);
-            setSource(provider);
-            void desktopApi
-              .providerProject(portId, projectId, generation, provider)
-              .then((item) => {
-                if (!alive.current || request !== requestId.current.generation) return;
-                if (item.project.provider !== provider || item.project.project_id !== projectId) {
-                  throw new Error(t("mods.gameChanged"));
-                }
-                setProject(item.project);
-                setFiles(item);
-                setUpdateFiles(candidateFiles);
-              })
-              .catch((error) => {
-                if (alive.current && request === requestId.current.generation)
-                  setFailure(errorText(error));
-              })
-              .finally(() => {
-                if (alive.current && request === requestId.current.generation)
-                  setWorking(undefined);
-              });
-          }}
-        />
-      )}
-      {review && (
-        <Notice intent="info">
-          <div id={reviewId} data-slot="notice-body" className="grid gap-3">
-            <h4 id={reviewHeadingId} ref={reviewHeading} tabIndex={-1} className="font-semibold">
-              {t("mods.workspace.review")}
-            </h4>
-            <p>
-              <bdi>{selected.profile.display_name}</bdi>
-            </p>
-            <ul className="m-0 grid list-none gap-2 p-0">
-              {draft.additions.map((entry) => (
-                <li key={modProjectKey(entry.provider, entry.project, entry.gameId)}>
-                  <ActionRow>
-                    <span>
-                      {t("mods.workspace.pendingAddition")} <bdi>{entry.name}</bdi> ·{" "}
-                      <bdi>{entry.fileName}</bdi>
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(working)}
-                      onClick={() => {
-                        clearPlans();
-                        undo(entry.provider, entry.project, entry.gameId);
-                        if (count === 1) closeReview();
-                      }}
-                    >
-                      {t("mods.workspace.undo")}
-                    </Button>
-                  </ActionRow>
-                </li>
-              ))}
-              {localFiles.map(({ review }) => (
-                <li key={review.plan_sha256}>
-                  <ActionRow>
-                    <span>
-                      {t("mods.workspace.pendingAddition")} <bdi>{review.native_id}</bdi>
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(working)}
-                      onClick={() => {
-                        clearPlans();
-                        undoLocal?.(review.plan_sha256);
-                        if (count === 1) closeReview();
-                      }}
-                    >
-                      {t("mods.workspace.undo")}
-                    </Button>
-                  </ActionRow>
-                  {checkedDraft?.preview.local_code_packages?.includes(review.native_id) && (
-                    <Notice intent="warning">
-                      <div data-slot="notice-body">
-                        <p>
-                          <Trans
-                            t={t}
-                            i18nKey="mods.browse.code"
-                            count={1}
-                            components={{ names: <bdi>{review.native_id}</bdi> }}
-                          />
-                        </p>
-                        <code dir="ltr">{review.sha256}</code>
-                      </div>
-                    </Notice>
-                  )}
-                </li>
-              ))}
-              {draft.packages.map((edit) => (
-                <li key={edit.native_id}>
-                  <ActionRow>
-                    <span>
-                      {t(
-                        edit.enabled === null
-                          ? "mods.workspace.pendingRemoval"
-                          : edit.enabled
-                            ? "mods.workspace.pendingEnable"
-                            : "mods.workspace.pendingDisable",
-                      )}{" "}
-                      <bdi>{edit.native_id}</bdi>
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(working)}
-                      onClick={() => {
-                        clearPlans();
-                        setDraft((current) => changeModEdit(current, [edit.native_id], undefined));
-                        if (count === 1 && edit.beforeRemoval === undefined) closeReview();
-                      }}
-                    >
-                      {t("mods.workspace.undo")}
-                    </Button>
-                  </ActionRow>
-                </li>
-              ))}
-              {draft.order && (
-                <li>
-                  <ActionRow>
-                    <span>
-                      {t("mods.workspace.pendingOrder")} <bdi>{draft.order.join(" · ")}</bdi>
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(working)}
-                      onClick={() => {
-                        clearPlans();
-                        setDraft((current) => ({ ...current, order: null }));
-                        if (count === 1) closeReview();
-                      }}
-                    >
-                      {t("mods.workspace.undo")}
-                    </Button>
-                  </ActionRow>
-                </li>
-              )}
-            </ul>
-            {checkedDraft && <ModDraftPrecedence preview={checkedDraft.preview} />}
-            {plans?.map((plan) => (
-              <div key={plan.plan_sha256} className="grid gap-2">
-                <h5 className="font-semibold">
-                  <bdi>{plan.project_name}</bdi>
-                </h5>
-                <ProviderInstallDetails plan={plan} codeMembers={codeMembers(plan)} />
-              </div>
-            ))}
-            {working && (
-              <p role="status">
-                {t(working === "apply" ? "mods.browse.installing" : "mods.workspace.checkingFiles")}
+      {queued ? (
+        <ActionRow>{pendingAction}</ActionRow>
+      ) : (
+        files &&
+        (!installedIds || updateFiles) && (
+          <>
+            {eligibleProjectFiles(files).length === 0 && <p>{t("mods.workspace.browseOnly")}</p>}
+            {files.project.unreadable_files > 0 && (
+              <p>
+                {t("mods.browse.unreadable", {
+                  count: files.project.unreadable_files,
+                  provider: providerName(project.provider),
+                })}
               </p>
             )}
-            <ActionRow>
-              {plans ? (
-                <Button
-                  disabled={disabled || Boolean(working)}
-                  onClick={() => void apply(needsPermission)}
-                >
-                  {t(needsPermission ? "mods.workspace.applyCode" : "mods.workspace.apply")}
-                </Button>
-              ) : (
-                <Button disabled={disabled || Boolean(working)} onClick={() => void prepare()}>
-                  {t("mods.workspace.checkFiles")}
-                </Button>
-              )}
-              <Button variant="outline" disabled={Boolean(working)} onClick={closeReview}>
-                {t("mods.browse.cancel")}
-              </Button>
-            </ActionRow>
-          </div>
-        </Notice>
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {files.project.files
+                .filter((file) => file.status_unknown)
+                .map((file) => (
+                  <li key={file.file_id} className="flex flex-wrap items-center gap-2">
+                    <bdi>{file.file_name}</bdi>
+                    <span>{t("mods.browse.eligibilityUnknown")}</span>
+                  </li>
+                ))}
+              {eligibleProjectFiles(files)
+                .filter((file) => !updateFiles || updateFiles.includes(file.file_id))
+                .map((file) => (
+                  <li key={file.file_id} className="flex flex-wrap items-center gap-2">
+                    <bdi>{file.file_name}</bdi>
+                    <span>{formatBytes(file.size)}</span>
+                    <Button
+                      variant="outline"
+                      disabled={disabled}
+                      onClick={() => queue(project, file)}
+                    >
+                      {t("mods.workspace.addFile", { file: file.file_name })}
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          </>
+        )
       )}
-    </div>
+    </section>
   );
 }
 
