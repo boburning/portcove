@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "super-mario-rpg-2023",
+    "origin": {
+      "project_url": "https://github.com/ElKiro1311/smrpg-recompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1468159487"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "super-mario-rpg-switch-elkiro1311-recomp",
     "project_url": "https://github.com/ElKiro1311/smrpg-recompiled",

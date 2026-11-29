@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hack-mutation",
+    "origin": {
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "repository": {
+        "host": "github.com",
+        "id": "1392126257"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "hack-mutation-piney-apples",
     "project_url": "https://github.com/Toyz/piney_apples",

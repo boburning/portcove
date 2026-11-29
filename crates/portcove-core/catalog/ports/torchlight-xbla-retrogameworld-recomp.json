@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "torchlight-xbox-live-arcade-xbox-360",
+    "origin": {
+      "project_url": "https://github.com/retrogameworld/TorchlightRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1445919143"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "torchlight-xbla-retrogameworld-recomp",
     "project_url": "https://github.com/retrogameworld/TorchlightRecomp",

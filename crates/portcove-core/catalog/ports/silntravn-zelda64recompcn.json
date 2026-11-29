@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-majoras-mask",
+    "origin": {
+      "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
+      "repository": {
+        "host": "github.com",
+        "id": "1348265919"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "silntravn-zelda64recompcn",
     "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",

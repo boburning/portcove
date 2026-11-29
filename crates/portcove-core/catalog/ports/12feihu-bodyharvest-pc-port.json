@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "body-harvest",
+    "origin": {
+      "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
+      "repository": {
+        "host": "github.com",
+        "id": "1242041355"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "12feihu-bodyharvest-pc-port",
     "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",

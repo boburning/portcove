@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "americas-army-rise-of-a-soldier",
+    "origin": {
+      "project_url": "https://github.com/PepperBelly01/AARoaS-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1459160233"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "pepperbelly01-aaroas-xberecomp",
     "project_url": "https://github.com/PepperBelly01/AARoaS-XBERecomp",

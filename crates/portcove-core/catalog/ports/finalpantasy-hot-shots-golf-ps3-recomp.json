@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hot-shots-golf-world-invitational",
+    "origin": {
+      "project_url": "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1462154408"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "finalpantasy-hot-shots-golf-ps3-recomp",
     "project_url": "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "13-sentinels-aegis-rim",
+    "origin": {
+      "project_url": "https://github.com/WenVil/13SentinelsRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1468842608"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "13-sentinels-aegis-rim-switch-wenvil-recomp",
     "project_url": "https://github.com/WenVil/13SentinelsRecomp",

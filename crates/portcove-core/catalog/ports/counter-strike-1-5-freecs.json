@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "counter-strike",
+    "origin": {
+      "project_url": "https://github.com/eukara/freecs",
+      "repository": {
+        "host": "github.com",
+        "id": "345595600"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "counter-strike-1-5-freecs",
     "project_url": "https://github.com/eukara/freecs",

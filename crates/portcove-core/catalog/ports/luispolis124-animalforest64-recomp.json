@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "animal-forest",
+    "origin": {
+      "project_url": "https://github.com/luispolis124/AnimalForest64-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1335375805"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "luispolis124-animalforest64-recomp",
     "project_url": "https://github.com/luispolis124/AnimalForest64-Recomp",

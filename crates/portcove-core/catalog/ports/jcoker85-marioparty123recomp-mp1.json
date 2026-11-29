@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mario-party",
+    "origin": {
+      "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1426500143"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "jcoker85-marioparty123recomp-mp1",
     "project_url": "https://github.com/jcoker85/MarioParty123Recomp",

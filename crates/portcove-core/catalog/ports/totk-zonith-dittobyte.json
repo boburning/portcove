@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-tears-of-the-kingdom-switch-edition-totk-recomp",
+    "origin": {
+      "project_url": "https://github.com/Dittobyte/Zonith",
+      "repository": {
+        "host": "github.com",
+        "id": "1440276738"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "totk-zonith-dittobyte",
     "project_url": "https://github.com/Dittobyte/Zonith",

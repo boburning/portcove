@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "civilization-revolution-ps3",
+    "origin": {
+      "project_url": "https://github.com/CapTiveEel20/civrev-port",
+      "repository": {
+        "host": "github.com",
+        "id": "1453020357"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "captiveeel20-civrev-port",
     "project_url": "https://github.com/CapTiveEel20/civrev-port",

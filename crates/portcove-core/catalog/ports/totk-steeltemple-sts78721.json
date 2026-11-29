@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-tears-of-the-kingdom-switch-edition-totk-recomp",
+    "origin": {
+      "project_url": "https://github.com/STS78721/totk-pc-recomp-SteelTempleBuild",
+      "repository": {
+        "host": "github.com",
+        "id": "1443636980"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "totk-steeltemple-sts78721",
     "project_url": "https://github.com/STS78721/totk-pc-recomp-SteelTempleBuild",

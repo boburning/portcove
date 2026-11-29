@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mobile-suit-gundam-version-2-0",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1370787662"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "mobile-suit-gundam-version-2-0-recomp-omegakatana92-mobile-suit-gundam-version-2-0",
     "project_url": "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp",

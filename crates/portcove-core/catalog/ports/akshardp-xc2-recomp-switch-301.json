@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "xenoblade-chronicles-2",
+    "origin": {
+      "project_url": "https://github.com/AksharDP/xc2-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1443103882"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "akshardp-xc2-recomp-switch-301",
     "project_url": "https://github.com/AksharDP/xc2-recomp",

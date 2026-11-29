@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "star-wars-battlefront-ii-2005",
+    "origin": {
+      "project_url": "https://github.com/sageajnz-create/BF2classicRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1461573581"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "sageajnz-create-bf2classicrecomp",
     "project_url": "https://github.com/sageajnz-create/BF2classicRecomp",

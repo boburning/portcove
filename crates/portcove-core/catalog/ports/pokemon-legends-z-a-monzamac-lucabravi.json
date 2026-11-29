@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pokemon-legends-z-a-pokez-arecomp",
+    "origin": {
+      "project_url": "https://github.com/lucabravi/MonZaMac",
+      "repository": {
+        "host": "github.com",
+        "id": "1431340213"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "pokemon-legends-z-a-monzamac-lucabravi",
     "project_url": "https://github.com/lucabravi/MonZaMac",

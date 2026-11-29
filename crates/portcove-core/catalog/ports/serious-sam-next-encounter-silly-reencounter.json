@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "serious-sam-next-encounter",
+    "origin": {
+      "project_url": "https://github.com/takoshero96/Silly-ReEncounter",
+      "repository": {
+        "host": "github.com",
+        "id": "1391495520"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "serious-sam-next-encounter-silly-reencounter",
     "project_url": "https://github.com/takoshero96/Silly-ReEncounter",

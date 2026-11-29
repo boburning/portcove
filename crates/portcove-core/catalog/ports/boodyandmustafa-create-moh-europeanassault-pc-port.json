@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "medal-of-honor-european-assault",
+    "origin": {
+      "project_url": "https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port",
+      "repository": {
+        "host": "github.com",
+        "id": "1430284049"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "boodyandmustafa-create-moh-europeanassault-pc-port",
     "project_url": "https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port",

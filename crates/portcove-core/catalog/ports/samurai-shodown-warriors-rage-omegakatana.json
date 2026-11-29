@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "samurai-shodown-warriors-rage",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1360863632"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "samurai-shodown-warriors-rage-omegakatana",
     "project_url": "https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp",

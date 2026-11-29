@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "raycrisis-series-termination",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359543841"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "raycrisis-series-termination-recomp-omegakatana92-raycrisis-series-termination",
     "project_url": "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp",

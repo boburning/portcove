@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "scooby-doo-unmasked",
+    "origin": {
+      "project_url": "https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked",
+      "repository": {
+        "host": "github.com",
+        "id": "1422977723"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "scooby-doo-unmasked-scooby-doo-remasked-josiahg2502-glitch",
     "project_url": "https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked",
