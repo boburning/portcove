@@ -92,7 +92,7 @@ export function listingProviderIdentity(
 }
 
 /** A literal slash-delimited namespace in an authored GitHub tag URL binds this listing. */
-function listingTagNamespace(listing: Record<string, unknown>): string | undefined {
+export function listingTagNamespace(listing: Record<string, unknown>): string | undefined {
   if (typeof listing.release_url !== "string") return;
   const identity = listingProviderIdentity(listing);
   if (identity?.provider !== "github") return;

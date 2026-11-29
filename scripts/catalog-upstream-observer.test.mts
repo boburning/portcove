@@ -5655,6 +5655,43 @@ void test("descriptive release windows and pin reconsideration are bounded obser
   assert.ok(!listingObservationReleaseIds(invalid).includes(invalid.facts.releases[0]!.id));
 });
 
+void test("only compatible listing-only repositories keep the shipped v2 projection binding", async () => {
+  const { listingDeclarationHash } = await import("./listing-upstream-observation.mts");
+  const whole = { id: "ordinary", project_url: "https://github.com/owner/shared" };
+  const namespaced = {
+    id: "scoped",
+    project_url: whole.project_url,
+    release_url: whole.project_url + "/releases/tag/client%2Fv1",
+  };
+  const managed = { id: "managed", channels: ["stable"], release: { repository: "owner/shared" } };
+  const resolver = (listings: (typeof whole)[], ports: (typeof managed)[] = []) =>
+    catalogObservationSources({ listings, ports }).sources[0]!.scope_sha256;
+  const expectedListing = (listing: typeof whole, projection_policy: string) => ({
+    id: listing.id,
+    definition_sha256: listingDeclarationHash(listing),
+    kind: "listing",
+    listing_sha256: listingDeclarationHash(listing),
+    projection_policy,
+  });
+  const v2 = "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+  const v3 = "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+  assert.equal(resolver([whole]), observationHash([expectedListing(whole, v2)]));
+  assert.equal(resolver([namespaced]), observationHash([expectedListing(namespaced, v3)]));
+  assert.equal(
+    resolver([namespaced, whole]),
+    observationHash([expectedListing(whole, v3), expectedListing(namespaced, v3)]),
+  );
+  assert.equal(
+    resolver([whole], [managed]),
+    observationHash([
+      { id: managed.id, definition_sha256: observationHash(managed) },
+      expectedListing(whole, v3),
+    ]),
+  );
+  const updated = { ...whole, name: "Updated reviewed listing" };
+  assert.notEqual(resolver([updated]), resolver([whole]));
+});
+
 void test("a namespaced listing keeps its own four releases beside repository-wide package evidence", async () => {
   const {
     listingAssetReleaseIds,
