@@ -2,7 +2,7 @@
   "format_version": 1,
   "listing": {
     "id": "kanapitsas-natif-portal-2-steam-linux-elf-arm64",
-    "project_url": "https://github.com/kanapitsas/portal2-recomp",
+    "project_url": "https://github.com/kanapitsas/source-recomp",
     "name": "Portal 2 / Natif ARM64 static recomp (kanapitsas)",
     "summary": "Upstream project; setup requirements have not been reviewed.",
     "issue_number": 4750,
@@ -14,5 +14,69 @@
       "source_editions": []
     },
     "original_game_title": "Portal 2 (Steam original)"
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "portal-2-steam-original",
+    "origin": {
+      "project_url": "https://github.com/kanapitsas/portal2-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1435513890"
+      }
+    },
+    "decisions": [
+      {
+        "from": {
+          "project_url": "https://github.com/kanapitsas/portal2-recomp",
+          "repository": {
+            "host": "github.com",
+            "id": "1435513890"
+          }
+        },
+        "to": {
+          "project_url": "https://github.com/kanapitsas/source-recomp",
+          "repository": {
+            "host": "github.com",
+            "id": "1435513890"
+          }
+        },
+        "relationship": "relocation",
+        "outcome": "accepted",
+        "rationale": "GitHub keeps the same repository ID after the rename, and the project preserves the reviewed Natif release and the existing game target.",
+        "evidence": [
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/boburning/portcove/issues/4750",
+            "note": "This retained November 8 issue records repository 1435513890 at the original path and names the canonical target."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://api.github.com/repositories/1435513890",
+            "note": "GitHub resolves the original path to this immutable repository ID and returns source-recomp as its current name."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/kanapitsas/source-recomp/releases/tag/v0.3.0",
+            "note": "The exact historical installer release remains at its original release ID 438158141 with asset 723738029, size 1365416."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/kanapitsas/source-recomp/blob/44192e1438ea48bc29dc19afd1d4c01509cd561b/README.md#L95-L120",
+            "note": "Portal 2 remains an independently selectable target."
+          },
+          {
+            "kind": "context",
+            "reference": "https://github.com/boburning/portcove/issues/4779#issuecomment-7251742140",
+            "note": "The retained observer redirect and follow-up provider check triggered this authoring review."
+          }
+        ],
+        "reconsider_when": "Reassess if GitHub changes the repository ID or if the upstream drops or transfers this game target.",
+        "review": {
+          "reference": "https://github.com/boburning/portcove/issues/4779#issuecomment-7251766003",
+          "decision_sha256": "363dbe458c7316f44c2e631a9c419c51c656f63a5e2b4620cb1b800363969c52"
+        }
+      }
+    ]
   }
 }

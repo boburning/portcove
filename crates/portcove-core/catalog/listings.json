@@ -70026,7 +70026,7 @@
     },
     {
       "id": "kanapitsas-natif-half-life-2-with-episodes-steam-linux-elf-arm64",
-      "project_url": "https://github.com/kanapitsas/portal2-recomp",
+      "project_url": "https://github.com/kanapitsas/source-recomp",
       "name": "Half-Life 2 (including Episode One, Episode Two, Lost Coast) / Natif ARM64 static recomp (kanapitsas)",
       "summary": "Upstream project; setup requirements have not been reviewed.",
       "issue_number": 4751,
@@ -70036,7 +70036,7 @@
     },
     {
       "id": "kanapitsas-natif-portal-2-steam-linux-elf-arm64",
-      "project_url": "https://github.com/kanapitsas/portal2-recomp",
+      "project_url": "https://github.com/kanapitsas/source-recomp",
       "name": "Portal 2 / Natif ARM64 static recomp (kanapitsas)",
       "summary": "Upstream project; setup requirements have not been reviewed.",
       "issue_number": 4750,
