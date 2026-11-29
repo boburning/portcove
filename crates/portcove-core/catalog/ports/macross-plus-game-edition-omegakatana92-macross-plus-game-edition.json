@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "macross-plus-game-edition",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Macross-Plus-Game-Edition",
+      "repository": {
+        "host": "github.com",
+        "id": "1370721520"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "macross-plus-game-edition-omegakatana92-macross-plus-game-edition",
     "project_url": "https://github.com/omegakatana92/Macross-Plus-Game-Edition",

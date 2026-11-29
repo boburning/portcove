@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-6",
+    "origin": {
+      "project_url": "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced",
+      "repository": {
+        "host": "github.com",
+        "id": "1468288771"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "primetimerer-project-grand-tourer-advanced",
     "project_url": "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced",

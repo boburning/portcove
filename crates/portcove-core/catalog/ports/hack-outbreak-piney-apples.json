@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hack-outbreak",
+    "origin": {
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "repository": {
+        "host": "github.com",
+        "id": "1392126257"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "hack-outbreak-piney-apples",
+    "project_url": "https://github.com/Toyz/piney_apples",
+    "name": ".hack//Outbreak / piney_apples (Toyz)",
+    "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+    "issue_number": 7097,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "hack-outbreak",
+      "evidence_urls": ["https://github.com/Toyz/piney_apples"],
+      "source_editions": []
+    },
+    "original_game_title": ".hack//Outbreak"
+  }
+}

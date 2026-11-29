@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "need-for-speed-high-stakes",
+    "origin": {
+      "project_url": "https://github.com/VanarTechlab/High-Speed-4",
+      "repository": {
+        "host": "github.com",
+        "id": "1463338502"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "need-for-speed-high-stakes-high-speed-4-vanartechlab",
     "project_url": "https://github.com/VanarTechlab/High-Speed-4",

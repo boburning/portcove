@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-5-ps3",
+    "origin": {
+      "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1451951768"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mormonftp-gt5-recomp",
+    "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
+    "name": "Gran Turismo 5 (PS3) / gt5-recomp (MormonFTP-hub)",
+    "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Needs your own GT5 disc, EBOOT v1.00, no update: Europe BCES00569 (tested) or US BCUS98114 (untested). Code and tools only: no game files, keys or firmware.",
+    "issue_number": 8819,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "gran-turismo-5",
+      "evidence_urls": ["https://github.com/MormonFTP-hub/gt5-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Gran Turismo 5",
+    "artwork": {
+      "game_id": 1602,
+      "cover_id": 93730,
+      "image_id": "co20bm",
+      "image_sha256": "6072f26d5a971c4bda0e764d1caac7575398d998a502de9a60b90af40ec6bc33",
+      "game_slug": "gran-turismo-5",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -906,8 +906,7 @@ mod tests {
         let mut asset = logo();
         asset.sha256 = crate::signed_catalog::digest(&opaque);
         let err = thumbnail_with_fetch(&library, &asset, || Ok(opaque.clone()))
-            .err()
-            .expect("the original RGBA pixels are all opaque");
+            .expect_err("the original RGBA pixels are all opaque");
         assert!(err.message.contains("lost the transparency"));
         assert!(!cache_path(&library, &asset).unwrap().exists());
 
@@ -917,8 +916,7 @@ mod tests {
         legacy.igdb.as_mut().unwrap().alpha_channel = None;
         thumbnail_with_fetch(&library, &legacy, || Ok(opaque)).unwrap();
         let err = thumbnail_with_fetch(&library, &asset, || panic!("reuse the cached original"))
-            .err()
-            .expect("the cached original RGBA pixels are all opaque");
+            .expect_err("the cached original RGBA pixels are all opaque");
         assert!(err.message.contains("lost the transparency"));
 
         let transparent = encode(0);

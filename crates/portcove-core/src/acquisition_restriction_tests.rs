@@ -625,7 +625,21 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
         let [hold] = listing.restrictions.as_slice() else {
             panic!("{}: expected one overlay hold", listing.id);
         };
-        assert_eq!(hold.scope.releases.len(), 11, "{}", listing.id);
+        let reviewed_overlays = [
+            "test-2026-11-19-windows",
+            "test-2026-11-19-windows-2",
+            "test-2026-11-19-windows-3",
+            "test-2026-11-22-windows",
+            "test-2026-11-22-windows-2",
+            "test-2026-11-22-windows-3",
+            "test-2026-11-26-windows",
+            "test-2026-11-26-windows-2",
+            "test-2026-11-27-windows",
+            "test-2026-11-27-windows-2",
+            "test-2026-11-27-windows-3",
+            "test-2026-11-28-windows",
+        ];
+        assert_eq!(hold.scope.releases, reviewed_overlays, "{}", listing.id);
         let rules = EffectiveRestrictions::of(&catalog, &listing.id);
         let offer = |tag| {
             RestrictionSubject::deferred(RestrictedOperation::Download)
@@ -636,7 +650,7 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
                     asset_name: Some("CPS2Recomp-windows-x64.zip"),
                 })
         };
-        for tag in &hold.scope.releases {
+        for tag in reviewed_overlays {
             let requested = offer(tag);
             assert!(rules.evaluate(&requested).is_held(), "{} {tag}", listing.id);
             assert!(

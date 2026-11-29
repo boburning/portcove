@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "real-robots-final-attack",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1370011668"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "real-robots-final-attack-recomp-omegakatana92-real-robots-final-attack",
     "project_url": "https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp",

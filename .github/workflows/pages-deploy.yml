@@ -36,7 +36,7 @@ on:
         type: string
         default: ""
       evidence_budget:
-        description: GitHub API calls each job's evidence reads may spend (empty - 150; PH-19). Raise only to catch up stale checkpoints.
+        description: GitHub API calls each job may spend, an integer from 1 to 900 (empty - 150; PH-19). Raise only to catch up stale checkpoints.
         type: string
         default: ""
   workflow_call:
@@ -52,10 +52,11 @@ permissions:
   contents: read
 
 env:
-  # PH-19: each job's evidence reads spend at most 40 GitHub API calls in a
-  # producer-called run and 150 in the reconciler; a stale checkpoint ends the
-  # read with POINTER_EVIDENCE_DEFERRED instead of an unbounded walk.
-  PORTCOVE_PAGES_EVIDENCE_BUDGET: ${{ inputs.evidence_budget != '' && inputs.evidence_budget || inputs.called == true && '40' || '150' }}
+  # PH-19: each job spends at most 60 GitHub API calls in a producer-called run
+  # and 150 in the reconciler (every call counted); a stale checkpoint ends the
+  # read with POINTER_EVIDENCE_DEFERRED instead of an unbounded walk. An invalid
+  # or out-of-range `evidence_budget` (1-900) fails every step that reads.
+  PORTCOVE_PAGES_EVIDENCE_BUDGET: ${{ inputs.evidence_budget != '' && inputs.evidence_budget || inputs.called == true && '60' || '150' }}
 
 jobs:
   mode:
@@ -245,6 +246,7 @@ jobs:
       pages: read
     outputs:
       dryrun: ${{ steps.plan.outputs.dryrun }}
+      checkpoint: ${{ steps.plan.outputs.checkpoint }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -270,18 +272,21 @@ jobs:
           path: ${{ runner.temp }}/site
           name: pages-dry-run
           retention-days: 1
+      # B2: the verified tip is checkpointed even while it trails gh-pages, so
+      # a chain whose mirrors deferred heals on the next reconcile.
       - name: Write the verification receipt
-        if: steps.plan.outputs.dryrun == 'true'
+        if: steps.plan.outputs.checkpoint == 'true'
         env:
           POINTER: ${{ steps.plan.outputs.pointer }}
           GENERATION: ${{ steps.plan.outputs.generation }}
+          EQUAL: ${{ steps.plan.outputs.dryrun }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/receipt"
-          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s,"dry_run":true}\n' \
-            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/receipt/receipt.json"
+          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s,"dry_run":true,"equals_gh_pages":%s}\n' \
+            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" "$EQUAL" > "$RUNNER_TEMP/receipt/receipt.json"
       - id: receipt
-        if: steps.plan.outputs.dryrun == 'true'
+        if: steps.plan.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pages-deployed-${{ steps.plan.outputs.pointer }}
@@ -289,7 +294,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       - name: Record the checkpoint
-        if: steps.plan.outputs.dryrun == 'true'
+        if: steps.plan.outputs.checkpoint == 'true'
         env:
           POINTER: ${{ steps.plan.outputs.pointer }}
           RECEIPT_ID: ${{ steps.receipt.outputs.artifact-id }}
@@ -311,12 +316,16 @@ jobs:
   # success that does not count toward the switch gate; only `clean` does.
   rehearsal:
     needs: [mode, dry-run]
-    if: always() && needs.dry-run.result == 'success' && needs.dry-run.outputs.dryrun == 'true'
+    if: always() && needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
       actions: read
+    # F6: `clean` or `raced` (the Step 3 gate reads the `Rehearsal:` summary
+    # line); empty when a step failed.
+    outputs:
+      result: ${{ steps.verify.outputs.rehearsal || steps.rehearse.outputs.rehearsal }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -352,6 +361,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Verify the rehearsal round trip
+        id: verify
         if: steps.rehearse.outputs.upload == 'true'
         env:
           NAME: ${{ steps.rehearse.outputs.artifact }}

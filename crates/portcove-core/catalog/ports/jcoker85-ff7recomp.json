@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "final-fantasy-vii",
+    "origin": {
+      "project_url": "https://github.com/jcoker85/FF7Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1435228725"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "jcoker85-ff7recomp",
     "project_url": "https://github.com/jcoker85/FF7Recomp",
@@ -11,7 +23,16 @@
       "format_version": 1,
       "id": "final-fantasy-vii",
       "evidence_urls": ["https://github.com/jcoker85/FF7Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "final-fantasy-vii-playstation-us-retail",
+          "title": "Final Fantasy VII (PlayStation, USA retail, 3 discs)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/jcoker85/FF7Recomp/blob/a7a380dbc2e795f886f425c98cf9cef256ee470a/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Final Fantasy VII"
   }

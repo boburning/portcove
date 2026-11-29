@@ -600,7 +600,7 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
       );
       return {
         format_version: 1,
-        policy_version: "balanced-v1",
+        policy_version: "balanced-v2",
         game_id: game?.id ?? null,
         edition_id: request.edition_id ?? null,
         editions:

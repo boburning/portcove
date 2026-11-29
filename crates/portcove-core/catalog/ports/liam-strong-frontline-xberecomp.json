@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "medal-of-honor-frontline-original-xbox",
+    "origin": {
+      "project_url": "https://github.com/liam-strong/Frontline-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1461623919"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "liam-strong-frontline-xberecomp",
     "project_url": "https://github.com/liam-strong/Frontline-XBERecomp",

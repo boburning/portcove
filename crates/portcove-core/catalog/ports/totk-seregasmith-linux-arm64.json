@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-tears-of-the-kingdom-switch-edition-totk-recomp",
+    "origin": {
+      "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1446811858"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "totk-seregasmith-linux-arm64",
+    "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
+    "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Linux ARM64",
+    "summary": "Linux build of a Tears of the Kingdom recompilation, with ARM64 and x86-64 AppImages. You supply your own game dump.",
+    "issue_number": 8726,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-tears-of-the-kingdom",
+      "evidence_urls": ["https://github.com/seregasmith/ARM_Linux_totk_recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+    "artwork": {
+      "game_id": 119388,
+      "cover_id": 274264,
+      "image_id": "co5vmg",
+      "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+      "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+      "match_kind": "underlying-game"
+    }
+  }
+}

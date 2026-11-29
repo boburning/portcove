@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mvp-06-ncaa-baseball",
+    "origin": {
+      "project_url": "https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1433509723"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "maddog847-mvp-06-ncaa-baseball-xberecomp",
     "project_url": "https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp",

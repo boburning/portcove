@@ -346,6 +346,14 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
+      "file": "scripts/pages-publishing-pause.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3514],
+        ["release-check", 4314]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
       "file": "scripts/catalog-readback-depth.test.mts",
       "memberships": [
         ["catalog-full-2", 3509],
@@ -370,14 +378,6 @@
       "ordinary_families": ["application-release-contract-tests"]
     },
     {
-      "file": "scripts/application-release-budget.test.mts",
-      "memberships": [
-        ["catalog-full-3", 400],
-        ["release-check", 50200]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
       "file": "scripts/application-release-context.test.mts",
       "memberships": [
         ["catalog-full-3", 500],
@@ -390,14 +390,6 @@
       "memberships": [
         ["catalog-full-3", 600],
         ["release-check", 50400]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
-      "file": "scripts/application-release-native.test.mts",
-      "memberships": [
-        ["catalog-full-3", 700],
-        ["release-check", 50500]
       ],
       "ordinary_families": ["application-release-contract-tests"]
     },

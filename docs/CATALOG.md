@@ -281,9 +281,11 @@ route outside Portcove. Record any repeat-launch preconditions in the explanatio
 Route-wide management facts need no invented artifact identity. Version-specific
 failures retain their exact release/artifact/edition scope; a date or a missing
 later observation never establishes recovery. Existing recommendation evidence
-keeps its own exact-scope failure and correction semantics. The feature report
-shows those records as historical until the recommendation owner has a matching
-environment and identity; it does not produce another recommendation score.
+keeps its own failure and correction semantics: an exact release/artifact/source/route
+identity, platform-wide except device-specific performance
+([policy](reference/port-recommendation-policy.md)). The feature report shows those
+records as historical until the recommendation owner has a matching environment and
+identity; it does not produce another recommendation score.
 
 A listing may carry `listed_at`, the UTC date (`YYYY-MM-DD`, a real calendar day, no
 time or offset) on which it was first added to the directory. It is descriptive: it

@@ -7125,6 +7125,33 @@
       "availability": "unknown"
     },
     {
+      "id": "13-sentinels-aegis-rim-switch-wenvil-recomp",
+      "project_url": "https://github.com/WenVil/13SentinelsRecomp",
+      "name": "13 Sentinels: Aegis Rim (Switch) / 13SentinelsRecomp",
+      "summary": "13 Sentinels: Aegis Rim (Switch) static recompilation for PC",
+      "issue_number": 8706,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "13-sentinels-aegis-rim",
+        "evidence_urls": [
+          "https://github.com/WenVil/13SentinelsRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "13 Sentinels: Aegis Rim",
+      "artwork": {
+        "game_id": 28337,
+        "cover_id": 132976,
+        "image_id": "co2uls",
+        "image_sha256": "4ae77adc76d4a8f68cef82c567f94fa626ff7e15b81e373bb4929d23d5765aca",
+        "game_slug": "13-sentinels-aegis-rim",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "1944-the-loop-master-omegakatana92",
       "project_url": "https://github.com/omegakatana92/1944-The-Loop-Master-Recomp",
       "name": "1944: The Loop Master / omegakatana92",
@@ -9708,6 +9735,34 @@
           }
         ]
       }
+    },
+    {
+      "id": "akshardp-xc2-recomp-switch-301",
+      "project_url": "https://github.com/AksharDP/xc2-recomp",
+      "name": "Xenoblade Chronicles 2 (Switch 3.0.1) / AksharDP XC2 Recomp",
+      "summary": "Static recompilation of Xenoblade Chronicles 2 (Switch 3.0.1) with a setup tool for Windows and a Linux AppImage. You supply your own game dump.",
+      "issue_number": 4333,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "xenoblade-chronicles-2",
+        "evidence_urls": [
+          "https://github.com/AksharDP/xc2-recomp"
+        ],
+        "source_editions": [
+          {
+            "id": "xenoblade-chronicles-2-nintendo-switch-na-eu-3-0-1",
+            "title": "Xenoblade Chronicles 2 (Nintendo Switch, North America/Europe, 3.0.1)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/AksharDP/xc2-recomp/blob/acc493a919c192e7aa18383593be60c03a0ce348/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Xenoblade Chronicles 2",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "akuji-the-heartless-fuzzybark",
@@ -29392,6 +29447,25 @@
       }
     },
     {
+      "id": "cadence-of-hyrule-silviodiaz-recomp",
+      "project_url": "https://github.com/SilvioDiaz/cadence-pc-recomp",
+      "name": "Cadence of Hyrule (Switch) / Cadence of Hyrule Recomp",
+      "summary": "AI-assisted static recompilation of Cadence of Hyrule (Switch) for Windows x64. You supply your own game dump.",
+      "issue_number": 8719,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "cadence-of-hyrule",
+        "evidence_urls": [
+          "https://github.com/SilvioDiaz/cadence-pc-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Cadence of Hyrule",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "caesar-ii-caesar-ii-port",
       "project_url": "https://github.com/second-impressions/caesar2-port",
       "name": "Caesar II / Caesar II Port",
@@ -30565,7 +30639,16 @@
         "evidence_urls": [
           "https://github.com/CapTiveEel20/civrev-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "civilization-revolution-playstation-3-europe-bles00238",
+            "title": "Civilization Revolution (PlayStation 3, Europe, BLES00238)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/CapTiveEel20/civrev-port/blob/b60a36b8e9fc8abc85960e24da3b13b87db9e5e1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Civilization Revolution",
       "platforms": [],
@@ -34041,7 +34124,16 @@
         "evidence_urls": [
           "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mary-kate-and-ashley-magical-mystery-mall-playstation-us",
+            "title": "Mary-Kate and Ashley: Magical Mystery Mall (PlayStation, USA)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp/blob/29da9909ac4b0c27729b9f1a67756b9915e7c4a2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall",
       "platforms": [],
@@ -35000,7 +35092,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35123,7 +35216,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35246,7 +35340,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35369,7 +35464,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35492,7 +35588,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35614,7 +35711,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35737,7 +35835,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35860,7 +35959,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -35983,7 +36083,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -36106,7 +36207,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -36229,7 +36331,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -36333,7 +36436,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -38290,7 +38394,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -39212,7 +39317,16 @@
         "evidence_urls": [
           "https://github.com/TheBozos/DC_Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dark-cloud-playstation-2-us-scus-97111-1-02",
+            "title": "Dark Cloud (PlayStation 2, USA, SCUS-97111 v1.02)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/TheBozos/DC_Recomp/blob/a043405eab40ef0b3223dbe9588a37ab4e6d9f59/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dark Cloud",
       "platforms": [],
@@ -39411,7 +39525,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -42684,7 +42799,16 @@
         "evidence_urls": [
           "https://github.com/dennisabalo18-bot/red-dead-revolver-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "red-dead-revolver-xbox-europe-pal",
+            "title": "Red Dead Revolver (Xbox, Europe/PAL)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dennisabalo18-bot/red-dead-revolver-pc/blob/f0756cdd21c940b06b157e4b39ba308fe42e9e45/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Red Dead Revolver",
       "platforms": [],
@@ -44382,7 +44506,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -47646,6 +47771,33 @@
           }
         ]
       }
+    },
+    {
+      "id": "doritos-crash-course-panedivitasei-recomp",
+      "project_url": "https://github.com/panedivitasei/CrashCourseRecomp",
+      "name": "Doritos Crash Course (XBLA) / Crash Course Recompiled (panedivitasei)",
+      "summary": "Static recompilation of Doritos Crash Course for PC.",
+      "issue_number": 8781,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "doritos-crash-course",
+        "evidence_urls": [
+          "https://github.com/panedivitasei/CrashCourseRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Doritos Crash Course",
+      "artwork": {
+        "game_id": 18041,
+        "cover_id": 108900,
+        "image_id": "co2c10",
+        "image_sha256": "64392f98e3f43a30e035ffb7a831dcfcf640c9b7c327e153061b67cb841fb20a",
+        "game_slug": "doritos-crash-course",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "dotr-recomp-glasena-yu-gi-oh-the-duelists-of-the-roses",
@@ -54298,6 +54450,25 @@
       "availability": "unknown"
     },
     {
+      "id": "fast-fusion-sts78721-slowseparation",
+      "project_url": "https://github.com/STS78721/SlowSeparation",
+      "name": "Fast Fusion (Switch 2) / SlowSeparation",
+      "summary": "Setup wizard that builds a native Windows recompilation of Fast Fusion (Switch 2) locally from your own game dump.",
+      "issue_number": 8722,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "fast-fusion",
+        "evidence_urls": [
+          "https://github.com/STS78721/SlowSeparation"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Fast Fusion",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "fatal-frame-mikupan",
       "name": "Fatal Frame / MikuPan",
       "summary": "Use a permitted MikuPan player with your matching Fatal Frame PlayStation 2 game files.",
@@ -55693,7 +55864,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -55775,6 +55947,72 @@
         "game_slug": "final-fight",
         "match_kind": "underlying-game"
       }
+    },
+    {
+      "id": "finalpantasy-hot-shots-golf-ps3-recomp",
+      "project_url": "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp",
+      "name": "Hot Shots Golf: World Invitational (PS3) / hot-shots-golf-ps3-recomp (finalpantasy)",
+      "summary": "Hot Shots Golf: World Invitational (Everybody's Golf 6 / Minna no Golf 6) PC port for Windows. Native PS3 static recompilation, no emulator. 4K, ultrawide, up to 240 FPS, HD textures, Ultimate Edition with English text and capsule machine unlocks. Bring your own game files.",
+      "issue_number": 8844,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "hot-shots-golf-world-invitational",
+        "evidence_urls": [
+          "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Hot Shots Golf: World Invitational",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "fire-emblem-fortunes-weave-obelisk-chamber",
+      "project_url": "https://github.com/xinthefreefallxai/ObeliskChamber",
+      "name": "Fire Emblem: Fortune's Weave (Switch 2) / Obelisk Chamber",
+      "summary": "Native Windows PC port of Fire Emblem: Fortune's Weave by static recompilation. Bring your own dump; no game files included.",
+      "issue_number": 8734,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "fire-emblem-fortunes-weave",
+        "evidence_urls": [
+          "https://github.com/xinthefreefallxai/ObeliskChamber"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Fire Emblem: Fortune's Weave",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "fire-emblem-warriors-few-recomp",
+      "project_url": "https://github.com/Azzulin/FEW-Recomp",
+      "name": "Fire Emblem Warriors (Nintendo Switch) / FEW-Recomp",
+      "summary": "Static recompilation of Fire Emblem Warriors (Switch) for Windows x64 and Linux x64. You supply your own game dump.",
+      "issue_number": 9131,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "fire-emblem-warriors",
+        "evidence_urls": [
+          "https://github.com/Azzulin/FEW-Recomp"
+        ],
+        "source_editions": [
+          {
+            "id": "fire-emblem-warriors-nintendo-switch-us-1-5-0",
+            "title": "Fire Emblem Warriors (Nintendo Switch, USA, 1.5.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Azzulin/FEW-Recomp/blob/70d7d38a0fb29539abd1868c8ece3a7a4cae9389/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Fire Emblem Warriors",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "flow-static-recompilation-sp00nznet-flow",
@@ -58930,7 +59168,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -59097,7 +59336,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -63990,6 +64230,82 @@
       "availability": "unknown"
     },
     {
+      "id": "hack-infection-piney-apples",
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "name": ".hack//Infection / piney_apples (Toyz)",
+      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "issue_number": 7091,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "hack-infection",
+        "evidence_urls": [
+          "https://github.com/Toyz/piney_apples"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": ".hack//Infection",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "hack-mutation-piney-apples",
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "name": ".hack//Mutation / piney_apples (Toyz)",
+      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "issue_number": 7094,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "hack-mutation",
+        "evidence_urls": [
+          "https://github.com/Toyz/piney_apples"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": ".hack//Mutation",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "hack-outbreak-piney-apples",
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "name": ".hack//Outbreak / piney_apples (Toyz)",
+      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "issue_number": 7097,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "hack-outbreak",
+        "evidence_urls": [
+          "https://github.com/Toyz/piney_apples"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": ".hack//Outbreak",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "hack-quarantine-piney-apples",
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "name": ".hack//Quarantine / piney_apples (Toyz)",
+      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "issue_number": 7096,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "hack-quarantine",
+        "evidence_urls": [
+          "https://github.com/Toyz/piney_apples"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": ".hack//Quarantine",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "half-life-freehl",
       "project_url": "https://github.com/eukara/freehl",
       "name": "Half-Life / FreeHL (Rad-Therapy) (eukara)",
@@ -67134,7 +67450,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -70426,7 +70743,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/FF7Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "final-fantasy-vii-playstation-us-retail",
+            "title": "Final Fantasy VII (PlayStation, USA retail, 3 discs)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jcoker85/FF7Recomp/blob/a7a380dbc2e795f886f425c98cf9cef256ee470a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Final Fantasy VII",
       "platforms": [],
@@ -74050,7 +74376,16 @@
         "evidence_urls": [
           "https://github.com/Acranon/kf1-enhanced"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Acranon/kf1-enhanced/blob/ac147450249c95b8d7683300292a2761796cb611/README.md"
+            ],
+            "system": "playstation",
+            "id": "kings-field-japan-playstation",
+            "title": "King's Field (Japan, SLPS-00017)"
+          }
+        ]
       },
       "original_game_title": "King's Field (Japan)",
       "platforms": [],
@@ -76579,6 +76914,96 @@
         "windows-x86-64",
         "linux-x86-64"
       ]
+    },
+    {
+      "id": "links-awakening-2019-awakeningframe-vr",
+      "project_url": "https://github.com/simplysanatori/AwakeningFrame",
+      "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / AwakeningFrame VR",
+      "summary": "VR port of The Legend of Zelda: Link's Awakening (2019), based on LAS Recomp, for PC VR (SteamVR) on Windows and Linux or the Steam Frame. Requires a VR headset and your own game dump.",
+      "issue_number": 8710,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
+        "evidence_urls": [
+          "https://github.com/simplysanatori/AwakeningFrame"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "links-awakening-2019-inside-the-dream",
+      "project_url": "https://github.com/jacquesdupontd/zelda-inside-the-dream",
+      "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / Inside The Dream",
+      "summary": "Recompilation of The Legend of Zelda: Link's Awakening (2019) for Windows, Linux and macOS, based on LAS Recomp, with optional VR. You supply your own game dump.",
+      "issue_number": 8711,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
+        "evidence_urls": [
+          "https://github.com/jacquesdupontd/zelda-inside-the-dream"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "links-awakening-2019-las-recomp-no-avx2",
+      "project_url": "https://github.com/guisaifora-lab/LASRecomp",
+      "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / LAS Recomp No-AVX2 Edition",
+      "summary": "Fork of LAS Recomp (Link's Awakening, 2019) built for x86-64 CPUs without AVX2. You supply your own game dump.",
+      "issue_number": 8716,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
+        "evidence_urls": [
+          "https://github.com/guisaifora-lab/LASRecomp"
+        ],
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-links-awakening-2019-switch-nintendo-switch-1-0-0",
+            "title": "The Legend of Zelda: Link's Awakening (2019 Switch, 1.0.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/guisaifora-lab/LASRecomp/blob/259513147dce1ec031263d1fbc7de5396801d697/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "linkssy2-darkwatchdarkeredition",
@@ -80622,6 +81047,25 @@
       "availability": "unknown"
     },
     {
+      "id": "mario-tennis-fever-rafael-fj-mtf-recomp",
+      "project_url": "https://github.com/rafael-fj/mtf-recompiled",
+      "name": "Mario Tennis Fever (Switch 2) / MTF Recomp",
+      "summary": "Static recompilation of Mario Tennis Fever (Switch 2) for Windows, with experimental Linux support. You supply your own game dump.",
+      "issue_number": 8721,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mario-tennis-fever",
+        "evidence_urls": [
+          "https://github.com/rafael-fj/mtf-recompiled"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mario Tennis Fever",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mario-tennis-ieatzcrayonz-recompiled",
       "project_url": "https://github.com/Ieatzcrayonz/MarioTennisRecomp",
       "name": "Mario Tennis",
@@ -80898,7 +81342,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -81058,6 +81503,33 @@
       "availability": "unknown"
     },
     {
+      "id": "marvel-ultimate-alliance-3-silviodiaz-recomp",
+      "project_url": "https://github.com/SilvioDiaz/mua3-pc-recomp",
+      "name": "Marvel Ultimate Alliance 3: The Black Order (Switch) / MUA3 Recomp (SilvioDiaz)",
+      "summary": "AI-assisted static recompilation of Marvel Ultimate Alliance 3: The Black Order (Switch) for Windows. The upstream says the game is not playable yet.",
+      "issue_number": 8723,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "marvel-ultimate-alliance-3-the-black-order",
+        "evidence_urls": [
+          "https://github.com/SilvioDiaz/mua3-pc-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Marvel Ultimate Alliance 3: The Black Order",
+      "artwork": {
+        "game_id": 113109,
+        "cover_id": 81944,
+        "image_id": "co1r88",
+        "image_sha256": "e629fe3d533e1368dc13c728db276b9a3a5d55a35e4ff44dd9320e136741cfc0",
+        "game_slug": "marvel-ultimate-alliance-3-the-black-order",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "marvel-ultimate-alliance-gold-edition-mua-bundle-recompiled",
       "project_url": "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled",
       "name": "Marvel: Ultimate Alliance — Gold Edition / Marvel Ultimate Alliance Bundle Recompiled (saulob)",
@@ -81199,7 +81671,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -86087,6 +86560,25 @@
       }
     },
     {
+      "id": "mlb-the-show-26-sam110411-fastball",
+      "project_url": "https://github.com/sam110411/fastball",
+      "name": "MLB The Show 26 (Switch) / Fastball",
+      "summary": "MLB The Show 26 Recompiled For PC",
+      "issue_number": 8718,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mlb-the-show-26",
+        "evidence_urls": [
+          "https://github.com/sam110411/fastball"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "MLB The Show 26",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mm8-douglasjv-mega-man-8",
       "name": "Mega Man 8 — mm8 (douglasjv)",
       "original_game_title": "Mega Man 8",
@@ -86504,6 +86996,33 @@
       }
     },
     {
+      "id": "monster-hunter-tri-kiridor123-oceantri",
+      "project_url": "https://github.com/Kiridor123/OceanTriRecomp-Android",
+      "name": "Monster Hunter Tri / Project Moga (Kiridor123)",
+      "summary": "Project Moga: a fork of OceanTriRecomp for Monster Hunter Tri (Wii), with Windows x64, Linux AppImage and Android builds. You supply your own disc.",
+      "issue_number": 8745,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "monster-hunter-tri",
+        "evidence_urls": [
+          "https://github.com/Kiridor123/OceanTriRecomp-Android"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Monster Hunter Tri",
+      "artwork": {
+        "game_id": 2268,
+        "cover_id": 130623,
+        "image_id": "co2ssf",
+        "image_sha256": "abc8c2ce40aadbf898611d982cccfe3e2fcc6c4f531afb42fa6ef3d489190d92",
+        "game_slug": "monster-hunter-tri",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "moonstone-a-hard-day-s-knight-openmoonstone",
       "project_url": "https://github.com/joetsoi/OpenMoonstone",
       "name": "Moonstone: A Hard Day's Knight / OpenMoonstone (joetsoi)",
@@ -86519,6 +87038,33 @@
         "source_editions": []
       },
       "original_game_title": "Moonstone: A Hard Day's Knight",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "mormonftp-gt5-recomp",
+      "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
+      "name": "Gran Turismo 5 (PS3) / gt5-recomp (MormonFTP-hub)",
+      "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Needs your own GT5 disc, EBOOT v1.00, no update: Europe BCES00569 (tested) or US BCUS98114 (untested). Code and tools only: no game files, keys or firmware.",
+      "issue_number": 8819,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "gran-turismo-5",
+        "evidence_urls": [
+          "https://github.com/MormonFTP-hub/gt5-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Gran Turismo 5",
+      "artwork": {
+        "game_id": 1602,
+        "cover_id": 93730,
+        "image_id": "co20bm",
+        "image_sha256": "6072f26d5a971c4bda0e764d1caac7575398d998a502de9a60b90af40ec6bc33",
+        "game_slug": "gran-turismo-5",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -92738,7 +93284,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -94227,6 +94774,25 @@
         "game_slug": "the-legend-of-zelda-ocarina-of-time-3d",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "ocarina-of-time-switch2-harpia",
+      "project_url": "https://github.com/leandromedeirosfelix/HarpiaBr",
+      "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Harpia",
+      "summary": "Recompilation of the Nintendo Switch 2 edition of The Legend of Zelda: Ocarina of Time for Windows. You supply your own game dump.",
+      "issue_number": 8733,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-ocarina-of-time",
+        "evidence_urls": [
+          "https://github.com/leandromedeirosfelix/HarpiaBr"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Ocarina of Time",
       "platforms": [],
       "availability": "unknown"
     },
@@ -102834,6 +103400,94 @@
       ]
     },
     {
+      "id": "pokemon-legends-z-a-lumiose-online-linuxopt",
+      "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",
+      "name": "Pokémon Legends: Z-A (Switch) / Lumiose Online Linux (linuxopt)",
+      "summary": "Linux x86-64 AppImage build of PokeZ-ARecomp for the Lumiose Online multiplayer mod. You supply your own game dump.",
+      "issue_number": 8714,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "pokemon-legends-z-a",
+        "evidence_urls": [
+          "https://github.com/linuxopt/PokeZ-ARecomp-Online"
+        ],
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "pokemon-legends-z-a-monzamac-lucabravi",
+      "project_url": "https://github.com/lucabravi/MonZaMac",
+      "name": "Pokémon Legends: Z-A (Switch) / MonZaMac",
+      "summary": "Native macOS (Apple Silicon) port of Pokémon Legends: Z-A built from PokeZ-ARecomp. You supply your own game dump.",
+      "issue_number": 8713,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "pokemon-legends-z-a",
+        "evidence_urls": [
+          "https://github.com/lucabravi/MonZaMac"
+        ],
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          }
+        ]
+      },
+      "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "pokemon-legends-z-a-pokez-arecomp",
       "name": "Pokémon Legends: Z-A (PokeZ-ARecomp)",
       "summary": "The Windows launcher builds Pokémon Legends: Z-A from your own 1.0.0 Switch game, with an optional 2.0.0 update. The project reports exploring parts of Lumiose and playing battles on NVIDIA hardware. Back up saves before converting them to 2.0.0.",
@@ -105340,7 +105994,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -114732,6 +115387,25 @@
         "game_slug": "the-legend-of-zelda-ocarina-of-time--1",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "sageajnz-create-bf2classicrecomp",
+      "project_url": "https://github.com/sageajnz-create/BF2classicRecomp",
+      "name": "Star Wars: Battlefront II (2005) (original Xbox) / BF2classicRecomp (sageajnz-create)",
+      "summary": "Star Wars: Battlefront II (2005) Xbox recompilation for Windows and native Linux x86-64.",
+      "issue_number": 8932,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "star-wars-battlefront-ii-2005",
+        "evidence_urls": [
+          "https://github.com/sageajnz-create/BF2classicRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Star Wars: Battlefront II (2005)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -126304,6 +126978,25 @@
       "availability": "unknown"
     },
     {
+      "id": "star-fox-nintendo-switch-2-remake-spaceanimalsrecomp-serenityg4k",
+      "project_url": "https://github.com/SerenityG4K/SpaceAnimalsRecomp",
+      "name": "Star Fox (Nintendo Switch 2) remake / SpaceAnimalsRecomp",
+      "summary": "StarFox Remake [recompiled]: static recompilation of Star Fox (Nintendo Switch 2) into a native Windows app, built on your PC from your own copy. No game files included.",
+      "issue_number": 8674,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "star-fox-nintendo-switch-2-remake",
+        "evidence_urls": [
+          "https://github.com/SerenityG4K/SpaceAnimalsRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Star Fox (Nintendo Switch 2 remake)",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "star-fox-snes-mstan-recomp",
       "project_url": "https://github.com/mstan/StarFoxSNESRecomp",
       "name": "Star Fox / mstan SNES Recomp",
@@ -128063,7 +128756,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -128373,7 +129067,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -128493,7 +129188,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -128613,7 +129309,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -128906,7 +129603,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -131033,6 +131731,44 @@
       }
     },
     {
+      "id": "super-mario-rpg-switch-elkiro1311-recomp",
+      "project_url": "https://github.com/ElKiro1311/smrpg-recompiled",
+      "name": "Super Mario RPG (2023 Switch) / SMRPG Recomp (ElKiro1311)",
+      "summary": "SMRPG Recomp: an unofficial static recompilation of Super Mario RPG (Switch, 2023) for Windows, built on LASRecomp. No game files included.",
+      "issue_number": 8707,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "super-mario-rpg-2023",
+        "evidence_urls": [
+          "https://github.com/ElKiro1311/smrpg-recompiled"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Super Mario RPG (2023)",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "super-mario-rpg-switch-nit3h8wk-linux-recomp",
+      "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",
+      "name": "Super Mario RPG (2023 Switch) / SMRPG Recomp Linux (Nit3H8wk)",
+      "summary": "Linux AppImage recompilation of Super Mario RPG (2023, Switch). You supply your own game dump.",
+      "issue_number": 8708,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "super-mario-rpg-2023",
+        "evidence_urls": [
+          "https://github.com/Nit3H8wk/smrpg-recompiled-linux"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Super Mario RPG (2023)",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "super-mario-strikers-aurorastrikers",
       "name": "Super Mario Strikers / AuroraStrikers",
       "summary": "Conditional AuroraStrikers source route for your own USA G4QE01 Super Mario Strikers disc. Reconstructed-code/component permission remains unsettled, and upstream prohibits redistribution of the game-derived executable. Local build/use still requires an established applicable permission basis; this listing grants none.",
@@ -131904,7 +132640,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -132063,7 +132800,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -138834,7 +139572,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -142018,6 +142757,25 @@
       }
     },
     {
+      "id": "tokyo-mirage-sessions-fe-encore-tmsrecomp",
+      "project_url": "https://github.com/godofknife/TMSRecomp",
+      "name": "Tokyo Mirage Sessions #FE Encore (Nintendo Switch) / TMSRecomp",
+      "summary": "Tokyo Mirage Sessions #FE Encore, recompiled to run natively on Windows and Linux / Steam Deck (experimental) (static recompilation, Vulkan, no emulator). Bring your own game.",
+      "issue_number": 9132,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "tokyo-mirage-sessions-fe-encore",
+        "evidence_urls": [
+          "https://github.com/godofknife/TMSRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Tokyo Mirage Sessions #FE Encore",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "tokyo-wars-namco22",
       "name": "Tokyo Wars Native (Namco22)",
       "summary": "Conditional existing-copy route for Tokyo Wars using your own World TW2 Ver.A tokyowar.zip. The Japanese program revision is a different input. Permission for the bundled original C71 BIOS and Namco-derived program remains unresolved; the project MIT terms do not settle it.",
@@ -143373,6 +144131,114 @@
         ]
       },
       "original_game_title": "Total Annihilation"
+    },
+    {
+      "id": "totk-modrelay-online-multiplayermods",
+      "project_url": "https://github.com/MultiplayerMods/totk-pc-recomp-online",
+      "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Online (ModRelay)",
+      "summary": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Windows and Linux x86-64, with a Vulkan renderer. Game files not included.",
+      "issue_number": 8727,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-tears-of-the-kingdom",
+        "evidence_urls": [
+          "https://github.com/MultiplayerMods/totk-pc-recomp-online"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "totk-seregasmith-linux-arm64",
+      "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
+      "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Linux ARM64",
+      "summary": "Linux build of a Tears of the Kingdom recompilation, with ARM64 and x86-64 AppImages. You supply your own game dump.",
+      "issue_number": 8726,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-tears-of-the-kingdom",
+        "evidence_urls": [
+          "https://github.com/seregasmith/ARM_Linux_totk_recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "totk-steeltemple-sts78721",
+      "project_url": "https://github.com/STS78721/totk-pc-recomp-SteelTempleBuild",
+      "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / SteelTemple Build",
+      "summary": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Windows and Linux x86-64, with a Vulkan renderer. Game files not included.",
+      "issue_number": 8725,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-tears-of-the-kingdom",
+        "evidence_urls": [
+          "https://github.com/STS78721/totk-pc-recomp-SteelTempleBuild"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "totk-zonith-dittobyte",
+      "project_url": "https://github.com/Dittobyte/Zonith",
+      "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / Zonith",
+      "summary": "Zonith: a native Windows and Linux recompilation of Tears of the Kingdom, aiming for a stable 60 fps. No game files.",
+      "issue_number": 8724,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-tears-of-the-kingdom",
+        "evidence_urls": [
+          "https://github.com/Dittobyte/Zonith"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "touhou-4-lotus-land-story-portable64",
@@ -147051,6 +147917,33 @@
           }
         ]
       }
+    },
+    {
+      "id": "unicorn-overlord-switch-imalti0r-recomp",
+      "project_url": "https://github.com/imalti0r/uo-pc-recomp",
+      "name": "Unicorn Overlord (Switch) / Unicorn Overlord PC Recomp (imalti0r)",
+      "summary": "Unicorn Overlord 1.05 on Windows: static recompilation with a Vulkan renderer, DLSS/FSR output scaling and a setup that builds the game from your own files. Game files not included.",
+      "issue_number": 8720,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "unicorn-overlord",
+        "evidence_urls": [
+          "https://github.com/imalti0r/uo-pc-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Unicorn Overlord",
+      "artwork": {
+        "game_id": 68353,
+        "cover_id": 330516,
+        "image_id": "co7310",
+        "image_sha256": "82d5a9db373079330736b880d24d2d4d751bfdf418499684a46bd333e1a9ec85",
+        "game_slug": "unicorn-overlord--1",
+        "match_kind": "underlying-game"
+      },
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "uniracers-baldosa",
@@ -155615,7 +156508,8 @@
               "test-2026-11-26-windows-2",
               "test-2026-11-27-windows",
               "test-2026-11-27-windows-2",
-              "test-2026-11-27-windows-3"
+              "test-2026-11-27-windows-3",
+              "test-2026-11-28-windows"
             ]
           },
           "reason": "no-useful-route",
@@ -156231,6 +157125,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "xenoblade-chronicles-3-jmars125-xc3-recomp",
+      "project_url": "https://github.com/jmars125/xc3-recomp",
+      "name": "Xenoblade Chronicles 3 (Switch) / XC3 Recomp (jmars125)",
+      "summary": "Static recompilation of Xenoblade Chronicles 3 to PC",
+      "issue_number": 8717,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "xenoblade-chronicles-3",
+        "evidence_urls": [
+          "https://github.com/jmars125/xc3-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Xenoblade Chronicles 3",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "xenogears-ex-machina",
@@ -157100,6 +158013,25 @@
         "source_editions": []
       },
       "original_game_title": "Yu-Gi-Oh! Power of Chaos",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "yugioh-capsule-monster-coliseum-jonaslouras",
+      "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
+      "name": "Yu-Gi-Oh! Capsule Monster Coliseum (PS2) / jonaslouras Recomp",
+      "summary": "PS2Recomp-based source route for Yu-Gi-Oh! Capsule Monster Coliseum (PS2) on Windows: you export a function map and build it yourself from your own disc. The small release executable is not the documented build.",
+      "issue_number": 8811,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "yu-gi-oh-capsule-monster-coliseum",
+        "evidence_urls": [
+          "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Yu-Gi-Oh! Capsule Monster Coliseum",
       "platforms": [],
       "availability": "unknown"
     },

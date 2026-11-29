@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "star-fox-nintendo-switch-2-remake",
+    "origin": {
+      "project_url": "https://github.com/SerenityG4K/SpaceAnimalsRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1452086625"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "star-fox-nintendo-switch-2-remake-spaceanimalsrecomp-serenityg4k",
+    "project_url": "https://github.com/SerenityG4K/SpaceAnimalsRecomp",
+    "name": "Star Fox (Nintendo Switch 2) remake / SpaceAnimalsRecomp",
+    "summary": "StarFox Remake [recompiled]: static recompilation of Star Fox (Nintendo Switch 2) into a native Windows app, built on your PC from your own copy. No game files included.",
+    "issue_number": 8674,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-fox-nintendo-switch-2-remake",
+      "evidence_urls": ["https://github.com/SerenityG4K/SpaceAnimalsRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Star Fox (Nintendo Switch 2 remake)"
+  }
+}

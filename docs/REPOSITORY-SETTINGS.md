@@ -117,6 +117,7 @@ match the three flat tag prefixes `portcove-production-controller-*`,
 | Portcove release receipt tag immutability   | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
 | Portcove release receipt tag creation       | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
 | Portcove release receipt nested name denial | Deny creation of any name nested at any depth below a receipt name (`<receipt namespace>/*/**/*`), with no bypass.         |
+| Portcove release receipt bare name denial   | Deny creation of the exact tags `portcove-production-prepared` and `portcove-production-prepared-source`, with no bypass.  |
 | Portcove Pages pointer retention            | Deny deletion and non-fast-forward updates of `pages-state`, with no bypass. Creation and updates stay open.               |
 | Portcove main tag denial                    | Deny creation of the tag `main`, with no bypass.                                                                           |
 | Portcove legacy Pages freeze                | Deny updates, deletion and non-fast-forward updates of `gh-pages`, with no bypass. Created only by the explicit stage.     |
@@ -183,6 +184,27 @@ their exact form, so controllers pinned before this policy ignore it. Adding it
 changes the complete ruleset inventory digest, so render held configuration
 again as for any ruleset change. Settings tooling older than this policy
 reports it as an unrecognized release ruleset.
+A tag named exactly a receipt prefix, `portcove-production-prepared` or
+`portcove-production-prepared-source`, matched none of those patterns, so any
+writer could create one. Git cannot store a ref both as a name and as a
+directory of names, so such a tag would block the creation of every receipt
+below it. The owner decision on #1422 (2026-11-29) closes that gap: the
+separate "Portcove release receipt bare name denial" policy denies creation of
+`refs/tags/portcove-production-prepared` and
+`refs/tags/portcove-production-prepared-source` to everyone, the writer App
+and owner included. Both includes are exact refs: without `*`, `?` or brackets
+`File.fnmatch` compares the whole name, so neither matches a real receipt such
+as `portcove-production-prepared/v1.0.0`, a nested name, or the sibling
+namespace by prefix. No such tag existed on 2026-11-29. Its stage follows the
+nested-name denial and precedes every [Pages publication cutover](#pages-publication-cutover)
+stage. `--check-release-rulesets` fails while it is missing or weaker (another
+enforcement, any bypass actor, a missing or extra include, an exclusion or a
+rule other than creation). Release consumers do not require it, the receipt
+policies keep their exact form, and the unchanged readers apply its exact
+includes only to the two bare names, so controllers pinned before this policy
+are unaffected. Render held configuration again after applying it, as for any
+ruleset change; settings tooling older than this policy reports it as an
+unrecognized release ruleset.
 The release planner also preserves the catalog admission branch fence for
 `refs/heads/automation/catalog-admission-*`, which catalog admission owns
 ([daily port discovery](DAILY-PORT-DISCOVERY.md)). It recognises that ruleset
@@ -262,7 +284,7 @@ command's output. The three rulesets have no bypass actor, so the owner and
 agents acting as the owner are bound too.
 
 **O-H3, pointer and `main` tag rulesets.** These follow every release stage,
-one per apply, and use the same settled boundary as any release ruleset stage
+the receipt bare name denial included, one per apply, and use the same settled boundary as any release ruleset stage
 (closed publication pause, no active release variables or release runs):
 
 ```bash
@@ -273,11 +295,250 @@ node scripts/repository-settings.mts --apply-release-rulesets <observation>
 node scripts/repository-settings.mts --check-release-rulesets
 ```
 
-Before O-H3 the check prints 13 policies and lists all three Pages policies as
-pending. The first apply creates `Portcove Pages pointer retention`, the second
+Before O-H3 the check prints 14 policies and lists all three Pages policies as
+pending. (Until the receipt bare name denial is applied, the check instead
+fails with `Permanent release ruleset migration is pending` and the plan
+proposes creating that policy.) The first O-H3 apply creates `Portcove Pages pointer retention`, the second
 `Portcove main tag denial`; each apply prints the plan read back after the
-write. Afterwards the check prints 15 policies and
+write. Afterwards the check prints 16 policies and
 `Pending staged policies: Portcove legacy Pages freeze.`
+
+**Publishing pause around the switch.** Merges to `main` continue throughout
+the cutover. For the minutes from O-H2a to O-H2b, only the workflows that
+publish are paused, so no publication starts under one Pages source and writes
+under the other. `scripts/pages-publishing-pause.mts` performs the pause.
+
+- It checks every GitHub answer and fails closed on any failed or unreadable
+  one. An unreadable run list never reads as an empty queue.
+- Its record is a journal, saved atomically before every change. It holds
+  each workflow's initial state, read when `pause` runs rather than taken from
+  an earlier review. Each publisher it disables is recorded before the disable
+  request, so a response lost after GitHub applied it never loses ownership.
+  `resume` re-enables only the publishers in that journal, and enabling is
+  idempotent.
+- At every transition it drains `pages-deploy.yml` and records the Pages
+  source and `pages-state` tip as an epoch in the record.
+
+| Workflow                                | During the switch                    | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog-publish.yml`                   | paused                               | Writes `gh-pages` (branch source) or `pages-state` (Actions source). Its CI-triggered, scheduled (05:13 and 17:13 UTC) and dispatched runs all stop.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `catalog-publish-after-observation.yml` | paused                               | It only dispatches `catalog-publish.yml`. Left enabled, its dispatches would fail red against the disabled workflow.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `nightly-preview.yml`                   | paused                               | Its feed step (through `app-release-build.yml`) writes `gh-pages` or `pages-state`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `app-release.yml`                       | paused                               | A `v*` tag release writes the feed, as above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `withdraw-release.yml`                  | paused                               | It writes withdrawn feeds, as above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `application-update-production.yml`     | stays held, never enabled here       | Its own `github-pages` job (`pages: write`) is held separately (`disabled_manually`). The pause refuses to start unless that hold and an empty run queue are verified. It re-verifies both at every check and leaves the hold in place on success and on abort.                                                                                                                                                                                                                                                                                       |
+| `pages-deploy.yml`                      | enabled, drained at every transition | A disabled workflow cannot be dispatched, and the lead dispatches the one intended reconcile after O-H4 (the first deployment). It still writes `pages-state` in several modes: reconcile (a deploy, or a legacy dry run, either of which may repair the pointer), `refresh` and pin-sync (`pages-maintenance` group), `restore` (`pages-catalog-restore`) and `genesis` (no group). Every transition therefore requires it drained, and checks the Pages source and `pages-state` tip below. Nobody dispatches `restore` or `genesis` in the window. |
+| `app-release-build.yml`                 | enabled                              | It runs only when called by `nightly-preview.yml` or `app-release.yml`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Every other workflow, `ci.yml` included | enabled                              | None writes `gh-pages`, `pages-state` or the `github-pages` environment.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+```bash
+# before O-H2a: <rehearsal-commit> is the main commit the gate's clean rehearsal ran on
+node scripts/pages-publishing-pause.mts pause --record pause.json --rehearsal-commit <rehearsal-commit>
+# before O-H4
+node scripts/pages-publishing-pause.mts check --record pause.json
+# after the intended reconcile, before O-H2b: <tip> is the checkpoint that reconcile recorded
+node scripts/pages-publishing-pause.mts check --record pause.json --after-switch --accept-tip <tip>
+# after O-H2b (--accept-tip only for a tip the lead verified)
+node scripts/pages-publishing-pause.mts resume --record pause.json [--accept-tip <tip>]
+# after any abort, once the branch source serves again
+node scripts/pages-publishing-pause.mts resume --record pause.json --abort [--accept-tip <tip>]
+# then run exactly the "Catch-up:" lines resume printed
+# read-only tag follow-up after restoration completed (pending or unread tags)
+node scripts/pages-publishing-pause.mts tags --record pause.json
+```
+
+If `pause` stops partway (for example on a lost response), the lead runs
+`resume --abort` with the same record: it re-enables only what the journal
+owns.
+
+`pause` does the following, and stops at the first failure:
+
+1. It verifies each held writer: the writer reads exactly
+   `disabled_manually` (the operator's explicit hold; `disabled_inactivity`
+   or any other state stops the pause), and none of its runs is in `requested`, `queued`, `pending`, `waiting`, `action_required` or
+   `in_progress`.
+2. It records the initial state of every publisher and the `v*` tag
+   snapshot.
+3. For each active publisher it records the intent in the journal, then
+   disables it and reads the state back. A disable that did not take stops
+   the pause.
+4. It waits until no publisher, held writer or `pages-deploy.yml` run is
+   non-completed. Disabling does not cancel runs that are already going.
+5. It runs the gate below and records the first epoch.
+
+A publisher that was already disabled is left as it was, and `resume` leaves
+it that way too.
+
+`check` repeats the pause and gate verification and records an epoch. The
+lead runs it at every settings transition: before O-H2a (the end of `pause`),
+before O-H4 and before O-H2b.
+
+**The controller and the Pages tip around each transition.**
+
+- **Drained.** An epoch requires no `pages-deploy.yml` run of any mode in
+  `requested`, `queued`, `pending`, `waiting`, `action_required` or
+  `in_progress`. A `check` that finds one fails rather than waiting; the lead
+  lets it finish and repeats the `check`. The hourly reconcile starts at minute
+  41, so settings changes are made clear of minutes 38 to 55, straight after a
+  passing `check`.
+- **Source.** Before O-H4 the Pages source must read `legacy`; with
+  `--after-switch` it must read `workflow`. A mismatch stops the step.
+- **Tip.** The `pages-state` tip must equal the previous epoch's tip. A
+  scheduled legacy dry run can record a checkpoint or repair the pointer, and
+  the intended reconcile after O-H4 records its checkpoint. A moved tip stops
+  the step until the lead reads the run that wrote it and passes that exact tip
+  with `--accept-tip`. The lead accepts only the intended reconcile, the
+  flip-back checkpoint or a scheduled reconcile whose log shows a checkpoint
+  with no repair. A repair (`Alarm on a repaired pointer`) or a write by any
+  other mode stops the cutover for investigation on #1422.
+- **The one intended reconcile.** After O-H4, the lead dispatches
+  `gh workflow run pages-deploy.yml --ref main` once, then waits for it to
+  finish. Its `deploy` job deploys the verified tip and records a checkpoint.
+  `check --after-switch --accept-tip` then binds that checkpoint as the
+  expected tip before O-H2b.
+
+`resume` does the following, and stops at the first failure before it
+enables anything. Each completed enable is journaled. A retry after an
+interrupted `resume` skips the publishers already restored, even if an operator
+has placed a separate hold on one since. It also skips the gate and the epoch,
+because the transition was already committed. Once restoration completes,
+`resume` refuses, and only the read-only `tags` command follows up. That
+command never enables a workflow or repeats a catch-up line.
+
+Each enable is journaled as intent before its request. It is recorded as
+restored only after its read-back, and before any other read. If the request
+or its read-back fails, the outcome is uncertain: the enable may have applied,
+and an operator may have placed a hold since. A retry then refuses until the
+lead reads that workflow's state and reruns with either option:
+
+- `--pending restored` counts it as restored and leaves its state alone;
+- `--pending retry` enables it again.
+
+1. It validates the journal: every publisher and held writer has an initial
+   state, and the pause owns only publishers that were `active` when it
+   began.
+2. It requires each held writer's exact recorded state and an empty queue. Each
+   publisher the pause does not own must keep its initial state, and no
+   publisher may have a run in flight.
+3. A forward `resume` requires the Actions source and a passing gate. A
+   `resume --abort` requires the branch source; there, an invalidated or
+   inconclusive gate is a warning, and the pre-switch gate is repeated before
+   the next attempt.
+4. It drains `pages-deploy.yml` and verifies the tip as above.
+5. It re-enables only the publishers in the journal that are not yet
+   restored, reads each one back and journals it, then re-verifies the held
+   writer. The `v*` tags are read just before and just after the exact
+   `app-release.yml` enable:
+   - The disabled interval for release tags is proven only from the confirmed
+     `app-release.yml` disable, when `pause` reads the tags again, or from the
+     start of the pause if it was held before. The interval lasts until its
+     enable.
+   - A tag that appeared inside that interval belongs to the disabled window,
+     because its push event was dropped.
+   - Any other delta tag is ambiguous:
+     - a tag pushed before the disable was confirmed;
+     - a tag present only after the enable;
+     - every tag, when the pause stopped before the disable was proven.
+6. It saves that tag delta and the catch-up lines as the completed
+   restoration, prints the catch-up lines once, and reconciles each tag:
+   1. It peels an annotated tag to its commit.
+   2. It waits until that exact commit's `app-release.yml` push run reaches a
+      terminal state. For an ambiguous tag with no run yet, it waits up to two
+      minutes for one to appear.
+   3. Whatever the run says, it reads back the release and the feed of the
+      tag's own channel
+      (`https://boburning.github.io/portcove/updates/<channel>/latest.json`).
+      A build can fail a final check after it has published both.
+
+   Each tag gets one verdict:
+   - `published`: the run succeeded, the release has assets, and the feed
+     names the version.
+   - `pending`: the run was still going at the deadline. Read it again later.
+   - `check`: the lead reads it before deciding anything. This covers five
+     cases:
+     - the release and the feed are published but the run is red or absent;
+     - only one of the release and the feed shows the version;
+     - the run succeeded but nothing is published;
+     - an ambiguous tag has no visible run;
+     - the feed or another answer was unreadable.
+   - `recover`: the feed was read, neither the release nor the feed shows the
+     version, and either the run concluded unsuccessfully or the tag belongs
+     to the disabled window and has no run. For a failed
+     run, read its log and re-run it. For a missing run, take owner recovery:
+     re-push the tag where the version-tag rulesets allow it, or tag the next
+     version.
+
+   Every verdict except `published` prints `::error`, and `resume` (or
+   `tags`) exits with status 2. Run `tags` again for `pending` or ambiguous
+   tags.
+
+7. It prints a `Catch-up:` dispatch only for a catalog or nightly publisher it
+   re-enabled. A publisher held before the pause gets none.
+
+**The rehearsal gate, bound to live `main`.**
+
+- Each catalog run executes the workflow from `main`'s head and the scripts of
+  the newest CI-green commit (source skew, see
+  [RELEASING](RELEASING.md#pages-hosting-generations-and-pages-state)).
+- Merges during the window move both forward, and both already contain
+  #9551 and #9606.
+- A merge that touches the reviewed paths (`scripts/pages-site.mts`,
+  `.github/actions/pages-generation/action.yml`, and the `pages-deploy`,
+  `catalog-publish`, `app-release-build`, `withdraw-release`,
+  `nightly-preview` and `app-release` workflows) invalidates the pre-switch
+  rehearsal.
+- The lead announces a freeze on exactly those paths on #1422 for the window.
+  Other merges continue.
+- The gate in `pause`, `check` and `resume` reads live `main` from the API, not
+  a local `origin/main`. It requires live `main` to descend from the rehearsal
+  commit.
+- For each reviewed path, the gate reads the newest commit on live `main` that
+  touched it. That commit must be the rehearsal commit or one of its
+  ancestors. So a change that was later reverted still counts, which a net
+  comparison would miss, and so does a rename from or to a reviewed path.
+- Any unreadable answer makes the gate inconclusive, and that never counts as
+  a pass. It stops `pause`, `check` and a forward `resume`; only
+  `resume --abort` under the branch source proceeds past it.
+- If the gate fails before O-H4, the lead aborts with `resume --abort` and
+  repeats the pre-switch gate before the next attempt.
+- If it fails after O-H4 (`check --after-switch`), the lead takes the
+  flip-back below, then `resume --abort`.
+- Re-runs of producer attempts that started before the Pages workflows merged
+  (#9551) stay forbidden at any time, because they carry the old workflow and
+  push `gh-pages` directly.
+
+**What the pause delays.**
+
+- **CI-triggered catalog runs.** A `workflow_run` trigger that fires while
+  `catalog-publish.yml` is disabled is dropped, not queued. Nothing is lost:
+  every catalog run publishes the newest CI-green `main`, so the catch-up
+  dispatch `resume` prints publishes everything merged meanwhile.
+- **Scheduled runs.** Choose a window clear of 05:13 and 17:13 UTC (catalog
+  renewals) and 05:37 UTC (the nightly). If the window covered 05:37, also
+  run the nightly catch-up line `resume` prints.
+- **Tags.** Tag creation is owner-only, so the owner pushes no `v*` tag in the
+  window. `resume` reconciles any tag that appeared anyway (above).
+- **Withdrawals.** These are owner-dispatched and wait for the window to end.
+
+**Abort with the publishers paused.**
+
+- **Before O-H2a:** run `resume --abort`. Nothing changed.
+- **After O-H2a, before O-H4:** the environment still admits `main`.
+  1. Remove that admission through the owner route: the O-H2a abort,
+     `gh api -X DELETE repos/boburning/portcove/environments/github-pages/deployment-branch-policies/<main-policy-id>`.
+     Then `--check-pages-cutover` must print `Pages cutover stage: legacy.`
+  2. If the owner keeps O-H2a for a later attempt instead, record that staged
+     state, with its secret exposure (S3e), on #1422.
+  3. Run `resume --abort`.
+- **After O-H4:** keep the publishers paused through the whole flip-back.
+  1. Sync `gh-pages` with `PORTCOVE_PAGES_EVIDENCE_BUDGET` set.
+  2. Apply O-H4r and read it back.
+  3. Dispatch `pages-deploy.yml` with `evidence_budget` until its dry run
+     reports `equals gh-pages` and records a checkpoint. This is the existing
+     equal, budgeted dry-run gate in
+     [RELEASING](RELEASING.md#pages-hosting-generations-and-pages-state).
+  4. Only then run `resume --abort --accept-tip <tip>`, where `<tip>` is
+     the `pages-state` commit that checkpoint recorded.
 
 **Environment and source steps.** The Pages cutover modes read
 `GET /repos/boburning/portcove/pages` and
@@ -337,7 +598,7 @@ node scripts/repository-settings.mts --check-release-rulesets
 
 The stage reads the Pages API, binds its `build_type` into the observation, and
 refuses unless it is `workflow` or while any earlier stage is pending. The
-check then prints 16 policies and no pending policy.
+check then prints 17 policies and no pending policy.
 
 **O-H4r, flip back.** Nothing removes the freeze automatically. If the freeze
 exists, the lead removes it first, only with the owner's authorization for the
@@ -346,7 +607,7 @@ flip-back, then reads the inventory back:
 ```bash
 gh api repos/boburning/portcove/rulesets --jq '.[] | select(.name == "Portcove legacy Pages freeze") | .id'
 gh api -X DELETE repos/boburning/portcove/rulesets/<id>
-node scripts/repository-settings.mts --check-release-rulesets  # 15 policies; the freeze is pending again
+node scripts/repository-settings.mts --check-release-rulesets  # 16 policies; the freeze is pending again
 ```
 
 Then the lead pushes the one sync commit of the verified tip to `gh-pages`, and

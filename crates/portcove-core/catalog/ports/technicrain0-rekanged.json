@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "true-crime-streets-of-la",
+    "origin": {
+      "project_url": "https://github.com/technicrain0/ReKANGED",
+      "repository": {
+        "host": "github.com",
+        "id": "1424075088"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "technicrain0-rekanged",
     "project_url": "https://github.com/technicrain0/ReKANGED",

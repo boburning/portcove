@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "need-for-speed-carbon-collectors-edition-xbox-360",
+    "origin": {
+      "project_url": "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1432084443"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "nfs-carbon-ce-mkalkhoven-po-recomp",
     "project_url": "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp",

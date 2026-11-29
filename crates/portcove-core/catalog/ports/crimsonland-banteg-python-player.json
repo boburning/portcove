@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "crimsonland",
+    "origin": {
+      "project_url": "https://github.com/banteg/crimson",
+      "repository": {
+        "host": "github.com",
+        "id": "1136472413"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "crimsonland-banteg-python-player",
     "project_url": "https://github.com/banteg/crimson",

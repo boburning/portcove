@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "dark-cloud",
+    "origin": {
+      "project_url": "https://github.com/TheBozos/DC_Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1439087973"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "dark-cloud-thebozos-dc-recomp",
     "project_url": "https://github.com/TheBozos/DC_Recomp",
@@ -11,7 +23,16 @@
       "format_version": 1,
       "id": "dark-cloud",
       "evidence_urls": ["https://github.com/TheBozos/DC_Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dark-cloud-playstation-2-us-scus-97111-1-02",
+          "title": "Dark Cloud (PlayStation 2, USA, SCUS-97111 v1.02)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/TheBozos/DC_Recomp/blob/a043405eab40ef0b3223dbe9588a37ab4e6d9f59/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dark Cloud"
   }

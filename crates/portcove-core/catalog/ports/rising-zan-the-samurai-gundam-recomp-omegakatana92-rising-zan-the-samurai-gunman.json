@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "rising-zan-the-samurai-gunman",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359544260"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "rising-zan-the-samurai-gundam-recomp-omegakatana92-rising-zan-the-samurai-gunman",
     "project_url": "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp",

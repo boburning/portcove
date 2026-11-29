@@ -54,11 +54,13 @@ safe before the switch and the switch itself is the cutover.
     name the verified commit and the receipt artifact
     (`pages-deployed-<commit>`), because artifacts cannot be listed by prefix.
     The pre-switch dry run records them too, so walks stay short from day one.
-  - Evidence reads are bounded per job (40 GitHub API calls for a producer, 150
-    for the reconciler; `POINTER_EVIDENCE_DEFERRED` past it) against the
-    repository's 1,000 requests an hour, and history windows are capped at the
-    walk bound. A pending producer-called deploy cancelled by a newer one is
-    accepted by its dependents only after a containment readback.
+  - Every GitHub API call is bounded per job (60 for a producer, 150 for the
+    reconciler, at most 900 by dispatch; `POINTER_EVIDENCE_DEFERRED` past it)
+    against the repository's 1,000 requests an hour, and history windows are
+    capped at the walk bound. Pre-switch dry runs checkpoint a verified tip
+    even while it trails `gh-pages`, so a deferred chain heals. A pending
+    producer-called deploy cancelled by a newer one is accepted by its
+    dependents only after a containment readback that follows `previous`.
   - The held controller's 6,000-file / 256 MiB bound warns instead of refusing:
     refusing would stop all publication whenever the body window is off.
     Mirroring before the switch has its own 256 MiB budget, so the switch waits
@@ -219,15 +221,17 @@ These steps read the branch itself, not the served site:
   `updates/withdrawn.json` at `refs/remotes/origin/gh-pages`.
 - The pin store in #8631 names `gh-pages` commits (`pages_commit`).
 
-The held [`application-release.yml`](../../.github/workflows/application-release.yml)
-controller already targets a workflow-built site:
+The retired `application-release.yml` controller (last present at
+[`e89d5aa5b`](https://github.com/boburning/portcove/blob/e89d5aa5b3bf4700c1066e26fc36fdcf3464a4ed/.github/workflows/application-release.yml);
+see the [retired release engine](../archive/retired-release-engine.md#windows-application-cutover))
+targeted a workflow-built site:
 
 - Its `feed` job runs in the `github-pages` environment with `pages: write`
   and `id-token: write`.
 - Its site tooling expects `build_type: workflow`, complete-site generations
   and a 6,000-file / 256 MiB site bound.
 
-It is not active. This design is compatible with it (7.3).
+It never activated and was retired on 2026-11-29 (#9530); see 7.3.
 
 ### 2.2 Measured numbers (2026-11-23)
 
@@ -1080,18 +1084,15 @@ history checkpoints, signing jobs and environments, the triggers and schedule,
 the `unchanged` and `renewal-due` decisions, and readback receipts with their
 seven-day artifacts.
 
-### 7.3 Held application controller
+### 7.3 Retired application controller
 
-The held controller already assumes `build_type: workflow`, one composer of a
-complete site, and generation markers. M2 must not change its inert files.
-
-When it activates, there are two paths, each under its own reviewed change:
-
-- it becomes the `updates` producer through the same composer, verification
-  and pointer; or
-- it replaces the composer as the sole Pages writer.
-
-Either way, the 6,000-file / 256 MiB bound holds: the windowed site is 1,569
+The held `application-release*` workflow family assumed `build_type: workflow`,
+one composer of a complete site, and generation markers. The owner retired it on
+2026-11-29 (#9530) without activating it; the tag-based `app-release.yml` path
+replaced it. Its retained readers of earlier application publications stay
+compatible with this design. Any future application `updates` producer becomes
+one through the same composer, verification and pointer under its own reviewed
+change, and the 6,000-file / 256 MiB bound holds: the windowed site is 1,569
 files and 31 MB.
 
 ## 8. Operations: what replaces owner maintenance

@@ -29,6 +29,7 @@ import {
   type State,
   advance,
   advanceOrReport,
+  ApiBudget,
   chainContains,
   collectEvidence,
   chainWindow,
@@ -36,17 +37,20 @@ import {
   composeNext,
   composeRecord,
   EvidenceUnknown,
+  evidenceBudget,
   generationId,
   gitPort,
   heldControllerBytes,
   inventoryDigest,
   listSite,
   materialize,
+  maximumEvidenceBudget,
   materializeVerified,
   parsePointer,
   parseSkipList,
   planStage,
   pointerText,
+  producerEvidenceBudget,
   pushPointer,
   readState,
   recordCheckpoint,
@@ -795,7 +799,18 @@ void test("T-POISON: forged pointers are refused, repaired automatically, and ne
     }))!.walk.status,
     "verified",
   );
-  void unknown;
+  // A served repair never "contains" the generation it skipped, although the
+  // skipped commit is a Git ancestor of the repair (B1): the containment proof
+  // of a cancelled deploy follows header.previous, not ancestry.
+  const repairedTip = h.port.tip()!;
+  const repaired = parsePointer(h.port.history(repairedTip, 1)[0]!.text);
+  assert.equal(repaired.kind, "repair");
+  assert.equal(chainContains(h.port, repairedTip, repaired.generation, unknown.generation), false);
+  assert.equal(
+    chainContains(h.port, repairedTip, repaired.generation, before.base!.pointer.generation),
+    true,
+  );
+  assert.equal(chainContains(h.port, repairedTip, repaired.generation, repaired.generation), true);
 });
 
 void test("T-POISON: repairs may not skip verified, checkpointed or served generations", async () => {
@@ -1352,30 +1367,192 @@ void test("evidence reads spend a bounded per-job API budget and defer with a ty
   };
   const served = () => Promise.resolve(null);
   const cacheFile = path.join(h.base, "evidence-cache.json");
+  // One job's budget file, shared by every step (process) of the job.
+  const budgetFile = path.join(h.base, "api-budget.json");
   // Six generations without a checkpoint: every artifact, run and the main tag.
-  const evidence = await collectEvidence(history, { budget: 100, api, served, cacheFile });
+  const evidence = await collectEvidence(history, {
+    budget: new ApiBudget(100, budgetFile),
+    api,
+    served,
+    cacheFile,
+  });
   const first = calls;
   assert.ok(first > 6 && first < 30, `first read spent ${first} calls`);
+  assert.equal(new ApiBudget(100, budgetFile).spent, first);
   assert.ok(evidence.artifact(h.artifacts.keys().next().value!));
-  // Later reads in the same job reuse artifacts and runs: only the tag is re-read.
-  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  // A later step of the same job reuses artifacts and runs: only the tag is
+  // re-read, and the count carries across steps.
+  const step = () => new ApiBudget(first + 2, budgetFile);
+  await collectEvidence(history, { budget: step(), api, served, cacheFile });
   assert.equal(calls, first + 1);
-  // The budget covers the whole job: the count carries across reads.
-  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  await collectEvidence(history, { budget: step(), api, served, cacheFile });
   await assert.rejects(
-    collectEvidence(history, { budget: first + 2, api, served, cacheFile }),
+    collectEvidence(history, { budget: step(), api, served, cacheFile }),
     /POINTER_EVIDENCE_DEFERRED/u,
   );
   // A small budget defers the first read too, before any walk.
   await assert.rejects(
     collectEvidence(history, {
-      budget: 3,
+      budget: new ApiBudget(3, path.join(h.base, "other-job-budget.json")),
       api,
       served,
       cacheFile: path.join(h.base, "other-job-cache.json"),
     }),
     /POINTER_EVIDENCE_DEFERRED/u,
   );
+  // The Pages source read is counted but never refused (it selects the route).
+  const spent = new ApiBudget(1, path.join(h.base, "mode-budget.json"));
+  spent.charge("first");
+  spent.charge("the Pages source", false);
+  assert.equal(spent.spent, 2);
+  assert.throws(() => spent.charge("evidence"), /POINTER_EVIDENCE_DEFERRED/u);
+});
+
+void test("a chain whose producer reads defer heals at the next reconcile checkpoint (B2)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  for (let v = 4; v < 16; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const api = (pathname: string) => {
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null);
+  };
+  let job = 0;
+  const read = (limit: number) =>
+    readState(h.port, {
+      evidence: (chain) =>
+        collectEvidence(chain, {
+          budget: new ApiBudget(limit, path.join(h.base, `job-${++job}.json`)),
+          api,
+          served: () => Promise.resolve(null),
+          cacheFile: path.join(h.base, `job-${job}-cache.json`),
+        }),
+    });
+  // A producer job's budget no longer covers the walk: its mirror defers.
+  await assert.rejects(read(20), /POINTER_EVIDENCE_DEFERRED/u);
+  // The reconciler's larger budget verifies the tip, and its dry run
+  // checkpoints it even though gh-pages moved on (the tip trails).
+  const reconciled = (await read(150))!;
+  assert.equal(reconciled.walk.status, "verified");
+  const receipt = h.upload(
+    "",
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${reconciled.tip}`,
+  ).ref;
+  assert.ok(await recordCheckpoint(h.port, reconciled.tip, receipt, () => h.read()));
+  // The next producer job reads only back to that checkpoint, within budget.
+  const healed = (await read(20))!;
+  assert.equal(healed.walk.status, "verified");
+  assert.equal(healed.walk.checkpoint, reconciled.tip);
+});
+
+void test("pre-switch dry runs checkpoint a verified trailing tip; deferred mirrors are red (B2)", () => {
+  type Step = { id?: string; name?: string; if?: string; run?: string; uses?: string };
+  const workflow = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
+    jobs: Record<string, { if?: string; outputs?: Record<string, string>; steps?: Step[] }>;
+  };
+  const dry = workflow.jobs["dry-run"]!;
+  for (const step of dry.steps!.filter(
+    (s) => s.id === "receipt" || /receipt|checkpoint/iu.test(s.name ?? ""),
+  ))
+    assert.equal(step.if, "steps.plan.outputs.checkpoint == 'true'", step.name ?? step.id ?? "");
+  assert.match(workflow.jobs.rehearsal!.if!, /needs\.dry-run\.outputs\.checkpoint == 'true'/u);
+  assert.match(workflow.jobs.rehearsal!.outputs!.result!, /steps\.verify\.outputs\.rehearsal/u);
+  const text = readFileSync("scripts/pages-site.mts", "utf8");
+  assert.match(text, /checkpoint: true,\n\s+generation: pointer\.generation/u);
+  // Each producer turns a deferred mirror red after the publication.
+  assert.match(
+    readFileSync(".github/workflows/catalog-publish.yml", "utf8"),
+    /\[ "\$\{PAGES_PARITY:-\}" = deferred \]/u,
+  );
+  for (const name of ["app-release-build.yml", "withdraw-release.yml"])
+    assert.match(
+      readFileSync(path.join(".github/workflows", name), "utf8"),
+      /steps\.generation\.outputs\.parity == 'deferred'/u,
+      name,
+    );
+});
+
+void test("generation steps cannot consume a producer job's remaining budget, and the proof window covers a reconcile (F4, F5)", () => {
+  type Step = { uses?: string; "timeout-minutes"?: number; run?: string };
+  type Job = { "timeout-minutes"?: number; if?: string; steps: Step[] };
+  const jobs = (name: string) =>
+    (
+      parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
+        jobs: Record<string, Job>;
+      }
+    ).jobs;
+  for (const [name, job, before] of [
+    ["catalog-publish.yml", "publish", 30],
+    ["app-release-build.yml", "publish", 20],
+    ["withdraw-release.yml", "withdraw", 15],
+  ] as const) {
+    const j = jobs(name)[job]!;
+    const caps = j.steps
+      .filter((step) => step.uses === "./.github/actions/pages-generation")
+      .map((step) => step["timeout-minutes"]!);
+    // The job keeps its former limit for its own work, plus every cap and margin.
+    assert.ok(
+      j["timeout-minutes"]! >= before + caps.reduce((a, b) => a + b, 0) + 5,
+      `${name}: ${j["timeout-minutes"]} < ${before} + ${caps.join("+")} + 5`,
+    );
+  }
+  for (const [name, job] of [
+    ["catalog-publish.yml", "readback"],
+    ["withdraw-release.yml", "release"],
+  ] as const) {
+    const proof = jobs(name)[job]!.steps.find((step) =>
+      step.run?.includes("pages-site.mts readback"),
+    )!;
+    const seconds = Number(/--timeout (\d+)/u.exec(proof.run!)![1]);
+    // One hourly reconcile (cron :41) plus its deployment.
+    assert.ok(seconds >= 75 * 60, `${name}: ${seconds}`);
+    assert.ok(jobs(name)[job]!["timeout-minutes"]! * 60 > seconds, name);
+  }
+  // A manual cancel of a withdrawal stops the release mark.
+  assert.match(jobs("withdraw-release.yml").release!.if!, /^!cancelled\(\)/u);
+});
+
+void test("the API budget is a validated, capped integer (F3)", () => {
+  assert.equal(evidenceBudget(undefined), producerEvidenceBudget);
+  assert.equal(evidenceBudget(""), producerEvidenceBudget);
+  assert.equal(evidenceBudget("150"), 150);
+  assert.equal(evidenceBudget(String(maximumEvidenceBudget)), maximumEvidenceBudget);
+  for (const bad of ["0", "-1", "1.5", "40x", " 40", String(maximumEvidenceBudget + 1), "1e3"])
+    assert.throws(() => evidenceBudget(bad), /must be an integer from 1 to 900/u, bad);
+});
+
+void test("onMain answers are cached for the job by the resolved main commit (F1)", async () => {
+  const h = harness();
+  const temp = mkdtempSync(path.join(h.base, "runner-temp-"));
+  const previous = process.env.RUNNER_TEMP;
+  process.env.RUNNER_TEMP = temp;
+  try {
+    const second = h.mainCommit();
+    const port = gitPort(h.checkout);
+    assert.equal(port.onMain(h.head), true);
+    const file = path.join(temp, "pages-ancestry-cache.json");
+    // Keyed by the commit `main` resolves to, never by the moving ref name.
+    assert.deepEqual(readJson<[string, boolean][]>(file), [[`${h.head} ${second}`, true]]);
+    // When main moves, the next step asks again under the new commit.
+    const third = h.mainCommit();
+    assert.equal(gitPort(h.checkout).onMain(h.head), true);
+    assert.deepEqual(readJson<[string, boolean][]>(file), [
+      [`${h.head} ${second}`, true],
+      [`${h.head} ${third}`, true],
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = previous;
+  }
 });
 
 void test("released-reader selection treats an unreadable marker as none only under the branch source", async () => {
@@ -1757,4 +1934,551 @@ void test("producers keep the Pages API fallback visible and bound their generat
     step.name?.startsWith("Fail the run when the Pages mirror"),
   )!;
   assert.match(failure.if!, /steps\.feed\.outputs\.mode == 'legacy'/u);
+});
+
+// ---------------------------------------------------------------------------
+// Fourth critical review of #9606 (findings 1-6)
+
+/** A local GitHub REST stand-in: the Pages build type is read from `buildFile`
+ * on every request, so a script under test can flip it mid-run. */
+async function pagesApi(buildFile: string) {
+  const { createServer } = await import("node:http");
+  const calls: string[] = [];
+  const server = createServer((request, response) => {
+    calls.push(request.url ?? "");
+    if (request.url?.endsWith("/pages")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ build_type: readFileSync(buildFile, "utf8").trim() }));
+      return;
+    }
+    response.writeHead(404, { "content-type": "application/json" });
+    response.end("{}");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return { url: `http://127.0.0.1:${port}`, calls, close: () => server.close() };
+}
+
+async function runAsync(
+  command: string,
+  args: string[],
+  options: { cwd: string; env: Record<string, string | undefined> },
+) {
+  const { execFile } = await import("node:child_process");
+  return new Promise<{ status: number; output: string }>((resolve) => {
+    execFile(command, args, { ...options, maxBuffer: 64 * 1024 ** 2 }, (error, stdout, stderr) =>
+      resolve({
+        status: error ? ((error as { code?: number }).code ?? 1) : 0,
+        output: `${stdout}${stderr}`,
+      }),
+    );
+  });
+}
+
+void test("the legacy gate reads the tip like the maintained reader: complete, digest-bound (finding 1)", async () => {
+  const { tipEra, legacyGate } = await import("./pages-site.mts");
+  const h = harness();
+  assert.equal(tipEra(h.port), "absent");
+  const legacy = () => Promise.resolve("legacy" as const);
+  assert.deepEqual(await legacyGate(h.port, legacy, [0]), {
+    allowed: true,
+    build: "legacy",
+    era: "absent",
+  });
+  const { pointer: g } = genesis(h, startSite(h));
+  assert.equal(tipEra(h.port), "mirror");
+  assert.equal((await legacyGate(h.port, legacy, [0])).allowed, true);
+  // The Actions source, or an unreadable API, never authorizes the write.
+  assert.equal(
+    (await legacyGate(h.port, () => Promise.resolve("workflow" as const), [0])).allowed,
+    false,
+  );
+  const failing = () => Promise.reject(new Error("502"));
+  assert.deepEqual(await legacyGate(h.port, failing, [0]), {
+    allowed: false,
+    build: "unreadable",
+    era: "mirror",
+  });
+  // A partial pointer that only carries a string legacy_commit is malformed.
+  const genesisTip = h.port.tip()!;
+  const partial = h.port.commit(
+    genesisTip,
+    JSON.stringify({ legacy_commit: "1".repeat(40) }),
+    "partial",
+  );
+  assert.ok(h.port.push(partial));
+  assert.equal(tipEra(h.port), "unknown");
+  assert.equal((await legacyGate(h.port, legacy, [0])).allowed, false);
+  // A complete pointer whose header digest differs from its generation.
+  const forged = forge(h, partial, { ...g, generation: "f".repeat(64) });
+  assert.ok(forged);
+  assert.equal(tipEra(h.port), "unknown");
+  // A workflow-era tip needs sync-legacy, so it is refused too.
+  const fresh = harness();
+  genesis(fresh, startSite(fresh));
+  await produce(fresh, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  assert.equal(tipEra(fresh.port), "workflow");
+  assert.equal((await legacyGate(fresh.port, legacy, [0])).allowed, false);
+});
+
+void test("containment never follows an edge whose generation digest does not verify (finding 3)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const first = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const second = await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  const tip = h.port.tip()!;
+  const top = parsePointer(h.port.history(tip, 1)[0]!.text);
+  assert.equal(chainContains(h.port, tip, second.generation, first.generation), true);
+  // A forged pointer names a generation it does not hash to, claiming the
+  // first generation as its predecessor.
+  const claimed = "e".repeat(64);
+  forge(h, tip, {
+    ...top,
+    generation: claimed,
+    header: { ...top.header, previous: first.generation },
+  });
+  assert.equal(chainContains(h.port, h.port.tip()!, claimed, first.generation), false);
+  assert.equal(chainContains(h.port, h.port.tip()!, claimed, claimed), true);
+});
+
+void test("the real REST adapter keeps a budget deferral typed through the legacy stage (finding 4)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const temp = mkdtempSync(path.join(h.base, "runner-"));
+  const build = path.join(temp, "build");
+  writeFileSync(build, "legacy");
+  const api = await pagesApi(build);
+  try {
+    const site = mkdtempSync(path.join(h.base, "stage-site-"));
+    const env = {
+      ...process.env,
+      GITHUB_API_URL: api.url,
+      GH_TOKEN: "x",
+      RUNNER_TEMP: temp,
+      GITHUB_OUTPUT: path.join(temp, "output"),
+      PORTCOVE_PAGES_EVIDENCE_BUDGET: "1",
+    };
+    const result = await runAsync(
+      process.execPath,
+      [
+        path.resolve(import.meta.dirname, "pages-site.mts"),
+        "stage",
+        "--mode",
+        "legacy",
+        "--component",
+        "catalog",
+        "--site",
+        site,
+        "--out",
+        path.join(temp, "out"),
+        "--staged",
+        path.join(temp, "staged.json"),
+      ],
+      { cwd: h.checkout, env },
+    );
+    assert.equal(result.status, 0, result.output);
+    // Typed: parity `deferred` (red after the publication), not `unavailable`.
+    assert.match(readFileSync(path.join(temp, "output"), "utf8"), /^parity=deferred$/mu);
+    assert.match(result.output, /title=Pages parity deferred::POINTER_EVIDENCE_DEFERRED/u);
+    assert.equal(api.calls.length, 1, "one admitted call, the next refused");
+  } finally {
+    api.close();
+  }
+});
+
+void test("a reviewed skip is honoured only on evidence actually read, never on unread evidence (findings 6, 8)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await produce(h, "catalog", (s) => catalogTree(s, 40, { mode: "window" }));
+  const skipped = h.port.tip()!;
+  const skippedRun = parsePointer(h.port.history(skipped, 1)[0]!.text).artifacts.catalog.run_id;
+  const api = (pathname: string) => {
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null);
+  };
+  let job = 0;
+  let calls = 0;
+  const counted = (pathname: string) => {
+    calls += 1;
+    return api(pathname);
+  };
+  const read = (limit: number) =>
+    readState(h.port, {
+      skipListAt: "refs/remotes/origin/main",
+      evidence: (chain, { skip }) =>
+        collectEvidence(chain, {
+          budget: new ApiBudget(limit, path.join(h.base, `skip-job-${++job}.json`)),
+          api: counted,
+          served: () => Promise.resolve(null),
+          cacheFile: path.join(h.base, `skip-job-${job}-cache.json`),
+          skip,
+        }),
+    });
+  // A lead-reviewed skip of the newest commit lands on main.
+  write(
+    h.checkout,
+    "release/pages-skip.json",
+    JSON.stringify({ schema_version: 1, skip: [{ commit: skipped, reason: "lost run" }] }),
+  );
+  h.mainCommit();
+  // 1. Its evidence is still available: the skip is not used and the commit
+  //    verifies, so no repair can drop it.
+  calls = 0;
+  const available = (await read(1000))!;
+  assert.equal(available.walk.status, "verified");
+  const full = calls;
+  // 2. The run is really gone and the budget can read that: verified absence,
+  //    so the reviewed repair is proposed.
+  h.runs.delete(skippedRun);
+  const repair = (await read(full))!;
+  assert.equal(repair.walk.status, "repair");
+  assert.deepEqual(repair.walk.status === "repair" ? repair.walk.skipped : [], [skipped]);
+  // 3. The budget covers everything but the skipped commit's evidence: that
+  //    evidence stays unread, and an unread skip is a typed deferral, never a
+  //    repair.
+  calls = 0;
+  await read(1000);
+  const withAbsence = calls;
+  for (let limit = withAbsence - 1; limit > 0; limit--) {
+    const result = await read(limit).then(
+      (state) => state!.walk.status,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+    assert.notEqual(result, "repair", `limit ${limit}`);
+  }
+  await assert.rejects(read(withAbsence - 1), /POINTER_EVIDENCE_DEFERRED/u);
+});
+
+void test("the helperless push loop re-authorizes every attempt against its base (finding 2)", async () => {
+  type Step = { id?: string; run?: string };
+  const steps = (
+    parse(readFileSync(".github/workflows/catalog-publish.yml", "utf8")) as {
+      jobs: { publish: { steps: Step[] } };
+    }
+  ).jobs.publish.steps;
+  const route = steps.find((step) => step.id === "route")!.run!;
+  const publish = steps.find((step) => step.id === "publish")!.run!;
+  const loop = /for attempt in 1 2 3 4; do[\s\S]*?\n {0}done\n/u.exec(publish)?.[0];
+  assert.ok(loop, "the publish step's push loop");
+  assert.match(
+    loop,
+    /legacy-gate \\\n\s+--base "\$\(git rev-parse refs\/remotes\/origin\/gh-pages\)"/u,
+  );
+  const controller = path.resolve(import.meta.dirname, "..");
+  const scenario = async (flip: "none" | "api" | "pointer") => {
+    const h = harness();
+    genesis(h, startSite(h));
+    const mirror = h.port.tip()!;
+    let workflowEra = "";
+    if (flip === "pointer") {
+      // A workflow-era successor, held back until the first attempt.
+      await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+      workflowEra = h.port.tip()!;
+      git(h.checkout, "push", "--quiet", "--force", "origin", `${mirror}:refs/heads/pages-state`);
+    }
+    // gh-pages on the remote, and a second writer's clone.
+    const other = path.join(h.base, "other");
+    execFileSync("git", ["clone", "--quiet", h.remote, other]);
+    git(other, "checkout", "--quiet", "--orphan", "gh-pages");
+    git(other, "rm", "-r", "--quiet", "--cached", "--ignore-unmatch", ".");
+    writeFileSync(path.join(other, "index.html"), "served\n");
+    git(other, "add", "index.html");
+    git(
+      other,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "base",
+    );
+    git(other, "push", "--quiet", "origin", "gh-pages");
+    const temp = mkdtempSync(path.join(h.base, "runner-"));
+    const build = path.join(temp, "build");
+    writeFileSync(build, "legacy");
+    const api = await pagesApi(build);
+    const env = {
+      ...process.env,
+      GITHUB_API_URL: api.url,
+      GH_TOKEN: "x",
+      RUNNER_TEMP: temp,
+      GITHUB_OUTPUT: path.join(temp, "output"),
+      PAGES_HELPERS: "false",
+      PAGES_CONTROLLER: controller,
+      COMMIT: "c".repeat(40),
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.invalid",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.invalid",
+    };
+    try {
+      writeFileSync(env.GITHUB_OUTPUT, "");
+      const routed = await runAsync("bash", ["-e", "-c", route], { cwd: h.checkout, env });
+      assert.equal(routed.status, 0, routed.output);
+      assert.match(readFileSync(env.GITHUB_OUTPUT, "utf8"), /^mode=legacy$/mu);
+      // The first attempt loses its push to another writer while the route
+      // changes; the second attempt must re-check and stop before writing.
+      const competing = [
+        `git -C ${JSON.stringify(other)} -c user.name=t -c user.email=t@example.invalid commit --quiet --allow-empty -m competing`,
+        `git -C ${JSON.stringify(other)} push --quiet origin gh-pages`,
+        flip === "api" ? `printf workflow > ${JSON.stringify(build)}` : "",
+        flip === "pointer" ? `git push --quiet origin ${workflowEra}:refs/heads/pages-state` : "",
+      ].join("\n");
+      const script = [
+        "set -euo pipefail",
+        "attempts=0",
+        "stage_catalog() {",
+        "  attempts=$((attempts + 1))",
+        '  printf "%s\\n" "$attempts" > site/catalog-stub.txt',
+        "  git -C site add catalog-stub.txt",
+        flip === "none" ? "" : `  if [ "$attempts" = 1 ]; then\n${competing}\n  fi`,
+        "}",
+        loop,
+        'echo "::error::Could not publish the catalog to gh-pages"; exit 1',
+      ].join("\n");
+      const result = await runAsync("bash", ["-c", script], { cwd: h.checkout, env });
+      git(other, "fetch", "--quiet", "origin", "gh-pages");
+      const subject = git(other, "log", "-1", "--format=%s", "FETCH_HEAD").trim();
+      return { result, subject };
+    } finally {
+      api.close();
+    }
+  };
+  // No change: the gate passes and the catalog is published as before.
+  const clean = await scenario("none");
+  assert.equal(clean.result.status, 0, clean.result.output);
+  assert.match(
+    clean.result.output,
+    /Pages legacy gate: branch source, mirror pages-state tip, gh-pages base [0-9a-f]{40}/u,
+  );
+  // The Pages source switched during the retry: stop, nothing written.
+  const api = await scenario("api");
+  assert.equal(api.result.status, 1, api.result.output);
+  assert.match(api.result.output, /PAGES_LEGACY_GATE: .*Pages source is workflow/u);
+  assert.equal(api.subject, "competing");
+  // pages-state became workflow-era during the retry: stop, nothing written.
+  const pointer = await scenario("pointer");
+  assert.equal(pointer.result.status, 1, pointer.result.output);
+  assert.match(pointer.result.output, /PAGES_LEGACY_GATE: .*workflow pages-state tip/u);
+  assert.equal(pointer.subject, "competing");
+});
+
+void test("every curl attempt is charged, so retries cannot exceed the budget (finding 5)", async () => {
+  const base = mkdtempSync(path.join(os.tmpdir(), "pages-curl-budget-"));
+  const bin = path.join(base, "bin");
+  mkdirSync(bin);
+  const count = path.join(base, "count");
+  writeFileSync(count, "");
+  // A transient failure on every attempt.
+  writeFileSync(path.join(bin, "curl"), `#!/bin/sh\necho x >> ${JSON.stringify(count)}\nexit 7\n`, {
+    mode: 0o755,
+  });
+  const module = path.resolve(import.meta.dirname, "pages-site.mts");
+  const result = await runAsync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const { curlApi } = await import(${JSON.stringify(module)}); curlApi("the probe", ["-fsS", "http://127.0.0.1:9/"]);`,
+    ],
+    {
+      cwd: base,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: base,
+        PORTCOVE_PAGES_EVIDENCE_BUDGET: "2",
+      },
+    },
+  );
+  // Two admitted attempts reach curl; the third is refused before it runs.
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /POINTER_EVIDENCE_DEFERRED: .*the probe \(attempt 3\)/u);
+  assert.equal(readFileSync(count, "utf8").trim().split("\n").length, 2);
+  assert.deepEqual(readJson<{ calls: number }>(path.join(base, "pages-api-budget.json")), {
+    calls: 2,
+  });
+  rmSync(base, { recursive: true, force: true });
+});
+
+void test("a pin reserves its publication, keeps a pin that published, and surfaces an unknown state (findings 7, 9)", async () => {
+  const { createServer } = await import("node:http");
+  const calls: string[] = [];
+  // How the fake API answers: an explicit refusal, a lost response after the
+  // change applied, or a server error.
+  let upload: "ok" | "refuse" | "error" = "ok";
+  let patch: "ok" | "lost" = "ok";
+  let create: "ok" | "lost" | "malformed" = "ok";
+  let readBack: "ok" | "error" | "no-draft" | "wrong-tag" = "ok";
+  const tag = `pages-pin-${"a".repeat(16)}`;
+  let published = false;
+  const server = createServer((request, response) => {
+    const route = `${request.method} ${(request.url ?? "").split("?")[0]}`;
+    calls.push(route);
+    request.resume();
+    request.on("end", () => {
+      const json = (status: number, body: unknown) => {
+        response.writeHead(status, { "content-type": "application/json" });
+        response.end(JSON.stringify(body));
+      };
+      if (route === "POST /repos/boburning/portcove/releases") {
+        const { port } = server.address() as { port: number };
+        published = false;
+        if (create === "lost") request.socket.destroy();
+        else if (create === "malformed") json(201, { upload_url: "x" });
+        else
+          json(201, {
+            id: 7,
+            tag_name: tag,
+            upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}`,
+          });
+      } else if (route === "POST /uploads/7/assets") {
+        json(upload === "ok" ? 201 : upload === "refuse" ? 422 : 502, {});
+      } else if (route === "PATCH /repos/boburning/portcove/releases/7") {
+        published = true;
+        if (patch === "lost") request.socket.destroy();
+        else json(200, {});
+      } else if (route === "GET /repos/boburning/portcove/releases/7") {
+        if (readBack === "error") json(503, {});
+        else if (readBack === "no-draft") json(200, { id: 7, tag_name: tag });
+        else if (readBack === "wrong-tag") json(200, { id: 7, tag_name: "other", draft: true });
+        else json(200, { id: 7, tag_name: tag, draft: !published });
+      } else if (route === "DELETE /repos/boburning/portcove/releases/7") {
+        response.writeHead(204);
+        response.end();
+      } else json(404, {});
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  const module = path.resolve(import.meta.dirname, "pages-site.mts");
+  const base = mkdtempSync(path.join(os.tmpdir(), "pages-pin-budget-"));
+  const archive = path.join(base, "generation.tar.gz");
+  writeFileSync(archive, "archive");
+  const publish = async (left = 5) => {
+    calls.length = 0;
+    const temp = mkdtempSync(path.join(base, "job-"));
+    writeFileSync(path.join(temp, "pages-api-budget.json"), JSON.stringify({ calls: 10 - left }));
+    return runAsync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const m = await import(${JSON.stringify(module)}); try { console.log("result=" + await m.publishPin(${JSON.stringify("a".repeat(64))}, ${JSON.stringify(archive)}, "<!-- m -->", "note")); } catch (error) { console.log("error=" + error.constructor.name + ": " + error.message); process.exitCode = 1; }`,
+      ],
+      {
+        cwd: base,
+        env: {
+          ...process.env,
+          GITHUB_API_URL: `http://127.0.0.1:${port}`,
+          GH_TOKEN: "x",
+          RUNNER_TEMP: temp,
+          PORTCOVE_PAGES_EVIDENCE_BUDGET: "10",
+        },
+      },
+    );
+  };
+  const draft = "POST /repos/boburning/portcove/releases";
+  const asset = "POST /uploads/7/assets";
+  const publishCall = "PATCH /repos/boburning/portcove/releases/7";
+  const get = "GET /repos/boburning/portcove/releases/7";
+  const remove = "DELETE /repos/boburning/portcove/releases/7";
+  try {
+    // Near the limit: four calls left of the five a pin may need. No draft.
+    const near = await publish(4);
+    assert.match(
+      near.output,
+      /POINTER_EVIDENCE_DEFERRED: the pin of a{64} needs 5 GitHub API calls and this job has 4 of 10 left/u,
+    );
+    assert.deepEqual(calls, []);
+    // Success: draft, asset, publish.
+    const done = await publish();
+    assert.match(done.output, /result=published/u);
+    assert.deepEqual(calls, [draft, asset, publishCall]);
+    // Explicit refusal (422): nothing applied, so the draft is deleted at once.
+    upload = "refuse";
+    const refused = await publish();
+    assert.match(refused.output, /error=ApiRefusal: .*returned 422/u);
+    assert.deepEqual(calls, [draft, asset, remove]);
+    // Ambiguous (502 on upload): read back; still a draft, so it is deleted.
+    upload = "error";
+    const failed = await publish();
+    assert.match(failed.output, /error=Error: .*returned 502/u);
+    assert.deepEqual(calls, [draft, asset, get, remove]);
+    // Ambiguous (the publish response is lost after it applied): read back
+    // published, so the pin is kept and nothing is deleted.
+    upload = "ok";
+    patch = "lost";
+    const kept = await publish();
+    assert.equal(kept.status, 0, kept.output);
+    assert.match(kept.output, /reads back published; it is kept/u);
+    assert.match(kept.output, /result=published/u);
+    assert.deepEqual(calls, [draft, asset, publishCall, get]);
+    // Ambiguous and the read-back fails: neither kept nor deleted, surfaced.
+    readBack = "error";
+    const unknown = await publish();
+    assert.match(
+      unknown.output,
+      /error=PinUncertain: .*could not be read back.*neither kept nor deleted/u,
+    );
+    assert.deepEqual(calls, [draft, asset, publishCall, get]);
+    // Ambiguous, and the read-back lacks an explicit draft state, or names
+    // another tag: cleanup is deferred, nothing is deleted.
+    patch = "ok";
+    upload = "error";
+    for (const state of ["no-draft", "wrong-tag"] as const) {
+      readBack = state;
+      const deferred = await publish();
+      assert.match(
+        deferred.output,
+        /error=PinUncertain: .*without a matching ID, tag and draft state; cleanup is deferred/u,
+        state,
+      );
+      assert.deepEqual(calls, [draft, asset, get], state);
+    }
+    // The draft's creation itself is ambiguous: surfaced with the tag to
+    // reconcile, and nothing else is attempted.
+    upload = "ok";
+    readBack = "ok";
+    create = "lost";
+    const lost = await publish();
+    assert.match(
+      lost.output,
+      new RegExp(
+        `error=PinUncertain: .*a draft for tag ${tag} may exist and must be reconciled`,
+        "u",
+      ),
+    );
+    assert.deepEqual(calls, [draft]);
+    create = "malformed";
+    const malformed = await publish();
+    assert.match(
+      malformed.output,
+      new RegExp(
+        `error=PinUncertain: .*no matching ID and tag; a draft for tag ${tag} must be reconciled`,
+        "u",
+      ),
+    );
+    assert.deepEqual(calls, [draft]);
+  } finally {
+    server.close();
+    rmSync(base, { recursive: true, force: true });
+  }
+  // pin-sync fails the job on a deferral or an uncertain pin.
+  assert.match(
+    readFileSync(module, "utf8"),
+    /error\.code === "POINTER_EVIDENCE_DEFERRED"\) \|\|\s+error instanceof PinUncertain\s+\)\s+throw error;/u,
+  );
 });

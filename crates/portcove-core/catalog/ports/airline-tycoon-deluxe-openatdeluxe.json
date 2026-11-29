@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "airline-tycoon-deluxe",
+    "origin": {
+      "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
+      "repository": {
+        "host": "github.com",
+        "id": "118381736"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "airline-tycoon-deluxe-openatdeluxe",
     "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",

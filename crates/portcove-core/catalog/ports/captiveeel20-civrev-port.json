@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "civilization-revolution-ps3",
+    "origin": {
+      "project_url": "https://github.com/CapTiveEel20/civrev-port",
+      "repository": {
+        "host": "github.com",
+        "id": "1453020357"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "captiveeel20-civrev-port",
     "project_url": "https://github.com/CapTiveEel20/civrev-port",
@@ -11,7 +23,16 @@
       "format_version": 1,
       "id": "civilization-revolution",
       "evidence_urls": ["https://github.com/CapTiveEel20/civrev-port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "civilization-revolution-playstation-3-europe-bles00238",
+          "title": "Civilization Revolution (PlayStation 3, Europe, BLES00238)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/CapTiveEel20/civrev-port/blob/b60a36b8e9fc8abc85960e24da3b13b87db9e5e1/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Civilization Revolution"
   }

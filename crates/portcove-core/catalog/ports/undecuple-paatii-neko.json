@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "toro-lets-party",
+    "origin": {
+      "project_url": "https://github.com/undecuple/paatii-neko",
+      "repository": {
+        "host": "github.com",
+        "id": "1426337391"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "undecuple-paatii-neko",
     "project_url": "https://github.com/undecuple/paatii-neko",

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "super-mario-rpg-2023",
+    "origin": {
+      "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",
+      "repository": {
+        "host": "github.com",
+        "id": "1470622299"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "super-mario-rpg-switch-nit3h8wk-linux-recomp",
+    "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",
+    "name": "Super Mario RPG (2023 Switch) / SMRPG Recomp Linux (Nit3H8wk)",
+    "summary": "Linux AppImage recompilation of Super Mario RPG (2023, Switch). You supply your own game dump.",
+    "issue_number": 8708,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-mario-rpg-2023",
+      "evidence_urls": ["https://github.com/Nit3H8wk/smrpg-recompiled-linux"],
+      "source_editions": []
+    },
+    "original_game_title": "Super Mario RPG (2023)"
+  }
+}

@@ -2084,6 +2084,10 @@ CLI. Desktop runtime and installed-package qualification remain separate.
 
 ## Windows application cutover
 
+> Retired 2026-11-29 (#9530): the `application-release*` workflows were removed.
+> Their last committed form is at
+> [`e89d5aa5b`](https://github.com/boburning/portcove/tree/e89d5aa5b3bf4700c1066e26fc36fdcf3464a4ed/.github/workflows).
+
 The held `application-release.yml` workflow qualifies the Windows x86-64
 application and stages the replacement production path. Qualification binds
 the exact workflow, source, run attempt and Windows packaging evidence. The

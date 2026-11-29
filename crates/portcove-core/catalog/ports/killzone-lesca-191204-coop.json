@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "killzone-ps2",
+    "origin": {
+      "project_url": "https://github.com/lesca-191204/killzone1-coop",
+      "repository": {
+        "host": "github.com",
+        "id": "1447511111"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "killzone-lesca-191204-coop",
     "project_url": "https://github.com/lesca-191204/killzone1-coop",

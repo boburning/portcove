@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-lord-of-the-rings-the-third-age",
+    "origin": {
+      "project_url": "https://github.com/TheBozos/TLOTR_TTA_Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1434165549"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "lotr-third-age-thebozos-recomp",
     "project_url": "https://github.com/TheBozos/TLOTR_TTA_Recomp",
