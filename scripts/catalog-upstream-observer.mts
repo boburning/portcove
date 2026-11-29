@@ -62,7 +62,7 @@ import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
-  listingObservationReleaseIds,
+  listingAssetReleaseIds,
   listingProjectionHash,
   listingDeclarationHash,
 } from "./listing-upstream-observation.mts";
@@ -2092,16 +2092,19 @@ export async function advanceCatalogObservations(
         "Observation cancelled before retaining Core projection",
       );
     const retained = retainedCoreProjection(policy);
-    return port.kind !== "listing" && port.listing
-      ? {
-          ...retained,
-          listing_update: projectListingObservation(
-            port.listing,
-            observation,
-            template.stale_after_hours,
-          ).listing_update,
-        }
-      : retained;
+    if (port.kind === "listing" || !port.listing) return retained;
+    const listingPolicy = projectListingObservation(
+      port.listing,
+      observation,
+      template.stale_after_hours,
+    );
+    return {
+      ...retained,
+      listing_update: listingPolicy.listing_update,
+      ...("publication_observation" in listingPolicy
+        ? { publication_observation: listingPolicy.publication_observation }
+        : {}),
+    };
   };
   for (const [index, source] of pending.entries()) {
     if (options.signal?.aborted || now() >= deadline) break;
@@ -2657,7 +2660,7 @@ export async function advanceCatalogObservations(
           const port = source.ports[index]!;
           const policy = await projectBound(port, config.repository_id, scoped(headers, port.id));
           if (port.listing)
-            for (const id of listingObservationReleaseIds(headers)) candidates.add(id);
+            for (const id of listingAssetReleaseIds(headers, port.listing)) candidates.add(id);
           for (const projection of policy.projections as unknown[]) {
             if (isRecord(projection) && port.channels.includes(String(projection.channel)))
               for (const id of projectionAssetReleaseIds(projection)) candidates.add(id);
