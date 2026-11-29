@@ -99,6 +99,27 @@ export function SourceIntakeDialog(props: SourceIntakeDialogProps) {
   );
 }
 
+function savedLocationInspectionFailed({
+  selectedPaths,
+  savedLocations,
+  saved,
+  result,
+  error,
+}: {
+  selectedPaths: string[];
+  savedLocations: string[] | undefined;
+  saved: SourceRecord | undefined;
+  result: SourceIntakeInspection | undefined;
+  error: string | undefined;
+}) {
+  return Boolean(
+    !saved &&
+    selectedPaths.length === 1 &&
+    savedLocations?.includes(selectedPaths[0]!) &&
+    (error || (result && !result.report?.inspection?.record)),
+  );
+}
+
 function useSourceIntakeSession({
   request,
   close,
@@ -179,12 +200,13 @@ function useSourceIntakeSession({
   );
 
   const savedLocations = request.setup?.savedOriginals?.paths;
-  const savedLocationFailed = Boolean(
-    !saved &&
-    selectedPaths.length === 1 &&
-    savedLocations?.includes(selectedPaths[0]!) &&
-    (error || (result && !result.report?.inspection?.record)),
-  );
+  const savedLocationFailed = savedLocationInspectionFailed({
+    selectedPaths,
+    savedLocations,
+    saved,
+    result,
+    error,
+  });
 
   useEffect(() => {
     if (
@@ -457,70 +479,15 @@ function SourceIntakeSession(props: Parameters<typeof useSourceIntakeSession>[0]
         </DialogDescription>
         <NavigationHints />
         {!saved && (
-          <div className="grid min-w-0 justify-items-start gap-2">
-            <p className="m-0 text-sm text-pc-muted-foreground">{request.profile.label}</p>
-            <Button
-              data-focusable
-              variant={candidate ? "outline" : "primary"}
-              type="button"
-              disabled={Boolean(busy)}
-              onClick={() => {
-                void choose();
-              }}
-            >
-              <Icon glyph={FileSearch} />
-              {copy.choose}
-            </Button>
-          </div>
-        )}
-        {!saved && request.setup?.savedOriginals && (
-          <section aria-label="Originals found in saved folders" className="mt-3 grid gap-2">
-            {request.setup.savedOriginals.paths.map((path) => (
-              <div key={path} className="grid gap-1">
-                <code dir="ltr" className="saved-file-path">
-                  {path}
-                </code>
-                <Button
-                  data-focusable
-                  variant="outline"
-                  disabled={Boolean(busy)}
-                  className="justify-self-start"
-                  onClick={() => void inspect([path])}
-                >
-                  Check saved location
-                </Button>
-              </div>
-            ))}
-            {request.setup.savedOriginals.limited && (
-              <small>More matches are available under Saved folders.</small>
-            )}
-          </section>
-        )}
-        {!saved && storeOriginals.length > 0 && (
-          <section aria-label="Original files from installed games" className="mt-3 grid gap-2">
-            {storeOriginals.map((install) => {
-              const folder = install.original_folder;
-              if (!folder) return null;
-              return (
-                <div key={folder.path} className="grid gap-1">
-                  <Button
-                    data-focusable
-                    variant="outline"
-                    disabled={Boolean(busy)}
-                    className="justify-self-start"
-                    onClick={() => void inspect([folder.path])}
-                  >
-                    Check {install.title} files from {storeLabel(install.store)}
-                  </Button>
-                  {storeOriginals.length > 1 && (
-                    <code dir="ltr" className="saved-file-path">
-                      {folder.path}
-                    </code>
-                  )}
-                </div>
-              );
-            })}
-          </section>
+          <SourceIntakeChoices
+            request={request}
+            chooseLabel={copy.choose}
+            candidate={Boolean(candidate)}
+            busy={Boolean(busy)}
+            storeOriginals={storeOriginals}
+            choose={choose}
+            inspect={inspect}
+          />
         )}
         {busy && (
           <p className="mt-3" role="status">
@@ -637,6 +604,93 @@ function SourceIntakeSession(props: Parameters<typeof useSourceIntakeSession>[0]
         />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SourceIntakeChoices({
+  request,
+  chooseLabel,
+  candidate,
+  busy,
+  storeOriginals,
+  choose,
+  inspect,
+}: {
+  request: SourceIntakeRequest;
+  chooseLabel: string;
+  candidate: boolean;
+  busy: boolean;
+  storeOriginals: StoreGameInstalls["installs"];
+  choose: () => Promise<void>;
+  inspect: (paths: string[]) => Promise<void>;
+}) {
+  return (
+    <>
+      <div className="grid min-w-0 justify-items-start gap-2">
+        <p className="m-0 text-sm text-pc-muted-foreground">{request.profile.label}</p>
+        <Button
+          data-focusable
+          variant={candidate ? "outline" : "primary"}
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            void choose();
+          }}
+        >
+          <Icon glyph={FileSearch} />
+          {chooseLabel}
+        </Button>
+      </div>
+      {request.setup?.savedOriginals && (
+        <section aria-label="Originals found in saved folders" className="mt-3 grid gap-2">
+          {request.setup.savedOriginals.paths.map((path) => (
+            <div key={path} className="grid gap-1">
+              <code dir="ltr" className="saved-file-path">
+                {path}
+              </code>
+              <Button
+                data-focusable
+                variant="outline"
+                disabled={busy}
+                className="justify-self-start"
+                onClick={() => void inspect([path])}
+              >
+                Check saved location
+              </Button>
+            </div>
+          ))}
+          {request.setup.savedOriginals.limited && (
+            <small>More matches are available under Saved folders.</small>
+          )}
+        </section>
+      )}
+      {storeOriginals.length > 0 && (
+        <section aria-label="Original files from installed games" className="mt-3 grid gap-2">
+          {storeOriginals.map((install) => {
+            const folder = install.original_folder;
+            if (!folder) return null;
+            return (
+              <div key={folder.path} className="grid gap-1">
+                <Button
+                  data-focusable
+                  variant="outline"
+                  disabled={busy}
+                  className="justify-self-start"
+                  onClick={() => void inspect([folder.path])}
+                >
+                  Check {install.title} files from {storeLabel(install.store)}
+                </Button>
+                {storeOriginals.length > 1 && (
+                  <code dir="ltr" className="saved-file-path">
+                    {folder.path}
+                  </code>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </>
   );
 }
 
