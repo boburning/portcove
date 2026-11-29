@@ -67,7 +67,16 @@
       "id": "xonotic",
       "evidence_urls": ["https://xonotic.org/faq/", "https://gitlab.com/xonotic/xonotic"],
       "source_editions": []
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/4966",
+        "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

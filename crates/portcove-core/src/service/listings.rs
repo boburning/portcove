@@ -530,6 +530,7 @@ impl PortcoveService {
                 &actions,
                 restrictions,
             )),
+            download_hold: restrictions.download_hold_on(crate::Platform::current().ok()),
             status,
             actions,
             library_membership: None,

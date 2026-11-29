@@ -17,7 +17,7 @@
   "feedback": {
     "copied": "Estos comentarios son demasiado largos para un enlace, así que se copiaron. Abre el formulario de comentarios en GitHub y pégalos.",
     "copyFailed": "Estos comentarios son demasiado largos para un enlace y no se pudieron copiar automáticamente. Selecciona y copia el texto de abajo y pégalo en el formulario de comentarios de GitHub.",
-    "description": "Esto es todo lo que irá en una incidencia de comentarios de GitHub. Elige qué intentabas hacer y hasta dónde llegaste, y describe con tus palabras lo que pasó. No se envía nada hasta que elijas cómo enviarlo, y las rutas de carpetas y tu nombre de usuario se sustituyen. No incluyas archivos originales del juego ni partidas guardadas.",
+    "description": "Esto es todo lo que irá en una incidencia de comentarios pública de GitHub. Elige qué intentabas hacer y hasta dónde llegaste, y describe con tus palabras lo que pasó. No se envía nada hasta que elijas cómo enviarlo. Portcove sustituye los valores sensibles que reconoce, como tokens de inicio de sesión, las carpetas de tu biblioteca y de usuario, y los nombres de usuario en las rutas de carpetas. Otras rutas, nombres de archivo y detalles que escribas pueden quedar, así que revisa el texto antes de enviarlo. No incluyas archivos originales del juego ni partidas guardadas.",
     "title": "Enviar comentarios"
   },
   "problem": {
@@ -25,7 +25,7 @@
     "close": "Cerrar",
     "copied": "Este informe es demasiado largo para un enlace, así que se copió. Abre un nuevo informe de error en GitHub y pégalo.",
     "copyFailed": "Este informe es demasiado largo para un enlace y no se pudo copiar automáticamente. Selecciona y copia el texto de abajo y pégalo en un nuevo informe de error en GitHub.",
-    "description": "Esto es todo lo que irá en un informe de error de GitHub. No se envía nada hasta que elijas cómo enviarlo: desde tu cuenta de GitHub si has iniciado sesión, en GitHub o como texto copiado. Las rutas de carpetas y tu nombre de usuario se sustituyen. No incluyas archivos originales del juego ni partidas guardadas.",
+    "description": "Esto es todo lo que irá en un informe de error público de GitHub. Prepararlo y editarlo no envía nada, y Copiar texto lo mantiene en este dispositivo. Abrir en GitHub pone este texto en la dirección de la página, así que tu navegador lo envía a GitHub al abrirla. Si has iniciado sesión, Enviar crea una incidencia pública desde tu cuenta de GitHub. Portcove sustituye los valores sensibles que reconoce, como tokens de inicio de sesión, las carpetas de tu biblioteca y de usuario, y los nombres de usuario en las rutas de carpetas. Otras rutas, nombres de archivo y detalles que escribas pueden quedar, así que revisa el texto antes de enviarlo. No incluyas archivos originales del juego ni partidas guardadas.",
     "open": "Informar de un problema",
     "prepareFailed": "No se pudo preparar el informe. Inténtalo de nuevo.",
     "submit": "Abrir en GitHub",

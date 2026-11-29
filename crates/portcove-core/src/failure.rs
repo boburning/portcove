@@ -1372,6 +1372,10 @@ pub fn redact_diagnostic_text(input: &str) -> String {
     for marker in [
         "Bearer ",
         "ghp_",
+        "gho_",
+        "ghu_",
+        "ghs_",
+        "ghr_",
         "github_pat_",
         "glpat-",
         "token=",

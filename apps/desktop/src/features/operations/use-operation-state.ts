@@ -60,6 +60,124 @@ export type Perform = <T>(
   options?: PerformOptions<T>,
 ) => Promise<T | undefined>;
 
+function invocationHold<T>(
+  context: InvocationContext,
+  options: PerformOptions<T>,
+  invocations: ReadonlyMap<number, InvocationRecord>,
+  importsNeedingRecovery: ReadonlySet<string>,
+  unreadInstallPorts: ReadonlySet<string>,
+  unreadExternalPorts: ReadonlySet<string>,
+) {
+  const conflict = pendingInvocationConflict(invocations, context);
+  if (
+    context.target.kind === "source" &&
+    options.sourceRegistrationResult &&
+    importsNeedingRecovery.has(context.target.id)
+  )
+    return { message: sourceImportRecoveryGuidance, propagate: options.propagateFailure };
+  if (
+    context.target.kind === "port" &&
+    (context.operation === "change_managed_route" ||
+      context.operation === "launch" ||
+      context.operation === "register_external")
+  ) {
+    if (unreadInstallPorts.has(context.target.id))
+      return { message: "Refresh the library to confirm the current installation." };
+    if (unreadExternalPorts.has(context.target.id))
+      return { message: "Refresh the library to confirm the current external launch details." };
+  }
+  if (conflict)
+    return {
+      message: `Wait for ${conflict.context.action} for ${conflict.context.target.label} before trying again.`,
+    };
+}
+
+function recordInvocationReceipt<T>(
+  record: InvocationRecord,
+  result: T,
+  options: PerformOptions<T>,
+  isOwned: () => boolean,
+  noteSetupCommitted: (portId: string, kind: SetupKind) => void,
+  startedWorkspaceReadRevision: (() => number) | undefined,
+): InvocationRecord {
+  const { target, operation } = record.context;
+  if (target.kind === "port" && options.installedResult) {
+    const installed = options.installedResult(result);
+    if (installed?.id && installed.port_id === target.id) {
+      const { id, port_id, version } = installed;
+      if (operation === "change_managed_route" && isOwned())
+        noteSetupCommitted(port_id, "managed_route");
+      return { ...record, installed: { id, port_id, version } };
+    }
+  } else if (target.kind === "port" && options.externalRegistrationResult) {
+    const registration = options.externalRegistrationResult(result);
+    if (registration?.id && registration.port_id === target.id) {
+      noteSetupCommitted(registration.port_id, "external");
+      return { ...record, externalRegistration: registration };
+    }
+  } else if (target.kind === "source" && options.sourceRegistrationResult) {
+    const source = options.sourceRegistrationResult(result);
+    if (source?.profile_id === target.id && source.path)
+      return {
+        ...record,
+        sourceRegistration: { source, afterRead: startedWorkspaceReadRevision?.() },
+      };
+  }
+  return record;
+}
+
+function reconcileInvocationRejection(
+  record: InvocationRecord,
+  value: unknown,
+  isOwned: () => boolean,
+  noteSetupCommitted: (portId: string, kind: SetupKind) => void,
+  importsNeedingRecovery: Set<string>,
+): InvocationRecord {
+  const { target, operation } = record.context;
+  if (
+    operation === "change_managed_route" &&
+    target.kind === "port" &&
+    mutationNeedsReadback(value) &&
+    isOwned()
+  ) {
+    noteSetupCommitted(target.id, "managed_route");
+    return { ...record, reviewCurrentState: true };
+  }
+  if (
+    operation === "import_source" &&
+    target.kind === "source" &&
+    mutationNeedsReadback(value) &&
+    isOwned()
+  ) {
+    importsNeedingRecovery.add(target.id);
+    return { ...record, reviewCurrentState: true };
+  }
+  return record;
+}
+
+async function refreshInvocation<T>(
+  options: PerformOptions<T>,
+  result: T | undefined,
+  refresh: () => Promise<unknown>,
+  refreshActivities: () => Promise<unknown>,
+) {
+  const effect = options.refresh ?? "workspace";
+  if (typeof effect === "function") await effect(result);
+  else if (effect === "workspace") await refresh();
+  else if (effect === "activities") await refreshActivities();
+}
+
+function readInvocationFollowup(
+  workspaceRead: Promise<void>,
+  isCurrent: () => boolean,
+  followup: () => Promise<unknown>,
+) {
+  const followupRead = workspaceRead
+    .catch(() => undefined)
+    .then(() => (isCurrent() ? followup() : undefined));
+  return Promise.allSettled([workspaceRead, followupRead]);
+}
+
 export function useOperationState(configuration: {
   refresh: () => Promise<unknown>;
   refreshActivities?: (priority?: "progress" | "prompt") => Promise<unknown>;
@@ -276,35 +394,24 @@ export function useOperationState(configuration: {
       if (!isCurrent()) return undefined;
       const pendingId = nextId();
       let record: InvocationRecord = { id: pendingId, name, context, phase: "pending" };
-      const conflict = pendingInvocationConflict(currentInvocations.current, context);
-      const requiresReadback =
-        context.target.kind === "port" &&
-        (context.operation === "change_managed_route" ||
-          context.operation === "launch" ||
-          context.operation === "register_external");
-      const sourceRecovery =
-        context.target.kind === "source" &&
-        options.sourceRegistrationResult &&
-        sourceImportsNeedingRecovery.current.has(context.target.id);
-      const hold = sourceRecovery
-        ? sourceImportRecoveryGuidance
-        : requiresReadback && unreadInstallPorts.has(context.target.id)
-          ? "Refresh the library to confirm the current installation."
-          : requiresReadback && unreadExternalPorts.has(context.target.id)
-            ? "Refresh the library to confirm the current external launch details."
-            : conflict
-              ? `Wait for ${conflict.context.action} for ${conflict.context.target.label} before trying again.`
-              : undefined;
+      const hold = invocationHold(
+        context,
+        options,
+        currentInvocations.current,
+        sourceImportsNeedingRecovery.current,
+        unreadInstallPorts,
+        unreadExternalPorts,
+      );
       if (hold) {
         updateInvocations((current) =>
           new Map(current).set(pendingId, {
             ...record,
             phase: "settled",
             outcome: "failed",
-            failure: new Error(hold),
+            failure: new Error(hold.message),
           }),
         );
-        if (sourceRecovery && options.propagateFailure) throw new Error(hold);
+        if (hold.propagate) throw new Error(hold.message);
         return undefined;
       }
       updateInvocations((current) => new Map(current).set(pendingId, record));
@@ -312,7 +419,6 @@ export function useOperationState(configuration: {
       let failure: unknown;
       // Quiet cancellation can have no displayed failure; even undefined is a task rejection.
       let taskFailure: { value: unknown } | undefined;
-      let refreshFailure: unknown;
       let result: T | undefined;
       let acceptingEvents = true;
       try {
@@ -344,47 +450,24 @@ export function useOperationState(configuration: {
           );
         });
         if (options.cancelledResult?.(result)) outcome = "cancelled";
-        else if (context.target.kind === "port" && options.installedResult) {
-          const installed = options.installedResult(result);
-          if (installed?.id && installed.port_id === context.target.id) {
-            const { id, port_id, version } = installed;
-            if (context.operation === "change_managed_route" && isOwned())
-              noteSetupCommitted(port_id, "managed_route");
-            record = { ...record, installed: { id, port_id, version } };
-          }
-        } else if (context.target.kind === "port" && options.externalRegistrationResult) {
-          const registration = options.externalRegistrationResult(result);
-          if (registration?.id && registration.port_id === context.target.id) {
-            noteSetupCommitted(registration.port_id, "external");
-            record = { ...record, externalRegistration: registration };
-          }
-        } else if (context.target.kind === "source" && options.sourceRegistrationResult) {
-          const source = options.sourceRegistrationResult(result);
-          if (source?.profile_id === context.target.id && source.path)
-            record = {
-              ...record,
-              sourceRegistration: { source, afterRead: startedWorkspaceReadRevision?.() },
-            };
-        }
+        else
+          record = recordInvocationReceipt(
+            record,
+            result,
+            options,
+            isOwned,
+            noteSetupCommitted,
+            startedWorkspaceReadRevision,
+          );
       } catch (value) {
         taskFailure = { value };
-        if (
-          context.operation === "change_managed_route" &&
-          context.target.kind === "port" &&
-          mutationNeedsReadback(value) &&
-          isOwned()
-        ) {
-          noteSetupCommitted(context.target.id, "managed_route");
-          record = { ...record, reviewCurrentState: true };
-        } else if (
-          context.operation === "import_source" &&
-          context.target.kind === "source" &&
-          mutationNeedsReadback(value) &&
-          isOwned()
-        ) {
-          sourceImportsNeedingRecovery.current.add(context.target.id);
-          record = { ...record, reviewCurrentState: true };
-        }
+        record = reconcileInvocationRejection(
+          record,
+          value,
+          isOwned,
+          noteSetupCommitted,
+          sourceImportsNeedingRecovery.current,
+        );
         ({ outcome, failure } = classifyInvocationFailure(value));
       } finally {
         acceptingEvents = false;
@@ -400,24 +483,21 @@ export function useOperationState(configuration: {
           );
           const followup = outcome === "succeeded" ? options.readbackAfterSuccess : undefined;
           const settleReadback = async () => {
+            let refreshFailure: unknown;
             try {
               if (isCurrent()) {
                 if (options.invalidateDiagnostics ?? true) invalidateDiagnostics?.();
-                const refreshInvocation = async () => {
-                  const effect = options.refresh ?? "workspace";
-                  if (typeof effect === "function") await effect(result);
-                  else if (effect === "workspace") await refresh();
-                  else if (effect === "activities") await refreshActivities();
-                };
+                const workspaceRead = refreshInvocation(
+                  options,
+                  result,
+                  refresh,
+                  refreshActivities,
+                );
                 if (followup) {
-                  const workspaceRead = refreshInvocation();
-                  const followupRead = workspaceRead
-                    .catch(() => undefined)
-                    .then(() => (isCurrent() ? followup() : undefined));
-                  const reads = await Promise.allSettled([workspaceRead, followupRead]);
+                  const reads = await readInvocationFollowup(workspaceRead, isCurrent, followup);
                   const rejected = reads.find((read) => read.status === "rejected");
                   if (rejected) throw rejected.reason;
-                } else await refreshInvocation();
+                } else await workspaceRead;
               }
             } catch (value) {
               refreshFailure = value ?? new Error("Current state could not be refreshed.");

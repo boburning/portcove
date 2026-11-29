@@ -4961,6 +4961,18 @@ export function acknowledgeDigest(
   return { delivered: Number(delivered) };
 }
 
+/**
+ * The admission request for one hosted acknowledgement. The default key
+ * `github:<run>:inspect:<revision>` also names the run's migration, so sharing
+ * it would read as an equivalent completed request and defer acknowledgement.
+ */
+export function acknowledgeRequest(environment: NodeJS.ProcessEnv) {
+  const run = environment.GITHUB_RUN_ID;
+  return run
+    ? `github:${run}:acknowledge:${environment.GITHUB_SHA ?? "unknown"}:${environment.GITHUB_RUN_ATTEMPT ?? "1"}`
+    : undefined;
+}
+
 function option(args: string[], name: string) {
   const index = args.indexOf(name);
   if (index < 0) return undefined;
@@ -5179,6 +5191,10 @@ export async function main(argv = process.argv.slice(2)) {
       : "inspect";
   let complete = true;
   let request: string | undefined;
+  // An acknowledgement is its own delivery request. The run's earlier migration
+  // is also an inspect operation, and the shared default key would read as an
+  // equivalent completed request and defer every scheduled acknowledgement.
+  if (command === "acknowledge") request = acknowledgeRequest(environment);
   if (
     catalogOnly &&
     environment.GITHUB_SHA &&

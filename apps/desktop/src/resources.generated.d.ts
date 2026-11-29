@@ -1953,6 +1953,46 @@ export default interface Resources {
       "volumeUnknown_one": "<games/> needs {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs.",
       "volumeUnknown_other": "<games/> need {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs."
     },
+    "downloadHold": {
+      "details": {
+        "summary": "Technical details",
+        "tracking": "Tracking issue #{{issue}}"
+      },
+      "lead": {
+        "listing": "Portcove can’t download this game.",
+        "packages": "Portcove can’t download some packages for this game.",
+        "platform": "Portcove can’t download this game on this device.",
+        "releases": "Portcove can’t download some versions of this game.",
+        "reviewedPackagesOnly": "Portcove can download only reviewed packages for this game."
+      },
+      "next": {
+        "existing": "If you already have the game, choose Use an existing installation.",
+        "otherPackages": "This doesn’t apply to the game’s other packages.",
+        "otherReleases": "This doesn’t apply to other versions.",
+        "projectWebsite": "See the project’s website for setup.",
+        "registered": "Your current installation stays as it is.",
+        "reviewedPackages": "This doesn’t apply to packages Portcove has reviewed.",
+        "setupGuide": "Follow the project’s setup guide to get the game."
+      },
+      "openGameFiles": "Open Game files",
+      "reason": {
+        "bundledGameData": "The packages include original game files, and permission to download them isn’t confirmed.",
+        "knownDefectiveArtifact": "A known problem affects these packages.",
+        "legacyRightsReview": "Permission to download these packages is still under review.",
+        "legacyUnclassified": "The catalog doesn’t give a specific reason.",
+        "noUsefulRoute": "These packages don’t provide a usable copy of this game.",
+        "packageFactsUnresolved": "Portcove hasn’t confirmed the right package and its terms yet.",
+        "safetyEvidenceMismatch": "The project’s published safety check doesn’t match these packages.",
+        "thirdPartyComponentTerms": "The packages include parts from other creators, and their terms aren’t confirmed.",
+        "upstreamOwnedRoute": "The project provides its own downloads and setup.",
+        "upstreamProhibition": "The project’s terms restrict how these packages can be shared.",
+        "upstreamTransitionUnreviewed": "The project changed how it publishes packages, and Portcove hasn’t reviewed the change."
+      },
+      "status": {
+        "listing": "Portcove can’t download this game",
+        "platform": "Portcove can’t download this game on this device"
+      }
+    },
     "managedRoute": {
       "cancel": "Cancel",
       "checkAgain": "Check again",
@@ -2420,7 +2460,7 @@ export default interface Resources {
     "feedback": {
       "copied": "This feedback is too long for a link, so it was copied instead. Open the feedback form on GitHub and paste it in.",
       "copyFailed": "This feedback is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into the feedback form on GitHub.",
-      "description": "This is everything that will go into a GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it, and folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "title": "Send feedback"
     },
     "problem": {
@@ -2428,7 +2468,7 @@ export default interface Resources {
       "close": "Close",
       "copied": "This report is too long for a link, so it was copied instead. Open a new bug report on GitHub and paste it in.",
       "copyFailed": "This report is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into a new bug report on GitHub.",
-      "description": "This is everything that will go into a GitHub bug report. Nothing is sent until you choose how to send it: from your GitHub account if you're signed in, on GitHub, or as copied text. Folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub bug report. Preparing and editing it sends nothing, and Copy text keeps it on this device. Open on GitHub puts this text in the page address, so your browser sends it to GitHub when the page opens. If you're signed in, Submit creates a public issue from your GitHub account. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "open": "Report a problem",
       "prepareFailed": "The report could not be prepared. Try again.",
       "submit": "Open on GitHub",
@@ -2444,6 +2484,13 @@ export default interface Resources {
     }
   },
   "settings": {
+    "artworkDownloads": {
+      "description": "Portcove downloads game covers, catalog images and mod thumbnails itself and keeps copies on this device. Image hosts receive ordinary request details such as your IP address, but no account, library or device details. When this is off, Portcove shows only artwork already saved here. Artwork you search for with SteamGridDB is always fetched when you ask.",
+      "label": "Download artwork from the internet",
+      "readFailed": "Couldn't read the artwork download choice. Reopen Settings to try again.",
+      "saveFailed": "Portcove couldn't confirm that your choice was saved. Reopen Settings to check.",
+      "title": "Artwork"
+    },
     "language": {
       "applyFailed": "Portcove couldn't confirm the display language. Reopen Settings to check.",
       "current": "Current language: {{language}}.",

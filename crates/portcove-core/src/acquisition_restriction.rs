@@ -17,6 +17,8 @@ const MAX_SCOPE_VALUES: usize = 64;
 
 /// Core's explanation when a hold names an identity this operation can never
 /// prove, such as the release package of an extracted folder.
+const HELD_FOR_REVIEW: &str = "This operation is held for review.";
+
 pub(crate) const UNVERIFIABLE_IDENTITY: &str = "Install through Portcove to verify the release archive. An extracted folder cannot prove which release package it came from.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -31,7 +33,8 @@ pub struct AcquisitionRestriction {
     /// Descriptive; required for a hold and refused for a permit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<RestrictionReason>,
-    /// Player-facing explanation; required for a hold and refused for a permit.
+    /// Authored explanation, shown by the CLI and in Desktop's technical
+    /// details; required for a hold and refused for a permit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explanation: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -271,6 +274,59 @@ pub enum RestrictionReason {
     LegacyUnclassified,
 }
 
+/// How far a download hold reaches for one listing on this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum DownloadHoldExtent {
+    /// Every fresh download of this listing is held, on every platform.
+    Listing,
+    /// Every fresh download of this listing is held on this device's platform.
+    Platform,
+    /// Fresh downloads are held except for exact packages a permit names.
+    ReviewedPackagesOnly,
+    /// Downloads of exact releases are held; other releases can be offered.
+    Releases,
+    /// Downloads of exact packages are held; other packages can be offered.
+    Packages,
+}
+
+/// The download hold that applies to one listing on this device. Presentation
+/// only: it grants nothing, and every offer and download repeats the full check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DownloadHoldSummary {
+    pub extent: DownloadHoldExtent,
+    /// Core withholds the whole download offer on this device. A scoped hold
+    /// leaves other releases or packages to the offer's own checks.
+    pub offer_withheld: bool,
+    pub reason: RestrictionReason,
+    /// The authored explanation of the deciding hold: supporting evidence for
+    /// details, not a player summary.
+    pub explanation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracking_issue: Option<u64>,
+}
+
+impl DownloadHoldSummary {
+    fn of(restriction: &AcquisitionRestriction, extent: DownloadHoldExtent) -> Self {
+        Self {
+            extent,
+            offer_withheld: matches!(
+                extent,
+                DownloadHoldExtent::Listing | DownloadHoldExtent::Platform
+            ),
+            reason: restriction
+                .reason
+                .unwrap_or(RestrictionReason::LegacyUnclassified),
+            explanation: restriction
+                .explanation
+                .clone()
+                .unwrap_or_else(|| HELD_FOR_REVIEW.into()),
+            tracking_issue: restriction.tracking_issue,
+        }
+    }
+}
+
 /// Descriptive condition for reconsidering a decision. Never evaluated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -414,7 +470,7 @@ impl RestrictionOutcome {
             self.decision
                 .as_ref()
                 .and_then(|(decision, _)| decision.explanation.clone())
-                .unwrap_or_else(|| "This operation is held for review.".into()),
+                .unwrap_or_else(|| HELD_FOR_REVIEW.into()),
         )
     }
 
@@ -531,6 +587,60 @@ impl EffectiveRestrictions {
         let operation = RestrictedOperation::from_port_action(action)?;
         let outcome = self.evaluate(&RestrictionSubject::deferred(operation).on_current_host());
         outcome.is_held().then_some(outcome)
+    }
+
+    /// The download hold that applies on `platform`, the device's own when
+    /// known. A hold that withholds the offer wins; otherwise the broadest hold
+    /// that still reaches part of this platform's downloads is reported.
+    pub(crate) fn download_hold_on(
+        &self,
+        platform: Option<Platform>,
+    ) -> Option<DownloadHoldSummary> {
+        use DownloadHoldExtent as E;
+        let mut subject = RestrictionSubject::deferred(RestrictedOperation::Download);
+        if let Some(platform) = platform {
+            subject = subject.on(platform);
+        }
+        let outcome = self.evaluate(&subject);
+        if outcome.is_held() {
+            let (decision, _) = outcome.decision.as_ref()?;
+            let extent = if decision.scope.platforms.is_empty() {
+                E::Listing
+            } else {
+                E::Platform
+            };
+            return Some(DownloadHoldSummary::of(decision, extent));
+        }
+        let holds = self
+            .managed
+            .iter()
+            .chain(&self.listing)
+            .filter(|restriction| {
+                restriction.effect == RestrictionEffect::Hold
+                    && restriction
+                        .operations
+                        .contains(&RestrictedOperation::Download)
+                    && (restriction.scope.platforms.is_empty()
+                        || platform.is_some_and(|p| restriction.scope.platforms.contains(&p)))
+            })
+            .collect::<Vec<_>>();
+        let find = |extent: E, matches: fn(&RestrictionScope) -> bool| {
+            holds
+                .iter()
+                .find(|restriction| matches(&restriction.scope))
+                .map(|restriction| DownloadHoldSummary::of(restriction, extent))
+        };
+        // A broader hold that does not withhold the offer is one a more
+        // specific permit may still cancel.
+        find(E::ReviewedPackagesOnly, |scope| {
+            scope.releases.is_empty() && scope.artifacts.is_empty()
+        })
+        .or_else(|| {
+            find(E::Releases, |scope| {
+                !scope.releases.is_empty() && scope.artifacts.is_empty()
+            })
+        })
+        .or_else(|| find(E::Packages, |scope| !scope.artifacts.is_empty()))
     }
 
     /// Exact artifacts a permit names for this operation and platform.
