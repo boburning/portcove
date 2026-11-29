@@ -15,6 +15,10 @@ use crate::{
 pub const JAKMODS_SETUP_URL: &str = "https://jakmods.dev/#installation";
 const SOURCE: &str = "https://jakmods.dev/";
 const FEED: &str = "https://jakmods.dev/mods.json";
+/// Provider identity for JakMods artwork requests.
+pub(crate) const ARTWORK_PROVIDER: &str = "jakmods";
+/// The only hosts JakMods artwork is admitted from and fetched from.
+pub(crate) const ARTWORK_HOSTS: &[&str] = &["raw.githubusercontent.com", "jakmods.dev"];
 // The feed is read whole under the shared provider response bound, so every row
 // is projected. A row count is not a coverage limit: truncating before game
 // filtering or date ordering let unrelated or older rows hide eligible ones.
@@ -210,11 +214,9 @@ fn project_url(value: &Value) -> Option<String> {
 
 fn artwork(value: &Value) -> Option<String> {
     let url = safe_url(value)?;
-    matches!(
-        url.host_str(),
-        Some("raw.githubusercontent.com" | "jakmods.dev")
-    )
-    .then(|| url.into())
+    url.host_str()
+        .is_some_and(|host| ARTWORK_HOSTS.contains(&host))
+        .then(|| url.into())
 }
 
 fn build_platform(key: &str, asset: &Url) -> Option<Platform> {

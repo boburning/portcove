@@ -7,8 +7,8 @@
 // are verified from the listing-floor ledger that `portcove-release-tools`
 // derives from the bodies before any of them can be pruned.
 //
-// Retention is OFF by default (`all`): nothing here changes a publication
-// until the lead activates `ledger` and then `window` in a reviewed change.
+// `all` changes nothing. The publisher runs `ledger` (serve the verified
+// ledger, prune nothing) until the lead activates `window` in a reviewed change.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";

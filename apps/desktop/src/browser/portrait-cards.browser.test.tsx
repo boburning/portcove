@@ -323,6 +323,7 @@ it.for([
       workspace.scrollTo({ top: 0, behavior: "instant" });
       await document.fonts.ready;
       if (view === "library" && width === 1600) {
+        assertMissingFilesFooter();
         const readiness = document.querySelector(
           '.collection-entry:has([data-detail-game-id="portrait-2"]) .readiness',
         )!;
@@ -717,12 +718,11 @@ async function assertPortraitLayout(
   expect(workspace.scrollWidth).toBeLessThanOrEqual(workspace.clientWidth + 1);
   const projectRows = [...document.querySelectorAll<HTMLElement>(".collection-project")];
   expect(projectRows).toHaveLength(5);
-  const variants = projectRows;
   const variantText = projectRows.map((row) => row.textContent).join(" | ");
   expect(variantText).toContain("Fictional edition");
   expect(variantText).toContain("Fictional prototype with a long edition label");
   await userEvent.keyboard("{Tab}");
-  for (const variant of variants) {
+  for (const variant of projectRows) {
     const identity = variant.closest<HTMLElement>(".collection-identity, .discover-game-identity")!;
     identity.focus();
     expect(variant.scrollWidth).toBeLessThanOrEqual(variant.clientWidth + 1);
@@ -747,20 +747,38 @@ async function assertPortraitLayout(
       ),
     )
     .toBe(true);
+  assertProjectRowAlignment(view, width, projectRows);
+  const fallback = assertFallbackPortrait(view);
+  assertFavoriteFitsPortrait();
+  return { frames, fallback };
+}
+
+function assertMissingFilesFooter() {
+  const footer = document.querySelector<HTMLElement>(
+    '.collection-entry:has([data-detail-game-id="portrait-1"]) .library-entry-footer',
+  )!;
+  const status = footer.querySelector<HTMLElement>(".collection-state")!;
+  const action = footer.querySelector<HTMLElement>(".library-card-action")!;
+  expect(status.textContent).toContain("Game files missing");
+  expect(action.textContent).toContain("Finish setup");
+  expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    status.getBoundingClientRect().bottom,
+  );
+  expect(status.getBoundingClientRect().width).toBeCloseTo(footer.clientWidth, 0);
+}
+
+function assertProjectRowAlignment(
+  view: "library" | "catalog",
+  width: number,
+  projectRows: HTMLElement[],
+) {
   const alignmentErrors: number[] = [];
   if (view === "library" && width >= 1280) {
     const alignedRows = new Map<number, number>();
     for (const row of projectRows) {
-      const artworkTop = Math.round(
-        (view === "library"
-          ? row.closest("article")!
-          : row.parentElement!.previousElementSibling!
-        ).getBoundingClientRect().top,
-      );
-      const projectTop =
-        view === "library"
-          ? row.closest("article")!.querySelector(".collection-art")!.getBoundingClientRect().bottom
-          : row.getBoundingClientRect().top;
+      const card = row.closest("article")!;
+      const artworkTop = Math.round(card.getBoundingClientRect().top);
+      const projectTop = card.querySelector(".collection-art")!.getBoundingClientRect().bottom;
       if (!alignedRows.has(artworkTop)) alignedRows.set(artworkTop, projectTop);
       alignmentErrors.push(Math.abs(projectTop - alignedRows.get(artworkTop)!));
     }
@@ -776,6 +794,9 @@ async function assertPortraitLayout(
         }))
       : [];
   expect(identitySpacing.filter(({ gap, maximumGap }) => gap < 0 || gap > maximumGap)).toEqual([]);
+}
+
+function assertFallbackPortrait(view: "library" | "catalog") {
   const fallback = document.querySelectorAll<HTMLElement>(".collection-art")[4]!;
   expect(fallback.querySelector("img")).toBeNull();
   const illustration = fallback.querySelector("[data-cover-illustration] svg");
@@ -790,6 +811,10 @@ async function assertPortraitLayout(
     getComputedStyle(control).backgroundColor,
   );
   control.remove();
+  return fallback;
+}
+
+function assertFavoriteFitsPortrait() {
   for (const favorite of document.querySelectorAll<HTMLElement>(
     '.collection-art-action[aria-label^="Favorite "]',
   )) {
@@ -812,7 +837,6 @@ async function assertPortraitLayout(
       );
     }
   }
-  return { frames, fallback };
 }
 
 it.for([2, 4] as const)(

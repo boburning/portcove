@@ -170,10 +170,23 @@ test("early command diagnostics retain request IDs and rotations, omit payloads 
     assert.equal(bounded.records.length, 1_024);
     assert.equal(bounded.omitted_records, 2);
     assert.equal(bounded.complete_available_records, false);
-    await writeFile(path.join(directory, "portcove-desktop.jsonl"), "{malformed\n");
+    await writeFile(
+      path.join(directory, "portcove-desktop.jsonl"),
+      [event(2), "fake-key-should-never-be-retained", event(3), ""].join("\n"),
+    );
     const malformed = await collectionCommandDiagnostic(runtime, timestamp);
     assert.equal(malformed.complete_available_records, false);
     assert.equal(malformed.errors.length, 1);
+    assert.ok(!JSON.stringify(malformed).includes("fake-key"));
+    assert.match(malformed.errors[0]!, /Malformed JSON in host command log/u);
+    assert.equal(malformed.matched_records, 2);
+    assert.deepEqual(
+      malformed.records.map((value) => {
+        assert.ok("request_id" in value);
+        return value.request_id;
+      }),
+      [2, 1],
+    );
     const missing = await collectionCommandDiagnostic(path.join(runtime, "missing"), timestamp);
     assert.equal(missing.complete_available_records, false);
     assert.equal(missing.records.length, 0);

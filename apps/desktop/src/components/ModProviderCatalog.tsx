@@ -8,6 +8,7 @@ import { ChoiceSelect } from "./ChoiceSelect";
 import { CollectionLayoutToggle } from "./CollectionLayoutToggle";
 import { ExternalLink } from "./ExternalLink";
 import { PortSearch } from "./PortSearch";
+import { useProviderArtwork } from "./ProviderArtwork";
 import { Icon } from "./ui";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
@@ -58,21 +59,25 @@ export function modProjectKey(
   return JSON.stringify([provider, gameId ?? null, project]);
 }
 
-export function ModArtwork({ project }: { project: Project }) {
-  const [failed, setFailed] = useState<string>();
-  const url = project.listing?.artwork;
+export function ModArtwork({
+  project,
+  generation,
+  active = true,
+}: {
+  project: Project;
+  generation: number;
+  active?: boolean;
+}) {
+  const { image, ref } = useProviderArtwork(
+    project.provider,
+    project.listing?.artwork,
+    generation,
+    active,
+  );
   return (
-    <span className="mod-catalog-art" data-provider={project.provider} aria-hidden="true">
-      {url && failed !== url ? (
-        <img
-          alt=""
-          src={url}
-          width={530}
-          height={300}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(url)}
-        />
+    <span ref={ref} className="mod-catalog-art" data-provider={project.provider} aria-hidden="true">
+      {image ? (
+        <img alt="" src={image} width={530} height={300} />
       ) : (
         <Icon glyph={Puzzle} size="lg" />
       )}
@@ -96,6 +101,7 @@ export function ModProviderCatalog({
   action,
   providerLabel,
   active,
+  generation,
 }: {
   catalog?: ProviderCatalog | undefined;
   source: string;
@@ -108,6 +114,7 @@ export function ModProviderCatalog({
   refresh: () => void;
   providerLabel: (source: string) => string;
   active: boolean;
+  generation: number;
 } & (
   | {
       installed: ReadonlySet<string>;
@@ -448,7 +455,7 @@ export function ModProviderCatalog({
         {visible.map((project) => {
           const content = (
             <>
-              <ModArtwork project={project} />
+              <ModArtwork project={project} generation={generation} active={active} />
               <span className="mod-catalog-identity">
                 <span className="mod-catalog-category">
                   <bdi>{project.listing?.categories[0] ?? t("mods.workspace.uncategorized")}</bdi>

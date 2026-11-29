@@ -1262,3 +1262,113 @@ fn the_fresh_adoption_gate_changes_no_shipped_decision() {
     }
     assert!(route_wide > 0);
 }
+
+#[test]
+fn download_hold_summary_reports_the_extent_that_applies_on_this_platform() {
+    use DownloadHoldExtent as E;
+    let windows = Some(Platform::WindowsX86_64);
+    let scoped = |scope: serde_json::Value| {
+        let mut hold = whole_download_hold();
+        hold.scope = serde_json::from_value(scope).unwrap();
+        hold.tracking_issue = Some(2913);
+        hold
+    };
+
+    assert_eq!(listing_set(Vec::new()).download_hold_on(windows), None);
+
+    let whole = listing_set(vec![whole_download_hold()])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        whole,
+        DownloadHoldSummary {
+            extent: E::Listing,
+            offer_withheld: true,
+            reason: RestrictionReason::BundledGameData,
+            explanation: "Sibling packages bundle game data.".into(),
+            tracking_issue: None,
+        }
+    );
+
+    let platform = listing_set(vec![scoped(json!({"platforms": ["windows-x86-64"]}))]);
+    let held = platform.download_hold_on(windows).unwrap();
+    assert_eq!((held.extent, held.offer_withheld), (E::Platform, true));
+    assert_eq!(held.tracking_issue, Some(2913));
+    // A hold on another platform does not reach this device.
+    assert_eq!(platform.download_hold_on(Some(Platform::LinuxX86_64)), None);
+    assert_eq!(platform.download_hold_on(None), None);
+
+    // Release and package holds leave the rest of the offer to its own checks.
+    let releases = listing_set(vec![scoped(json!({"releases": ["0.1.0"]}))])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        (releases.extent, releases.offer_withheld),
+        (E::Releases, false)
+    );
+    let packages = listing_set(vec![scoped(
+        json!({"artifacts": [{"version": "v1", "sha256": SHA_A}]}),
+    )])
+    .download_hold_on(windows)
+    .unwrap();
+    assert_eq!(
+        (packages.extent, packages.offer_withheld),
+        (E::Packages, false)
+    );
+    let other_platform_release = listing_set(vec![scoped(
+        json!({"platforms": ["linux-x86-64"], "releases": ["0.1.0"]}),
+    )]);
+    assert_eq!(other_platform_release.download_hold_on(windows), None);
+
+    // A whole hold that an exact permit may cancel still offers reviewed files.
+    let reviewed = listing_set(vec![whole_download_hold(), artifact_permit(SHA_A)])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        (reviewed.extent, reviewed.offer_withheld),
+        (E::ReviewedPackagesOnly, false)
+    );
+
+    // A hold on an input Core cannot resolve fails closed for the whole offer.
+    let input = listing_set(vec![scoped(json!({"inputs": ["source-profile"]}))])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!((input.extent, input.offer_withheld), (E::Listing, true));
+}
+
+#[test]
+fn download_hold_summary_matches_the_offer_gate_and_reads_both_carriers() {
+    let windows = Some(Platform::WindowsX86_64);
+    let managed = EffectiveRestrictions {
+        managed: vec![whole_download_hold()],
+        listing: Vec::new(),
+    };
+    let summary = managed.download_hold_on(windows).unwrap();
+    assert!(summary.offer_withheld);
+    // Every withheld summary agrees with the offer's own gate.
+    for restrictions in [
+        managed,
+        listing_set(vec![whole_download_hold()]),
+        listing_set(vec![whole_download_hold(), artifact_permit(SHA_B)]),
+    ] {
+        let subject =
+            RestrictionSubject::deferred(RestrictedOperation::Download).on(Platform::WindowsX86_64);
+        assert_eq!(
+            restrictions
+                .download_hold_on(windows)
+                .is_some_and(|hold| hold.offer_withheld),
+            restrictions.evaluate(&subject).is_held()
+        );
+    }
+    // An untyped legacy string is a whole-listing hold with the reader-only code.
+    let legacy = listing_set(normalize_legacy_listing(Some("Held for review.")))
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(legacy.reason, RestrictionReason::LegacyUnclassified);
+    assert_eq!(legacy.explanation, "Held for review.");
+    let encoded = serde_json::to_value(&legacy).unwrap();
+    assert_eq!(
+        encoded,
+        json!({"extent": "listing", "offer_withheld": true, "reason": "legacy-unclassified", "explanation": "Held for review."})
+    );
+}

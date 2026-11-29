@@ -20,6 +20,8 @@ use crate::{
 };
 
 pub const PROVIDER: &str = "gamebanana";
+/// The only host GameBanana listing artwork is admitted from and fetched from.
+pub(crate) const ARTWORK_HOST: &str = "images.gamebanana.com";
 const API_ROOT: &str = "https://gamebanana.com/apiv11";
 const MAX_PER_PAGE: u32 = 50;
 const FILE_PROPERTIES: &str =
@@ -198,7 +200,7 @@ fn parse_summary(value: &Value, web_root: &str) -> Option<ProviderProject> {
             {
                 return None;
             }
-            artwork_url(&format!("{base}/{file}"), "images.gamebanana.com")
+            artwork_url(&format!("{base}/{file}"), ARTWORK_HOST)
         });
     let obsolete = crate::mod_provider::provider_status_flag(value, "_bIsObsolete");
     Some(ProviderProject {

@@ -31,6 +31,8 @@ use crate::{
 };
 
 pub const PROVIDER: &str = "thunderstore";
+/// The only host Thunderstore listing artwork is admitted from and fetched from.
+pub(crate) const ARTWORK_HOST: &str = "ccdn.thunderstore.io";
 const WEB_ROOT: &str = "https://thunderstore.io";
 /// Bounds on one listing-index or chunk response. They bound each request, not
 /// the community: a community of any size is read as more chunks.
@@ -592,7 +594,7 @@ fn parse_package(value: &Value, community: &str, web_root: &str) -> Option<Provi
                 .iter()
                 .find(|version| version["version_number"].as_str() == latest.as_deref())
         })
-        .and_then(|version| artwork_url(version["icon"].as_str()?, "ccdn.thunderstore.io"));
+        .and_then(|version| artwork_url(version["icon"].as_str()?, ARTWORK_HOST));
     let deprecated = crate::mod_provider::provider_status_flag(value, "is_deprecated");
     Some(ProviderProject {
         listing: Some(ProviderListing {

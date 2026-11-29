@@ -192,6 +192,10 @@ pub struct CatalogDownloadCandidates {
     /// serves this host; `reason` carries the same player explanation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal: Option<CatalogDownloadRefusal>,
+    /// The download hold that applies on this device. When it withholds the
+    /// offer, `reason` carries its authored explanation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
     pub candidates: Vec<CatalogDownloadCandidate>,
     /// Absent when an availability or provider refusal prevented discovery.
     pub coverage: Option<CatalogDownloadCoverage>,
@@ -864,6 +868,8 @@ impl PortcoveService {
             allowed: false,
             reason: None,
             refusal: None,
+            download_hold: EffectiveRestrictions::of(&self.catalog, port_id)
+                .download_hold_on(Platform::current().ok()),
             candidates: Vec::new(),
             coverage: None,
             default_destination_parent: None,
