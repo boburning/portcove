@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "blinx-2-masters-of-time-and-space",
-      "evidence_urls": ["https://github.com/apexJCL/blinx2-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/apexJCL/blinx2-recomp",
+        "https://github.com/apexJCL/blinx2-recomp/blob/93154468e0f6386e2df0410a9203e279f5c087e2/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "blinx-2-masters-of-time-and-space-xbox-region-free-v1",
+          "title": "Blinx 2: Masters of Time & Space (Xbox region-free, version 1)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/blinx2-recomp/blob/93154468e0f6386e2df0410a9203e279f5c087e2/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Blinx 2: Masters of Time & Space"
   }

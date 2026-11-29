@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "pokemon-pinball-game-boy-color",
-      "evidence_urls": ["https://github.com/nvd123-YT/PokemonPinballRecompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/nvd123-YT/PokemonPinballRecompiled",
+        "https://github.com/nvd123-YT/PokemonPinballRecompiled/blob/78165c90e18cf26203f315c2d5d4a0d034f885dc/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-pinball-game-boy-color",
+          "title": "Pokémon Pinball (Game Boy Color)",
+          "system": "game-boy-color",
+          "evidence_urls": [
+            "https://github.com/nvd123-YT/PokemonPinballRecompiled/blob/78165c90e18cf26203f315c2d5d4a0d034f885dc/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Pokémon Pinball (Game Boy Color)"
   }

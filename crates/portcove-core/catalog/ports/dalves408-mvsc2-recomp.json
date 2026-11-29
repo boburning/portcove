@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "marvel-vs-capcom-2",
-      "evidence_urls": ["https://github.com/dalves408/mvsc2-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/dalves408/mvsc2-recomp",
+        "https://github.com/dalves408/mvsc2-recomp/blob/7f7d4130914d8cd02b260ebb763e660b70c4c62d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "marvel-vs-capcom-2-xbox-ntsc-u-cc-007",
+          "title": "Marvel vs. Capcom 2 (Xbox NTSC-U, CC-007)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/dalves408/mvsc2-recomp/blob/7f7d4130914d8cd02b260ebb763e660b70c4c62d/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Marvel vs. Capcom 2"
   }

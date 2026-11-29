@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "amped-2",
-      "evidence_urls": ["https://github.com/Nico-D-eu/RE-Amped2"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Nico-D-eu/RE-Amped2",
+        "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "amped-2-xbox-usa",
+          "title": "Amped 2 (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
+          ]
+        },
+        {
+          "id": "amped-2-xbox-europe-australia",
+          "title": "Amped 2 (Xbox Europe/Australia)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Amped 2"
   }
