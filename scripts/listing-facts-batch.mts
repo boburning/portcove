@@ -458,6 +458,14 @@ export function checkerChanges(changed: readonly string[], checker: readonly str
     .toSorted();
 }
 
+/** Runtime rules shared by the producer and an advanced delivery target. */
+export function deliveryRuleChanges(changed: readonly string[], checker: readonly string[]) {
+  const runtime = checker.filter(
+    (file) => /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file),
+  );
+  return checkerChanges(changed, runtime);
+}
+
 /**
  * The refusal when one change edits the facts table and the code that checks
  * it. The PR-side check runs the pull request's own code, so such a change
@@ -3873,12 +3881,31 @@ async function main(argv: string[]): Promise<string> {
       }
       return "No verified proposal inspection receipts were recovered.\n";
     }
+    case "delivery-rules-check": {
+      if (!option.base || !option.head)
+        throw new Error("delivery-rules-check needs --base and --head.");
+      const changed = changedPaths(git, option.base, option.head);
+      if (!changed) throw new Error("Cannot inspect the delivery target's rule changes.");
+      const affected = deliveryRuleChanges(changed, checkerPaths(readCheckout));
+      if (affected.length)
+        throw new Error(
+          `Listing facts rules changed during this run; requalify: ${affected.join(", ")}.`,
+        );
+      return "The listing facts qualification rules are unchanged.\n";
+    }
     case "outputs-check": {
       // The deliver job: the applied patch and facts table are this run's.
       if (!option.record || !option.patch)
         throw new Error("outputs-check needs --record and --patch.");
       const current = currentFacts(option.revision);
       if (!current.provenance) throw new Error("A batch must record its provenance.");
+      if (
+        (option["run-id"] !== undefined &&
+          option["run-id"] !== current.provenance.workflow_run_id) ||
+        (option["producer-sha"] !== undefined &&
+          option["producer-sha"] !== current.provenance.source_commit)
+      )
+        throw new Error("The batch provenance does not name this workflow run and revision.");
       const problems = outputsProblems(
         current.provenance,
         readFileSync(option.record),
