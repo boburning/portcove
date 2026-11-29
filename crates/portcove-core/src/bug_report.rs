@@ -1027,8 +1027,14 @@ mod tests {
             }
         }
         for choice in &draft.choices {
-            if let Some(field) = draft.fields.iter_mut().find(|field| field.id == choice.id) {
-                field.value = choice.options[0].clone();
+            let answer = BugReportField {
+                id: choice.id.clone(),
+                label: choice.label.clone(),
+                value: choice.options[0].clone(),
+            };
+            match draft.fields.iter_mut().find(|field| field.id == choice.id) {
+                Some(field) => *field = answer,
+                None => draft.fields.push(answer),
             }
         }
         draft.fields
