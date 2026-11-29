@@ -1122,9 +1122,15 @@ identity. Preview.9 also accepts complete projections matching the baseline
 schema and scope. Use the compatible representation for each supported reader.
 The current reader also carries forward a reviewed layout from a legacy
 single-port projection when the same subject is already embedded. The typed
-port must match apart from its reviewed layouts, and neither side can provide
-source contracts or qualification for that subject. The usual transition checks
-still require every previously reviewed platform to keep its layout check.
+port must match apart from its reviewed layouts and display-only artwork
+(`artwork`, `companion_cover`, `collection_covers` and `media`), and neither
+side can provide source contracts or qualification for that subject. The
+effective port keeps the embedded subject's current display artwork, which
+grants no installation, source or execution authority; legacy display fields
+are ignored. The retained definition snapshot still holds the exact legacy
+bytes, so a later reader of that snapshot alone sees its older display fields.
+The usual transition checks still require every previously reviewed platform
+to keep its layout check.
 
 Authenticated loading, freshness/revocation, transactional catalog selection and
 scoped runtime activation are implemented in core. Production root and grant
