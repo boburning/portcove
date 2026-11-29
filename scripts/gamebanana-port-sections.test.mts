@@ -538,3 +538,54 @@ void test("declared emulator formats reach the original game's section, and noth
     gameBananaPortal(5706),
   ]);
 });
+
+void test("reads overlap within a bound and failures name their cause", async () => {
+  // 120 index entries over three pages, every one a candidate.
+  const records = Array.from({ length: 120 }, (_, index) => ({
+    _idRow: index + 1,
+    _sName: `Port ${index + 1} (Game PC Port)`,
+  }));
+  const pages = [records.slice(0, 50), records.slice(50, 100), records.slice(100)];
+  const profiles = Object.fromEntries(records.map(({ _idRow }) => [_idRow, ""]));
+  const base = provider(pages, profiles);
+  let inFlight = 0;
+  let peak = 0;
+  const slow = async (url: string) => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    inFlight--;
+    return base.read(url);
+  };
+  const result = await observeGameBananaSections(undefined, options(slow));
+  assert.equal(result.progress.exception, null);
+  assert.equal(result.progress.last_complete?.indexed, 120);
+  assert.equal(result.progress.last_complete?.sections.length, 120);
+  assert.equal(result.requests, 123);
+  assert.ok(peak > 1 && peak <= 6, `peak ${peak}`);
+
+  const failing = (status: number) => async (url: string) =>
+    url.includes("ProfilePage") ? { status } : base.read(url);
+  for (const [status, exception] of [
+    [403, "blocked"],
+    [401, "blocked"],
+    [503, "unavailable"],
+    [0, "unavailable"],
+  ] as const)
+    assert.equal(
+      (await observeGameBananaSections(undefined, options(failing(status)))).progress.exception,
+      exception,
+      String(status),
+    );
+  // The lane ran out of time: reads stop and the cause is the deadline.
+  let clock = now;
+  const late = await observeGameBananaSections(undefined, {
+    ...options(async (url) => {
+      clock += 30_000;
+      return base.read(url);
+    }),
+    now: () => clock,
+  });
+  assert.equal(late.progress.exception, "deadline");
+  assert.ok(late.requests < 123);
+});

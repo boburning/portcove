@@ -2040,11 +2040,14 @@ complete public game index and the profile page of each candidate section. A
 candidate has a port-style name, a `Recompiled` name or a listing's exact name.
 The read uses GameBanana's own retry clock and none of the GitHub request
 allowance, and it is skipped in offline-only batches. It starts only with at
-least two minutes left in the opportunity and stops itself after 90 seconds. A
-shifted index (`index-changed`), more than 256 candidates
-(`candidate-capacity`), a rate limit (honoured for at most a week) or a failed
-profile read keeps the previous complete observation, which expires after 28
-days.
+least two minutes left in the opportunity and stops itself after 90 seconds.
+Up to six requests are in flight at once; read one at a time, the roughly 140
+requests take longer than 90 seconds. Every failure keeps the previous complete
+observation, which expires after 28 days, and records its cause: a shifted
+index (`index-changed`), more than 256 candidates (`candidate-capacity`), a rate
+limit (`rate-limit`, honoured for at most a week), a refused request
+(`blocked`), the lane's own time running out (`deadline`) or any other failed
+read (`unavailable`).
 
 A section is associated with a listing by one of two rules:
 
