@@ -1086,6 +1086,12 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
         type: "boolean",
         default: false,
       },
+      activate_project_popularity: {
+        description:
+          "Owner activation only - enable GitHub-star project facts after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
       cover_replacement_packet: {
         description: "Exact independently reviewed cover replacement packet JSON",
         type: "string",
