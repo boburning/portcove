@@ -421,7 +421,7 @@ void test("release-content findings and uninspected packages become routine hand
   });
   assert.match(
     text,
-    /Authority: routine\. Dispatch disabled: Confirming game data needs a person/u,
+    /Authority: routine\. Agent route \(prepare\): .*a person confirms the finding before it merges\. Dispatch disabled: Store-driven dispatch stays disabled\. Confirming game data needs a person/u,
   );
   assert.match(text, /no operation recorded \(fence 1\)/u);
 });
@@ -561,7 +561,10 @@ void test("accounted release-health conditions follow their recorded resume cond
     },
   ]);
   const text = nextAction(open!);
-  assert.match(text, /Authority: routine\. Dispatch disabled: The remedy/u);
+  assert.match(
+    text,
+    /Authority: routine\. Agent route \(deliver\): .*guarded-merges the accounting or fix PR on the normal route\. Dispatch disabled: Store-driven dispatch stays disabled/u,
+  );
   assert.match(
     text,
     /Resume: inaccessible-or-missing at https:\/\/example\.com\/alpha\.zip: Recheck/u,
@@ -666,7 +669,10 @@ void test("accounted GitHub relocation conditions follow their reviewed resume c
     },
   ]);
   const text = nextAction(open!);
-  assert.match(text, /Authority: owner-only\. Dispatch disabled: The evidence job runs only/u);
+  assert.match(
+    text,
+    /Authority: owner-only\. Agent route \(evidence\): .*may dispatch upstream-relocation-evidence\.yml.*Dispatch disabled: Store-driven dispatch stays disabled/u,
+  );
   assert.match(text, /Resume: provider-redirect at owner\/k1: Reconsider/u);
   // Mixed: the unaccounted redirect keeps the registry prescription; the reviewed one is named.
   const [mixed] = handoffs([
@@ -818,6 +824,32 @@ const routineKinds = [
   "upstream-observer-exception",
   "release-content-finding",
 ];
+
+void test("owner-authorized agent routes stay within each kind's authority", () => {
+  const routes = Object.fromEntries(
+    handoffRegistry.map((entry) => [entry.kind, entry.agent_route?.scope ?? null]),
+  );
+  assert.deepEqual(routes, {
+    "release-health-relocation": "evidence",
+    "release-health-condition": "deliver",
+    "upstream-observer-exception": "deliver",
+    "hosted-intake-blocked": null,
+    "hosted-intake-holds": null,
+    "release-content-finding": "prepare",
+  });
+  // Store-driven dispatch is still disabled for every kind; the route is the
+  // agent executor's authority, not a dispatch path in the store.
+  for (const entry of handoffRegistry) assert.equal(entry.dispatch, "disabled", entry.kind);
+  const content = handoffRegistry.find(({ kind }) => kind === "release-content-finding")!;
+  assert.match(
+    content.agent_route!.description,
+    /prepares the hold PR; a person confirms the finding before it merges/u,
+  );
+  assert.match(
+    content.disabled_reason,
+    /prepares the reviewed hold PR, and it merges only after that confirmation/u,
+  );
+});
 
 void test("every handoff class has a valid executor contract and dispatch stays disabled", () => {
   assert.deepEqual(

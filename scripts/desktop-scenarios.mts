@@ -1147,16 +1147,15 @@ export function desktopHarnessDeadlineMs(
     installSteamArtwork.every((id) => selection.selected_scenarios.includes(id))
   )
     return 1_800_000;
-  // Hosted job 141396608996 spent 261 s on keyboard layout and exhausted the
-  // six-minute profile budget during Update Settings. Keep time for the
-  // remaining presentation scenarios and the owned exit without changing
-  // the per-scenario waits or the standalone keyboard budget.
+  // Hosted job 141426640130 spent 335 s on keyboard layout and 250 s on
+  // Update Settings, then reached the aggregate deadline during localization.
+  // Give the complete profile time for the remaining scenarios and owned exit.
   if (
     selection.setup_scenarios.length === 0 &&
     selection.selected_scenarios.length === DESKTOP_PROFILES.presentation.length &&
     DESKTOP_PROFILES.presentation.every((id) => selection.selected_scenarios.includes(id))
   )
-    return 720_000;
+    return 900_000;
   // Windows source ba53fbae reached all four imports and the Logo focus capture
   // at 567 s. Nine remaining role reviews each read back the edited role and
   // its peers. Give this standalone harness 20 minutes without changing any

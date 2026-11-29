@@ -282,6 +282,38 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
+void test("digest handoff entries name the agent route or the owner action", () => {
+  const entry = (subject_key: string) => ({
+    notification_key: `n:${subject_key}`,
+    subject_key,
+    sequence: 2,
+    previous_state: "ready",
+    state: "needs-attention",
+    returns_to_earlier_result: false,
+    recorded_at: "2026-11-29T00:00:00Z",
+    handoff_condition: null,
+  });
+  const markdown = renderDigestMarkdown({
+    format: "portcove-maintenance-digest",
+    format_version: 1,
+    entries: [
+      entry("handoff:release-health-condition:release-health"),
+      entry("handoff:hosted-intake-holds:hosted-intake"),
+      entry("handoff:release-content-finding:port:2ship2harkinian"),
+    ],
+  });
+  assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
+  assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*confirmed false positive gets a reviewed \.github\/release-content-accounting\.json entry instead/u,
+  );
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*\(agent route: prepare — [^\n]*prepares the hold PR; a person confirms the finding before it merges\)/u,
+  );
+});
+
 void test("a hosted acknowledgement never shares the run's migration admission key", () => {
   const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
   assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
@@ -638,7 +670,14 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     (step) => step.name === "Check that collection kept the reconciled intake fence",
   )!;
   assert.ok(collect!.steps.indexOf(fence) < collect!.steps.indexOf(media));
-  assert.match(fence.run ?? "", /receipt_fence == "verified"/u);
+  // A changed queue revision is an expected, recorded deferral; any other
+  // non-verified fence (failed, incomplete or missing) still fails the run.
+  assert.match(fence.run ?? "", /if \[\[ "\$fence" == verified \]\]; then\s+exit 0/u);
+  assert.match(
+    fence.run ?? "",
+    /elif \[\[ "\$fence" == deferred && "\$reason" == revision_mismatch \]\]; then/u,
+  );
+  assert.match(fence.run ?? "", /else\s+echo "::error title=Intake fence failed::[^"]*"\s+exit 1/u);
   assert.match(
     fence.if ?? "",
     /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,
