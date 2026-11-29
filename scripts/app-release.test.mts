@@ -1473,7 +1473,22 @@ void test("release workflows keep the signing key behind owner tags and main", a
   assert.equal(nightly.jobs.release!.secrets, "inherit");
   assert.equal(release.jobs.release!.secrets, "inherit");
   assert.equal(nightly.jobs.release!.with!.environment, "release");
-  assert.deepEqual(nightly.jobs.release!.permissions, { contents: "write" });
+  // Reading the live Pages source and pages-state generation artifacts are the
+  // only additions (#1422); neither reaches a key or Pages deployment.
+  assert.deepEqual(nightly.jobs.release!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  assert.deepEqual(release.jobs.release!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  // Only the reusable Pages deploy job deploys, never the signing workflow.
+  assert.equal(nightly.jobs.pages!.uses, "./.github/workflows/pages-deploy.yml");
+  assert.equal((nightly.jobs.pages as { secrets?: unknown }).secrets, undefined);
+  assert.doesNotMatch(JSON.stringify(build), /"pages":"write"|"id-token":"write"/u);
 
   // The shared jobs check their inputs before the signing step runs.
   assert.deepEqual(Object.keys(build.on), ["workflow_call"]);
@@ -1769,12 +1784,21 @@ void test("nightly reporter isolates issue permissions and replays the triggerin
 void test("the feed publish step writes on 0, keeps on 1 and fails on any other feed-accepts exit", async (t) => {
   const workflow = await readWorkflow("app-release-build.yml");
   const step = workflow.jobs.publish!.steps!.find(
-    (candidate) => candidate.name === "Publish the feed to the Pages branch",
+    (candidate) =>
+      candidate.name ===
+      "Publish the feed to the Pages branch or compose it from the verified generation",
   );
   assert.ok(step?.run);
   const repo = await pagesRepository(t);
+  // Under the branch Pages source the step behaves exactly as before; the
+  // stub reports that source and an already synced gh-pages (#1422).
+
   // The stub stands in for the release script, so only the step's own shell is tested.
   await mkdir(path.join(repo.clone, "scripts"));
+  await writeFile(
+    path.join(repo.clone, "scripts", "pages-site.mts"),
+    'if (process.argv[2] === "mode") console.log("mode=legacy"); else console.log("synced=false");\n',
+  );
   await writeFile(
     path.join(repo.clone, "scripts", "app-release.mts"),
     [
@@ -1799,14 +1823,16 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
           VERSION: version,
           FEEDS: "preview beta",
           STUB_FEED_ACCEPTS: String(exit),
+          GITHUB_OUTPUT: path.join(repo.clone, ".github-output"),
         },
         encoding: "utf8",
         stdio: "pipe",
       });
       return { status: 0, output };
     } catch (error) {
-      const failure = error as { status: number; stdout: string };
-      return { status: failure.status, output: failure.stdout };
+      // Feed decisions report on stderr, because their stdout is the result.
+      const failure = error as { status: number; stdout: string; stderr: string };
+      return { status: failure.status, output: `${failure.stdout}${failure.stderr}` };
     }
   };
   const head = () => repo.git(repo.origin, "rev-parse", "gh-pages");

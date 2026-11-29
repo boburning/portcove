@@ -1,0 +1,303 @@
+# Pages deployment and reconciliation (#1422; design
+# docs/design/PUBLICATION-HOSTING.md 4.5-4.8 and 8). `scripts/pages-site.mts`
+# composes, verifies and materializes generations; this workflow is the only
+# Pages deployer once the Pages API reports `build_type: workflow`.
+#
+# - Workflow source: deploys the verified `pages-state` tip, reads the served
+#   marker back and records a checkpoint. Producers call it after advancing the
+#   pointer; the hourly schedule redeploys a tip a lost or dropped deployment
+#   left behind, repairs a known-bad pointer suffix, and refreshes artifacts
+#   older than 60 days so a generation never depends on an expired upload.
+# - Branch (legacy) source: never deploys. The schedule dry-runs the same
+#   materialization, proves it equals `gh-pages` file for file and records the
+#   checkpoint. `operation: genesis` (lead, once) creates the pointer root.
+#
+# Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
+# in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
+name: Pages deploy
+run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }})
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: reconcile (default), or genesis (lead, once, before the switch)
+        type: choice
+        default: reconcile
+        options: [reconcile, genesis]
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+jobs:
+  mode:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Read the live Pages source
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pages-site.mts mode
+
+  deploy:
+    needs: mode
+    if: needs.mode.outputs.mode == 'workflow' && inputs.operation != 'genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: github-pages
+    # Deployments serialize; a newer pending deployment of the newer tip may
+    # replace a pending one, which is harmless because it deploys a descendant.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state repair and checkpoint records only
+      actions: read
+      pages: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify and materialize the pages-state tip
+        id: plan
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts deploy-plan --mode workflow --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.plan.outputs.deploy == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+      - id: deployment
+        if: steps.plan.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Read the served generation back
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          GENERATION: ${{ steps.plan.outputs.generation }}
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 900
+      - name: Write the deploy receipt
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/receipt"
+          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s}\n' \
+            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/receipt/receipt.json"
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          GENERATION: ${{ steps.plan.outputs.generation }}
+      - id: receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-deployed-${{ steps.plan.outputs.pointer }}
+          path: ${{ runner.temp }}/receipt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the checkpoint
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          RECEIPT_ID: ${{ steps.receipt.outputs.artifact-id }}
+          RECEIPT_DIGEST: ${{ steps.receipt.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts checkpoint --mode workflow --commit "$POINTER" \
+            --artifact-id "$RECEIPT_ID" --artifact-name "pages-deployed-$POINTER" --artifact-digest "$RECEIPT_DIGEST"
+      - name: Alarm on a repaired pointer
+        if: steps.plan.outputs.repaired == 'true'
+        run: |
+          echo "::error title=POINTER_REPAIRED::pages-state carried a known-bad suffix; it was skipped and the verified generation deployed. Investigate the skipped commits in the run log."
+          exit 1
+
+  dry-run:
+    needs: mode
+    if: needs.mode.outputs.mode == 'legacy' && inputs.operation != 'genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state repair and checkpoint records only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Materialize the pages-state tip and compare it with gh-pages
+        id: plan
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts deploy-plan --mode legacy --out "$RUNNER_TEMP/site"
+      # The exact Pages artifact the deploy job would upload; it is never deployed.
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.plan.outputs.dryrun == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+          name: pages-dry-run
+          retention-days: 1
+      - name: Write the verification receipt
+        if: steps.plan.outputs.dryrun == 'true'
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          GENERATION: ${{ steps.plan.outputs.generation }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/receipt"
+          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s,"dry_run":true}\n' \
+            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/receipt/receipt.json"
+      - id: receipt
+        if: steps.plan.outputs.dryrun == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-deployed-${{ steps.plan.outputs.pointer }}
+          path: ${{ runner.temp }}/receipt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the checkpoint
+        if: steps.plan.outputs.dryrun == 'true'
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          RECEIPT_ID: ${{ steps.receipt.outputs.artifact-id }}
+          RECEIPT_DIGEST: ${{ steps.receipt.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          node scripts/pages-site.mts checkpoint --mode legacy --commit "$POINTER" \
+            --artifact-id "$RECEIPT_ID" --artifact-name "pages-deployed-$POINTER" --artifact-digest "$RECEIPT_DIGEST"
+      - name: Alarm on a repaired pointer
+        if: steps.plan.outputs.repaired == 'true'
+        run: |
+          echo "::error title=POINTER_REPAIRED::pages-state carried a known-bad suffix; it was skipped."
+          exit 1
+
+  refresh:
+    needs: [mode, deploy, dry-run]
+    if: >-
+      always() && github.event_name != 'workflow_call' && needs.mode.result == 'success' &&
+      inputs.operation != 'genesis' &&
+      (needs.deploy.result == 'success' || needs.dry-run.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state refresh records only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ needs.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Find component artifacts older than 60 days
+        id: plan
+        run: node scripts/pages-site.mts refresh-plan --mode "$MODE" --out "$RUNNER_TEMP/refresh"
+      - id: upload
+        if: steps.plan.outputs.refresh != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/refresh
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the refresh
+        if: steps.plan.outputs.refresh != ''
+        env:
+          COMPONENTS: ${{ steps.plan.outputs.refresh }}
+          NAME: ${{ steps.plan.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts refresh --mode "$MODE" --component "$COMPONENTS" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+
+  genesis:
+    needs: mode
+    if: needs.mode.outputs.mode == 'legacy' && github.event_name == 'workflow_dispatch' && inputs.operation == 'genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # creates pages-state only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Stage every component of gh-pages
+        id: stage
+        run: node scripts/pages-site.mts genesis --mode legacy --site site --out "$RUNNER_TEMP/genesis"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.artifact }}
+          path: ${{ runner.temp }}/genesis
+          retention-days: 90
+          if-no-files-found: error
+      - name: Push the genesis pointer
+        env:
+          NAME: ${{ steps.stage.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts genesis --mode legacy --site site --out "$RUNNER_TEMP/genesis" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"

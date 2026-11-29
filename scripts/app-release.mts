@@ -1148,8 +1148,17 @@ export async function withdrawRelease(options: {
   run?: Runner;
   sleep?: (milliseconds: number) => Promise<void>;
   log?: (message: string) => void;
+  /** Under the GitHub Actions Pages source (#1422): `feeds` edits `site/updates`
+   * of a verified generation worktree without any Git write, and `release`
+   * marks the release after that generation is deployed. `all` (default) is
+   * the branch-source route that pushes `gh-pages`. */
+  phase?: "all" | "feeds" | "release";
+  site?: string;
 }) {
   const { version, api } = options;
+  const phase = options.phase ?? "all";
+  if (phase !== "all" && !options.site)
+    throw new Error(`the ${phase} phase needs the generation site`);
   classifyRelease(version);
   const run = options.run ?? defaultRunner;
   const log = options.log ?? ((message: string) => console.error(message));
@@ -1192,25 +1201,7 @@ export async function withdrawRelease(options: {
     return text;
   };
 
-  const git = (args: string[]) => run("git", ["-C", options.repoDir, ...args]);
-  const site = path.join(options.workDir, "site");
-  const siteGit = (args: string[]) => run("git", ["-C", site, ...args]);
-  let withdrawn: string[] = [];
-  const changes: Partial<Record<Channel, string>> = {};
-  let pushed = false;
-  for (let attempt = 1; ; attempt++) {
-    git(["fetch", "--quiet", "origin", "refs/heads/gh-pages:refs/remotes/origin/gh-pages"]);
-    rmSync(site, { recursive: true, force: true });
-    git(["worktree", "prune"]);
-    git([
-      "worktree",
-      "add",
-      "--quiet",
-      "--force",
-      "--detach",
-      site,
-      "refs/remotes/origin/gh-pages",
-    ]);
+  const applyWithdrawal = async (site: string) => {
     const updates = path.join(site, "updates");
     const listFile = path.join(updates, "withdrawn.json");
     withdrawn = addWithdrawn(parseWithdrawnList(readOptional(listFile)), version);
@@ -1238,30 +1229,71 @@ export async function withdrawRelease(options: {
         changes[channel] = "removed";
       }
     }
-    siteGit(["add", "--all", "updates"]);
-    if (siteGit(["status", "--porcelain"]) === "") break;
-    const summary = Object.entries(changes)
-      .map(([channel, change]) => `${channel}: ${change}`)
-      .join(", ");
-    siteGit([
-      "commit",
-      "--quiet",
-      "-m",
-      `Withdraw Portcove ${version}${summary ? ` (${summary})` : ""}`,
-    ]);
-    try {
-      siteGit(["push", "--quiet", "origin", "HEAD:refs/heads/gh-pages"]);
-      pushed = true;
-      break;
-    } catch (error) {
-      git(["worktree", "remove", "--force", site]);
-      if (attempt >= 4)
-        throw new Error("could not publish the withdrawal to gh-pages", { cause: error });
-      await sleep(attempt * 5000);
-    }
+  };
+  const git = (args: string[]) => run("git", ["-C", options.repoDir, ...args]);
+  const site = path.join(options.workDir, "site");
+  const siteGit = (args: string[]) => run("git", ["-C", site, ...args]);
+  let withdrawn: string[] = [];
+  const changes: Partial<Record<Channel, string>> = {};
+  let pushed = false;
+  if (phase === "feeds") {
+    await applyWithdrawal(options.site!);
+    return {
+      tag,
+      withdrawn,
+      feeds: changes,
+      pushed,
+      latestBefore,
+      latest: null,
+      latestAfter: latestBefore,
+    };
   }
-  git(["worktree", "remove", "--force", site]);
-
+  if (phase === "release") {
+    // The deployed generation already lists the version; mark the release.
+    withdrawn = parseWithdrawnList(
+      readOptional(path.join(options.site!, "updates", "withdrawn.json")),
+    );
+    if (!withdrawn.includes(version))
+      throw new Error(`${version} is not withdrawn on the deployed generation`);
+  } else {
+    for (let attempt = 1; ; attempt++) {
+      git(["fetch", "--quiet", "origin", "refs/heads/gh-pages:refs/remotes/origin/gh-pages"]);
+      rmSync(site, { recursive: true, force: true });
+      git(["worktree", "prune"]);
+      git([
+        "worktree",
+        "add",
+        "--quiet",
+        "--force",
+        "--detach",
+        site,
+        "refs/remotes/origin/gh-pages",
+      ]);
+      await applyWithdrawal(site);
+      siteGit(["add", "--all", "updates"]);
+      if (siteGit(["status", "--porcelain"]) === "") break;
+      const summary = Object.entries(changes)
+        .map(([channel, change]) => `${channel}: ${change}`)
+        .join(", ");
+      siteGit([
+        "commit",
+        "--quiet",
+        "-m",
+        `Withdraw Portcove ${version}${summary ? ` (${summary})` : ""}`,
+      ]);
+      try {
+        siteGit(["push", "--quiet", "origin", "HEAD:refs/heads/gh-pages"]);
+        pushed = true;
+        break;
+      } catch (error) {
+        git(["worktree", "remove", "--force", site]);
+        if (attempt >= 4)
+          throw new Error("could not publish the withdrawal to gh-pages", { cause: error });
+        await sleep(attempt * 5000);
+      }
+    }
+    git(["worktree", "remove", "--force", site]);
+  }
   // The feeds are safe now; then mark the immutable release (notes and Latest stay editable).
   const fields: { body?: string; make_latest?: "true" | "false" } = {};
   const body = target.body ?? "";
@@ -1453,12 +1485,19 @@ async function main(argv: string[]) {
     const version = flag("version");
     parseVersion(version);
     const workDir = mkdtempSync(path.join(os.tmpdir(), "portcove-withdraw-"));
+    const phaseIndex = rest.indexOf("--phase");
+    const siteIndex = rest.indexOf("--site");
+    const phase = (phaseIndex < 0 ? "all" : rest[phaseIndex + 1]) as "all" | "feeds" | "release";
+    if (!["all", "feeds", "release"].includes(phase))
+      throw new Error("--phase is all, feeds or release");
     const result = await withdrawRelease({
       version,
       note,
       repoDir: process.cwd(),
       workDir,
       api: await withdrawApi(token()),
+      phase,
+      ...(siteIndex < 0 ? {} : { site: path.resolve(flag("site")) }),
     });
     console.log(JSON.stringify(result, null, 2));
     if (result.latestAfter === result.tag)

@@ -1129,7 +1129,10 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
     /if \[ -n "\$history_mode" \]; then\n[^]*?limit-signer-history[^]*?\n\s*fi/u,
   );
   assert.equal(source.match(/HISTORY_BOOTSTRAP=requested/gu)?.length, 1);
-  const publish = workflow.jobs.publish!.steps!.map((step) => step.run ?? "").join("\n");
+  // The readback job reads the publication back after any Pages deployment.
+  const publish = [...workflow.jobs.publish!.steps!, ...workflow.jobs.readback!.steps!]
+    .map((step) => step.run ?? "")
+    .join("\n");
   assert.match(
     publish,
     /if \[ -n "\$HISTORY_MODE" \]; then\n\s*node scripts\/catalog-publish\.mts stage-history/u,
@@ -1243,7 +1246,18 @@ type Workflow = {
 const read = (name: string) => parse(readFileSync(path.join(workflows, name), "utf8")) as Workflow;
 
 void test("the existing Pages readback emits the receipt only after matching live evidence", () => {
-  const steps = read("catalog-publish.yml").jobs.publish!.steps!;
+  // The readback job runs after publish and, under the GitHub Actions Pages
+  // source, after the deploy job (#1422); under the branch source it runs right
+  // after the push, as the publish job's readback step did.
+  const workflow = read("catalog-publish.yml");
+  const job = workflow.jobs.readback! as Job & { needs?: string[] };
+  assert.deepEqual(job.needs, ["prepare", "publish", "deploy"]);
+  assert.match(
+    job.if!,
+    /needs\.publish\.result == 'success' && \(needs\.deploy\.result == 'success' \|\| needs\.deploy\.result == 'skipped'\)/u,
+  );
+  assert.deepEqual(job.permissions, { contents: "read" });
+  const steps = job.steps!;
   const index = steps.findIndex(({ id }) => id === "readback");
   const readback = steps[index]!.run!;
   assert.match(
@@ -1318,24 +1332,35 @@ void test("compact listing activation selects the released reader and rechecks i
   assert.ok(steps.indexOf(observe) < steps.findIndex(({ id }) => id === "prepare"));
   const outputs = (prepare as Job & { outputs?: Record<string, string> }).outputs!;
   assert.equal(outputs.reader_activation, "${{ steps.observe.outputs.reader_activation }}");
-  // The prepare job reads anonymously; activation adds no permission.
-  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read" });
+  // The prepare job reads anonymously; activation adds no permission. Reading
+  // the live Pages source (#1422) is the only addition, and it is read-only.
+  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read", pages: "read" });
 
   const publish = workflow.jobs.publish! as Job & { env?: Record<string, string> };
   assert.equal(
     publish.env?.CATALOG_READER_ACTIVATION,
     "${{ needs.prepare.outputs.reader_activation }}",
   );
-  assert.deepEqual(publish.permissions, { contents: "write" });
+  assert.deepEqual(publish.permissions, { contents: "write", actions: "read", pages: "read" });
   const push = publish.steps!.find((step) => step.run?.includes("for attempt in"))!;
   // Each fresh Pages base is rechecked after the worktree is recreated and
   // before anything is staged or pushed.
   const loop = push.run!;
+  // The recheck lives in `stage_catalog`, which every attempt calls after
+  // recreating the worktree, and which the generation route calls after
+  // materializing the verified tip.
   const worktree = loop.indexOf("git worktree add --quiet --force site");
   const recheck = loop.indexOf("node scripts/catalog-released-reader.mts site");
-  assert.ok(loop.indexOf("for attempt in") < worktree && worktree < recheck);
+  const attempt = loop.indexOf("for attempt in");
+  const stage = loop.indexOf("stage_catalog", attempt);
+  assert.ok(attempt < worktree && worktree < stage);
+  assert.ok(stage < loop.indexOf("git -C site push"));
+  assert.ok(loop.indexOf("stage_catalog() {") < recheck);
   assert.ok(recheck < loop.indexOf("catalog-pages-overlay.mts"));
-  assert.ok(recheck < loop.indexOf("git -C site push"));
+  const generation = loop.indexOf(
+    "node scripts/pages-site.mts checkout --mode workflow --site site",
+  );
+  assert.ok(generation > 0 && generation < loop.indexOf("stage_catalog", generation));
   assert.match(
     loop,
     /if \[ -n "\$CATALOG_READER_ACTIVATION" \]; then\n\s*node scripts\/catalog-released-reader\.mts site\n\s*fi/u,
@@ -1350,17 +1375,18 @@ void test("a stopped listing publication, pending activation or capacity guard f
     observe.run!,
     /--withdrawals crates\/portcove-core\/catalog\/listing-withdrawals\.json \\\n/u,
   );
-  const steps = workflow.jobs.publish!.steps!;
+  const steps = workflow.jobs.readback!.steps!;
   const stop = steps.findIndex(
     ({ name }) =>
       name ===
-      "Fail the run when listing publication stopped or is pending, or the capacity guard failed",
+      "Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed",
   );
-  const push = steps.findIndex(({ run }) => run?.includes("git -C site push"));
   const readback = steps.findIndex(({ id }) => id === "readback");
-  // Last: freshness, definitions and policy are pushed and read back first.
+  // Last: freshness, definitions and policy are published (pushed, or deployed
+  // by the needed deploy job) and read back first.
   assert.equal(stop, steps.length - 1);
-  assert.ok(push < readback && readback < stop);
+  assert.ok(workflow.jobs.publish!.steps!.some(({ run }) => run?.includes("git -C site push")));
+  assert.ok(readback >= 0 && readback < stop);
   assert.equal(steps[stop]!.if, undefined);
   assert.equal(steps[stop]!["continue-on-error"], undefined);
   // The prepare job measures the staged compact target, after the catalog
@@ -1470,8 +1496,12 @@ void test("late catalog readback stays in the existing read-only scheduled prepa
   const { permissions, steps } = workflow.jobs.prepare!;
   const index = steps!.findIndex(({ id }) => id === "late-readback");
   const continuation = steps![index]!;
-  assert.deepEqual(permissions, { contents: "read", actions: "read" });
-  assert.equal(continuation.if, "github.event_name == 'schedule'");
+  assert.deepEqual(permissions, { contents: "read", actions: "read", pages: "read" });
+  // Commit-based: it runs only while the prior site is the `gh-pages` branch.
+  assert.equal(
+    continuation.if,
+    "github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'",
+  );
   assert.match(continuation.run!, /catalog-publication-continuation\.mts --site site --output/u);
   assert.equal(steps![index + 1]!.if, "steps.late-readback.outputs.observation == 'true'");
   assert.match(String(steps![index + 1]!.with!.name), /^catalog-publication-late-observation-/u);
@@ -1534,8 +1564,25 @@ void test("catalog keys reach only one signing step per role, from main", async 
     "sign-policy",
   ]);
   assert.deepEqual(publish.jobs["sign-timestamp"]!.needs, ["prepare", "sign-snapshot"]);
-  // Only the publish job writes, and it holds no catalog key.
-  assert.deepEqual(publish.jobs.publish!.permissions, { contents: "write" });
+  // Only the publish job writes repository contents, and it holds no catalog
+  // key or Pages authority. Only the reusable deploy job (pages-deploy.yml) may
+  // deploy Pages, and it receives no secrets (#1422).
+  assert.deepEqual(publish.jobs.publish!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  const deploy = publish.jobs.deploy! as Job & { needs?: string; secrets?: unknown };
+  assert.equal(deploy.uses, "./.github/workflows/pages-deploy.yml");
+  assert.equal(deploy.secrets, undefined);
+  assert.equal(deploy.needs, "publish");
+  assert.deepEqual(deploy.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "write",
+    "id-token": "write",
+  });
+  assert.deepEqual(publish.jobs.readback!.permissions, { contents: "read" });
   assert.doesNotMatch(JSON.stringify(publish), /\bsecrets\./u);
   const currentSource = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.match(currentSource, /browse_unchanged=\$\(node scripts\/public-catalog.mts unchanged/u);

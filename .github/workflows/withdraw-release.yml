@@ -1,5 +1,6 @@
 # Owner-only release withdrawal (#534). Records the version in
-# updates/withdrawn.json on gh-pages, repoints every feed that serves it to the
+# updates/withdrawn.json on gh-pages (branch Pages source) or in a verified
+# pages-state generation deployed by pages-deploy.yml (GitHub Actions source, #1422), repoints every feed that serves it to the
 # newest eligible release (or removes the feed), and marks the GitHub Release.
 # Tags, releases and assets are never deleted. Clients already on the version
 # move forward only through a newer release.
@@ -37,8 +38,21 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Feed producers serialize with the app-release-build feed step (#1422).
+    concurrency:
+      group: pages-updates
+      cancel-in-progress: false
     permissions:
-      contents: write
+      contents: write # release notes, gh-pages (branch source) and pages-state
+      actions: read # verifies and downloads generation artifacts
+      pages: read # reads the live Pages source
+    outputs:
+      mode: ${{ steps.withdraw.outputs.mode }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Inputs reach the script only through the environment; it validates the version.
+      VERSION: ${{ inputs.version }}
+      PORTCOVE_WITHDRAW_NOTE: ${{ inputs.replacement_note }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,13 +67,103 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Withdraw the release from every feed
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # Inputs reach the script only through the environment; it validates the version.
-          VERSION: ${{ inputs.version }}
-          PORTCOVE_WITHDRAW_NOTE: ${{ inputs.replacement_note }}
+        id: withdraw
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          node scripts/app-release.mts withdraw --version "$VERSION"
+          mode=$(node scripts/pages-site.mts mode | sed -n 's/^mode=//p')
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" = workflow ]; then
+            # Edit the verified generation's feeds; the release is marked only
+            # after the deploy job serves them (job `release`).
+            node scripts/pages-site.mts checkout --mode workflow --site site
+            node scripts/app-release.mts withdraw --version "$VERSION" --phase feeds --site site
+          else
+            node scripts/app-release.mts withdraw --version "$VERSION"
+          fi
+      # Branch source: mirror the pushed withdrawal (parity only, after it is
+      # published). Workflow source: this is the publication.
+      - name: Stage the Pages generation
+        id: stage
+        continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
+        env:
+          MODE: ${{ steps.withdraw.outputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = legacy ]; then
+            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            rm -rf site && git worktree add --quiet --detach site refs/remotes/origin/gh-pages
+          fi
+          node scripts/pages-site.mts stage --mode "$MODE" --component updates --site site \
+            --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
+      - id: upload
+        if: steps.stage.outputs.upload == 'true'
+        continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.artifact }}
+          path: ${{ runner.temp }}/pages-stage
+          retention-days: 90
+          if-no-files-found: error
+      - name: Advance pages-state
+        id: advance
+        if: steps.stage.outputs.upload == 'true' && steps.upload.outcome == 'success'
+        continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
+        env:
+          MODE: ${{ steps.withdraw.outputs.mode }}
+          NAME: ${{ steps.stage.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          node scripts/pages-site.mts advance --mode "$MODE" --staged "$RUNNER_TEMP/pages-stage.json" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+      - name: Fail the run when Pages parity failed after the withdrawal was published
+        if: always() && steps.withdraw.outcome == 'success' && steps.withdraw.outputs.mode == 'legacy' && (steps.stage.outputs.parity == 'failed' || steps.stage.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.advance.outcome == 'failure')
+        run: |
+          echo "::error title=Pages parity::The withdrawal was published to gh-pages, but the pages-state generation failed; see the Pages steps above."
+          exit 1
+
+  deploy:
+    needs: withdraw
+    if: needs.withdraw.result == 'success' && needs.withdraw.outputs.mode == 'workflow'
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-deploy.yml
+
+  release:
+    # The withdrawn feeds are served; now mark the immutable release.
+    needs: [withdraw, deploy]
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # release notes and Latest only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      PORTCOVE_WITHDRAW_NOTE: ${{ inputs.replacement_note }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Mark the withdrawn release
+        run: |
+          set -euo pipefail
+          node scripts/pages-site.mts checkout --mode workflow --site site
+          node scripts/app-release.mts withdraw --version "$VERSION" --phase release --site site

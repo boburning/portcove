@@ -30,6 +30,10 @@ on:
         description: Full SHA of the commit to build; the tag must point at it
         required: true
         type: string
+    outputs:
+      pages_mode:
+        description: The live Pages source the feed step saw, `legacy` or `workflow`
+        value: ${{ jobs.publish.outputs.pages_mode }}
 
 permissions:
   contents: read
@@ -156,8 +160,17 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Feed producers (this job and withdraw-release.yml) serialize, so a
+    # pages-state compare-and-swap never loses to another `updates/` change.
+    concurrency:
+      group: pages-updates
+      cancel-in-progress: false
     permissions:
-      contents: write
+      contents: write # release, gh-pages (branch source) and pages-state
+      actions: read # verifies and downloads generation artifacts
+      pages: read # reads the live Pages source
+    outputs:
+      pages_mode: ${{ steps.feed.outputs.mode }}
     env:
       VERSION: ${{ inputs.version }}
       TAG: ${{ inputs.tag }}
@@ -166,7 +179,7 @@ jobs:
       COMMIT: ${{ inputs.commit }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      # Credentials stay for the gh-pages feed push.
+      # Credentials stay for the gh-pages feed and pages-state pushes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit }}
@@ -214,32 +227,54 @@ jobs:
           node scripts/app-release.mts feed --version "$VERSION" --notes-file notes.md \
             --pub-date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --assets-dir published \
             --download-base "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" > latest.json
-      - name: Publish the feed to the Pages branch
+      - name: Publish the feed to the Pages branch or compose it from the verified generation
+        id: feed
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3 4; do
-            git fetch --quiet origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+          # Writes the feeds into site/updates; prints changed, unchanged or withdrawn.
+          write_feeds() {
             # withdraw-release.yml lists withdrawn versions; a re-run must not resurrect one.
             withdrawn=$(node scripts/app-release.mts withdrawn --version "$VERSION" --file site/updates/withdrawn.json)
-            if [ "$withdrawn" = true ]; then echo "::warning::$VERSION is withdrawn; no feed is written."; exit 0; fi
-            changed=false
+            if [ "$withdrawn" = true ]; then echo withdrawn; return; fi
+            changed=unchanged
             for channel in $FEEDS; do
               target="site/updates/$channel/latest.json"
               current=$( [ -f "$target" ] && node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version)' "$target" || true)
               # A Preview fills Beta only until a Beta release exists (#1422).
               # 0 writes the feed, 1 keeps it, anything else is an error.
               accepted=0
-              node scripts/app-release.mts feed-accepts --channel "$channel" --candidate "$VERSION" ${current:+--current "$current"} || accepted=$?
+              node scripts/app-release.mts feed-accepts --channel "$channel" --candidate "$VERSION" ${current:+--current "$current"} >&2 || accepted=$?
               case "$accepted" in
-                0) mkdir -p "$(dirname "$target")" && cp latest.json "$target" && changed=true ;;
+                0) mkdir -p "$(dirname "$target")" && cp latest.json "$target" && changed=changed ;;
                 1) ;;
-                *) echo "::error::Could not decide whether to publish $VERSION to $channel"; exit 1 ;;
+                *) echo "::error::Could not decide whether to publish $VERSION to $channel" >&2; return 1 ;;
               esac
             done
-            if [ "$changed" = false ]; then echo "No feed is older than $VERSION."; exit 0; fi
+            echo "$changed"
+          }
+          mode=$(node scripts/pages-site.mts mode | sed -n 's/^mode=//p')
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" = workflow ]; then
+            node scripts/pages-site.mts checkout --mode workflow --site site
+            result=$(write_feeds)
+            echo "result=$result" >> "$GITHUB_OUTPUT"
+            case "$result" in
+              withdrawn) echo "::warning::$VERSION is withdrawn; no feed is written." ;;
+              unchanged) echo "No feed is older than $VERSION." ;;
+            esac
+            exit 0
+          fi
+          for attempt in 1 2 3 4; do
+            git fetch --quiet origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+            # After a flip-back, gh-pages first takes the verified generation.
+            node scripts/pages-site.mts sync-legacy --mode legacy --site site >&2
+            result=$(write_feeds)
+            echo "result=$result" >> "$GITHUB_OUTPUT"
+            if [ "$result" = withdrawn ]; then echo "::warning::$VERSION is withdrawn; no feed is written."; exit 0; fi
+            if [ "$result" = unchanged ]; then echo "No feed is older than $VERSION."; exit 0; fi
             git -C site add updates
             git -C site commit --quiet -m "Publish Portcove $VERSION to: $FEEDS"
             if git -C site push --quiet origin HEAD:refs/heads/gh-pages; then exit 0; fi
@@ -247,3 +282,41 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::error::Could not publish the feed to gh-pages"; exit 1
+      # Branch source: mirror the pushed tree and prove parity after the feed is
+      # published (never blocking it). Workflow source: this is the publication;
+      # the caller's pages job deploys it.
+      - name: Stage the Pages generation
+        id: stage
+        if: steps.feed.outputs.result == 'changed'
+        continue-on-error: ${{ steps.feed.outputs.mode == 'legacy' }}
+        env:
+          MODE: ${{ steps.feed.outputs.mode }}
+        run: |
+          node scripts/pages-site.mts stage --mode "$MODE" --component updates --site site \
+            --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
+      - id: upload
+        if: steps.stage.outputs.upload == 'true'
+        continue-on-error: ${{ steps.feed.outputs.mode == 'legacy' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.artifact }}
+          path: ${{ runner.temp }}/pages-stage
+          retention-days: 90
+          if-no-files-found: error
+      - name: Advance pages-state
+        id: advance
+        if: steps.stage.outputs.upload == 'true' && steps.upload.outcome == 'success'
+        continue-on-error: ${{ steps.feed.outputs.mode == 'legacy' }}
+        env:
+          MODE: ${{ steps.feed.outputs.mode }}
+          NAME: ${{ steps.stage.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          node scripts/pages-site.mts advance --mode "$MODE" --staged "$RUNNER_TEMP/pages-stage.json" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+      - name: Fail the run when Pages parity failed after the feed was published
+        if: always() && steps.feed.outcome == 'success' && (steps.stage.outputs.parity == 'failed' || steps.stage.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.advance.outcome == 'failure')
+        run: |
+          echo "::error title=Pages parity::The feed was published, but the pages-state generation (parity: ${{ steps.stage.outputs.parity || 'none' }}) failed; see the Pages steps above."
+          exit 1
