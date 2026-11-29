@@ -31,7 +31,16 @@
           ]
         }
       ]
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/24910",
+        "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+      }
+    ]
   },
   "n64_recomp_persistence_v1": true,
   "integration": {

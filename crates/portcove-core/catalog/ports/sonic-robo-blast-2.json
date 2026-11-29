@@ -68,7 +68,16 @@
         "https://github.com/STJr/SRB2"
       ],
       "source_editions": []
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/6786",
+        "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,
