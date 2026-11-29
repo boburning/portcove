@@ -8,6 +8,11 @@
 import { createHash } from "node:crypto";
 import type { ObservableSource } from "./catalog-upstream-observer.mts";
 import { readmeModPortalPrefix } from "./catalog-authoring.mts";
+import {
+  committedModSupportStatements,
+  findModSupportStatements,
+  statementDigestsByRepository,
+} from "./mod-support-statements.mts";
 import { usesScummvmEngine } from "./catalog-route-holds.mts";
 import { githubRepository } from "./port-upstream-facts.mts";
 import { isRecord } from "./runtime-values.mts";
@@ -74,7 +79,28 @@ export type ReadmeModObservation =
       destinations: ReadmeModDestination[];
       /** Absent in legacy proofs, which did not distinguish ambiguity from absence. */
       ambiguities?: ReadmeModAmbiguity[];
+      /**
+       * Each reviewed mod support statement for this repository and the line
+       * it is on, or null when the README no longer contains it. Absent when
+       * the repository has no reviewed statement.
+       */
+      statements?: ReadmeModStatement[];
     };
+
+export interface ReadmeModStatement {
+  sha256: string;
+  line: number | null;
+}
+
+let committedDigests: Map<string, string[]> | undefined;
+/** Reviewed statement digests for one GitHub repository; see mod-support-statements.mts. */
+export function readmeStatementDigests(slug: string, provider?: "gitlab") {
+  if (provider === "gitlab") return [];
+  committedDigests ??= statementDigestsByRepository(committedModSupportStatements());
+  return committedDigests.get(slug.toLowerCase()) ?? [];
+}
+
+const maximumStatements = 16;
 type Proof = Extract<ReadmeModObservation, { state: "observed" }>;
 
 export interface ReadmeModProgress {
@@ -522,6 +548,7 @@ function readmeBytes(body: Record<string, unknown>) {
 export async function observeReadmeModSources(
   repository: { slug: string; id: number },
   read: ScopeRead,
+  digests: readonly string[] = readmeStatementDigests(repository.slug),
 ): Promise<ReadmeModObservation> {
   if (!Number.isSafeInteger(repository.id) || repository.id <= 0)
     throw new Error("README mod observation requires a positive GitHub repository ID.");
@@ -534,6 +561,8 @@ export async function observeReadmeModSources(
       blob: "",
       destinations: [],
       ambiguities: [],
+      // Without a README every reviewed statement is withdrawn.
+      ...(digests.length > 0 ? { statements: findModSupportStatements("", digests) } : {}),
     };
   if (file.status !== "observed")
     return {
@@ -551,13 +580,14 @@ export async function observeReadmeModSources(
   )?.[1];
   if (!owner || owner.toLowerCase() !== repository.slug.toLowerCase())
     return { state: "held", reason: "repository-binding-unresolved" };
-  return readmeModDocument(repository, { ...body, path: body.path });
+  return readmeModDocument(repository, { ...body, path: body.path }, digests);
 }
 
 /** Apply the same path, bytes and destination rules to a provider's bound document. */
 export async function readmeModDocument(
   repository: { id: number; slug: string; provider?: "gitlab" },
   body: Record<string, unknown> & { path: string },
+  digests: readonly string[] = readmeStatementDigests(repository.slug, repository.provider),
 ): Promise<ReadmeModObservation> {
   if (
     body.path.length > 256 ||
@@ -582,6 +612,7 @@ export async function readmeModDocument(
     path: body.path,
     blob: String(body.sha),
     ...(await assessReadmeModDestinations(text, repository.slug, repository.provider)),
+    ...(digests.length > 0 ? { statements: findModSupportStatements(text, digests) } : {}),
   };
 }
 
@@ -803,7 +834,9 @@ export function validateReadmeModProgress(
       Date.parse(success.observed_at) > Date.parse(entry.last_attempt_at) ||
       (entry.outcome === "observed" && success.observed_at !== entry.last_attempt_at) ||
       !isRecord(proof) ||
-      Object.keys(proof).length !== (proof.ambiguities === undefined ? 5 : 6) ||
+      Object.keys(proof).length !==
+        5 + (proof.ambiguities === undefined ? 0 : 1) + (proof.statements === undefined ? 0 : 1) ||
+      (proof.statements !== undefined && !validStatements(proof.statements, proof.blob === "")) ||
       proof.state !== "observed" ||
       proof.repository_id !== Number(id) ||
       typeof proof.path !== "string" ||
@@ -821,6 +854,27 @@ export function validateReadmeModProgress(
     )
       throw new Error("Invalid README mod proof");
   }
+}
+
+function validStatements(value: unknown, withoutDocument: boolean) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > maximumStatements) return false;
+  let previous = "";
+  for (const statement of value as unknown[]) {
+    if (
+      !isRecord(statement) ||
+      Object.keys(statement).length !== 2 ||
+      typeof statement.sha256 !== "string" ||
+      !sha.test(statement.sha256) ||
+      statement.sha256 <= previous ||
+      !(
+        statement.line === null ||
+        (!withoutDocument && Number.isSafeInteger(statement.line) && Number(statement.line) >= 1)
+      )
+    )
+      return false;
+    previous = statement.sha256;
+  }
+  return true;
 }
 
 export function recordReadmeModAttempt(

@@ -684,6 +684,14 @@
       "ordinary_families": ["catalog-authoring-contract-tests"]
     },
     {
+      "file": "scripts/mod-support-statements.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
       "file": "scripts/quiver-mod-sources.test.mts",
       "memberships": [
         ["catalog-full", 1207],
