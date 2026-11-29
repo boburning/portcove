@@ -120,7 +120,8 @@ pub struct RecommendationObservation {
     pub observed_at: u64,
     #[serde(default)]
     pub supersedes: BTreeSet<String>,
-    /// Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.
+    /// Explicit accepted fixes. Only applicable (exact release and artifact) observed
+    /// gameplay/save success can clear a failure.
     #[serde(default)]
     pub fixes: BTreeSet<String>,
 }
@@ -321,7 +322,7 @@ pub(crate) fn normalize(port: &crate::PortDefinition, evaluated_at: u64) -> Norm
         });
     }
     // A typed claim alone is not an accepted correction. Require the policy's
-    // current, exact-scope, unambiguous observation and a nonconflicting playing dimension.
+    // current, applicable, unambiguous observation and a nonconflicting playing dimension.
     for observation in observations
         .iter()
         .filter(|record| !record.fixes.is_empty() && record.observed_at <= evaluated_at)

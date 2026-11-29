@@ -815,3 +815,97 @@ fn platform_facts_apply_on_other_devices_while_performance_stays_device_specific
     );
     assert!(!conflicted.candidates[0].recommendation_eligible);
 }
+
+#[test]
+fn cross_device_supersession_follows_applicability_and_old_release_failures_still_reach() {
+    use RecommendationDimension as D;
+    // Device B's later, explicit gameplay correction supersedes device A's report.
+    let mut candidate = fixture_candidate("a", 5);
+    let original = candidate
+        .evidence
+        .iter_mut()
+        .find(|record| record.dimension == D::Gameplay)
+        .unwrap();
+    original.claim = RecommendationClaim::Rating { value: 2 };
+    let original_id = original.id.clone();
+    let mut correction = observation(&scope("a"), D::Gameplay, 4);
+    correction.id = "a-gameplay-device-b".to_owned();
+    correction.scope.environment_id = "device-b".to_owned();
+    correction.observed_at = 30;
+    correction.supersedes.insert(original_id.clone());
+    candidate.evidence.push(correction);
+    let result = assessment(&fixture_input(vec![candidate.clone()]));
+    let disposition = |result: &PortRecommendationAssessment, id: &str| {
+        result.candidates[0]
+            .evidence
+            .iter()
+            .find(|record| record.evidence.id == id)
+            .unwrap()
+            .disposition
+    };
+    assert_eq!(
+        disposition(&result, &original_id),
+        RecommendationEvidenceDisposition::Superseded
+    );
+    assert_eq!(
+        dimension(&result.candidates[0], D::Gameplay).rating,
+        Some(4)
+    );
+
+    // A performance report from another device can neither apply nor supersede.
+    let mut performance = candidate.clone();
+    let performance_id = performance
+        .evidence
+        .iter()
+        .find(|record| record.dimension == D::Performance)
+        .unwrap()
+        .id
+        .clone();
+    let mut other_device = observation(&scope("a"), D::Performance, 1);
+    other_device.id = "a-performance-device-b".to_owned();
+    other_device.scope.environment_id = "device-b".to_owned();
+    other_device.observed_at = 30;
+    other_device.supersedes.insert(performance_id.clone());
+    performance.evidence.push(other_device);
+    let result = assessment(&fixture_input(vec![performance]));
+    assert_eq!(
+        disposition(&result, "a-performance-device-b"),
+        RecommendationEvidenceDisposition::HistoricalScope
+    );
+    assert_eq!(
+        disposition(&result, &performance_id),
+        RecommendationEvidenceDisposition::Current
+    );
+
+    // A gameplay failure accepted on device A for an older release still
+    // applies to device C's newer release; a fix observed on a third device
+    // for the newer artifact resolves it.
+    let mut newer = fixture_candidate("a", 5);
+    newer.scope.release_id = "release-2".to_owned();
+    newer.scope.artifact_id = "accepted-artifact-a-2".to_owned();
+    newer.scope.environment_id = "device-c".to_owned();
+    let mut input = fixture_input(vec![newer.clone()]);
+    input.context.environment_id = "device-c".to_owned();
+    let failure = regression(&scope("a"));
+    input.observed_regressions = vec![failure.clone()];
+    assert!(
+        assessment(&input).candidates[0]
+            .reasons
+            .contains(&RecommendationReason::CriticalRegression)
+    );
+    let mut fix_scope = newer.scope.clone();
+    fix_scope.environment_id = "device-d".to_owned();
+    input.verified_corrections = vec![RecommendationVerifiedCorrection {
+        regression_id: failure.id.clone(),
+        dimension: failure.dimension,
+        scope: fix_scope,
+        observed_at: 30,
+        source: "fixture://accepted-fix".to_owned(),
+        kind: RecommendationEvidenceKind::GameplayObserved,
+    }];
+    assert!(
+        !assessment(&input).candidates[0]
+            .reasons
+            .contains(&RecommendationReason::CriticalRegression)
+    );
+}

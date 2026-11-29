@@ -127,7 +127,7 @@ impl PortcoveService {
             limitations.push("Choose an unambiguous source edition before comparing quality; editions are not interchangeable.".into());
         }
         if environment_id == "unqualified-host" {
-            limitations.push("Performance reports are device-specific and aren’t used here unless you choose the setup they were recorded on. Gameplay and other results for this exact version on this platform still apply.".into());
+            limitations.push("Performance reports are used only for the recorded setup you choose. Other reports for this exact release are used for every device on this platform; they don’t confirm your device.".into());
         }
         let mut source_profile_ids = request.source_profile_ids.clone().unwrap_or_default();
         // Unreadable registrations prove nothing about missing originals, so no

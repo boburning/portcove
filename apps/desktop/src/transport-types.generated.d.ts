@@ -4700,6 +4700,8 @@ export interface RecommendationScope {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4732,6 +4734,8 @@ export interface RecommendationScope1 {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4824,7 +4828,8 @@ export interface OutputGameComparisonRequest {
   edition_id: string | null;
   /**
    * An explicit observation environment, not a claim that this machine matches it.
-   * Omission uses an unqualified environment and cannot inherit another device's evidence.
+   * Omission uses an unqualified environment: platform-level evidence for the
+   * exact release still applies, device-specific performance evidence does not.
    */
   environment_id: string | null;
   /**
@@ -7783,7 +7788,8 @@ export interface RecommendationCapabilityObservation {
 export interface RecommendationObservation {
   explanation: string;
   /**
-   * Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.
+   * Explicit accepted fixes. Only applicable (exact release and artifact) observed
+   * gameplay/save success can clear a failure.
    */
   fixes: string[];
   id: string;

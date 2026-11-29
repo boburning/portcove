@@ -480,7 +480,7 @@ fn assess_candidate(
         reasons.push(R::DifferentPlatformOrEnvironment);
     }
     // Unregistered original files condition the advice; they never make an
-    // unsuitable candidate suitable or another device's evidence apply here.
+    // unsuitable candidate suitable or another device's performance apply here.
     let mut conditions = BTreeSet::new();
     if !context
         .available_source_profiles

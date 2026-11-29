@@ -277,7 +277,7 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
                 <ChoiceSelect
                   label="Platform and setup used in the report"
                   value={context.environment || "current"}
-                  description="Choose a recorded setup to include its performance results. Gameplay and other results for this version apply on any device with this platform."
+                  description="Choose a recorded setup to include its performance results. Gameplay and other reports for this exact release are used for every device on this platform; they don’t confirm your device."
                   options={[
                     { value: "current", label: "This device — performance unconfirmed" },
                     ...environments.map((environment) => ({

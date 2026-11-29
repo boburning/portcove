@@ -30,7 +30,12 @@ platform, so an observation recorded on one device of that platform applies on
 any device, including the default. Every other identity must still match; a
 different release, artifact, platform, source profile or route stays historical.
 Ratings from several devices are not summed: the strongest applies, and
-disagreeing ratings remain conflicting. A failure or regression without a stated
+disagreeing ratings remain conflicting. Stability is deliberately platform-level:
+a crash or save failure recorded on one device is a regression for every device
+of that platform until an applicable observed gameplay fix resolves it, and that
+fix, from any device, resolves it everywhere. Capabilities (including controller
+and display features) are also platform-level; contradictory capability reports
+from different devices are unknown, never satisfied. A failure or regression without a stated
 dimension applies platform-wide, so failures reach at least as far as the
 successes they would cancel. `balanced-v1` required an exact environment match for
 every fact; a report labelled with the old version is refused as unsupported.
@@ -108,7 +113,8 @@ Contradictory ratings, or a rating versus not-applicable, remain conflicting and
 cannot support a default. Duplicate IDs carrying different facts are invalid.
 
 A correction must explicitly name the superseded IDs, match their scope (the
-environment too for performance) and dimension, be strictly later, and have at least their evidence strength. Strict
+environment too for performance) and dimension, be strictly later, and have at
+least their evidence strength. Strict
 time ordering rules out cycles. A new timestamp alone does not resolve a conflict;
 a release-note claim cannot supersede an observed gameplay failure.
 
