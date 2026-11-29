@@ -121,6 +121,59 @@ export async function waitForArtworkImage(
   );
 }
 
+async function captureCompactArtworkTitle({
+  browser,
+  output,
+  artifacts,
+}: Pick<ArtworkContext, "browser" | "output" | "artifacts">) {
+  const originalTitle = await executeBrowserScript(browser, () => {
+    const title = document.querySelector("#port-detail-title");
+    if (!title) throw new Error("Port detail title unavailable");
+    const original = title.textContent;
+    title.textContent =
+      "Owned long-title layout fixture with a deliberately lengthy game name and edition description";
+    return original;
+  });
+  let layoutFailed = false;
+  let titleRestoreFailure: { error: unknown } | undefined;
+  try {
+    await assertCompactReview(browser, ".detail-panel");
+    await executeBrowserScript(
+      browser,
+      'document.querySelector(".detail-hero").scrollIntoView({ block: "start" });',
+    );
+    const screenshot = path.join(output, "native-artwork-letterboxed-compact.png");
+    await writeFile(screenshot, await browser.takeScreenshot(), {
+      encoding: "base64",
+      flag: "wx",
+    });
+    artifacts.push(screenshot);
+    const report = path.join(output, "artwork-accessibility.json");
+    await captureAccessibilityReport(browser, report, artifacts);
+  } catch (error) {
+    layoutFailed = true;
+    throw error;
+  } finally {
+    try {
+      await executeBrowserScript(
+        browser,
+        (original) => {
+          const title = document.querySelector("#port-detail-title");
+          if (!title?.isConnected) throw new Error("Port detail title unavailable for restoration");
+          title.textContent = original;
+        },
+        originalTitle,
+      );
+    } catch (error) {
+      titleRestoreFailure = { error };
+      // Keep the original layout failure; retain any secondary restore error.
+      if (layoutFailed)
+        console.error("Artwork title restoration also failed:", errorMessage(error));
+    }
+  }
+  if (titleRestoreFailure) throw titleRestoreFailure.error;
+}
+
 export async function artworkScenario({
   browser,
   invoke,
@@ -650,53 +703,7 @@ export async function artworkScenario({
       assert.ok(Math.abs(geometry.ratio - bytes.readUInt32BE(16) / bytes.readUInt32BE(20)) < 0.02);
       assert.equal(geometry.fit, "contain");
       assert.equal(geometry.titleOutsideImage, true);
-      const originalTitle = await executeBrowserScript(browser, () => {
-        const title = document.querySelector("#port-detail-title");
-        if (!title) throw new Error("Port detail title unavailable");
-        const original = title.textContent;
-        title.textContent =
-          "Owned long-title layout fixture with a deliberately lengthy game name and edition description";
-        return original;
-      });
-      let layoutFailed = false;
-      let titleRestoreFailure: { error: unknown } | undefined;
-      try {
-        await assertCompactReview(browser, ".detail-panel");
-        await executeBrowserScript(
-          browser,
-          'document.querySelector(".detail-hero").scrollIntoView({ block: "start" });',
-        );
-        const screenshot = path.join(output, "native-artwork-letterboxed-compact.png");
-        await writeFile(screenshot, await browser.takeScreenshot(), {
-          encoding: "base64",
-          flag: "wx",
-        });
-        artifacts.push(screenshot);
-        const report = path.join(output, "artwork-accessibility.json");
-        await captureAccessibilityReport(browser, report, artifacts);
-      } catch (error) {
-        layoutFailed = true;
-        throw error;
-      } finally {
-        try {
-          await executeBrowserScript(
-            browser,
-            (original) => {
-              const title = document.querySelector("#port-detail-title");
-              if (!title?.isConnected)
-                throw new Error("Port detail title unavailable for restoration");
-              title.textContent = original;
-            },
-            originalTitle,
-          );
-        } catch (error) {
-          titleRestoreFailure = { error };
-          // Keep the original layout failure; retain any secondary restore error.
-          if (layoutFailed)
-            console.error("Artwork title restoration also failed:", errorMessage(error));
-        }
-      }
-      if (titleRestoreFailure) throw titleRestoreFailure.error;
+      await captureCompactArtworkTitle({ browser, output, artifacts });
       await revealDetailSection(browser, "Manage");
       await openEditor();
       await activateSlot("cover");
