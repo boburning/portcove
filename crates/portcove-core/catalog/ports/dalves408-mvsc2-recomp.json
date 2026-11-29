@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dalves408-mvsc2-recomp",
+    "project_url": "https://github.com/dalves408/mvsc2-recomp",
+    "name": "Marvel vs. Capcom 2 (original Xbox) / mvsc2-recomp (dalves408)",
+    "summary": "Marvel vs Capcom 2 OG Xbox Recomp to Windows PC",
+    "issue_number": 8914,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "marvel-vs-capcom-2",
+      "evidence_urls": ["https://github.com/dalves408/mvsc2-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Marvel vs. Capcom 2"
+  }
+}

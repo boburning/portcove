@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wario-blast-featuring-bomberman-warioblast-sgb-gnome41",
+    "project_url": "https://github.com/gnome41/WarioBlast-SGB",
+    "name": "Wario Blast Featuring Bomberman! / WarioBlast-SGB",
+    "summary": "Unofficial static recompilation of Wario Blast Featuring Bomberman! (Game Boy / Super Game Boy, 1994) - bring your own ROM",
+    "issue_number": 8685,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "wario-blast-featuring-bomberman",
+      "evidence_urls": ["https://github.com/gnome41/WarioBlast-SGB"],
+      "source_editions": []
+    },
+    "original_game_title": "Wario Blast Featuring Bomberman!"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dalves408-halo2-recomp",
+    "project_url": "https://github.com/dalves408/halo2-recomp",
+    "name": "Halo 2 (original Xbox) / halo2-recomp (dalves408)",
+    "summary": "Original Xbox Halo 2 (title update 1.5) statically recompiled to native Windows x64. D3D11 with smooth 60 fps motion and SMAA, true widescreen (4:3 in Xbox Live), mouse and keyboard, Xbox Live through Insignia with your own console's identity, System Link, in-game DLC downloader, hi-res texture pack. Bring your own disc.",
+    "issue_number": 8915,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "halo-2",
+      "evidence_urls": ["https://github.com/dalves408/halo2-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Halo 2"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "stefredcore-nightfire-recomp",
+    "project_url": "https://github.com/stefredcore/Nightfire-Recomp",
+    "name": "007: Nightfire (original Xbox) / Nightfire-Recomp (stefredcore)",
+    "summary": "A static recomp based on xboxrecomp.",
+    "issue_number": 8948,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "007-nightfire",
+      "evidence_urls": ["https://github.com/stefredcore/Nightfire-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "007: Nightfire"
+  }
+}

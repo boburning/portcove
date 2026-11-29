@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-ssx3-recomp",
+    "project_url": "https://github.com/apexJCL/ssx3-recomp",
+    "name": "SSX 3 (original Xbox) / ssx3-recomp (apexJCL)",
+    "summary": "SSX 3 Xbox recompilation",
+    "issue_number": 8952,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ssx-3",
+      "evidence_urls": ["https://github.com/apexJCL/ssx3-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "SSX 3"
+  }
+}

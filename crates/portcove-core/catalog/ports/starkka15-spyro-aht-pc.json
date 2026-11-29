@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "starkka15-spyro-aht-pc",
+    "project_url": "https://github.com/Starkka15/spyro-aht-pc",
+    "name": "Spyro: A Hero's Tail (original Xbox) / spyro-aht-pc (Starkka15)",
+    "summary": "Spyro: A Hero's Tail (original Xbox) native PC port via static recompilation - bring your own game",
+    "issue_number": 8985,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "spyro-a-heros-tail",
+      "evidence_urls": ["https://github.com/Starkka15/spyro-aht-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Spyro: A Hero's Tail"
+  }
+}

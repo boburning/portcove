@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jstackzz-mk-3d-rollback-deception",
+    "project_url": "https://github.com/Jstackzz/MK-3D-rollback",
+    "name": "Mortal Kombat: Deception (original Xbox) / MK3D Rollback",
+    "summary": "3d mk games with roll back",
+    "issue_number": 8909,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mortal-kombat-deception",
+      "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
+      "source_editions": []
+    },
+    "original_game_title": "Mortal Kombat: Deception"
+  }
+}

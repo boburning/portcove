@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tijayfly-gt64-recomp",
+    "project_url": "https://github.com/tijayfly/gt64_recomp",
+    "name": "GT 64: Championship Edition (N64) / gt64_recomp (tijayfly)",
+    "summary": "PC recomp of classic racer. Claude assisted.",
+    "issue_number": 9002,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "gt-64-championship-edition",
+      "evidence_urls": ["https://github.com/tijayfly/gt64_recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "GT 64: Championship Edition"
+  }
+}

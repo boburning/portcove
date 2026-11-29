@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "asuras-wrath-ps3-recompport",
+    "project_url": "https://github.com/RecompPort/asura-wrath-pc",
+    "name": "Asura's Wrath (PS3 EU) / RecompPort",
+    "summary": "Unofficial native PC port of Asura’s Wrath (PS3) via static recompilation. No emulator or PS3 firmware: build it from your own EU copy (BLES01227). Any resolution up to 4K, 30-120 fps, gamepad or keyboard, update + DLC, trophies, launcher. Windows; Linux and Steam Deck experimental. No game files include",
+    "issue_number": 8698,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "asuras-wrath",
+      "evidence_urls": ["https://github.com/RecompPort/asura-wrath-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Asura's Wrath"
+  }
+}

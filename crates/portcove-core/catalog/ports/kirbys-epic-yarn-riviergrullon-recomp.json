@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kirbys-epic-yarn-riviergrullon-recomp",
+    "project_url": "https://github.com/RivierGrullon/kirby-epic-yarn-recomp",
+    "name": "Kirby's Epic Yarn (Wii) / Kirby's Epic Yarn Recompiled",
+    "summary": "Native recompilation for Kirby's Epic Yarn (RK5E01). Requires your own game dump.",
+    "issue_number": 8738,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "kirbys-epic-yarn",
+      "evidence_urls": ["https://github.com/RivierGrullon/kirby-epic-yarn-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Kirby's Epic Yarn"
+  }
+}

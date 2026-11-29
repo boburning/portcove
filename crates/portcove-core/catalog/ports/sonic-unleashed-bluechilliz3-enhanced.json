@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sonic-unleashed-bluechilliz3-enhanced",
+    "project_url": "https://github.com/bluechilliz3/Enhanced-UnRecomp",
+    "name": "Sonic Unleashed (Xbox 360) / Enhanced-UnRecomp",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8777,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sonic-unleashed",
+      "evidence_urls": ["https://github.com/bluechilliz3/Enhanced-UnRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Sonic Unleashed"
+  }
+}

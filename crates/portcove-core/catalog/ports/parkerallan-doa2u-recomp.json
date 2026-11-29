@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "parkerallan-doa2u-recomp",
+    "project_url": "https://github.com/parkerallan/doa2u-recomp",
+    "name": "Dead or Alive 2 Ultimate (original Xbox) / doa2u-recomp (parkerallan)",
+    "summary": "In Progress Dead or Alive 2 Ultimate PC Port",
+    "issue_number": 8899,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-or-alive-2-ultimate",
+      "evidence_urls": ["https://github.com/parkerallan/doa2u-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Dead or Alive 2 Ultimate"
+  }
+}

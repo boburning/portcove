@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tsamiuy-jsp-vs-ex",
+    "project_url": "https://github.com/Tsamiuy/jsp-vs-ex",
+    "name": "J-Stars Victory VS+ (PS3) / jsp-vs-ex (Tsamiuy)",
+    "summary": "J-Stars Victory VS-EX: Fan Revival. Unofficial PC port of J-Stars Victory VS+ (PS3) by static recompilation. Work in progress. Needs your own copy of the game.",
+    "issue_number": 8843,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "j-stars-victory-vs",
+      "evidence_urls": ["https://github.com/Tsamiuy/jsp-vs-ex"],
+      "source_editions": []
+    },
+    "original_game_title": "J-Stars Victory VS+"
+  }
+}

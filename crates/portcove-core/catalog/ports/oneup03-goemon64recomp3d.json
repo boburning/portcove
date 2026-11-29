@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "oneup03-goemon64recomp3d",
+    "project_url": "https://github.com/oneup03/Goemon64Recomp3D",
+    "name": "Mystical Ninja Starring Goemon (N64) / Goemon64Recomp3D (oneup03)",
+    "summary": "An unofficial PC port of Mystical Ninja Starring Goemon achieved via static recompilation.",
+    "issue_number": 9032,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mystical-ninja-starring-goemon",
+      "evidence_urls": ["https://github.com/oneup03/Goemon64Recomp3D"],
+      "source_editions": []
+    },
+    "original_game_title": "Mystical Ninja Starring Goemon"
+  }
+}

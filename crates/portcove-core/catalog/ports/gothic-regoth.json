@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gothic-regoth",
+    "project_url": "https://github.com/REGoth-project/REGoth",
+    "name": "Gothic / REGoth (REGoth-project)",
+    "summary": "OpenSource-Reimplementation of the zEngine, used by the game \"Gothic\"",
+    "issue_number": 6868,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "gothic",
+      "evidence_urls": ["https://github.com/REGoth-project/REGoth"],
+      "source_editions": []
+    },
+    "original_game_title": "Gothic"
+  }
+}

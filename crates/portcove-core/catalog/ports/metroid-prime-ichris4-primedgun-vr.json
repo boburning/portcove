@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "metroid-prime-ichris4-primedgun-vr",
+    "project_url": "https://github.com/iChris4/MetroidPrimePortVR",
+    "name": "Metroid Prime (GameCube) / PrimedGun 2.0",
+    "summary": "Native VR port of Metroid Prime (GameCube) for Windows and Meta Quest, built from the PrimeDecomp decompilation. No emulator, no game assets included: bring your own disc image.",
+    "issue_number": 8744,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "metroid-prime",
+      "evidence_urls": ["https://github.com/iChris4/MetroidPrimePortVR"],
+      "source_editions": []
+    },
+    "original_game_title": "Metroid Prime"
+  }
+}

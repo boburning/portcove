@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "midnight-club-los-angeles-rusty-mcla",
+    "project_url": "https://github.com/holdmysocks/rusty-mcla",
+    "name": "Midnight Club: Los Angeles Complete Edition / Rusty MCLA",
+    "summary": "Unofficial PC port of Midnight Club: Los Angeles (Complete Edition). Bring your own copy of the game.",
+    "issue_number": 6573,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "midnight-club-los-angeles-complete-edition",
+      "evidence_urls": ["https://github.com/holdmysocks/rusty-mcla"],
+      "source_editions": []
+    },
+    "original_game_title": "Midnight Club: Los Angeles Complete Edition"
+  }
+}

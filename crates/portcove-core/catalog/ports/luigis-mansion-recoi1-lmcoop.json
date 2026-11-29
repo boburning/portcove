@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "luigis-mansion-recoi1-lmcoop",
+    "project_url": "https://github.com/Recoi1/LmCoop",
+    "name": "Luigi's Mansion (GameCube) / LmCoop",
+    "summary": "Luigi's Mansion recompilation with experimental online co-op. Bring your own USA disc dump.",
+    "issue_number": 8746,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "luigi-s-mansion",
+      "evidence_urls": ["https://github.com/Recoi1/LmCoop"],
+      "source_editions": []
+    },
+    "original_game_title": "Luigi's Mansion"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kknd-openkrush-icereaper",
+    "project_url": "https://github.com/IceReaper/OpenKrush",
+    "name": "KKnD / OpenKrush",
+    "summary": "A KKnD and KKnD2 mod on OpenRA engine.",
+    "issue_number": 8689,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "kknd",
+      "evidence_urls": ["https://github.com/IceReaper/OpenKrush"],
+      "source_editions": []
+    },
+    "original_game_title": "KKnD"
+  }
+}

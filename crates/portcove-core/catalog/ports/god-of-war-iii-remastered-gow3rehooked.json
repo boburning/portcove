@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "god-of-war-iii-remastered-gow3rehooked",
+    "project_url": "https://github.com/cuesta4/GOW3rehooked",
+    "name": "God of War III Remastered (PS4) / GOW3rehooked",
+    "summary": "GOW3rehooked - the definitive GOW3 Remastered experience on PC.",
+    "issue_number": 8697,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-iii-remastered",
+      "evidence_urls": ["https://github.com/cuesta4/GOW3rehooked"],
+      "source_editions": []
+    },
+    "original_game_title": "God of War III Remastered"
+  }
+}

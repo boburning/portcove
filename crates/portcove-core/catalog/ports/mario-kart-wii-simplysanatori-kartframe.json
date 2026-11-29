@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-kart-wii-simplysanatori-kartframe",
+    "project_url": "https://github.com/simplysanatori/KartFrame",
+    "name": "Mario Kart Wii / KartFrame (Steam Frame VR)",
+    "summary": "Mario Kart Wii in VR, running natively on the Valve Steam Frame in SteamVR at 90 Hz: a native Linux Arm64 fork of Wiicompiled VR PLUS, built on your Frame from your own disc.",
+    "issue_number": 8743,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-kart-wii",
+      "evidence_urls": ["https://github.com/simplysanatori/KartFrame"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Kart Wii"
+  }
+}

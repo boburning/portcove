@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-jsrf-recomp",
+    "project_url": "https://github.com/apexJCL/jsrf-recomp",
+    "name": "Jet Set Radio Future (original Xbox) / jsrf-recomp (apexJCL)",
+    "summary": "Jet Set Radio Future — xbox recomp",
+    "issue_number": 8951,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "jet-set-radio-future",
+      "evidence_urls": ["https://github.com/apexJCL/jsrf-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Jet Set Radio Future"
+  }
+}

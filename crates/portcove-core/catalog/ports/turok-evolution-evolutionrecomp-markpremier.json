@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "turok-evolution-evolutionrecomp-markpremier",
+    "project_url": "https://github.com/MarkPremier/EvolutionRecomp",
+    "name": "Turok: Evolution / EvolutionRecomp",
+    "summary": "A PC port of the Xbox version of Turok Evolution, requires your own copy of the game.",
+    "issue_number": 8679,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "turok-evolution",
+      "evidence_urls": ["https://github.com/MarkPremier/EvolutionRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Turok: Evolution"
+  }
+}

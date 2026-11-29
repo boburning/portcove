@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ricemanrhys-projectwrath",
+    "project_url": "https://github.com/RicemanRhys/ProjectWrath",
+    "name": "Crash Bandicoot: The Wrath of Cortex (original Xbox) / ProjectWrath (RicemanRhys)",
+    "summary": "Unofficial fan port. Not affiliated with the owners of the game. No game files.",
+    "issue_number": 8941,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "crash-bandicoot-the-wrath-of-cortex",
+      "evidence_urls": ["https://github.com/RicemanRhys/ProjectWrath"],
+      "source_editions": []
+    },
+    "original_game_title": "Crash Bandicoot: The Wrath of Cortex"
+  }
+}

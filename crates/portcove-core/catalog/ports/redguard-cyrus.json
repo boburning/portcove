@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "redguard-cyrus",
+    "project_url": "https://github.com/michidk/cyrus",
+    "name": "The Elder Scrolls Adventures: Redguard / Cyrus",
+    "summary": "The Elder Scrolls Adventures: Redguard (1998), rebuilt in Rust and Bevy.",
+    "issue_number": 6693,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-elder-scrolls-adventures-redguard",
+      "evidence_urls": ["https://github.com/michidk/cyrus"],
+      "source_editions": []
+    },
+    "original_game_title": "The Elder Scrolls Adventures: Redguard"
+  }
+}

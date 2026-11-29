@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-kart-wii-heurazy-vr-plus",
+    "project_url": "https://github.com/heurazy/Wiicompiled_VR-PLUS",
+    "name": "Mario Kart Wii / WiiCompiled VR PLUS",
+    "summary": "Wiicompiled OpenXR",
+    "issue_number": 8742,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-kart-wii",
+      "evidence_urls": ["https://github.com/heurazy/Wiicompiled_VR-PLUS"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Kart Wii"
+  }
+}

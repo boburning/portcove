@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-mario-galaxy-galaxyquest",
+    "project_url": "https://github.com/bigmak94/GalaxyQuest",
+    "name": "Super Mario Galaxy / GalaxyQuest (bigmak94)",
+    "summary": "GalaxyQuest: Super Mario Galaxy in VR on Meta Quest 3, a native port built on the Petari decompilation. Bring your own game files. 100% made by AI (Claude Opus 5.5 in Claude Code).",
+    "issue_number": 6889,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-mario-galaxy",
+      "evidence_urls": ["https://github.com/bigmak94/GalaxyQuest"],
+      "source_editions": []
+    },
+    "original_game_title": "Super Mario Galaxy"
+  }
+}

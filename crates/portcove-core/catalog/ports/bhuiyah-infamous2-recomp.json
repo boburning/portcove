@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bhuiyah-infamous2-recomp",
+    "project_url": "https://github.com/bhuiyah/infamous2-recomp",
+    "name": "inFAMOUS 2 (PS3) / infamous2-recomp (bhuiyah)",
+    "summary": "inFamous 2 (PS3) statically recompiled to a native Windows PC port, with a launcher that builds it from your own game files. No game files included.",
+    "issue_number": 8847,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "infamous-2",
+      "evidence_urls": ["https://github.com/bhuiyah/infamous2-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "inFAMOUS 2"
+  }
+}

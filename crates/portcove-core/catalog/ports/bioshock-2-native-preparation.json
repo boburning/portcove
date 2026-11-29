@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bioshock-2-native-preparation",
+    "project_url": "https://github.com/DuckyNerdball/BioShock2360ProductRelease",
+    "name": "BioShock 2 / native preparation",
+    "summary": "BioShock 2 (Xbox 360) recompiled to native Windows: 60 fps, offline multiplayer with AI bots, campaign cheat menu. Build it from your own disc.",
+    "issue_number": 6563,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "bioshock-2",
+      "evidence_urls": ["https://github.com/DuckyNerdball/BioShock2360ProductRelease"],
+      "source_editions": []
+    },
+    "original_game_title": "BioShock 2"
+  }
+}

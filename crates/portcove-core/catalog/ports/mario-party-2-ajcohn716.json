@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-party-2-ajcohn716",
+    "project_url": "https://github.com/ajcohn716/mp2Recomp",
+    "name": "Mario Party 2 / ajcohn716",
+    "summary": "Source-only native Mario Party 2 recompilation proof of concept. Requires a user-supplied ROM; no assets or generated game code included.",
+    "issue_number": 6602,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-party-2",
+      "evidence_urls": ["https://github.com/ajcohn716/mp2Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Party 2"
+  }
+}

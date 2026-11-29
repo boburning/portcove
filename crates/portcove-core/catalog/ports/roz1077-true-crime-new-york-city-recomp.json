@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "roz1077-true-crime-new-york-city-recomp",
+    "project_url": "https://github.com/roz1077/true-crime-new-york-city-recomp",
+    "name": "True Crime: New York City (original Xbox) / true-crime-new-york-city-recomp (roz1077)",
+    "summary": "Beta Windows/Linux recompilation port of True Crime: New York City (Xbox US & PAL)",
+    "issue_number": 8967,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "true-crime-new-york-city",
+      "evidence_urls": ["https://github.com/roz1077/true-crime-new-york-city-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "True Crime: New York City"
+  }
+}

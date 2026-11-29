@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "drakengard-ps2-berry-wilson",
+    "project_url": "https://github.com/Berry-Wilson/Drakengard-PC",
+    "name": "Drakengard (PS2) / Drakengard-PC (Berry-Wilson)",
+    "summary": "Static Recompilation of Drakengard (PS2, USA, SLUS-20732)",
+    "issue_number": 8789,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "drakengard",
+      "evidence_urls": ["https://github.com/Berry-Wilson/Drakengard-PC"],
+      "source_editions": []
+    },
+    "original_game_title": "Drakengard"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "stunts-stunts-engine",
+    "project_url": "https://github.com/murphy666/stuntsengine",
+    "name": "Stunts / Stunts Engine",
+    "summary": "Modern C reimplementation of the classic 4D Sports Driving / Stunts (1990) racing game engine.",
+    "issue_number": 5683,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "stunts",
+      "evidence_urls": ["https://github.com/murphy666/stuntsengine"],
+      "source_editions": []
+    },
+    "original_game_title": "Stunts"
+  }
+}

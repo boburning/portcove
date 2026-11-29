@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "emperor-rise-of-the-middle-kingdom-openemperor",
+    "project_url": "https://github.com/oliverjessner/OpenEmperor",
+    "name": "Emperor: Rise of the Middle Kingdom / OpenEmperor (oliverjessner)",
+    "summary": "🤴🏼 Clean-room reimplementation of Emperor: Rise of the Middle Kingdom in C++20 and SDL3. Built for modern systems, starting with Apple Silicon macOS. Early development; original game data required.",
+    "issue_number": 7158,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "emperor-rise-of-the-middle-kingdom",
+      "evidence_urls": ["https://github.com/oliverjessner/OpenEmperor"],
+      "source_editions": []
+    },
+    "original_game_title": "Emperor: Rise of the Middle Kingdom"
+  }
+}

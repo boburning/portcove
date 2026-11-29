@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-smash-bros-ultimate-opensmash-ultimate-opensmash-ultimate",
+    "project_url": "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate",
+    "name": "Super Smash Bros. Ultimate / OpenSmash-Ultimate",
+    "summary": "Super Smash Bros. Ultimate as a native PC program by static recompilation: WindowSmash and ssbu-recomp merged. Bring your own dump. Discord: discord.gg/pkgyYGf3YB",
+    "issue_number": 8681,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-ultimate",
+      "evidence_urls": ["https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate"],
+      "source_editions": []
+    },
+    "original_game_title": "Super Smash Bros. Ultimate"
+  }
+}

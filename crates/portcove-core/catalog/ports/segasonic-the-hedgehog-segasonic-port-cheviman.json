@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "segasonic-the-hedgehog-segasonic-port-cheviman",
+    "project_url": "https://github.com/cheviman/segasonic-port",
+    "name": "SegaSonic The Hedgehog / segasonic-port",
+    "summary": "Native port of SegaSonic The Hedgehog (Sega arcade, 1993) for PC and consoles, built on the verified C decompilation cheviman/segasonic-decomp. Bring your own ROM.",
+    "issue_number": 8671,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "segasonic-the-hedgehog",
+      "evidence_urls": ["https://github.com/cheviman/segasonic-port"],
+      "source_editions": []
+    },
+    "original_game_title": "SegaSonic The Hedgehog"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ace-combat-6-gracemeria-recomp",
+    "project_url": "https://github.com/Dipshet/GracemeriaRecomp",
+    "name": "Ace Combat 6: Fires of Liberation / GracemeriaRecomp",
+    "summary": "Native PC port of Ace Combat 6: Fires of Liberation using XenonRecomp",
+    "issue_number": 8786,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ace-combat-6-fires-of-liberation",
+      "evidence_urls": ["https://github.com/Dipshet/GracemeriaRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Ace Combat 6: Fires of Liberation"
+  }
+}

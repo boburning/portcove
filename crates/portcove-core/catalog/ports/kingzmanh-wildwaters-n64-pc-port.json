@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kingzmanh-wildwaters-n64-pc-port",
+    "project_url": "https://github.com/kingzmanh/wildwaters-n64-pc-port",
+    "name": "WildWaters (N64) / wildwaters-n64-pc-port (kingzmanh)",
+    "summary": "Native Windows port of the unreleased N64 WildWaters (Looking Glass Studios, June 1999 prototype)",
+    "issue_number": 9038,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "wildwaters",
+      "evidence_urls": ["https://github.com/kingzmanh/wildwaters-n64-pc-port"],
+      "source_editions": []
+    },
+    "original_game_title": "WildWaters"
+  }
+}

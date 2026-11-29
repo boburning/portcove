@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekrantgaming-incredible-hulk-xbox360-rexglue-base",
+    "project_url": "https://github.com/TekRantGaming/incredible-hulk-recompiled",
+    "name": "The Incredible Hulk (Xbox 360 USA 534507F1) / TekRantGaming community recomp base",
+    "summary": "Community head start: a ReXGlue PC recompilation base for The Incredible Hulk (Xbox 360). Not a release, untested, the game cannot be finished with it. Fork it, credit TekRantGaming.",
+    "issue_number": 4284,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-incredible-hulk-2008-xbox-360",
+      "evidence_urls": ["https://github.com/TekRantGaming/incredible-hulk-recompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "The Incredible Hulk (2008 Xbox 360)"
+  }
+}

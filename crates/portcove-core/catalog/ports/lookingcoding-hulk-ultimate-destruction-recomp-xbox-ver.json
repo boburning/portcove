@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lookingcoding-hulk-ultimate-destruction-recomp-xbox-ver",
+    "project_url": "https://github.com/lookingcoding/hulk-ultimate-destruction-recomp-xbox-ver-",
+    "name": "The Incredible Hulk: Ultimate Destruction (original Xbox) / hulk-ultimate-destruction-recomp-xbox-ver- (lookingcoding)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8961,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-incredible-hulk-ultimate-destruction",
+      "evidence_urls": [
+        "https://github.com/lookingcoding/hulk-ultimate-destruction-recomp-xbox-ver-"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "The Incredible Hulk: Ultimate Destruction"
+  }
+}

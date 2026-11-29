@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "n64hub-dinosaur-planet-recomp",
+    "project_url": "https://github.com/n64hub/dinosaur-planet-recomp",
+    "name": "Dinosaur Planet (N64) / dinosaur-planet-recomp (n64hub)",
+    "summary": "AI slop: an AI-written recomp of the Dinosaur Planet prototype. You probably want Dinosaur Planet: Recompiled instead.",
+    "issue_number": 9071,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dinosaur-planet",
+      "evidence_urls": ["https://github.com/n64hub/dinosaur-planet-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Dinosaur Planet"
+  }
+}

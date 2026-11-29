@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "goodshepherd23-baroque-ps1-recompiled",
+    "project_url": "https://github.com/goodshepherd23/Baroque-PS1-Recompiled",
+    "name": "Baroque: Yuganda Mousou (PS1) / Baroque-PS1-Recompiled (goodshepherd23)",
+    "summary": "Native PC build of Baroque (PlayStation, SLPM-86328, English v1.02) with PSXRecomp. Bring your own disc.",
+    "issue_number": 9095,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "baroque-yuganda-mousou",
+      "evidence_urls": ["https://github.com/goodshepherd23/Baroque-PS1-Recompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "Baroque: Yuganda Mousou"
+  }
+}

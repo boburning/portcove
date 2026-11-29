@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sengoku-basara-4-sumeragi-basara4-native-pc-razzconnect",
+    "project_url": "https://github.com/razzconnect/basara4-native-pc",
+    "name": "Sengoku Basara 4 Sumeragi / basara4-native-pc",
+    "summary": "Sengoku Basara 4 Sumeragi Native PC Port & Launcher. Direct x86-64 CPU Execution, Re-implemented PS4 System Contracts & Vulkan Translation by Razz",
+    "issue_number": 8678,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sengoku-basara-4-sumeragi",
+      "evidence_urls": ["https://github.com/razzconnect/basara4-native-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Sengoku Basara 4 Sumeragi"
+  }
+}

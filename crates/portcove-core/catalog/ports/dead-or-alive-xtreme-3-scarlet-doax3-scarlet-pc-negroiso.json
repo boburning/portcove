@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dead-or-alive-xtreme-3-scarlet-doax3-scarlet-pc-negroiso",
+    "project_url": "https://github.com/negroISO/doax3-scarlet-pc",
+    "name": "Dead or Alive Xtreme 3: Scarlet / doax3-scarlet-pc",
+    "summary": "Experimental DOAX3 Scarlet CUSA14173 1.08 Windows/Vulkan source port. Bring your own game data; optional NR, no frame generation.",
+    "issue_number": 8677,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-or-alive-xtreme-3-scarlet",
+      "evidence_urls": ["https://github.com/negroISO/doax3-scarlet-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Dead or Alive Xtreme 3: Scarlet"
+  }
+}

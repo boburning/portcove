@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "soniccolorsrecomp-volttmc-sonic-colors",
+    "project_url": "https://github.com/VoltTMC/SonicColorsRecomp",
+    "name": "Sonic Colors / SonicColorsRecomp (VoltTMC)",
+    "summary": "Native PC recompilation of Sonic Colors (Wii)",
+    "issue_number": 8667,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sonic-colors",
+      "evidence_urls": ["https://github.com/VoltTMC/SonicColorsRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Sonic Colors"
+  }
+}

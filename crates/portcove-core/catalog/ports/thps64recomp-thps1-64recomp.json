@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "thps64recomp-thps1-64recomp",
+    "project_url": "https://github.com/THPS64Recomp/THPS1-64Recomp",
+    "name": "Tony Hawk's Pro Skater (N64) / THPS1-64Recomp (THPS64Recomp)",
+    "summary": "THPS1 64: Recompiled: a native PC port of Tony Hawk's Pro Skater (N64) for macOS and Windows. Bring your own ROM.",
+    "issue_number": 9072,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "tony-hawk-s-pro-skater",
+      "evidence_urls": ["https://github.com/THPS64Recomp/THPS1-64Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Tony Hawk's Pro Skater"
+  }
+}

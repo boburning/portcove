@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bdragoncore-pommy-recomp",
+    "project_url": "https://github.com/bdragoncore/pommy-recomp",
+    "name": "Bomberman 64: The Second Attack! (N64) / pommy-recomp (bdragoncore)",
+    "summary": "A native PC port of Bomberman 64: The Second Attack!, statically recompiled with N64Recomp",
+    "issue_number": 9001,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "bomberman-64-the-second-attack",
+      "evidence_urls": ["https://github.com/bdragoncore/pommy-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Bomberman 64: The Second Attack!"
+  }
+}

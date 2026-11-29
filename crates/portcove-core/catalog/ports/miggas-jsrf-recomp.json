@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "miggas-jsrf-recomp",
+    "project_url": "https://github.com/Miggas/JSRF-Recomp",
+    "name": "Jet Set Radio Future (original Xbox) / JSRF-Recomp (Miggas)",
+    "summary": "Static recompilation of Jet Set Radio Future (Xbox) to Windows — bring your own game files",
+    "issue_number": 8986,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "jet-set-radio-future",
+      "evidence_urls": ["https://github.com/Miggas/JSRF-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Jet Set Radio Future"
+  }
+}

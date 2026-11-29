@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "podulator-goldeneye64recomp",
+    "project_url": "https://github.com/podulator/GoldenEye64Recomp",
+    "name": "GoldenEye 007 (N64) / GoldenEye64Recomp (podulator)",
+    "summary": "Native macOS and Linux port of GoldenEye 007 (N64) via static recompilation (N64Recomp + RT64). No emulator. Contains no ROM or game assets — you supply your own cartridge dump. Optional builds ship zero game code and recompile from your ROM at launch.",
+    "issue_number": 9076,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "goldeneye-007",
+      "evidence_urls": ["https://github.com/podulator/GoldenEye64Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "GoldenEye 007"
+  }
+}

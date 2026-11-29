@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "seveerj-tnt64-recomp",
+    "project_url": "https://github.com/SeveerJ/tnt64-recomp",
+    "name": "The New Tetris (N64) / tnt64-recomp (SeveerJ)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 9022,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-new-tetris",
+      "evidence_urls": ["https://github.com/SeveerJ/tnt64-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The New Tetris"
+  }
+}

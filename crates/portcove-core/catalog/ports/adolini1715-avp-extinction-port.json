@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "adolini1715-avp-extinction-port",
+    "project_url": "https://github.com/Adolini1715/AVP-Extinction-Port",
+    "name": "Aliens versus Predator: Extinction (original Xbox) / AVP-Extinction-Port (Adolini1715)",
+    "summary": "A port of AVP Extinction for the PC.",
+    "issue_number": 8906,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "aliens-versus-predator-extinction",
+      "evidence_urls": ["https://github.com/Adolini1715/AVP-Extinction-Port"],
+      "source_editions": []
+    },
+    "original_game_title": "Aliens versus Predator: Extinction"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "senjin-aleste-recomped",
+    "project_url": "https://github.com/kazuyette/senjin-recomped",
+    "name": "Senjin Aleste (APM3) / senjin-recomped",
+    "summary": "Static recompilation of Senjin Aleste (M2, arcade APM3) to native Linux x86-64, plus a Windows apm_x86.dll replacement. No game data — bring your own copy.",
+    "issue_number": 6803,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "senjin-aleste",
+      "evidence_urls": ["https://github.com/kazuyette/senjin-recomped"],
+      "source_editions": []
+    },
+    "original_game_title": "Senjin Aleste"
+  }
+}

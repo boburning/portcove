@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-kart-wii-ichris4-openxr-vr",
+    "project_url": "https://github.com/iChris4/Wiicompiled_VR",
+    "name": "Mario Kart Wii / WiiCompiled OpenXR VR",
+    "summary": "Wiicompiled OpenXR",
+    "issue_number": 8741,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-kart-wii",
+      "evidence_urls": ["https://github.com/iChris4/Wiicompiled_VR"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Kart Wii"
+  }
+}

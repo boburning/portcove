@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "anthonyp85-thesuffering-recomp",
+    "project_url": "https://github.com/Anthonyp85/TheSuffering-Recomp",
+    "name": "The Suffering (original Xbox) / TheSuffering-Recomp (Anthonyp85)",
+    "summary": "Unofficial Original Xbox to Native Windows (D3D12) & Linux / Steam Deck (Vulkan + SDL3) static recompilation of The Suffering (USA)",
+    "issue_number": 8990,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-suffering",
+      "evidence_urls": ["https://github.com/Anthonyp85/TheSuffering-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The Suffering"
+  }
+}

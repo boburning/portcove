@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "seveerj-ghoulies-pc-recomp",
+    "project_url": "https://github.com/SeveerJ/Ghoulies_PC_Recomp",
+    "name": "Grabbed by the Ghoulies (original Xbox) / Ghoulies_PC_Recomp (SeveerJ)",
+    "summary": "A native PC port of the Original Xbox game by Rare, Grabbed by the Ghoulies.",
+    "issue_number": 8900,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "grabbed-by-the-ghoulies",
+      "evidence_urls": ["https://github.com/SeveerJ/Ghoulies_PC_Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Grabbed by the Ghoulies"
+  }
+}
