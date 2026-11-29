@@ -31,5 +31,11 @@
       "game_slug": "shin-megami-tensei-iv",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["citra-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md#L205"
+    ]
   }
 }

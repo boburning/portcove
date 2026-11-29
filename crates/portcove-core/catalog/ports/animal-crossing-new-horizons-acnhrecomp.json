@@ -72,5 +72,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L108"
+    ]
   }
 }

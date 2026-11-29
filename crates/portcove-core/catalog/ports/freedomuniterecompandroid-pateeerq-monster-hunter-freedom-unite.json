@@ -63,5 +63,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["ppsspp-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/PateeerQ/FreedomUniteRecomp/blob/d64d836ebe9f90b571baf81c992a1e18af4f8424/README.md#L55"
+    ]
   }
 }

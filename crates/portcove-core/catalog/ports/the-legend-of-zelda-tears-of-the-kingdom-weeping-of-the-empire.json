@@ -22,5 +22,11 @@
       "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/daniel-madrid-07/weeping-of-the-empire/blob/8c61da913b8a0d905f365d7766c970eee37628c1/README.md#L91"
+    ]
   }
 }

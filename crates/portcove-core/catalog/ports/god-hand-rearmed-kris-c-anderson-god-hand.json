@@ -123,5 +123,11 @@
         }
       }
     ]
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/God-Hand-Rearmed/God-Hand-Rearmed/blob/8ec4f88142108e232b85ae1d91a311abf52f8cf7/README.md#L157"
+    ]
   }
 }

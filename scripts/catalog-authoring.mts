@@ -1217,10 +1217,15 @@ export function assembleCatalogRecords(
       : (modEcosystems ?? committedModEcosystemRegistry());
   if (ecosystems) {
     const known = new Set(ecosystems.families.map(({ id }) => id));
-    for (const record of authored)
+    const formats = new Set((ecosystems.formats ?? []).map(({ id }) => id));
+    for (const record of authored) {
       for (const family of record.mod_ecosystem_v1?.families ?? [])
         if (!known.has(family))
           throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
+      for (const format of record.mod_ecosystem_v1?.formats ?? [])
+        if (!formats.has(format))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown format ${format}.`);
+    }
   }
   if (new Set(authored.map((record) => record.listing.id)).size !== authored.length)
     throw new Error("Catalog source has duplicate stable listing IDs.");

@@ -33,14 +33,29 @@ export interface ModEcosystemFamily {
   portals: ModEcosystemPortal[];
 }
 
+/**
+ * A mod format that an emulator community publishes for the original game,
+ * and that some ports load as is. Its links resolve per original game.
+ */
+export interface ModEcosystemFormat {
+  id: string;
+  /** Player-facing format name, such as "Dolphin texture packs". */
+  name: string;
+  /** Instructions for the original game's community link, at most 400 bytes. */
+  instructions: string;
+}
+
 export interface ModEcosystemRegistry {
   format_version: 1;
   families: ModEcosystemFamily[];
+  formats?: ModEcosystemFormat[];
 }
 
 /** A port record's reviewed membership in one or more families. */
 export interface ModEcosystemDeclaration {
-  families: string[];
+  families?: string[];
+  /** Emulator mod formats the port states it loads; see ModEcosystemFormat. */
+  formats?: string[];
   /** Commit-pinned upstream lines that establish membership. */
   evidence_urls: string[];
 }
@@ -59,11 +74,27 @@ export function checkModEcosystemRegistry(value: unknown): ModEcosystemRegistry 
   if (
     !isRecord(value) ||
     value.format_version !== 1 ||
-    Object.keys(value).length !== 2 ||
+    !Object.keys(value).every((key) => ["format_version", "families", "formats"].includes(key)) ||
     !Array.isArray(value.families) ||
-    value.families.length > maximumFamilies
+    value.families.length > maximumFamilies ||
+    (value.formats !== undefined &&
+      (!Array.isArray(value.formats) || value.formats.length > maximumFamilies))
   )
     throw new Error("Invalid mod ecosystem registry.");
+  const formatIds = new Set<string>();
+  for (const format of (value.formats ?? []) as unknown[]) {
+    if (
+      !isRecord(format) ||
+      Object.keys(format).length !== 3 ||
+      typeof format.id !== "string" ||
+      !familyId.test(format.id) ||
+      formatIds.has(format.id) ||
+      !text(format.name, 80) ||
+      !text(format.instructions, 400)
+    )
+      throw new Error("Invalid mod ecosystem format.");
+    formatIds.add(format.id);
+  }
   const ids = new Set<string>();
   const portalIds = new Set<string>();
   for (const family of value.families as unknown[]) {
@@ -139,12 +170,12 @@ export function committedModEcosystemRegistry() {
 export function checkModEcosystemDeclaration(value: unknown): ModEcosystemDeclaration {
   if (
     !isRecord(value) ||
-    Object.keys(value).length !== 2 ||
-    !Array.isArray(value.families) ||
-    value.families.length < 1 ||
-    value.families.length > maximumDeclaredFamilies ||
-    !value.families.every((id) => typeof id === "string" && familyId.test(id)) ||
-    new Set(value.families).size !== value.families.length ||
+    !Object.keys(value).every((key) => ["families", "formats", "evidence_urls"].includes(key)) ||
+    !identifiers(value.families) ||
+    !identifiers(value.formats) ||
+    ((value.families as unknown[] | undefined)?.length ?? 0) +
+      ((value.formats as unknown[] | undefined)?.length ?? 0) <
+      1 ||
     !Array.isArray(value.evidence_urls) ||
     value.evidence_urls.length < 1 ||
     value.evidence_urls.length > maximumEvidence ||
@@ -156,6 +187,18 @@ export function checkModEcosystemDeclaration(value: unknown): ModEcosystemDeclar
       "mod_ecosystem_v1 requires known families and commit-pinned GitHub evidence lines.",
     );
   return value as unknown as ModEcosystemDeclaration;
+}
+
+/** An optional, non-empty, bounded list of unique registry identifiers. */
+function identifiers(value: unknown) {
+  return (
+    value === undefined ||
+    (Array.isArray(value) &&
+      value.length >= 1 &&
+      value.length <= maximumDeclaredFamilies &&
+      value.every((id) => typeof id === "string" && familyId.test(id)) &&
+      new Set(value).size === value.length)
+  );
 }
 
 function comparable(url: string) {
@@ -195,7 +238,7 @@ export function projectModEcosystemWebsites<T extends { mod_portals?: ModEcosyst
     if (source?.kind === "quaddicted") taken.add("quaddicted.com/db/v2");
     if (typeof source?.url === "string") taken.add(comparable(source.url));
   }
-  for (const id of declaration.families) {
+  for (const id of declaration.families ?? []) {
     const family = families.get(id);
     if (!family) throw new Error(`mod_ecosystem_v1 names unknown family ${id}.`);
     for (const portal of family.portals) {

@@ -31,5 +31,11 @@
       "game_slug": "the-legend-of-zelda-a-link-between-worlds",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["citra-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/spacestate1/albw-native/blob/a9e21e6b0ac7fbe4fe9632d9aeafa3462e029bb9/README.md#L144"
+    ]
   }
 }

@@ -93,3 +93,35 @@ Held:
 Nexus Mods refuses unattended page loads, so its game domains were confirmed
 from its public games list (for example 16,598 Morrowind and 42,545 New Vegas
 mods on 2026-11-28).
+
+## Emulator formats declared by the format change
+
+Of 169 mod-capable ports whose README names an emulator format, 79 had a unique
+GameBanana title match for their original game. Each candidate line was read,
+and each matched section was checked against the port's edition. 21
+explicitly state that the port loads mods in that emulator's format:
+
+| Format                | Listings |
+| --------------------- | -------- |
+| Dolphin texture packs | 7        |
+| Switch RomFS mods     | 6        |
+| PCSX2 texture packs   | 4        |
+| PPSSPP texture packs  | 2        |
+| Citra texture packs   | 2        |
+
+A title match is not an edition match, so these declarations were held:
+
+- **both Cemu Wind Waker HD ports:** the title matches the GameCube section,
+  not Wind Waker HD
+- **both God of War PS2 ports:** GameBanana's "God of War" section dates from
+  after the 2018 game's PC release
+- **Silent Hill:** the section's edition is unclear
+
+Also held:
+
+- lines that only describe dumping `exefs` and `romfs`
+- comparisons such as "as in Dolphin"
+- unrelated shadPS4 mentions
+- N64 texture formats, whose GameBanana sections mostly hold PC-port mods
+
+A later declaration links further ports once their section is checked.

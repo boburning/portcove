@@ -243,5 +243,42 @@
         }
       ]
     }
+  ],
+  "formats": [
+    {
+      "id": "dolphin-texture-pack",
+      "name": "Dolphin texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the Dolphin emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "switch-layeredfs",
+      "name": "Switch RomFS mods",
+      "instructions": "GameBanana's section for the original game. This port loads RomFS (LayeredFS) mods made for the Switch and its emulators. Other kinds of mods there may not work."
+    },
+    {
+      "id": "pcsx2-texture-pack",
+      "name": "PCSX2 texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the PCSX2 emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "ppsspp-texture-pack",
+      "name": "PPSSPP texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the PPSSPP emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "cemu-graphic-pack",
+      "name": "Cemu graphic packs",
+      "instructions": "GameBanana's section for the original game. This port loads graphic packs made for the Cemu emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "duckstation-texture-pack",
+      "name": "DuckStation texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the DuckStation emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "citra-texture-pack",
+      "name": "Citra texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the Citra and Azahar emulators. Other kinds of mods there may not work."
+    }
   ]
 }

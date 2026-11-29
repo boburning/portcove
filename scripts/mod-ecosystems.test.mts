@@ -198,4 +198,40 @@ void test("every reassembly derives the same family links or refuses", async () 
     () => assembleCatalogRecords(shared, unknown, source.generation.facts, source.mod_ecosystems),
     /unknown family nope/u,
   );
+  const unknownFormat = source.authored.map((record) =>
+    record.mod_ecosystem_v1?.formats
+      ? { ...record, mod_ecosystem_v1: { ...record.mod_ecosystem_v1, formats: ["nope"] } }
+      : record,
+  );
+  assert.throws(
+    () =>
+      assembleCatalogRecords(shared, unknownFormat, source.generation.facts, source.mod_ecosystems),
+    /unknown format nope/u,
+  );
+});
+
+void test("formats are declared alone or beside families and must be known", () => {
+  const withFormats = checkModEcosystemRegistry({
+    format_version: 1,
+    families: [],
+    formats: [{ id: "dolphin-texture-pack", name: "Dolphin texture packs", instructions: "x" }],
+  });
+  assert.equal(withFormats.formats?.length, 1);
+  assert.throws(() =>
+    checkModEcosystemRegistry({
+      format_version: 1,
+      families: [],
+      formats: [{ id: "x", name: "<b>", instructions: "x" }],
+    }),
+  );
+  assert.deepEqual(
+    checkModEcosystemDeclaration({ formats: ["dolphin-texture-pack"], evidence_urls: evidence }),
+    { formats: ["dolphin-texture-pack"], evidence_urls: evidence },
+  );
+  for (const bad of [
+    { evidence_urls: evidence },
+    { formats: [], evidence_urls: evidence },
+    { formats: ["a", "a"], evidence_urls: evidence },
+  ])
+    assert.throws(() => checkModEcosystemDeclaration(bad), JSON.stringify(bad));
 });

@@ -1374,9 +1374,14 @@ export async function advanceCatalogObservations(
     gameBananaSectionsDue(state.gamebanana_sections, now())
   ) {
     const listingNames = new Set<string>();
+    const originalTitles = new Set<string>();
     for (const source of sources)
       for (const port of source.ports)
-        if (port.listing) listingNames.add(comparableTitle(port.listing.name));
+        if (port.listing) {
+          listingNames.add(comparableTitle(port.listing.name));
+          const original = comparableTitle(port.listing.original_game_title);
+          if (original) originalTitles.add(original);
+        }
     // Its own 90 s cap keeps a slow provider from consuming the batch that
     // carries scheduled release work.
     const laneDeadline = Math.min(deadline - 5000, now() + 90_000);
@@ -1386,6 +1391,7 @@ export async function advanceCatalogObservations(
       cadenceMs: 7 * 24 * 3600_000,
       staleAfterMs: 28 * 24 * 3600_000,
       listingNames,
+      originalTitles,
       read: gameBananaReader(options.gameBananaFetch, () => laneDeadline - now(), options.signal),
     });
     gameBananaSummary = {
