@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
-    "original_game_title": "Ratchet & Clank: Full Frontal Assault"
+    "original_game_title": "Ratchet & Clank: Full Frontal Assault",
+    "artwork": {
+      "game_id": 1797,
+      "cover_id": 97224,
+      "image_id": "co230o",
+      "image_sha256": "ec438e56788e911f2b385da0b0ba7f4f3c96f76c3c68ba4515866eb17428690d",
+      "game_slug": "ratchet-clank-full-frontal-assault",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/crazytaxi-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Crazy Taxi"
+    "original_game_title": "Crazy Taxi",
+    "artwork": {
+      "game_id": 1805,
+      "cover_id": 352266,
+      "image_id": "co7jt6",
+      "image_sha256": "bf764a88226000563188ac2c645c6a9933d99956cbd325644a7f49d6e8e43034",
+      "game_slug": "crazy-taxi",
+      "match_kind": "underlying-game"
+    }
   }
 }

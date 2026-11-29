@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "age-of-empires-ii-definitive-edition-freeage",
+    "project_url": "https://github.com/puzzlepaint/freeage",
+    "name": "Age of Empires II: Definitive Edition / freeage (puzzlepaint)",
+    "summary": "An open-source reimplementation of the game engine of Age of Empires 2: Definitive Edition.",
+    "issue_number": 7323,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "age-of-empires-ii-definitive-edition",
+      "evidence_urls": ["https://github.com/puzzlepaint/freeage"],
+      "source_editions": []
+    },
+    "original_game_title": "Age of Empires II: Definitive Edition"
+  }
+}

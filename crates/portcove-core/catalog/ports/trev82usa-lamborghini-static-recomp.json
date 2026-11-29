@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/trev82usa/Lamborghini-static-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Lamborghini"
+    "original_game_title": "Lamborghini",
+    "artwork": {
+      "game_id": 201970,
+      "cover_id": 491036,
+      "image_id": "coaivw",
+      "image_sha256": "b27383e914bd1e2870d904336f7cab035154f6635b6ff668d7223bc8c1fc2be8",
+      "game_slug": "lamborghini",
+      "match_kind": "underlying-game"
+    }
   }
 }

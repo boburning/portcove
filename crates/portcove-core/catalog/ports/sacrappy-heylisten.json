@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "The Legend of Zelda: Ocarina of Time"
+    "original_game_title": "The Legend of Zelda: Ocarina of Time",
+    "artwork": {
+      "game_id": 405460,
+      "cover_id": 600255,
+      "image_id": "cocv5r",
+      "image_sha256": "388a73db13d6354c3ecf0af668fc79f8e813b030827ad09db1d54f6e69d166f0",
+      "game_slug": "the-legend-of-zelda-ocarina-of-time--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

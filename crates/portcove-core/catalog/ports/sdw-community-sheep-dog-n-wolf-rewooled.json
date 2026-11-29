@@ -34,9 +34,19 @@
       "id": "sheep-dog-n-wolf",
       "evidence_urls": [
         "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/v1.1.3/README.md",
-        "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled"
+        "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled",
+        "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/a59781d1f91a0c46186c724efa440bd23316b139/README.md#L7-L20"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sheep-dog-n-wolf-pc",
+          "title": "Sheep, Dog 'n' Wolf (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/a59781d1f91a0c46186c724efa440bd23316b139/README.md#L7-L20"
+          ]
+        }
+      ]
     }
   },
   "integration": {

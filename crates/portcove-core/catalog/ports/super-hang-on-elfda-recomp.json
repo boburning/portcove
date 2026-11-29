@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Super Hang-On"
+    "original_game_title": "Super Hang-On",
+    "artwork": {
+      "game_id": 6145,
+      "cover_id": 231412,
+      "image_id": "co4yk4",
+      "image_sha256": "708a0f0773de1f3510a26fef7e1233762905e4c44088ece2d9950bfb3cb0e800",
+      "game_slug": "super-hang-on",
+      "match_kind": "underlying-game"
+    }
   }
 }

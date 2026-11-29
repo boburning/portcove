@@ -136,6 +136,8 @@ import {
   stopConditionNames,
   stopIssueBody,
   tableDelta,
+  inspectionsArtifactPrefix,
+  retainedInspectionCandidates,
   type ProviderRelease,
   type RunRecord,
   type WorkerSummary,
@@ -4257,7 +4259,9 @@ void test("the workflow retains inspections independently and binds reuse to the
           name?: string;
           if?: string;
           run?: string;
-          with?: { path?: string; key?: string };
+          uses?: string;
+          "continue-on-error"?: boolean;
+          with?: { path?: string; key?: string; name?: string; "retention-days"?: number };
         }[];
       }
     >;
@@ -4291,6 +4295,33 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.match(saved?.if ?? "", /env\.DRY_RUN != 'true'/u);
   const generate = combine!.steps.findIndex((step) => step.id === "generate");
   assert.ok(saved && combine!.steps.indexOf(saved) < generate);
+  // The cache can be evicted; the same receipts are kept as a run artifact and
+  // restored by exact name, only from this repository's own main runs, before
+  // the sealed-proposal recovery, and moved into place only when complete.
+  const kept = combine!.steps.find(
+    (step) => step.name === "Keep completed inspections where cache eviction cannot reach them",
+  );
+  const fromArtifact = prepare.steps.find(
+    (step) =>
+      step.name === "Restore retained inspections from an earlier run when the cache was evicted",
+  );
+  assert.ok(kept && fromArtifact);
+  assert.match(kept.uses ?? "", /^actions\/upload-artifact@[0-9a-f]{40}$/u);
+  assert.match(kept.if ?? "", /env\.DRY_RUN != 'true'/u);
+  assert.equal(kept.with?.path, restored?.with?.path);
+  assert.equal(
+    kept.with?.name,
+    "listing-facts-inspections-${{ github.run_id }}-${{ github.run_attempt }}",
+  );
+  assert.ok(combine!.steps.indexOf(kept) < generate);
+  assert.equal(fromArtifact["continue-on-error"], true);
+  assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(fromArtifact));
+  assert.ok(prepare.steps.indexOf(fromArtifact) < prepare.steps.indexOf(recovery));
+  assert.match(
+    fromArtifact.run ?? "",
+    /listing-facts-batch\.mts restore-retained-inspections[\s\S]*--run-id "\$GITHUB_RUN_ID" --run-attempt "\$GITHUB_RUN_ATTEMPT"[\s\S]*--output "\$WORK\/inspection-receipts\/facts\.json"/u,
+  );
+  assert.ok(kept.with?.name?.startsWith(inspectionsArtifactPrefix));
   assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",
@@ -4568,4 +4599,40 @@ void test("reproduction transfer reports partial and missing shard measurements 
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+void test("retained inspections come only from this repository's own main runs, newest attempt first", () => {
+  const repo = "boburning/portcove";
+  const run = (id: number, attempt: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    run_attempt: attempt,
+    head_branch: "main",
+    event: "schedule",
+    head_repository: { full_name: repo },
+    ...extra,
+  });
+  const runs = {
+    workflow_runs: [
+      run(50, 3),
+      run(40, 2, { event: "workflow_dispatch" }),
+      run(30, 1, { head_branch: "feature" }),
+      run(20, 1, { head_repository: { full_name: "fork/portcove" } }),
+      run(10, 1, { event: "push" }),
+      run(5, 1),
+    ],
+  };
+  // The current run (50, attempt 3) offers only its own earlier attempts.
+  assert.deepEqual(retainedInspectionCandidates(runs, repo, { runId: "50", attempt: 3 }), [
+    { runId: "50", name: "listing-facts-inspections-50-2" },
+    { runId: "50", name: "listing-facts-inspections-50-1" },
+    { runId: "40", name: "listing-facts-inspections-40-2" },
+    { runId: "40", name: "listing-facts-inspections-40-1" },
+    { runId: "5", name: "listing-facts-inspections-5-1" },
+  ]);
+  // A first attempt offers nothing of its own.
+  assert.deepEqual(
+    retainedInspectionCandidates({ workflow_runs: [run(7, 1)] }, repo, { runId: "7", attempt: 1 }),
+    [],
+  );
+  assert.deepEqual(retainedInspectionCandidates(undefined, repo, { runId: "1", attempt: 1 }), []);
 });

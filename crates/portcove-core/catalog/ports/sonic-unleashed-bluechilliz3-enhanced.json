@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/bluechilliz3/Enhanced-UnRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Sonic Unleashed"
+    "original_game_title": "Sonic Unleashed",
+    "artwork": {
+      "game_id": 5169,
+      "cover_id": 133729,
+      "image_id": "co2v6p",
+      "image_sha256": "0be01511907ccb2582f790593ddbeaae529a23d5f669050089fc908d5f46cb38",
+      "game_slug": "sonic-unleashed",
+      "match_kind": "underlying-game"
+    }
   }
 }

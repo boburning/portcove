@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "darkplaces-quake",
+    "project_url": "https://github.com/DarkPlacesEngine/DarkPlaces",
+    "name": "Quake / DarkPlaces",
+    "summary": "The DarkPlaces Quake engine, created by LadyHavoc. Official Git repository (replaces SVN).",
+    "issue_number": 6796,
+    "listed_at": "2026-11-29"
+  },
+  "original_game_review": {
+    "disposition": "framework",
+    "reason": "DarkPlaces is a multi-game Quake-engine source port, not one game, so a single original-game identity would misstate its scope.",
+    "evidence_urls": ["https://github.com/DarkPlacesEngine/DarkPlaces"]
+  }
+}

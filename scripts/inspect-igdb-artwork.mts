@@ -175,6 +175,7 @@ interface ObservedGame {
   version_parent?: number | null;
   version_title?: string | null;
   game_type?: { type?: string } | null;
+  parent_game?: number | null;
 }
 interface ImageContent {
   sha256: string;
@@ -435,7 +436,7 @@ function websiteKey(value: unknown) {
   }
 }
 
-function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
+function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity, portGuard = true) {
   if (declared.game_id != null && game.id !== declared.game_id) return false;
   if (declared.slug != null && game.slug !== declared.slug) return false;
   const names = [
@@ -467,6 +468,7 @@ function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
     // An IGDB port entry is a separate system release; it never represents a
     // reviewed source edition on a different system.
     if (
+      portGuard &&
       declared.platform_hint_ids?.length &&
       game.game_type?.type === "Port" &&
       !declared.platform_hint_ids.some(
@@ -516,6 +518,7 @@ function validObservedMetadata(game: unknown): game is ObservedGame {
   )
     return false;
   if (!validOptionalList(game.platforms, positiveId)) return false;
+  if (game.parent_game != null && !positiveId(game.parent_game)) return false;
   if (
     game.game_type != null &&
     (!isRecord(game.game_type) ||
@@ -556,8 +559,46 @@ function identifiedGame(
             declared.platform_hint_ids!.some((id) => game.platforms!.includes(id)),
         )
       : [];
-  const eligible = hinted.length === 1 ? hinted : exact;
-  const game = eligible.length === 1 ? eligible[0] : undefined;
+  // Without reviewed systems, IGDB's own relationships separate one game
+  // family: a Mod or Port folds only into a candidate parent, never away from
+  // the one entry that carries the declared title. Remakes and other games
+  // stay distinct.
+  const primary = (game: ObservedGame) =>
+    declared.names.some((name) => nameKey(name) === nameKey(game.name));
+  // A Mod or Port folds into another exact candidate that IGDB names as its
+  // parent, unless only the folded entry carries the declared title itself.
+  const folded = (game: ObservedGame) => {
+    if (game.game_type?.type !== "Mod" && game.game_type?.type !== "Port") return false;
+    const parent = exact.find(({ id }) => id === game.parent_game);
+    return parent !== undefined && (primary(parent) || !primary(game));
+  };
+  const familyRoots =
+    exact.length > 1 &&
+    !declared.platform_hint_ids?.length &&
+    declared.kind === "underlying-game" &&
+    declared.game_id == null
+      ? exact.filter((game) => !folded(game))
+      : [];
+  // A lone Mod or Port whose parent is not a candidate belongs to an
+  // unmatched game, not the identified original.
+  const roots =
+    familyRoots.length === 1 &&
+    (familyRoots[0]!.game_type?.type === "Port" || familyRoots[0]!.game_type?.type === "Mod") &&
+    !exact.some(({ id }) => id === familyRoots[0]!.parent_game)
+      ? []
+      : familyRoots;
+  const eligible = hinted.length === 1 ? hinted : roots.length === 1 ? roots : exact;
+  let game = eligible.length === 1 ? eligible[0] : undefined;
+  // The Port guard only narrows. When it leaves one game that was not
+  // released on any reviewed system, the other system releases remain
+  // unexplained, so the identity stays ambiguous.
+  if (
+    game &&
+    declared.platform_hint_ids?.length &&
+    !declared.platform_hint_ids.some((id) => game.platforms?.includes(id)) &&
+    values.filter((candidate) => matchesIdentity(candidate, declared, false)).length > 1
+  )
+    return { reason: "identity-not-unique" };
   return game
     ? { game }
     : { reason: eligible.length > 1 ? "identity-not-unique" : "identity-mismatch" };
@@ -1737,7 +1778,7 @@ export function createIgdbInspector(
       const verified = declaredIdentity(identity, undefined, true);
       return inspectMetadata(
         "games",
-        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,game_type.type,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
+        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,game_type.type,parent_game,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
           verified.game_id != null
             ? `id = ${verified.game_id}`
             : verified.names

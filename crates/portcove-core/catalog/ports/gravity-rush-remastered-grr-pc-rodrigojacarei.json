@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/rodrigojacarei/grr_pc"],
       "source_editions": []
     },
-    "original_game_title": "Gravity Rush Remastered"
+    "original_game_title": "Gravity Rush Remastered",
+    "artwork": {
+      "game_id": 12529,
+      "cover_id": 380019,
+      "image_id": "co8583",
+      "image_sha256": "243ece6c8ab605ee2eb8dc104865838a89a7eabb079adc02a816102b1bfacf0b",
+      "game_slug": "gravity-rush-remastered",
+      "match_kind": "underlying-game"
+    }
   }
 }

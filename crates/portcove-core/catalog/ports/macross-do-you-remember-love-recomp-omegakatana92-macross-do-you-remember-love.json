@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "macross-do-you-remember-love-recomp-omegakatana92-macross-do-you-remember-love",
+    "project_url": "https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp",
+    "name": "Macross: Do You Remember Love? / Macross-Do-You-Remember-Love-Recomp (omegakatana92)",
+    "summary": "A complete and playable PSX recompilation of Macross: Do You Remember Love? Built using mstan's PSXRecomp with full multi-disc support for both Disc 1 and Disc 2. No original ROM, BIN, CUE, disc images, or copyrighted game assets are included.",
+    "issue_number": 3521,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "macross-do-you-remember-love",
+      "evidence_urls": ["https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Macross: Do You Remember Love?"
+  }
+}

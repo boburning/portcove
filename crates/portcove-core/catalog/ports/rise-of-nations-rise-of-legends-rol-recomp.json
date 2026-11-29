@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "rise-of-nations-rise-of-legends",
-      "evidence_urls": ["https://github.com/sp00nznet/rol"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sp00nznet/rol",
+        "https://github.com/sp00nznet/rol/blob/92f17eca133525eb9d76bb3abddd587bf0c375a4/README.md#L20-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "rise-of-nations-rise-of-legends-windows-2-5",
+          "title": "Rise of Nations: Rise of Legends (Windows, 2.5)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/rol/blob/92f17eca133525eb9d76bb3abddd587bf0c375a4/README.md#L20-L23"
+          ]
+        }
+      ]
     },
     "original_game_title": "Rise of Nations: Rise of Legends",
     "artwork": {

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
       "source_editions": []
     },
-    "original_game_title": "Mortal Kombat: Deception"
+    "original_game_title": "Mortal Kombat: Deception",
+    "artwork": {
+      "game_id": 1613,
+      "cover_id": 94066,
+      "image_id": "co20ky",
+      "image_sha256": "5fa2df9289a56d92ba938b57fdae7515aee041c954260fa4e093fb215d646876",
+      "game_slug": "mortal-kombat-deception",
+      "match_kind": "underlying-game"
+    }
   }
 }

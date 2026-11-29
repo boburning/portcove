@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Aliens versus Predator: Extinction"
+    "original_game_title": "Aliens versus Predator: Extinction",
+    "artwork": {
+      "game_id": 5720,
+      "cover_id": 440231,
+      "image_id": "co9fon",
+      "image_sha256": "951c7b00cdf178405286a2f71b1488a040dd55cf06afe6ab59b093906c3317cc",
+      "game_slug": "aliens-versus-predator-extinction",
+      "match_kind": "underlying-game"
+    }
   }
 }

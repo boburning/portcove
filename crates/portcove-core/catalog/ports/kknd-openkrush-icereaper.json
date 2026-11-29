@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/IceReaper/OpenKrush"],
       "source_editions": []
     },
-    "original_game_title": "KKnD"
+    "original_game_title": "KKnD",
+    "artwork": {
+      "game_id": 71738,
+      "cover_id": 357153,
+      "image_id": "co7nkx",
+      "image_sha256": "a0f9fb5291d19e127ba6a2326d78ac07a9214f47549e473fdeb4e0bde6812c2e",
+      "game_slug": "kknd-krush-kill-n-destroy",
+      "match_kind": "underlying-game"
+    }
   }
 }

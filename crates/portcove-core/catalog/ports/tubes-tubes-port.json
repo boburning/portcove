@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tubes",
-      "evidence_urls": ["https://github.com/stev0760/tubes-port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/stev0760/tubes-port",
+        "https://github.com/stev0760/tubes-port/blob/bdb5e61473ae3c2845f6afdd07ea0e69b3d1fd48/README.md#L3-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "tubes-dos",
+          "title": "Tubes (DOS, 1994)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/stev0760/tubes-port/blob/bdb5e61473ae3c2845f6afdd07ea0e69b3d1fd48/README.md#L3-L18"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tubes",
     "artwork": {

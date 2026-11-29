@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Halo 2"
+    "original_game_title": "Halo 2",
+    "artwork": {
+      "game_id": 986,
+      "cover_id": 89683,
+      "image_id": "co1x77",
+      "image_sha256": "0f8dc17248ec17180cfd4e8b3274456e671bd9a235012759c8d6070a78a2ae2d",
+      "game_slug": "halo-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

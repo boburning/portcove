@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "macross-plus-game-edition-omegakatana92-macross-plus-game-edition",
+    "project_url": "https://github.com/omegakatana92/Macross-Plus-Game-Edition",
+    "name": "Macross Plus: Game Edition / Macross-Plus-Game-Edition (omegakatana92)",
+    "summary": "This is a fan made port for the japanese only game Macross Plus game edition for the sony psx and users must supply with their own rom and iso.",
+    "issue_number": 3516,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "macross-plus-game-edition",
+      "evidence_urls": ["https://github.com/omegakatana92/Macross-Plus-Game-Edition"],
+      "source_editions": []
+    },
+    "original_game_title": "Macross Plus: Game Edition"
+  }
+}

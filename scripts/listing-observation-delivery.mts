@@ -243,8 +243,18 @@ function withoutArtwork(record: Record<string, unknown>) {
   return comparable;
 }
 
+// The player-facing summary and manual setup guide are prose that release
+// collection never reads. Editing them keeps the signed observation; the
+// observer still binds the full declaration and re-reads that scope itself.
+function withoutPlayerProse(record: Record<string, unknown>) {
+  const comparable = { ...record };
+  delete comparable.summary;
+  delete comparable.manual_setup;
+  return comparable;
+}
+
 function releaseObservationListingHash(listing: Record<string, unknown>) {
-  return listingDeclarationHash(withoutArtwork(listing));
+  return listingDeclarationHash(withoutPlayerProse(withoutArtwork(listing)));
 }
 
 /** Appended original-game evidence URLs and added descriptive editions do not

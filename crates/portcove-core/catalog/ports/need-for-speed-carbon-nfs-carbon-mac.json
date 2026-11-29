@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/vasist15-source/nfs-carbon-mac"],
       "source_editions": []
     },
-    "original_game_title": "Need for Speed: Carbon"
+    "original_game_title": "Need for Speed: Carbon",
+    "artwork": {
+      "game_id": 99,
+      "cover_id": 93656,
+      "image_id": "co209k",
+      "image_sha256": "2819bcf9df96d507f27cdf3b3806b041198c79e882a4528254695b7f7ca55e6e",
+      "game_slug": "need-for-speed-carbon",
+      "match_kind": "underlying-game"
+    }
   }
 }

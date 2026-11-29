@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "OutRun 2"
+    "original_game_title": "OutRun 2",
+    "artwork": {
+      "game_id": 2052,
+      "cover_id": 503560,
+      "image_id": "coasjs",
+      "image_sha256": "fe110c06ff544a03f6a44d002cb677f8838d5198f9004a49a552d653aef81d2d",
+      "game_slug": "outrun-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

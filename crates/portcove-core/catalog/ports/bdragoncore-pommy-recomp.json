@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/bdragoncore/pommy-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Bomberman 64: The Second Attack!"
+    "original_game_title": "Bomberman 64: The Second Attack!",
+    "artwork": {
+      "game_id": 3452,
+      "cover_id": 277948,
+      "image_id": "co5ygs",
+      "image_sha256": "e47bab542dd9f8717a4cef233ee8cd9c651e3a37528119c49f5ea346b8290000",
+      "game_slug": "bomberman-64-the-second-attack",
+      "match_kind": "underlying-game"
+    }
   }
 }

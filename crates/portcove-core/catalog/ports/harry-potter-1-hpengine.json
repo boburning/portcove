@@ -41,6 +41,14 @@
         }
       ]
     },
-    "original_game_title": "Harry Potter and the Sorcerer's Stone"
+    "original_game_title": "Harry Potter and the Sorcerer's Stone",
+    "artwork": {
+      "game_id": 112660,
+      "cover_id": 165205,
+      "image_id": "co3jh1",
+      "image_sha256": "704c56f1b55e5857be2293af08efe50f46a3748ff564c478618248198824cc76",
+      "game_slug": "harry-potter-and-the-sorcerers-stone--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "aidyn-chronicles-the-first-mage",
-      "evidence_urls": ["https://github.com/spitzdano/AidynReChronicled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/spitzdano/AidynReChronicled",
+        "https://github.com/spitzdano/AidynReChronicled/blob/f3d957351a5675c8b9e05190d2e6a71e4c1e915d/README.md#L20-L24"
+      ],
+      "source_editions": [
+        {
+          "id": "aidyn-chronicles-the-first-mage-nintendo-64",
+          "title": "Aidyn Chronicles: The First Mage (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/spitzdano/AidynReChronicled/blob/f3d957351a5675c8b9e05190d2e6a71e4c1e915d/README.md#L20-L24"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Aidyn Chronicles: The First Mage"
+    "original_game_title": "Aidyn Chronicles: The First Mage",
+    "artwork": {
+      "game_id": 2850,
+      "cover_id": 449969,
+      "image_id": "co9n75",
+      "image_sha256": "672d62ba40f8273db0ff7c5463cf2a2e45b50441ed0ea8b760cc49e589b2b626",
+      "game_slug": "aidyn-chronicles-the-first-mage",
+      "match_kind": "underlying-game"
+    }
   }
 }

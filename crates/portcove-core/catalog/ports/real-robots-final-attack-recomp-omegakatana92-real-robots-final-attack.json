@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "real-robots-final-attack-recomp-omegakatana92-real-robots-final-attack",
+    "project_url": "https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp",
+    "name": "Real Robots: Final Attack / Real-Robots-Final-Attack-Recomp (omegakatana92)",
+    "summary": "This is a fan made port for the japanese only game real robots final attack for the sony psx and users must supply with their own rom and iso.",
+    "issue_number": 3517,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "real-robots-final-attack",
+      "evidence_urls": ["https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Real Robots: Final Attack"
+  }
+}

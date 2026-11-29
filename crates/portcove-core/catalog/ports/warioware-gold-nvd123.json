@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/nvd123-YT/WarioWareGoldRecomp"],
       "source_editions": []
     },
-    "original_game_title": "WarioWare Gold"
+    "original_game_title": "WarioWare Gold",
+    "artwork": {
+      "game_id": 90108,
+      "cover_id": 88932,
+      "image_id": "co1wmc",
+      "image_sha256": "929f4bd31e3d35913073d7adda72ec9454122d036becae956672db6d6d2ba39e",
+      "game_slug": "warioware-gold",
+      "match_kind": "underlying-game"
+    }
   }
 }

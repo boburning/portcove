@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Buffy the Vampire Slayer"
+    "original_game_title": "Buffy the Vampire Slayer",
+    "artwork": {
+      "game_id": 5760,
+      "cover_id": 122583,
+      "image_id": "co2ml3",
+      "image_sha256": "3d4a402a097ac960c232b7489d2a7aabb5883e852e3d14ad39ab5bc8f14f3020",
+      "game_slug": "buffy-the-vampire-slayer",
+      "match_kind": "underlying-game"
+    }
   }
 }

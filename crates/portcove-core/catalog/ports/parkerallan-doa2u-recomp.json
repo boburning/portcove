@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/parkerallan/doa2u-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Dead or Alive 2 Ultimate"
+    "original_game_title": "Dead or Alive 2 Ultimate",
+    "artwork": {
+      "game_id": 47302,
+      "cover_id": 508698,
+      "image_id": "coawii",
+      "image_sha256": "26f3bd24d8a43f215858bbd2015f9d5a4a09adcf72b54dd96be18b81a7653bcf",
+      "game_slug": "dead-or-alive-2-ultimate",
+      "match_kind": "underlying-game"
+    }
   }
 }

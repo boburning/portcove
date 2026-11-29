@@ -2494,6 +2494,7 @@ export async function advanceCatalogObservations(
     // The source's last retained continuation position, so a failure outside
     // the observation itself still states where the next run resumes.
     let retainedCursor: string | null = null;
+    let failureStage = "binding repository identity";
     try {
       const configured = isConfigured(source);
       if (
@@ -2521,6 +2522,7 @@ export async function advanceCatalogObservations(
         progress.repository_id = identity;
         await commitCheckpoint();
       }
+      failureStage = "preparing the observation configuration";
       const projectionPolicy = listingProjectionBinding(source);
       const config: ObserverConfig = configured
         ? configuredCandidateObserverConfig(template)
@@ -2551,12 +2553,15 @@ export async function advanceCatalogObservations(
           });
       const configHash = observationHash(config);
       const saveSourceCheckpoint = async (checkpoint: unknown) => {
+        const priorStage = failureStage;
+        failureStage = "saving the source checkpoint";
         await options.save(config, checkpoint);
-        if (progress.current_config && observationHash(progress.current_config) === configHash)
-          return;
-        if (progress.current_config) progress.retired_configs.push(progress.current_config);
-        progress.current_config = config;
-        await commitCheckpoint();
+        if (!progress.current_config || observationHash(progress.current_config) !== configHash) {
+          if (progress.current_config) progress.retired_configs.push(progress.current_config);
+          progress.current_config = config;
+          await commitCheckpoint();
+        }
+        failureStage = priorStage;
       };
       const policies: unknown[] = [];
       const scoped = (observation: ProviderObservation, portId: string) => ({
@@ -2700,7 +2705,9 @@ export async function advanceCatalogObservations(
         }
         return selection.release_ids;
       };
+      failureStage = "acquiring the source checkpoint lock";
       const result = await options.withSourceLock(config, async () => {
+        failureStage = "loading the source checkpoint";
         const retainedSource = decodeStoredObserverCheckpoint(
           await options.load(config),
           deadline,
@@ -2736,6 +2743,7 @@ export async function advanceCatalogObservations(
         retainedCursor = continuationCursor(
           isRecord(priorSource) ? priorSource.continuation : null,
         );
+        failureStage = "collecting and projecting the source observation";
         const result = await advanceObservation(config, priorSource, {
           deadline,
           ...(options.fetch ? { fetch: options.fetch } : {}),
@@ -2763,7 +2771,10 @@ export async function advanceCatalogObservations(
             );
           },
         });
-        if (offlinePolicyOnly && result.report.transition === "deferred") return result;
+        if (offlinePolicyOnly && result.report.transition === "deferred") {
+          failureStage = "releasing the source checkpoint lock";
+          return result;
+        }
         const continuation = result.checkpoint.continuation;
         const readProgress =
           continuation &&
@@ -2775,6 +2786,7 @@ export async function advanceCatalogObservations(
         // Historical projections retain their own facts/definition identities.
         // A changed configuration may have no current observation at all.
         const fallback = progress.last_complete_policies;
+        failureStage = "collecting optional original and build evidence";
         const readOriginalRecognition = options.readOriginalRecognition;
         if (!result.report.exception && readOriginalRecognition) {
           const account = {
@@ -3002,9 +3014,12 @@ export async function advanceCatalogObservations(
             policy[evidenceKey] = { state: recognitionState, last_complete: complete };
           }
         }
+        failureStage = "exporting the source handoff";
         await options.export(source, config, result, result.report.exception ? fallback : policies);
+        failureStage = "releasing the source checkpoint lock";
         return result;
       });
+      failureStage = "recording the source result";
       if (offlinePolicyOnly && result.report.transition === "deferred") continue;
       if (result.report.exception) {
         if (
@@ -3155,7 +3170,7 @@ export async function advanceCatalogObservations(
         details:
           error instanceof ObservationFailure
             ? error.message
-            : "Source operation failed before an observation could be completed; inspect its exact scope and retained execution evidence.",
+            : `Unexpected source failure. Last recorded operation was ${failureStage}.`,
         coverage: progress.coverage,
       });
     }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
       "source_editions": []
     },
-    "original_game_title": "Mortal Kombat: Armageddon"
+    "original_game_title": "Mortal Kombat: Armageddon",
+    "artwork": {
+      "game_id": 1616,
+      "cover_id": 90739,
+      "image_id": "co1y0j",
+      "image_sha256": "0a2796bd5f05865055813a7f68fa078be059330e399742cc7452f2de9ac1dc63",
+      "game_slug": "mortal-kombat-armageddon",
+      "match_kind": "underlying-game"
+    }
   }
 }

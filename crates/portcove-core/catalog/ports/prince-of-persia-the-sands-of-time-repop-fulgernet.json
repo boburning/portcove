@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Prince of Persia: The Sands of Time"
+    "original_game_title": "Prince of Persia: The Sands of Time",
+    "artwork": {
+      "game_id": 836,
+      "cover_id": 224517,
+      "image_id": "co4t8l",
+      "image_sha256": "0055a919ece65a39a4c5071de84cf67d66b1931fd59865326efec1c5efef6371",
+      "game_slug": "prince-of-persia-the-sands-of-time",
+      "match_kind": "underlying-game"
+    }
   }
 }

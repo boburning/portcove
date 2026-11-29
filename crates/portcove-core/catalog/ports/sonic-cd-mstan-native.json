@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "Sonic CD"
+    "original_game_title": "Sonic CD",
+    "artwork": {
+      "game_id": 5452,
+      "cover_id": 238214,
+      "image_id": "co53t2",
+      "image_sha256": "f6afb206576acf0e90b16a0ddb8397bf044dec3ebd9a6a4162a4a46573240b97",
+      "game_slug": "sonic-cd",
+      "match_kind": "underlying-game"
+    }
   }
 }

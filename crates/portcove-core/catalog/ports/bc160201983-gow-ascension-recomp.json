@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/bc160201983/GoW-Ascension-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "God of War: Ascension"
+    "original_game_title": "God of War: Ascension",
+    "artwork": {
+      "game_id": 1291,
+      "cover_id": 157478,
+      "image_id": "co3die",
+      "image_sha256": "34f5ea12174c809172ade265bf4ad1181002180eea97e8067604207be04e6548",
+      "game_slug": "god-of-war-ascension",
+      "match_kind": "underlying-game"
+    }
   }
 }

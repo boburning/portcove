@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/The-King-of-Fighters-2000-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "The King of Fighters 2000"
+    "original_game_title": "The King of Fighters 2000",
+    "artwork": {
+      "game_id": 15431,
+      "cover_id": 438823,
+      "image_id": "co9elj",
+      "image_sha256": "729ec654b386b9512acb8d5c1fa0af5f2c00fbb11919e3f586c9449cd5b79442",
+      "game_slug": "the-king-of-fighters-2000",
+      "match_kind": "underlying-game"
+    }
   }
 }

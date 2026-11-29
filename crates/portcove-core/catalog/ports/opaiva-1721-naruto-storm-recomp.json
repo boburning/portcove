@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OPaiva-1721/naruto-storm-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Naruto: Ultimate Ninja Storm"
+    "original_game_title": "Naruto: Ultimate Ninja Storm",
+    "artwork": {
+      "game_id": 19635,
+      "cover_id": 85873,
+      "image_id": "co1u9d",
+      "image_sha256": "31b1d8226bce6f96c7defc5e33d75b754bd7b5193cd7d2fa5e967d5a56632d47",
+      "game_slug": "naruto-ultimate-ninja-storm",
+      "match_kind": "underlying-game"
+    }
   }
 }

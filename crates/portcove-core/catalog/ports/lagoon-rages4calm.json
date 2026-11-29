@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Lagoon"
+    "original_game_title": "Lagoon",
+    "artwork": {
+      "game_id": 42617,
+      "cover_id": 112285,
+      "image_id": "co2en1",
+      "image_sha256": "0f5ed2db7ba99675c643947799d90f374c36e4520a6e694cbdc4f1763f559012",
+      "game_slug": "lagoon",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Resident Evil"
+    "original_game_title": "Resident Evil",
+    "artwork": {
+      "game_id": 424,
+      "cover_id": 93733,
+      "image_id": "co20bp",
+      "image_sha256": "202a1415000f5d884addcbb78394e4dc80961dfc2ff63355dac263d386fa8f06",
+      "game_slug": "resident-evil",
+      "match_kind": "underlying-game"
+    }
   }
 }

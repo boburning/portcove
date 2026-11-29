@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "spy-vs-spy-iii-arctic-antics",
-      "evidence_urls": ["https://github.com/LyndonBlack/antics"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/LyndonBlack/antics",
+        "https://github.com/LyndonBlack/antics/blob/b5582efabdce607054f153d8c7f78b86ed234a23/docs/YOU-NEED-THE-ORIGINAL.md#L21-L43"
+      ],
+      "source_editions": [
+        {
+          "id": "spy-vs-spy-iii-arctic-antics-dos",
+          "title": "Spy vs. Spy III: Arctic Antics (DOS, matching 1987–1988 file set)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/LyndonBlack/antics/blob/b5582efabdce607054f153d8c7f78b86ed234a23/docs/YOU-NEED-THE-ORIGINAL.md#L21-L43"
+          ]
+        }
+      ]
     },
     "original_game_title": "Spy vs. Spy III: Arctic Antics"
   }

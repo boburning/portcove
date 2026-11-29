@@ -3555,6 +3555,48 @@ void test("format 15 restrictions require the released reader and never reach ol
   );
 });
 
+void test("summary and manual setup edits preserve an independent signed release observation", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const directory = (listing: Record<string, unknown>) => ({
+    format_version: 16,
+    listings: [listing],
+  });
+  const view = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      )[0],
+    );
+  const now = Date.parse("2026-11-10T00:01:00Z");
+  const prior = projectListingDelivery(
+    directory(fixtureListing),
+    [fixturePolicy(fixtureListing).listing_update],
+    null,
+    { now },
+  );
+  const observed = requiredFixture(view(prior.bytes).upstream_observation);
+  const guide = {
+    steps: [{ title: "Get the game", instruction: "Use the upstream release page." }],
+    warnings: [],
+  };
+  for (const edited of [
+    { ...fixtureListing, summary: "A rewritten player summary." },
+    { ...fixtureListing, manual_setup: guide },
+  ])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(edited), [], prior.bytes, { now }).bytes),
+      { ...edited, upstream_observation: observed },
+    );
+  // Release identity fields still invalidate the signed observation.
+  const renamed = { ...fixtureListing, name: "A different listing" };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(renamed), [], prior.bytes, { now }).bytes),
+    renamed,
+  );
+});
+
 void test("format-16 mod website changes preserve an independent signed release observation", async () => {
   const { fixtureListing, fixtureDelivery } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");

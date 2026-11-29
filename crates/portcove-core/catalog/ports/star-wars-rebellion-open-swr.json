@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "star-wars-rebellion",
-      "evidence_urls": ["https://github.com/Open-SWR/Open-SWR"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Open-SWR/Open-SWR",
+        "https://github.com/Open-SWR/Open-SWR/blob/b97ed91ca25bcb2cb11a087e0415edc2071c2e29/README.md#L5-L5"
+      ],
+      "source_editions": [
+        {
+          "id": "star-wars-rebellion-windows-pc-gog",
+          "title": "Star Wars: Rebellion (Windows PC, GOG)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Open-SWR/Open-SWR/blob/b97ed91ca25bcb2cb11a087e0415edc2071c2e29/README.md#L5-L5"
+          ]
+        }
+      ]
     },
     "original_game_title": "Star Wars: Rebellion",
     "artwork": {

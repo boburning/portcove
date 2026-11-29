@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
-    "original_game_title": "Ratchet & Clank HD"
+    "original_game_title": "Ratchet & Clank HD",
+    "artwork": {
+      "game_id": 253141,
+      "cover_id": 311786,
+      "image_id": "co6okq",
+      "image_sha256": "bf88a5ba52a820c9494d6326c0a089032096bb5c82728c43d1915cd47316ed01",
+      "game_slug": "ratchet-and-clank--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sergen213/openunderworld"],
       "source_editions": []
     },
-    "original_game_title": "Tomb Raider: Underworld"
+    "original_game_title": "Tomb Raider: Underworld",
+    "artwork": {
+      "game_id": 1163,
+      "cover_id": 87708,
+      "image_id": "co1voc",
+      "image_sha256": "4676ec94aa5c5de6736973df2c534adb72f16b258ae67ffca0d2a91d0f31a622",
+      "game_slug": "tomb-raider-underworld",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -45,9 +45,34 @@
       "id": "rise-of-the-triad",
       "evidence_urls": [
         "https://github.com/lunarmeadow/barrett#readme",
-        "https://github.com/lunarmeadow/barrett"
+        "https://github.com/lunarmeadow/barrett",
+        "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L28-L30",
+        "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L36-L38",
+        "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+        "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "rise-of-the-triad-dark-war-registered-pc",
+          "title": "Rise of the Triad: Dark War (registered PC data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L28-L30",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
+          ]
+        },
+        {
+          "id": "rise-of-the-triad-hunt-begins-shareware-pc",
+          "title": "Rise of the Triad: The HUNT Begins (shareware PC data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L36-L38",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
+          ]
+        }
+      ]
     }
   },
   "integration": {

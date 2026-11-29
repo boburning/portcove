@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Minuteworld94/Dawn-of-the-dragon-recomp"],
       "source_editions": []
     },
-    "original_game_title": "The Legend of Spyro: Dawn of the Dragon"
+    "original_game_title": "The Legend of Spyro: Dawn of the Dragon",
+    "artwork": {
+      "game_id": 1584,
+      "cover_id": 91689,
+      "image_id": "co1yqx",
+      "image_sha256": "05563de9d6f0de61e48e3c069209508a6dbfe677189167f7267de15c4a19b82a",
+      "game_slug": "the-legend-of-spyro-dawn-of-the-dragon",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -1,4 +1,10 @@
 {
   "schema_version": 1,
-  "withdrawals": []
+  "withdrawals": [
+    {
+      "id": "clearmoon247-kyujo-pokemon-stadium-n64-decomp-native",
+      "reason": "Duplicate of pokemon-stadium-kyujo (#6629) from immutable GitHub repository 1458625432.",
+      "reference": "https://github.com/boburning/portcove/issues/6838"
+    }
+  ]
 }
