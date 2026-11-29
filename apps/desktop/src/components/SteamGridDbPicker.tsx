@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { desktopApi } from "../api";
 import type {
   ArtworkSlot,
@@ -20,6 +20,8 @@ const PREVIEW_CACHE_LIMIT = 200;
 const previews = new Map<string, { image?: string; failedAt?: number }>();
 /** Previews pause after SteamGridDB asks Portcove to slow down. */
 const previewPause = { until: 0 };
+
+type PickerFailure = { error: unknown; retry?: () => void };
 
 function rememberPreview(url: string, entry: { image?: string; failedAt?: number }) {
   previews.delete(url);
@@ -91,7 +93,7 @@ export function SteamGridDbPicker({
   const [providerPages, setProviderPages] = useState(0);
   const [listingEnded, setListingEnded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<{ error: unknown }>();
+  const [failure, setFailure] = useState<PickerFailure>();
   /** Milliseconds SteamGridDB asked Portcove to wait before another request. */
   const [blockedFor, setBlockedFor] = useState(0);
   const blocked = blockedFor > 0;
@@ -102,6 +104,8 @@ export function SteamGridDbPicker({
   const backButton = useRef<HTMLButtonElement>(null);
   const matchList = useRef<HTMLUListElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const setupButton = useRef<HTMLButtonElement>(null);
   const setupGuidance = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -152,7 +156,11 @@ export function SteamGridDbPicker({
     setStatusReadAttempt((attempt) => attempt + 1);
   };
 
-  const run = async <T,>(work: () => Promise<T>, apply: (value: T) => void) => {
+  const run = async <T,>(
+    work: () => Promise<T>,
+    apply: (value: T) => void,
+    origin: RefObject<HTMLButtonElement | null>,
+  ) => {
     if (!mounted.current || blocked || !status?.configured) return;
     const id = ++request.current;
     setLoading(true);
@@ -162,7 +170,14 @@ export function SteamGridDbPicker({
       if (mounted.current && id === request.current) apply(value);
     } catch (value) {
       if (mounted.current && id === request.current) {
-        setFailure({ error: value });
+        setFailure({
+          error: value,
+          retry: () => {
+            const control = origin.current;
+            (control && !control.disabled ? control : searchInput.current)?.focus();
+            void run(work, apply, origin);
+          },
+        });
         // Honor SteamGridDB's own retry guidance before allowing another request.
         const wait = retryAfterMs(value);
         if (wait > 0) setBlockedFor(wait);
@@ -179,6 +194,7 @@ export function SteamGridDbPicker({
         setGame(undefined);
         setCandidates(undefined);
       },
+      searchButton,
     );
   const pickGame = (selected: SteamGridDbGame) => {
     if (blocked || !status?.configured) return;
@@ -195,6 +211,7 @@ export function SteamGridDbPicker({
         setProviderPages(1);
         setListingEnded(listed.length === 0);
       },
+      backButton,
     );
   };
 
@@ -213,9 +230,12 @@ export function SteamGridDbPicker({
         const added = listed.filter((candidate) => !known.has(candidate.id));
         setCandidates([...candidates, ...added]);
         setProviderPages(page + 1);
-        if (listed.length === 0) setListingEnded(true);
-        else setShown((count) => count + PAGE);
+        if (listed.length === 0) {
+          if (document.activeElement === moreButton.current) backButton.current?.focus();
+          setListingEnded(true);
+        } else setShown((count) => count + PAGE);
       },
+      moreButton,
     );
   };
 
@@ -290,7 +310,7 @@ export function SteamGridDbPicker({
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!selectionPending && term.trim()) search();
+          if (!selectionPending && !loading && term.trim()) search();
         }}
       >
         <label className="sr-only" htmlFor={`steamgriddb-search-${slot}`}>
@@ -307,11 +327,13 @@ export function SteamGridDbPicker({
           onChange={(event) => setTerm(event.target.value)}
         />
         <Button
+          ref={searchButton}
           data-focusable
           variant="outline"
           size="sm"
           type="submit"
           disabled={selectionPending || loading || blocked || !term.trim()}
+          focusableWhenDisabled={(loading || blocked) && !selectionPending}
         >
           Search
         </Button>
@@ -358,7 +380,9 @@ export function SteamGridDbPicker({
                 request.current += 1;
                 pendingFocus.current = "matches";
                 setLoading(false);
-                if (!blocked) setFailure(undefined);
+                setFailure((previous) =>
+                  blocked && previous ? { error: previous.error } : undefined,
+                );
                 setGame(undefined);
                 setCandidates(undefined);
               }}
@@ -386,6 +410,7 @@ export function SteamGridDbPicker({
               </ul>
               {(candidates.length > shown || !listingEnded) && (
                 <Button
+                  ref={moreButton}
                   data-focusable
                   variant="outline"
                   size="sm"
@@ -409,7 +434,13 @@ export function SteamGridDbPicker({
             variant="outline"
             size="sm"
             disabled={selectionPending || loading || blocked}
-            onClick={() => (game ? pickGame(game) : term.trim() && search())}
+            onClick={() => {
+              if (failure?.retry) failure.retry();
+              else if (term.trim()) {
+                searchButton.current?.focus();
+                search();
+              }
+            }}
           >
             Try again
           </Button>
