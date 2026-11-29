@@ -21,7 +21,8 @@
     "release_url": "https://github.com/ThatGuyMcd/DKR-R/releases",
     "setup_url": "https://github.com/ThatGuyMcd/DKR-R#readme",
     "download_asset_hints": {
-      "linux-x86-64": ["dkr-r-", "-linux-x86_64.appimage"]
+      "linux-x86-64": ["dkr-r-", "-linux-x86_64.appimage"],
+      "windows-x86-64": ["dkr-r-", "-windows-x64.zip"]
     },
     "manual_setup": {
       "steps": [

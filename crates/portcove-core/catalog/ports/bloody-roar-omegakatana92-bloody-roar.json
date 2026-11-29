@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "bloody-roar",
-      "evidence_urls": ["https://github.com/omegakatana92/Bloody-Roar"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Bloody-Roar",
+        "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
+      ],
+      "source_editions": [
+        {
+          "id": "bloody-roar-playstation-usa-scus-94199",
+          "title": "Bloody Roar (PlayStation USA, SCUS-94199)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bloody Roar"
   }

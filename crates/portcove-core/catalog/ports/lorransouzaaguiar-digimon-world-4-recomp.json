@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "digimon-world-4",
-      "evidence_urls": ["https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp",
+        "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp/blob/6ba150326dda6b3b4c33071318e0a0222f3197f5/README.md#L265-L265"
+      ],
+      "source_editions": [
+        {
+          "id": "digimon-world-4-xbox-ntsc-u-42410002",
+          "title": "Digimon World 4 (Xbox, NTSC-U Title ID 42410002)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp/blob/6ba150326dda6b3b4c33071318e0a0222f3197f5/README.md#L265-L265"
+          ]
+        }
+      ]
     },
     "original_game_title": "Digimon World 4"
   }

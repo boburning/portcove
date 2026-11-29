@@ -139,6 +139,33 @@ function renderListingRequirements(
   );
 }
 
+function listingModsSection(
+  portId: string,
+  generation: number,
+  scope: string,
+  view: ReturnType<typeof useBrowseOnlyModView>,
+  active: boolean,
+) {
+  const sources = reviewedProviderChoices(view);
+  if (!view?.mod_portal_preferences && !view?.external_mod_portals?.length && !sources.length) {
+    return undefined;
+  }
+  return (
+    <>
+      <ExternalModPortals view={view} port={portId} generation={generation} />
+      {sources.length > 0 && (
+        <ReadOnlyModProviderBrowser
+          key={scope}
+          portId={portId}
+          generation={generation}
+          sources={sources}
+          active={active}
+        />
+      )}
+    </>
+  );
+}
+
 export function ListingDetailPanel({
   entry,
   libraryRoot,
@@ -182,7 +209,6 @@ export function ListingDetailPanel({
     listing?.mod_portals,
     entry.definition?.mod_sources,
   );
-  const providerSources = reviewedProviderChoices(modView);
   const platforms = listing?.platforms ?? (entry.definition ? [] : entry.platforms);
   const updates = listing && upstreamUpdatesDestination(listing.project_url, listing.release_url);
   const registered = status?.external_runtime;
@@ -384,26 +410,13 @@ export function ListingDetailPanel({
           }
         >
           {(reveal, selectedSection) => ({
-            ...(modView?.mod_portal_preferences ||
-            modView?.external_mod_portals?.length ||
-            providerSources.length
-              ? {
-                  mods: (
-                    <>
-                      <ExternalModPortals view={modView} port={entry.id} generation={generation} />
-                      {providerSources.length > 0 && (
-                        <ReadOnlyModProviderBrowser
-                          key={modScope}
-                          portId={entry.id}
-                          generation={generation}
-                          sources={providerSources}
-                          active={selectedSection === "mods"}
-                        />
-                      )}
-                    </>
-                  ),
-                }
-              : {}),
+            mods: listingModsSection(
+              entry.id,
+              generation,
+              modScope,
+              modView,
+              selectedSection === "mods",
+            ),
             overview: (
               <>
                 <section className="detail-about" aria-label="About this port">

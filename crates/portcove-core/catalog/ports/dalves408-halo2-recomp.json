@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "halo-2",
-      "evidence_urls": ["https://github.com/dalves408/halo2-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/dalves408/halo2-recomp",
+        "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
+      ],
+      "source_editions": [
+        {
+          "id": "halo-2-xbox-usa",
+          "title": "Halo 2 (Xbox USA retail)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
+          ]
+        },
+        {
+          "id": "halo-2-xbox-europe",
+          "title": "Halo 2 (Xbox Europe retail)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
+          ]
+        }
+      ]
     },
     "original_game_title": "Halo 2"
   }

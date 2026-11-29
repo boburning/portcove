@@ -62,8 +62,9 @@ import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
-  listingObservationReleaseIds,
+  listingAssetReleaseIds,
   listingProjectionHash,
+  listingTagNamespace,
   listingDeclarationHash,
 } from "./listing-upstream-observation.mts";
 import {
@@ -164,6 +165,24 @@ export interface ObservableSource {
 }
 function listingOnly(source: ObservableSource) {
   return source.ports.every((port) => port.kind === "listing");
+}
+
+// The audited v3 projection exports its existing namespace predicate unchanged.
+// Its unnamespaced listing-only projection and asset window are identical to v2.
+// Keep shipped v3 bindings elsewhere. Any subsequent implementation or platform
+// inventory change uses its own fingerprint and must earn new completion.
+const auditedListingProjection = "1cefcac661a604b325b6d79b42403ae56e5fe20b8fe8408329d06b5c03aeec3d";
+const shippedListingProjectionV2 =
+  "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+const shippedListingProjectionV3 =
+  "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+
+function listingProjectionBinding(source: ObservableSource) {
+  if (listingProjectionHash !== auditedListingProjection) return listingProjectionHash;
+  return listingOnly(source) &&
+    source.ports.every((port) => port.listing && !listingTagNamespace(port.listing))
+    ? shippedListingProjectionV2
+    : shippedListingProjectionV3;
 }
 
 export interface CatalogObservationScopePolicy {
@@ -462,12 +481,14 @@ export function catalogObservationSources(input: unknown) {
   }
   return {
     port_ids: [...seen],
-    sources: [...sources.values()].map((source) => ({
-      ...source,
-      ports: source.ports.toSorted((a, b) => a.id.localeCompare(b.id)),
-      scope_sha256: observationHash(
-        source.ports
-          .map((port) => ({
+    sources: [...sources.values()].map((source) => {
+      const projectionPolicy = listingProjectionBinding(source);
+      const ports = source.ports.toSorted((a, b) => a.id.localeCompare(b.id));
+      return {
+        ...source,
+        ports,
+        scope_sha256: observationHash(
+          ports.map((port) => ({
             id: port.id,
             definition_sha256: port.definition_sha256,
             ...(port.n64_authoring_scope_sha256
@@ -477,13 +498,13 @@ export function catalogObservationSources(input: unknown) {
               ? {
                   kind: port.kind ?? "managed-with-listing",
                   listing_sha256: listingDeclarationHash(port.listing),
-                  projection_policy: listingProjectionHash,
+                  projection_policy: projectionPolicy,
                 }
               : {}),
-          }))
-          .toSorted((a, b) => a.id.localeCompare(b.id)),
-      ),
-    })),
+          })),
+        ),
+      };
+    }),
     held,
   };
 }
@@ -2092,16 +2113,19 @@ export async function advanceCatalogObservations(
         "Observation cancelled before retaining Core projection",
       );
     const retained = retainedCoreProjection(policy);
-    return port.kind !== "listing" && port.listing
-      ? {
-          ...retained,
-          listing_update: projectListingObservation(
-            port.listing,
-            observation,
-            template.stale_after_hours,
-          ).listing_update,
-        }
-      : retained;
+    if (port.kind === "listing" || !port.listing) return retained;
+    const listingPolicy = projectListingObservation(
+      port.listing,
+      observation,
+      template.stale_after_hours,
+    );
+    return {
+      ...retained,
+      listing_update: listingPolicy.listing_update,
+      ...("publication_observation" in listingPolicy
+        ? { publication_observation: listingPolicy.publication_observation }
+        : {}),
+    };
   };
   for (const [index, source] of pending.entries()) {
     if (options.signal?.aborted || now() >= deadline) break;
@@ -2497,6 +2521,7 @@ export async function advanceCatalogObservations(
         progress.repository_id = identity;
         await commitCheckpoint();
       }
+      const projectionPolicy = listingProjectionBinding(source);
       const config: ObserverConfig = configured
         ? configuredCandidateObserverConfig(template)
         : validateObserverConfig({
@@ -2518,7 +2543,7 @@ export async function advanceCatalogObservations(
                   ? {
                       kind: port.kind ?? "managed-with-listing",
                       listing_sha256: listingDeclarationHash(port.listing),
-                      projection_policy: listingProjectionHash,
+                      projection_policy: projectionPolicy,
                     }
                   : {}),
               })),
@@ -2657,7 +2682,7 @@ export async function advanceCatalogObservations(
           const port = source.ports[index]!;
           const policy = await projectBound(port, config.repository_id, scoped(headers, port.id));
           if (port.listing)
-            for (const id of listingObservationReleaseIds(headers)) candidates.add(id);
+            for (const id of listingAssetReleaseIds(headers, port.listing)) candidates.add(id);
           for (const projection of policy.projections as unknown[]) {
             if (isRecord(projection) && port.channels.includes(String(projection.channel)))
               for (const id of projectionAssetReleaseIds(projection)) candidates.add(id);

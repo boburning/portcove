@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "drakengard",
-      "evidence_urls": ["https://github.com/Berry-Wilson/Drakengard-PC"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Berry-Wilson/Drakengard-PC",
+        "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "drakengard-ps2-usa-slus20732",
+          "title": "Drakengard (PlayStation 2 USA, SLUS-20732)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Drakengard"
   }

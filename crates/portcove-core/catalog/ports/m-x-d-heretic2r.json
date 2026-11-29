@@ -54,9 +54,21 @@
       "id": "heretic-ii",
       "evidence_urls": [
         "https://github.com/m-x-d/Heretic2R#installation",
-        "https://github.com/m-x-d/Heretic2R"
+        "https://github.com/m-x-d/Heretic2R",
+        "https://github.com/m-x-d/Heretic2R/blob/4d677156a458cfe03a5d5ddceb2e9a445bc39744/README.md#L3-L3",
+        "https://github.com/m-x-d/Heretic2R/blob/4d677156a458cfe03a5d5ddceb2e9a445bc39744/README.md#L17-L26"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "heretic-ii-pc-v1-06",
+          "title": "Heretic II (PC, version 1.06)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/m-x-d/Heretic2R/blob/4d677156a458cfe03a5d5ddceb2e9a445bc39744/README.md#L3-L3",
+            "https://github.com/m-x-d/Heretic2R/blob/4d677156a458cfe03a5d5ddceb2e9a445bc39744/README.md#L17-L26"
+          ]
+        }
+      ]
     }
   },
   "external_registration_v1": true,

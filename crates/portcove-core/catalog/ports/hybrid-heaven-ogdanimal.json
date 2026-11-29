@@ -48,9 +48,19 @@
       "id": "hybrid-heaven",
       "evidence_urls": [
         "https://github.com/ogdanimal/HybridHeaven-Recomp/blob/431720eac60bb0508ea5c4b4aec88d47fa7bc79e/README.md",
-        "https://github.com/ogdanimal/HybridHeaven-Recomp"
+        "https://github.com/ogdanimal/HybridHeaven-Recomp",
+        "https://github.com/ogdanimal/HybridHeaven-Recomp/blob/431720eac60bb0508ea5c4b4aec88d47fa7bc79e/README.md#L21-L33"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hybrid-heaven-nintendo-64-usa",
+          "title": "Hybrid Heaven (Nintendo 64, USA retail)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/ogdanimal/HybridHeaven-Recomp/blob/431720eac60bb0508ea5c4b4aec88d47fa7bc79e/README.md#L21-L33"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

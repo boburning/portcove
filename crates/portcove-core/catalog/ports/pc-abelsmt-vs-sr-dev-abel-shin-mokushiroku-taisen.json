@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "abel-shin-mokushiroku-taisen",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-abelsmt"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-abelsmt",
+        "https://github.com/vs-sr-dev/pc-abelsmt/blob/b58c21a14f2eae29f5650f983bce4a5f7463614c/README.md#L30-L33"
+      ],
+      "source_editions": [
+        {
+          "id": "abel-shin-mokushiroku-taisen-fm-towns-japan-mtc-1137",
+          "title": "Abel: Shin Mokushiroku Taisen (FM Towns, Japan, MTC-1137)",
+          "system": "fm-towns-marty",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-abelsmt/blob/b58c21a14f2eae29f5650f983bce4a5f7463614c/README.md#L30-L33"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

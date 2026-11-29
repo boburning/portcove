@@ -4,14 +4,28 @@
     "id": "xbox-games-recomp-pgr2recomp",
     "project_url": "https://github.com/xbox-games-recomp/pgr2recomp",
     "name": "Project Gotham Racing 2 (original Xbox) / pgr2recomp (xbox-games-recomp)",
-    "summary": "Recompilation of Xbox title Project Gotham Racing 4 to work in Windows 10/11",
+    "summary": "Race through city streets in a recompilation of the original Xbox game.",
     "issue_number": 8907,
     "listed_at": "2026-11-28",
     "original_game": {
       "format_version": 1,
       "id": "project-gotham-racing-2",
-      "evidence_urls": ["https://github.com/xbox-games-recomp/pgr2recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/xbox-games-recomp/pgr2recomp",
+        "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L1-L10",
+        "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L36-L46"
+      ],
+      "source_editions": [
+        {
+          "id": "project-gotham-racing-2-xbox-xbe-na-jp-4d53004b",
+          "title": "Project Gotham Racing 2 (Xbox retail, XBE region NA/JP, 4D53004B)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L1-L10",
+            "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L36-L46"
+          ]
+        }
+      ]
     },
     "original_game_title": "Project Gotham Racing 2"
   }

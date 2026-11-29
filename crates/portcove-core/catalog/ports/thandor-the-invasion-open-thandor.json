@@ -55,9 +55,19 @@
       "id": "thandor-the-invasion",
       "evidence_urls": [
         "https://github.com/idkFoxes/open-thandor/blob/v1.0.7/docs/BUILDING.md#patch-installer",
-        "https://github.com/idkFoxes/open-thandor"
+        "https://github.com/idkFoxes/open-thandor",
+        "https://github.com/idkFoxes/open-thandor/blob/1ef189c49bdb094d399043cc09a4cc3d9c5afb50/README.md#L28-L42"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "thandor-the-invasion-windows-full-version",
+          "title": "Thandor: The Invasion (Windows, full version)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/idkFoxes/open-thandor/blob/1ef189c49bdb094d399043cc09a4cc3d9c5afb50/README.md#L28-L42"
+          ]
+        }
+      ]
     }
   }
 }

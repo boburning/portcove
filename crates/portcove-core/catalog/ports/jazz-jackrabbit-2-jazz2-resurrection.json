@@ -53,9 +53,51 @@
       "id": "jazz-jackrabbit-2",
       "evidence_urls": [
         "https://github.com/deathkiller/jazz2-native",
-        "https://github.com/deathkiller/jazz2-native/tree/81f315f1f62d1716c489df349e5ebfdc017603da"
+        "https://github.com/deathkiller/jazz2-native/tree/81f315f1f62d1716c489df349e5ebfdc017603da",
+        "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "jazz-jackrabbit-2-original-pc",
+          "title": "Jazz Jackrabbit 2 (original PC game)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
+          ]
+        },
+        {
+          "id": "jazz-jackrabbit-2-shareware-demo",
+          "title": "Jazz Jackrabbit 2 (Shareware Demo)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
+          ]
+        },
+        {
+          "id": "jazz-jackrabbit-2-holiday-hare-98",
+          "title": "Jazz Jackrabbit 2 (Holiday Hare '98)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
+          ]
+        },
+        {
+          "id": "jazz-jackrabbit-2-the-secret-files",
+          "title": "Jazz Jackrabbit 2 (The Secret Files)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
+          ]
+        },
+        {
+          "id": "jazz-jackrabbit-2-christmas-chronicles",
+          "title": "Jazz Jackrabbit 2 (Christmas Chronicles)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deathkiller/jazz2-native/blob/54245c296ae9e2533bb8dd78fde42c28f9eb511c/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

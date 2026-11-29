@@ -76,9 +76,19 @@
       "id": "fallout",
       "evidence_urls": [
         "https://github.com/alexbatalov/fallout1-ce",
-        "https://github.com/alexbatalov/fallout1-ce/tree/a8c37ea47f3dd1c60bd1fa56b82e688ab4643856"
+        "https://github.com/alexbatalov/fallout1-ce/tree/a8c37ea47f3dd1c60bd1fa56b82e688ab4643856",
+        "https://github.com/alexbatalov/fallout1-ce/blob/0609bcfd0ec40ff0571d0f57fab2821eb461dc8b/README.md#L9-L19"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "fallout-pc",
+          "title": "Fallout (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/alexbatalov/fallout1-ce/blob/0609bcfd0ec40ff0571d0f57fab2821eb461dc8b/README.md#L9-L19"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "dead-or-alive-xtreme-3-scarlet",
-      "evidence_urls": ["https://github.com/negroISO/doax3-scarlet-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/negroISO/doax3-scarlet-pc",
+        "https://github.com/negroISO/doax3-scarlet-pc/blob/b3796822ab65f7f147537f9eb8efbed1e290a5e4/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dead-or-alive-xtreme-3-scarlet-ps4-cusa14173-v0108",
+          "title": "Dead or Alive Xtreme 3 Scarlet (PlayStation 4, CUSA14173, v01.08)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/negroISO/doax3-scarlet-pc/blob/b3796822ab65f7f147537f9eb8efbed1e290a5e4/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dead or Alive Xtreme 3: Scarlet"
   }

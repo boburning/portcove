@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "goldeneye-007",
-      "evidence_urls": ["https://github.com/podulator/GoldenEye64Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/podulator/GoldenEye64Recomp",
+        "https://github.com/podulator/GoldenEye64Recomp/blob/257eb6987b01d4cb889a9a45b57f801dc0e6efde/README.md#L18-L32"
+      ],
+      "source_editions": [
+        {
+          "id": "goldeneye-007-nintendo-64",
+          "title": "GoldenEye 007 (Nintendo 64, NTSC-U)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/podulator/GoldenEye64Recomp/blob/257eb6987b01d4cb889a9a45b57f801dc0e6efde/README.md#L18-L32"
+          ]
+        }
+      ]
     },
     "original_game_title": "GoldenEye 007"
   }

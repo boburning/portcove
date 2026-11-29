@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "naruto-rise-of-a-ninja",
-      "evidence_urls": ["https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
+        "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
+      ],
+      "source_editions": [
+        {
+          "id": "naruto-rise-of-a-ninja-xbox-360-north-america",
+          "title": "Naruto: Rise of a Ninja (Xbox 360 North America)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
+          ]
+        }
+      ]
     },
     "original_game_title": "Naruto: Rise of a Ninja"
   }

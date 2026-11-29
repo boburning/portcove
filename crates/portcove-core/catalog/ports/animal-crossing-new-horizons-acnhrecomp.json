@@ -57,8 +57,44 @@
     "original_game": {
       "format_version": 1,
       "id": "animal-crossing-new-horizons",
-      "evidence_urls": ["https://github.com/Nycolazs/ACNHRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Nycolazs/ACNHRecomp",
+        "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+      ],
+      "source_editions": [
+        {
+          "id": "animal-crossing-new-horizons-nintendo-switch-1-0-0",
+          "title": "Animal Crossing: New Horizons (Nintendo Switch, 1.0.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+          ]
+        },
+        {
+          "id": "animal-crossing-new-horizons-nintendo-switch-2-0-7",
+          "title": "Animal Crossing: New Horizons (Nintendo Switch, 2.0.7)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+          ]
+        },
+        {
+          "id": "animal-crossing-new-horizons-nintendo-switch-3-0-2",
+          "title": "Animal Crossing: New Horizons (Nintendo Switch, 3.0.2)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+          ]
+        },
+        {
+          "id": "animal-crossing-new-horizons-nintendo-switch-3-0-3",
+          "title": "Animal Crossing: New Horizons (Nintendo Switch, 3.0.3)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Nycolazs/ACNHRecomp/blob/765aa5409c79a09d0e3f9ff977b54aabea763c9e/README.md#L20-L30"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

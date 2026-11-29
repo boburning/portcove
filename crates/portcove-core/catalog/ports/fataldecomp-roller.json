@@ -51,9 +51,19 @@
       "id": "whiplash",
       "evidence_urls": [
         "https://github.com/FatalDecomp/ROLLER",
-        "https://github.com/FatalDecomp/ROLLER#readme"
+        "https://github.com/FatalDecomp/ROLLER#readme",
+        "https://github.com/FatalDecomp/ROLLER/blob/18d2a8156ccdc7c18bb6e89c70972c0d7da1f359/README.md#L10-L28"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "whiplash-pc-retail",
+          "title": "Whiplash / Fatal Racing (DOS retail CD)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/FatalDecomp/ROLLER/blob/18d2a8156ccdc7c18bb6e89c70972c0d7da1f359/README.md#L10-L28"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

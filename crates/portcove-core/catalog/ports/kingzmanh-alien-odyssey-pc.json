@@ -45,9 +45,21 @@
       "id": "alien-odyssey",
       "evidence_urls": [
         "https://github.com/kingzmanh/alien-odyssey-pc/blob/v0.1.0/README.md",
-        "https://github.com/kingzmanh/alien-odyssey-pc"
+        "https://github.com/kingzmanh/alien-odyssey-pc",
+        "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8",
+        "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L30-L36"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "alien-odyssey-pc-dos",
+          "title": "Alien Odyssey (DOS CD-ROM)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8",
+            "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L30-L36"
+          ]
+        }
+      ]
     }
   }
 }

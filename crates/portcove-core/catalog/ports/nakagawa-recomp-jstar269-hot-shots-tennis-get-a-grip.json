@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "hot-shots-tennis-get-a-grip",
-      "evidence_urls": ["https://github.com/Jstar269/nakagawa-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Jstar269/nakagawa-recomp",
+        "https://github.com/Jstar269/Nakagawa-Recomp/blob/a76640fdb5922715dc3055f0fd44ba431101e533/docs/COMPATIBILITY.md#L122-L122"
+      ],
+      "source_editions": [
+        {
+          "id": "hot-shots-tennis-get-a-grip-psp-usa-ucus98701",
+          "title": "Hot Shots Tennis: Get a Grip (PSP, USA UCUS98701)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Jstar269/Nakagawa-Recomp/blob/a76640fdb5922715dc3055f0fd44ba431101e533/docs/COMPATIBILITY.md#L122-L122"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
