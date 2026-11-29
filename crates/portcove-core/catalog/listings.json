@@ -29286,9 +29286,20 @@
         "format_version": 1,
         "id": "castlevania-lament-of-innocence",
         "evidence_urls": [
-          "https://github.com/ggMartinez/CastlevaniaLOI-PC"
+          "https://github.com/ggMartinez/CastlevaniaLOI-PC",
+          "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/README.md",
+          "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/src/config/game.txt"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "castlevania-lament-of-innocence-playstation-2-usa-slus-20733-v1-01",
+            "title": "Castlevania: Lament of Innocence (PlayStation 2 USA, SLUS-20733 v1.01)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/src/config/game.txt"
+            ]
+          }
+        ]
       },
       "original_game_title": "Castlevania Lament of Innocence",
       "platforms": [],
@@ -38375,9 +38386,19 @@
         "format_version": 1,
         "id": "dragon-ball-z-budokai-tenkaichi-4",
         "evidence_urls": [
-          "https://github.com/recomp-code/dbz-bt4-recomp"
+          "https://github.com/recomp-code/dbz-bt4-recomp",
+          "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dragon-ball-z-budokai-tenkaichi-4-playstation-2-team-bt4-beta-14-rev-2-slus-219-78",
+            "title": "Dragon Ball Z: Budokai Tenkaichi 4 (Team BT4 mod Beta 14 Rev. 2, PlayStation 2, SLUS-219.78)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 4",
       "platforms": [],
@@ -63328,15 +63349,16 @@
         "format_version": 1,
         "id": "illusion-of-gaia",
         "evidence_urls": [
-          "https://github.com/mrOt4/babel-recomp"
+          "https://github.com/mrOt4/babel-recomp",
+          "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
         ],
         "source_editions": [
           {
-            "id": "illusion-of-gaia-nintendo-switch",
-            "title": "Illusion of Gaia (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "illusion-of-gaia-super-nintendo-usa",
+            "title": "Illusion of Gaia (Super Nintendo USA)",
+            "system": "super-nintendo",
             "evidence_urls": [
-              "https://github.com/mrOt4/babel-recomp"
+              "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
             ]
           }
         ]
@@ -111765,9 +111787,57 @@
         "format_version": 1,
         "id": "sly-2-band-of-thieves",
         "evidence_urls": [
-          "https://github.com/FridiNaTor1/SafeHouse"
+          "https://github.com/FridiNaTor1/SafeHouse",
+          "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+          "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-usa-scus-97316",
+            "title": "Sly 2: Band of Thieves (PlayStation 2 USA, SCUS-97316)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-europe-v1-00-sces-52529",
+            "title": "Sly 2: Band of Thieves (PlayStation 2 Europe v1.00, SCES-52529)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-europe-v2-01-sces-52529",
+            "title": "Sly 2: Band of Thieves (PlayStation 2 Europe v2.01, SCES-52529)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-japan-scps-15090",
+            "title": "Kaitou Sly Cooper 2 (PlayStation 2 Japan, SCPS-15090)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-korea-scka-20044",
+            "title": "Sly 2: Band of Thieves (PlayStation 2 Korea, SCKA-20044)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sly 2: Band of Thieves",
       "platforms": [],
@@ -111850,9 +111920,49 @@
         "format_version": 1,
         "id": "sly-cooper-and-the-thievius-raccoonus",
         "evidence_urls": [
-          "https://github.com/FridiNaTor1/SafeHouse"
+          "https://github.com/FridiNaTor1/SafeHouse",
+          "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+          "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2",
+            "title": "Sly Cooper and the Thievius Raccoonus (PlayStation 2)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/theclub654/ProjectCane/blob/39566d8eda907dbf71dc12f8c6fc0c85cb182413/README.md",
+              "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/theclub654-projectcane.json",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-pal-sces-509-17",
+            "title": "Sly Raccoon (PlayStation 2 Europe, SCES-509.17)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-ntsc-j-scps-150-36",
+            "title": "Kaitou Sly Cooper (PlayStation 2 Japan, SCPS-150.36)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          },
+          {
+            "id": "sly-cooper-and-the-thievius-raccoonus-playstation-2-ntsc-k-scka-200-04",
+            "title": "Sly Cooper: Jeonseolui Bibeobseoreul Chajaseo (PlayStation 2 Korea, SCKA-200.04)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sly Cooper and the Thievius Raccoonus",
       "platforms": [],
