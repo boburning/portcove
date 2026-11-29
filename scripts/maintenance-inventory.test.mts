@@ -434,7 +434,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     post.run!,
     /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
   );
-  assert.match(post.run!, /receipt=\$\(jq -er \.receipt/u);
+  assert.match(post.run!, /^receipt=\$\(jq -er \.receipt/mu);
   const acknowledge = delivery.steps.find(
     (step) => step.name === "Acknowledge the delivered notifications",
   )!;

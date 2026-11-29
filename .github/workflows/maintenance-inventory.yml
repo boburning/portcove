@@ -916,7 +916,8 @@ jobs:
         run: |
           node scripts/maintenance-digest-delivery.mts "$DIGEST_DIR" "$GITHUB_REPOSITORY" "$DIGEST_ISSUE" "$RUN_URL" \
             > work/maintenance-delivery/delivery.json
-          echo "receipt=$(jq -er .receipt work/maintenance-delivery/delivery.json)" >> "$GITHUB_OUTPUT"
+          receipt=$(jq -er .receipt work/maintenance-delivery/delivery.json)
+          echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
       - name: Acknowledge the delivered notifications
         timeout-minutes: 5
         env:
