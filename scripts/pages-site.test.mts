@@ -914,6 +914,57 @@ void test("T-STALL: 1,000 publications with every deployment failing keep a fast
   assert.equal((await h.read())!.walk.length, 2);
 });
 
+void test("refresh and checkpoint artifacts from the producer-run reconcile (workflow_run) pass provenance (S1)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const published = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const state = (await h.read())!;
+  const pointer = state.base!.pointer;
+  const files = mkdtempSync(path.join(h.base, "refresh-"));
+  materialize(pointer, h.store, files);
+  const out = `${files}-out`;
+  const { writeComponents } = await import("./pages-site.mts");
+  writeComponents(files, ["catalog"], out);
+  const reconcile = { path: ".github/workflows/pages-deploy.yml", event: "workflow_run" };
+  const refreshed = h.upload(out, reconcile, "pages-refresh-catalog-1").ref;
+  pushPointer(
+    h.port,
+    state.tip,
+    composeRecord(pointer, "refresh", { artifacts: { catalog: refreshed } }),
+    "refresh",
+  );
+  let after = (await h.read())!;
+  assert.equal(after.walk.status, "verified");
+  assert.equal(after.base!.pointer.generation, published.generation);
+  assert.deepEqual(after.base!.pointer.artifacts.catalog, refreshed);
+  const checkpointed = after.tip;
+  const receipt = h.upload(out, reconcile, `pages-deployed-${checkpointed}`).ref;
+  await recordCheckpoint(h.port, checkpointed, receipt, () => h.read());
+  after = (await h.read())!;
+  // The receipt from the workflow_run reconcile is accepted as a checkpoint.
+  assert.equal(after.walk.checkpoint, checkpointed);
+  // The same artifacts from an event outside the policy are refused.
+  const fresh = harness();
+  genesis(fresh, startSite(fresh));
+  await produce(fresh, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const freshState = (await fresh.read())!;
+  const freshFiles = mkdtempSync(path.join(fresh.base, "refresh-"));
+  materialize(freshState.base!.pointer, fresh.store, freshFiles);
+  writeComponents(freshFiles, ["catalog"], `${freshFiles}-out`);
+  const foreign = fresh.upload(
+    `${freshFiles}-out`,
+    { path: ".github/workflows/pages-deploy.yml", event: "pull_request" },
+    "pages-refresh-catalog-2",
+  ).ref;
+  pushPointer(
+    fresh.port,
+    freshState.tip,
+    composeRecord(freshState.base!.pointer, "refresh", { artifacts: { catalog: foreign } }),
+    "refresh",
+  );
+  assert.notEqual((await fresh.read())!.walk.status, "verified");
+});
+
 void test("durability: expired artifacts stall unless served; refresh and served rebuild keep a generation recomposable", async () => {
   const h = harness();
   genesis(h, startSite(h));

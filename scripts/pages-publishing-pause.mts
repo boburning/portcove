@@ -131,14 +131,14 @@ export const pagesPaths = [
   "scripts/upstream-observer.mts",
 ] as const;
 
-/** PH-21: the longest a `--wait-minutes` wait may be, the interval between
- * polls, and the pages of 100 runs read per status before the count is
- * unknown. One poll reads 6 repository-wide status lists (one page each in
- * practice), so a 30-minute wait costs about 180 REST calls (at most 540)
- * on the lead's token, against its 5,000 an hour. */
+/** PH-21: the longest a `--wait-minutes` wait may be, and the interval
+ * between polls. One poll reads 6 repository-wide status lists (one complete
+ * page each in practice), so a 30-minute wait costs about 180 REST calls on
+ * the lead's token, against its 5,000 an hour. A status whose runs span pages
+ * falls back to exact per-workflow counts: at most 6 × (1 + 7) = 48 calls a
+ * poll, 1,440 for a 30-minute wait. */
 export const maximumWaitMinutes = 60;
 export const pollSeconds = 60;
-export const maximumRunPages = 3;
 
 /** Run statuses that are not completed. */
 export const activeStatuses = [
@@ -249,35 +249,47 @@ export async function workflowState(api: Api, file: string) {
   return state;
 }
 
-/** Non-completed runs per workflow file, from one repository-wide list per
- * status (6 calls for every workflow at once). An unreadable answer, or more
- * runs than `maximumRunPages` pages hold, throws: never read as none. */
-export async function runsInFlight(api: Api) {
+/** Non-completed runs of each of `files`. Per status, one repository-wide
+ * page is used only when it is complete and consistent: it holds every run
+ * the status reports (`total_count`), with no run listed twice. A status whose
+ * runs span pages (runs move between pages as others complete, so a page read
+ * later can miss one) or whose page is inconsistent falls back to exact
+ * per-workflow counts for that status. Any unreadable answer throws: never read
+ * as none. */
+export async function runsInFlight(api: Api, files: readonly string[]) {
   const counts: Record<string, number> = {};
   for (const status of activeStatuses) {
-    let seen = 0;
-    for (let page = 1; ; page += 1) {
-      if (page > maximumRunPages)
-        throw new PauseError(
-          `more ${status} runs than ${maximumRunPages} pages; the count is unknown`,
-        );
-      const value = await api(
-        "GET",
-        `/repos/${repository}/actions/runs?status=${status}&per_page=100&page=${page}`,
-      );
-      const total = isRecord(value) ? value.total_count : undefined;
-      const runs =
-        isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
-      if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 || !runs)
-        throw new PauseError(`the ${status} runs are unreadable`);
+    const value = await api(
+      "GET",
+      `/repos/${repository}/actions/runs?status=${status}&per_page=100`,
+    );
+    const total = isRecord(value) ? value.total_count : undefined;
+    const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
+    if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 || !runs)
+      throw new PauseError(`the ${status} runs are unreadable`);
+    const ids = runs.map((run) => (isRecord(run) ? run.id : undefined));
+    const complete =
+      runs.length === total &&
+      ids.every((id) => typeof id === "number") &&
+      new Set(ids).size === ids.length;
+    if (complete) {
       for (const run of runs) {
         const file = isRecord(run) && typeof run.path === "string" ? run.path : null;
         if (file === null) throw new PauseError(`a ${status} run is unreadable`);
         const name = file.replace(/^\.github\/workflows\//u, "").replace(/@.*$/u, "");
-        counts[name] = (counts[name] ?? 0) + 1;
+        if (files.includes(name)) counts[name] = (counts[name] ?? 0) + 1;
       }
-      seen += runs.length;
-      if (seen >= total || runs.length === 0) break;
+      continue;
+    }
+    for (const file of files) {
+      const exact = await api(
+        "GET",
+        `/repos/${repository}/actions/workflows/${file}/runs?status=${status}&per_page=1`,
+      );
+      const count = isRecord(exact) ? exact.total_count : undefined;
+      if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
+        throw new PauseError(`${file}: the ${status} run count is unreadable`);
+      if (count) counts[file] = (counts[file] ?? 0) + count;
     }
   }
   return counts;
@@ -363,16 +375,18 @@ export function localGit(directory = process.cwd()): Git {
     touching: (base, head, paths) => {
       let text: string;
       try {
-        // -m: a merge's own changes count; --no-renames: a rename names both paths.
+        // Every commit in the range, with no pathspec: a path-limited log
+        // simplifies away a merged topic that changed a path and restored it.
+        // -m: a merge's diff against each parent counts (over-reporting is
+        // fail-safe); --no-renames: a rename names both paths.
         text = git([
           "log",
+          "--full-history",
           "-m",
           "--no-renames",
           "--format=",
           "--name-only",
           `${base}..${head}`,
-          "--",
-          ...paths,
         ]);
       } catch (error) {
         throw new PauseError(`could not read the history after ${base}: ${errorMessage(error)}`);
@@ -432,7 +446,7 @@ export async function verifyEpoch(
     now?: () => Date;
   } = {},
 ) {
-  const draining = busy(await runsInFlight(api), controllers);
+  const draining = busy(await runsInFlight(api, controllers), controllers);
   if (draining.length)
     throw new PauseError(
       `runs not completed: ${draining.join(", ")}; wait for them to finish, then repeat this step`,
@@ -528,7 +542,7 @@ export function saveRecord(file: string, record: PauseRecord) {
 
 /** Each held writer keeps its exact recorded state and has no run in flight. */
 async function verifyHolds(api: Api, record: PauseRecord) {
-  const inFlight = await runsInFlight(api);
+  const inFlight = await runsInFlight(api, heldWriters);
   for (const writer of heldWriters) {
     const state = await workflowState(api, writer);
     if (state !== record.initial[writer])
@@ -558,7 +572,7 @@ export async function checkPause(
 ) {
   const log = options.log ?? console.log;
   await verifyHolds(api, record);
-  const inFlight = await runsInFlight(api);
+  const inFlight = await runsInFlight(api, publishers);
   for (const file of publishers) {
     const state = await workflowState(api, file);
     if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
@@ -642,8 +656,9 @@ export async function pause(
     }
   }
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
+  const watched = [...publishers, ...heldWriters, ...controllers];
   for (;;) {
-    const waiting = busy(await runsInFlight(api), [...publishers, ...heldWriters, ...controllers]);
+    const waiting = busy(await runsInFlight(api, watched), watched);
     if (!waiting.length) break;
     if (Date.now() >= deadline)
       throw new PauseError(`runs still not completed: ${waiting.join(", ")}`);
@@ -812,7 +827,7 @@ export async function resume(
   // Before any enable: exact holds, recorded states and empty queues. A
   // publisher already restored is the operator's again and is not touched.
   await verifyHolds(api, record);
-  const inFlight = await runsInFlight(api);
+  const inFlight = await runsInFlight(api, publishers);
   for (const publisher of publishers) {
     if (record.restored.includes(publisher)) {
       log(`${publisher}: restored by an earlier resume; left as it is.`);

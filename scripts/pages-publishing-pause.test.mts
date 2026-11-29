@@ -40,6 +40,7 @@ function fakeGitHub() {
   const history = [base, rehearsal];
   const touches: Record<string, string[]> = {};
   let gitBroken = false;
+  let spanPages = false;
   let main = rehearsal;
   let build = "legacy";
   let tip = "c".repeat(40);
@@ -92,7 +93,12 @@ function fakeGitHub() {
       if (action === "/runs") {
         const params = new URLSearchParams(query);
         const branch = params.get("branch");
-        return Promise.resolve({ workflow_runs: branch ? (tagRuns[branch] ?? []) : [] });
+        if (branch) return Promise.resolve({ workflow_runs: tagRuns[branch] ?? [] });
+        // Exact per-workflow count for one status (the fallback).
+        return Promise.resolve({
+          total_count: params.get("status") === "in_progress" ? (running[file] ?? 0) : 0,
+          workflow_runs: [],
+        });
       }
       if (unreadable.delete(file))
         return Promise.reject(new PauseError(`${method} ${pathname} returned 502`));
@@ -102,13 +108,22 @@ function fakeGitHub() {
     if (pathname.startsWith(`${repo}/actions/runs?`)) {
       // Repository-wide, one status per request; only in_progress carries runs here.
       const params = new URLSearchParams(pathname.split("?")[1]);
+      let id = 1000;
       const runs =
         params.get("status") === "in_progress"
           ? Object.entries(running).flatMap(([file, count]) =>
-              Array.from({ length: count }, () => ({ path: `.github/workflows/${file}` })),
+              Array.from({ length: count }, () => ({
+                id: id++,
+                path: `.github/workflows/${file}`,
+              })),
             )
           : [];
-      return Promise.resolve({ total_count: runs.length, workflow_runs: runs });
+      // spanPages: the status reports more runs than its first page holds
+      // (one of ours moved to a later page as another run completed).
+      return Promise.resolve({
+        total_count: runs.length + (spanPages ? 150 : 0),
+        workflow_runs: spanPages ? runs.slice(1) : runs,
+      });
     }
     if (pathname === `${repo}/git/matching-refs/tags/v`)
       return Promise.resolve(Object.entries(tags).map(([ref, sha]) => ({ ref, object: { sha } })));
@@ -147,6 +162,7 @@ function fakeGitHub() {
       main = sha;
     },
     breakGit: () => (gitBroken = true),
+    spanPages: () => (spanPages = true),
     diverge: (sha: string) => (main = sha),
     setBuild: (value: string) => (build = value),
     setTip: (value: string) => (tip = value),
@@ -229,7 +245,7 @@ void test("pause fails closed on a disable that did not take, an unreadable answ
       log: quiet,
       sleep: noWait,
     }),
-    /actions\/runs\?status=requested&per_page=100&page=1 returned 502/u,
+    /actions\/runs\?status=requested&per_page=100 returned 502/u,
   );
   // Only the operator's explicit disable is an existing hold.
   for (const held of ["active", "disabled_inactivity"]) {
@@ -800,6 +816,35 @@ void test("the local gate reads real history: reverts, renames and merges count;
     run(work, "push", "--quiet", "origin", "HEAD:refs/heads/main");
     git.fetch(renamed);
     assert.deepEqual(git.touching(reverted, renamed, pagesPaths), ["scripts/pages-site.mts"]);
+    // A merged topic that changes a reviewed path and restores it: a
+    // path-limited log simplifies the topic away; the gate must not.
+    const topicBase = commit(".node-version", "22");
+    run(work, "checkout", "--quiet", "-b", "topic");
+    commit(".node-version", "24");
+    commit(".node-version", "22");
+    run(work, "checkout", "--quiet", "-");
+    commit("docs/elsewhere.md", "unrelated");
+    run(work, "merge", "--quiet", "--no-ff", "-m", "merge topic", "topic");
+    const merged = run(work, "rev-parse", "HEAD");
+    run(work, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+    git.fetch(merged);
+    // History simplification prunes the topic from a path-limited log
+    // (without -m here; with -m it depends on the git version), so the gate
+    // passes no pathspec at all.
+    assert.equal(
+      run(
+        lead,
+        "log",
+        "--format=",
+        "--name-only",
+        `${topicBase}..${merged}`,
+        "--",
+        ".node-version",
+      ),
+      "",
+      "the fixture defeats a path-limited log",
+    );
+    assert.deepEqual(git.touching(topicBase, merged, pagesPaths), [".node-version"]);
     // Divergence is not ancestry; an unknown commit is unknown, not "no".
     run(work, "checkout", "--quiet", "--orphan", "other");
     const orphan = commit("x.md", "x");
@@ -835,6 +880,45 @@ void test("one poll reads six repository-wide status lists, whatever the number 
   // Each wait-loop poll is one round of the 6 statuses (the first sample also
   // carries the admission check's round).
   assert.deepEqual(perPoll, [12, 6]);
+});
+
+void test("a status whose runs span pages falls back to exact per-workflow counts, never a false drain", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { git: gh.git, log: quiet });
+  const record = readRecord(file);
+  // The run of ours that "moved" off the first page is still counted.
+  gh.running["pages-deploy.yml"] = 1;
+  gh.spanPages();
+  gh.calls.length = 0;
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet }),
+    /runs not completed: pages-deploy\.yml \(1\)/u,
+  );
+  assert.ok(
+    gh.calls.some((call) =>
+      call.endsWith("/actions/workflows/pages-deploy.yml/runs?status=in_progress&per_page=1"),
+    ),
+    "the exact per-workflow count was read",
+  );
+  // A duplicated run on a single page is inconsistent too.
+  const dup = fakeGitHub();
+  const dupFile = recordFile();
+  await pause(dup.api, dupFile, rehearsal, { git: dup.git, log: quiet });
+  dup.running["pages-deploy.yml"] = 1;
+  const inner = dup.api;
+  const api: Api = async (method, pathname) => {
+    const value = await inner(method, pathname);
+    if (pathname.includes("/actions/runs?status=in_progress")) {
+      const page = value as { total_count: number; workflow_runs: unknown[] };
+      return { total_count: 2, workflow_runs: [page.workflow_runs[0], page.workflow_runs[0]] };
+    }
+    return value;
+  };
+  await assert.rejects(
+    checkPause(api, readRecord(dupFile), { git: dup.git, log: quiet }),
+    /runs not completed: pages-deploy\.yml \(1\)/u,
+  );
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {

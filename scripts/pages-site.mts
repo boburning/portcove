@@ -95,7 +95,12 @@ export const producerWorkflows: Readonly<
   },
   ".github/workflows/app-release.yml": { events: ["push"], ref: "release-tag" },
   ".github/workflows/withdraw-release.yml": { events: ["workflow_dispatch"], ref: "main" },
-  ".github/workflows/pages-deploy.yml": { events: ["schedule", "workflow_dispatch"], ref: "main" },
+  // `workflow_run`: the reconcile that follows each producer run (S1); like the
+  // schedule it runs the default branch's workflow, so `head_branch` is `main`.
+  ".github/workflows/pages-deploy.yml": {
+    events: ["schedule", "workflow_dispatch", "workflow_run"],
+    ref: "main",
+  },
 };
 
 const sha256Pattern = /^[0-9a-f]{64}$/u;

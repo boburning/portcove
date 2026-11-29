@@ -320,7 +320,10 @@ under the other. `scripts/pages-publishing-pause.mts` performs the pause.
   status: 6 calls for every workflow at once, polled every 60 seconds. A wait
   is capped at 60 minutes (`--wait-minutes`), and a 30-minute wait costs about
   180 calls on the lead's 5,000-an-hour token (register PH-21). So the token
-  cannot run out and leave publishers disabled mid-cutover.
+  cannot run out and leave publishers disabled mid-cutover. A list counts
+  only when it is one complete page: every run its `total_count` reports, none
+  twice. Runs move between pages as others complete, so a status that spans
+  pages falls back to exact per-workflow counts and never reads as drained.
 - At every transition it drains `pages-deploy.yml` and records the Pages
   source and `pages-state` tip as an epoch in the record.
 
@@ -504,10 +507,14 @@ lead reads that workflow's state and reruns with either option:
   history locally, so the lead runs the script from a full clone. Live `main`
   must descend from the rehearsal commit.
 - The gate fails on any commit between the rehearsal commit and live `main`
-  that touched a reviewed path. Merges count (`git log -m`), renames name both
-  paths (`--no-renames`), and a change that was later reverted still counts,
-  which a net comparison would miss. It costs one API call for any number of
-  paths.
+  that touched a reviewed path.
+  - It reads every commit in the range with no path filter
+    (`git log --full-history -m --no-renames`). A path-limited log would
+    simplify away a merged topic that changed a path and then restored it.
+  - Merges count against each parent, and renames name both paths.
+  - A change that was later reverted still counts, which a net comparison
+    would miss.
+  - It costs one API call for any number of paths.
 - Any unreadable answer makes the gate inconclusive, and that never counts as
   a pass. It stops `pause`, `check` and a forward `resume`; only
   `resume --abort` under the branch source proceeds past it.
