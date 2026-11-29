@@ -1,0 +1,966 @@
+{
+  "entries": [
+    {
+      "decoded_sha256": "3569072f7eaeb23b87c1b58a11837834858887f5965e883a522049128554a8c1",
+      "length": 8387796,
+      "policy_version": 8,
+      "revision": 1,
+      "sha256": "3569072f7eaeb23b87c1b58a11837834858887f5965e883a522049128554a8c1",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9e5f30c8ae4c33c3f0202fa02ee114a7f8ae133cf7ff179de744feaf376150de",
+      "length": 8388091,
+      "policy_version": 10,
+      "revision": 2,
+      "sha256": "9e5f30c8ae4c33c3f0202fa02ee114a7f8ae133cf7ff179de744feaf376150de",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "ce5c01be0c0a12113fde42f4259a2d4cfffc6b626137bdcc650cd3aaa605b9e8",
+      "length": 8388393,
+      "policy_version": 11,
+      "revision": 3,
+      "sha256": "ce5c01be0c0a12113fde42f4259a2d4cfffc6b626137bdcc650cd3aaa605b9e8",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "28e31e4d560c8facf1a7595eb62c157a9e1465cfea50ee3a070b09cd1fd20e74",
+      "length": 8388457,
+      "policy_version": 12,
+      "revision": 4,
+      "sha256": "28e31e4d560c8facf1a7595eb62c157a9e1465cfea50ee3a070b09cd1fd20e74",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "659dcc6cdd6917ce872236744276988214b61ee614b2fe6ce703345ebbd5576f",
+      "length": 8388442,
+      "policy_version": 13,
+      "revision": 5,
+      "sha256": "659dcc6cdd6917ce872236744276988214b61ee614b2fe6ce703345ebbd5576f",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "5afb2835d9b1886a14d817eafb5de86cc8c687296d90924043a6d787fbb96074",
+      "length": 8388442,
+      "policy_version": 15,
+      "revision": 6,
+      "sha256": "5afb2835d9b1886a14d817eafb5de86cc8c687296d90924043a6d787fbb96074",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "c67c0a7423f07e10ea998b6b6b95f658d3bd203cc70e6042c2c5a9a63fdfbd3a",
+      "length": 8270391,
+      "policy_version": 16,
+      "revision": 7,
+      "sha256": "c67c0a7423f07e10ea998b6b6b95f658d3bd203cc70e6042c2c5a9a63fdfbd3a",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e6bfc66c8cc8403799c8ba0ccbdb24c1a34e0bfddf4ecea72bc2f07989bb465d",
+      "length": 8388209,
+      "policy_version": 17,
+      "revision": 8,
+      "sha256": "e6bfc66c8cc8403799c8ba0ccbdb24c1a34e0bfddf4ecea72bc2f07989bb465d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d86669d07818993bcfc3cdbc973993086800d4f0e251ddb02b096befb98e5f14",
+      "length": 8388458,
+      "policy_version": 18,
+      "revision": 9,
+      "sha256": "d86669d07818993bcfc3cdbc973993086800d4f0e251ddb02b096befb98e5f14",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "882ff284eca301d60a87207c94f64986a5c2c64867bb0d7d12fba33deabc3f56",
+      "length": 5755292,
+      "policy_version": 19,
+      "revision": 10,
+      "sha256": "882ff284eca301d60a87207c94f64986a5c2c64867bb0d7d12fba33deabc3f56",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "45f8ac76d7ba185351a14f717a36086a571bbef6983ab3610b4f67994613bf81",
+      "length": 8073013,
+      "policy_version": 20,
+      "revision": 11,
+      "sha256": "45f8ac76d7ba185351a14f717a36086a571bbef6983ab3610b4f67994613bf81",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "dff1a67dc5b41bf3101e945e3d7ed28021aae3d05d3a779e7b0b9a4af7f44dde",
+      "length": 7970050,
+      "policy_version": 22,
+      "revision": 12,
+      "sha256": "dff1a67dc5b41bf3101e945e3d7ed28021aae3d05d3a779e7b0b9a4af7f44dde",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "b46b440e8a2bd5bacc6b89bddb815f74856c7312374aac9d724fe35cecfaef0b",
+      "length": 8263751,
+      "policy_version": 25,
+      "revision": 13,
+      "sha256": "b46b440e8a2bd5bacc6b89bddb815f74856c7312374aac9d724fe35cecfaef0b",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "92fd8048fea3718a9e21ea7d9471096ddb34bfb5b539821b2dd781588d1183f2",
+      "length": 8388566,
+      "policy_version": 26,
+      "revision": 14,
+      "sha256": "92fd8048fea3718a9e21ea7d9471096ddb34bfb5b539821b2dd781588d1183f2",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "cd4190202e99417689e243cda9d476e97ff3554c1fa956b744f1202ce3bc3ff9",
+      "length": 8388565,
+      "policy_version": 27,
+      "revision": 15,
+      "sha256": "cd4190202e99417689e243cda9d476e97ff3554c1fa956b744f1202ce3bc3ff9",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "69a47aa975ad79e852d945a92f9fe219d2425e5e80eebea78cf5446dfe160440",
+      "length": 8388596,
+      "policy_version": 28,
+      "revision": 16,
+      "sha256": "69a47aa975ad79e852d945a92f9fe219d2425e5e80eebea78cf5446dfe160440",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d69c1c4df6edfe548d8c71458ea7d303092cf4adefa562c4e8fe505bfc5e1eee",
+      "length": 8388215,
+      "policy_version": 29,
+      "revision": 17,
+      "sha256": "d69c1c4df6edfe548d8c71458ea7d303092cf4adefa562c4e8fe505bfc5e1eee",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "45c665d352261dd233ed15821eb1d3f9f0a232940329f922bab55ac14b016320",
+      "length": 8388030,
+      "policy_version": 30,
+      "revision": 18,
+      "sha256": "45c665d352261dd233ed15821eb1d3f9f0a232940329f922bab55ac14b016320",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "024600dd749343b1741aca861090b321c565f705d129ae07a4bab1bcfd3c3bdd",
+      "length": 8387664,
+      "policy_version": 31,
+      "revision": 19,
+      "sha256": "024600dd749343b1741aca861090b321c565f705d129ae07a4bab1bcfd3c3bdd",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "75394f58bebaa7acdc235164f4a625fa697f255b98ed5c9608c7308a7a6d19f9",
+      "length": 8388372,
+      "policy_version": 32,
+      "revision": 20,
+      "sha256": "75394f58bebaa7acdc235164f4a625fa697f255b98ed5c9608c7308a7a6d19f9",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d7d5276a2263f7bf2562c553a6ed6e33f8151b9496d9e6cee265ba340434f233",
+      "length": 8388414,
+      "policy_version": 34,
+      "revision": 21,
+      "sha256": "d7d5276a2263f7bf2562c553a6ed6e33f8151b9496d9e6cee265ba340434f233",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "c9ae69f44df4bf74c77eee38cd7765a66d5dce52f322e34bc33e14512b977be5",
+      "length": 8387720,
+      "policy_version": 35,
+      "revision": 22,
+      "sha256": "c9ae69f44df4bf74c77eee38cd7765a66d5dce52f322e34bc33e14512b977be5",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "a2d3b99f18c16aa2b1bc99a1317c5fd4e3ae1c70b51b3b5f1cb5cbb301e19d3d",
+      "length": 8388588,
+      "policy_version": 36,
+      "revision": 23,
+      "sha256": "a2d3b99f18c16aa2b1bc99a1317c5fd4e3ae1c70b51b3b5f1cb5cbb301e19d3d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "0db31fc3c15cf1fde3e10dfdcad29ec37e58a840b966d22c2211c1c98dee6975",
+      "length": 8388044,
+      "policy_version": 37,
+      "revision": 24,
+      "sha256": "0db31fc3c15cf1fde3e10dfdcad29ec37e58a840b966d22c2211c1c98dee6975",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "2551cad46ff96c32a00fbcc5e965d5088155aa6e71c4262ef7738aa7fe9fcb0d",
+      "length": 8388331,
+      "policy_version": 38,
+      "revision": 25,
+      "sha256": "2551cad46ff96c32a00fbcc5e965d5088155aa6e71c4262ef7738aa7fe9fcb0d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9d88ede8316c0579f811c0282e3f7c78aeddee3dce2ac2cb42efcf8c6c87aa45",
+      "length": 8388544,
+      "policy_version": 39,
+      "revision": 26,
+      "sha256": "9d88ede8316c0579f811c0282e3f7c78aeddee3dce2ac2cb42efcf8c6c87aa45",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "152d34fee244e464f09b5b481bfb3c361e8113de6a77264eacccc9d8bfbb9f53",
+      "length": 8388544,
+      "policy_version": 40,
+      "revision": 27,
+      "sha256": "152d34fee244e464f09b5b481bfb3c361e8113de6a77264eacccc9d8bfbb9f53",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "1f1ba15af9ad77a420ee43f2ad6358243830666adb8bc946a2ca8e0f46d0f644",
+      "length": 8376300,
+      "policy_version": 41,
+      "revision": 28,
+      "sha256": "1f1ba15af9ad77a420ee43f2ad6358243830666adb8bc946a2ca8e0f46d0f644",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9441e792a84402fcf22ddd18187cb5f8821bb8dd09d5544dff147767a894493e",
+      "length": 8388206,
+      "policy_version": 42,
+      "revision": 29,
+      "sha256": "9441e792a84402fcf22ddd18187cb5f8821bb8dd09d5544dff147767a894493e",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "84a6d07ba77e4ba9342f344aff01353c5814ffd05554dd1ac6825e35f9f87341",
+      "length": 8388279,
+      "policy_version": 43,
+      "revision": 30,
+      "sha256": "84a6d07ba77e4ba9342f344aff01353c5814ffd05554dd1ac6825e35f9f87341",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "f9bd934b64fae05961d5ad9b9aa49dd4aeaed7d04f7b6c176ac732bc39ca24ee",
+      "length": 8388432,
+      "policy_version": 44,
+      "revision": 31,
+      "sha256": "f9bd934b64fae05961d5ad9b9aa49dd4aeaed7d04f7b6c176ac732bc39ca24ee",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e515394bda489f66f59a2fa136097d53ebc459e1a6395e0eefab48ab5a0cf01a",
+      "length": 8388521,
+      "policy_version": 45,
+      "revision": 32,
+      "sha256": "e515394bda489f66f59a2fa136097d53ebc459e1a6395e0eefab48ab5a0cf01a",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d771376104e0bd678b5a0e1c00e2d02428578fc5be99bb772aaa37a88157c75e",
+      "length": 8388463,
+      "policy_version": 46,
+      "revision": 33,
+      "sha256": "d771376104e0bd678b5a0e1c00e2d02428578fc5be99bb772aaa37a88157c75e",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "ebd9c901775eda756b49baf3db4133f8a97b180372dc6765f45bfd71466c3696",
+      "length": 8388496,
+      "policy_version": 47,
+      "revision": 34,
+      "sha256": "ebd9c901775eda756b49baf3db4133f8a97b180372dc6765f45bfd71466c3696",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d32929096acd8168a829452e65331a3728cc84c57b3fb30ea1033e258b1bcd84",
+      "length": 8388338,
+      "policy_version": 48,
+      "revision": 35,
+      "sha256": "d32929096acd8168a829452e65331a3728cc84c57b3fb30ea1033e258b1bcd84",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "add9277c7e2c74862aae970c58e242ab627d6040a6ab22fc081e8d937cd29e1d",
+      "length": 8388267,
+      "policy_version": 49,
+      "revision": 36,
+      "sha256": "add9277c7e2c74862aae970c58e242ab627d6040a6ab22fc081e8d937cd29e1d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "66f52797393661b4d44a23742f5967d59864e79149e4c726ae890266985bbfd5",
+      "length": 8388390,
+      "policy_version": 50,
+      "revision": 37,
+      "sha256": "66f52797393661b4d44a23742f5967d59864e79149e4c726ae890266985bbfd5",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "1262951e66b90229c107393ec240fee7e4971a006d0ddda033aa1a1e1e9291db",
+      "length": 8388586,
+      "policy_version": 51,
+      "revision": 38,
+      "sha256": "1262951e66b90229c107393ec240fee7e4971a006d0ddda033aa1a1e1e9291db",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9a772acd9dd865fe9368471b8bad2b6ca938f04453b81a5a6316300729084bd6",
+      "length": 8388582,
+      "policy_version": 52,
+      "revision": 39,
+      "sha256": "9a772acd9dd865fe9368471b8bad2b6ca938f04453b81a5a6316300729084bd6",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "3d34d35428677fa2a7659dfc6457de42f4944e6a933604c314fa28e07de5361b",
+      "length": 8388578,
+      "policy_version": 53,
+      "revision": 40,
+      "sha256": "3d34d35428677fa2a7659dfc6457de42f4944e6a933604c314fa28e07de5361b",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "bfbd4efa9c1b498f35b3622bd20efa8d1d32c85cce79bae8d433e906a915346d",
+      "length": 8388491,
+      "policy_version": 54,
+      "revision": 41,
+      "sha256": "bfbd4efa9c1b498f35b3622bd20efa8d1d32c85cce79bae8d433e906a915346d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "69a18f13ba77f9cc271393724e688e611a9e4a8bf7607703df1f9897dd649095",
+      "length": 8388320,
+      "policy_version": 55,
+      "revision": 42,
+      "sha256": "69a18f13ba77f9cc271393724e688e611a9e4a8bf7607703df1f9897dd649095",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "843a198b83bc620adf444e44fe584d564301cd4c6b4c1b065c9921e60af0facc",
+      "length": 8388605,
+      "policy_version": 56,
+      "revision": 43,
+      "sha256": "843a198b83bc620adf444e44fe584d564301cd4c6b4c1b065c9921e60af0facc",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "f807e3dcbf86e835be666ce0b54502851c3254d45fa664e7ff9843f466d36598",
+      "length": 8388539,
+      "policy_version": 57,
+      "revision": 44,
+      "sha256": "f807e3dcbf86e835be666ce0b54502851c3254d45fa664e7ff9843f466d36598",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "60bf119b95cab38f757840e2eb7d0c94b606c1a9120d0cc02fea537b4bc9149e",
+      "length": 8388515,
+      "policy_version": 58,
+      "revision": 45,
+      "sha256": "60bf119b95cab38f757840e2eb7d0c94b606c1a9120d0cc02fea537b4bc9149e",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "1cdce5cd4bf6b64c83351c74cda4f038ad7d8383129a9069edd40c8f7643763d",
+      "length": 8388401,
+      "policy_version": 59,
+      "revision": 46,
+      "sha256": "1cdce5cd4bf6b64c83351c74cda4f038ad7d8383129a9069edd40c8f7643763d",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "0d20ba97babda1b10a06d2b1e1c968895afb33d6fb135c3594bb3c1d9e303c33",
+      "length": 8388398,
+      "policy_version": 60,
+      "revision": 47,
+      "sha256": "0d20ba97babda1b10a06d2b1e1c968895afb33d6fb135c3594bb3c1d9e303c33",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "4224a49553a1816fbf747dbe696215eaffb891a63a28d1fb09f6942de708a195",
+      "length": 8388578,
+      "policy_version": 61,
+      "revision": 48,
+      "sha256": "4224a49553a1816fbf747dbe696215eaffb891a63a28d1fb09f6942de708a195",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9a025755756b60acf4ee911295b339a8cfccfeb932ded981ee6ade441e80e6e6",
+      "length": 8388496,
+      "policy_version": 62,
+      "revision": 49,
+      "sha256": "9a025755756b60acf4ee911295b339a8cfccfeb932ded981ee6ade441e80e6e6",
+      "target": "policy/official/catalog.listings.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "42075b9bf5f18620d4adda0a9ce7b88079a4a6205f122e13b94192b2e96c64ca",
+      "length": 3505447,
+      "policy_version": 63,
+      "revision": 50,
+      "sha256": "5a2d3bd1e349472b3bb2ddaf7cac4a306c481f5b592dafb03c097932d1cc1d7e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "b50cba371f1ca286da8f077438846cee205cd421e99bb74af9284006eef4180e",
+      "length": 3625135,
+      "policy_version": 64,
+      "revision": 51,
+      "sha256": "86948b741801f51b558e0018bd4bbd1b407c0ccea4ee6eeb01407cd9f677755b",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "be380f4eee259431179aabb59720c97cb3178948ac4007a0dd70ce666aa2fc21",
+      "length": 3887191,
+      "policy_version": 65,
+      "revision": 52,
+      "sha256": "7c5fa0935fe55b4dd2a7f9d6b4f6c00873b33e160f082179b7f200ac63000ba2",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "80f4e7999f1ba52110dfc34f503cff384464b23317ea4bf426a03ecd599f1d38",
+      "length": 3949495,
+      "policy_version": 66,
+      "revision": 53,
+      "sha256": "aef24c279093e5fd62eb4e4dd425de5bedb4a504f5285b8fd06039b44fefb3b1",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "f16760a2456ffebf2f0caab736c7caac227a9944426f43207772f79a5c3edaa0",
+      "length": 3949643,
+      "policy_version": 67,
+      "revision": 54,
+      "sha256": "331f7697c2c4b7e2f5d57f0047114095623cb037cd9ac8269f1da2f497c0d2cf",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "80f37d0ac6956f05372a025f45e3bd6b89ef6f3c2c63657dcacad8db4c42c03a",
+      "length": 3949855,
+      "policy_version": 68,
+      "revision": 55,
+      "sha256": "6430dd8619325301cc2a20b5363b0a2cbcdaab3b64cd31335c9ae6d04fd47d8c",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e78fb1725d2a9053dec7f0ccb52593cb57437f34a253ba62f942ffc6a2789e2b",
+      "length": 3982683,
+      "policy_version": 69,
+      "revision": 56,
+      "sha256": "2f87f56122a753e1e8dcddb5e8dd88e98e65f83dee0f3946557c0a5fa5e6c6b7",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e5bff0d2b323ca2ca8dc32b9851b7e8deaf66f02dc5c0b47f9220da88cfbd67e",
+      "length": 3982715,
+      "policy_version": 70,
+      "revision": 57,
+      "sha256": "e28899b79ffd328c56bc7eec096dff4cc2eeb22ffb6fcdb3b9b1bce6020c9978",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "09035fe7195b9c9c81a5d14c0605f78c9f9e7e0b35a2efc76cd77b3f2113c4c0",
+      "length": 4076283,
+      "policy_version": 71,
+      "revision": 58,
+      "sha256": "23c961510ed08d1c7334f59dffa126a6191ce3777ad37738172fe447ee8b2636",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "10560260a7775a0cdf283ed9070accdf7636f913db00d5fb7e5afcb20c0cdfd2",
+      "length": 4093243,
+      "policy_version": 72,
+      "revision": 59,
+      "sha256": "e18a20878f9f1fb6c115d9ea3579edacfb35713ee35edb381d7dc4b24946d8f2",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "444870ef1e75a160ca31fc145190462ed95f6d5299b90aa5144cf09b395d0bee",
+      "length": 4134691,
+      "policy_version": 73,
+      "revision": 60,
+      "sha256": "812d65f65f6f5b435d3f6c1ddebbf346c8e6a50c261d13320a7bae9e5cd9a906",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "0a76befe4e4c65091d32ba34cef0667ad9192ff888b0b401ea1288f0876a8515",
+      "length": 4462835,
+      "policy_version": 74,
+      "revision": 61,
+      "sha256": "aeeefaad4a2788049a8e5d70f40b372b5a9edc83cb630129f8a651f6629bb222",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e7dda3400a4eb8d80163531c39cb5b30c67bafe3041adade56fa67b75bde6e3a",
+      "length": 4545699,
+      "policy_version": 75,
+      "revision": 62,
+      "sha256": "5f177b826c86e9fe7ce70add9d97a97603c0e2c56c1b36d0784f6f349c42214d",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "643dabdb2ec7fa6c7552bc70d1defe3580a005ed0051f7b710c78a3757ab518b",
+      "length": 4635435,
+      "policy_version": 76,
+      "revision": 63,
+      "sha256": "3bd27d035e3d97d77a19ee4163b8a41fb86a56cf91130e810759a5c96b8aa6f9",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e6c765d29eef6bcb5bfec6d0b1ca63609fb2367b89701ffeff92274d7c775516",
+      "length": 4881559,
+      "policy_version": 77,
+      "revision": 64,
+      "sha256": "9b295e727e7ef8c74aeb2cb9ec240f74d69ef4c373bd23df3fa53b7951aa8251",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "16c5a4c784863bd4f8ecad12326f8f886b2ef9966d55b8395bed5bb6dbd2e352",
+      "length": 4882271,
+      "policy_version": 78,
+      "revision": 65,
+      "sha256": "095257d56dc304ad5fff0c4619e8534a837afe8583735cee6491373c53f64912",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e2b27d7556180057e456b5fa517c27c2614e0c9670623084115bb20e95b6b1c1",
+      "length": 4882895,
+      "policy_version": 79,
+      "revision": 66,
+      "sha256": "f9283c3681f7ee0ac5dc350e2252f2187c84603e189919d6a3d99ec25080da13",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "93f466fa9aad6c95dab46d814c506790296def7c8fb0ca3943148f0ab64b6b3a",
+      "length": 4867291,
+      "policy_version": 80,
+      "revision": 67,
+      "sha256": "e767e460b231fb26547fca606dc33ba283fc4e748f3fbcf98d46d66b1241718a",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "b30b7a3c70c158a92d796a2aaac9ff9139e6638ef5c6c062332dd3962c817597",
+      "length": 4867439,
+      "policy_version": 81,
+      "revision": 68,
+      "sha256": "42ee5b86d0d231a9a3933110ade6538e28a1068c5196cebeccb8472e0206329e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "c415ef19b7a4542d322c036a5abf5c367ad91b52d04a247e19730f6dc1e67240",
+      "length": 4867907,
+      "policy_version": 82,
+      "revision": 69,
+      "sha256": "96d669d2084b2aaad939cd9beba4a2ec336dab26cb627592adb6f2df50108881",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "60f6397364ffb0e5ca5652548c83b13840b790ba789f426e6223a5fc0f34814f",
+      "length": 4874827,
+      "policy_version": 83,
+      "revision": 70,
+      "sha256": "063be8a7148044f666b82565325dbf2ddc0b383dca45ae78761383d7ee3deae4",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "0f3b51fb300f4e769b36634278cb2b087591e077f6dfc17abbbcc68966d7dbfc",
+      "length": 4875947,
+      "policy_version": 84,
+      "revision": 71,
+      "sha256": "5fe23c827cfe73cf8078cc5bd6850bb70ea2c84735f98e27be82fa3f9b477920",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "b922b941a6cb6bca789ec5b7328bb8f926777a398ead15b7f0da151475068823",
+      "length": 4861239,
+      "policy_version": 85,
+      "revision": 72,
+      "sha256": "7b0a1d03b125d313dc46fd088943475383cc68431c3bda40a225c91870876fa3",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "49076a888cb657850b89dcbf1539bf260806799f8c26313eb6e30ff5aed1130e",
+      "length": 4866223,
+      "policy_version": 86,
+      "revision": 73,
+      "sha256": "f84afda916d1616c74433258569b3cec4c022036c461633de61e9c36f3790e19",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "79f35134c4f03a1703e43be1b5f2a1b1b4f03330fa36c319d495d1f93c3b8dba",
+      "length": 4869563,
+      "policy_version": 87,
+      "revision": 74,
+      "sha256": "e36e0a3ce0cfdec25ab10f13d8943bac6c1f2cabea927bdd8526aecfa01bda93",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e4a474d52532822f9ea1ed0b316f362304b26a7ec27b739b187c895a95bfdcf3",
+      "length": 4874759,
+      "policy_version": 88,
+      "revision": 75,
+      "sha256": "702b5b0f8a1b8fa3ec3a8fcb00381cdb8ec226a866e86ffb480636b9ea73ea67",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "24e5fb056478cbe0104b5dfe79e03107572d67a870d2c59366ed9c2f81fb3193",
+      "length": 4857699,
+      "policy_version": 89,
+      "revision": 76,
+      "sha256": "8abc0ae94946b9f231f13d9cd04cfbd555390852fc7c696c2ea3a8a500c8ac00",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "dbfe0b7ed4a5263b33c15f588cbc50e4974f7c92ff9dcc65ab73ff6a1f57e167",
+      "length": 4912155,
+      "policy_version": 90,
+      "revision": 77,
+      "sha256": "6fb1f2b2f00a5fc8934ec2fd0516e6a0b859ea43c7957cf9df192cd0181ff641",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "bc9c72092e1b6c599ae0f7f480e57d5f2e5cb0cfc4e9e0db080c035b62279c10",
+      "length": 4918703,
+      "policy_version": 91,
+      "revision": 78,
+      "sha256": "6d18de6a46d64b85d8899f2e2757dc320e5ad20615c452a6107166613f0cc535",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "e894c03536026846ec46ea903c748626812fdefee8c23889c85bed986f341371",
+      "length": 4917019,
+      "policy_version": 92,
+      "revision": 79,
+      "sha256": "ab57f5b1ea35e235b10b94f33aa9e84694a3763d42121935d70d6b48d0a6fc8e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "ec77a4b24c5fbe0dc939c266a4f8292867f7f79ca83c816cf93d66fc61f16509",
+      "length": 4925427,
+      "policy_version": 93,
+      "revision": 80,
+      "sha256": "9be469eb6a33ed8b93e6b8b49ca9206255b1ce2138aa441ddf598d5fc8d80027",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "d1767f77243628d1ccc04977ac30398b562d14d69aba792e9c00352e10369651",
+      "length": 4923831,
+      "policy_version": 94,
+      "revision": 81,
+      "sha256": "4bbd2b05aaed0c207d9bfdda1582e7f89d6cd635c1c7bdebc137f285dad9092e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "22d014a5462d4842aec4693deef8fdc30db783a5bf82fd6865725cac05bf632a",
+      "length": 4927943,
+      "policy_version": 95,
+      "revision": 82,
+      "sha256": "474af5f9afddf7baceb3945929e84d2026423862a459345021f9b55c1a0540a5",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "fe53d63c7a89723b8bd1d864c249bda575f221d2dd9ef7ebf05da9150a6aeacb",
+      "length": 4931347,
+      "policy_version": 96,
+      "revision": 83,
+      "sha256": "820e17bc358fd50cabe9ec150307d63f89afadb0b4eff7b67db8c490f67e82c6",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "830d82abbe071ab6ce9d6ca7a78073ffbaea21a1f3a05d427d6fba7e2f1bfba4",
+      "length": 4936395,
+      "policy_version": 97,
+      "revision": 84,
+      "sha256": "17a61a037c3a2ed597f66828e7f23f498b3ca160af53668b50d533e31934ec2d",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "4aa7e63c3c8c366bf1c4d3371f18f67ea50e9d125cab851a5ae1d16697208bdd",
+      "length": 4958391,
+      "policy_version": 98,
+      "revision": 85,
+      "sha256": "c8314e0548bcb7ce2d796daefa2599423434e1f8337609d0ef49b38fbd5d420e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "361ab97071e5f46065281f2347e400ccf070e0ae85920fe50da491db641e1cf8",
+      "length": 4969003,
+      "policy_version": 99,
+      "revision": 86,
+      "sha256": "f6a4ec4e0d1be11dfc7418f0150fc564fd7985e576ee47388844ba9ada9e82c7",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "665ff8be05fe5cdbc351dc1b2e30d06566c9165381ccc434651428bd6eb99d96",
+      "length": 4993627,
+      "policy_version": 100,
+      "revision": 87,
+      "sha256": "2714286365411a8253b3abd427d113aab1234c737c035e91209777cdbb0f750e",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "51b01d8081b098e85041a83c17edeb9a00c3378cb1e8fb34214e165d9b9bae1b",
+      "length": 4973043,
+      "policy_version": 101,
+      "revision": 88,
+      "sha256": "8ed00ce02cea566e3fa33b491d08b0899de7f97915264958900585cf5e12f643",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "de11192e05ebf2b6082168b233a06c8ae04cfdf73cc18bdd26d298f52a3520c4",
+      "length": 4973807,
+      "policy_version": 102,
+      "revision": 89,
+      "sha256": "23c1918d95038491ac18bfd0815e9d6ac5cd89111b0f55a18742a81996bdfc91",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "b7e3ec043c143c9941dbcee7fc5cfd7502b45bdc714b3ce88425cd7752c67cc6",
+      "length": 5009515,
+      "policy_version": 103,
+      "revision": 90,
+      "sha256": "da997c1d9b0b764e06656a041758757447765268f40e9845c6fc6f60a1e124af",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "6da81d4054ecaf9af7d528c475c0421e5336e64f8a5f58ef2aeafd169af0742b",
+      "length": 5010983,
+      "policy_version": 104,
+      "revision": 91,
+      "sha256": "85abe04347b2bdf318c8a6821d78196924b78494a73c32169e7e1f6eb0a25df1",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "547ca71201719d51308af71161ed6a8c736ab5b5cd07f4a968f506be5670847c",
+      "length": 5012131,
+      "policy_version": 105,
+      "revision": 92,
+      "sha256": "fe9326b7318a314bb879ef4abf9fafe196df2adf246bf93373a3bad9c79577e1",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "9174d5009a0da303f712b1d61d5a3e46755f2a0dcb4f0146c2f3b03208b49f0c",
+      "length": 5004027,
+      "policy_version": 106,
+      "revision": 93,
+      "sha256": "451b0a6b5aa5ba051add1f76da22908aca105e8ee662ae7dd4eb11b08fda3ca4",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "4ba113c2c79a2c914b767af5cab592146f8970e9c1273b4aff26308d69d14dcc",
+      "length": 4991163,
+      "policy_version": 107,
+      "revision": 94,
+      "sha256": "0ec2f858151845024a40876ca4334ea0576e48a04440f0915f49a0a53a47de36",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "a8aee9a47fbf3351875d9b89a6bcc9b922398098d1c58976895093794026d83e",
+      "length": 4986079,
+      "policy_version": 108,
+      "revision": 95,
+      "sha256": "78db934332eb7518a565964138600f7791321deac05a8ff365f518ad82e8c4a0",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "decoded_sha256": "c1cedc6f02299101765281ce3752451f2238a72eba4738555ebc8b6454ff8a95",
+      "length": 5010903,
+      "policy_version": 109,
+      "revision": 96,
+      "sha256": "101498a9ef990f9298c6337fa96412b8acc101795bbe339837188592a3b08fd1",
+      "target": "policy/official/catalog.listings.compact.json",
+      "withdrawn_ids_count": 0,
+      "withdrawn_ids_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "kind": "catalog-listing-floor-ledger",
+  "ledger_schema": 1
+}
