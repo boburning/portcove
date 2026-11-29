@@ -125,6 +125,7 @@ jobs:
       history_mode: ${{ steps.prepare.outputs.history_mode }}
       reader_activation: ${{ steps.observe.outputs.reader_activation }}
       retain_bodies: ${{ steps.prepare.outputs.retain_bodies }}
+      pages_helpers: ${{ steps.source.outputs.pages_helpers }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -229,12 +230,48 @@ jobs:
             echo "HISTORY_BOOTSTRAP=requested" >> "$GITHUB_ENV"
           fi
       - name: Require a compatible CI-green source
+        id: source
         if: steps.decide.outputs.publish == 'true'
+        env:
+          SITE_MODE: ${{ steps.site.outputs.mode }}
+          SITE_SOURCE: ${{ steps.site.outputs.source }}
+          SITE_RELATION: ${{ steps.site.outputs.relation }}
         run: |
           if [ ! -f scripts/catalog-pages-overlay.mts ] || [ ! -f scripts/catalog-definition-reader-gate.mts ] || [ ! -f scripts/listing-cover-reader-proof.mts ]; then
             echo "::error::Wait for a CI-green main commit that supports guarded catalog publication"
             exit 1
           fi
+          # Source skew (#1422): this workflow runs from main's head, but the
+          # publish and readback jobs run the selected CI-green source's Pages
+          # helper and composite action, which may predate them. Every
+          # subcommand this workflow calls must be in the selected source.
+          pages_helpers=true
+          for file in scripts/pages-site.mts .github/actions/pages-generation/action.yml; do
+            [ -f "$file" ] || pages_helpers=false
+          done
+          if [ "$pages_helpers" = true ]; then
+            for marker in 'command === "mode"' 'case "checkout":' 'case "sync-legacy":' 'case "readback":' 'generation === "tip"'; do
+              grep -qF "$marker" scripts/pages-site.mts || pages_helpers=false
+            done
+          fi
+          if [ "$pages_helpers" = true ] &&
+            ! node --input-type=module -e 'const s = await import("./scripts/pages-site.mts"); if (typeof s.syncLegacy !== "function" || typeof s.advanceOrReport !== "function") process.exit(1)'; then
+            pages_helpers=false
+          fi
+          if [ "$pages_helpers" = false ]; then
+            # Under the branch source with a pre-switch (mirror) pointer the
+            # publication needs no helper: it pushes gh-pages exactly as before
+            # and the Pages mirror is reported unavailable. Anything else (the
+            # Actions source, or a workflow-era pointer after a flip-back)
+            # needs the helpers, so it stops here, before signing.
+            if [ "$SITE_MODE" = legacy ] && [ "$SITE_SOURCE" != generation ] && [ -z "$SITE_RELATION" ]; then
+              echo "::warning title=Pages helpers::The selected source predates the Pages helpers; publishing to gh-pages as before, with the Pages mirror unavailable for this run."
+            else
+              echo "::error::Wait for a CI-green main commit that supports Pages generations (scripts/pages-site.mts and .github/actions/pages-generation): the Pages source is ${SITE_MODE:-unknown} (${SITE_SOURCE:-unknown}${SITE_RELATION:+, $SITE_RELATION})"
+              exit 1
+            fi
+          fi
+          echo "pages_helpers=$pages_helpers" >> "$GITHUB_OUTPUT"
           # History support is required only once history is requested or published.
           if [ "${HISTORY_BOOTSTRAP:-}" = requested ] || [ -e site/catalog-history ]; then
             if ! node --input-type=module -e 'const plan = await import("./scripts/catalog-publish.mts"); if (typeof plan.limitSignerHistory !== "function") process.exit(1)'; then
@@ -425,7 +462,7 @@ jobs:
   publish:
     needs: [prepare, sign-timestamp]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45 # 30 for the publication, 10 for the Pages generation step, 5 for the work upload (F4)
     permissions:
       contents: write # gh-pages (branch source) and the pages-state pointer
       actions: read # verifies and downloads generation artifacts
@@ -443,6 +480,7 @@ jobs:
       HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
       CATALOG_READER_ACTIVATION: ${{ needs.prepare.outputs.reader_activation }}
       RETAIN_BODIES: ${{ needs.prepare.outputs.retain_bodies || 'all' }}
+      PAGES_HELPERS: ${{ needs.prepare.outputs.pages_helpers || 'true' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       # Credentials stay for the gh-pages and pages-state pushes.
@@ -494,8 +532,37 @@ jobs:
             --revision "$COMMIT" --observed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --prior "$RUNNER_TEMP/catalog-work/prior-browse" \
             --output "$RUNNER_TEMP/catalog-work/repository/browse"
+      # Source skew (#1422): prepare proved the selected source either has the
+      # Pages helpers or may publish to gh-pages without them (branch source,
+      # pre-switch pointer). Without them, the workflow revision's own
+      # controller (`GITHUB_SHA`, never the older payload source) re-checks the
+      # Pages API and the complete, digest-verified pointer here and again
+      # before every push attempt; it fails closed when either changed.
+      - name: Choose the Pages route
+        id: route
+        run: |
+          set -euo pipefail
+          if [ "${PAGES_HELPERS:-true}" != false ]; then
+            # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+            node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+            mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          else
+            controller="${PAGES_CONTROLLER:-$RUNNER_TEMP/pages-controller}"
+            if [ ! -f "$controller/scripts/pages-site.mts" ]; then
+              git fetch --quiet --no-tags --depth=1 origin "$GITHUB_SHA"
+              git worktree add --quiet --detach "$controller" "$GITHUB_SHA"
+            fi
+            echo "controller=$controller" >> "$GITHUB_OUTPUT"
+            node "$controller/scripts/pages-site.mts" legacy-gate
+            mode=legacy
+          fi
+          [ "$mode" = legacy ] || [ "$mode" = workflow ] || { echo "::error::unknown Pages mode '$mode'"; exit 1; }
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - name: Publish the repository to the Pages branch or compose it from the verified generation
         id: publish
+        env:
+          PAGES_MODE: ${{ steps.route.outputs.mode }}
+          PAGES_CONTROLLER: ${{ steps.route.outputs.controller }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -526,9 +593,7 @@ jobs:
             node scripts/catalog-definition-reader-gate.mts recheck "$RUNNER_TEMP/catalog-work" site
             node scripts/listing-cover-reader-proof.mts "$RUNNER_TEMP/catalog-work" site
           }
-          # tee keeps a Pages API fallback annotation in the log (Step 0.5).
-          node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
-          mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          mode="$PAGES_MODE"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" = workflow ]; then
             # Segmented history restores PRIOR_COMMIT from gh-pages; it has no
@@ -540,11 +605,20 @@ jobs:
             exit 0
           fi
           for attempt in 1 2 3 4; do
-            # The new commit needs only the current head as its parent.
-            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            # The new commit needs only the current head as its parent. Forced:
+            # a depth-1 fetch cannot show the new head descends from the
+            # previous attempt's, so an unforced update rejected every retry.
+            git fetch --quiet --depth=1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
             rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
-            # After a flip-back, gh-pages first takes the verified generation.
-            node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            if [ "$PAGES_HELPERS" != false ]; then
+              # After a flip-back, gh-pages first takes the verified generation.
+              node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            else
+              # Without the helpers each attempt re-authorizes the write against
+              # its fetched base; the push below is a plain fast-forward of it.
+              node "$PAGES_CONTROLLER/scripts/pages-site.mts" legacy-gate \
+                --base "$(git rev-parse refs/remotes/origin/gh-pages)"
+            fi
             stage_catalog
             git -C site commit --quiet -m "Publish the official catalog from $COMMIT"
             # Bound the actual complete Pages tree, including the application and
@@ -564,9 +638,12 @@ jobs:
       # publication, so they never block it; the readback job fails the run on a
       # parity failure. Workflow source: they are the publication.
       - id: generation
+        # A source without the helpers has no mirror (parity unavailable).
+        if: env.PAGES_HELPERS != 'false'
         continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
-        # A hung mirror must not skip the work upload and readback below.
-        timeout-minutes: 15
+        # A hung mirror must not skip the work upload and readback below: the
+        # job limit adds this cap and the upload to the publication's 30 (F4).
+        timeout-minutes: 10
         uses: ./.github/actions/pages-generation
         with:
           mode: ${{ steps.publish.outputs.mode }}
@@ -606,7 +683,8 @@ jobs:
       always() && needs.publish.result == 'success' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    # 15 for the content readback, 75 for a superseded-deploy proof, 10 margin.
+    timeout-minutes: 100
     permissions:
       contents: read
     env:
@@ -632,7 +710,9 @@ jobs:
         if: needs.deploy.result == 'cancelled'
         env:
           GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
-        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
+        # 75 minutes: one hourly reconcile (which redeploys the tip if the
+        # superseding deploy also failed) plus its deployment (F5).
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 4500
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |
@@ -717,7 +797,7 @@ jobs:
       - name: Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed
         run: |
           set -euo pipefail
-          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
+          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_PARITY:-}" = deferred ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
             echo "::error title=Pages parity::The catalog was published to gh-pages, but the pages-state generation (parity: ${PAGES_PARITY:-none}) failed; see the publish job's Pages steps."
             pages_failed=1
           fi

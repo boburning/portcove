@@ -532,6 +532,11 @@ function nightlyRunner(state: {
   tagged?: Record<string, string>;
   preProfile?: string[];
   preAlias?: string[];
+  prePages?: string[];
+  /** Per candidate: lacks only the `feed-write` command. */
+  noFeedWrite?: string[];
+  /** Per candidate: lacks only this one file. */
+  missingFile?: Record<string, string>;
   workspace?: string;
 }) {
   const head = "c".repeat(40);
@@ -547,12 +552,21 @@ function nightlyRunner(state: {
       if (spec.endsWith(":scripts/app-release.mts")) {
         if (state.preProfile?.some((sha) => spec.startsWith(sha))) return 'command === "stamp"';
         const profile = 'command === "build-matrix"; command === "collect-bundles"';
-        return state.preAlias?.some((sha) => spec.startsWith(sha))
-          ? profile
-          : `${profile}; command === "feed-accepts"`;
+        if (state.preAlias?.some((sha) => spec.startsWith(sha))) return profile;
+        const alias = `${profile}; command === "feed-accepts"`;
+        return state.prePages?.some((sha) => spec.startsWith(sha)) ||
+          state.noFeedWrite?.some((sha) => spec.startsWith(sha))
+          ? alias
+          : `${alias}; command === "feed-write"`;
       }
       shown.push(spec);
       return `[workspace]\nmembers = []\n\n[workspace.package]\nversion = "${state.workspace ?? "0.1.0"}"\n`;
+    }
+    if (args[0] === "cat-file") {
+      const [sha, file] = args[2]!.split(":") as [string, string];
+      if (state.prePages?.includes(sha) || state.missingFile?.[sha] === file)
+        throw new Error("fatal: path does not exist");
+      return "";
     }
     if (args[0] === "tag" && args[1] === "--points-at")
       return args[2] === head ? (state.pointsAt ?? "") : (state.tagged?.[args[2]!] ?? "");
@@ -591,6 +605,39 @@ void test("a nightly never tags a commit from before the Beta feed alias", async
   assert.ok("skipped" in result);
   assert.match(result.skipped, /ddddddddd predates the Beta feed alias/u);
   assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
+});
+
+void test("a nightly never tags a commit from before Pages generations", async () => {
+  // The feed step runs the candidate's own pages-site.mts and composite action;
+  // an older CI-green commit would fail with MODULE_NOT_FOUND after publishing.
+  const old = "d".repeat(40);
+  const fake = nightlyRunner({ prePages: [old] });
+  const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run);
+  assert.ok("skipped" in result);
+  assert.match(result.skipped, /ddddddddd predates Pages generations/u);
+  assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
+});
+
+void test("each Pages requirement alone keeps a nightly candidate from being tagged", async () => {
+  const old = "d".repeat(40);
+  for (const [label, state] of [
+    ["feed-write", { noFeedWrite: [old] }],
+    ["scripts/pages-site.mts", { missingFile: { [old]: "scripts/pages-site.mts" } }],
+    [
+      ".github/actions/pages-generation/action.yml",
+      { missingFile: { [old]: ".github/actions/pages-generation/action.yml" } },
+    ],
+  ] satisfies [string, Parameters<typeof nightlyRunner>[0]][]) {
+    const fake = nightlyRunner(state);
+    const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run);
+    assert.ok("skipped" in result, label);
+    assert.match(result.skipped, /ddddddddd predates Pages generations/u, label);
+    assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"), label);
+  }
+  // Control: the same candidate with all three is tagged.
+  const complete = nightlyRunner({});
+  const tagged = await nightlyPreview(conclusions({ [old]: "success" }), complete.run);
+  assert.ok("tag" in tagged && tagged.commit === old);
 });
 
 void test("the nightly preview tags a CI-green untagged main once and lists its new commits", async () => {

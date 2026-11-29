@@ -37,7 +37,7 @@ jobs:
       github.actor_id == '43177418' && github.triggering_actor == 'boburning' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 50 # 15 for the withdrawal, 3 x 10 for the Pages generation attempts, 5 margin (F4)
     permissions:
       contents: write # release notes, gh-pages (branch source) and pages-state
       actions: read # verifies and downloads generation artifacts
@@ -92,7 +92,7 @@ jobs:
       # `updates/` re-composes on the new tip (up to three attempts).
       - id: generation
         continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
-        timeout-minutes: 15
+        timeout-minutes: 10
         uses: ./.github/actions/pages-generation
         with:
           mode: ${{ steps.withdraw.outputs.mode }}
@@ -101,7 +101,7 @@ jobs:
           contention: ${{ steps.withdraw.outputs.mode == 'workflow' && 'report' || 'fail' }}
       - id: generation-2
         if: steps.generation.outputs.contended == 'true'
-        timeout-minutes: 15
+        timeout-minutes: 10
         uses: ./.github/actions/pages-generation
         with:
           mode: workflow
@@ -110,7 +110,7 @@ jobs:
           contention: report
       - id: generation-3
         if: steps.generation-2.outputs.contended == 'true'
-        timeout-minutes: 15
+        timeout-minutes: 10
         uses: ./.github/actions/pages-generation
         with:
           mode: workflow
@@ -118,7 +118,7 @@ jobs:
           compose: ${{ env.WITHDRAW_COMPOSE }}
           contention: fail
       - name: Fail the run when Pages parity failed after the withdrawal was published
-        if: always() && steps.withdraw.outcome == 'success' && steps.withdraw.outputs.mode == 'legacy' && (steps.generation.outputs.parity == 'failed' || steps.generation.outcome == 'failure')
+        if: always() && steps.withdraw.outcome == 'success' && steps.withdraw.outputs.mode == 'legacy' && (steps.generation.outputs.parity == 'failed' || steps.generation.outputs.parity == 'deferred' || steps.generation.outcome == 'failure')
         run: |
           echo "::error title=Pages parity::The withdrawal was published to gh-pages, but the pages-state generation failed; see the Pages steps above."
           exit 1
@@ -138,11 +138,16 @@ jobs:
     # cancelled by a newer pending one in the `pages` group is accepted once the
     # served generation is proven to contain the withdrawal.
     needs: [withdraw, deploy]
+    # `!cancelled()`, not `always()`: a manual cancel of the run stops the
+    # release mark (F5). Whether a concurrency-cancelled called deploy leaves
+    # this run uncancelled is UNKNOWN until observed; if it does not, the mark
+    # is skipped (fail-closed) and the withdrawal is re-run.
     if: >-
-      always() && needs.withdraw.result == 'success' &&
+      !cancelled() && needs.withdraw.result == 'success' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # 75 for a superseded-deploy proof, 15 for the release mark.
+    timeout-minutes: 90
     permissions:
       contents: write # release notes and Latest only
       actions: read
@@ -169,7 +174,7 @@ jobs:
         if: needs.deploy.result == 'cancelled'
         env:
           GENERATION: ${{ needs.withdraw.outputs.generation || 'tip' }}
-        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 4500
       - name: Mark the withdrawn release
         run: |
           set -euo pipefail

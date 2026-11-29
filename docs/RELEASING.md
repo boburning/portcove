@@ -678,14 +678,25 @@ else does, so the code is safe before the switch and the switch is the cutover.
   captured through `tee`); a workflow-era tip stops the run. The reconciler's
   `pages-api` job reports `Pages API read ok, no fallback` or fails on its own,
   so a fallback never hides behind a green dry run.
-- **API budget.** Evidence reads (artifacts, runs, tags) spend at most 40 GitHub
-  API calls per producer job and 150 per reconciler job, counted across a job's
-  steps with a per-job cache; past it a read stops with
-  `POINTER_EVIDENCE_DEFERRED` (stale checkpoints) instead of an unbounded walk.
-  The worst case is 129 calls per catalog run and 453 per reconcile, against
-  the repository's 1,000 `GITHUB_TOKEN` requests an hour; typical reads with an
-  hourly checkpoint spend 10–20 calls per job (register PH-19). Catching up
-  more than about 70 advances is a lead dispatch with `evidence_budget`.
+- **API budget.** Every GitHub REST call a `pages-site.mts` step makes counts
+  against its job: at most 60 for a producer job and 150 for a reconciler job.
+  That covers evidence, compare-API ancestry, artifact downloads, `gh-pages`
+  sync history, pins and refresh. The Pages source read is counted but never
+  refused. Past the budget a call stops with `POINTER_EVIDENCE_DEFERRED` (stale
+  checkpoints) instead of an unbounded walk. Each step prints
+  `Pages API calls: N in this step, M of B in this job`. The enforced worst case
+  is 189 calls per catalog run, 126 per nightly feed, 186 per withdrawal and 453
+  per reconcile, against the repository's shared 1,000 `GITHUB_TOKEN` requests
+  an hour (register PH-19).
+  - **Recovery.** Before the switch a deferred mirror is red after the
+    publication (parity `deferred`); the next hourly dry run checkpoints the
+    verified tip even while it trails `gh-pages`, and producers resume. If the
+    reconciler itself defers, the lead dispatches `pages-deploy.yml` with
+    `evidence_budget` (an integer up to 900; anything else fails the run).
+  - **Local runs.** A lead's local `pages-site.mts` run has no `RUNNER_TEMP`,
+    so it counts per process. Set `PORTCOVE_PAGES_EVIDENCE_BUDGET` (up to 900)
+    for a manual `sync-legacy` or `verify`: its default of 60 defers exactly
+    when checkpoints are stale, for example after failing deploys.
 - **Verification.** Every reader walks `pages-state` from the newest verified
   checkpoint (a `checkpoint` record whose `pages-deployed-<commit>` receipt was
   uploaded by an allowlisted `main` run) or genesis: linkage, monotonic content
@@ -731,7 +742,11 @@ else does, so the code is safe before the switch and the switch is the cutover.
   overwrites a live publication. "Older generation" means within the newest
   4,096 `pages-state` commits (about 80 days, register PH-20); a later
   flip-back is a reviewed lead sync with `sync-legacy --chain-window <n>`, after
-  which producers find `gh-pages` equal to the tip.
+  which producers find `gh-pages` equal to the tip. A flip-back usually follows
+  failing deploys, so checkpoints are stale: run the manual sync with
+  `PORTCOVE_PAGES_EVIDENCE_BUDGET` set, then dispatch a reconcile with
+  `evidence_budget` so its dry run (now equal) checkpoints before producers
+  resume.
 - **Rehearsal.** Before the switch the hourly reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact
@@ -747,14 +762,56 @@ else does, so the code is safe before the switch and the switch is the cutover.
   one cancels a pending producer-called deploy. The catalog `readback` job and
   the withdrawal `release` job then accept the cancelled deploy only after
   `pages-site.mts readback --generation` proves the served generation is
-  theirs or a descendant that contains it.
+  theirs or a descendant that contains it. Containment follows each header's
+  `previous` from the served generation, so a generation a repair skipped is
+  never contained. The proof waits up to 75 minutes, one hourly reconcile plus
+  its deployment.
+- **Source skew.** A workflow runs from its own revision, but some jobs run
+  scripts from another checkout, so every job's source is fixed and checked:
+
+  | Job                                    | Scripts come from                                   | Older source           |
+  | -------------------------------------- | --------------------------------------------------- | ---------------------- |
+  | Catalog `prepare` (catalog read)       | `main` at job start                                 | —                      |
+  | Catalog `publish`, `readback`          | the selected CI-green commit                        | see below              |
+  | Nightly feed (`app-release-build.yml`) | the selected nightly commit                         | skipped before tagging |
+  | Tag release feed                       | the `v*` tag (workflow and source agree)            | —                      |
+  | Withdrawal, `pages-deploy.yml`         | `main` at job start (never older than the workflow) | —                      |
+
+  When the selected catalog source predates the Pages helpers (or a
+  subcommand this workflow calls), the publication still pushes `gh-pages`
+  exactly as before, with parity `unavailable`, but only under the branch
+  source with a pre-switch pointer. `prepare` decides this from the catalog
+  read. `publish` then checks out the workflow's own revision (`GITHUB_SHA`)
+  as the controller and runs its `legacy-gate` before the first and every
+  later push attempt. The gate requires the Pages API itself to report the
+  branch source, and the `pages-state` tip to be absent or a complete,
+  digest-verified mirror pointer. A malformed or unknown tip, a workflow-era
+  tip or the Actions source stops the attempt before it writes; the push is
+  a plain fast-forward of the base the attempt fetched. Under the Actions
+  source, or with a workflow-era pointer after a flip-back, the run stops in
+  `prepare`, before signing. An older workflow re-run against newer source
+  is safe because no subcommand an earlier workflow calls has been removed.
+
+- **Catalog push retries.** Each retry fetches the new `gh-pages` head with a
+  forced refspec. Before #9606 the unforced depth-1 fetch was rejected as
+  non-fast-forward on every retry, so the loop never actually retried.
+
 - **Lead operations.** `genesis` and `restore` run only when the owner's account
   started and re-ran them, like a withdrawal (a process guard).
 - **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits
   deep, so a contiguous withdrawal reports `clean` rather than `raced`.
 - **Tag releases.** `app-release.yml` runs from a `v*` tag, which the
-  `github-pages` environment does not admit, so its feed is deployed by the
-  next hourly reconciliation (at most about an hour later).
+  `github-pages` environment does not admit (it admits `main` and the
+  controller tags), so it intentionally has no deploy call. Under the workflow
+  source its feed advances `pages-state` and is served by the next hourly
+  reconciliation, at most about an hour later. A deploy job in that run would
+  be refused by the environment.
+- **Cancelled called deploys.** Whether GitHub reports a pending called deploy
+  cancelled by the `pages` group as `needs.deploy.result == 'cancelled'`
+  without cancelling the caller's run is UNKNOWN until observed. If the
+  caller's run is cancelled instead, the catalog readback still runs (it uses
+  `always()` and only reads), while the withdrawal's release mark is skipped
+  (`!cancelled()`, fail-closed); the withdrawal is then re-run.
 
 The [cutover runbook](https://github.com/boburning/portcove/pull/9551) and
 [repository settings](REPOSITORY-SETTINGS.md#pages-publication-cutover) own the
