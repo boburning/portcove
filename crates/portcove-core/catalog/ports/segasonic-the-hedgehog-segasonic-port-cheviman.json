@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "SegaSonic The Hedgehog"
+    "original_game_title": "SegaSonic The Hedgehog",
+    "artwork": {
+      "game_id": 52140,
+      "cover_id": 93056,
+      "image_id": "co1zsw",
+      "image_sha256": "15d9cf70d08a195a31feb2b69f71f0096096c7b42accee2f764997346ff31f52",
+      "game_slug": "segasonic-the-hedgehog",
+      "match_kind": "underlying-game"
+    }
   }
 }

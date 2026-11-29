@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/VoltTMC/SonicColorsRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Sonic Colors"
+    "original_game_title": "Sonic Colors",
+    "artwork": {
+      "game_id": 2267,
+      "cover_id": 228591,
+      "image_id": "co4wdr",
+      "image_sha256": "fcaf618370e15276de1664e48461ee1512cf9aea5f6f7483bd8e1723c2caac90",
+      "game_slug": "sonic-colors",
+      "match_kind": "underlying-game"
+    }
   }
 }

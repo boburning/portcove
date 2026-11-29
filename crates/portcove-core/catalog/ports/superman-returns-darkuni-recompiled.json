@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Superman Returns"
+    "original_game_title": "Superman Returns",
+    "artwork": {
+      "game_id": 6182,
+      "cover_id": 329760,
+      "image_id": "co72g0",
+      "image_sha256": "2da9f2005722dd652b20fbb09435a24286d35e9128c0d45036171473dc456157",
+      "game_slug": "superman-returns-the-videogame--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

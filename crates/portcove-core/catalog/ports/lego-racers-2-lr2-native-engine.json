@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Spaggel/lr2"],
       "source_editions": []
     },
-    "original_game_title": "LEGO Racers 2"
+    "original_game_title": "LEGO Racers 2",
+    "artwork": {
+      "game_id": 390,
+      "cover_id": 160849,
+      "image_id": "co3g41",
+      "image_sha256": "01bbffef1cb0a0e9321e6f3ee632a247eac7fef3cc17b0bfa0d61b2a46137059",
+      "game_slug": "lego-racers-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

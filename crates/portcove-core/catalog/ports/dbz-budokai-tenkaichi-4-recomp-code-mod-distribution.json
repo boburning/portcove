@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 4"
+    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 4",
+    "artwork": {
+      "game_id": 191296,
+      "cover_id": 241513,
+      "image_id": "co56cp",
+      "image_sha256": "b4db97da4412b9aa34e084132c2b6a010e4d61ad972412f3aaa37a8b655cc8e9",
+      "game_slug": "dragon-ball-z-budokai-tenkaichi-4",
+      "match_kind": "underlying-game"
+    }
   }
 }

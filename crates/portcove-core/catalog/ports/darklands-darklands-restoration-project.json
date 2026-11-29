@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Darklands"
+    "original_game_title": "Darklands",
+    "artwork": {
+      "game_id": 2467,
+      "cover_id": 181892,
+      "image_id": "co3wck",
+      "image_sha256": "33200421dda9b137276112d29dd4cd9394ad241c0f4fdef6761a2290a0f1d499",
+      "game_slug": "darklands",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -27,6 +27,14 @@
         }
       ]
     },
-    "original_game_title": "Sly 2: Band of Thieves"
+    "original_game_title": "Sly 2: Band of Thieves",
+    "artwork": {
+      "game_id": 1799,
+      "cover_id": 529961,
+      "image_id": "cobcx5",
+      "image_sha256": "704b6346cb3670fd3f41ae96949181cdfc9e9c5b854f5905645dc77f5cf9ad19",
+      "game_slug": "sly-2-band-of-thieves",
+      "match_kind": "underlying-game"
+    }
   }
 }

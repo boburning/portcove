@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/JodusNodus/rerbr"],
       "source_editions": []
     },
-    "original_game_title": "Richard Burns Rally"
+    "original_game_title": "Richard Burns Rally",
+    "artwork": {
+      "game_id": 6004,
+      "cover_id": 258199,
+      "image_id": "co5j87",
+      "image_sha256": "c1d3ccf7c7de3407bc6fdf419dbd2852a281aebfb4f79b8f6099886aa9eee6fd",
+      "game_slug": "richard-burns-rally",
+      "match_kind": "underlying-game"
+    }
   }
 }

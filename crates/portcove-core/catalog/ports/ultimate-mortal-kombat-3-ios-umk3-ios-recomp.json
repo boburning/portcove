@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Ultimate Mortal Kombat 3"
+    "original_game_title": "Ultimate Mortal Kombat 3",
+    "artwork": {
+      "game_id": 1621,
+      "cover_id": 287146,
+      "image_id": "co65ka",
+      "image_sha256": "bb6c1b85429c93a8ac38009db1d70bef704fcfc3a833ba76ce8a4c6c69a7fb69",
+      "game_slug": "ultimate-mortal-kombat-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

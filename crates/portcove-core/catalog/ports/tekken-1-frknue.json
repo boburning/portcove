@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Tekken 1"
+    "original_game_title": "Tekken 1",
+    "artwork": {
+      "game_id": 304400,
+      "cover_id": 387392,
+      "image_id": "co8aww",
+      "image_sha256": "6dee76e30c5304d1fd19cf684ae6589b8a193bc6fa5d1cf718a6539778559c26",
+      "game_slug": "tekken--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

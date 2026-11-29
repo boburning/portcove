@@ -2189,8 +2189,16 @@ only when exactly one game remains; it never admits a game that the exact
 identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
 hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
 systems, an IGDB entry typed as a Port whose platforms include none of them is
-refused, because it describes a separate system release. All supplied identity
-facts must agree before
+refused, because it describes a separate system release. If that leaves only a
+game not released on any reviewed system while other exact-title releases were
+refused, the identity stays ambiguous. Without reviewed
+systems, several exact-title games may still resolve through IGDB's own
+relationships: a Mod or Port whose IGDB parent game is another candidate folds
+into that parent, unless only the folded entry carries the declared title and
+the parent matched through an alternative name. A sole remaining Port whose
+parent is not a candidate is not accepted. One remaining game is accepted;
+remakes and unrelated games stay ambiguous. All supplied identity facts must
+agree before
 image acquisition. A coverless port falls through to its identified original game.
 Missing, ambiguous, mismatched or
 unusable assets produce specific nonblocking cover exceptions and generated

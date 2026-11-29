@@ -22,6 +22,14 @@
         }
       ]
     },
-    "original_game_title": "BurgerTime"
+    "original_game_title": "BurgerTime",
+    "artwork": {
+      "game_id": 4609,
+      "cover_id": 176949,
+      "image_id": "co3sj9",
+      "image_sha256": "f1ee2887f38fffa47ccc7396e23fb0beca7933d282b373ad119aebdb566e5fd4",
+      "game_slug": "burgertime",
+      "match_kind": "underlying-game"
+    }
   }
 }

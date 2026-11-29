@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/scottjco/SSSV_Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Space Station Silicon Valley"
+    "original_game_title": "Space Station Silicon Valley",
+    "artwork": {
+      "game_id": 3602,
+      "cover_id": 182330,
+      "image_id": "co3woq",
+      "image_sha256": "5bfcab3a7d39e84052d7a0c18dd8e644906d3586f8846c121f2d64d54e2500da",
+      "game_slug": "space-station-silicon-valley",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/15Cyber/marvel-nemesis-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Marvel Nemesis: Rise of the Imperfects"
+    "original_game_title": "Marvel Nemesis: Rise of the Imperfects",
+    "artwork": {
+      "game_id": 3992,
+      "cover_id": 468567,
+      "image_id": "coa1jr",
+      "image_sha256": "a4b38a15b209298b55bb260a118b236f3db49e22ba3745dfb16d09a400d1fb4e",
+      "game_slug": "marvel-nemesis-rise-of-the-imperfects",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -27,6 +27,14 @@
         }
       ]
     },
-    "original_game_title": "Super Street Fighter II: The New Challengers"
+    "original_game_title": "Super Street Fighter II: The New Challengers",
+    "artwork": {
+      "game_id": 12860,
+      "cover_id": 324698,
+      "image_id": "co6yje",
+      "image_sha256": "a748221fc4c4aa8604c97341e8a7d6719f2f01cc2c8f224e3b6342c2df906bcc",
+      "game_slug": "super-street-fighter-ii-the-new-challengers",
+      "match_kind": "underlying-game"
+    }
   }
 }

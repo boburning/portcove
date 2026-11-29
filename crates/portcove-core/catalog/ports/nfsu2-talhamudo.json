@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Need for Speed: Underground 2"
+    "original_game_title": "Need for Speed: Underground 2",
+    "artwork": {
+      "game_id": 97,
+      "cover_id": 93653,
+      "image_id": "co209h",
+      "image_sha256": "0744539b20dd2374e82a30bb41d3a296e3b7fbf74b39dc4fd752c29c93440861",
+      "game_slug": "need-for-speed-underground-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

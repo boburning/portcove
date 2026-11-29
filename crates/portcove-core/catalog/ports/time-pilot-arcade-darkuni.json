@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/darkuni/time-pilot-arcade-landscape-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Time Pilot"
+    "original_game_title": "Time Pilot",
+    "artwork": {
+      "game_id": 10273,
+      "cover_id": 373098,
+      "image_id": "co7zvu",
+      "image_sha256": "4a4a731bba6de7014dab9ecbcf861e17d8765ed0f552ed025f30a6ff714fa6d6",
+      "game_slug": "time-pilot",
+      "match_kind": "underlying-game"
+    }
   }
 }

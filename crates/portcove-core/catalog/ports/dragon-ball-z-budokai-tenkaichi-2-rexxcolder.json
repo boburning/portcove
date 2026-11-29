@@ -26,6 +26,14 @@
         }
       ]
     },
-    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 2"
+    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 2",
+    "artwork": {
+      "game_id": 2252,
+      "cover_id": 85800,
+      "image_id": "co1u7c",
+      "image_sha256": "de7b0fe1e4a083e0a22b6fdfc7349aa2e1c6c0c0d56f1d07bb1bcf6f389abb1e",
+      "game_slug": "dragon-ball-z-budokai-tenkaichi-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

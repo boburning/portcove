@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Mission: Impossible"
+    "original_game_title": "Mission: Impossible",
+    "artwork": {
+      "game_id": 3123,
+      "cover_id": 323673,
+      "image_id": "co6xqx",
+      "image_sha256": "4f670300374fdb589ccb29d22b9eb31f9510f4540fb6f446f6707fb9d36be231",
+      "game_slug": "mission-impossible",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Nicktoons Racing"
+    "original_game_title": "Nicktoons Racing",
+    "artwork": {
+      "game_id": 2758,
+      "cover_id": 118037,
+      "image_id": "co2j2t",
+      "image_sha256": "4ab0644f3924be3fb652a854065be5b118ade9e7da67ed28d07f487a89d7fff4",
+      "game_slug": "nicktoons-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }
