@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "portal-2-steam-original",
-      "evidence_urls": ["https://github.com/kanapitsas/portal2-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/kanapitsas/portal2-recomp",
+        "https://github.com/kanapitsas/source-recomp/blob/44192e1438ea48bc29dc19afd1d4c01509cd561b/README.md#L110-L125"
+      ],
+      "source_editions": [
+        {
+          "id": "portal-2-steam-linux-depot-661",
+          "title": "Portal 2 (Steam, Linux depot 661)",
+          "system": "linux",
+          "evidence_urls": [
+            "https://github.com/kanapitsas/source-recomp/blob/44192e1438ea48bc29dc19afd1d4c01509cd561b/README.md#L110-L125"
+          ]
+        }
+      ]
     },
     "original_game_title": "Portal 2 (Steam original)"
   },
