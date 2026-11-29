@@ -21,10 +21,10 @@
 #   checkpoint. Push and scheduled runs never pass it; without a published
 #   checkpoint pointer they publish exactly as before history existed.
 #
-# - Listing-body retention (#1422) is at `ledger`: each run serves the verified
-#   listing-floor ledger and prunes nothing. The lead activates `window` in a
-#   separate reviewed change once a run has published the ledger and the next
-#   run has verified it (docs/RELEASING.md, "Catalog listing-body window"). It
+# - Listing-body retention (#1422) is at `window`: each run serves the verified
+#   listing-floor ledger and prunes superseded listing bodies from the served
+#   tree; they stay in gh-pages history. Turning it off is `ledger`, the full
+#   restore, then `all` (docs/RELEASING.md, "Catalog listing-body window"). It
 #   never runs beside checkpointed history.
 #
 # Each signing job runs in its own catalog signing environment, which only
@@ -92,7 +92,7 @@ concurrency:
 env:
   # all: serve every listing body (unchanged). ledger: also serve the verified
   # listing-floor ledger. window: also prune superseded listing bodies.
-  CATALOG_RETAIN_BODIES: ledger
+  CATALOG_RETAIN_BODIES: window
 
 jobs:
   prepare:
