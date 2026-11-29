@@ -325,9 +325,10 @@ A redirect to any other host stops the download as `vendor-redirect-refused`.
 **Maintenance cost.** Visual C++ v14 and .NET are re-released, so a hash pin
 there needs a new table entry for each vendor release. With a compiled table
 ([A5](#a5-where-the-vendor-table-lives)) that means an application release. Until
-then the permalink serves bytes that no longer match, so the offer falls back to
-the browser link (`vendor-digest-mismatch` is not shown as an attack; it is
-`vendor-release-newer`, see [8](#8-typed-failure-outcomes)). The v14 re-release
+then the permalink serves bytes that no longer match, so nothing runs and the
+offer falls back to the browser link. Core reports `vendor-release-newer` when
+those bytes still pass the signer, product and floor checks, and
+`vendor-digest-mismatch` otherwise ([8](#8-typed-failure-outcomes)). The v14 re-release
 rate is UNKNOWN; slice R2 measures it from `Last-Modified` and the URL's digest
 segment. A signer pin needs maintenance only when Microsoft changes its root,
 leaf subject or product naming. Frozen artifacts (legacy Visual C++,
@@ -360,7 +361,8 @@ An offer to install requires all of: the host affirmatively reports the family
 and architecture; and no install of that family is running on the host. A
 family that is `unknown` gets the existing link only. A manifest declaration
 ([6.4](#64-what-a-manifest-may-and-may-never-supply)) can add a family to the
-report as `declared`, but an install offer still needs the host to say
+report with `declared_by_release: true`. Its `presence` is still the
+host's answer, and an install offer still needs the host to say
 `missing`.
 
 ### 5.4 Consent and elevation
@@ -604,7 +606,7 @@ catalog documentation. The schema is the developer-facing contract.
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Program entry per platform      | A `release-metadata` claim that the named member is the `desktop-game-runtime` for that platform. It must be a regular file in the package, its header machine must be platform-true, and no structured fact may classify it as a tool, installer, builder or server. Otherwise the claim is ignored, or it contradicts and the route holds. |
 | Working directory               | Inside the package root only.                                                                                                                                                                                                                                                                                                                |
-| Windows runtimes                | Adds the family to the report as `declared`. Presence is still the host's answer. It never adds a URL or an installer.                                                                                                                                                                                                                       |
+| Windows runtimes                | Adds the family to the report with `declared_by_release: true`. Presence is still the host's answer. It never adds a URL or an installer.                                                                                                                                                                                                    |
 | Required inputs and hashes      | Description for the player and for #965's matching. A nomination for a reviewed source contract ([B3](#b3-may-a-manifests-input-hashes-admit-a-players-original)). Never admission by itself.                                                                                                                                                |
 | Saves, settings, generated data | Adds protection: the path is preserved across update, backup and removal like a `persistent_paths` entry. It can only add. A path already protected stays protected whatever the manifest says.                                                                                                                                              |
 
@@ -718,16 +720,16 @@ can add one by accident.
 
 ## 7. Data model
 
-| Item                                                                   | Kind                                  | Writer                         | New?                                                                                            |
-| ---------------------------------------------------------------------- | ------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Vendor runtime table                                                   | Compiled Core data                    | Reviewed Core change           | New; replaces the URL constants' role                                                           |
-| `windows_runtime_installs`                                             | Library table, receipt rows           | Core                           | New, one schema migration                                                                       |
-| Standing-consent setting                                               | Library setting                       | Core, from the player's choice | New, only if [A2](#a2-per-install-or-standing-consent) chooses it                               |
-| `RuntimePrerequisite.presence`                                         | Existing enum                         | Core                           | Gains `declared` beside `present/missing/unknown` only for display; offers still need `missing` |
-| Install-plan runtime report                                            | Field on the existing plan            | Core                           | New (R1)                                                                                        |
-| `portcove-setup.json` schema                                           | Core types plus generated JSON Schema | Reviewed Core change           | New                                                                                             |
-| Inspection `release_metadata`, `manifest_like`, `runtime_requirements` | CLI JSON result                       | Core                           | New fields on an existing command                                                               |
-| Facts table fields                                                     | Generated JSON                        | Facts worker (other lead)      | Specified here, implemented by that owner                                                       |
+| Item                                                                   | Kind                                  | Writer                         | New?                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Vendor runtime table                                                   | Compiled Core data                    | Reviewed Core change           | New; replaces the URL constants' role                                                               |
+| `windows_runtime_installs`                                             | Library table, receipt rows           | Core                           | New, one schema migration                                                                           |
+| Standing-consent setting                                               | Library setting                       | Core, from the player's choice | New, only if [A2](#a2-per-install-or-standing-consent) chooses it                                   |
+| `RuntimePrerequisite.declared_by_release`                              | New boolean field                     | Core                           | Set when a manifest names the family; `presence` keeps its meaning, and offers still need `missing` |
+| Install-plan runtime report                                            | Field on the existing plan            | Core                           | New (R1)                                                                                            |
+| `portcove-setup.json` schema                                           | Core types plus generated JSON Schema | Reviewed Core change           | New                                                                                                 |
+| Inspection `release_metadata`, `manifest_like`, `runtime_requirements` | CLI JSON result                       | Core                           | New fields on an existing command                                                                   |
+| Facts table fields                                                     | Generated JSON                        | Facts worker (other lead)      | Specified here, implemented by that owner                                                           |
 
 ## 8. Typed failure outcomes
 
