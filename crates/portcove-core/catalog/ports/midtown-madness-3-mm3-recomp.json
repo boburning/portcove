@@ -10,8 +10,31 @@
     "original_game": {
       "format_version": 1,
       "id": "midtown-madness-3",
-      "evidence_urls": ["https://github.com/MattSG/mm3-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/MattSG/mm3-recomp",
+        "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+        "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
+      ],
+      "source_editions": [
+        {
+          "id": "midtown-madness-3-xbox-usa-matching-code",
+          "title": "Midtown Madness 3 (Xbox USA, matching game code required)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+            "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
+          ]
+        },
+        {
+          "id": "midtown-madness-3-xbox-europe-australia-matching-code",
+          "title": "Midtown Madness 3 (Xbox Europe/Australia, matching game code required)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+            "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
+          ]
+        }
+      ]
     },
     "original_game_title": "Midtown Madness 3",
     "artwork": {

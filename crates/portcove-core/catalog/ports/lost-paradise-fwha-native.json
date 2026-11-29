@@ -10,8 +10,34 @@
     "original_game": {
       "format_version": 1,
       "id": "fist-of-the-north-star-lost-paradise",
-      "evidence_urls": ["https://github.com/Fwha/Lost-Paradise"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Fwha/Lost-Paradise",
+        "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+        "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+        "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+      ],
+      "source_editions": [
+        {
+          "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12776",
+          "title": "Fist of the North Star: Lost Paradise (PlayStation 4 USA, CUSA12776)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+            "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+            "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+          ]
+        },
+        {
+          "id": "fist-of-the-north-star-lost-paradise-ps4-eu-cusa12781",
+          "title": "Fist of the North Star: Lost Paradise (PlayStation 4 Europe, CUSA12781)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+            "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+            "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+          ]
+        }
+      ]
     },
     "original_game_title": "Fist of the North Star: Lost Paradise",
     "artwork": {

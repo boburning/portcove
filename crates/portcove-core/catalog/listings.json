@@ -18507,9 +18507,19 @@
         "format_version": 1,
         "id": "alien-vs-predator",
         "evidence_urls": [
-          "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-"
+          "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-",
+          "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "alien-vs-predator-cps2-avsp",
+            "title": "Alien vs. Predator (CPS-2 Europe 940520, avsp)",
+            "system": "capcom-cps-2",
+            "evidence_urls": [
+              "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Alien vs. Predator",
       "platforms": [],
@@ -62737,9 +62747,19 @@
         "format_version": 1,
         "id": "hotel-mario",
         "evidence_urls": [
-          "https://github.com/antonretro/HotelMario-Decomp"
+          "https://github.com/antonretro/HotelMario-Decomp",
+          "https://github.com/antonretro/HotelMario-Decomp/blob/643b1ec1117f9f42fa279f640f4566b5fa0e410b/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hotel-mario-philips-cdi-europe-bin-sha1-8d671f7b",
+            "title": "Hotel Mario (Philips CD-i Europe, BIN SHA-1 8d671f7bc729ed8d6a07d1d40ba48cbc9530bd30)",
+            "system": "philips-cd-i",
+            "evidence_urls": [
+              "https://github.com/antonretro/HotelMario-Decomp/blob/643b1ec1117f9f42fa279f640f4566b5fa0e410b/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hotel Mario",
       "artwork": {
@@ -64243,9 +64263,27 @@
         "format_version": 1,
         "id": "infamous-second-son",
         "evidence_urls": [
-          "https://github.com/Liondarkz/issn_pc"
+          "https://github.com/Liondarkz/issn_pc",
+          "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "infamous-second-son-playstation-4-us-cusa00223-update0107",
+            "title": "inFAMOUS Second Son (PlayStation 4 USA, CUSA00223, update 01.07)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+            ]
+          },
+          {
+            "id": "infamous-second-son-playstation-4-eu-cusa00004-update0107",
+            "title": "inFAMOUS Second Son (PlayStation 4 Europe, CUSA00004, update 01.07)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "inFAMOUS Second Son",
       "platforms": [],
@@ -66449,9 +66487,30 @@
         "format_version": 1,
         "id": "jet-set-radio-future",
         "evidence_urls": [
-          "https://github.com/mstan/JSRFRecomp"
+          "https://github.com/mstan/JSRFRecomp",
+          "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+          "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jet-set-radio-future-xbox-usa-standalone",
+            "title": "Jet Set Radio Future (Xbox USA standalone)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+              "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
+            ]
+          },
+          {
+            "id": "jet-set-radio-future-xbox-ntsc-u-cert-rev4",
+            "title": "Jet Set Radio Future (Xbox NTSC-U certificate revision 4)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+              "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Jet Set Radio Future",
       "artwork": {
@@ -72950,9 +73009,33 @@
         "format_version": 1,
         "id": "fist-of-the-north-star-lost-paradise",
         "evidence_urls": [
-          "https://github.com/Fwha/Lost-Paradise"
+          "https://github.com/Fwha/Lost-Paradise",
+          "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+          "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+          "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12776",
+            "title": "Fist of the North Star: Lost Paradise (PlayStation 4 USA, CUSA12776)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+              "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+              "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+            ]
+          },
+          {
+            "id": "fist-of-the-north-star-lost-paradise-ps4-eu-cusa12781",
+            "title": "Fist of the North Star: Lost Paradise (PlayStation 4 Europe, CUSA12781)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+              "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+              "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fist of the North Star: Lost Paradise",
       "artwork": {
@@ -78940,9 +79023,30 @@
         "format_version": 1,
         "id": "midtown-madness-3",
         "evidence_urls": [
-          "https://github.com/MattSG/mm3-recomp"
+          "https://github.com/MattSG/mm3-recomp",
+          "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+          "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "midtown-madness-3-xbox-usa-matching-code",
+            "title": "Midtown Madness 3 (Xbox USA, matching game code required)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+              "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
+            ]
+          },
+          {
+            "id": "midtown-madness-3-xbox-europe-australia-matching-code",
+            "title": "Midtown Madness 3 (Xbox Europe/Australia, matching game code required)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/README.md",
+              "https://github.com/MattSG/mm3-recomp/blob/f1b48c7d8b34d16bab8fa5444e6010f4ba87816e/scripts/extract_disc.py"
+            ]
+          }
+        ]
       },
       "original_game_title": "Midtown Madness 3",
       "artwork": {
@@ -97051,15 +97155,18 @@
         "format_version": 1,
         "id": "fist-of-the-north-star-lost-paradise",
         "evidence_urls": [
-          "https://github.com/ItalianKuze/port-ga-gotoku"
+          "https://github.com/ItalianKuze/port-ga-gotoku",
+          "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md",
+          "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
         ],
         "source_editions": [
           {
             "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12781-v0100",
-            "title": "Fist of the North Star: Lost Paradise (PlayStation 4, USA, CUSA12781 v01.00)",
+            "title": "Fist of the North Star: Lost Paradise (PlayStation 4 Europe, CUSA12781 v01.00)",
             "system": "playstation-4",
             "evidence_urls": [
-              "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md"
+              "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md",
+              "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
             ]
           }
         ]
@@ -104444,9 +104551,23 @@
         "format_version": 1,
         "id": "r4-ridge-racer-type-4",
         "evidence_urls": [
-          "https://github.com/tetrisgm/RidgeRacerType4Recomp"
+          "https://github.com/tetrisgm/RidgeRacerType4Recomp",
+          "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/README.md",
+          "https://api.github.com/repositories/1388401672",
+          "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/DISC.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "r4-ridge-racer-type-4-playstation-usa-slus-00797",
+            "title": "R4: Ridge Racer Type 4 (PlayStation USA, SLUS-00797)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/README.md",
+              "https://api.github.com/repositories/1388401672",
+              "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/DISC.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -130167,9 +130288,30 @@
         "id": "earthbound",
         "evidence_urls": [
           "https://github.com/TheRunaway5/Phase-Distorter/blob/a15209b0e3f0c791f3929cf03079d0a936cfe2aa/README.md",
-          "https://github.com/TheRunaway5/Phase-Distorter"
+          "https://github.com/TheRunaway5/Phase-Distorter",
+          "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+          "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "earthbound-super-nintendo-usa",
+            "title": "EarthBound (Super Nintendo USA ROM)",
+            "system": "super-nintendo",
+            "evidence_urls": [
+              "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+              "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
+            ]
+          },
+          {
+            "id": "earthbound-super-famicom-japan-mother-2",
+            "title": "Mother 2 (Super Famicom Japan ROM)",
+            "system": "super-nintendo",
+            "evidence_urls": [
+              "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+              "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
+            ]
+          }
+        ]
       },
       "original_game_title": "EarthBound"
     },
