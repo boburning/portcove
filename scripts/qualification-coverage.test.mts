@@ -300,6 +300,9 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
     "disabled",
     "extra-argument",
     "missing-runtime",
+    "prerequisites-before-workspace",
+    "desktop-runs-after-prerequisite-failure",
+    "primary-mirror-skipped",
     "lost-artifacts",
     "success-only",
   ]) {
@@ -315,6 +318,24 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
           steps(job).find((step) => String(step.uses).startsWith("actions/setup-node@")),
         );
         record(setup.with)["node-version-file"] = "other-node-version";
+      }
+      if (mutation === "prerequisites-before-workspace") {
+        const recipe = steps(job);
+        const index = recipe.indexOf(caller);
+        [recipe[index], recipe[index + 1]] = [recipe[index + 1], recipe[index]];
+        record(job).steps = recipe;
+      }
+      if (mutation === "desktop-runs-after-prerequisite-failure") {
+        const desktop = requiredFixture(
+          steps(job).find((step) => step.run === "node scripts/qualification-rustdoc.mts desktop"),
+        );
+        desktop.if = "${{ !cancelled() }}";
+      }
+      if (mutation === "primary-mirror-skipped") {
+        const prerequisites = requiredFixture(
+          steps(job).find((step) => step.id === "rustdoc_linux_prerequisites"),
+        );
+        prerequisites.run = String(prerequisites.run) + " --prefer-archive-mirror";
       }
       const uploader = requiredFixture(
         steps(job).find((step) => String(step.uses).startsWith("actions/upload-artifact@")),
