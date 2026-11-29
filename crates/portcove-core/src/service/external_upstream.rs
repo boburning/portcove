@@ -229,6 +229,23 @@ mod tests {
     }
 
     #[test]
+    fn a_user_selected_registration_carries_the_notice_through_its_readiness_path() {
+        let (service, mut status, _temporary) = fixture();
+        // "Use an existing installation" and the guided-setup handoff record a
+        // user selection; their status takes the user-selected readiness path.
+        status.external_runtime.as_mut().unwrap().user_selected = Some(crate::UserSelectedLaunch {
+            arguments: Vec::new(),
+        });
+        let status = service.with_user_selected_readiness(status);
+        assert_eq!(
+            status
+                .external_upstream_release
+                .map(|notice| notice.version),
+            Some("v2.0.0".into())
+        );
+    }
+
+    #[test]
     fn a_registered_copy_learns_of_a_later_stable_release() {
         let (service, status, _temporary) = fixture();
         let notice = service.external_upstream_release(&status).unwrap();
