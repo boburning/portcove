@@ -126,6 +126,39 @@ it("keeps the chooser focused during pinning and respects a later focus move", a
   await expect.element(tab).toHaveFocus();
 });
 
+it.each(["tag field", "review button"] as const)(
+  "keeps focus on the %s while reviewing an exact release",
+  async (origin) => {
+    const reply = deferred<ExactReleaseReview>();
+    const review = vi.fn().mockReturnValue(reply.promise);
+    const actions = capabilities({ review });
+    await openVersions(installedStatus(), actions);
+    await chooser().click();
+    await field().fill(reviewed.selection.version);
+    if (origin === "tag field") await userEvent.keyboard("{Enter}");
+    else await page.getByRole("button", { name: "Review release", exact: true }).click();
+
+    const pendingButton = page.getByRole("button", { name: /reviewing/i });
+    const focused = origin === "tag field" ? field() : pendingButton;
+    await expect.element(focused).toHaveFocus();
+    await expect.element(pendingButton).toBeDisabled();
+    await expect.element(field()).toHaveAttribute("readonly");
+    await userEvent.keyboard("{Enter}");
+    expect(review).toHaveBeenCalledExactlyOnceWith(reviewed.selection.version);
+    await act(async () => {
+      reply.resolve(reviewed);
+      await reply.promise;
+    });
+    await expect.element(pinButton()).toBeVisible();
+    const completed =
+      origin === "tag field"
+        ? field()
+        : page.getByRole("button", { name: "Review release", exact: true });
+    await expect.element(completed).toHaveFocus();
+    expect(actions.pin).not.toHaveBeenCalled();
+  },
+);
+
 it("ignores a cancelled reply and requires a fresh review after a stale confirmation", async () => {
   let completeReview: (value: ExactReleaseReview) => void = () => {};
   const delay = new Promise<ExactReleaseReview>((resolve) => {

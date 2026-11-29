@@ -8550,15 +8550,16 @@
         "format_version": 1,
         "id": "mario-kart-world",
         "evidence_urls": [
-          "https://github.com/adriadam10/mkw-recomp"
+          "https://github.com/adriadam10/mkw-recomp",
+          "https://github.com/adriadam10/mkw-recomp/blob/0fe8a5b7e1bb2e557b0232aaf4c876c3021c99a6/README.md"
         ],
         "source_editions": [
           {
-            "id": "mario-kart-world-nintendo-switch",
-            "title": "Mario Kart World (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "mario-kart-world-nintendo-switch-2-1-0-0",
+            "title": "Mario Kart World (Nintendo Switch 2, version 1.0.0)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/adriadam10/mkw-recomp"
+              "https://github.com/adriadam10/mkw-recomp/blob/0fe8a5b7e1bb2e557b0232aaf4c876c3021c99a6/README.md"
             ]
           }
         ]
@@ -30665,7 +30666,16 @@
         "macos-x86-64",
         "macos-aarch64"
       ],
-      "variant_label": "PC"
+      "variant_label": "PC",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolate-heretic",
@@ -30727,7 +30737,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolate-hexen",
@@ -30789,7 +30808,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "chocolatier-openconche",
@@ -32962,15 +32990,16 @@
         "format_version": 1,
         "id": "cosmology-of-kyoto",
         "evidence_urls": [
-          "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled"
+          "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled",
+          "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled/blob/9f0b99b174788e161f98bb00082411b9e1ef70fd/README.md"
         ],
         "source_editions": [
           {
-            "id": "cosmology-of-kyoto-nintendo-switch",
-            "title": "Cosmology of Kyoto (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "cosmology-of-kyoto-windows-3-1-english-1995",
+            "title": "Cosmology of Kyoto (English release, Windows 3.1, 1995)",
+            "system": "windows",
             "evidence_urls": [
-              "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled"
+              "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled/blob/9f0b99b174788e161f98bb00082411b9e1ef70fd/README.md"
             ]
           }
         ]
@@ -42959,15 +42988,16 @@
         "format_version": 1,
         "id": "donkey-kong-bananza",
         "evidence_urls": [
-          "https://github.com/Lucas-blip-png/dkb-pc-recomp"
+          "https://github.com/Lucas-blip-png/dkb-pc-recomp",
+          "https://github.com/Lucas-blip-png/dkb-pc-recomp/blob/1c3f822ac40eb0459c9f0658e762a6eb1a3559a9/README.md"
         ],
         "source_editions": [
           {
-            "id": "donkey-kong-bananza-nintendo-switch",
-            "title": "Donkey Kong Bananza (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "donkey-kong-bananza-nintendo-switch-2",
+            "title": "Donkey Kong Bananza (Nintendo Switch 2)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/Lucas-blip-png/dkb-pc-recomp"
+              "https://github.com/Lucas-blip-png/dkb-pc-recomp/blob/1c3f822ac40eb0459c9f0658e762a6eb1a3559a9/README.md"
             ]
           }
         ]
@@ -43548,6 +43578,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43567,6 +43606,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43586,6 +43634,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43672,6 +43729,15 @@
           "explanation": "The engine WAD includes bonus maps with permission documented for upstream and in-game assets whose terms need verification for Portcove Download. Use the upstream project for an external copy.",
           "tracking_issue": 5664
         }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ]
     },
     {
@@ -43690,6 +43756,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43709,6 +43784,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43798,6 +43882,15 @@
           "explanation": "The publisher archives bundle a soundfont and game sounds whose redistribution terms need verification. Use a distribution package or the upstream project for an external copy.",
           "tracking_issue": 5665
         }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ]
     },
     {
@@ -43816,6 +43909,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43854,6 +43956,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -43944,6 +44055,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-doom-",
@@ -44049,6 +44169,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44068,6 +44197,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44106,6 +44244,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44201,7 +44348,16 @@
           "Nugget-Doom-",
           "-Mac-uni.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "doom-odamex",
@@ -44269,6 +44425,15 @@
           "reason": "package-facts-unresolved",
           "explanation": "The bundled engine WAD includes game sounds whose redistribution terms need verification. Use Flathub or the upstream project for an external copy.",
           "tracking_issue": 5669
+        }
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
         }
       ]
     },
@@ -44363,6 +44528,15 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -44528,6 +44702,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-doom-",
@@ -44608,7 +44791,16 @@
           "Woof-",
           "-uni.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "doraemon-story-of-seasons-friends-of-the-great-kingdom-macnativeports",
@@ -47047,6 +47239,14 @@
           "https://github.com/crawl/crawl/blob/0.34.1/README.md#license-and-history-information"
         ],
         "source_editions": []
+      },
+      "artwork": {
+        "game_id": 16983,
+        "cover_id": 509867,
+        "image_id": "coaxez",
+        "image_sha256": "adb07890cb7db284ebea22aba88405075f936ecd13d65664f6db8bc478288b5d",
+        "game_slug": "dungeon-crawl-stone-soup",
+        "match_kind": "underlying-game"
       },
       "platforms": [
         "windows-x86-64"
@@ -51873,6 +52073,15 @@
         "linux-x86-64",
         "macos-x86-64",
         "macos-aarch64"
+      ],
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
       ],
       "download_asset_hints": {
         "windows-x86-64": [
@@ -61378,6 +61587,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-heretic-",
@@ -61409,6 +61627,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61436,6 +61663,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61463,6 +61699,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61490,6 +61735,15 @@
         "game_slug": "heretic",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61852,6 +62106,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-hexen-",
@@ -61875,6 +62138,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61894,6 +62166,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -61913,6 +62194,15 @@
         "source_editions": []
       },
       "original_game_title": "Hexen",
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -66176,7 +66466,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
     },
     {
       "id": "jhdev2006-super-mario-world-remastered-public",
@@ -72555,7 +72854,16 @@
           }
         ],
         "help_url": "https://docs.luanti.org/"
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-contentdb",
+          "site": "community_site",
+          "name": "ContentDB",
+          "url": "https://content.luanti.org/",
+          "instructions": "Luanti's catalog of games, mods and texture packs. You can also install them from Luanti's Content tab."
+        }
+      ]
     },
     {
       "id": "lufia-ii-recompiled-cellenseres-lufia-ii-rise-of-the-sinistrals",
@@ -87053,15 +87361,16 @@
         "format_version": 1,
         "id": "the-legend-of-zelda-ocarina-of-time",
         "evidence_urls": [
-          "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp"
+          "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp",
+          "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp/blob/83c879789a6e60d6bff3a80b48c005336d8b7cb5/README.md"
         ],
         "source_editions": [
           {
-            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp"
+              "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp/blob/83c879789a6e60d6bff3a80b48c005336d8b7cb5/README.md"
             ]
           }
         ]
@@ -89185,7 +89494,16 @@
             "instruction": "OpenRA or you provide updates. Preserve the actual profile: normally %APPDATA%\\OpenRA on Windows, ~/.config/openra on Linux, or ~/Library/Application Support/OpenRA on macOS. A local Support folder, an older profile or a custom override can change it. Keep settings, saves, maps, mods and content together, and retain a working copy when changing versions. These external files are outside Portcove backup and rollback."
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-openra-resource-center",
+          "site": "community_site",
+          "name": "OpenRA Resource Center",
+          "url": "https://resource.openra.net/",
+          "instructions": "Maps shared by the OpenRA community."
+        }
+      ]
     },
     {
       "id": "openrac-openrac-ratchet-clank",
@@ -89395,6 +89713,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-openrct2-plugins",
+          "site": "community_site",
+          "name": "OpenRCT2 plug-ins",
+          "url": "https://openrct2plugins.org/",
+          "instructions": "An unofficial directory of OpenRCT2 plug-ins. Check that a plug-in supports your OpenRCT2 version before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -93594,15 +93921,16 @@
         "format_version": 1,
         "id": "the-legend-of-zelda-ocarina-of-time",
         "evidence_urls": [
-          "https://github.com/pixl27/ProjectReLink"
+          "https://github.com/pixl27/ProjectReLink",
+          "https://github.com/pixl27/ProjectReLink/blob/54af18cda249233a9a9aafcddf5dc317cb3fad42/README.md"
         ],
         "source_editions": [
           {
-            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/pixl27/ProjectReLink"
+              "https://github.com/pixl27/ProjectReLink/blob/54af18cda249233a9a9aafcddf5dc317cb3fad42/README.md"
             ]
           }
         ]
@@ -99321,6 +99649,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -99359,6 +99696,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -99967,6 +100313,15 @@
         "source_editions": []
       },
       "original_game_title": "Quake",
+      "mod_portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -105880,15 +106235,16 @@
         "format_version": 1,
         "id": "the-legend-of-zelda-ocarina-of-time",
         "evidence_urls": [
-          "https://github.com/Sacrappy/HeyListen"
+          "https://github.com/Sacrappy/HeyListen",
+          "https://github.com/Sacrappy/HeyListen/blob/c5efdfd978787c3665680cef7e43bff531dc7fe3/README.md"
         ],
         "source_editions": [
           {
-            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/Sacrappy/HeyListen"
+              "https://github.com/Sacrappy/HeyListen/blob/c5efdfd978787c3665680cef7e43bff531dc7fe3/README.md"
             ]
           }
         ]
@@ -119196,6 +119552,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "download_asset_hints": {
         "windows-x86-64": [
           "crispy-strife-",
@@ -119227,6 +119592,15 @@
         "game_slug": "strife",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -125091,15 +125465,16 @@
         "format_version": 1,
         "id": "test-drive-ii-the-duel",
         "evidence_urls": [
-          "https://github.com/Buyukcaglar/TD2"
+          "https://github.com/Buyukcaglar/TD2",
+          "https://github.com/Buyukcaglar/TD2/blob/40eb5c0f3f14aea2d644f6bbfc289d8635049b11/README.md"
         ],
         "source_editions": [
           {
-            "id": "test-drive-ii-the-duel-nintendo-switch",
-            "title": "Test Drive II: The Duel (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "test-drive-ii-the-duel-dos",
+            "title": "Test Drive II: The Duel (DOS base game)",
+            "system": "dos",
             "evidence_urls": [
-              "https://github.com/Buyukcaglar/TD2"
+              "https://github.com/Buyukcaglar/TD2/blob/40eb5c0f3f14aea2d644f6bbfc289d8635049b11/README.md"
             ]
           }
         ]
@@ -125744,15 +126119,16 @@
         "format_version": 1,
         "id": "the-binding-of-isaac",
         "evidence_urls": [
-          "https://github.com/whylurking/IsaacRecomp"
+          "https://github.com/whylurking/IsaacRecomp",
+          "https://github.com/whylurking/IsaacRecomp/blob/d9e15db8362fdfaad9cdb9211d9b66c0e248843d/README.md"
         ],
         "source_editions": [
           {
-            "id": "the-binding-of-isaac-nintendo-switch",
-            "title": "The Binding of Isaac (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "the-binding-of-isaac-steam-pc-flash",
+            "title": "The Binding of Isaac (Flash version, Steam PC)",
+            "system": "pc",
             "evidence_urls": [
-              "https://github.com/whylurking/IsaacRecomp"
+              "https://github.com/whylurking/IsaacRecomp/blob/d9e15db8362fdfaad9cdb9211d9b66c0e248843d/README.md"
             ]
           }
         ]
@@ -127002,15 +127378,16 @@
         "format_version": 1,
         "id": "the-legend-of-zelda-ocarina-of-time",
         "evidence_urls": [
-          "https://github.com/sostenesfreitas/ocarina-recomp"
+          "https://github.com/sostenesfreitas/ocarina-recomp",
+          "https://github.com/sostenesfreitas/ocarina-recomp/blob/406b3ae0321eff8dd083a607a8186aa56b52b873/README.en.md"
         ],
         "source_editions": [
           {
-            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-            "system": "nintendo-switch",
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
             "evidence_urls": [
-              "https://github.com/sostenesfreitas/ocarina-recomp"
+              "https://github.com/sostenesfreitas/ocarina-recomp/blob/406b3ae0321eff8dd083a607a8186aa56b52b873/README.en.md"
             ]
           }
         ]
@@ -132502,6 +132879,15 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ],
       "platforms": []
     },
     {
@@ -132592,7 +132978,16 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
     },
     {
       "id": "triaevum-ocarina-of-time-3d",
@@ -135907,7 +136302,16 @@
         "macos-aarch64": [
           "MacOS-UZDoom-Release-ARM64.dmg"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "v2000-openv2k",
@@ -137361,7 +137765,16 @@
           "https://github.com/vcmi/vcmi"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-vcmi-repository",
+          "site": "community_site",
+          "name": "VCMI mod repository",
+          "url": "https://github.com/vcmi/vcmi-mods-repository",
+          "instructions": "The mod index VCMI's launcher installs from. Use the launcher's Mods tab to install them."
+        }
+      ]
     },
     {
       "id": "vcs-recomp-theurbanninja1993-sketch-grand-theft-auto-vice-city-stories-ps2",
@@ -144993,7 +145406,16 @@
           "gzdoom-",
           "-macos.zip"
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
     },
     {
       "id": "zelda-link-between-worlds-world-across",

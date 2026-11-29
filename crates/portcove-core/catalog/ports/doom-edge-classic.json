@@ -14,5 +14,12 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/edge-classic/EDGE-classic/blob/9fa39de5066a95c51564590e213e56b36f06b58f/README.md#L4",
+      "https://github.com/edge-classic/EDGE-classic/blob/9fa39de5066a95c51564590e213e56b36f06b58f/README.md#L8"
+    ]
   }
 }

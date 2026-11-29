@@ -2416,13 +2416,13 @@ function SourceField({
   const bios = heading === "Required BIOS";
   const copy = sourceFieldCopy(profile, bios);
   const selectedOverride = Boolean(path.trim()) && (!source || path !== source.path);
-  const sourceNote = selectedOverride
-    ? bios
-      ? "Selected BIOS file has not been checked. Choose Check required BIOS to check and save this location."
-      : "Selected path has not been checked. Choose Check game files to check and save this location."
-    : source
-      ? sourceHealthNote(inspection?.health ?? health, bios)
-      : copy.note;
+  const sourceNote = sourceLocationNote({
+    bios,
+    selectedOverride,
+    hasSavedSource: Boolean(source),
+    health: inspection?.health ?? health,
+    initialNote: copy.note,
+  });
   const inputId = `source-${profileId}`;
   return (
     <div className="[&_small]:mt-[7px] [&_small]:block [&_small]:text-pc-muted-foreground">
@@ -2469,6 +2469,27 @@ function SourceField({
       )}
     </div>
   );
+}
+
+function sourceLocationNote({
+  bios,
+  selectedOverride,
+  hasSavedSource,
+  health,
+  initialNote,
+}: {
+  bios: boolean;
+  selectedOverride: boolean;
+  hasSavedSource: boolean;
+  health: SourceHealth | null | undefined;
+  initialNote: string;
+}) {
+  if (selectedOverride) {
+    return bios
+      ? "Selected BIOS file has not been checked. Choose Check required BIOS to check and save this location."
+      : "Selected path has not been checked. Choose Check game files to check and save this location.";
+  }
+  return hasSavedSource ? sourceHealthNote(health, bios) : initialNote;
 }
 
 function SourceFileDetails({ source }: { source?: SourceRecord | undefined }) {

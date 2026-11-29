@@ -151,5 +151,12 @@
         "For store discovery, rerelease migration, expansions, mods or custom base directories, use a separately prepared copy. The managed route preserves id1 and console history only. Gameplay and real save compatibility across versions remain unverified."
       ]
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quaddicted"],
+    "evidence_urls": [
+      "https://github.com/andrei-drexler/ironwail/blob/3fa96fe3a2119b17c7be4f7b747ea3e7c3c455aa/README.md#L10",
+      "https://github.com/andrei-drexler/ironwail/blob/3fa96fe3a2119b17c7be4f7b747ea3e7c3c455aa/README.md#L11"
+    ]
   }
 }

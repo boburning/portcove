@@ -133,5 +133,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/chocolate-doom/chocolate-doom/blob/a2dfd51fcc00d272dc8a17a97ccd6683333ff4ea/README.md#L4"
+    ]
   }
 }

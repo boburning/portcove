@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/AXDOOMER/doom-vanille/blob/8a6d9a02fa991a91ff90ccdc73b5ceabaa6cb9ec/README.md#L7"
+    ]
   }
 }

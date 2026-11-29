@@ -76,5 +76,12 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "families": ["bananas"],
+    "evidence_urls": [
+      "https://github.com/pelya/openttd-android/blob/a0cc652a98088e990c6d12700fd22291c3b424a4/README.md#L115",
+      "https://github.com/pelya/openttd-android/blob/a0cc652a98088e990c6d12700fd22291c3b424a4/README.md#L117"
+    ]
   }
 }

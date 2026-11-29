@@ -576,6 +576,7 @@ function preparedRecordOutputs(
     shared,
     proposed,
     preserveFacts ? authored.generation.facts : undefined,
+    authored.mod_ecosystems,
   );
   if (sourceChange === "listing-admission") {
     const currentIds = new Set(authored.directory.listings.map(({ id }) => id));

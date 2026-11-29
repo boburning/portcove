@@ -676,6 +676,14 @@
       "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
+      "file": "scripts/mod-ecosystems.test.mts",
+      "memberships": [
+        ["catalog-full", 1208],
+        ["repository-tools", 422]
+      ],
+      "ordinary_families": ["catalog-authoring-contract-tests"]
+    },
+    {
       "file": "scripts/quiver-mod-sources.test.mts",
       "memberships": [
         ["catalog-full", 1207],

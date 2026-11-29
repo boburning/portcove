@@ -1,3 +1,4 @@
+import { checkModEcosystemRegistry, modEcosystemRegistryName } from "./mod-ecosystems.mts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,8 @@ export const catalogCoherenceInputs = [
   "listings.json",
 ].map((name) => `crates/portcove-core/catalog/${name}`);
 export const catalogPortSourcePrefix = "crates/portcove-core/catalog/ports/";
+/** Optional reviewed input the generator reads when present. */
+export const catalogModEcosystemInput = `crates/portcove-core/catalog/${modEcosystemRegistryName}`;
 /** Every committed file that `generate-catalog.mts` writes; none is an authoring source. */
 export const generatedCatalogAggregates = [
   "crates/portcove-core/catalog/catalog.json",
@@ -100,13 +103,24 @@ export function checkStagedCatalog(cwd = root) {
   const changed = git("diff", "--cached", "--name-only", "--no-renames", "-z").split("\0");
   if (
     !changed.some(
-      (file) => catalogCoherenceInputs.includes(file) || file.startsWith(catalogPortSourcePrefix),
+      (file) =>
+        catalogCoherenceInputs.includes(file) ||
+        file === catalogModEcosystemInput ||
+        file.startsWith(catalogPortSourcePrefix),
     )
   )
     return { checked: false };
   if (git("ls-files", "--unmerged", "-z")) throw new Error("Cannot inspect an unmerged index");
   const snapshot = () =>
-    git("ls-files", "--stage", "-z", "--", ...catalogCoherenceInputs, catalogPortSourcePrefix);
+    git(
+      "ls-files",
+      "--stage",
+      "-z",
+      "--",
+      ...catalogCoherenceInputs,
+      catalogModEcosystemInput,
+      catalogPortSourcePrefix,
+    );
   const before = snapshot();
   const blobs = new Map<string, string>();
   for (const entry of before.split("\0").filter(Boolean)) {
@@ -173,7 +187,14 @@ export function checkStagedCatalog(cwd = root) {
       if (content === undefined) throw new Error("Required indexed port blob is missing");
       return checkedAuthoredPort(parseCatalogSource(content), name.slice(0, -5));
     });
-  const assembled = assembleCatalogRecords(parseCatalogSource(shared), records);
+  const ecosystemBlob = blobs.get(catalogModEcosystemInput);
+  const ecosystems = ecosystemBlob === undefined ? undefined : contents.get(ecosystemBlob);
+  const assembled = assembleCatalogRecords(
+    parseCatalogSource(shared),
+    records,
+    undefined,
+    ecosystems === undefined ? undefined : checkModEcosystemRegistry(JSON.parse(ecosystems)),
+  );
   if (serializeCurrentCatalog(assembled.catalog) !== embedded)
     throw new Error(
       "Indexed embedded catalog is stale; generate and stage matching source records",

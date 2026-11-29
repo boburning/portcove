@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/Henrique194/broom/blob/95460585501c9249dd1c168890f9a3a326573156/README.md#L4"
+    ]
   }
 }

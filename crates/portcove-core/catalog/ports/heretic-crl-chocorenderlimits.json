@@ -22,5 +22,11 @@
       "game_slug": "heretic",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/JNechaevsky/CRL/blob/fefe575ab063a3ed7f1ad457981f461276666c16/README.md#L5"
+    ]
   }
 }
