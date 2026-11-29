@@ -5246,6 +5246,12 @@ retained window containing a different namespace and waits for current scoped
 evidence. Package-facts reproduction still uses the repository-wide window
 and its release text to assess other product lines.
 
+The audited namespace change preserves the previous whole-repository scope
+binding for listing-only sources whose listings all use the repository
+window. Mixed and namespaced sources keep the shipped v3 binding. The
+compatibility rule is tied to the exact reviewed projector and platform
+inventory. It preserves the existing observation clocks and freshness rules.
+
 Unobserved text is UNKNOWN optional evidence, never a statement either way,
 and the fit never offers a release on it: an offered release whose text is
 unobserved is withheld as `release-text-unobserved` (the gate restates it),
