@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "prince-of-persia-the-sands-of-time-repop-fulgernet",
+    "project_url": "https://github.com/FulGerNet/rePOP",
+    "name": "Prince of Persia: The Sands of Time / rePOP",
+    "summary": "Static recompilation project bringing the original Xbox Prince of Persia trilogy natively to PC and Android with modern enhancements and unlocked performance.",
+    "issue_number": 8691,
+    "listed_at": "2026-11-29"
+  },
+  "original_game_review": {
+    "disposition": "multi-game",
+    "reason": "The upstream recompilation targets the original Xbox Prince of Persia trilogy, so a single original-game identity would misstate its scope.",
+    "evidence_urls": ["https://github.com/FulGerNet/rePOP"]
+  }
+}

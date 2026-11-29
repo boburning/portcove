@@ -19949,6 +19949,25 @@
       "availability": "unknown"
     },
     {
+      "id": "aoxzh-digimon-story-sunburst-nds-japan-rev1-native",
+      "project_url": "https://github.com/aoxzh/digimon-story-sunburst-recomp",
+      "name": "Digimon Story: Sunburst (DS Japan Rev 1) / aoxzh native recomp",
+      "summary": "Sources-only Windows x64 static recompilation of Digimon Story: Sunburst (NDS) - bring your own ROM, builds on first start",
+      "issue_number": 6775,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "digimon-story-sunburst",
+        "evidence_urls": [
+          "https://github.com/aoxzh/digimon-story-sunburst-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Digimon Story: Sunburst",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "apexjcl-automodellista-recomp",
       "project_url": "https://github.com/apexJCL/automodellista-recomp",
       "name": "Auto Modellista (original Xbox) / automodellista-recomp (apexJCL)",
@@ -25814,6 +25833,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "bloody-roar-omegakatana92-bloody-roar",
+      "project_url": "https://github.com/omegakatana92/Bloody-Roar",
+      "name": "Bloody Roar / Bloody-Roar (omegakatana92)",
+      "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+      "issue_number": 3531,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "bloody-roar",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Bloody-Roar"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Bloody Roar",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "bluddy-rails",
@@ -77961,6 +77999,25 @@
       "availability": "unknown"
     },
     {
+      "id": "masterllgod-rise-masterllgod-naruto-rise-of-a-ninja",
+      "project_url": "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
+      "name": "Naruto: Rise of a Ninja / Masterllgod Rise (Masterllgod)",
+      "summary": "Native port of Naruto: Rise of a Ninja (Xbox 360); recent releases include a Windows x64 build. You supply your own copy of the game.",
+      "issue_number": 3171,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "naruto-rise-of-a-ninja",
+        "evidence_urls": [
+          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Naruto: Rise of a Ninja",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "matterfall-bc160201983",
       "project_url": "https://github.com/bc160201983/Matterfall-PC-port",
       "name": "Matterfall / bc160201983 native port",
@@ -100556,6 +100613,16 @@
         "source_editions": []
       },
       "original_game_title": "Prince of Persia: The Forgotten Sands",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "prince-of-persia-the-sands-of-time-repop-fulgernet",
+      "project_url": "https://github.com/FulGerNet/rePOP",
+      "name": "Prince of Persia: The Sands of Time / rePOP",
+      "summary": "Static recompilation project bringing the original Xbox Prince of Persia trilogy natively to PC and Android with modern enhancements and unlocked performance.",
+      "issue_number": 8691,
+      "listed_at": "2026-11-29",
       "platforms": [],
       "availability": "unknown"
     },
@@ -135901,6 +135968,25 @@
       }
     },
     {
+      "id": "tony-hawk-s-project-8-project-8-plus-maxleiter",
+      "project_url": "https://github.com/MaxLeiter/project-8-plus",
+      "name": "Tony Hawk's Project 8 / project-8-plus",
+      "summary": "A PC recomp of Tony Hawk's Project 8, with HD textures, 60+ fps and mods",
+      "issue_number": 8692,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "tony-hawks-project-8",
+        "evidence_urls": [
+          "https://github.com/MaxLeiter/project-8-plus"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Tony Hawk's Project 8",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "tony-hawks-pro-skater-2-pc-thpsource2",
       "project_url": "https://github.com/afcurtis/THPSource2",
       "name": "Tony Hawk's Pro Skater 2 (PC) / THPSource2",
@@ -136488,6 +136574,25 @@
         "game_slug": "total-annihilation-kingdoms",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "total-annihilation-nanolathe",
+      "project_url": "https://github.com/nanolathe-gg/nanolathe",
+      "name": "Total Annihilation / Nanolathe",
+      "summary": "Total Annihilation engine reimplementation in Go.",
+      "issue_number": 6735,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "total-annihilation",
+        "evidence_urls": [
+          "https://github.com/nanolathe-gg/nanolathe"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Total Annihilation",
       "platforms": [],
       "availability": "unknown"
     },
