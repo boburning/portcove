@@ -17,6 +17,7 @@ import type {
   ArtworkState,
   PortListing,
   SteamGridDbCandidate,
+  SteamGridDbGame,
   SteamGridDbKeyStatus,
 } from "../types";
 import { ArtworkControls, ArtworkImage, listingEvidenceText } from "./Artwork";
@@ -1853,6 +1854,71 @@ describe("SteamGridDB picker", () => {
     expect(list.mock.calls).toEqual([[42, "portrait_cover", 0]]);
     expect(document.activeElement).toBe(button("cover", "Search"));
   });
+
+  it("restores focus when new search results replace the focused image controls", async () => {
+    vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+    let finishSearch: (games: SteamGridDbGame[]) => void = () => {};
+    const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+      finishSearch = resolve;
+    });
+    const search = vi
+      .spyOn(desktopApi, "searchSteamGridDbGames")
+      .mockResolvedValueOnce([{ id: 42, name: "Previous Game", verified: false }])
+      .mockReturnValueOnce(pending);
+    vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([]);
+    await render();
+    await open();
+    await click("cover", "Find on SteamGridDB");
+    const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+    await term.fill("Previous Game");
+    await click("cover", "Search");
+    await page.getByRole("button", { name: "Previous Game", exact: true }).click();
+    await expect
+      .element(page.getByText("No suitable still PNG or JPEG images", { exact: false }))
+      .toBeVisible();
+
+    await term.fill("Replacement Game");
+    await click("cover", "Search");
+    await expect.element(page.getByText("Contacting SteamGridDB…", { exact: true })).toBeVisible();
+    button("cover", "Back to matches").focus();
+    expect(document.activeElement).toBe(button("cover", "Back to matches"));
+    await act(async () => finishSearch([{ id: 43, name: "Replacement Game", verified: false }]));
+
+    await expect
+      .element(page.getByRole("button", { name: "Replacement Game", exact: true }))
+      .toBeVisible();
+    expect(document.activeElement).toBe(term.element());
+    expect(search.mock.calls).toEqual([["Previous Game"], ["Replacement Game"]]);
+  });
+
+  it.each([42, 43])(
+    "uses the exact match identity to preserve focus after search (%s)",
+    async (id) => {
+      vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+      let finishSearch!: (games: SteamGridDbGame[]) => void;
+      const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+        finishSearch = resolve;
+      });
+      vi.spyOn(desktopApi, "searchSteamGridDbGames")
+        .mockResolvedValueOnce([{ id: 42, name: "Same game name", verified: false }])
+        .mockReturnValueOnce(pending);
+      await render();
+      await open();
+      await click("cover", "Find on SteamGridDB");
+      await click("cover", "Search");
+      const match = page.getByRole("button", { name: "Same game name", exact: true });
+      await expect.element(match).toBeVisible();
+
+      await click("cover", "Search");
+      const oldMatch = button("cover", "Same game name");
+      oldMatch.focus();
+      await act(async () => finishSearch([{ id, name: "Same game name", verified: false }]));
+
+      expect(match.element().getAttribute("data-steamgriddb-game")).toBe(String(id));
+      const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+      expect(document.activeElement).toBe(id === 42 ? oldMatch : term.element());
+    },
+  );
 
   it("keeps the current art and offers a retry when SteamGridDB slows Portcove down", async () => {
     await page.viewport(960, 800);
