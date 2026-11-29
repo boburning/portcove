@@ -799,11 +799,6 @@ start, choosing the other region's ROM relaunches the same executable with
 `CreateProcessW`, and its in-install crashpad handler exits with the game.
 [Snowboard Kids qualification](qualification/snowboardkids-cdlewis-tracked-handoff-2026-11-15.md).
 
-The ten Gen1Recomp family titles opt in as well. Mod Apply & Restart and
-the GBA return to the launcher spawn the same executable detached, without
-job breakaway, and `POKEPORT_PORTMASTER_MANAGED=1` keeps upstream's updater
-off. [Gen1Recomp family evidence](qualification/gen1recomp-family-tracked-handoff-2026-11-29.md).
-
 The Mercenaries 2 native beta opts in on Windows. Quitting to the main menu or
 loading a save starts the same executable again with Rust's `Command::spawn`
 and closes the original.
