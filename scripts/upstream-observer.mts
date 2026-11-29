@@ -313,8 +313,12 @@ export function boundedRetainedRetryClock(now: number, clock: string | null): st
   return clock === null || Date.parse(clock) <= now + providerRetryHorizonMs ? clock : null;
 }
 /** A provider status failure that keeps the HTTP status for stated coverage. */
-export function providerStatusFailure(status: number) {
-  const failure = new ObservationFailure("provider-status", `provider returned HTTP ${status}`);
+export function providerStatusFailure(status: number, retryAt: string | null = null) {
+  const failure = new ObservationFailure(
+    "provider-status",
+    `provider returned HTTP ${status}`,
+    retryAt,
+  );
   failure.httpStatus = status;
   return failure;
 }
@@ -1981,6 +1985,13 @@ export async function observeUpstream(
         ? retainedPolicy
         : { replay: "safe-read", attempts: 0, maxAttempts: config.budget.retries + 1 };
     failedReads.set(url, policy);
+    const statusFailure = (status: number) =>
+      providerStatusFailure(
+        status,
+        status === 404 && pathname === `/repos/${config.repository}`
+          ? new Date(now() + config.cadence_hours * 3600_000).toISOString()
+          : null,
+      );
     try {
       const response = await sdk.request({
         method: "GET",
@@ -1999,7 +2010,7 @@ export async function observeUpstream(
         failedReads.delete(url);
         return { url, value: previous };
       }
-      if (response.status !== 200) throw providerStatusFailure(response.status);
+      if (response.status !== 200) throw statusFailure(response.status);
       requireFact(
         (response.headers["content-type"] ?? "").includes("application/json"),
         "invalid-metadata",
@@ -2054,7 +2065,7 @@ export async function observeUpstream(
             "invalid-metadata",
             "provider returned malformed UTF-8 JSON",
           );
-        if (error.status !== null) throw providerStatusFailure(error.status);
+        if (error.status !== null) throw statusFailure(error.status);
       }
       throw new ObservationFailure(
         "transport",

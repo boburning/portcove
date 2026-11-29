@@ -33,7 +33,7 @@ scheduling is delayed or dropped often on this repository: on 2026-11-08 the
 hourly `:43` cleanup schedule started about every four hours and the daily 09:23
 health run started near 16:00. This is a requested cadence, not a delivery
 guarantee, so each hosted run carries more work instead of relying on frequency. The configured baseline keeps its twelve-hour
-freshness bound and receives a turn in every opportunity. Catalog sources use durable fair
+freshness bound and receives a turn in each opportunity when its retry time permits. Catalog sources use durable fair
 turns, activity observations and staleness to admit work within the same job.
 Unknown activity uses the existing cadence; measured change intervals may defer
 quieter sources only inside the freshness margin. Manual dispatch remains
@@ -258,9 +258,11 @@ within the run; the source is attempted again on the next scheduled run. In
 both cases a non-quota 403, 451 or other 4xx is `failed`, notifies through the
 ordinary exception path, and is not deferred as quota.
 
-Each statement is `{ "kind", "rule" }`. It adds `retry_at` only when the provider
-or its quota reserve named the earliest retry time (`Retry-After`, or
-`x-ratelimit-reset` / `ratelimit-reset`). Provider retry clocks are bounded
+Each statement is `{ "kind", "rule" }`. A GitHub HTTP 404 during repository
+metadata or identity lookup sets `retry_at` to the next configured cadence for
+that repository. The attempt still records a failure and retains its last
+complete observation. A provider or quota reserve can also supply a retry time
+using `Retry-After`, `x-ratelimit-reset` or `ratelimit-reset`. Those clocks are bounded
 where they are parsed (`boundedProviderRetryTime`, shared by the GitHub and
 GitLab/direct-manifest paths): an unparsable, negative or fractional value is
 ignored, a time in the past means "now", and no clock defers a source more than
