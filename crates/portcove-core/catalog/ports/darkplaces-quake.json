@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "darkplaces-quake",
+    "origin": {
+      "project_url": "https://github.com/DarkPlacesEngine/DarkPlaces",
+      "repository": {
+        "host": "github.com",
+        "id": "370140213"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "darkplaces-quake",
     "project_url": "https://github.com/DarkPlacesEngine/DarkPlaces",

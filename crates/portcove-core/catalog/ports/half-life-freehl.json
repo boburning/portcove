@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "half-life-freehl",
+    "origin": {
+      "project_url": "https://github.com/eukara/freehl",
+      "repository": {
+        "host": "github.com",
+        "id": "345607549"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "half-life-freehl",
     "project_url": "https://github.com/eukara/freehl",
