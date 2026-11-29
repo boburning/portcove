@@ -583,15 +583,16 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'schedule' && steps.collect.outputs.completed == 'true' && needs.reconcile-intake-receipts.result == 'success' && needs.reconcile-intake-receipts.outputs.receipt_outcome == 'verified' }}
         # The intake queue revision changes whenever an intake comment arrives, so a
         # newer revision at collection time is expected on an active queue. The
-        # collector then keeps the newer observation's handoffs and records the
-        # deferral; only a failed or incomplete intake observation fails the run.
+        # collector then records a partial hosted-intake run with an
+        # intake-receipt-fence gap, keeps the earlier handoffs current and retries
+        # next run; only a failed or incomplete intake observation fails the run.
         run: |
           fence=$(jq -r '.hosted_intake.receipt_fence // "missing"' work/maintenance-evidence/collect.json)
           reason=$(jq -r '.hosted_intake.receipt_fence_reason // ""' work/maintenance-evidence/collect.json)
           if [[ "$fence" == verified ]]; then
             exit 0
           elif [[ "$fence" == deferred && "$reason" == revision_mismatch ]]; then
-            echo "::warning title=Intake fence deferred::The intake queue changed after receipt reconciliation; collection kept the newer observation and recorded the deferral."
+            echo "::warning title=Intake fence deferred::The intake queue changed after receipt reconciliation; hosted-intake handoffs stay at the last reconciled collection and the next run retries."
             echo 'Intake receipt fence deferred: the queue changed after reconciliation (revision_mismatch).' >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::error title=Intake fence failed::receipt_fence=$fence reason=${reason:-none}"
