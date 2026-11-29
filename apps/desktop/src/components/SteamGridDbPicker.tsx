@@ -100,7 +100,7 @@ export function SteamGridDbPicker({
   const error = failure && steamGridDbErrorText(failure.error, blocked);
   const request = useRef(0);
   // Steps that remove the focused control move focus to the next useful one.
-  const pendingFocus = useRef<"images" | "matches" | "status" | "key-setup">(undefined);
+  const pendingFocus = useRef<"images" | "status" | "key-setup" | number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const matchList = useRef<HTMLUListElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -115,8 +115,12 @@ export function SteamGridDbPicker({
       (status.configured ? searchInput.current : setupGuidance.current)?.focus();
     if (pendingFocus.current === "key-setup") setupButton.current?.focus();
     if (pendingFocus.current === "images" && game) backButton.current?.focus();
-    if (pendingFocus.current === "matches" && !game)
-      matchList.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    if (typeof pendingFocus.current === "number" && !game) {
+      const match = matchList.current?.querySelector<HTMLButtonElement>(
+        `button[data-steamgriddb-game="${pendingFocus.current}"]`,
+      );
+      (match ?? searchInput.current)?.focus();
+    }
     pendingFocus.current = undefined;
   }, [game, status, keySetup, active]);
   useEffect(() => {
@@ -351,6 +355,7 @@ export function SteamGridDbPicker({
               <li key={match.id}>
                 <Button
                   data-focusable
+                  data-steamgriddb-game={match.id}
                   variant="ghost"
                   size="sm"
                   disabled={selectionPending || blocked}
@@ -378,7 +383,7 @@ export function SteamGridDbPicker({
               onClick={() => {
                 // Supersede any listing still in flight for the abandoned game.
                 request.current += 1;
-                pendingFocus.current = "matches";
+                pendingFocus.current = game.id;
                 setLoading(false);
                 setFailure((previous) =>
                   blocked && previous ? { error: previous.error } : undefined,

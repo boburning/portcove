@@ -1975,6 +1975,7 @@ describe("SteamGridDB picker", () => {
     document.documentElement.dataset.theme = "light";
     vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
     vi.spyOn(desktopApi, "searchSteamGridDbGames").mockResolvedValue([
+      { id: 76, name: "Earlier Game", verified: true },
       { id: 77, name: "Preview Game", verified: false },
     ]);
     vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([
@@ -2009,8 +2010,10 @@ describe("SteamGridDB picker", () => {
     container.querySelector(".steamgriddb-picker")!.scrollIntoView({ block: "start" });
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
     await captureParityState("steamgriddb-preview-unavailable");
-    await click("cover", "Back to matches");
-    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Preview Game"));
+    const back = page.getByRole("button", { name: "Back to matches", exact: true }).element();
+    (back as HTMLButtonElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(button("cover", "Preview Game"));
     await captureParityState("steamgriddb-return-to-matches");
     await click("cover", "Preview Game");
     await vi.waitFor(() => expect(container.textContent).toContain("Preview unavailable"));
