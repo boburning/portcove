@@ -300,7 +300,7 @@ void test("digest handoff entries name the agent route or the owner action", () 
       entry("handoff:release-health-condition:release-health"),
       entry("handoff:hosted-intake-holds:hosted-intake"),
     ],
-  } as unknown as Parameters<typeof renderDigestMarkdown>[0]);
+  });
   assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
   assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
 });
