@@ -758,7 +758,15 @@ function captureBackupFocusCleanup(evidenceName = cleanupName) {
         ? `-${driver.pid}`
         : "";
   const original = path.join(output, `${evidenceName}-final-processes${suffix}.json`);
-  const captured = observeNativeSession("SnapshotDriverTree", original);
+  // The hosted presentation run retained a completed snapshot but timed out
+  // waiting for the helper to return it. Keep the identity check and give that
+  // read the same bounded allowance as the extended native snapshot.
+  const captured = observeNativeSession(
+    "SnapshotDriverTree",
+    original,
+    undefined,
+    selection.profile === "presentation" ? 30_000 : undefined,
+  );
   artifacts.push(original);
   assert.deepEqual(
     captured.driver,
@@ -897,6 +905,10 @@ async function verifySettingsRows() {
               return {
                 viewportWidth: window.innerWidth,
                 groups: { [group]: { content: rect(content), rows: children.map(rect) } },
+                integrationHeadings:
+                  group === "integrations"
+                    ? children.map((row) => row.querySelector("h2")?.textContent?.trim())
+                    : [],
                 bundlePathFits:
                   group !== "advanced" ||
                   (() => {
@@ -996,6 +1008,7 @@ interface SettingsRect {
 interface SettingsRows {
   viewportWidth: number;
   groups: Record<string, { content: SettingsRect; rows: SettingsRect[] }>;
+  integrationHeadings: (string | undefined)[];
   bundlePathFits: boolean;
   updatePreferencesFit: boolean;
 }
@@ -1005,12 +1018,20 @@ function assertSettingsRowGeometry(rows: SettingsRows, size: { width: number; he
     "library-storage": 4,
     "game-files": 4,
     updates: 3,
-    integrations: 3,
+    integrations: 4,
     controls: 2,
     advanced: 3,
   };
   for (const [name, group] of Object.entries(rows.groups)) {
     assert.equal(group.rows.length, expectedRows[name], `${name} row count changed`);
+    if (name === "integrations") {
+      assert.deepEqual(rows.integrationHeadings, [
+        "Steam shortcuts",
+        "GitHub connection",
+        "Artwork",
+        "SteamGridDB artwork",
+      ]);
+    }
     for (const [index, row] of group.rows.entries()) {
       assert.ok(
         Math.abs(row.width - group.content.width) < 3,
