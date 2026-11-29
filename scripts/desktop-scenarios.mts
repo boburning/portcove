@@ -1147,6 +1147,16 @@ export function desktopHarnessDeadlineMs(
     installSteamArtwork.every((id) => selection.selected_scenarios.includes(id))
   )
     return 1_800_000;
+  // Hosted job 141396608996 spent 261 s on keyboard layout and exhausted the
+  // six-minute profile budget during Update Settings. Keep time for the
+  // remaining presentation scenarios and the owned exit without changing
+  // the per-scenario waits or the standalone keyboard budget.
+  if (
+    selection.setup_scenarios.length === 0 &&
+    selection.selected_scenarios.length === DESKTOP_PROFILES.presentation.length &&
+    DESKTOP_PROFILES.presentation.every((id) => selection.selected_scenarios.includes(id))
+  )
+    return 720_000;
   // Windows source ba53fbae reached all four imports and the Logo focus capture
   // at 567 s. Nine remaining role reviews each read back the edited role and
   // its peers. Give this standalone harness 20 minutes without changing any
@@ -1237,11 +1247,6 @@ export function desktopHarnessDeadlineMs(
     // Linux keyboard fixture readiness has two finite 90s phases; retain room
     // for real keyboard controls and owned cleanup without changing predicates.
     selection.selected_scenarios.includes("keyboard-layout") ? 360_000 : 0,
-    // Hosted presentation 43633220056 stopped at 180 s before native cleanup.
-    // Allow the two-theme Settings captures and owned exit joins to finish.
-    DESKTOP_PROFILES.presentation.every((id) => selection.selected_scenarios.includes(id))
-      ? 360_000
-      : 0,
     // Calibrated from 300 s (#4879): hosted owned-handoff (run 43616138586) passed
     // the copy and move journeys and was still in the CLI handoff when the 300 s
     // watchdog stopped it; debug-build capability reads take 12-15 s. Harness only.
