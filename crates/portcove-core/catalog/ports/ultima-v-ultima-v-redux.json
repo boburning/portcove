@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ultima-v",
-      "evidence_urls": ["https://github.com/bradhannah/UltimaVRedux"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/bradhannah/UltimaVRedux",
+        "https://github.com/bradhannah/UltimaVRedux/blob/7053e3a1025c83ec851f4db2d06269d7158bce9f/README.md#L9-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "ultima-v-ms-dos",
+          "title": "Ultima V: Warriors of Destiny (MS-DOS)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/bradhannah/UltimaVRedux/blob/7053e3a1025c83ec851f4db2d06269d7158bce9f/README.md#L9-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ultima V"
   }

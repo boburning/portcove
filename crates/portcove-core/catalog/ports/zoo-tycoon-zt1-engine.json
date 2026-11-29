@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "zoo-tycoon",
-      "evidence_urls": ["https://github.com/AlexC1991/zt1-engine"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/AlexC1991/zt1-engine",
+        "https://github.com/AlexC1991/zt1-engine/blob/0a97bafcda7621032960d41026b914b98a49076a/README.md#L94-L98"
+      ],
+      "source_editions": [
+        {
+          "id": "zoo-tycoon-pc-original",
+          "title": "Zoo Tycoon (PC, base game)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/AlexC1991/zt1-engine/blob/0a97bafcda7621032960d41026b914b98a49076a/README.md#L94-L98"
+          ]
+        },
+        {
+          "id": "zoo-tycoon-complete-collection-pc",
+          "title": "Zoo Tycoon: Complete Collection (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/AlexC1991/zt1-engine/blob/0a97bafcda7621032960d41026b914b98a49076a/README.md#L94-L98"
+          ]
+        }
+      ]
     },
     "original_game_title": "Zoo Tycoon"
   }

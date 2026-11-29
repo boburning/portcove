@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "turok-evolution",
-      "evidence_urls": ["https://github.com/MarkPremier/EvolutionRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/MarkPremier/EvolutionRecomp",
+        "https://github.com/MarkPremier/EvolutionRecomp/blob/e176712aa1e5f1a1e93e7801cccaef7c3f5515a7/README.md#L3-L13"
+      ],
+      "source_editions": [
+        {
+          "id": "turok-evolution-xbox-usa",
+          "title": "Turok: Evolution (Xbox, USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/MarkPremier/EvolutionRecomp/blob/e176712aa1e5f1a1e93e7801cccaef7c3f5515a7/README.md#L3-L13"
+          ]
+        }
+      ]
     },
     "original_game_title": "Turok: Evolution"
   }

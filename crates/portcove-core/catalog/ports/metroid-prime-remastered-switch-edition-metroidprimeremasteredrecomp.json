@@ -44,9 +44,21 @@
       "id": "metroid-prime",
       "evidence_urls": [
         "https://github.com/drakolordx7/MetroidPrimeRemasteredRecomp",
-        "https://www.nintendo.com/us/whatsnew/metroid-prime-remastered-rolled-out-in-latest-nintendo-direct-available-now-for-nintendo-switch/"
+        "https://www.nintendo.com/us/whatsnew/metroid-prime-remastered-rolled-out-in-latest-nintendo-direct-available-now-for-nintendo-switch/",
+        "https://github.com/drakolordx7/nxrecomp/blob/0a9fe4653648cab485864524a30997b75589df9d/games/mpr/README.md#L3-L16",
+        "https://github.com/drakolordx7/MetroidPrimeRemasteredRecomp/blob/ff0523e055daa8c7da0548af7e89b9dd573c92e1/README.md#L3-L7"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "metroid-prime-remastered-nintendo-switch-1-0-0",
+          "title": "Metroid Prime Remastered (Nintendo Switch, version 1.0.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/drakolordx7/nxrecomp/blob/0a9fe4653648cab485864524a30997b75589df9d/games/mpr/README.md#L3-L16",
+            "https://github.com/drakolordx7/MetroidPrimeRemasteredRecomp/blob/ff0523e055daa8c7da0548af7e89b9dd573c92e1/README.md#L3-L7"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

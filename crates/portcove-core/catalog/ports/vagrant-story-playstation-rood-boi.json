@@ -22,8 +22,20 @@
     "original_game": {
       "format_version": 1,
       "id": "vagrant-story",
-      "evidence_urls": ["https://github.com/noprompt/rood-boi"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/noprompt/rood-boi",
+        "https://github.com/noprompt/rood-boi/blob/0341d88858675ad889cdf591a56ec309dec9ba0d/README.md#L257-L260"
+      ],
+      "source_editions": [
+        {
+          "id": "vagrant-story-playstation",
+          "title": "Vagrant Story (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/noprompt/rood-boi/blob/0341d88858675ad889cdf591a56ec309dec9ba0d/README.md#L257-L260"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

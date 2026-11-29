@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "senjin-aleste",
-      "evidence_urls": ["https://github.com/kazuyette/senjin-recomped"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/kazuyette/senjin-recomped",
+        "https://github.com/kazuyette/senjin-recomped/blob/2fb2fca63c41e05e8f537e12f6bd39bb0ee75519/README.md#L17-L24"
+      ],
+      "source_editions": [
+        {
+          "id": "senjin-aleste-arcade-apm3-1-02",
+          "title": "Senjin Aleste (Arcade APM3, 1.02)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/kazuyette/senjin-recomped/blob/2fb2fca63c41e05e8f537e12f6bd39bb0ee75519/README.md#L17-L24"
+          ]
+        }
+      ]
     },
     "original_game_title": "Senjin Aleste"
   }
