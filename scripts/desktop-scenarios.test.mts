@@ -3048,7 +3048,7 @@ void test("only the measured six-case install and Steam aggregate receives its c
 void test("large lifecycle profiles receive a bounded profile-scale watchdog", () => {
   assert.equal(
     desktopHarnessDeadlineMs(resolveDesktopSelection({ profile: "presentation" })),
-    720_000,
+    900_000,
   );
   assert.equal(
     desktopHarnessDeadlineMs(resolveDesktopSelection({ scenarios: ["keyboard-layout"] })),
