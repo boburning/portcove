@@ -18,7 +18,7 @@ export function comparisonFixture(
   };
   return {
     format_version: 1,
-    policy_version: "balanced-v1",
+    policy_version: "balanced-v2",
     game_id: "fixture-game",
     edition_id: "fixture-edition",
     editions: [
@@ -70,7 +70,7 @@ export function comparisonFixture(
       },
     ],
     assessment: {
-      policy_version: "balanced-v1",
+      policy_version: "balanced-v2",
       evidence_snapshot_id: "f".repeat(64),
       evaluated_at: 100,
       status: "assessed-single-candidate",

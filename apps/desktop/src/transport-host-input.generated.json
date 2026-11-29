@@ -317,7 +317,7 @@
       },
       "environment_id": {
         "default": null,
-        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment and cannot inherit another device's evidence.",
+        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment: platform-level evidence for the\nexact release still applies, device-specific performance evidence does not.",
         "type": [
           "string",
           "null"
