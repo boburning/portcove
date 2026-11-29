@@ -644,8 +644,19 @@ written before any folder moves, is the crash authority: quarantine via
 `removal_paths`, delete the rows in one immediate transaction that rechecks
 every protection (moving folders back if one appeared), delete the quarantine,
 then mark the record completed. The same plan resumes an interrupted record or
-replays a completed one; port removal refuses while a record is pending. It is
-not a lifecycle journal kind, so older clients neither recover nor misread it.
+replays a completed one. It is not a lifecycle journal kind, so older clients
+neither recover nor misread it.
+
+While a record is pending, Library rollback, staged activation, install and
+prepared-copy registration, port removal, setup reference successors (binding
+and advancing a setup), setup switching and profile successors refuse with the
+plan SHA-256, and launch-session creation refuses for an installation in the
+plan. Inventory and `PortStatus.pending_reclamation` report each planned
+installation's quarantine and record state. Resume at startup is a follow-up.
+
+Retired recovery offers do not protect an installation, as a deliberate rule:
+only a reference's current build and its remaining offers do. Profile revisions
+naming a retired build stay inspectable history, as retirement documents.
 
 ## Privileged webview boundary
 

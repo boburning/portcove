@@ -1317,6 +1317,8 @@ pub(crate) fn write_successor_reference(
     build: RetainedBuildIdentity,
     previous: Option<&RetainedBuildReference>,
 ) -> Result<(RetainedBuildReference, Vec<RetainedBuildRevision>)> {
+    // Binding or advancing a setup selects a build for later launch.
+    crate::installation_reclamation::require_no_pending_reclamation(library, &build.port_id)?;
     let now = Library::now();
     let pins = RetentionPins::read(library, connection, &build.port_id, setup_id)?;
     let SuccessorHistory { history, retired } =

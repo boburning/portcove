@@ -3526,8 +3526,14 @@ such as portable saves (`player_files_present`), holds preparation recovery data
 (`recovery_data_present`), contains links or special files or cannot be checked
 (`unclassified_contents`), or is already `missing`. Player data under the
 library's user folder, saves, backups, original game files and external
-registrations are never part of a plan. Retired history entries do not protect a
-build: retire an offer first when you want to reclaim it.
+registrations are never part of a plan.
+
+Retired recovery offers deliberately do not keep an installation. Only a setup's
+current build and the offers it still makes protect one; once the retention
+policy or the player retires an offer, that build is reclaimable when nothing
+else holds it. Earlier setup revisions that used it stay inspectable history, as
+retirement already describes, but recovering one of them after the cleanup needs
+that version installed again.
 
 `installation reclaim` issues Core's one-use consent for the reviewed
 `--expected-plan`, then applies exactly that plan under the port lock. Core
@@ -3540,17 +3546,27 @@ Apply first records the plan in the library's recovery folder, moves each
 folder into the same quarantine area port removal uses, deletes the reviewed
 installation records in one transaction that rechecks every protection, then
 deletes the quarantine. If a protection appeared, it moves every folder back and
-drops the record. After an interruption, `installation.generations` reports
-`pending_plan_sha256` and `reclaim-plan` returns that same plan with
-`resumes_interrupted: true`; port removal waits for it. Applying it again
-finishes the cleanup (`resumed: true`). Applying a plan that already completed
+drops the record. After an interruption, `installation.generations` and the
+port's status report `pending_reclamation`: the plan SHA-256 and, for each
+planned installation, whether its folder is `quarantined` and whether its
+record is already removed (`record_removed`). `reclaim-plan` returns that same
+plan with `resumes_interrupted: true`. Until it finishes, Core refuses with
+`conflict` and `pending_plan_sha256` (changing nothing) to roll back, activate a
+staged version, stage or activate an install or update, publish a prepared
+copy, bind or advance a setup, switch setups, or remove the port, and refuses to
+launch an installation in that plan. The active version stays playable. Run
+`installation reclaim` with that plan to finish the cleanup (`resumed: true`).
+Startup does not resume it automatically yet. Applying a plan that already completed
 returns its recorded `InstallationReclamationResult` with `replayed: true` and
 removes nothing else. The record keeps only the latest plan per port.
 
 JSON command names are `installation.generations`, `installation.reclaim-plan`
 and `installation.reclaim`. `schema export` includes
 `installation_generation_inventory`, `installation_reclamation_plan` and
-`installation_reclamation_result`. Desktop does not offer this cleanup yet, and
+`installation_reclamation_result`, and `PortStatus` gains the optional
+`pending_reclamation` field. These are additive: the commands, schemas and field
+keep API schema 101, so check `capabilities` for `installation.reclaim` rather
+than the version. Desktop does not offer this cleanup yet, and
 Portcove applies no automatic retention policy to installed versions; both are
 follow-ups.
 

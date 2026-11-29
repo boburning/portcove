@@ -86,11 +86,19 @@ pub(crate) fn inventory(value: &InstallationGenerationInventory, catalog: &Catal
         "Space that cleanup can free: {}",
         format_bytes(value.reclaimable_bytes)
     ));
-    if let Some(plan) = &value.pending_plan_sha256 {
+    if let Some(pending) = &value.pending_reclamation {
         lines.push(format!(
-            "An interrupted cleanup must finish. Run `installation reclaim` with plan {}.",
-            clean(plan)
+            "An interrupted cleanup must finish first. Run `installation reclaim` with plan {}.",
+            clean(&pending.plan_sha256)
         ));
+        for generation in &pending.generations {
+            let state = match (generation.record_removed, generation.quarantined) {
+                (true, _) => "record removed, folder awaiting deletion",
+                (false, true) => "folder moved aside",
+                (false, false) => "not moved yet",
+            };
+            lines.push(format!("  {}: {state}", clean(&generation.install_id)));
+        }
     }
     lines.join("\n")
 }

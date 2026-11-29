@@ -29170,6 +29170,51 @@
         ],
         "type": "string"
       },
+      "PendingReclamation": {
+        "description": "An interrupted reclamation that must finish before this port's versions can\nbe selected, activated, bound or launched again.",
+        "properties": {
+          "generations": {
+            "items": {
+              "$ref": "#/$defs/PendingReclamationGeneration"
+            },
+            "type": "array"
+          },
+          "plan_sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_sha256",
+          "generations"
+        ],
+        "type": "object"
+      },
+      "PendingReclamationGeneration": {
+        "properties": {
+          "install_id": {
+            "type": "string"
+          },
+          "path": {
+            "description": "The folder the installation was registered at.",
+            "type": "string"
+          },
+          "quarantined": {
+            "description": "The folder was moved into the cleanup quarantine.",
+            "type": "boolean"
+          },
+          "record_removed": {
+            "description": "The installation record was already deleted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "install_id",
+          "path",
+          "quarantined",
+          "record_removed"
+        ],
+        "type": "object"
+      },
       "PendingSetupBinding": {
         "additionalProperties": false,
         "description": "The exact facts a stage belongs to. A change invalidates the stage.",
@@ -31177,6 +31222,17 @@
                 "type": "null"
               }
             ]
+          },
+          "pending_reclamation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PendingReclamation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An interrupted cleanup of superseded versions that must finish first."
           },
           "port_actions": {
             "description": "Client-facing projection of core-owned operation guards. Execution rechecks.",

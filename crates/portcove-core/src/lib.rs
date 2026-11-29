@@ -384,7 +384,7 @@ pub use install::{InstallQualification, InstallRequest, Installer, VerificationR
 pub use installation_reclamation::{
     InstallationGeneration, InstallationGenerationHold, InstallationGenerationHoldReason,
     InstallationGenerationInventory, InstallationReclamationPlan, InstallationReclamationResult,
-    ReclaimableGeneration,
+    PendingReclamation, PendingReclamationGeneration, ReclaimableGeneration,
 };
 pub use jakmods::{
     JAKMODS_SETUP_URL, JakModsBuild, JakModsBuildStatus, JakModsCatalog, JakModsProject,

@@ -39,6 +39,7 @@ const ACTION: &str = "reclaim_installations";
 const PLAN_DOMAIN: &str = "portcove:installation-reclamation:v1";
 const RECORD_DIRECTORY: &str = "installation-reclamation";
 const RECORD_FORMAT: u32 = 1;
+const MAX_RECORD_BYTES: u64 = 16 * 1024 * 1024;
 
 /// Why one installation generation is kept. Generations without holds are
 /// superseded, unreferenced, Portcove-owned folders with no player files.
@@ -111,9 +112,28 @@ pub struct InstallationGenerationInventory {
     pub port_id: String,
     pub generations: Vec<InstallationGeneration>,
     pub reclaimable_bytes: u64,
-    /// Plan of an interrupted reclamation. Apply it again to finish.
+    /// An interrupted reclamation. Apply its plan again to finish.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_plan_sha256: Option<String>,
+    pub pending_reclamation: Option<PendingReclamation>,
+}
+
+/// An interrupted reclamation that must finish before this port's versions can
+/// be selected, activated, bound or launched again.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct PendingReclamation {
+    pub plan_sha256: String,
+    pub generations: Vec<PendingReclamationGeneration>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct PendingReclamationGeneration {
+    pub install_id: String,
+    /// The folder the installation was registered at.
+    pub path: PathBuf,
+    /// The folder was moved into the cleanup quarantine.
+    pub quarantined: bool,
+    /// The installation record was already deleted.
+    pub record_removed: bool,
 }
 
 /// One exact generation a plan reclaims.
@@ -559,13 +579,11 @@ impl PortcoveService {
         let state = ProtectingState::read(&connection, port_id)?;
         drop(connection);
         let mut port_wide = port_holds(&self.library, port_id)?;
-        let pending = read_record(&self.library, port_id)?
-            .filter(|record| record.phase == RecordPhase::Pending)
-            .map(|record| record.plan_sha256);
-        if let Some(plan) = &pending {
+        let pending = pending_reclamation(&self.library, port_id)?;
+        if let Some(pending) = &pending {
             port_wide.push(InstallationGenerationHoldReason {
                 hold: InstallationGenerationHold::ReclamationPending,
-                detail: Some(plan.clone()),
+                detail: Some(pending.plan_sha256.clone()),
             });
         }
         let registered = self
@@ -625,7 +643,7 @@ impl PortcoveService {
                 port_id: port_id.to_owned(),
                 reclaimable_bytes: total_bytes(&reclaim),
                 generations,
-                pending_plan_sha256: pending,
+                pending_reclamation: pending,
             },
             reclaim,
             state_sha256,
@@ -855,11 +873,21 @@ fn record_path(library: &Library, port_id: &str) -> PathBuf {
 
 fn read_record(library: &Library, port_id: &str) -> Result<Option<ReclamationRecord>> {
     let path = record_path(library, port_id);
-    crate::path::refuse_symlink_ancestors(&path)?;
-    let bytes = match fs::read(&path) {
+    // Activation, launch and status read this on every call, so only the
+    // Portcove-owned folder and file are checked, not the library's ancestors.
+    match fs::symlink_metadata(path.parent().unwrap_or(&path)) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        other => other?,
-    };
+        Err(error) => return Err(error.into()),
+        Ok(metadata) if !metadata.is_dir() => return Err(unsafe_record()),
+        Ok(_) => {}
+    }
+    match fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+        Ok(_) => {}
+    }
+    let bytes =
+        crate::path::read_bounded_regular(&path, MAX_RECORD_BYTES).map_err(|_| unsafe_record())?;
     let record: ReclamationRecord = serde_json::from_slice(&bytes).map_err(|error| {
         PortcoveError::verification(
             "the installation cleanup record is unreadable; it was kept for review",
@@ -874,26 +902,102 @@ fn read_record(library: &Library, port_id: &str) -> Result<Option<ReclamationRec
     Ok(Some(record))
 }
 
+fn unsafe_record() -> PortcoveError {
+    PortcoveError::verification(
+        "the installation cleanup record is not a regular file in its own folder; it was kept for review",
+    )
+}
+
 fn write_record(library: &Library, record: &ReclamationRecord) -> Result<()> {
     let path = record_path(library, &record.port_id);
     let parent = path
         .parent()
         .ok_or_else(|| PortcoveError::state("cleanup record has no folder"))?;
-    crate::path::refuse_symlink_ancestors(parent)?;
     fs::create_dir_all(parent)?;
+    if fs::symlink_metadata(parent)?.file_type().is_symlink() {
+        return Err(unsafe_record());
+    }
     crate::durability::write_json_atomically(&path, record, true)
 }
 
-/// Port removal deletes every registered folder, so it waits for an
-/// interrupted reclamation, whose folders may be quarantined, to finish.
-pub(crate) fn require_no_pending_reclamation(library: &Library, port_id: &str) -> Result<()> {
-    if let Some(record) = read_record(library, port_id)?
-        && record.phase == RecordPhase::Pending
-    {
-        return Err(PortcoveError::conflict(
-            "finish the interrupted installation cleanup first with `installation reclaim`",
+/// The interrupted reclamation of `port_id`, with each planned installation's
+/// current location, or `None`.
+pub(crate) fn pending_reclamation(
+    library: &Library,
+    port_id: &str,
+) -> Result<Option<PendingReclamation>> {
+    let Some(record) =
+        read_record(library, port_id)?.filter(|record| record.phase == RecordPhase::Pending)
+    else {
+        return Ok(None);
+    };
+    let connection = library.connection()?;
+    let mut generations = Vec::new();
+    for generation in &record.generations {
+        let quarantined = crate::output_root::removal_paths(
+            library,
+            port_id,
+            &record.operation_id,
+            &generation.path,
         )
-        .detail("pending_plan_sha256", record.plan_sha256));
+        .and_then(|paths| Ok(paths.quarantined.try_exists()?))
+        .unwrap_or(false);
+        generations.push(PendingReclamationGeneration {
+            install_id: generation.install.id.clone(),
+            path: generation.path.clone(),
+            quarantined,
+            record_removed: Library::install_by_id(&connection, Some(&generation.install.id))?
+                .is_none(),
+        });
     }
-    Ok(())
+    Ok(Some(PendingReclamation {
+        plan_sha256: record.plan_sha256,
+        generations,
+    }))
+}
+
+fn pending_refusal(record: &ReclamationRecord) -> PortcoveError {
+    PortcoveError::conflict(
+        "An interrupted cleanup of superseded versions must finish first. Run `installation reclaim` with its plan to resume it.",
+    )
+    .with_mutation_state(crate::MutationState::NoChanges)
+    .detail("pending_plan_sha256", &record.plan_sha256)
+    .detail(
+        "install_ids",
+        record
+            .generations
+            .iter()
+            .map(|generation| generation.install.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
+    )
+}
+
+/// Selecting, activating, binding, staging or removing any version of the port
+/// waits while an interrupted reclamation may have folders quarantined.
+pub(crate) fn require_no_pending_reclamation(library: &Library, port_id: &str) -> Result<()> {
+    match read_record(library, port_id)? {
+        Some(record) if record.phase == RecordPhase::Pending => Err(pending_refusal(&record)),
+        _ => Ok(()),
+    }
+}
+
+/// Launching waits only when the launched installation is in the interrupted plan.
+pub(crate) fn require_not_pending_reclamation(
+    library: &Library,
+    port_id: &str,
+    install_id: &str,
+) -> Result<()> {
+    match read_record(library, port_id)? {
+        Some(record)
+            if record.phase == RecordPhase::Pending
+                && record
+                    .generations
+                    .iter()
+                    .any(|generation| generation.install.id == install_id) =>
+        {
+            Err(pending_refusal(&record))
+        }
+        _ => Ok(()),
+    }
 }

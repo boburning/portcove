@@ -233,9 +233,16 @@ fn interrupted_apply_resumes_from_its_record_at_every_checkpoint() {
 
         // The interrupted plan is reported and blocks other cleanup.
         let inventory = service.installation_generations(PORT).unwrap();
+        let pending = inventory.pending_reclamation.as_ref().unwrap();
+        assert_eq!(pending.plan_sha256, plan.plan_sha256);
+        assert_eq!(pending.generations[0].install_id, first.id);
         assert_eq!(
-            inventory.pending_plan_sha256.as_deref(),
-            Some(plan.plan_sha256.as_str())
+            pending.generations[0].quarantined,
+            point != LifecycleFaultPoint::ReclamationJournaled
+        );
+        assert_eq!(
+            pending.generations[0].record_removed,
+            point == LifecycleFaultPoint::ReclamationMetadataCommitted
         );
         assert!(service.preview_removal(PORT).is_err());
         let pending = service.preview_installation_reclamation(PORT).unwrap();
@@ -252,7 +259,7 @@ fn interrupted_apply_resumes_from_its_record_at_every_checkpoint() {
             service
                 .installation_generations(PORT)
                 .unwrap()
-                .pending_plan_sha256
+                .pending_reclamation
                 .is_none()
         );
         // Replaying after resume is still idempotent.
@@ -276,18 +283,18 @@ fn resume_restores_the_folder_when_a_protection_appeared_after_interruption() {
         .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
         .unwrap_err();
     drop(faulty);
-    // A setup starts protecting the generation before the cleanup resumes.
-    let preview = service
-        .preview_retained_build_binding(PORT, "custom", &first.id)
-        .unwrap();
-    let bind = service
-        .authorize_retained_build_binding(PORT, "custom", &first.id, &preview.preview_sha256)
-        .unwrap();
-    service
-        .bind_retained_build(PORT, "custom", &first.id, &bind.token)
-        .unwrap();
+    drop(service);
     let service =
         PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    // Guarded Portcove operations refuse while the cleanup is pending, so the
+    // protection here is an unfinished journal written by an older client.
+    let store = OperationStore::new(service.library().clone());
+    let mut operation = LifecycleOperation::new(
+        "older-client-install",
+        LifecycleOperationKind::Install,
+        PORT,
+    );
+    store.put(&mut operation).unwrap();
     let error = apply(&service, &plan.plan_sha256).unwrap_err();
     assert_eq!(error.code, crate::ErrorCode::Conflict);
     assert_eq!(
@@ -298,8 +305,117 @@ fn resume_restores_the_folder_when_a_protection_appeared_after_interruption() {
     assert!(read_record(service.library(), PORT).unwrap().is_none());
     assert_eq!(
         holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
-        [InstallationGenerationHold::SetupReference]
+        [InstallationGenerationHold::LifecycleWorkPending]
     );
+}
+
+fn launch_session(install: &InstallRecord) -> LaunchSessionRecord {
+    LaunchSessionRecord {
+        id: uuid::Uuid::new_v4().to_string(),
+        port_id: PORT.into(),
+        install_id: install.id.clone(),
+        install_root: install.path.clone(),
+        owner_kind: LaunchOwnerKind::Managed,
+        supervisor_pid: std::process::id(),
+        supervisor_identity: None,
+        child_pid: None,
+        child_identity: None,
+        phase: LaunchSessionPhase::Running,
+        outcome: None,
+        exit_code: None,
+        message: None,
+        started_at: Library::now(),
+        updated_at: Library::now(),
+        finished_at: None,
+    }
+}
+
+#[test]
+fn an_interrupted_cleanup_refuses_selection_activation_binding_and_launch_until_resumed() {
+    let (temporary, service, [first, second, third], _) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let faulty = PortcoveService::with_faults(
+        service.library().clone(),
+        Arc::new(FailAt(LifecycleFaultPoint::ReclamationQuarantined)),
+    )
+    .unwrap();
+    let consent = faulty
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    faulty
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    drop(faulty);
+    drop(service);
+    let service =
+        PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    let library = service.library();
+    assert!(!first.path.exists() && row_exists(&service, &first.id));
+    let refused = |result: Result<()>, what: &str| {
+        let error = result.expect_err(what);
+        assert_eq!(error.code, crate::ErrorCode::Conflict, "{what}");
+        assert_eq!(
+            error.details["pending_plan_sha256"], plan.plan_sha256,
+            "{what}"
+        );
+    };
+
+    // Status reports the pending cleanup and the quarantined installation.
+    let status = library.status(PORT, crate::ReleaseChannel::Stable).unwrap();
+    let pending = status.pending_reclamation.unwrap();
+    assert_eq!(pending.plan_sha256, plan.plan_sha256);
+    assert!(pending.generations[0].quarantined && !pending.generations[0].record_removed);
+
+    refused(library.rollback(PORT).map(drop), "rollback");
+    refused(library.activate_staged(PORT).map(drop), "activation");
+    let mut update = second.clone();
+    update.id = "update".into();
+    refused(library.register_install(&update, false), "update staging");
+    refused(library.register_install(&update, true), "update activation");
+    let preview = service
+        .preview_retained_build_binding(PORT, "custom", &second.id)
+        .unwrap();
+    let bind = service
+        .authorize_retained_build_binding(PORT, "custom", &second.id, &preview.preview_sha256)
+        .unwrap();
+    refused(
+        service
+            .bind_retained_build(PORT, "custom", &second.id, &bind.token)
+            .map(drop),
+        "binding",
+    );
+    refused(
+        library.create_launch_session(&launch_session(&first)),
+        "launch of the quarantined installation",
+    );
+    // The active version stays playable.
+    let playing = launch_session(&third);
+    library.create_launch_session(&playing).unwrap();
+    library
+        .connection()
+        .unwrap()
+        .execute("DELETE FROM launch_sessions", [])
+        .unwrap();
+    // Nothing above changed the planned state.
+    assert!(row_exists(&service, &first.id) && !first.path.exists());
+    assert!(
+        crate::retained_build::references_from(&library.connection().unwrap())
+            .unwrap()
+            .is_empty()
+    );
+
+    let resumed = apply(&service, &plan.plan_sha256).unwrap();
+    assert!(resumed.resumed);
+    assert!(!row_exists(&service, &first.id));
+    assert!(
+        library
+            .status(PORT, crate::ReleaseChannel::Stable)
+            .unwrap()
+            .pending_reclamation
+            .is_none()
+    );
+    library.rollback(PORT).unwrap();
+    assert!(second.path.is_dir() && third.path.is_dir());
 }
 
 #[test]

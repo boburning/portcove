@@ -2115,6 +2115,10 @@ export interface PortStatus {
   last_launched_at: number | null;
   last_update_check?: UpdateSnapshot | null;
   /**
+   * An interrupted cleanup of superseded versions that must finish first.
+   */
+  pending_reclamation?: PendingReclamation | null;
+  /**
    * Client-facing projection of core-owned operation guards. Execution rechecks.
    */
   port_actions?: PortActionAssessment[];
@@ -2389,6 +2393,31 @@ export interface UpstreamActivity {
    * Empty (an observation without a recorded repository) describes no port.
    */
   repository: string;
+  [k: string]: unknown;
+}
+/**
+ * An interrupted reclamation that must finish before this port's versions can
+ * be selected, activated, bound or launched again.
+ */
+export interface PendingReclamation {
+  generations: PendingReclamationGeneration[];
+  plan_sha256: string;
+  [k: string]: unknown;
+}
+export interface PendingReclamationGeneration {
+  install_id: string;
+  /**
+   * The folder the installation was registered at.
+   */
+  path: string;
+  /**
+   * The folder was moved into the cleanup quarantine.
+   */
+  quarantined: boolean;
+  /**
+   * The installation record was already deleted.
+   */
+  record_removed: boolean;
   [k: string]: unknown;
 }
 export interface PortActionAssessment {
@@ -5511,9 +5540,9 @@ export interface OutputHostToolProbeResult {
 export interface InstallationGenerationInventory {
   generations: InstallationGeneration[];
   /**
-   * Plan of an interrupted reclamation. Apply it again to finish.
+   * An interrupted reclamation. Apply its plan again to finish.
    */
-  pending_plan_sha256?: string | null;
+  pending_reclamation?: PendingReclamation | null;
   port_id: string;
   reclaimable_bytes: number;
   [k: string]: unknown;
@@ -5562,9 +5591,9 @@ export interface OutputInstallationReclamationPlan {
 export interface InstallationGenerationInventory1 {
   generations: InstallationGeneration[];
   /**
-   * Plan of an interrupted reclamation. Apply it again to finish.
+   * An interrupted reclamation. Apply its plan again to finish.
    */
-  pending_plan_sha256?: string | null;
+  pending_reclamation?: PendingReclamation | null;
   port_id: string;
   reclaimable_bytes: number;
   [k: string]: unknown;
