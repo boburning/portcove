@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawks-underground",
-      "evidence_urls": ["https://github.com/cdleveille/thug-pc-port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/cdleveille/thug-pc-port",
+        "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-underground-xbox-usa",
+          "title": "Tony Hawk’s Underground (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tony Hawk's Underground"
   }

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "blinx-the-time-sweeper",
-      "evidence_urls": ["https://github.com/apexJCL/blinx1-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/apexJCL/blinx1-recomp",
+        "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "blinx-the-time-sweeper-xbox-ntsc-u-v6",
+          "title": "Blinx: The Time Sweeper (Xbox NTSC-U, version 6)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Blinx: The Time Sweeper"
   }

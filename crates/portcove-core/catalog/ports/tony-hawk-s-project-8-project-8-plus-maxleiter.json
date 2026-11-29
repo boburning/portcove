@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tony-hawk-s-project-8-project-8-plus-maxleiter",
+    "project_url": "https://github.com/MaxLeiter/project-8-plus",
+    "name": "Tony Hawk's Project 8 / project-8-plus",
+    "summary": "A PC recomp of Tony Hawk's Project 8, with HD textures, 60+ fps and mods",
+    "issue_number": 8692,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "tony-hawks-project-8",
+      "evidence_urls": ["https://github.com/MaxLeiter/project-8-plus"],
+      "source_editions": []
+    },
+    "original_game_title": "Tony Hawk's Project 8"
+  }
+}

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "auto-modellista",
-      "evidence_urls": ["https://github.com/apexJCL/automodellista-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/apexJCL/automodellista-recomp",
+        "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "auto-modellista-xbox-region-free-v2",
+          "title": "Auto Modellista (Xbox region-free, version 2)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Auto Modellista"
   }

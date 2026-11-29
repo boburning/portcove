@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "midnight-club-los-angeles-complete-edition",
-      "evidence_urls": ["https://github.com/holdmysocks/rusty-mcla"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/holdmysocks/rusty-mcla",
+        "https://github.com/holdmysocks/rusty-mcla/blob/3ed54a19488466b94a0b05ece72df01f2fa1a829/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "midnight-club-los-angeles-complete-edition-xbox-360-usa-europe",
+          "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360 USA/Europe)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/holdmysocks/rusty-mcla/blob/3ed54a19488466b94a0b05ece72df01f2fa1a829/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Midnight Club: Los Angeles Complete Edition"
   }

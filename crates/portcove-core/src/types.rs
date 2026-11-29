@@ -1354,6 +1354,10 @@ pub struct PortListing {
     /// Accepted descriptive observation, never a package or execution grant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upstream_observation: Option<ListingUpstreamObservation>,
+    /// Labeled GitHub stars of this listing's own project repository (format 22).
+    /// Never a quality, release, admission or recommendation input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_popularity: Option<ListingProjectPopularity>,
     /// Authored exception takes precedence over observations only with this reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability_override_reason: Option<String>,
@@ -1475,6 +1479,40 @@ pub struct ListingUpstreamObservation {
     pub release_limit: usize,
     pub releases: Vec<ListingObservedRelease>,
 }
+/// Repository interest observed separately from release facts. Absence means
+/// unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+/// count, and an `unavailable` attempt can keep the last-good count with its
+/// original clock, which a reader shows as stale after `fresh_until`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingProjectPopularity {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity; the count belongs to this exact repository.
+    pub repository_id: Option<u64>,
+    /// Current canonical `owner/name`, which may differ after a same-ID rename.
+    pub repository: String,
+    pub status: ListingPopularityStatus,
+    pub stargazers: Option<u64>,
+    pub attempted_at: String,
+    /// Last successful read or conditional revalidation.
+    pub observed_at: Option<String>,
+    pub fresh_until: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityProvider {
+    Github,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityStatus {
+    Observed,
+    Unavailable,
+    Held,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListingObservedRelease {

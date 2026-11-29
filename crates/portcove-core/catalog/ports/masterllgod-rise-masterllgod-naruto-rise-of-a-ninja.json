@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "masterllgod-rise-masterllgod-naruto-rise-of-a-ninja",
+    "project_url": "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
+    "name": "Naruto: Rise of a Ninja / Port Nativo (Masterllgod)",
+    "summary": "Native port of Naruto: Rise of a Ninja (Xbox 360); recent releases include a Windows x64 build. You supply your own copy of the game.",
+    "issue_number": 3171,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "naruto-rise-of-a-ninja",
+      "evidence_urls": ["https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo"],
+      "source_editions": []
+    },
+    "original_game_title": "Naruto: Rise of a Ninja"
+  }
+}

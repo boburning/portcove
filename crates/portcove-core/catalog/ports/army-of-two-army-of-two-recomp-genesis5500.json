@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "army-of-two",
-      "evidence_urls": ["https://github.com/Genesis5500/ArmyOfTwo-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Genesis5500/ArmyOfTwo-Recomp",
+        "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "army-of-two-xbox-360",
+          "title": "Army of Two (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Army of Two"
   }

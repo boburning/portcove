@@ -563,23 +563,8 @@ export async function defaultCoverScenario({
             await verifyMappedCache(covers, [...new Set([...measured, ...observed])], cache);
             browser = await restart("default-cover-offline", undefined, offlineEnvironment);
           }
-          await browser.findElement(By.xpath('//nav//button[contains(., "Settings")]')).click();
-          await setTheme(theme);
-          await browser.manage().window().setRect(size);
-          const outer = await browser.manage().window().getRect();
-          assert.equal(outer.width, size.width);
-          assert.equal(outer.height, size.height);
-          const viewport = await executeBrowserScript(browser, () => ({
-            width: innerWidth,
-            height: innerHeight,
-          }));
-          if (measureDiscover) {
-            await recordDiscover(pass);
-            if (pass === "cold-empty-cache") {
-              await browser.findElement(By.xpath('//nav//button[contains(., "Settings")]')).click();
-              await recordDiscover("same-session-revisit");
-            }
-          }
+          const { outer, viewport } = await prepareCoverPass(browser, setTheme, theme, size);
+          if (measureDiscover) await recordDiscoverPass(browser, pass, recordDiscover);
           rows.push(
             ...(await inspectCoverPass({
               browser,
@@ -847,6 +832,36 @@ function coverPasses(
   ];
 }
 
+async function prepareCoverPass(
+  browser: WebDriver,
+  setTheme: CoverContext["setTheme"],
+  theme: Theme,
+  size: { width: number; height: number },
+) {
+  await browser.findElement(By.xpath('//nav//button[contains(., "Settings")]')).click();
+  await setTheme(theme);
+  await browser.manage().window().setRect(size);
+  const outer = await browser.manage().window().getRect();
+  assert.equal(outer.width, size.width);
+  assert.equal(outer.height, size.height);
+  const viewport = await executeBrowserScript(browser, () => ({
+    width: innerWidth,
+    height: innerHeight,
+  }));
+  return { outer, viewport };
+}
+
+async function recordDiscoverPass(
+  browser: WebDriver,
+  pass: string,
+  record: (pass: string) => Promise<void>,
+) {
+  await record(pass);
+  if (pass !== "cold-empty-cache") return;
+  await browser.findElement(By.xpath('//nav//button[contains(., "Settings")]')).click();
+  await record("same-session-revisit");
+}
+
 async function observeDiscoverCovers(
   browser: WebDriver,
   pass: string,
@@ -871,46 +886,51 @@ async function observeDiscoverCovers(
           const viewport = { width: innerWidth, height: innerHeight, devicePixelRatio };
           let firstReadyMs: number | null = null;
           let observer: IntersectionObserver | undefined;
+          // This callback is transported to the WebView as one self-contained script.
+          const observeInitialVisibility = (covers: NodeListOf<HTMLElement>) => {
+            if (visible.size || observer) return;
+            const frames = new Map<Element, string>();
+            for (const frame of covers) {
+              const id = frame.dataset.artworkPortId;
+              if (id && mapped.has(id)) frames.set(frame, id);
+            }
+            if (!frames.size) return;
+            const reported = new Set<Element>();
+            observer = new IntersectionObserver((entries) => {
+              for (const entry of entries) {
+                reported.add(entry.target);
+                const id = frames.get(entry.target);
+                if (
+                  id &&
+                  entry.isIntersecting &&
+                  entry.intersectionRect.width > 0 &&
+                  entry.intersectionRect.height > 0
+                )
+                  visible.add(id);
+              }
+              if (reported.size === frames.size) {
+                observer?.disconnect();
+                observer = undefined;
+              }
+            });
+            for (const frame of frames.keys()) observer.observe(frame);
+          };
+
+          const readReadyCovers = (covers: NodeListOf<HTMLElement>) => {
+            for (const frame of covers) {
+              const id = frame.dataset.artworkPortId;
+              if (!id || !visible.has(id) || ready.has(id)) continue;
+              if (frame.dataset.artworkSource !== "igdb_cover") continue;
+              const image = frame.querySelector("img");
+              if (image?.complete && image.naturalWidth) ready.add(id);
+            }
+          };
+
           const inspect = (now: number) => {
             const elapsed = Math.max(0, now - started);
             const covers = document.querySelectorAll<HTMLElement>(selector);
-            if (!visible.size && !observer) {
-              const frames = new Map<Element, string>();
-              for (const frame of covers) {
-                const id = frame.dataset.artworkPortId;
-                if (id && mapped.has(id)) frames.set(frame, id);
-              }
-              if (frames.size) {
-                const reported = new Set<Element>();
-                observer = new IntersectionObserver((entries) => {
-                  for (const entry of entries) {
-                    reported.add(entry.target);
-                    const id = frames.get(entry.target);
-                    if (
-                      id &&
-                      entry.isIntersecting &&
-                      entry.intersectionRect.width > 0 &&
-                      entry.intersectionRect.height > 0
-                    )
-                      visible.add(id);
-                  }
-                  if (reported.size === frames.size) {
-                    observer?.disconnect();
-                    observer = undefined;
-                  }
-                });
-                for (const frame of frames.keys()) observer.observe(frame);
-              }
-            }
-            if (!observer) {
-              for (const frame of covers) {
-                const id = frame.dataset.artworkPortId;
-                if (!id || !visible.has(id) || ready.has(id)) continue;
-                if (frame.dataset.artworkSource !== "igdb_cover") continue;
-                const image = frame.querySelector("img");
-                if (image?.complete && image.naturalWidth) ready.add(id);
-              }
-            }
+            observeInitialVisibility(covers);
+            if (!observer) readReadyCovers(covers);
             if (firstReadyMs === null && ready.size) firstReadyMs = elapsed;
             const complete = visible.size > 0 && ready.size === visible.size;
             if (complete || elapsed >= 15_000) {
