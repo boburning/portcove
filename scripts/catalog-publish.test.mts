@@ -1260,11 +1260,15 @@ void test("the existing Pages readback emits the receipt only after matching liv
   assert.deepEqual(job.needs, ["prepare", "publish", "deploy"]);
   assert.match(
     job.if!,
-    /needs\.publish\.result == 'success' && \(needs\.deploy\.result == 'success' \|\| needs\.deploy\.result == 'skipped'\)/u,
+    /needs\.publish\.result == 'success' &&\s+\(needs\.deploy\.result == 'success' \|\| needs\.deploy\.result == 'skipped' \|\| needs\.deploy\.result == 'cancelled'\)/u,
   );
   assert.deepEqual(job.permissions, { contents: "read" });
   const steps = job.steps!;
   const index = steps.findIndex(({ id }) => id === "readback");
+  // A deploy cancelled by a newer pending one is accepted only after the
+  // served generation is proven to contain this publication's.
+  const proof = steps.findIndex(({ run }) => run?.includes("pages-site.mts readback") ?? false);
+  assert.ok(proof >= 0 && proof < index);
   const readback = steps[index]!.run!;
   assert.match(
     readback,

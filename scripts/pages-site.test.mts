@@ -28,7 +28,10 @@ import {
   type RunEvidence,
   type State,
   advance,
+  advanceOrReport,
   chainContains,
+  collectEvidence,
+  chainWindow,
   checkBounds,
   composeNext,
   composeRecord,
@@ -51,7 +54,10 @@ import {
   servedStore,
   siteFiles,
   splitComponents,
+  syncLegacy,
   syntheticCommit,
+  verifyRehearsal,
+  walkBound,
   writeMarkers,
 } from "./pages-site.mts";
 
@@ -1313,6 +1319,63 @@ void test("the Pages source read retries, and falls back to legacy only while pa
   // A workflow-era tip with an unreadable API stops the run.
   await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
   await assert.rejects(liveMode(h.port, failing, [0]), /502/u);
+  // Step 0.5: the result says whether the API was read or the source assumed.
+  const { liveModeResult } = await import("./pages-site.mts");
+  const fresh = harness();
+  assert.deepEqual(await liveModeResult(fresh.port, () => Promise.resolve("legacy"), [0]), {
+    mode: "legacy",
+    api: "ok",
+    reason: "",
+  });
+  assert.equal((await liveModeResult(fresh.port, failing, [0])).api, "fallback");
+});
+
+void test("evidence reads spend a bounded per-job API budget and defer with a typed outcome", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  for (let v = 4; v < 9; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const history = h.port.history(h.port.tip()!, 100);
+  let calls = 0;
+  const api = (pathname: string) => {
+    calls += 1;
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null); // refs/tags/main is absent
+  };
+  const served = () => Promise.resolve(null);
+  const cacheFile = path.join(h.base, "evidence-cache.json");
+  // Six generations without a checkpoint: every artifact, run and the main tag.
+  const evidence = await collectEvidence(history, { budget: 100, api, served, cacheFile });
+  const first = calls;
+  assert.ok(first > 6 && first < 30, `first read spent ${first} calls`);
+  assert.ok(evidence.artifact(h.artifacts.keys().next().value!));
+  // Later reads in the same job reuse artifacts and runs: only the tag is re-read.
+  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  assert.equal(calls, first + 1);
+  // The budget covers the whole job: the count carries across reads.
+  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  await assert.rejects(
+    collectEvidence(history, { budget: first + 2, api, served, cacheFile }),
+    /POINTER_EVIDENCE_DEFERRED/u,
+  );
+  // A small budget defers the first read too, before any walk.
+  await assert.rejects(
+    collectEvidence(history, {
+      budget: 3,
+      api,
+      served,
+      cacheFile: path.join(h.base, "other-job-cache.json"),
+    }),
+    /POINTER_EVIDENCE_DEFERRED/u,
+  );
 });
 
 void test("released-reader selection treats an unreadable marker as none only under the branch source", async () => {
@@ -1450,6 +1513,151 @@ void test("a rehearsal stages the unchanged tip for the workflow path and never 
   );
 });
 
+void test("rehearse-verify checks the composed-from generation; a moved tip is raced, never failed", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const state = (await h.read())!;
+  const from = state.base!.pointer.generation;
+  const site = mkdtempSync(path.join(h.base, "rehearsal-"));
+  materialize(state.base!.pointer, h.store, site);
+  const out = `${site}-out`;
+  const plan = (current: State, rehearseFrom: string) =>
+    planStage({
+      mode: "workflow",
+      component: "catalog",
+      site,
+      state: current,
+      git: h.port,
+      run: { producer_run: 77, source_commit: h.head },
+      legacyCommit: null,
+      legacyParent: null,
+      restorePin: null,
+      out,
+      rehearse: true,
+      rehearseFrom,
+    });
+  const staged = plan(state, from);
+  assert.equal(staged.base_generation, from);
+  const { ref } = h.upload(out);
+  // Another producer advances after staging: the verification still names the
+  // generation the rehearsal composed from, and is clean.
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"));
+  const moved = (await h.read())!;
+  assert.notEqual(moved.base!.pointer.generation, from);
+  assert.deepEqual(verifyRehearsal(h.port, staged, ref, h.store).base, from);
+  // Staging after the tip moved past the checkout is raced: nothing staged.
+  const raced = plan(moved, from);
+  assert.match(raced.rehearsal_raced ?? "", /moved from generation/u);
+  assert.deepEqual(raced.staged, []);
+  assert.throws(() => verifyRehearsal(h.port, raced, ref, h.store), /PAGES_REHEARSAL/u);
+  // A corrupted upload fails: the download and component verification carry
+  // the evidence (the recomposition alone is a consistency check).
+  const corrupt = h.upload(out);
+  writeFileSync(
+    path.join(h.artifacts.get(corrupt.ref.artifact_id)!.files, "pages-component.json"),
+    "{}",
+  );
+  assert.throws(() => verifyRehearsal(h.port, staged, corrupt.ref, h.store));
+  // A stage naming a different base generation than its pointer commit fails.
+  assert.throws(
+    () => verifyRehearsal(h.port, { ...staged, base_generation: "f".repeat(64) }, ref, h.store),
+    /PAGES_REHEARSAL/u,
+  );
+  // A rehearsal never advances, with or without --contended-ok.
+  await assert.rejects(
+    advanceOrReport(h.port, staged, ref, () => h.read(), true),
+    /PAGES_REHEARSAL/u,
+  );
+});
+
+void test("--contended-ok reports a lost race within the component; without it the attempt fails", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const before = (await h.read())!;
+  const site = mkdtempSync(path.join(h.base, "contended-"));
+  materialize(before.base!.pointer, h.store, site);
+  feeds(site, "0.1.0-preview.17");
+  const out = `${site}-out`;
+  const staged = planStage({
+    mode: "workflow",
+    component: "updates",
+    site,
+    state: before,
+    git: h.port,
+    run: h.runFor(4242),
+    legacyCommit: null,
+    legacyParent: null,
+    restorePin: null,
+    out,
+  });
+  const { ref } = h.upload(out, { id: 4242 }, "pages-updates-4242");
+  await produce(h, "updates", (s) => feeds(s, "0.1.0-preview.16", [], "0.1.0-preview.16"));
+  const tip = h.port.tip();
+  const options = { sleep: async () => {} };
+  assert.deepEqual(await advanceOrReport(h.port, staged, ref, () => h.read(), true, options), {
+    result: "contended",
+  });
+  await assert.rejects(
+    advanceOrReport(h.port, staged, ref, () => h.read(), false, options),
+    /PAGES_STATE_CONTENDED/u,
+  );
+  assert.equal(h.port.tip(), tip, "a contended attempt pushes nothing");
+});
+
+void test("sync-legacy after a flip-back syncs a real lagging gh-pages worktree once, and never reverts one ahead", async () => {
+  const h = harness();
+  const { pointer: g } = genesis(h, startSite(h));
+  // gh-pages, frozen at the switch: a real worktree of the genesis tree.
+  const ghPages = path.join(h.base, "gh-pages-tree");
+  materialize(g, h.store, ghPages);
+  execFileSync("git", ["init", "--quiet", "--initial-branch=gh-pages", ghPages]);
+  git(ghPages, "add", "-A");
+  git(ghPages, "commit", "--quiet", "-m", "Publish the official catalog");
+  git(h.checkout, "fetch", "--quiet", ghPages, "+gh-pages:refs/remotes/origin/gh-pages");
+  git(h.checkout, "config", "user.name", "Pages test");
+  git(h.checkout, "config", "user.email", "pages@example.invalid");
+  const site = path.join(h.base, "site-worktree");
+  git(h.checkout, "worktree", "add", "--quiet", "--detach", site, "refs/remotes/origin/gh-pages");
+  // Two workflow-era generations, then the flip-back.
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  const tip = (await h.read())!.base!.pointer;
+  const read = () => h.read();
+  const none = async () => [] as string[];
+  // A window too short to reach the genesis generation calls gh-pages diverged.
+  await assert.rejects(syncLegacy(h.port, site, read, none, 1, h.store), /--chain-window/u);
+  const synced = await syncLegacy(h.port, site, read, none, chainWindow, h.store);
+  assert.deepEqual(synced, { synced: true, relation: "lagging", generation: tip.generation });
+  assert.equal(
+    git(site, "log", "-1", "--format=%s"),
+    `Sync the served site from generation ${tip.generation}`,
+  );
+  const files = mkdtempSync(path.join(h.base, "tip-"));
+  materialize(tip, h.store, files);
+  const tracked = (root: string) =>
+    listSite(root).map(([name, size, sha]) => `${name} ${size} ${sha}`);
+  assert.deepEqual(tracked(site), tracked(files));
+  // Already synced: nothing to write.
+  const head = git(site, "rev-parse", "HEAD");
+  assert.deepEqual(await syncLegacy(h.port, site, read, none, chainWindow, h.store), {
+    synced: false,
+    relation: "equal",
+  });
+  // A legacy producer pushed on top of the sync and its mirror failed:
+  // gh-pages is ahead and is never reverted.
+  catalogTree(site, 6, { mode: "window" });
+  git(site, "add", "-A");
+  git(site, "commit", "--quiet", "-m", "Publish the official catalog");
+  const ahead = git(site, "rev-parse", "HEAD");
+  assert.notEqual(ahead, head);
+  assert.deepEqual(
+    await syncLegacy(h.port, site, read, async () => [tip.generation], chainWindow, h.store),
+    { synced: false, relation: "ahead" },
+  );
+  assert.equal(git(site, "rev-parse", "HEAD"), ahead);
+  assert.ok(chainWindow <= walkBound);
+});
+
 void test("pages-deploy keeps maintenance off producer calls and guards lead-only operations", () => {
   type Job = {
     if?: string;
@@ -1471,9 +1679,82 @@ void test("pages-deploy keeps maintenance off producer calls and guards lead-onl
       workflow.jobs[job]!.if!,
       /github\.actor_id == '43177418' && github\.triggering_actor == 'boburning'/u,
     );
-  // The dry run rehearses the workflow-source path before the switch.
+  // The rehearsal is its own job, so the dry run's receipt and checkpoint
+  // never depend on it (F9); it stages from the generation it checked out.
   const dry = workflow.jobs["dry-run"]!.steps!.map((step) => step.run ?? "").join("\n");
-  assert.match(dry, /checkout --mode workflow --site rehearsal/u);
-  assert.match(dry, /--rehearse/u);
-  assert.match(dry, /rehearse-verify/u);
+  assert.match(dry, /checkpoint --mode legacy/u);
+  assert.doesNotMatch(dry, /rehearse/u);
+  const rehearsal = workflow.jobs.rehearsal!;
+  assert.match(rehearsal.if!, /needs\.dry-run\.result == 'success'/u);
+  const steps = rehearsal.steps!.map((step) => step.run ?? "").join("\n");
+  assert.match(steps, /checkout --mode workflow --site rehearsal/u);
+  assert.match(steps, /--rehearse/u);
+  assert.match(steps, /--generation "\$GENERATION"/u);
+  assert.match(steps, /rehearse-verify/u);
+  // Step 0.5: the Pages API read is a job result of its own.
+  assert.match(workflow.jobs["pages-api"]!.steps![0]!.run!, /API read ok, no fallback/u);
+  // The deploy group comment no longer calls a cancelled pending deploy harmless.
+  assert.doesNotMatch(readFileSync(".github/workflows/pages-deploy.yml", "utf8"), /harmless/u);
+});
+
+void test("dependents of a producer-called deploy accept a cancelled deploy only after a containment readback", () => {
+  type Job = { if?: string; steps?: { name?: string; if?: string; run?: string }[] };
+  const jobs = (name: string) =>
+    (
+      parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
+        jobs: Record<string, Job>;
+      }
+    ).jobs;
+  for (const [name, job] of [
+    ["catalog-publish.yml", "readback"],
+    ["withdraw-release.yml", "release"],
+  ] as const) {
+    const dependent = jobs(name)[job]!;
+    assert.match(dependent.if!, /needs\.deploy\.result == 'cancelled'/u, name);
+    const proof = dependent.steps!.find((step) => step.run?.includes("readback --mode workflow"));
+    assert.ok(proof, name);
+    assert.equal(proof.if, "needs.deploy.result == 'cancelled'", name);
+    assert.match(proof.run!, /--generation "\$GENERATION"/u);
+  }
+});
+
+void test("producers keep the Pages API fallback visible and bound their generation steps", () => {
+  type Step = {
+    id?: string;
+    run?: string;
+    "timeout-minutes"?: number;
+    uses?: string;
+    name?: string;
+    if?: string;
+  };
+  for (const [name, job] of [
+    ["catalog-publish.yml", "publish"],
+    ["app-release-build.yml", "publish"],
+    ["withdraw-release.yml", "withdraw"],
+  ] as const) {
+    const text = readFileSync(path.join(".github/workflows", name), "utf8");
+    assert.doesNotMatch(text, /mode=\$\(node scripts\/pages-site\.mts mode \|/u, name);
+    assert.match(
+      text,
+      /node scripts\/pages-site\.mts mode \| tee "\$RUNNER_TEMP\/pages-mode\.out"/u,
+      name,
+    );
+    const steps = (parse(text) as { jobs: Record<string, { steps: Step[] }> }).jobs[job]!.steps;
+    const generations = steps.filter((step) => step.uses === "./.github/actions/pages-generation");
+    assert.ok(generations.length > 0, name);
+    for (const step of generations)
+      assert.ok((step["timeout-minutes"] ?? 0) > 0, `${name} ${step.id}`);
+  }
+  const build = (
+    parse(readFileSync(".github/workflows/app-release-build.yml", "utf8")) as {
+      jobs: Record<string, { steps: Step[] }>;
+    }
+  ).jobs.publish!.steps;
+  const feed = build.find((step) => step.id === "feed")!.run!;
+  assert.match(feed, /changed\) ;;/u);
+  assert.match(feed, /\*\) echo "::error::feed-write returned/u);
+  const failure = build.find((step) =>
+    step.name?.startsWith("Fail the run when the Pages mirror"),
+  )!;
+  assert.match(failure.if!, /steps\.feed\.outputs\.mode == 'legacy'/u);
 });

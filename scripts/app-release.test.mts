@@ -1829,6 +1829,7 @@ void test("the feed publish step writes changed feeds, keeps unchanged ones and 
           FEEDS: "preview beta",
           STUB_FEED_WRITE: mode,
           GITHUB_OUTPUT: path.join(repo.clone, ".github-output"),
+          RUNNER_TEMP: os.tmpdir(),
         },
         encoding: "utf8",
         stdio: "pipe",
@@ -1849,6 +1850,12 @@ void test("the feed publish step writes changed feeds, keeps unchanged ones and 
   const failed = publish("fail");
   assert.notEqual(failed.status, 0);
   assert.match(failed.output, /withdrawn\.json must be a JSON array of versions/u);
+  assert.equal(head(), before);
+
+  // Any result other than changed, unchanged or withdrawn stops the step.
+  const unexpected = publish("bogus");
+  assert.notEqual(unexpected.status, 0);
+  assert.match(unexpected.output, /feed-write returned 'bogus'/u);
   assert.equal(head(), before);
 
   const withdrawn = publish("withdrawn");

@@ -673,10 +673,19 @@ else does, so the code is safe before the switch and the switch is the cutover.
   (design O-H6). Feed and withdrawal artifacts are kilobytes.
 - **Pages API reads.** Producers read `GET /repos/…/pages` with retries (0, 5
   and 20 seconds). If it stays unreadable while the `pages-state` tip is not
-  workflow-era (or absent), they continue under the branch source; a
-  workflow-era tip stops the run. A catalog run makes about 75 GitHub API calls
-  and a reconciliation about 50, against the job token's 1,000 an hour per
-  repository.
+  workflow-era (or absent), they continue under the branch source with a
+  `Pages API fallback` warning annotation in the log (the `mode` output is
+  captured through `tee`); a workflow-era tip stops the run. The reconciler's
+  `pages-api` job reports `Pages API read ok, no fallback` or fails on its own,
+  so a fallback never hides behind a green dry run.
+- **API budget.** Evidence reads (artifacts, runs, tags) spend at most 40 GitHub
+  API calls per producer job and 150 per reconciler job, counted across a job's
+  steps with a per-job cache; past it a read stops with
+  `POINTER_EVIDENCE_DEFERRED` (stale checkpoints) instead of an unbounded walk.
+  The worst case is 129 calls per catalog run and 453 per reconcile, against
+  the repository's 1,000 `GITHUB_TOKEN` requests an hour; typical reads with an
+  hourly checkpoint spend 10–20 calls per job (register PH-19). Catching up
+  more than about 70 advances is a lead dispatch with `evidence_budget`.
 - **Verification.** Every reader walks `pages-state` from the newest verified
   checkpoint (a `checkpoint` record whose `pages-deployed-<commit>` receipt was
   uploaded by an allowlisted `main` run) or genesis: linkage, monotonic content
@@ -719,12 +728,26 @@ else does, so the code is safe before the switch and the switch is the cutover.
   `gh-pages` follows a sync of the tip with a newer legacy publication whose
   mirror has not landed (it is ahead), the producer builds on `gh-pages`. Any
   other tree (diverged) stops the run with `PAGES_GH_PAGES_DIVERGED`; nothing
-  overwrites a live publication.
-- **Rehearsal.** Before the switch the hourly dry run also rehearses the
-  workflow-source producer path: a generation worktree, workflow staging, an
-  artifact upload, the artifact read back through the Actions API, and
-  recomposition of the tip's files. It never advances `pages-state` or
-  deploys.
+  overwrites a live publication. "Older generation" means within the newest
+  4,096 `pages-state` commits (about 80 days, register PH-20); a later
+  flip-back is a reviewed lead sync with `sync-legacy --chain-window <n>`, after
+  which producers find `gh-pages` equal to the tip.
+- **Rehearsal.** Before the switch the hourly reconcile also rehearses the
+  workflow-source producer path in its own `rehearsal` job, after the dry run's
+  receipt and checkpoint: a generation worktree, workflow staging, an artifact
+  upload, and the artifact read back through the Actions API and verified
+  against its inventory. The recomposition is checked against the generation
+  the rehearsal was staged from, not the moving tip; with an unchanged
+  inventory that recomposition is only a consistency check, so the download
+  and verification carry the evidence. If `pages-state` moved between the
+  checkout and staging the rehearsal reports `raced` (a success that does not
+  count); only `clean` counts toward the switch gate. It never advances
+  `pages-state` or deploys.
+- **Cancelled deploys.** The `pages` group keeps one pending deploy, so a newer
+  one cancels a pending producer-called deploy. The catalog `readback` job and
+  the withdrawal `release` job then accept the cancelled deploy only after
+  `pages-site.mts readback --generation` proves the served generation is
+  theirs or a descendant that contains it.
 - **Lead operations.** `genesis` and `restore` run only when the owner's account
   started and re-ran them, like a withdrawal (a process guard).
 - **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits

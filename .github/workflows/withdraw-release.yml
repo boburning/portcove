@@ -44,6 +44,7 @@ jobs:
       pages: read # reads the live Pages source
     outputs:
       mode: ${{ steps.withdraw.outputs.mode }}
+      generation: ${{ steps.generation-3.outputs.generation || steps.generation-2.outputs.generation || steps.generation.outputs.generation }}
     env:
       GH_TOKEN: ${{ github.token }}
       # Inputs reach the script only through the environment; it validates the version.
@@ -74,7 +75,9 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mode=$(node scripts/pages-site.mts mode | sed -n 's/^mode=//p')
+          # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+          node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+          mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           # Under the GitHub Actions source the generation steps below withdraw;
           # the release is marked only after the deploy job serves them (job `release`).
@@ -89,6 +92,7 @@ jobs:
       # `updates/` re-composes on the new tip (up to three attempts).
       - id: generation
         continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
+        timeout-minutes: 15
         uses: ./.github/actions/pages-generation
         with:
           mode: ${{ steps.withdraw.outputs.mode }}
@@ -97,6 +101,7 @@ jobs:
           contention: ${{ steps.withdraw.outputs.mode == 'workflow' && 'report' || 'fail' }}
       - id: generation-2
         if: steps.generation.outputs.contended == 'true'
+        timeout-minutes: 15
         uses: ./.github/actions/pages-generation
         with:
           mode: workflow
@@ -105,6 +110,7 @@ jobs:
           contention: report
       - id: generation-3
         if: steps.generation-2.outputs.contended == 'true'
+        timeout-minutes: 15
         uses: ./.github/actions/pages-generation
         with:
           mode: workflow
@@ -128,11 +134,15 @@ jobs:
     uses: ./.github/workflows/pages-deploy.yml
 
   release:
-    # The withdrawn feeds are served; now mark the immutable release.
+    # The withdrawn feeds are served; now mark the immutable release. A deploy
+    # cancelled by a newer pending one in the `pages` group is accepted once the
+    # served generation is proven to contain the withdrawal.
     needs: [withdraw, deploy]
-    if: needs.deploy.result == 'success'
+    if: >-
+      always() && needs.withdraw.result == 'success' &&
+      (needs.deploy.result == 'success' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       contents: write # release notes and Latest only
       actions: read
@@ -155,6 +165,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Prove a superseding deploy serves the withdrawal
+        if: needs.deploy.result == 'cancelled'
+        env:
+          GENERATION: ${{ needs.withdraw.outputs.generation || 'tip' }}
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
       - name: Mark the withdrawn release
         run: |
           set -euo pipefail

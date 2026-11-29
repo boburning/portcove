@@ -29,7 +29,9 @@ safe before the switch and the switch itself is the cutover.
   cutover gate is coverage, not time: at least one parity-clean, contiguous
   run of each producer kind (catalog publish, nightly feed, and the dry run;
   a withdrawal has no routine trigger, so its feed-component route is covered
-  by the feed run and the offline tests). Probation's remaining value, the
+  by the feed run and the offline tests), plus at least one `clean` (not
+  `raced`) workflow-path rehearsal after the last code change, and a
+  reconciler `pages-api` result of "API read ok, no fallback". Probation's remaining value, the
   flip-back, stays: producers resync `gh-pages` from the verified tip on their
   own when the source is switched back.
 - **Deviations from revisions 1–6** (each with its reason):
@@ -52,6 +54,11 @@ safe before the switch and the switch itself is the cutover.
     name the verified commit and the receipt artifact
     (`pages-deployed-<commit>`), because artifacts cannot be listed by prefix.
     The pre-switch dry run records them too, so walks stay short from day one.
+  - Evidence reads are bounded per job (40 GitHub API calls for a producer, 150
+    for the reconciler; `POINTER_EVIDENCE_DEFERRED` past it) against the
+    repository's 1,000 requests an hour, and history windows are capped at the
+    walk bound. A pending producer-called deploy cancelled by a newer one is
+    accepted by its dependents only after a containment readback.
   - The held controller's 6,000-file / 256 MiB bound warns instead of refusing:
     refusing would stop all publication whenever the body window is off.
     Mirroring before the switch has its own 256 MiB budget, so the switch waits

@@ -434,6 +434,7 @@ jobs:
       mode: ${{ steps.publish.outputs.mode }}
       parity: ${{ steps.generation.outputs.parity }}
       generation_failed: ${{ steps.generation-outcome.outputs.failed }}
+      generation: ${{ steps.generation.outputs.generation }}
     env:
       COMMIT: ${{ needs.prepare.outputs.commit }}
       PRIOR_DIGEST: ${{ needs.prepare.outputs.prior_digest }}
@@ -525,7 +526,9 @@ jobs:
             node scripts/catalog-definition-reader-gate.mts recheck "$RUNNER_TEMP/catalog-work" site
             node scripts/listing-cover-reader-proof.mts "$RUNNER_TEMP/catalog-work" site
           }
-          mode=$(node scripts/pages-site.mts mode | sed -n 's/^mode=//p')
+          # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+          node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+          mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" = workflow ]; then
             # Segmented history restores PRIOR_COMMIT from gh-pages; it has no
@@ -562,6 +565,8 @@ jobs:
       # parity failure. Workflow source: they are the publication.
       - id: generation
         continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
+        # A hung mirror must not skip the work upload and readback below.
+        timeout-minutes: 15
         uses: ./.github/actions/pages-generation
         with:
           mode: ${{ steps.publish.outputs.mode }}
@@ -595,9 +600,13 @@ jobs:
 
   readback:
     needs: [prepare, publish, deploy]
-    if: always() && needs.publish.result == 'success' && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
+    # A pending producer deploy can be cancelled by a newer one in the `pages`
+    # group; the step below then proves the served generation contains ours.
+    if: >-
+      always() && needs.publish.result == 'success' &&
+      (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     permissions:
       contents: read
     env:
@@ -619,6 +628,11 @@ jobs:
         with:
           name: catalog-published-work
           path: ${{ runner.temp }}/catalog-work
+      - name: Prove a superseding deploy serves this generation
+        if: needs.deploy.result == 'cancelled'
+        env:
+          GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |

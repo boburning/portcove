@@ -1005,6 +1005,8 @@ export type StagedFile = {
   parity: Parity;
   /** A pre-switch rehearsal of the workflow path: uploaded, never advanced (F9). */
   rehearsal?: boolean;
+  /** Set when pages-state moved between the rehearsal's checkout and staging. */
+  rehearsal_raced?: string;
 };
 
 export type Parity = {
@@ -1384,6 +1386,19 @@ async function apiJson(pathname: string) {
   return (await response.json()) as Record<string, unknown>;
 }
 
+/** API calls the evidence reads of one job may spend (PH-19): producers 40,
+ * the reconciler 150 (`PORTCOVE_PAGES_EVIDENCE_BUDGET`). */
+export const producerEvidenceBudget = 40;
+function evidenceBudget() {
+  const value = Number(process.env.PORTCOVE_PAGES_EVIDENCE_BUDGET);
+  return Number.isSafeInteger(value) && value > 0 ? value : producerEvidenceBudget;
+}
+function evidenceCacheFile() {
+  return process.env.RUNNER_TEMP
+    ? path.join(process.env.RUNNER_TEMP, "pages-evidence-cache.json")
+    : undefined;
+}
+
 /** The Pages API's build type. Anything unreadable stops the run (fail closed). */
 export async function pagesBuildType(): Promise<"legacy" | "workflow"> {
   const response = await api(`/repos/${repository}/pages`);
@@ -1420,13 +1435,66 @@ export async function servedGeneration(): Promise<string | null> {
 /** Evidence for the pointers the walk needs, read up front: the commits after
  * the newest checkpoint whose receipt looks verifiable (or the whole chain back
  * to genesis), never the older history. */
-export async function collectEvidence(chain: readonly PointerCommit[]): Promise<PagesEvidence> {
+export async function collectEvidence(
+  chain: readonly PointerCommit[],
+  options: {
+    budget?: number;
+    cacheFile?: string | undefined;
+    api?: (pathname: string) => Promise<Record<string, unknown> | null>;
+    served?: () => Promise<string | null>;
+  } = {},
+): Promise<PagesEvidence> {
   const artifacts = new Map<number, ArtifactEvidence | null>();
   const runs = new Map<number, RunEvidence | null>();
   const tags = new Map<string, string | null>();
+  // PH-19: bounded against the repository's shared GITHUB_TOKEN limit of
+  // 1,000 REST requests an hour. The budget covers a whole job (the cache file
+  // carries the count between its steps); a stale checkpoint ends the read
+  // with a typed deferral, never an unbounded walk.
+  const budget = options.budget ?? evidenceBudget();
+  const api = options.api ?? apiJson;
+  let calls = 0;
+  // Artifacts and runs that exist do not change within a job: steps share them.
+  const cacheFile = options.cacheFile ?? evidenceCacheFile();
+  if (cacheFile && existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(readFileSync(cacheFile, "utf8")) as {
+        calls?: number;
+        artifacts?: [number, ArtifactEvidence][];
+        runs?: [number, RunEvidence][];
+      };
+      calls = Number.isSafeInteger(cached.calls) ? cached.calls! : 0;
+      for (const [id, value] of cached.artifacts ?? []) artifacts.set(id, value);
+      for (const [id, value] of cached.runs ?? []) runs.set(id, value);
+    } catch {
+      // An unreadable cache is ignored; the API is the source.
+    }
+  }
+  const saveCache = () => {
+    if (cacheFile)
+      writeFileSync(
+        cacheFile,
+        JSON.stringify({
+          calls,
+          artifacts: [...artifacts].filter(([, value]) => value !== null),
+          runs: [...runs].filter(([, value]) => value !== null),
+        }),
+      );
+  };
+  const spend = async (pathname: string) => {
+    if (calls >= budget) {
+      saveCache();
+      throw new PagesStateError(
+        "POINTER_EVIDENCE_DEFERRED",
+        `the evidence reads reached this job's ${budget}-call budget before the newest checkpoint; checkpoints are stale (run the reconciler, or dispatch it with a larger evidence_budget)`,
+      );
+    }
+    calls += 1;
+    return api(pathname);
+  };
   const fetchArtifact = async (ref: ArtifactRef) => {
     if (!artifacts.has(ref.artifact_id)) {
-      const value = await apiJson(`/repos/${repository}/actions/artifacts/${ref.artifact_id}`);
+      const value = await spend(`/repos/${repository}/actions/artifacts/${ref.artifact_id}`);
       const run = value && isRecord(value.workflow_run) ? value.workflow_run : {};
       artifacts.set(
         ref.artifact_id,
@@ -1446,7 +1514,7 @@ export async function collectEvidence(chain: readonly PointerCommit[]): Promise<
   };
   const fetchRun = async (id: number) => {
     if (!runs.has(id)) {
-      const value = await apiJson(`/repos/${repository}/actions/runs/${id}`);
+      const value = await spend(`/repos/${repository}/actions/runs/${id}`);
       runs.set(
         id,
         value
@@ -1494,16 +1562,17 @@ export async function collectEvidence(chain: readonly PointerCommit[]): Promise<
       run && /^v[0-9]/u.test(run.head_branch) ? [run.head_branch] : [],
     ),
   ])) {
-    const ref = await apiJson(`/repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
+    const ref = await spend(`/repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
     const object = ref && isRecord(ref.object) ? ref.object : null;
     let sha = object ? String(object.sha) : null;
     if (object?.type === "tag" && sha) {
-      const peeled = await apiJson(`/repos/${repository}/git/tags/${sha}`);
+      const peeled = await spend(`/repos/${repository}/git/tags/${sha}`);
       sha = peeled && isRecord(peeled.object) ? String(peeled.object.sha) : null;
     }
     tags.set(tag, sha);
   }
-  const served = await servedGeneration();
+  saveCache();
+  const served = await (options.served ?? servedGeneration)();
   // The build type matters only to the served-marker checkpoint (off until
   // after O-H2b); skipping it saves a Pages API call per walk (F1).
   const build = servedMarkerCheckpoint ? await pagesBuildType() : "legacy";
@@ -1623,7 +1692,11 @@ export async function readState(
   if (!tip) return null;
   // Read only back to the newest verifiable checkpoint: windows grow until one
   // holds a checkpoint or the root; `walkBound` bounds commits since it.
-  for (let window = options.window ?? 1024; ; window *= 4) {
+  for (
+    let window = Math.min(options.window ?? 1024, walkBound);
+    ;
+    window = Math.min(window * 4, walkBound)
+  ) {
     const history = git.history(tip, window + 1);
     const evidence = await (options.evidence ?? collectEvidence)(history);
     let walk: WalkResult;
@@ -1634,7 +1707,8 @@ export async function readState(
         history,
       });
     } catch (error) {
-      if (error instanceof NeedMoreHistory && history.length > window) continue;
+      if (error instanceof NeedMoreHistory && history.length > window && window < walkBound)
+        continue;
       throw error;
     }
     const base =
@@ -1724,6 +1798,8 @@ export function planStage(input: {
   priorInventory?: string | null;
   /** Workflow mode before the switch: stage this component even unchanged. */
   rehearse?: boolean;
+  /** The generation the rehearsal's site was checked out from. */
+  rehearseFrom?: string | null;
 }): StagedFile {
   const entries = listSite(input.site);
   const parts = splitComponents(entries);
@@ -1760,6 +1836,13 @@ export function planStage(input: {
     return result;
   }
   const base = input.state?.base?.pointer ?? null;
+  if (input.rehearse && base && input.rehearseFrom && input.rehearseFrom !== base.generation) {
+    // Another producer advanced after the rehearsal's checkout: nothing about
+    // the workflow path is learned, and nothing failed.
+    result.rehearsal = true;
+    result.rehearsal_raced = `pages-state moved from generation ${input.rehearseFrom} to ${base.generation} after the rehearsal's checkout`;
+    return result;
+  }
   if (input.mode === "legacy") {
     if (!input.state) {
       result.parity = { status: "unavailable", detail: "pages-state has no genesis yet" };
@@ -1809,10 +1892,15 @@ export function planStage(input: {
     (c) => inventories[c] !== base.header.components[c].inventory_sha256,
   );
   if (input.rehearse) {
-    if (input.mode !== "workflow" || changed.length)
-      throw new PagesStateError("PAGES_REHEARSAL", "a rehearsal stages the unchanged verified tip");
-    changed.push(input.component);
     result.rehearsal = true;
+    if (input.mode !== "workflow")
+      throw new PagesStateError("PAGES_REHEARSAL", "a rehearsal stages the workflow path");
+    if (changed.length)
+      throw new PagesStateError(
+        "PAGES_REHEARSAL",
+        `the generation worktree of ${base.generation} differs from it in ${changed.join(", ")}`,
+      );
+    changed.push(input.component);
   }
   if (input.restorePin && !changed.includes("catalog"))
     throw new PagesStateError("PAGES_RESTORE", "the restore changed no catalog file");
@@ -1821,6 +1909,139 @@ export function planStage(input: {
   for (const component of changed)
     result.facts[component] = componentFacts(input.site, component, parts[component], input.run);
   return result;
+}
+
+/** F9: the uploaded rehearsal artifact round-trips through the Actions API
+ * and verifies against its inventory. The recomposition check is against the
+ * generation the rehearsal was staged from (`base_commit`), never the moving
+ * tip; with an unchanged inventory it is a consistency check only, and the
+ * download and component verification carry the evidence. */
+export function verifyRehearsal(
+  git: PagesGit,
+  staged: StagedFile,
+  artifact: ArtifactRef | null,
+  store: Pick<ArtifactStore, "download">,
+): { base: string; generation: string } {
+  if (!staged.rehearsal || staged.rehearsal_raced || !artifact || staged.staged.length !== 1)
+    throw new PagesStateError("PAGES_REHEARSAL", "not an uploaded rehearsal stage");
+  if (!staged.base_commit || !staged.base_generation)
+    throw new PagesStateError("PAGES_REHEARSAL", "the rehearsal stage names no base generation");
+  const entry = git.history(staged.base_commit, 1)[0];
+  if (!entry || entry.commit !== staged.base_commit)
+    throw new PagesStateError(
+      "PAGES_REHEARSAL",
+      `pointer commit ${staged.base_commit} is not readable`,
+    );
+  const base = parsePointer(entry.text);
+  if (base.generation !== staged.base_generation)
+    throw new PagesStateError(
+      "PAGES_REHEARSAL",
+      `pointer commit ${staged.base_commit} names ${base.generation}, not ${staged.base_generation}`,
+    );
+  const component = staged.staged[0]!;
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "pages-rehearsal-"));
+  try {
+    store.download(artifact, path.join(scratch, "artifact"));
+    verifyComponent(
+      path.join(scratch, "artifact"),
+      component,
+      staged.facts[component]!.inventory_sha256,
+      path.join(scratch, "site"),
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  const next = composeNext(base, {
+    kind: "advance",
+    component,
+    facts: staged.facts,
+    artifact,
+    legacy_commit: null,
+  });
+  if (
+    next.header.files_sha256 !== base.header.files_sha256 ||
+    next.header.previous !== base.generation ||
+    releaseCanonicalJson(next.header.components) !== releaseCanonicalJson(base.header.components)
+  )
+    throw new PagesStateError(
+      "PAGES_REHEARSAL",
+      `the workflow path recomposed files ${next.header.files_sha256}, not generation ${base.generation}'s ${base.header.files_sha256}`,
+    );
+  return { base: base.generation, generation: next.generation };
+}
+
+/** After a flip-back (O-H4r): brings a lagging `gh-pages` worktree to the
+ * verified generation in one commit before a producer's change. One ls-remote
+ * decides first, so no evidence is read before the switch (F3). */
+export async function syncLegacy(
+  git: PagesGit,
+  site: string,
+  read: () => Promise<State | null>,
+  syncs: () => Promise<readonly string[]>,
+  window: number = chainWindow,
+  store?: ArtifactStore,
+): Promise<{ synced: boolean; relation?: string; generation?: string }> {
+  if (!rawTipWorkflowEra(git)) return { synced: false };
+  const state = await read();
+  if (!workflowEra(state)) return { synced: false };
+  if (!state?.base)
+    throw new PagesStateError(
+      "POINTER_EVIDENCE_MISSING",
+      "a workflow-era tip must verify before gh-pages is written",
+    );
+  const relation = legacyRelation(
+    siteInventories(site),
+    chainPointers(git, state.base.commit, window),
+    await syncs(),
+  );
+  if (relation === "diverged")
+    throw new PagesStateError(
+      "PAGES_GH_PAGES_DIVERGED",
+      `gh-pages matches neither the verified tip, a generation within ${window} pointer commits, nor a sync of the tip; mirror or restore it, or rerun with a reviewed --chain-window`,
+    );
+  if (relation !== "lagging") return { synced: false, relation };
+  const pointer = state.base.pointer;
+  const files = path.join(mkdtempSync(path.join(os.tmpdir(), "pages-sync-")), "site");
+  materializeVerified(pointer, files, state.evidence, {
+    artifacts: store ?? artifactStore(),
+    served: servedStore(pointer),
+  });
+  for (const name of readdirSync(site))
+    if (name !== ".git") rmSync(path.join(site, name), { recursive: true, force: true });
+  for (const [name] of listSite(files)) {
+    mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
+    copyFileSync(path.join(files, name), path.join(site, name));
+  }
+  for (const args of [
+    ["add", "--all", "."],
+    ["commit", "--quiet", "-m", `Sync the served site from generation ${pointer.generation}`],
+  ]) {
+    const result = spawn("git", ["-C", site, ...args]);
+    if (result.status !== 0) throw new Error(`git ${args[0]} of the sync commit failed`);
+  }
+  summary(`Synced gh-pages to generation ${pointer.generation} before this publication.`);
+  return { synced: true, relation, generation: pointer.generation };
+}
+
+/** One advance attempt; `contendedOk` turns a lost race within the component
+ * into a `contended` result so the composite action re-stages. */
+export async function advanceOrReport(
+  git: PagesGit,
+  staged: StagedFile,
+  artifact: ArtifactRef | null,
+  read: () => Promise<State | null>,
+  contendedOk: boolean,
+  options: Parameters<typeof advance>[4] = {},
+): Promise<Awaited<ReturnType<typeof advance>> | { result: "contended" }> {
+  if (staged.rehearsal)
+    throw new PagesStateError("PAGES_REHEARSAL", "a rehearsal stage never advances pages-state");
+  try {
+    return await advance(git, staged, artifact, read, options);
+  } catch (error) {
+    if (contendedOk && error instanceof PagesStateError && error.code === "PAGES_STATE_CONTENDED")
+      return { result: "contended" };
+    throw error;
+  }
 }
 
 /** The compare-and-swap advance after this run's artifact is uploaded. */
@@ -2245,27 +2466,41 @@ function workflowEra(state: State | null) {
  * unreadable, a `pages-state` tip that is not workflow-era (or absent) means
  * the branch source still serves, so the run continues in legacy mode; a
  * workflow-era tip stops the run. */
+export async function liveModeResult(
+  git: PagesGit,
+  read: () => Promise<"legacy" | "workflow"> = pagesBuildType,
+  delays: readonly number[] = [0, 5_000, 20_000],
+): Promise<{ mode: "legacy" | "workflow"; api: "ok" | "fallback"; reason: string }> {
+  let last: unknown;
+  for (const delay of delays) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      return { mode: await read(), api: "ok", reason: "" };
+    } catch (error) {
+      last = error;
+    }
+  }
+  if (!rawTipWorkflowEra(git))
+    return { mode: "legacy", api: "fallback", reason: errorMessage(last) };
+  throw last;
+}
+
 export async function liveMode(
   git: PagesGit,
   read: () => Promise<"legacy" | "workflow"> = pagesBuildType,
   delays: readonly number[] = [0, 5_000, 20_000],
 ): Promise<"legacy" | "workflow"> {
-  let last: unknown;
-  for (const delay of delays) {
-    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
-    try {
-      return await read();
-    } catch (error) {
-      last = error;
-    }
-  }
-  if (!rawTipWorkflowEra(git)) {
-    summary(
-      `::warning title=Pages API::the Pages source was unreadable (${errorMessage(last)}); pages-state is not workflow-era, so the branch source is assumed`,
-    );
-    return "legacy";
-  }
-  throw last;
+  const result = await liveModeResult(git, read, delays);
+  if (result.api === "fallback") annotateFallback(result.reason);
+  return result.mode;
+}
+
+/** A visible annotation on stdout and in the step summary: producers capture
+ * the `mode` command's stdout through `tee`, so it reaches the log as well. */
+function annotateFallback(reason: string) {
+  summary(
+    `::warning title=Pages API fallback::the Pages source was unreadable (${reason}); pages-state is not workflow-era, so the branch source is assumed`,
+  );
 }
 
 export type LegacyRelation = "equal" | "lagging" | "ahead" | "diverged";
@@ -2317,7 +2552,11 @@ function siteInventories(site: string): Record<Component, string> {
   };
 }
 
-function chainPointers(git: PagesGit, tip: string, limit = 4096) {
+/** Pointer commits a flip-back looks back through for the generation `gh-pages`
+ * equals (PH-20). A late flip-back raises it with `--chain-window`. */
+export const chainWindow = 4096;
+
+function chainPointers(git: PagesGit, tip: string, limit = chainWindow) {
   return git.history(tip, limit).flatMap((entry) => {
     try {
       return [parsePointer(entry.text)];
@@ -2345,14 +2584,29 @@ async function main(argv: string[]) {
       generation: { type: "string" },
       timeout: { type: "string" },
       "contended-ok": { type: "boolean" },
+      "chain-window": { type: "string" },
       rehearse: { type: "boolean" },
     },
   });
   const checkout = path.resolve(".");
   const git = gitPort(checkout);
   const command = positionals[0];
+  // A late flip-back past `chainWindow` pointer commits needs a reviewed,
+  // explicit window (PH-20); it is bounded by `walkBound`.
+  const chainWindowOption = () => {
+    if (values["chain-window"] === undefined) return chainWindow;
+    const value = Number(values["chain-window"]);
+    if (!Number.isSafeInteger(value) || value < 1 || value > walkBound)
+      throw new Error(`--chain-window must be an integer from 1 to ${walkBound}`);
+    summary(
+      `::notice title=Pages chain window::flip-back relation read ${value} pointer commits (reviewed override).`,
+    );
+    return value;
+  };
   if (command === "mode") {
-    output({ mode: await liveMode(git) });
+    const result = await liveModeResult(git);
+    if (result.api === "fallback") annotateFallback(result.reason);
+    output({ mode: result.mode, api: result.api });
     return;
   }
   const mode = (values.mode ?? (await liveMode(git))) as "legacy" | "workflow" | undefined;
@@ -2411,7 +2665,7 @@ async function main(argv: string[]) {
         const relation = present
           ? legacyRelation(
               siteInventories(site),
-              chainPointers(git, state.base.commit),
+              chainPointers(git, state.base.commit, chainWindowOption()),
               await ghPagesSyncs(),
             )
           : "lagging";
@@ -2436,56 +2690,10 @@ async function main(argv: string[]) {
         pointer: state.base.commit,
       });
     }
-    case "sync-legacy": {
-      // After a flip-back (O-H4r): bring a lagging `gh-pages` worktree to the
-      // verified generation in one commit before this producer's change. One
-      // ls-remote decides first, so no evidence is read before the switch (F3).
-      const site = values.site ?? "site";
-      if (!rawTipWorkflowEra(git)) return output({ synced: false });
-      const state = await read();
-      if (!workflowEra(state)) return output({ synced: false });
-      if (!state?.base)
-        throw new PagesStateError(
-          "POINTER_EVIDENCE_MISSING",
-          "a workflow-era tip must verify before gh-pages is written",
-        );
-      const relation = legacyRelation(
-        siteInventories(site),
-        chainPointers(git, state.base.commit),
-        await ghPagesSyncs(),
+    case "sync-legacy":
+      return output(
+        await syncLegacy(git, values.site ?? "site", read, ghPagesSyncs, chainWindowOption()),
       );
-      if (relation === "diverged")
-        throw new PagesStateError(
-          "PAGES_GH_PAGES_DIVERGED",
-          "gh-pages matches neither the verified tip, an older generation, nor a sync of the tip; mirror or restore it before publishing",
-        );
-      if (relation !== "lagging") return output({ synced: false, relation });
-      const pointer = state.base.pointer;
-      const files = path.join(os.tmpdir(), `pages-sync-${pointer.generation}`);
-      if (!existsSync(files)) materializeVerified(pointer, files, state.evidence);
-      const current = splitComponents(listSite(site));
-      if (
-        producerComponents.every(
-          (c) => inventoryDigest(current[c]) === pointer.header.components[c].inventory_sha256,
-        )
-      )
-        return output({ synced: false });
-      for (const name of readdirSync(site))
-        if (name !== ".git") rmSync(path.join(site, name), { recursive: true, force: true });
-      for (const [name] of listSite(files)) {
-        mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
-        copyFileSync(path.join(files, name), path.join(site, name));
-      }
-      for (const args of [
-        ["add", "--all", "."],
-        ["commit", "--quiet", "-m", `Sync the served site from generation ${pointer.generation}`],
-      ]) {
-        const result = spawn("git", ["-C", site, ...args]);
-        if (result.status !== 0) throw new Error(`git ${args[0]} of the sync commit failed`);
-      }
-      summary(`Synced gh-pages to generation ${pointer.generation} before this publication.`);
-      return output({ synced: true, generation: pointer.generation });
-    }
     case "stage": {
       const component = values.component as ProducerComponent;
       if (!values.site || !values.out || !producerComponents.includes(component))
@@ -2519,8 +2727,15 @@ async function main(argv: string[]) {
         restorePin: values["restore-pin"] ?? null,
         out: values.out,
         rehearse: values.rehearse ?? false,
+        rehearseFrom: values.generation ?? null,
       });
       writeFileSync(values.staged ?? `${values.out}.json`, `${JSON.stringify(staged, null, 2)}\n`);
+      if (staged.rehearsal_raced) {
+        summary(
+          `::warning title=Pages rehearsal raced::${staged.rehearsal_raced}; this rehearsal does not count toward the switch gate.`,
+        );
+        return output({ upload: false, rehearsal: "raced" });
+      }
       const parity = staged.parity;
       if (parity.status === "failed") summary(`::error title=Pages parity::${parity.detail}`);
       else if (parity.status !== "workflow")
@@ -2536,24 +2751,16 @@ async function main(argv: string[]) {
       if (!values.staged) throw new Error("advance requires --staged");
       const staged = JSON.parse(readFileSync(values.staged, "utf8")) as StagedFile;
       if (!staged.schema_version || !staged.staged?.length) return output({ result: "none" });
-      if ((staged as { rehearsal?: boolean }).rehearsal)
-        throw new PagesStateError(
-          "PAGES_REHEARSAL",
-          "a rehearsal stage never advances pages-state",
-        );
-      let result: Awaited<ReturnType<typeof advance>>;
-      try {
-        result = await advance(git, staged, ref(), read);
-      } catch (error) {
-        if (
-          values["contended-ok"] &&
-          error instanceof PagesStateError &&
-          error.code === "PAGES_STATE_CONTENDED"
-        ) {
-          summary(`pages-state moved within ${staged.component}; re-staging on the new tip.`);
-          return output({ result: "contended", contended: true });
-        }
-        throw error;
+      const result = await advanceOrReport(
+        git,
+        staged,
+        ref(),
+        read,
+        values["contended-ok"] ?? false,
+      );
+      if (result.result === "contended") {
+        summary(`pages-state moved within ${staged.component}; re-staging on the new tip.`);
+        return output({ result: "contended", contended: true });
       }
       if (result.result === "repaired")
         summary(
@@ -2651,7 +2858,16 @@ async function main(argv: string[]) {
     case "readback": {
       // The served marker names the deployed generation or a newer one whose
       // chain contains it.
-      const generation = values.generation ?? "";
+      // `--generation tip`: a dependent whose own attempt advanced nothing
+      // waits for the pages-state tip it read (served or contained).
+      let generation = values.generation ?? "";
+      if (generation === "tip") {
+        const tip = git.tip();
+        if (!tip) throw new PagesStateError("PAGES_READBACK", "pages-state has no tip");
+        generation = parsePointer(git.history(tip, 1)[0]!.text).generation;
+      }
+      if (!/^[0-9a-f]{64}$/u.test(generation))
+        throw new Error("readback requires --generation <64 hex> or tip");
       const deadline = Date.now() + Number(values.timeout ?? "900") * 1000;
       while (Date.now() < deadline) {
         const served = await servedGeneration();
@@ -2908,53 +3124,13 @@ async function main(argv: string[]) {
       return output({ restored: added.length });
     }
     case "rehearse-verify": {
-      // F9: the uploaded rehearsal artifact round-trips through the real
-      // Actions API, verifies against its inventory, and recomposes exactly
-      // the verified tip's generation. Nothing is pushed or deployed.
       if (!values.staged) throw new Error("rehearse-verify requires --staged");
       const staged = JSON.parse(readFileSync(values.staged, "utf8")) as StagedFile;
-      const artifact = ref();
-      if (!staged.rehearsal || !artifact || staged.staged.length !== 1)
-        throw new PagesStateError("PAGES_REHEARSAL", "not a rehearsal stage");
-      const state = await read();
-      if (!state?.base) throw new PagesStateError("POINTER_EVIDENCE_MISSING", "no verified tip");
-      const component = staged.staged[0]!;
-      const scratch = mkdtempSync(path.join(os.tmpdir(), "pages-rehearsal-"));
-      try {
-        artifactStore().download(artifact, path.join(scratch, "artifact"));
-        verifyComponent(
-          path.join(scratch, "artifact"),
-          component,
-          staged.facts[component]!.inventory_sha256,
-          path.join(scratch, "site"),
-        );
-      } finally {
-        rmSync(scratch, { recursive: true, force: true });
-      }
-      const next = composeNext(state.base.pointer, {
-        kind: "advance",
-        component,
-        facts: staged.facts,
-        artifact,
-        legacy_commit: null,
-      });
-      // The recomposition names the tip as `previous`, so only its files and
-      // component facts can equal the tip's.
-      const base = state.base.pointer;
-      if (
-        next.header.files_sha256 !== base.header.files_sha256 ||
-        next.header.previous !== base.generation ||
-        releaseCanonicalJson(next.header.components) !==
-          releaseCanonicalJson(base.header.components)
-      )
-        throw new PagesStateError(
-          "PAGES_REHEARSAL",
-          `the workflow path recomposed files ${next.header.files_sha256}, not the verified tip's ${base.header.files_sha256}`,
-        );
+      const result = verifyRehearsal(git, staged, ref(), artifactStore());
       summary(
-        `Rehearsal: clean. The workflow-source path recomposed the files of generation ${base.generation} from its uploaded artifact.`,
+        `Rehearsal: clean. The uploaded ${staged.component} artifact round-tripped through the Actions API and verified against generation ${result.base} (the generation it was composed from).`,
       );
-      return output({ rehearsal: "clean", generation: next.generation });
+      return output({ rehearsal: "clean", generation: result.base });
     }
     default:
       throw new Error(`unknown pages-site command ${String(command)}`);
