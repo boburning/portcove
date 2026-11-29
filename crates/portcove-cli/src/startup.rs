@@ -205,11 +205,15 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             | InstallationCommand::Reference { .. }
             | InstallationCommand::ReferencePlan { .. }
             | InstallationCommand::ReferenceRemovalPlan { .. }
-            | InstallationCommand::ReferenceRetirePlan { .. } => ReadOnly,
+            | InstallationCommand::ReferenceRetirePlan { .. }
+            | InstallationCommand::Generations { .. }
+            | InstallationCommand::ReclaimPlan { .. } => ReadOnly,
             InstallationCommand::Run { .. }
             | InstallationCommand::ReferenceBind { .. }
             | InstallationCommand::ReferenceRemove { .. }
-            | InstallationCommand::ReferenceRetire { .. } => Recovering,
+            | InstallationCommand::ReferenceRetire { .. }
+            | InstallationCommand::Reclaim { .. }
+            | InstallationCommand::ReclaimAbandon { .. } => Recovering,
             #[cfg(feature = "qualification-fixtures")]
             InstallationCommand::QualificationUpdatePlan { .. } => ReadOnly,
             #[cfg(feature = "qualification-fixtures")]

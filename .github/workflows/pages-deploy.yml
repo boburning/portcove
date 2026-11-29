@@ -5,10 +5,11 @@
 #
 # - Workflow source: deploys the verified `pages-state` tip, reads the served
 #   marker back and records a checkpoint. Producers call it after advancing the
-#   pointer; the hourly schedule redeploys a tip a lost or dropped deployment
-#   left behind, repairs a known-bad pointer suffix, and refreshes artifacts
-#   older than 60 days so a generation never depends on an expired upload.
-# - Branch (legacy) source: never deploys. The schedule dry-runs the same
+#   pointer; the reconcile after each producer run (and the schedule, as a
+#   backstop) redeploys a tip a lost or dropped deployment left behind,
+#   repairs a known-bad pointer suffix, and refreshes artifacts older than 60
+#   days so a generation never depends on an expired upload.
+# - Branch (legacy) source: never deploys. The reconcile dry-runs the same
 #   materialization, proves it equals `gh-pages` file for file and records the
 #   checkpoint. `operation: genesis` (lead, once) creates the pointer root.
 # - `operation: restore` (lead, workflow source) copies the listing bodies of a
@@ -16,12 +17,23 @@
 #   the schedule keeps chosen generation pins and a weekly rolling pin as
 #   `pages-pin-<16 hex>` prereleases.
 #
+# Driver (S1): scheduled events in this repository arrive hours late or not at
+# all, so the reconcile runs on the completion of every producer run
+# (`workflow_run`), whatever its conclusion; the hourly schedule is only a
+# backstop. A producer run whose jobs were all skipped (catalog publication
+# after pull-request CI) is ignored. The `workflow_run` reconcile uses the
+# reconciler budget (150), so it also heals a chain whose producer mirrors
+# deferred; it never rehearses (dispatch and schedule do).
+#
 # Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
 # in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
 name: Pages deploy
 run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }})
 
 on:
+  workflow_run:
+    workflows: [Catalog publish, Nightly preview, App release, Withdraw release]
+    types: [completed]
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
@@ -66,9 +78,11 @@ jobs:
     permissions:
       contents: read
       pages: read
+      actions: read
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
       api: ${{ steps.mode.outputs.api }}
+      relevant: ${{ steps.producer.outputs.relevant || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,7 +92,17 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      # S1: a producer run whose every job was skipped touched nothing. Any
+      # read failure, or more jobs than one page, counts as work.
+      - name: Read whether the completed producer run did any work
+        id: producer
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: node scripts/pages-site.mts producer-run --run "$RUN"
       - name: Read the live Pages source
+        if: steps.producer.outputs.relevant != 'false'
         id: mode
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,7 +113,7 @@ jobs:
   # it never hides behind a green dry run.
   pages-api:
     needs: mode
-    if: always() && needs.mode.result == 'success'
+    if: always() && needs.mode.result == 'success' && needs.mode.outputs.relevant != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -316,7 +340,11 @@ jobs:
   # success that does not count toward the switch gate; only `clean` does.
   rehearsal:
     needs: [mode, dry-run]
-    if: always() && needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
+    # Dispatch and schedule only: a rehearsal after every producer run would
+    # spend the API budget for no gate value (S1).
+    if: >-
+      always() && github.event_name != 'workflow_run' &&
+      needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

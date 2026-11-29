@@ -2143,6 +2143,7 @@ impl PortcoveService {
         self.catalog().port(port_id)?;
         let path_layout = Layout::for_user(&self.library.user_dir(port_id));
         let _guard = self.library.try_lock_port(port_id, "activate-profile")?;
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         self.recover_switch_locked(port_id, &path_layout)?;
         let connection = self.library.connection()?;
         let target = profile_current(&connection, port_id, profile_id)?;
