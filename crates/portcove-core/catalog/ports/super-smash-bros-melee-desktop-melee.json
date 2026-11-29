@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-smash-bros-melee",
-      "evidence_urls": ["https://github.com/Mwrnk/desktop-melee"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Mwrnk/desktop-melee",
+        "https://github.com/Mwrnk/desktop-melee/blob/bfb499e8976029f51a7131fab4240a96a6d74590/README.md#L12-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/Mwrnk/desktop-melee/blob/bfb499e8976029f51a7131fab4240a96a6d74590/README.md#L12-L12"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Smash Bros. Melee",
     "artwork": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "nicktoons-racing",
-      "evidence_urls": ["https://github.com/leoxcho/nicktoons-racing-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/leoxcho/nicktoons-racing-recomp",
+        "https://github.com/leoxcho/nicktoons-racing-recomp/blob/95f5e74393d4294526224316b1873c2502679084/game.toml#L4-L26"
+      ],
+      "source_editions": [
+        {
+          "id": "nicktoons-racing-playstation-usa-slus-01047",
+          "title": "Nicktoons Racing (PlayStation, USA SLUS-01047)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/leoxcho/nicktoons-racing-recomp/blob/95f5e74393d4294526224316b1873c2502679084/game.toml#L4-L26"
+          ]
+        }
+      ]
     },
     "original_game_title": "Nicktoons Racing"
   }

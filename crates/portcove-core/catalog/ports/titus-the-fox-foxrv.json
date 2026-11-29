@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "titus-the-fox",
-      "evidence_urls": ["https://github.com/giuseppegr/FoxRV"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/giuseppegr/FoxRV",
+        "https://github.com/giuseppegr/FoxRV/blob/83a7fdc0a42df2149e8a4c3868528722fd027980/README.md#L5-L22"
+      ],
+      "source_editions": [
+        {
+          "id": "titus-the-fox-dos",
+          "title": "Titus the Fox: To Marrakech and Back (DOS, 1992)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/giuseppegr/FoxRV/blob/83a7fdc0a42df2149e8a4c3868528722fd027980/README.md#L5-L22"
+          ]
+        }
+      ]
     },
     "original_game_title": "Titus the Fox"
   }

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawk-s-pro-skater-3",
-      "evidence_urls": ["https://github.com/THPS64Recomp/THPS3-64Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/THPS64Recomp/THPS3-64Recomp",
+        "https://github.com/THPS64Recomp/THPS3-64Recomp/blob/716dab20d0c58ea22d318ae04873d99e27a318a2/README.md#L13-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-pro-skater-3-nintendo-64-usa",
+          "title": "Tony Hawk's Pro Skater 3 (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS3-64Recomp/blob/716dab20d0c58ea22d318ae04873d99e27a318a2/README.md#L13-L20"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tony Hawk's Pro Skater 3"
   }

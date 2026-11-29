@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "voyeur",
-      "evidence_urls": ["https://github.com/tools81/voyeur-static-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tools81/voyeur-static-recomp",
+        "https://github.com/tools81/voyeur-static-recomp/blob/37d9ccb619dab20d698b339bd3d3fe699a54a7bd/README.md#L55-L62"
+      ],
+      "source_editions": [
+        {
+          "id": "voyeur-philips-cdi-usa-rev-1-alt",
+          "title": "Voyeur (Philips CD-i, USA Rev 1 Alt)",
+          "system": "philips-cdi",
+          "evidence_urls": [
+            "https://github.com/tools81/voyeur-static-recomp/blob/37d9ccb619dab20d698b339bd3d3fe699a54a7bd/README.md#L55-L62"
+          ]
+        }
+      ]
     },
     "original_game_title": "Voyeur",
     "artwork": {

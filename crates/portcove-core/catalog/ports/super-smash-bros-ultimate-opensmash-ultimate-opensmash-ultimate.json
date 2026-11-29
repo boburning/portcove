@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-smash-bros-ultimate",
-      "evidence_urls": ["https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate",
+        "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate/blob/cab62fe5004d698aa87bec9cd88b3358be19f8a5/README.md#L29-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-5",
+          "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.5)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate/blob/cab62fe5004d698aa87bec9cd88b3358be19f8a5/README.md#L29-L35"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Smash Bros. Ultimate",
     "artwork": {

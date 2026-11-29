@@ -10,8 +10,36 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawk-s-pro-skater",
-      "evidence_urls": ["https://github.com/THPS64Recomp/THPS1-64Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/THPS64Recomp/THPS1-64Recomp",
+        "https://github.com/THPS64Recomp/THPS1-64Recomp/blob/202601164ba89081f5ce5bc9a94c343266d1b4dc/README.md#L16-L27"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-pro-skater-nintendo-64-usa-v1-1",
+          "title": "Tony Hawk's Pro Skater (Nintendo 64, USA v1.1)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS1-64Recomp/blob/202601164ba89081f5ce5bc9a94c343266d1b4dc/README.md#L16-L27"
+          ]
+        },
+        {
+          "id": "tony-hawks-pro-skater-nintendo-64-usa-v1-0",
+          "title": "Tony Hawk's Pro Skater (Nintendo 64, USA v1.0)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS1-64Recomp/blob/202601164ba89081f5ce5bc9a94c343266d1b4dc/README.md#L16-L27"
+          ]
+        },
+        {
+          "id": "tony-hawks-pro-skater-nintendo-64-europe",
+          "title": "Tony Hawk's Pro Skater (Nintendo 64, Europe)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS1-64Recomp/blob/202601164ba89081f5ce5bc9a94c343266d1b4dc/README.md#L16-L27"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tony Hawk's Pro Skater"
   }

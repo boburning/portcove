@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "nemesis",
-      "evidence_urls": ["https://github.com/truizsanchez/nemesio"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/truizsanchez/nemesio",
+        "https://github.com/truizsanchez/nemesio/blob/ec32f08f84c51e20b577cb2edc5d2bf2a02d809c/README.md#L30-L37"
+      ],
+      "source_editions": [
+        {
+          "id": "nemesis-msx-japan-europe-rc-742",
+          "title": "Nemesis (MSX, Japan/Europe RC-742)",
+          "system": "msx",
+          "evidence_urls": [
+            "https://github.com/truizsanchez/nemesio/blob/ec32f08f84c51e20b577cb2edc5d2bf2a02d809c/README.md#L30-L37"
+          ]
+        }
+      ]
     },
     "original_game_title": "Nemesis"
   }

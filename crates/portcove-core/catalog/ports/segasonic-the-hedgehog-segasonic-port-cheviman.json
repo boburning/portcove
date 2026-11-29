@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "segasonic-the-hedgehog",
-      "evidence_urls": ["https://github.com/cheviman/segasonic-port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/cheviman/segasonic-port",
+        "https://github.com/cheviman/segasonic-port/blob/8666cf4c7e8d8f2a2aad5657ae3394ccc0be352f/README.md#L56-L59"
+      ],
+      "source_editions": [
+        {
+          "id": "segasonic-the-hedgehog-arcade-japan-rev-c",
+          "title": "SegaSonic the Hedgehog (Arcade, Japan revision C)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/cheviman/segasonic-port/blob/8666cf4c7e8d8f2a2aad5657ae3394ccc0be352f/README.md#L56-L59"
+          ]
+        }
+      ]
     },
     "original_game_title": "SegaSonic The Hedgehog"
   }
