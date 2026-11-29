@@ -130,7 +130,7 @@ would change and stays proposed until its own pull requests land.
 - [Scaling signed catalog distribution](design/CATALOG-DISTRIBUTION-SCALING.md)
 - [Automatic managed acquisition from upstream releases](design/AUTOMATIC-MANAGED-ACQUISITION.md)
 - [Vendor-hosted runtime installation and release-shipped setup manifests](design/VENDOR-RUNTIMES-AND-SETUP-MANIFESTS.md)
-- [Holding a class of upstream releases](design/RELEASE-CLASS-HOLDS.md)
+- [Holding unreviewed releases of a held line](design/RELEASE-CLASS-HOLDS.md)
 
 ## Historical evidence
 
