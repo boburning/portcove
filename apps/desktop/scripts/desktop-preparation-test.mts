@@ -4211,6 +4211,10 @@ export async function preparationScenarios({
       };
       throw error;
     } finally {
+      await finishCancellationObservation();
+    }
+
+    async function finishCancellationObservation() {
       if (originalFailure !== undefined && startRequested) {
         const cleanup: NonNullable<typeof observations.failure_cleanup> = {
           attempted_start: true,
