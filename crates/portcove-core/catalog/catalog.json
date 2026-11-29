@@ -69342,9 +69342,20 @@
           "id": "caesar-iii",
           "evidence_urls": [
             "https://github.com/Keriew/augustus#running-the-game",
-            "https://github.com/Keriew/augustus"
+            "https://github.com/Keriew/augustus",
+            "https://github.com/Keriew/augustus/blob/fc4b71cb39137700900b1f786602d939356bf5ab/README.md"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "caesar-iii-pc",
+              "title": "Caesar III (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/bvschaik-julius.json",
+                "https://github.com/Keriew/augustus/blob/fc4b71cb39137700900b1f786602d939356bf5ab/README.md"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [

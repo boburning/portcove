@@ -10,8 +10,21 @@
     "original_game": {
       "format_version": 1,
       "id": "atomic-bomberman",
-      "evidence_urls": ["https://github.com/Egerion/open-atomic-bomberman-97"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Egerion/open-atomic-bomberman-97",
+        "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
+      ],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/elraro/atomic-bomberman/blob/56b8d69a6cf15878f5ceec9dd9052cb491ff2b81/README.md",
+            "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
+          ],
+          "id": "atomic-bomberman-windows-1997",
+          "title": "Atomic Bomberman (Windows, 1997)",
+          "system": "windows"
+        }
+      ]
     },
     "original_game_title": "Atomic Bomberman",
     "artwork": {
