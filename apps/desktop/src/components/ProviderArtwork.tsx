@@ -3,7 +3,7 @@ import { desktopApi } from "../api";
 import { providerThumbnailUrl } from "../artwork-cache";
 
 /** Decoded thumbnails kept for revisits across pages, views and provider switches. */
-export const maximumProviderThumbnails = 240;
+const maximumProviderThumbnails = 240;
 const shown = new Map<string, string>();
 const pending = new Map<string, Promise<string | undefined>>();
 /** Images that could not be shown this session, so scrolling does not request them again. */

@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { desktopApi } from "../api";
-import { ModArtwork } from "./ModProviderCatalog";
+import { ModArtwork, ModProviderCatalog } from "./ModProviderCatalog";
 import { resetProviderArtwork } from "./ProviderArtwork";
 import type { ProviderProjectView } from "../types";
 
@@ -85,4 +85,51 @@ it("does not request a thumbnail that is out of view", async () => {
   await act(async () => root.render(<ModArtwork project={project(remote)} generation={3} />));
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(read).not.toHaveBeenCalled();
+});
+
+it("keeps catalog thumbnail requests scoped to the active view and exact generation", async () => {
+  const read = vi
+    .spyOn(desktopApi, "providerArtworkThumbnail")
+    .mockResolvedValue({ asset_sha256: "a".repeat(64), choice_revision: 0, png_base64: png });
+  const catalog = {
+    projects: [project(remote)],
+    complete: true,
+    legacy_game_id: "1",
+    observed_at: 1,
+    freshness: "fresh" as const,
+  };
+  const render = (generation: number, active: boolean) =>
+    act(async () =>
+      root.render(
+        <ModProviderCatalog
+          catalog={catalog}
+          source="gamebanana"
+          sources={["gamebanana"]}
+          locked={false}
+          loading={false}
+          failed={false}
+          setSource={vi.fn()}
+          refresh={vi.fn()}
+          providerLabel={() => "GameBanana"}
+          openProject={vi.fn(async () => {})}
+          generation={generation}
+          active={active}
+        />,
+      ),
+    );
+  await render(3, true);
+  await vi.waitFor(() => expect(images()).toHaveLength(1));
+  expect(read).toHaveBeenCalledExactlyOnceWith("gamebanana", remote, 3);
+
+  await render(4, false);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(images()).toEqual([]);
+  expect(read).toHaveBeenCalledOnce();
+
+  await render(4, true);
+  await vi.waitFor(() => expect(images()).toEqual([`data:image/png;base64,${png}`]));
+  expect(read.mock.calls).toEqual([
+    ["gamebanana", remote, 3],
+    ["gamebanana", remote, 4],
+  ]);
 });
