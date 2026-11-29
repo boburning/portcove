@@ -1588,6 +1588,17 @@ export async function prepareObservationBundle(options: {
           .filter((record) => record.no_observed_mod_portals)
           .map((record) => record.listing.id),
       );
+      // Reviewed emulator-format declarations reach the GameBanana projection.
+      const modFormats = {
+        declarations: new Map(
+          source.authored.flatMap((record) =>
+            record.mod_ecosystem_v1?.formats
+              ? [[record.listing.id, record.mod_ecosystem_v1.formats] as const]
+              : [],
+          ),
+        ),
+        formats: source.mod_ecosystems?.formats ?? [],
+      };
       try {
         modPortalDefaults = listingModPortalDefaults(current, registry, excluded, now);
       } catch (error) {
@@ -1603,6 +1614,7 @@ export async function prepareObservationBundle(options: {
           modCheckpoint,
           excluded,
           now,
+          modFormats,
         );
       } catch (error) {
         diagnostics.push(
@@ -1614,6 +1626,7 @@ export async function prepareObservationBundle(options: {
           undefined,
           excluded,
           now,
+          modFormats,
         );
       }
     } catch (error) {

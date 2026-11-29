@@ -93,3 +93,30 @@ Held:
 Nexus Mods refuses unattended page loads, so its game domains were confirmed
 from its public games list (for example 16,598 Morrowind and 42,545 New Vegas
 mods on 2026-11-28).
+
+## Emulator formats declared by the format change
+
+Of 169 mod-capable ports whose README names an emulator format, 79 had a unique
+GameBanana title match for their original game. Each candidate line was read.
+26 explicitly state that the port loads mods in that emulator's format:
+
+| Format                    | Listings |
+| ------------------------- | -------- |
+| Dolphin texture packs     | 7        |
+| Switch RomFS mods         | 7        |
+| PCSX2 texture packs       | 6        |
+| PPSSPP texture packs      | 2        |
+| Cemu graphic packs        | 2        |
+| DuckStation texture packs | 1        |
+| Citra texture packs       | 1        |
+
+The others were held:
+
+- lines that only describe dumping `exefs` and `romfs`
+- lines that compare the port's own mechanism with an emulator's ("as in
+  Dolphin", "similar to how Dolphin texture packs work")
+- lines that mention shadPS4 for other reasons
+- N64 texture formats, whose GameBanana sections mostly hold PC-port mods
+
+The remaining format-declaring ports without a GameBanana section today are not
+declared yet; a later declaration links them once a section exists.

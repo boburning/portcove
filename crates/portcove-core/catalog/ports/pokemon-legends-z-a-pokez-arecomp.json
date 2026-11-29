@@ -68,5 +68,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/Hexveil404/PokeZ-ARecomp/blob/a7301ec8ff7794996c9d30f6f05ad7eefb185d41/README.md#L84"
+    ]
   }
 }

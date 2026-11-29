@@ -436,3 +436,89 @@ void test("review repairs: identity precedence, reader delays and title normaliz
     0,
   );
 });
+
+void test("declared emulator formats reach the original game's section, and nothing else does", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { gameBananaSectionsDue, originalGameSection } =
+    await import("./gamebanana-port-sections.mts");
+  const port = (id: string, original: string) => ({
+    id,
+    name: id,
+    summary: "Fixture",
+    project_url: `https://github.com/o/${id}`,
+    original_game_title: original,
+    availability: "unknown",
+    platforms: ["windows-x86-64"],
+  });
+  const melee = port("melee-port", "Super Smash Bros. Melee");
+  const ambiguous = port("doubled-port", "Twin Title");
+  const undeclared = port("plain-port", "Super Smash Bros. Melee");
+  const sections: GameBananaSectionsProgress = {
+    last_complete: {
+      policy: "gamebanana-port-sections/1",
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 86_400_000).toISOString(),
+      indexed: 3,
+      sections: [],
+      original_games: [
+        { id: 5706, name: "Super Smash Bros. Melee" },
+        { id: 1, name: "Twin Title" },
+        { id: 2, name: "Twin Title" },
+      ],
+    },
+    next_due_at: new Date(now + 86_400_000).toISOString(),
+    exception: null,
+  };
+  validateGameBananaSectionsProgress(sections, now);
+  assert.equal(originalGameSection(sections.last_complete, "super smash bros  melee")?.id, 5706);
+  assert.equal(originalGameSection(sections.last_complete, "Twin Title"), undefined);
+  // An older snapshot without original games is read again once.
+  const { original_games: _, ...older } = sections.last_complete!;
+  assert.equal(gameBananaSectionsDue({ ...sections, last_complete: older }, now), true);
+  assert.equal(gameBananaSectionsDue(sections, now), false);
+
+  const format = {
+    id: "dolphin-texture-pack",
+    name: "Dolphin texture packs",
+    instructions: "This port loads texture packs made for the Dolphin emulator.",
+  };
+  const listings = [melee, ambiguous, undeclared];
+  const project = (
+    selected: Record<string, unknown>,
+    checkpoint: unknown,
+    previous?: Record<string, unknown>,
+    excluded = new Set<string>(),
+  ) =>
+    firstPartyListingModDefaults({ ports: [] }, listings, checkpoint, excluded, now, {
+      declarations: new Map([
+        ["melee-port", ["dolphin-texture-pack"]],
+        ["doubled-port", ["dolphin-texture-pack"]],
+      ]),
+      formats: [format],
+    })(selected, previous);
+  const state = { sources: {}, gamebanana_sections: sections };
+  const linked = project(melee, state);
+  assert.deepEqual(linked, [{ ...gameBananaPortal(5706), instructions: format.instructions }]);
+  assert.deepEqual(project(undeclared, state), []);
+  assert.deepEqual(project(ambiguous, state), []);
+  assert.deepEqual(project(melee, state, undefined, new Set(["melee-port"])), []);
+  // An existing GameBanana link keeps the listing's identity.
+  const own = {
+    ...melee,
+    mod_portals: [
+      {
+        id: "own",
+        site: "community_site",
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/9",
+        instructions: "x",
+      },
+    ],
+  };
+  assert.deepEqual(project(own, state), []);
+  // Without a readable checkpoint only the identical signed link survives.
+  assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: linked }), linked);
+  assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: [gameBananaPortal(5706)] }), [
+    gameBananaPortal(5706),
+  ]);
+});

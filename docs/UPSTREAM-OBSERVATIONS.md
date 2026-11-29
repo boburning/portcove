@@ -2056,6 +2056,12 @@ A section is associated with a listing by one of two rules:
 Name similarity alone only makes a candidate. Two accepted sections for one
 listing establish neither.
 
+The same read keeps, without further requests, every index entry whose exact
+title is the original game of some listing. Only listings that declare an
+[emulator mod format](CATALOG.md#emulator-mod-formats) use them, and only when
+the title matches exactly one entry. An older snapshot without these entries is
+read again once.
+
 The signed publisher adds an accepted section as a descriptive GameBanana
 website with source ID `obs-gb-<game ID>`, which released clients browse
 read-only. The section is the listing's GameBanana identity only when no authored,

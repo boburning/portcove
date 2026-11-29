@@ -66,5 +66,11 @@
       ]
     },
     "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 3"
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/z3xox/Tenkaichi3Decomp/blob/48d66c1f66fdcaf71428a06c9fa9eb036e994e2b/README.md#L37"
+    ]
   }
 }

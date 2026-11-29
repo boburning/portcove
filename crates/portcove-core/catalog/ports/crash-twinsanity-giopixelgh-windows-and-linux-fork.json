@@ -29,5 +29,11 @@
       "game_slug": "crash-twinsanity",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/GioPixelGH/Crash-Twinsanity-Windows/blob/7341a89cfe25b558de6b374211aab177f8475356/README.md#L138"
+    ]
   }
 }

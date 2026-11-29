@@ -63,5 +63,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["ppsspp-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/Mango77x/MHForever/blob/c7b14ba206947ce3c1312538e12d302cded86807/README.md#L42"
+    ]
   }
 }

@@ -29,5 +29,11 @@
       "game_slug": "fire-emblem-engage",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/imalti0r/engage-pc-recomp/blob/2ecb0ec8a5ac47ea02ed070c7c42cb8f73a9d55a/README.md#L24"
+    ]
   }
 }

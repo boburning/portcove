@@ -57,5 +57,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/yozander2009-stack/Metroid-Dread-Recomp/blob/8567becc92c3fbf9441bb3021cf6744fdfb79008/README.md#L59"
+    ]
   }
 }

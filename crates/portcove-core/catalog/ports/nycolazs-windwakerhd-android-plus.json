@@ -46,5 +46,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["cemu-graphic-pack"],
+    "evidence_urls": [
+      "https://github.com/Nycolazs/WindWakerHD-Android-Plus/blob/e5709a637db5d221b1176381d2b105fd5b3672db/README.md#L81"
+    ]
   }
 }

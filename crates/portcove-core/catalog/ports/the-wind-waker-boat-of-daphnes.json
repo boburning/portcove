@@ -34,5 +34,11 @@
       "game_slug": "the-legend-of-zelda-the-wind-waker",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["dolphin-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/AgitationSkeleton/boat_of_daphnes/blob/86020a3f0dbffa9e99cf568ac9357f07913990fd/README.md#L105"
+    ]
   }
 }

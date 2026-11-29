@@ -78,5 +78,11 @@
       ]
     },
     "original_game_title": "Silent Hill"
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["duckstation-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/SlickAmogus/silent-hill-decomp/blob/4e1df28b98601edda38f48fc0a297cc5f7e396d6/README.md#L38"
+    ]
   }
 }

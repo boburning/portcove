@@ -29,5 +29,11 @@
       "game_slug": "god-of-war",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/Vnnc1/gow-native-pc/blob/4152d910a67564436db94f4c1b23f7ec4afce9db/README.md#L125"
+    ]
   }
 }

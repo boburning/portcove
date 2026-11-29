@@ -31,6 +31,11 @@ export interface GameBananaSectionsProgress {
     /** Every game the index listed. Only candidates appear in `sections`. */
     indexed: number;
     sections: GameBananaSection[];
+    /**
+     * Index entries whose exact title is the original game of some listing.
+     * Only ports that declare a compatible mod format use them.
+     */
+    original_games?: { id: number; name: string }[];
   } | null;
   next_due_at: string;
   exception:
@@ -156,7 +161,27 @@ export function gameBananaSectionsDue(
   progress: GameBananaSectionsProgress | undefined,
   now: number,
 ) {
-  return !progress || Date.parse(progress.next_due_at) <= now;
+  // An older healthy snapshot without original games is upgraded once.
+  return (
+    !progress ||
+    Date.parse(progress.next_due_at) <= now ||
+    (progress.exception === null &&
+      progress.last_complete !== null &&
+      progress.last_complete.original_games === undefined)
+  );
+}
+
+const maximumOriginalGames = 4096;
+
+/** The exact, unique index entry for a listing's original game title. */
+export function originalGameSection(
+  progress: GameBananaSectionsProgress["last_complete"] | undefined,
+  originalTitle: unknown,
+) {
+  const wanted = comparableTitle(originalTitle);
+  if (!wanted || !progress?.original_games) return undefined;
+  const matches = progress.original_games.filter(({ name }) => comparableTitle(name) === wanted);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 type Read = (url: string) => Promise<{ status: number; body?: unknown; retryAfter?: string }>;
@@ -170,6 +195,8 @@ export async function observeGameBananaSections(
     cadenceMs: number;
     staleAfterMs: number;
     listingNames: ReadonlySet<string>;
+    /** Comparable original game titles of listings. */
+    originalTitles?: ReadonlySet<string>;
     read: Read;
   },
 ): Promise<{ requests: number; progress: GameBananaSectionsProgress }> {
@@ -279,6 +306,10 @@ export async function observeGameBananaSections(
         expires_at: new Date(now + options.staleAfterMs).toISOString(),
         indexed: games.length,
         sections: sections.sort((a, b) => a.id - b.id),
+        original_games: games
+          .filter(({ name }) => options.originalTitles?.has(comparableTitle(name)))
+          .slice(0, maximumOriginalGames)
+          .sort((a, b) => a.id - b.id),
       },
       next_due_at: new Date(now + options.cadenceMs).toISOString(),
       exception: null,
@@ -357,7 +388,19 @@ export function validateGameBananaSectionsProgress(
         section.name.length <= 256 &&
         typeof section.homepage === "string" &&
         section.homepage.length <= 512,
-    )
+    ) ||
+    (complete.original_games !== undefined &&
+      (!Array.isArray(complete.original_games) ||
+        complete.original_games.length > maximumOriginalGames ||
+        !complete.original_games.every(
+          (game) =>
+            isRecord(game) &&
+            Object.keys(game).length === 2 &&
+            Number.isSafeInteger(game.id) &&
+            Number(game.id) > 0 &&
+            typeof game.name === "string" &&
+            game.name.length <= 256,
+        )))
   )
     throw new Error("Invalid GameBanana section checkpoint");
 }

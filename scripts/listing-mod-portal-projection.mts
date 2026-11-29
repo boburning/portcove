@@ -17,7 +17,9 @@ import {
   validateQuiverModSourcesProgress,
 } from "./quiver-mod-sources.mts";
 import { githubRepository } from "./port-upstream-facts.mts";
+import type { ModEcosystemFormat } from "./mod-ecosystems.mts";
 import {
+  originalGameSection,
   acceptGameBananaSections,
   gameBananaPortal,
   validateGameBananaSectionsProgress,
@@ -303,6 +305,11 @@ export function firstPartyListingModDefaults(
   checkpoint: unknown,
   excluded: ReadonlySet<string>,
   now: number,
+  /** Reviewed format declarations and their registry wording. */
+  modFormats?: {
+    declarations: ReadonlyMap<string, readonly string[]>;
+    formats: readonly ModEcosystemFormat[];
+  },
 ) {
   const gameScopes = launcherModGameScopes(catalog, listings);
   const sources = catalogObservationSources({ ...catalog, listings }).sources;
@@ -721,6 +728,37 @@ export function firstPartyListingModDefaults(
   const registryConflicts = new Set(
     Array.isArray(registryProgress?.identity_conflicts) ? registryProgress.identity_conflicts : [],
   );
+  const formatsById = new Map((modFormats?.formats ?? []).map((format) => [format.id, format]));
+  // A port that states it loads an emulator mod format reaches the original
+  // game's section, where that emulator community publishes those mods.
+  const formatSectionPortal = (listing: Record<string, unknown>): Portal | undefined => {
+    if (typeof listing.id !== "string") return undefined;
+    const format = (modFormats?.declarations.get(listing.id) ?? [])
+      .map((id) => formatsById.get(id))
+      .find((entry) => entry !== undefined);
+    const original = format
+      ? originalGameSection(sectionsComplete, listing.original_game_title)
+      : undefined;
+    return format && original
+      ? { ...gameBananaPortal(original.id), instructions: format.instructions }
+      : undefined;
+  };
+  const speaksForGameBanana = (
+    listing: Record<string, unknown>,
+    authored: unknown[],
+    generated: Portal[],
+  ) =>
+    [...authored, ...generated].some(
+      (entry) =>
+        isRecord(entry) &&
+        typeof entry.url === "string" &&
+        URL.parse(entry.url)?.hostname === "gamebanana.com",
+    ) ||
+    (typeof listing.id === "string" &&
+      ((boundGameBananaGames.get(listing.id)?.length ?? 0) > 0 ||
+        [...(declared.get(listing.id)?.urls ?? [])].some((url) =>
+          url.startsWith("gamebanana.com/"),
+        )));
   const gameBananaLayer = (
     listing: Record<string, unknown>,
     previous: Record<string, unknown> | undefined,
@@ -754,15 +792,31 @@ export function firstPartyListingModDefaults(
             isRecord(portal) && typeof portal.id === "string"
               ? /^obs-gb-([1-9]\d{0,9})$/u.exec(portal.id)?.[1]
               : undefined;
-          if (id && observationHash(portal) === observationHash(gameBananaPortal(Number(id)))) {
-            additions.push(gameBananaPortal(Number(id)));
+          const retained = id
+            ? [
+                gameBananaPortal(Number(id)),
+                ...(modFormats?.declarations.get(String(listing.id)) ?? []).flatMap((format) => {
+                  const entry = formatsById.get(format);
+                  return entry
+                    ? [{ ...gameBananaPortal(Number(id)), instructions: entry.instructions }]
+                    : [];
+                }),
+              ].find((candidate) => observationHash(candidate) === observationHash(portal))
+            : undefined;
+          if (retained) {
+            additions.push(retained);
             break;
           }
         }
       return additions.length && room > 0 ? [...generated, ...additions] : generated;
     }
     const section = acceptedSections.get(listing.id);
-    if (!section) return generated;
+    if (!section) {
+      const portal = formatSectionPortal(listing);
+      if (!portal || room <= 0 || speaksForGameBanana(listing, authored, generated))
+        return generated;
+      return [...generated, portal];
+    }
     const portal = gameBananaPortal(section.id);
     const sectionUrl = comparableUrl(portal.url);
     // The section is this listing's GameBanana identity only when no other

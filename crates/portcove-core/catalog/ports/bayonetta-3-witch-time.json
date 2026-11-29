@@ -22,5 +22,11 @@
       "game_slug": "bayonetta-3",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/Zexyen/Witch-Time/blob/6b8f9960b9362e7de647ae768f5de51e6450f59d/README.md#L34"
+    ]
   }
 }

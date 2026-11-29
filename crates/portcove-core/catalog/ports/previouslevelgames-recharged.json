@@ -76,5 +76,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["dolphin-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/previouslevelgames/recharged/blob/053746ffc142728ee8d4231eb4e9adbfc11bb30d/README.md#L74"
+    ]
   }
 }

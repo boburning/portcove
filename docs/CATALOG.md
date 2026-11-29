@@ -550,6 +550,24 @@ its source. The
 [2026-11-28 survey](evidence/mod-ecosystem-survey-2026-11-28.md) records the
 families, their members and the ports held for lack of evidence.
 
+#### Emulator mod formats
+
+Some ports load mods made for an emulator of the original console as they are,
+such as Dolphin texture packs or Switch RomFS mods. Emulator communities publish
+those mods in the original game's GameBanana section. The registry's `formats`
+list names each format with its player instructions. A port record declares the
+formats it loads in `mod_ecosystem_v1.formats`, with commit-pinned evidence
+where the port says so. A declaration needs at least one family or format.
+
+These links resolve per original game rather than at generation. The weekly
+[GameBanana observation](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections)
+keeps the index entries whose exact title is a listing's original game. The
+signed publisher then adds that section for a listing that declares a format,
+when the title matches exactly one entry, no port-specific section was
+accepted, and no other GameBanana link already speaks for the listing. The
+link's instructions name the format and say that other mods there may not work.
+A port without a section today gains one when GameBanana adds it.
+
 ### Acquisition restrictions
 
 Both carriers express a restriction as the same typed decision, which Core's
