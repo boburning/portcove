@@ -628,7 +628,15 @@ Evaluation rules:
 
 Port action assessments report a held action as not offered, with its reason
 code in `restriction`; listing action assessments are unchanged because the
-listing carries only download decisions. The download offer drops a held
+listing carries only download decisions. A listing status and the download
+offer also carry `download_hold`: the hold that applies on this device, its
+`extent` (`listing`, `platform`, `reviewed-packages-only`, `releases` or
+`packages`), whether it withholds the whole offer, its reason code, its authored
+explanation and its tracking issue. It is a presentation summary and grants
+nothing. Desktop leads with copy derived from the reason code and extent and
+keeps the authored explanation as supporting evidence in **Technical details**,
+so an explanation can stay a precise rights or review note. The CLI continues to
+show the authored explanation. The download offer drops a held
 sibling asset and names it in its limitations. When every asset of the selected
 release is held, the offer still lists the releases so a permitted package in
 another release stays reachable; it is refused with the explanation only when

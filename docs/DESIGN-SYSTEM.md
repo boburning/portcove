@@ -1169,6 +1169,19 @@ external runtimes and every other outcome keep the factual "Action · Title:
 finished." notice. A successful launch shows no visible notice; its announcement
 remains. A registered external installation with a managed route offers the
 separate managed-copy review in Game files, including on the listing detail.
+When Core's `download_hold` withholds a listing's whole download offer on this
+device, the listing detail header reads "Portcove can't download this game" (or
+"… on this device" for a platform hold) instead of the recorded availability.
+Its primary action is **Use an existing installation** when Core allows that
+route, focusing the same control in Game files; otherwise it opens Game files and
+names the listing's setup guide or the project's website, whichever exists. A
+registered installation keeps its own header; its download check says the
+current installation stays as it is. The header explanation and **Download from
+upstream** use the same reason-coded copy, and the authored explanation and
+tracking issue stay in a closed **Technical details** disclosure. A version or
+package hold keeps **Set up game** and the download offer, and states only which
+part the hold covers, because Core does not know whether another version or
+package is available (#9503).
 Creating a Portcove-managed copy retains the exact installed version
 in workspace feedback. If Portcove cannot refresh the library, the player can
 retry the refresh from that feedback. Open game appears when the current

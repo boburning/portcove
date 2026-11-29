@@ -2209,6 +2209,96 @@
           "reason"
         ],
         "type": "object"
+      },
+      "DownloadHoldExtent": {
+        "description": "How far a download hold reaches for one listing on this device.",
+        "oneOf": [
+          {
+            "const": "listing",
+            "description": "Every fresh download of this listing is held, on every platform.",
+            "type": "string"
+          },
+          {
+            "const": "platform",
+            "description": "Every fresh download of this listing is held on this device's platform.",
+            "type": "string"
+          },
+          {
+            "const": "reviewed-packages-only",
+            "description": "Fresh downloads are held except for exact packages a permit names.",
+            "type": "string"
+          },
+          {
+            "const": "releases",
+            "description": "Downloads of exact releases are held; other releases can be offered.",
+            "type": "string"
+          },
+          {
+            "const": "packages",
+            "description": "Downloads of exact packages are held; other packages can be offered.",
+            "type": "string"
+          }
+        ]
+      },
+      "DownloadHoldSummary": {
+        "additionalProperties": false,
+        "description": "The download hold that applies to one listing on this device. Presentation\nonly: it grants nothing, and every offer and download repeats the full check.",
+        "properties": {
+          "explanation": {
+            "description": "The authored explanation of the deciding hold: supporting evidence for\ndetails, not a player summary.",
+            "type": "string"
+          },
+          "extent": {
+            "$ref": "#/$defs/DownloadHoldExtent"
+          },
+          "offer_withheld": {
+            "description": "Core withholds the whole download offer on this device. A scoped hold\nleaves other releases or packages to the offer's own checks.",
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/$defs/RestrictionReason"
+          },
+          "tracking_issue": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "extent",
+          "offer_withheld",
+          "reason",
+          "explanation"
+        ],
+        "type": "object"
+      },
+      "RestrictionReason": {
+        "description": "Descriptive classification of why a hold exists. Never evaluated.",
+        "oneOf": [
+          {
+            "enum": [
+              "bundled-game-data",
+              "upstream-owned-route",
+              "package-facts-unresolved",
+              "legacy-rights-review",
+              "no-useful-route",
+              "upstream-prohibition",
+              "safety-evidence-mismatch",
+              "third-party-component-terms",
+              "known-defective-artifact",
+              "upstream-transition-unreviewed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "legacy-unclassified",
+            "description": "Reader-only normalization of an untyped legacy restriction.",
+            "type": "string"
+          }
+        ]
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2238,6 +2328,17 @@
           "string",
           "null"
         ]
+      },
+      "download_hold": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DownloadHoldSummary"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The download hold that applies on this device. When it withholds the\noffer, `reason` carries its authored explanation."
       },
       "packages": {
         "items": {
@@ -10716,7 +10817,7 @@
             "$ref": "#/$defs/RestrictionEffect"
           },
           "explanation": {
-            "description": "Player-facing explanation; required for a hold and refused for a permit.",
+            "description": "Authored explanation, shown by the CLI and in Desktop's technical\ndetails; required for a hold and refused for a permit.",
             "type": [
               "string",
               "null"
@@ -24486,7 +24587,7 @@
             "$ref": "#/$defs/RestrictionEffect"
           },
           "explanation": {
-            "description": "Player-facing explanation; required for a hold and refused for a permit.",
+            "description": "Authored explanation, shown by the CLI and in Desktop's technical\ndetails; required for a hold and refused for a permit.",
             "type": [
               "string",
               "null"
@@ -26330,6 +26431,71 @@
         "required": [
           "track_counts",
           "discs"
+        ],
+        "type": "object"
+      },
+      "DownloadHoldExtent": {
+        "description": "How far a download hold reaches for one listing on this device.",
+        "oneOf": [
+          {
+            "const": "listing",
+            "description": "Every fresh download of this listing is held, on every platform.",
+            "type": "string"
+          },
+          {
+            "const": "platform",
+            "description": "Every fresh download of this listing is held on this device's platform.",
+            "type": "string"
+          },
+          {
+            "const": "reviewed-packages-only",
+            "description": "Fresh downloads are held except for exact packages a permit names.",
+            "type": "string"
+          },
+          {
+            "const": "releases",
+            "description": "Downloads of exact releases are held; other releases can be offered.",
+            "type": "string"
+          },
+          {
+            "const": "packages",
+            "description": "Downloads of exact packages are held; other packages can be offered.",
+            "type": "string"
+          }
+        ]
+      },
+      "DownloadHoldSummary": {
+        "additionalProperties": false,
+        "description": "The download hold that applies to one listing on this device. Presentation\nonly: it grants nothing, and every offer and download repeats the full check.",
+        "properties": {
+          "explanation": {
+            "description": "The authored explanation of the deciding hold: supporting evidence for\ndetails, not a player summary.",
+            "type": "string"
+          },
+          "extent": {
+            "$ref": "#/$defs/DownloadHoldExtent"
+          },
+          "offer_withheld": {
+            "description": "Core withholds the whole download offer on this device. A scoped hold\nleaves other releases or packages to the offer's own checks.",
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/$defs/RestrictionReason"
+          },
+          "tracking_issue": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "extent",
+          "offer_withheld",
+          "reason",
+          "explanation"
         ],
         "type": "object"
       },
@@ -30631,6 +30797,17 @@
               }
             ],
             "description": "Optional inert read model; absence cannot suppress an independently allowed action."
+          },
+          "download_hold": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DownloadHoldSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The download hold that applies on this device, for presentation. The\ndownload offer and the download itself repeat every check."
           },
           "library_membership": {
             "anyOf": [

@@ -1953,6 +1953,46 @@ export default interface Resources {
       "volumeUnknown_one": "<games/> needs {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs.",
       "volumeUnknown_other": "<games/> need {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs."
     },
+    "downloadHold": {
+      "details": {
+        "summary": "Technical details",
+        "tracking": "Tracking issue #{{issue}}"
+      },
+      "lead": {
+        "listing": "Portcove can’t download this game.",
+        "packages": "Portcove can’t download some packages for this game.",
+        "platform": "Portcove can’t download this game on this device.",
+        "releases": "Portcove can’t download some versions of this game.",
+        "reviewedPackagesOnly": "Portcove can download only reviewed packages for this game."
+      },
+      "next": {
+        "existing": "If you already have the game, choose Use an existing installation.",
+        "otherPackages": "This doesn’t apply to the game’s other packages.",
+        "otherReleases": "This doesn’t apply to other versions.",
+        "projectWebsite": "See the project’s website for setup.",
+        "registered": "Your current installation stays as it is.",
+        "reviewedPackages": "This doesn’t apply to packages Portcove has reviewed.",
+        "setupGuide": "Follow the project’s setup guide to get the game."
+      },
+      "openGameFiles": "Open Game files",
+      "reason": {
+        "bundledGameData": "The packages include original game files, and permission to download them isn’t confirmed.",
+        "knownDefectiveArtifact": "A known problem affects these packages.",
+        "legacyRightsReview": "Permission to download these packages is still under review.",
+        "legacyUnclassified": "The catalog doesn’t give a specific reason.",
+        "noUsefulRoute": "These packages don’t provide a usable copy of this game.",
+        "packageFactsUnresolved": "Portcove hasn’t confirmed the right package and its terms yet.",
+        "safetyEvidenceMismatch": "The project’s published safety check doesn’t match these packages.",
+        "thirdPartyComponentTerms": "The packages include parts from other creators, and their terms aren’t confirmed.",
+        "upstreamOwnedRoute": "The project provides its own downloads and setup.",
+        "upstreamProhibition": "The project’s terms restrict how these packages can be shared.",
+        "upstreamTransitionUnreviewed": "The project changed how it publishes packages, and Portcove hasn’t reviewed the change."
+      },
+      "status": {
+        "listing": "Portcove can’t download this game",
+        "platform": "Portcove can’t download this game on this device"
+      }
+    },
     "managedRoute": {
       "cancel": "Cancel",
       "checkAgain": "Check again",

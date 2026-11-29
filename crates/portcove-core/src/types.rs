@@ -1589,6 +1589,10 @@ pub struct PortListingStatus {
     /// Explicit saved Library entry, independent of any installation or registration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library_membership: Option<crate::LibraryMembership>,
+    /// The download hold that applies on this device, for presentation. The
+    /// download offer and the download itself repeat every check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

@@ -17,6 +17,7 @@ import {
   type DownloadChoice,
 } from "../features/browsing/download-choice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
+import { DownloadHoldNotice, downloadHoldRoute } from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { pickInstallFolder } from "../file-picker";
 import { gameIdentityLabel } from "../port-identity";
@@ -398,7 +399,15 @@ function DownloadChoicesView({
           {model.choiceWarning}
         </p>
       )}
+      {model.result?.download_hold ? (
+        // Core's typed hold leads; its authored note stays in Technical details.
+        <DownloadHoldNotice
+          hold={model.result.download_hold}
+          route={downloadHoldRoute(model.entry)}
+        />
+      ) : null}
       {model.result &&
+        !model.result.download_hold?.offer_withheld &&
         (model.result.reason || !model.result.allowed || !model.candidates.length) && (
           <p role="status">
             {model.result.reason ||
