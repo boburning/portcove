@@ -175,12 +175,27 @@ Historical queries cannot overwrite newer release memory. Compare-and-swap slot
 updates and committed readback prevent concurrent refreshes from replacing an
 unseen newer observation.
 
-The existing atomic host-preference writer retains at most 64 release slots and
-128 accepted failures/corrections per library, within its existing aggregate size
-limit. Capacity, unknown versions or corrupt history withhold recommendations;
-they never evict critical failures into apparent success or block game operations.
-Old host-preference readers preserve unknown extension fields. This changes no
-Library database, installed contract or executable-trust authority.
+Release slots and accepted failures/corrections live in an indexed SQLite file
+(`<preferences file>.recommendations.sqlite3`) beside the host preferences, keyed by library,
+release slot, and accepted record digest with a per-game index. There is no
+per-library count cap; each row is bounded at 256 KiB and refused, never
+truncated, above it. A comparison reads only its own (at most 64) release slots
+and its game's accepted failures/corrections, so the size of unrelated history,
+or a malformed row of another game, cannot withhold its guidance. Slot updates
+remain compare-and-swap inside one immediate transaction with committed readback.
+
+The legacy `recommendation_observations_by_library` JSON extension is imported
+by union whenever its content differs from the last imported digest, so a
+failure an older app accepted after an upgrade and downgrade is not lost; the
+extension is left unchanged for older readers. An unreadable or future legacy record is not
+marked imported and withholds history rather than being reset. A future store
+version also withholds history. Critical failures are never evicted to make
+room, and unavailable history never blocks game operations. This changes no
+Library database, installed contract or executable-trust authority. A
+comparison that carries metadata regressions or corrections opens one write
+transaction (and creates the store on first use). The evidence snapshot ID now
+covers only this game's accepted history, so it changes once on upgrade for
+unchanged inputs and no longer moves with other games' history.
 
 ## Followed projects and comparison interaction
 
