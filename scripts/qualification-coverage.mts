@@ -170,6 +170,10 @@ function requireConsumer(
 }
 function requireRustdocConsumers(job: Record<string, unknown>) {
   const workspace = requireConsumer(job, "node scripts/qualification-rustdoc.mts workspace");
+  qualificationAssert(
+    workspace.if === undefined || workspace.if === true,
+    "documentation workspace must wait for successful setup",
+  );
   const desktop = requireConsumer(
     job,
     "node scripts/qualification-rustdoc.mts desktop",
@@ -188,6 +192,7 @@ function requireRustdocConsumers(job: Record<string, unknown>) {
   const node = activeSteps(job).find(
     (step) =>
       step.id === "rustdoc_node" &&
+      (step.if === undefined || step.if === true) &&
       typeof step.uses === "string" &&
       step.uses.startsWith("actions/setup-node@") &&
       isRecord(step.with) &&
@@ -212,7 +217,7 @@ function requireRustdocConsumers(job: Record<string, unknown>) {
     "documentation workspace evidence must precede Linux Desktop prerequisites",
   );
   qualificationAssert(
-    steps.some(
+    steps.slice(steps.indexOf(desktop) + 1).some(
       (step) =>
         isRecord(step) &&
         expression(step.if) === "always()" &&

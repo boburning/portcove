@@ -300,10 +300,12 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
     "disabled",
     "extra-argument",
     "missing-runtime",
+    "workspace-runs-after-node-failure",
     "prerequisites-before-workspace",
     "desktop-runs-after-prerequisite-failure",
     "primary-mirror-skipped",
     "lost-artifacts",
+    "artifacts-before-report",
     "success-only",
   ]) {
     const changed = editedWorkflow((jobs) => {
@@ -313,6 +315,7 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
       );
       if (mutation === "disabled") caller.if = false;
       if (mutation === "extra-argument") caller.run = String(caller.run) + " hidden";
+      if (mutation === "workspace-runs-after-node-failure") caller.if = "${{ !cancelled() }}";
       if (mutation === "missing-runtime") {
         const setup = requiredFixture(
           steps(job).find((step) => String(step.uses).startsWith("actions/setup-node@")),
@@ -341,6 +344,12 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
         steps(job).find((step) => String(step.uses).startsWith("actions/upload-artifact@")),
       );
       if (mutation === "lost-artifacts") record(uploader.with).path = "work/unrelated/";
+      if (mutation === "artifacts-before-report") {
+        const recipe = steps(job);
+        const index = recipe.indexOf(uploader);
+        [recipe[index - 1], recipe[index]] = [recipe[index], recipe[index - 1]];
+        record(job).steps = recipe;
+      }
       if (mutation === "success-only") uploader.if = "success()";
     });
     assert.throws(
