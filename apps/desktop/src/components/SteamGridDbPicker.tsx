@@ -100,9 +100,10 @@ export function SteamGridDbPicker({
   const error = failure && steamGridDbErrorText(failure.error, blocked);
   const request = useRef(0);
   // Steps that remove the focused control move focus to the next useful one.
-  const pendingFocus = useRef<"images" | "status" | "key-setup" | number>(undefined);
+  const pendingFocus = useRef<"images" | "status" | "key-setup" | "search" | number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const matchList = useRef<HTMLUListElement>(null);
+  const imageGroup = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -113,6 +114,8 @@ export function SteamGridDbPicker({
     if (pendingFocus.current === "status" && status === undefined) return;
     if (pendingFocus.current === "status" && status !== undefined)
       (status.configured ? searchInput.current : setupGuidance.current)?.focus();
+    if (pendingFocus.current === "search" && document.activeElement === document.body)
+      searchInput.current?.focus();
     if (pendingFocus.current === "key-setup") setupButton.current?.focus();
     if (pendingFocus.current === "images" && game) backButton.current?.focus();
     if (typeof pendingFocus.current === "number" && !game) {
@@ -122,7 +125,7 @@ export function SteamGridDbPicker({
       (match ?? searchInput.current)?.focus();
     }
     pendingFocus.current = undefined;
-  }, [game, status, keySetup, active]);
+  }, [game, games, status, keySetup, active]);
   useEffect(() => {
     if (!blocked) return;
     const timer = setTimeout(() => setBlockedFor(0), blockedFor);
@@ -194,6 +197,10 @@ export function SteamGridDbPicker({
     void run(
       () => desktopApi.searchSteamGridDbGames(term),
       (found) => {
+        if (
+          searchReplacesFocus(document.activeElement, imageGroup.current, matchList.current, found)
+        )
+          pendingFocus.current = "search";
         setGames(found);
         setGame(undefined);
         setCandidates(undefined);
@@ -371,7 +378,7 @@ export function SteamGridDbPicker({
         </div>
       )}
       {game && (
-        <div role="group" aria-label={`SteamGridDB images for ${game.name}`}>
+        <div ref={imageGroup} role="group" aria-label={`SteamGridDB images for ${game.name}`}>
           <div className="flex items-center justify-between gap-2">
             <strong>{game.name}</strong>
             <Button
@@ -395,38 +402,18 @@ export function SteamGridDbPicker({
               Back to matches
             </Button>
           </div>
-          {candidates && candidates.length === 0 && (
-            <p role="status">
-              No suitable still PNG or JPEG images were found for this game. Try another match.
-            </p>
-          )}
-          {candidates && candidates.length > 0 && (
-            <>
-              <ul className="mt-2 grid list-none grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3 p-0">
-                {candidates.slice(0, shown).map((candidate) => (
-                  <li key={candidate.id}>
-                    <CandidateButton
-                      candidate={candidate}
-                      disabled={disabled || loading}
-                      choose={() => choose(game.id, candidate)}
-                    />
-                  </li>
-                ))}
-              </ul>
-              {(candidates.length > shown || !listingEnded) && (
-                <Button
-                  ref={moreButton}
-                  data-focusable
-                  variant="outline"
-                  size="sm"
-                  disabled={selectionPending || loading || blocked}
-                  focusableWhenDisabled={(loading || blocked) && !selectionPending}
-                  onClick={showMore}
-                >
-                  Show more images
-                </Button>
-              )}
-            </>
+          {candidates && (
+            <CandidateList
+              candidates={candidates}
+              shown={shown}
+              showNextPage={!listingEnded}
+              imageDisabled={disabled || loading}
+              moreDisabled={selectionPending || loading || blocked}
+              moreFocusable={(loading || blocked) && !selectionPending}
+              moreButton={moreButton}
+              showMore={showMore}
+              choose={(candidate) => choose(game.id, candidate)}
+            />
           )}
         </div>
       )}
@@ -452,6 +439,76 @@ export function SteamGridDbPicker({
         </div>
       )}
     </div>
+  );
+}
+
+function searchReplacesFocus(
+  focus: Element | null,
+  imageGroup: HTMLDivElement | null,
+  matchList: HTMLUListElement | null,
+  matches: SteamGridDbGame[],
+) {
+  if (imageGroup?.contains(focus)) return true;
+  if (!focus || !matchList?.contains(focus)) return false;
+  const focusedMatch = focus.getAttribute("data-steamgriddb-game");
+  return !matches.some((match) => String(match.id) === focusedMatch);
+}
+
+function CandidateList({
+  candidates,
+  shown,
+  showNextPage,
+  imageDisabled,
+  moreDisabled,
+  moreFocusable,
+  moreButton,
+  showMore,
+  choose,
+}: {
+  candidates: SteamGridDbCandidate[];
+  shown: number;
+  showNextPage: boolean;
+  imageDisabled: boolean;
+  moreDisabled: boolean;
+  moreFocusable: boolean;
+  moreButton: RefObject<HTMLButtonElement | null>;
+  showMore: () => void;
+  choose: (candidate: SteamGridDbCandidate) => void;
+}) {
+  if (candidates.length === 0)
+    return (
+      <p role="status">
+        No suitable still PNG or JPEG images were found for this game. Try another match.
+      </p>
+    );
+
+  return (
+    <>
+      <ul className="mt-2 grid list-none grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3 p-0">
+        {candidates.slice(0, shown).map((candidate) => (
+          <li key={candidate.id}>
+            <CandidateButton
+              candidate={candidate}
+              disabled={imageDisabled}
+              choose={() => choose(candidate)}
+            />
+          </li>
+        ))}
+      </ul>
+      {(candidates.length > shown || showNextPage) && (
+        <Button
+          ref={moreButton}
+          data-focusable
+          variant="outline"
+          size="sm"
+          disabled={moreDisabled}
+          focusableWhenDisabled={moreFocusable}
+          onClick={showMore}
+        >
+          Show more images
+        </Button>
+      )}
+    </>
   );
 }
 
