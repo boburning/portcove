@@ -3501,6 +3501,7 @@ contract with a released binary.
 portcove --library PATH --json installation generations PORT_ID
 portcove --library PATH --json installation reclaim-plan PORT_ID
 portcove --library PATH --json installation reclaim PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --yes
 ```
 
 `installation.generations` returns `InstallationGenerationInventory`: every
@@ -3521,10 +3522,13 @@ lifecycle journals (`lifecycle_work_pending`), a running or collecting game
 pending mod-file preservation (`file_preservation_pending`) or an interrupted
 cleanup (`reclamation_pending`). A folder is also kept when it is outside the
 managed versions folder and every owned game output folder or overlaps another
-registered folder (`not_portcove_owned`), holds files the build did not ship,
-such as portable saves (`player_files_present`), holds preparation recovery data
-(`recovery_data_present`), contains links or special files or cannot be checked
-(`unclassified_contents`), or is already `missing`. Player data under the
+registered folder (`not_portcove_owned`), holds any file its verified manifest
+does not list, for every adapter and including the game's mutable and generated
+paths, such as saves and settings (`player_files_present`), holds preparation
+recovery data (`recovery_data_present`), contains changed shipped files, links
+or special files or cannot be verified (`unclassified_contents`), or is already
+`missing`. Only a generation no other protection keeps gets this full manifest
+check, so kept versions are measured but not hashed. Player data under the
 library's user folder, saves, backups, original game files and external
 registrations are never part of a plan.
 
@@ -3546,7 +3550,8 @@ Apply first records the plan in the library's recovery folder, moves each
 folder into the same quarantine area port removal uses, deletes the reviewed
 installation records in one transaction that rechecks every protection, then
 deletes the quarantine. If a protection appeared, it moves every folder back and
-drops the record. After an interruption, `installation.generations` and the
+drops the record. Any failure after the record is written reports
+`recovery_required`. After an interruption, `installation.generations` and the
 port's status report `pending_reclamation`: the plan SHA-256 and, for each
 planned installation, whether its folder is `quarantined` and whether its
 record is already removed (`record_removed`). `reclaim-plan` returns that same
@@ -3554,16 +3559,39 @@ plan with `resumes_interrupted: true`. Until it finishes, Core refuses with
 `conflict` and `pending_plan_sha256` (changing nothing) to roll back, activate a
 staged version, stage or activate an install or update, publish a prepared
 copy, bind or advance a setup, switch setups, or remove the port, and refuses to
-launch an installation in that plan. The active version stays playable. Run
-`installation reclaim` with that plan to finish the cleanup (`resumed: true`).
-Startup does not resume it automatically yet. Applying a plan that already completed
+launch an installation in that plan. Relocating the game's output folder,
+changing archive data and moving the library wait too. The active version stays
+playable. Run `installation reclaim` with that plan to finish the cleanup
+(`resumed: true`). Before it moves or deletes anything, a resume measures and
+re-verifies every planned folder still registered, wherever it is now, against
+the record. If any differs, for example because a game kept running from it and
+saved there, it moves every folder back, drops the record and refuses with
+`no_changes`; review again. Startup does not resume it automatically yet.
+
+If a resume cannot continue (a planned record changed, or a folder is missing or
+present twice), it reports `recovery_required` and keeps the record. Cancel the
+cleanup with `installation reclaim-abandon`
+(`installation.reclaim-abandon`, result `InstallationReclamationAbandonment`):
+under the port lock it moves each quarantined folder whose installation is still
+registered back, lists every installation it could not put back in
+`unrestored` with where its files are, removes empty quarantine folders and
+clears the record. It never deletes files. A version whose record the
+interrupted cleanup already removed is listed as unrestored with its quarantined
+location. A cleanup record Portcove cannot read holds only that port: status and
+inventory report it under `pending_reclamation.problem`, and
+`reclaim-abandon` without `--expected-plan` moves it aside, reported as
+`preserved_record`. Doctor's repair plan lists a moved-aside version as a
+pending cleanup rather than stale metadata. Applying a plan that already completed
 returns its recorded `InstallationReclamationResult` with `replayed: true` and
 removes nothing else. The record keeps only the latest plan per port.
 
-JSON command names are `installation.generations`, `installation.reclaim-plan`
-and `installation.reclaim`. `schema export` includes
-`installation_generation_inventory`, `installation_reclamation_plan` and
-`installation_reclamation_result`, and `PortStatus` gains the optional
+JSON command names are `installation.generations`, `installation.reclaim-plan`,
+`installation.reclaim` and `installation.reclaim-abandon`. In human mode,
+`installation reclaim` shows the expected plan, including a recorded one it
+resumes or replays. `schema export` includes
+`installation_generation_inventory`, `installation_reclamation_plan`,
+`installation_reclamation_result` and `installation_reclamation_abandonment`,
+and `PortStatus` gains the optional
 `pending_reclamation` field. These are additive: the commands, schemas and field
 keep API schema 101, so check `capabilities` for `installation.reclaim` rather
 than the version. Desktop does not offer this cleanup yet, and

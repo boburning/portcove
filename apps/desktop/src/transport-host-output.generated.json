@@ -29180,7 +29180,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

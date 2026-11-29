@@ -1140,7 +1140,9 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 },
         } => {
             if mode == OutputMode::Human {
-                let plan = service.preview_installation_reclamation(&port_id)?;
+                // Show the plan being applied: a recorded resume or replay
+                // reports that plan, not today's review.
+                let plan = service.review_installation_reclamation(&port_id, &expected_plan)?;
                 println!(
                     "{}",
                     installation_reclamation_human::plan(&plan, service.catalog())
@@ -1160,6 +1162,26 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 "installation.reclaim",
                 service.reclaim_installations(&port_id, &expected_plan, &authorization.token)?,
                 |value| installation_reclamation_human::result(value, service.catalog()),
+            )?;
+        }
+        Commands::Installation {
+            command:
+                InstallationCommand::ReclaimAbandon {
+                    port_id,
+                    expected_plan,
+                    yes,
+                },
+        } => {
+            require_confirmation(
+                "Cancel the interrupted cleanup and move its folders back? Nothing is deleted.",
+                yes,
+                cli.non_interactive,
+            )?;
+            render_read_success(
+                mode,
+                "installation.reclaim-abandon",
+                service.abandon_installation_reclamation(&port_id, expected_plan.as_deref())?,
+                |value| installation_reclamation_human::abandoned(value, service.catalog()),
             )?;
         }
         Commands::Installation {
@@ -4352,6 +4374,7 @@ fn command_name(command: &Commands) -> &'static str {
             InstallationCommand::Generations { .. } => "installation.generations",
             InstallationCommand::ReclaimPlan { .. } => "installation.reclaim-plan",
             InstallationCommand::Reclaim { .. } => "installation.reclaim",
+            InstallationCommand::ReclaimAbandon { .. } => "installation.reclaim-abandon",
             InstallationCommand::Plan { .. } => "installation.plan",
             InstallationCommand::Run { .. } => "installation.run",
             #[cfg(feature = "qualification-fixtures")]

@@ -742,6 +742,44 @@ impl PortcoveService {
             .collect::<Vec<_>>();
         for install in &installs {
             if !install.path.is_dir() {
+                // A planned version an interrupted cleanup moved aside is not
+                // stale metadata: finishing or cancelling the cleanup owns it.
+                let cleanup = crate::installation_reclamation::pending_reclamation(
+                    &self.library,
+                    &install.port_id,
+                )
+                .ok()
+                .flatten()
+                .filter(|pending| {
+                    pending.problem.is_some()
+                        || pending
+                            .generations
+                            .iter()
+                            .any(|generation| generation.install_id == install.id)
+                });
+                if let Some(pending) = cleanup {
+                    items.push(RepairItem {
+                        kind: RepairItemKind::CleanupPending,
+                        operation_id: None,
+                        port_id: Some(install.port_id.clone()),
+                        path: Some(install.path.clone()),
+                        message: format!(
+                            "an interrupted cleanup of old versions moved installed version {} aside",
+                            install.id
+                        ),
+                        proposed_action: match pending.plan_sha256 {
+                            Some(plan) => format!(
+                                "finish it with `installation reclaim {} --expected-plan {plan}`, or cancel it with `installation reclaim-abandon {}` to move the folder back",
+                                install.port_id, install.port_id
+                            ),
+                            None => format!(
+                                "cancel it with `installation reclaim-abandon {}`",
+                                install.port_id
+                            ),
+                        },
+                    });
+                    continue;
+                }
                 items.push(RepairItem {
                     kind: RepairItemKind::MissingRegisteredPath,
                     operation_id: None,

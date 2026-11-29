@@ -2,7 +2,8 @@
 
 use portcove_core::{
     Catalog, InstallationGeneration, InstallationGenerationHold, InstallationGenerationInventory,
-    InstallationReclamationPlan, InstallationReclamationResult, ReclaimableGeneration,
+    InstallationReclamationAbandonment, InstallationReclamationPlan, InstallationReclamationResult,
+    ReclaimableGeneration,
 };
 
 use crate::human::{clean, format_bytes, port_name};
@@ -87,10 +88,16 @@ pub(crate) fn inventory(value: &InstallationGenerationInventory, catalog: &Catal
         format_bytes(value.reclaimable_bytes)
     ));
     if let Some(pending) = &value.pending_reclamation {
-        lines.push(format!(
-            "An interrupted cleanup must finish first. Run `installation reclaim` with plan {}.",
-            clean(&pending.plan_sha256)
-        ));
+        match (&pending.plan_sha256, &pending.problem) {
+            (Some(plan), _) => lines.push(format!(
+                "An earlier cleanup was interrupted. Finish it with `installation reclaim --expected-plan {}` or cancel it with `installation reclaim-abandon`.",
+                clean(plan)
+            )),
+            (None, problem) => lines.push(format!(
+                "An earlier cleanup left a record Portcove cannot read ({}). Cancel it with `installation reclaim-abandon`.",
+                clean(problem.as_deref().unwrap_or("unknown problem"))
+            )),
+        }
         for generation in &pending.generations {
             let state = match (generation.record_removed, generation.quarantined) {
                 (true, _) => "record removed, folder awaiting deletion",
@@ -152,5 +159,35 @@ pub(crate) fn result(value: &InstallationReclamationResult, catalog: &Catalog) -
     lines.extend(reclaim_lines(&value.reclaimed));
     lines.push(format!("Freed {}", format_bytes(value.reclaimed_bytes)));
     lines.push("Player data, saves and backups stayed in place.".into());
+    lines.join("\n")
+}
+
+pub(crate) fn abandoned(value: &InstallationReclamationAbandonment, catalog: &Catalog) -> String {
+    let mut lines = vec![format!(
+        "Cancelled the interrupted cleanup: {}",
+        port_name(catalog, &value.port_id)
+    )];
+    for id in &value.restored {
+        lines.push(format!("  {}: folder back in place", clean(id)));
+    }
+    for item in &value.unrestored {
+        let place = item
+            .path
+            .as_ref()
+            .map(|path| format!(" (files at {})", clean(&path.display().to_string())))
+            .unwrap_or_default();
+        lines.push(format!(
+            "  {}: not put back: {}{place}",
+            clean(&item.install_id),
+            clean(&item.reason)
+        ));
+    }
+    if let Some(record) = &value.preserved_record {
+        lines.push(format!(
+            "The unreadable cleanup record was kept at {}.",
+            clean(&record.display().to_string())
+        ));
+    }
+    lines.push("Nothing was deleted.".into());
     lines.join("\n")
 }

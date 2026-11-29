@@ -844,6 +844,12 @@ pub(crate) fn document(contract: SchemaContract) -> serde_json::Value {
                 >(contract)),
             ),
             (
+                "installation_reclamation_abandonment",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::InstallationReclamationAbandonment,
+                >(contract)),
+            ),
+            (
                 "profile_original_instance",
                 serde_json::json!(
                     schema_for_contract::<portcove_core::ProfileOriginalInstance>(contract)

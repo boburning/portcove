@@ -76,6 +76,7 @@ impl PortcoveService {
         destination: &Path,
     ) -> Result<OutputRelocationPlan> {
         let port = self.catalog().port(port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self.library(), port_id)?;
         if self.output_relocation_status(port_id)?.is_some() {
             return Err(PortcoveError::conflict(
                 "this game already has an unfinished relocation; restart Portcove to retry recovery",

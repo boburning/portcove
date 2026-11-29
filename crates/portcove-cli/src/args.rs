@@ -573,6 +573,17 @@ pub(crate) enum InstallationCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// Cancel an interrupted cleanup: move its folders back where possible; deletes nothing.
+    ReclaimAbandon {
+        /// Catalog port ID whose interrupted cleanup should be cancelled.
+        port_id: String,
+        /// Pending plan SHA-256 from `installation generations`; omit only when its record is unreadable.
+        #[arg(long)]
+        expected_plan: Option<String>,
+        /// Confirm the cancellation without a prompt.
+        #[arg(long)]
+        yes: bool,
+    },
     #[cfg(feature = "qualification-fixtures")]
     #[command(hide = true)]
     QualificationUpdatePlan {

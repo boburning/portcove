@@ -2694,7 +2694,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -25437,7 +25448,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -25550,6 +25572,76 @@
       "reclaimable_bytes"
     ],
     "title": "InstallationGenerationInventory",
+    "type": "object"
+  },
+  "installation_reclamation_abandonment": {
+    "$defs": {
+      "UnrestoredGeneration": {
+        "properties": {
+          "install_id": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Where the folder's files are now, when known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "install_id",
+          "path",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The outcome of cancelling an interrupted reclamation.",
+    "properties": {
+      "plan_sha256": {
+        "description": "Absent when the cleanup record could not be read.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "port_id": {
+        "type": "string"
+      },
+      "preserved_record": {
+        "description": "An unreadable cleanup record, moved aside for review.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "restored": {
+        "description": "Installations whose folders are back at their registered location.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "unrestored": {
+        "description": "Installations Portcove could not put back, with where their files are.",
+        "items": {
+          "$ref": "#/$defs/UnrestoredGeneration"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "port_id",
+      "plan_sha256",
+      "restored",
+      "unrestored"
+    ],
+    "title": "InstallationReclamationAbandonment",
     "type": "object"
   },
   "installation_reclamation_plan": {
@@ -25842,7 +25934,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -35865,7 +35968,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -86496,7 +86610,18 @@
             "type": "array"
           },
           "plan_sha256": {
-            "type": "string"
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

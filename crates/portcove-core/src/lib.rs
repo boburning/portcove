@@ -383,8 +383,9 @@ pub use import_execution::LibraryImportResult;
 pub use install::{InstallQualification, InstallRequest, Installer, VerificationReport};
 pub use installation_reclamation::{
     InstallationGeneration, InstallationGenerationHold, InstallationGenerationHoldReason,
-    InstallationGenerationInventory, InstallationReclamationPlan, InstallationReclamationResult,
-    PendingReclamation, PendingReclamationGeneration, ReclaimableGeneration,
+    InstallationGenerationInventory, InstallationReclamationAbandonment,
+    InstallationReclamationPlan, InstallationReclamationResult, PendingReclamation,
+    PendingReclamationGeneration, ReclaimableGeneration, UnrestoredGeneration,
 };
 pub use jakmods::{
     JAKMODS_SETUP_URL, JakModsBuild, JakModsBuildStatus, JakModsCatalog, JakModsProject,

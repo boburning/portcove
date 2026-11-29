@@ -967,6 +967,7 @@ pub(crate) enum LifecycleFaultPoint {
     RemovalCleanup,
     RetainedBuildBeforeCommit,
     ReclamationJournaled,
+    ReclamationGenerationQuarantined,
     ReclamationQuarantined,
     ReclamationMetadataCommitted,
     RetainedBuildCommitted,

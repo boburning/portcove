@@ -121,8 +121,36 @@ pub struct InstallationGenerationInventory {
 /// be selected, activated, bound or launched again.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PendingReclamation {
-    pub plan_sha256: String,
+    /// Absent when the cleanup record cannot be read.
+    pub plan_sha256: Option<String>,
     pub generations: Vec<PendingReclamationGeneration>,
+    /// Why the cleanup record cannot be read. Versions of this game stay held
+    /// until the cleanup is cancelled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+}
+
+/// The outcome of cancelling an interrupted reclamation.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct InstallationReclamationAbandonment {
+    pub port_id: String,
+    /// Absent when the cleanup record could not be read.
+    pub plan_sha256: Option<String>,
+    /// Installations whose folders are back at their registered location.
+    pub restored: Vec<String>,
+    /// Installations Portcove could not put back, with where their files are.
+    pub unrestored: Vec<UnrestoredGeneration>,
+    /// An unreadable cleanup record, moved aside for review.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preserved_record: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct UnrestoredGeneration {
+    pub install_id: String,
+    /// Where the folder's files are now, when known.
+    pub path: Option<PathBuf>,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -355,6 +383,31 @@ impl ProtectingState {
     }
 }
 
+/// What a port's cleanup record says now. An unreadable record is a per-port
+/// hold, never a library-wide failure.
+enum RecordState {
+    Absent,
+    Pending(ReclamationRecord),
+    Completed(ReclamationRecord),
+    Unreadable(String),
+}
+
+fn record_state(library: &Library, port_id: &str) -> RecordState {
+    match read_record(library, port_id) {
+        Ok(None) => RecordState::Absent,
+        Ok(Some(record)) if record.phase == RecordPhase::Pending => RecordState::Pending(record),
+        Ok(Some(record)) => RecordState::Completed(record),
+        Err(error) => RecordState::Unreadable(error.message),
+    }
+}
+
+/// Where a still-registered planned folder is now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Live,
+    Quarantined,
+}
+
 impl PortcoveService {
     /// Every registered generation of `port_id`, its bytes on disk and why it is kept.
     pub fn installation_generations(
@@ -372,19 +425,30 @@ impl PortcoveService {
         port_id: &str,
     ) -> Result<InstallationReclamationPlan> {
         let observed = self.observe_generations(port_id)?;
-        if let Some(record) = read_record(&self.library, port_id)?
-            && record.phase == RecordPhase::Pending
-        {
-            return Ok(InstallationReclamationPlan {
-                port_id: port_id.to_owned(),
-                reclaim_bytes: total_bytes(&record.generations),
-                reclaim: record.generations,
-                inventory: observed.inventory,
-                resumes_interrupted: true,
-                plan_sha256: record.plan_sha256,
-            });
+        if let RecordState::Pending(record) = record_state(&self.library, port_id) {
+            return Ok(recorded_plan(record, observed.inventory, true));
         }
         observed.plan()
+    }
+
+    /// The plan `expected_plan_sha256` names when it is the recorded
+    /// interrupted or completed plan, otherwise the current review. Lets a
+    /// client show what a resume or replay will report.
+    pub fn review_installation_reclamation(
+        &self,
+        port_id: &str,
+        expected_plan_sha256: &str,
+    ) -> Result<InstallationReclamationPlan> {
+        match record_state(&self.library, port_id) {
+            RecordState::Pending(record) | RecordState::Completed(record)
+                if record.plan_sha256 == expected_plan_sha256 =>
+            {
+                let pending = record.phase == RecordPhase::Pending;
+                let inventory = self.observe_generations(port_id)?.inventory;
+                Ok(recorded_plan(record, inventory, pending))
+            }
+            _ => self.preview_installation_reclamation(port_id),
+        }
     }
 
     /// Issue one-use consent for the exact reviewed plan. A plan that finishes
@@ -396,17 +460,18 @@ impl PortcoveService {
         expected_plan_sha256: &str,
     ) -> Result<crate::DestructiveAuthorization> {
         crate::retained_build::validate_identifier(port_id, "port ID")?;
-        let recorded = read_record(&self.library, port_id)?
-            .is_some_and(|record| record.plan_sha256 == expected_plan_sha256);
-        if !recorded {
-            let plan = self.observe_generations(port_id)?.plan()?;
-            if plan.plan_sha256 != expected_plan_sha256 {
-                return Err(stale());
-            }
-            if plan.reclaim.is_empty() {
-                return Err(PortcoveError::conflict(
-                    "no superseded installation can be reclaimed; nothing was changed",
-                ));
+        match record_state(&self.library, port_id) {
+            RecordState::Unreadable(problem) => return Err(unreadable_refusal(port_id, &problem)),
+            RecordState::Pending(record) | RecordState::Completed(record)
+                if record.plan_sha256 == expected_plan_sha256 => {}
+            _ => {
+                let plan = self.observe_generations(port_id)?.plan()?;
+                if plan.plan_sha256 != expected_plan_sha256 {
+                    return Err(stale());
+                }
+                if plan.reclaim.is_empty() {
+                    return Err(nothing_to_reclaim());
+                }
             }
         }
         self.library
@@ -431,17 +496,17 @@ impl PortcoveService {
             port_id,
             expected_plan_sha256,
         )?;
-        match read_record(&self.library, port_id)? {
-            Some(record) if record.phase == RecordPhase::Pending => {
+        match record_state(&self.library, port_id) {
+            RecordState::Unreadable(problem) => return Err(unreadable_refusal(port_id, &problem)),
+            RecordState::Pending(record) => {
                 if record.plan_sha256 != expected_plan_sha256 {
-                    return Err(PortcoveError::conflict(
-                        "an interrupted installation cleanup must finish first; review it again",
-                    )
-                    .detail("pending_plan_sha256", record.plan_sha256));
+                    return Err(pending_refusal(port_id, &record));
                 }
-                return self.finish_record(record, true);
+                return self
+                    .finish_record(record, true)
+                    .map_err(recovery_required_if_unknown);
             }
-            Some(record) if record.plan_sha256 == expected_plan_sha256 => {
+            RecordState::Completed(record) if record.plan_sha256 == expected_plan_sha256 => {
                 return Ok(record.result(false, true));
             }
             _ => {}
@@ -451,9 +516,7 @@ impl PortcoveService {
             return Err(stale());
         }
         if plan.reclaim.is_empty() {
-            return Err(PortcoveError::conflict(
-                "no superseded installation can be reclaimed; nothing was changed",
-            ));
+            return Err(nothing_to_reclaim());
         }
         let record = ReclamationRecord {
             format: RECORD_FORMAT,
@@ -466,68 +529,163 @@ impl PortcoveService {
             completed_at: None,
         };
         write_record(&self.library, &record)?;
-        self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationJournaled)?;
-        self.finish_record(record, false)
+        // From here on the record exists: an unexpected failure needs recovery.
+        self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationJournaled)
+            .and_then(|()| self.finish_record(record, false))
+            .map_err(recovery_required_if_unknown)
     }
 
-    /// Roll a pending record forward: quarantine, recheck and delete rows in
-    /// one transaction, then remove the quarantine. If any protection appeared
-    /// before the rows were deleted, restore every folder and drop the record.
+    /// Cancel an interrupted reclamation: move every quarantined folder whose
+    /// installation is still registered back, report what cannot be put back,
+    /// and clear the record. Never deletes files. An unreadable record is moved
+    /// aside for review.
+    pub fn abandon_installation_reclamation(
+        &self,
+        port_id: &str,
+        expected_plan_sha256: Option<&str>,
+    ) -> Result<InstallationReclamationAbandonment> {
+        crate::retained_build::validate_identifier(port_id, "port ID")?;
+        let _lock = self
+            .library
+            .try_lock_port(port_id, "abandon-installation-reclamation")?;
+        match record_state(&self.library, port_id) {
+            RecordState::Absent | RecordState::Completed(_) => Err(PortcoveError::not_found(
+                "there is no interrupted cleanup of old versions to cancel",
+            )),
+            RecordState::Unreadable(problem) => {
+                let path = record_path(&self.library, port_id);
+                let aside = path.with_file_name(format!(
+                    "{port_id}.unreadable-{}.json",
+                    uuid::Uuid::new_v4()
+                ));
+                crate::durability::rename_noreplace(&path, &aside)?;
+                sync_record_directory(&self.library)?;
+                Ok(InstallationReclamationAbandonment {
+                    port_id: port_id.to_owned(),
+                    plan_sha256: None,
+                    restored: Vec::new(),
+                    unrestored: vec![UnrestoredGeneration {
+                        install_id: String::new(),
+                        path: Some(self.library.recovery_dir()),
+                        reason: format!(
+                            "the cleanup record could not be read ({problem}); any moved folders stay in the recovery folder"
+                        ),
+                    }],
+                    preserved_record: Some(aside),
+                })
+            }
+            RecordState::Pending(record) => {
+                if let Some(expected) = expected_plan_sha256
+                    && expected != record.plan_sha256
+                {
+                    return Err(pending_refusal(port_id, &record));
+                }
+                let (restored, unrestored) = self.restore_generations(&record, true)?;
+                drop_record(&self.library, port_id)?;
+                Ok(InstallationReclamationAbandonment {
+                    port_id: port_id.to_owned(),
+                    plan_sha256: Some(record.plan_sha256),
+                    restored,
+                    unrestored,
+                    preserved_record: None,
+                })
+            }
+        }
+    }
+
+    /// Roll a pending record forward. A resume first re-verifies every folder
+    /// still registered against the record and moves everything back when any
+    /// differs. Then it quarantines, rechecks and deletes rows in one
+    /// transaction (moving everything back if a protection appeared), and
+    /// removes the quarantine.
     fn finish_record(
         &self,
         mut record: ReclamationRecord,
         resumed: bool,
     ) -> Result<InstallationReclamationResult> {
         let port_id = record.port_id.clone();
-        let mut paths = Vec::new();
-        {
-            let connection = self.library.connection()?;
-            for generation in &record.generations {
-                let located = crate::output_root::removal_paths(
+        let located = record
+            .generations
+            .iter()
+            .map(|generation| {
+                crate::output_root::removal_paths(
                     &self.library,
                     &port_id,
                     &record.operation_id,
                     &generation.path,
-                )?;
-                let row = Library::install_by_id(&connection, Some(&generation.install.id))?;
-                if let Some(row) = &row
-                    && serde_json::to_value(row)? != serde_json::to_value(&generation.install)?
-                {
-                    return Err(PortcoveError::conflict(
-                        "a reclaimed installation record changed; its folder and the cleanup record were kept for review",
-                    )
-                    .detail("install_id", &generation.install.id));
+                )
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut places = Vec::new();
+        {
+            let connection = self.library.connection()?;
+            for (generation, located) in record.generations.iter().zip(&located) {
+                let Some(row) = Library::install_by_id(&connection, Some(&generation.install.id))?
+                else {
+                    places.push(None);
+                    continue;
+                };
+                if serde_json::to_value(&row)? != serde_json::to_value(&generation.install)? {
+                    return Err(stranded(
+                        &port_id,
+                        &record,
+                        "a planned version's record changed",
+                        &generation.install.id,
+                    ));
                 }
-                if row.is_some() {
+                places.push(Some(
                     match (
                         located.live.try_exists()?,
                         located.quarantined.try_exists()?,
                     ) {
-                        (true, false) => {
-                            if let Some(parent) = located.quarantined.parent() {
-                                fs::create_dir_all(parent)?;
-                            }
-                            crate::durability::rename_noreplace(
-                                &located.live,
-                                &located.quarantined,
-                            )?;
-                        }
-                        (false, true) => {}
+                        (true, false) => Place::Live,
+                        (false, true) => Place::Quarantined,
                         _ => {
-                            return Err(PortcoveError::conflict(
-                                "a reclaimed installation folder is missing or present twice; it was kept for review",
-                            )
-                            .detail("install_id", &generation.install.id));
+                            return Err(stranded(
+                                &port_id,
+                                &record,
+                                "a planned version's folder is missing or present twice",
+                                &generation.install.id,
+                            ));
                         }
-                    }
-                }
-                paths.push(located);
+                    },
+                ));
             }
+        }
+        if resumed {
+            let mut changed = Vec::new();
+            for ((generation, located), place) in
+                record.generations.iter().zip(&located).zip(&places)
+            {
+                let (at, place) = match place {
+                    Some(Place::Live) => (&located.live, Place::Live),
+                    Some(Place::Quarantined) => (&located.quarantined, Place::Quarantined),
+                    None => continue,
+                };
+                if !self.contents_match(generation, at, place) {
+                    changed.push(generation.install.id.clone());
+                }
+            }
+            if !changed.is_empty() {
+                return Err(self.restore_and_drop(&record, &changed)?);
+            }
+        }
+        for ((generation, located), place) in record.generations.iter().zip(&located).zip(&places) {
+            if *place != Some(Place::Live) {
+                continue;
+            }
+            if let Some(parent) = located.quarantined.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            crate::durability::rename_noreplace(&located.live, &located.quarantined)
+                .map_err(|error| error.detail("install_id", &generation.install.id))?;
+            self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationGenerationQuarantined)?;
         }
         self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationQuarantined)?;
         let mut connection = self.library.connection()?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let state = ProtectingState::read(&transaction, &port_id)?;
+        let port_wide = port_holds(&self.library, &port_id)?;
         let mut changed = Vec::new();
         let mut present = Vec::new();
         for generation in &record.generations {
@@ -538,23 +696,14 @@ impl PortcoveService {
             else {
                 continue;
             };
-            let mut holds = state.holds(row);
-            holds.extend(port_holds(&self.library, &port_id)?);
-            if !holds.is_empty() {
+            if !state.holds(row).is_empty() || !port_wide.is_empty() {
                 changed.push(generation.install.id.clone());
             }
             present.push(generation.install.id.clone());
         }
         if !changed.is_empty() {
             drop(transaction);
-            for (generation, located) in record.generations.iter().zip(&paths) {
-                if present.contains(&generation.install.id) && located.quarantined.try_exists()? {
-                    crate::durability::rename_noreplace(&located.quarantined, &located.live)?;
-                }
-            }
-            remove_cleanup_roots(&paths)?;
-            fs::remove_file(record_path(&self.library, &port_id))?;
-            return Err(stale().detail("install_ids", changed.join(", ")));
+            return Err(self.restore_and_drop(&record, &changed)?);
         }
         for id in &present {
             transaction.execute(
@@ -563,14 +712,120 @@ impl PortcoveService {
             )?;
         }
         transaction.commit()?;
-        self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationMetadataCommitted)
-            .map_err(|error| error.with_mutation_state(crate::MutationState::RecoveryRequired))?;
-        remove_cleanup_roots(&paths)
-            .map_err(|error| error.with_mutation_state(crate::MutationState::RecoveryRequired))?;
+        self.check_lifecycle_fault(LifecycleFaultPoint::ReclamationMetadataCommitted)?;
+        remove_cleanup_roots(&located)?;
         record.phase = RecordPhase::Completed;
         record.completed_at = Some(Library::now());
         write_record(&self.library, &record)?;
         Ok(record.result(resumed, false))
+    }
+
+    /// Whether the folder at `at` still holds exactly what the record measured,
+    /// with no unshipped or recovery files.
+    fn contents_match(&self, generation: &ReclaimableGeneration, at: &Path, place: Place) -> bool {
+        let mut located = generation.install.clone();
+        located.path = at.to_path_buf();
+        let depth = match place {
+            Place::Live => Depth::Full,
+            Place::Quarantined => Depth::Manifest,
+        };
+        matches!(
+            self.inspect_contents(&located, depth),
+            Ok(Folder::Measured { bytes, files, .. })
+                if bytes == generation.bytes && files == generation.file_count
+        )
+    }
+
+    /// Put back every quarantined folder whose installation is still
+    /// registered and drop the record, then return the refusal to report.
+    /// A folder that cannot be put back keeps the record for cancellation.
+    fn restore_and_drop(
+        &self,
+        record: &ReclamationRecord,
+        changed: &[String],
+    ) -> Result<PortcoveError> {
+        let (_, unrestored) = self.restore_generations(record, false)?;
+        if !unrestored.is_empty() {
+            return Ok(stranded(
+                &record.port_id,
+                record,
+                "a planned version's folder could not be moved back",
+                &unrestored[0].install_id,
+            ));
+        }
+        drop_record(&self.library, &record.port_id)?;
+        Ok(stale().detail("install_ids", changed.join(", ")))
+    }
+
+    /// Move quarantined folders of still-registered installations back. With
+    /// `collect`, failures are reported instead of returned.
+    fn restore_generations(
+        &self,
+        record: &ReclamationRecord,
+        collect: bool,
+    ) -> Result<(Vec<String>, Vec<UnrestoredGeneration>)> {
+        let connection = self.library.connection()?;
+        let mut restored = Vec::new();
+        let mut unrestored = Vec::new();
+        let mut cleanup_roots = BTreeSet::new();
+        for generation in &record.generations {
+            let id = generation.install.id.clone();
+            let mut unrestorable = |path: Option<PathBuf>, reason: String| {
+                unrestored.push(UnrestoredGeneration {
+                    install_id: id.clone(),
+                    path,
+                    reason,
+                })
+            };
+            let located = match crate::output_root::removal_paths(
+                &self.library,
+                &record.port_id,
+                &record.operation_id,
+                &generation.path,
+            ) {
+                Ok(located) => located,
+                Err(error) if collect => {
+                    unrestorable(None, error.message);
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            cleanup_roots.insert(located.cleanup_root.clone());
+            let registered = Library::install_by_id(&connection, Some(&id))?.is_some();
+            match (
+                registered,
+                located.live.try_exists()?,
+                located.quarantined.try_exists()?,
+            ) {
+                (true, true, false) => restored.push(id),
+                (true, false, true) => {
+                    match crate::durability::rename_noreplace(&located.quarantined, &located.live)
+                    {
+                        Ok(()) => restored.push(id),
+                        Err(error) if collect => {
+                            unrestorable(Some(located.quarantined), error.message)
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
+                (false, _, quarantined) => unrestorable(
+                    quarantined.then_some(located.quarantined),
+                    "its record was already removed, so the folder is not an installed version any more".into(),
+                ),
+                (true, true, true) => unrestorable(
+                    Some(located.quarantined),
+                    "a folder exists at both the original and the moved location".into(),
+                ),
+                (true, false, false) => unrestorable(
+                    Some(located.live),
+                    "the folder is missing from both locations".into(),
+                ),
+            }
+        }
+        for root in cleanup_roots {
+            remove_empty_directories(&root)?;
+        }
+        Ok((restored, unrestored))
     }
 
     fn observe_generations(&self, port_id: &str) -> Result<ObservedGenerations> {
@@ -583,7 +838,7 @@ impl PortcoveService {
         if let Some(pending) = &pending {
             port_wide.push(InstallationGenerationHoldReason {
                 hold: InstallationGenerationHold::ReclamationPending,
-                detail: Some(pending.plan_sha256.clone()),
+                detail: pending.plan_sha256.clone().or(pending.problem.clone()),
             });
         }
         let registered = self
@@ -604,7 +859,14 @@ impl PortcoveService {
         for install in &state.installs {
             let mut holds = state.holds(install);
             holds.extend(port_wide.iter().cloned());
-            let measured = self.inspect_folder(install, &state.installs, &registered);
+            // Hashing a kept version proves nothing, so only candidates get
+            // the full content check.
+            let depth = if holds.is_empty() {
+                Depth::Full
+            } else {
+                Depth::Size
+            };
+            let measured = self.inspect_folder(install, &state.installs, &registered, depth);
             let (bytes, files) = match measured {
                 Ok(Folder::Measured { bytes, files, live }) => {
                     if holds.is_empty() {
@@ -650,18 +912,14 @@ impl PortcoveService {
         })
     }
 
-    /// Ownership, player-file and size observation for one generation folder.
+    /// Ownership, overlap and content observation for one registered folder.
     fn inspect_folder(
         &self,
         install: &InstallRecord,
         port_installs: &[InstallRecord],
         registered: &[PathBuf],
+        depth: Depth,
     ) -> Result<Folder> {
-        let held = |hold, detail: Option<String>| Folder::Held {
-            hold,
-            detail,
-            size: None,
-        };
         let located = match crate::output_root::removal_paths(
             &self.library,
             &install.port_id,
@@ -670,9 +928,10 @@ impl PortcoveService {
         ) {
             Ok(located) => located,
             Err(error) => {
-                return Ok(held(
+                return Ok(Folder::held(
                     InstallationGenerationHold::NotPortcoveOwned,
                     Some(error.message),
+                    None,
                 ));
             }
         };
@@ -688,74 +947,168 @@ impl PortcoveService {
                 other.starts_with(&live) || live.starts_with(&other)
             });
         if overlapping {
-            return Ok(held(
+            return Ok(Folder::held(
                 InstallationGenerationHold::NotPortcoveOwned,
                 Some("the folder overlaps another registered folder".into()),
+                None,
             ));
         }
-        let metadata = match fs::symlink_metadata(&live) {
+        let mut at = install.clone();
+        at.path = live;
+        self.inspect_contents(&at, depth)
+    }
+
+    /// Size and, beyond `Depth::Size`, proof that the folder holds only what
+    /// its verified manifest ships: no unshipped or changed files for any
+    /// adapter, no recovery data and no player-owned exports. `Depth::Full`
+    /// adds the path-bound managed verification and portable classification.
+    fn inspect_contents(&self, install: &InstallRecord, depth: Depth) -> Result<Folder> {
+        let root = &install.path;
+        let metadata = match fs::symlink_metadata(root) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(held(InstallationGenerationHold::Missing, None));
+                return Ok(Folder::held(
+                    InstallationGenerationHold::Missing,
+                    None,
+                    None,
+                ));
             }
             other => other?,
         };
         if !metadata.is_dir() {
-            return Ok(held(
+            return Ok(Folder::held(
                 InstallationGenerationHold::UnclassifiedContents,
                 Some("the registered installation is not a folder".into()),
+                None,
             ));
         }
-        let size = match measure(&live)? {
+        let size = match measure(root)? {
             Ok(size) => size,
             Err(path) => {
-                return Ok(held(
+                return Ok(Folder::held(
                     InstallationGenerationHold::UnclassifiedContents,
                     Some(format!("link or special file: {}", path.display())),
+                    None,
                 ));
             }
         };
-        let held_sized = |hold, detail: Option<String>| Folder::Held {
-            hold,
-            detail,
-            size: Some(size),
-        };
-        if let Err(error) = crate::managed_tfe::require_no_recovery_data(&live) {
-            return Ok(held_sized(
+        let held = |hold, detail: String| Ok(Folder::held(hold, Some(detail), Some(size)));
+        if let Err(error) = crate::managed_tfe::require_no_recovery_data(root) {
+            return held(
                 InstallationGenerationHold::RecoveryDataPresent,
-                Some(error.message),
-            ));
+                error.message,
+            );
+        }
+        if depth == Depth::Size {
+            return Ok(Folder::Measured {
+                bytes: size.0,
+                files: size.1,
+                live: root.clone(),
+            });
         }
         if crate::Installer::owns_regaiden_graphics_exports(install).unwrap_or(true) {
-            return Ok(held_sized(
+            return held(
                 InstallationGenerationHold::PlayerFilesPresent,
-                Some("graphics exports the player owns".into()),
-            ));
+                "graphics exports the player owns".into(),
+            );
         }
-        // The same classification port removal backs up first. Reclamation
-        // never deletes those files, so any unknown file keeps the folder.
+        let listed = |files: &[String]| {
+            files
+                .iter()
+                .take(crate::install::REPORTED_UNKNOWN_FILES)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        // Every adapter: anything the manifest does not ship may be progress,
+        // settings or other player files, and the cleanup never deletes those.
+        match crate::Installer::manifest_differences(install) {
+            Ok((unshipped, _)) if !unshipped.is_empty() => {
+                return held(
+                    InstallationGenerationHold::PlayerFilesPresent,
+                    listed(&unshipped),
+                );
+            }
+            Ok((_, changed)) if !changed.is_empty() => {
+                return held(
+                    InstallationGenerationHold::UnclassifiedContents,
+                    listed(&changed),
+                );
+            }
+            Ok(_) => {}
+            Err(error) => {
+                return held(
+                    InstallationGenerationHold::UnclassifiedContents,
+                    error.message,
+                );
+            }
+        }
+        if depth == Depth::Manifest {
+            return Ok(Folder::Measured {
+                bytes: size.0,
+                files: size.1,
+                live: root.clone(),
+            });
+        }
+        let verified = self
+            .installed_mutability_qualification(install)
+            .and_then(|qualification| {
+                crate::Installer::new(self.library.clone())?
+                    .verify_managed_with_unknown(install, &qualification)
+            });
+        match verified {
+            Ok((_, unknown)) if !unknown.is_empty() => {
+                return held(
+                    InstallationGenerationHold::PlayerFilesPresent,
+                    listed(&unknown),
+                );
+            }
+            Ok((report, _)) if !report.failures.is_empty() => {
+                return held(
+                    InstallationGenerationHold::UnclassifiedContents,
+                    listed(&report.failures),
+                );
+            }
+            Ok(_) => {}
+            Err(error) => {
+                return held(
+                    InstallationGenerationHold::UnclassifiedContents,
+                    error.message,
+                );
+            }
+        }
+        // The portable classification port removal backs up first.
         match self.removal_unknown_files(std::slice::from_ref(install)) {
             Ok(unknown) if unknown.is_empty() => Ok(Folder::Measured {
                 bytes: size.0,
                 files: size.1,
-                live,
+                live: root.clone(),
             }),
-            Ok(unknown) => Ok(held_sized(
+            Ok(unknown) => held(
                 InstallationGenerationHold::PlayerFilesPresent,
-                Some(
-                    unknown
-                        .iter()
-                        .take(crate::install::REPORTED_UNKNOWN_FILES)
-                        .map(|(file, _)| file.relative.clone())
-                        .collect::<Vec<_>>()
-                        .join(", "),
+                listed(
+                    &unknown
+                        .into_iter()
+                        .map(|(file, _)| file.relative)
+                        .collect::<Vec<_>>(),
                 ),
-            )),
-            Err(error) => Ok(held_sized(
+            ),
+            Err(error) => held(
                 InstallationGenerationHold::UnclassifiedContents,
-                Some(error.message),
-            )),
+                error.message,
+            ),
         }
     }
+}
+
+/// How much a folder inspection proves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Depth {
+    /// Size and recovery data only, for versions another protection keeps.
+    Size,
+    /// Exact manifest contents; works wherever the folder is.
+    Manifest,
+    /// Manifest plus path-bound managed verification and portable checks.
+    Full,
 }
 
 enum Folder {
@@ -769,6 +1122,16 @@ enum Folder {
         detail: Option<String>,
         size: Option<(u64, u64)>,
     },
+}
+
+impl Folder {
+    fn held(
+        hold: InstallationGenerationHold,
+        detail: Option<String>,
+        size: Option<(u64, u64)>,
+    ) -> Self {
+        Self::Held { hold, detail, size }
+    }
 }
 
 struct ObservedGenerations {
@@ -793,6 +1156,21 @@ impl ObservedGenerations {
             resumes_interrupted: false,
             plan_sha256,
         })
+    }
+}
+
+fn recorded_plan(
+    record: ReclamationRecord,
+    inventory: InstallationGenerationInventory,
+    resumes_interrupted: bool,
+) -> InstallationReclamationPlan {
+    InstallationReclamationPlan {
+        port_id: record.port_id,
+        reclaim_bytes: total_bytes(&record.generations),
+        reclaim: record.generations,
+        inventory,
+        resumes_interrupted,
+        plan_sha256: record.plan_sha256,
     }
 }
 
@@ -851,31 +1229,116 @@ fn remove_cleanup_roots(paths: &[crate::output_root::RemovalPaths]) -> Result<()
     Ok(())
 }
 
+/// Remove `root` and the folders under it only where they hold no files.
+fn remove_empty_directories(root: &Path) -> Result<()> {
+    let metadata = match fs::symlink_metadata(root) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    if !metadata.is_dir() {
+        return Ok(());
+    }
+    for entry in fs::read_dir(root)? {
+        remove_empty_directories(&entry?.path())?;
+    }
+    if fs::read_dir(root)?.next().is_none() {
+        fs::remove_dir(root)?;
+    }
+    Ok(())
+}
+
 fn total_bytes(generations: &[ReclaimableGeneration]) -> u64 {
     generations.iter().fold(0, |total, generation| {
         total.saturating_add(generation.bytes)
     })
 }
 
+fn recovery_required_if_unknown(error: PortcoveError) -> PortcoveError {
+    if error.failure.mutation_state == crate::MutationState::Unknown {
+        error.with_mutation_state(crate::MutationState::RecoveryRequired)
+    } else {
+        error
+    }
+}
+
 fn stale() -> PortcoveError {
     PortcoveError::conflict(
-        "installations changed after review; nothing was removed. Review the cleanup again",
+        "Installed versions changed after review, so nothing was removed. Review the cleanup again.",
     )
     .with_mutation_state(crate::MutationState::NoChanges)
 }
 
+fn nothing_to_reclaim() -> PortcoveError {
+    PortcoveError::conflict("No old version can be removed, so nothing was changed.")
+        .with_mutation_state(crate::MutationState::NoChanges)
+}
+
+/// Supported next steps for clients that drive the CLI; player-facing text
+/// stays in the message.
+fn next_steps(port_id: &str, plan: Option<&str>) -> String {
+    let plan = plan.unwrap_or("PLAN_SHA256");
+    format!(
+        "finish: portcove installation reclaim {port_id} --expected-plan {plan}; cancel: portcove installation reclaim-abandon {port_id}"
+    )
+}
+
+fn pending_refusal(port_id: &str, record: &ReclamationRecord) -> PortcoveError {
+    PortcoveError::conflict(
+        "An earlier cleanup of old versions of this game was interrupted. Finish or cancel it before you change, switch, launch or remove versions.",
+    )
+    .with_mutation_state(crate::MutationState::NoChanges)
+    .detail("pending_plan_sha256", &record.plan_sha256)
+    .detail(
+        "install_ids",
+        record
+            .generations
+            .iter()
+            .map(|generation| generation.install.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
+    )
+    .detail("next_step", next_steps(port_id, Some(&record.plan_sha256)))
+}
+
+fn unreadable_refusal(port_id: &str, problem: &str) -> PortcoveError {
+    PortcoveError::conflict(
+        "An earlier cleanup of old versions of this game left a record Portcove cannot read. Cancel that cleanup before you change, switch, launch or remove versions.",
+    )
+    .with_mutation_state(crate::MutationState::NoChanges)
+    .detail("problem", problem)
+    .detail("next_step", next_steps(port_id, None))
+}
+
+/// The interrupted cleanup cannot continue; the record stays until cancelled.
+fn stranded(
+    port_id: &str,
+    record: &ReclamationRecord,
+    cause: &str,
+    install_id: &str,
+) -> PortcoveError {
+    PortcoveError::conflict(
+        "The interrupted cleanup of old versions cannot continue because a planned version changed. Cancel the cleanup to move its folders back.",
+    )
+    .with_mutation_state(crate::MutationState::RecoveryRequired)
+    .detail("cause", cause)
+    .detail("install_id", install_id)
+    .detail("pending_plan_sha256", &record.plan_sha256)
+    .detail("next_step", next_steps(port_id, Some(&record.plan_sha256)))
+}
+
+fn record_directory(library: &Library) -> PathBuf {
+    library.recovery_dir().join(RECORD_DIRECTORY)
+}
+
 fn record_path(library: &Library, port_id: &str) -> PathBuf {
-    library
-        .recovery_dir()
-        .join(RECORD_DIRECTORY)
-        .join(format!("{port_id}.json"))
+    record_directory(library).join(format!("{port_id}.json"))
 }
 
 fn read_record(library: &Library, port_id: &str) -> Result<Option<ReclamationRecord>> {
     let path = record_path(library, port_id);
     // Activation, launch and status read this on every call, so only the
     // Portcove-owned folder and file are checked, not the library's ancestors.
-    match fs::symlink_metadata(path.parent().unwrap_or(&path)) {
+    match fs::symlink_metadata(record_directory(library)) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
         Ok(metadata) if !metadata.is_dir() => return Err(unsafe_record()),
@@ -889,47 +1352,57 @@ fn read_record(library: &Library, port_id: &str) -> Result<Option<ReclamationRec
     let bytes =
         crate::path::read_bounded_regular(&path, MAX_RECORD_BYTES).map_err(|_| unsafe_record())?;
     let record: ReclamationRecord = serde_json::from_slice(&bytes).map_err(|error| {
-        PortcoveError::verification(
-            "the installation cleanup record is unreadable; it was kept for review",
-        )
-        .detail("cause", error.to_string())
+        PortcoveError::verification("the cleanup record is not valid")
+            .detail("cause", error.to_string())
     })?;
     if record.format != RECORD_FORMAT || record.port_id != port_id {
         return Err(PortcoveError::verification(
-            "the installation cleanup record belongs to another format or game; it was kept for review",
+            "the cleanup record belongs to another format or game",
         ));
     }
     Ok(Some(record))
 }
 
 fn unsafe_record() -> PortcoveError {
-    PortcoveError::verification(
-        "the installation cleanup record is not a regular file in its own folder; it was kept for review",
-    )
+    PortcoveError::verification("the cleanup record is not a regular file in its own folder")
 }
 
 fn write_record(library: &Library, record: &ReclamationRecord) -> Result<()> {
-    let path = record_path(library, &record.port_id);
-    let parent = path
-        .parent()
-        .ok_or_else(|| PortcoveError::state("cleanup record has no folder"))?;
-    fs::create_dir_all(parent)?;
-    if fs::symlink_metadata(parent)?.file_type().is_symlink() {
+    let directory = record_directory(library);
+    fs::create_dir_all(&directory)?;
+    if fs::symlink_metadata(&directory)?.file_type().is_symlink() {
         return Err(unsafe_record());
     }
-    crate::durability::write_json_atomically(&path, record, true)
+    crate::durability::write_json_atomically(&record_path(library, &record.port_id), record, true)
+}
+
+fn sync_record_directory(library: &Library) -> Result<()> {
+    crate::durability::sync_publication(&record_directory(library))
+}
+
+/// Remove the record and flush its folder so a crash cannot revive it.
+fn drop_record(library: &Library, port_id: &str) -> Result<()> {
+    fs::remove_file(record_path(library, port_id))?;
+    sync_record_directory(library)
 }
 
 /// The interrupted reclamation of `port_id`, with each planned installation's
-/// current location, or `None`.
+/// current location, or `None`. An unreadable record is reported with its
+/// problem instead of failing.
 pub(crate) fn pending_reclamation(
     library: &Library,
     port_id: &str,
 ) -> Result<Option<PendingReclamation>> {
-    let Some(record) =
-        read_record(library, port_id)?.filter(|record| record.phase == RecordPhase::Pending)
-    else {
-        return Ok(None);
+    let record = match record_state(library, port_id) {
+        RecordState::Absent | RecordState::Completed(_) => return Ok(None),
+        RecordState::Unreadable(problem) => {
+            return Ok(Some(PendingReclamation {
+                plan_sha256: None,
+                generations: Vec::new(),
+                problem: Some(problem),
+            }));
+        }
+        RecordState::Pending(record) => record,
     };
     let connection = library.connection()?;
     let mut generations = Vec::new();
@@ -951,53 +1424,60 @@ pub(crate) fn pending_reclamation(
         });
     }
     Ok(Some(PendingReclamation {
-        plan_sha256: record.plan_sha256,
+        plan_sha256: Some(record.plan_sha256),
         generations,
+        problem: None,
     }))
 }
 
-fn pending_refusal(record: &ReclamationRecord) -> PortcoveError {
-    PortcoveError::conflict(
-        "An interrupted cleanup of superseded versions must finish first. Run `installation reclaim` with its plan to resume it.",
-    )
-    .with_mutation_state(crate::MutationState::NoChanges)
-    .detail("pending_plan_sha256", &record.plan_sha256)
-    .detail(
-        "install_ids",
-        record
-            .generations
-            .iter()
-            .map(|generation| generation.install.id.as_str())
-            .collect::<Vec<_>>()
-            .join(", "),
-    )
-}
-
-/// Selecting, activating, binding, staging or removing any version of the port
-/// waits while an interrupted reclamation may have folders quarantined.
+/// Selecting, activating, binding, staging, relocating or removing any
+/// version of the port waits while an interrupted reclamation may have
+/// folders quarantined.
 pub(crate) fn require_no_pending_reclamation(library: &Library, port_id: &str) -> Result<()> {
-    match read_record(library, port_id)? {
-        Some(record) if record.phase == RecordPhase::Pending => Err(pending_refusal(&record)),
-        _ => Ok(()),
+    match record_state(library, port_id) {
+        RecordState::Pending(record) => Err(pending_refusal(port_id, &record)),
+        RecordState::Unreadable(problem) => Err(unreadable_refusal(port_id, &problem)),
+        RecordState::Absent | RecordState::Completed(_) => Ok(()),
     }
 }
 
-/// Launching waits only when the launched installation is in the interrupted plan.
+/// Launching waits when the launched installation is in the interrupted plan,
+/// or when the record cannot be read to tell.
 pub(crate) fn require_not_pending_reclamation(
     library: &Library,
     port_id: &str,
     install_id: &str,
 ) -> Result<()> {
-    match read_record(library, port_id)? {
-        Some(record)
-            if record.phase == RecordPhase::Pending
-                && record
-                    .generations
-                    .iter()
-                    .any(|generation| generation.install.id == install_id) =>
+    match record_state(library, port_id) {
+        RecordState::Pending(record)
+            if record
+                .generations
+                .iter()
+                .any(|generation| generation.install.id == install_id) =>
         {
-            Err(pending_refusal(&record))
+            Err(pending_refusal(port_id, &record))
         }
+        RecordState::Unreadable(problem) => Err(unreadable_refusal(port_id, &problem)),
         _ => Ok(()),
     }
+}
+
+/// Whole-library moves rewrite every installation path, so they wait for
+/// every port's interrupted cleanup.
+pub(crate) fn require_no_pending_reclamations(library: &Library) -> Result<()> {
+    let directory = record_directory(library);
+    let entries = match fs::read_dir(&directory) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        other => other?,
+    };
+    for entry in entries {
+        let name = entry?.file_name();
+        let name = name.to_string_lossy();
+        if let Some(port_id) = name.strip_suffix(".json")
+            && !port_id.contains(".unreadable-")
+        {
+            require_no_pending_reclamation(library, port_id)?;
+        }
+    }
+    Ok(())
 }

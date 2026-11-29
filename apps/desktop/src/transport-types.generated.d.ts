@@ -1688,6 +1688,7 @@ export interface TransportOutputs {
   host_tool_status: HostToolStatus;
   install_plan: InstallPlan;
   installation_generation_inventory: InstallationGenerationInventory;
+  installation_reclamation_abandonment: OutputInstallationReclamationAbandonment;
   installation_reclamation_plan: OutputInstallationReclamationPlan;
   installation_reclamation_result: OutputInstallationReclamationResult;
   jakmods_catalog: OutputJakmodsCatalog;
@@ -2401,7 +2402,15 @@ export interface UpstreamActivity {
  */
 export interface PendingReclamation {
   generations: PendingReclamationGeneration[];
-  plan_sha256: string;
+  /**
+   * Absent when the cleanup record cannot be read.
+   */
+  plan_sha256: string | null;
+  /**
+   * Why the cleanup record cannot be read. Versions of this game stay held
+   * until the cleanup is cancelled.
+   */
+  problem?: string | null;
   [k: string]: unknown;
 }
 export interface PendingReclamationGeneration {
@@ -5567,6 +5576,38 @@ export interface InstallationGenerationHoldReason {
    */
   detail?: string | null;
   hold: InstallationGenerationHold;
+  [k: string]: unknown;
+}
+/**
+ * The outcome of cancelling an interrupted reclamation.
+ */
+export interface OutputInstallationReclamationAbandonment {
+  /**
+   * Absent when the cleanup record could not be read.
+   */
+  plan_sha256: string | null;
+  port_id: string;
+  /**
+   * An unreadable cleanup record, moved aside for review.
+   */
+  preserved_record?: string | null;
+  /**
+   * Installations whose folders are back at their registered location.
+   */
+  restored: string[];
+  /**
+   * Installations Portcove could not put back, with where their files are.
+   */
+  unrestored: UnrestoredGeneration[];
+  [k: string]: unknown;
+}
+export interface UnrestoredGeneration {
+  install_id: string;
+  /**
+   * Where the folder's files are now, when known.
+   */
+  path: string | null;
+  reason: string;
   [k: string]: unknown;
 }
 /**

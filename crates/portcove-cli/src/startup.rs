@@ -212,7 +212,8 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             | InstallationCommand::ReferenceBind { .. }
             | InstallationCommand::ReferenceRemove { .. }
             | InstallationCommand::ReferenceRetire { .. }
-            | InstallationCommand::Reclaim { .. } => Recovering,
+            | InstallationCommand::Reclaim { .. }
+            | InstallationCommand::ReclaimAbandon { .. } => Recovering,
             #[cfg(feature = "qualification-fixtures")]
             InstallationCommand::QualificationUpdatePlan { .. } => ReadOnly,
             #[cfg(feature = "qualification-fixtures")]

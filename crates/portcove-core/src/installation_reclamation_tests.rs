@@ -234,7 +234,10 @@ fn interrupted_apply_resumes_from_its_record_at_every_checkpoint() {
         // The interrupted plan is reported and blocks other cleanup.
         let inventory = service.installation_generations(PORT).unwrap();
         let pending = inventory.pending_reclamation.as_ref().unwrap();
-        assert_eq!(pending.plan_sha256, plan.plan_sha256);
+        assert_eq!(
+            pending.plan_sha256.as_deref(),
+            Some(plan.plan_sha256.as_str())
+        );
         assert_eq!(pending.generations[0].install_id, first.id);
         assert_eq!(
             pending.generations[0].quarantined,
@@ -363,7 +366,10 @@ fn an_interrupted_cleanup_refuses_selection_activation_binding_and_launch_until_
     // Status reports the pending cleanup and the quarantined installation.
     let status = library.status(PORT, crate::ReleaseChannel::Stable).unwrap();
     let pending = status.pending_reclamation.unwrap();
-    assert_eq!(pending.plan_sha256, plan.plan_sha256);
+    assert_eq!(
+        pending.plan_sha256.as_deref(),
+        Some(plan.plan_sha256.as_str())
+    );
     assert!(pending.generations[0].quarantined && !pending.generations[0].record_removed);
 
     refused(library.rollback(PORT).map(drop), "rollback");
@@ -600,39 +606,375 @@ fn links_inside_a_generation_keep_it() {
     assert!(target.is_dir());
 }
 
+fn player_file_hold(inventory: &InstallationGenerationInventory, id: &str) -> String {
+    let generation = inventory
+        .generations
+        .iter()
+        .find(|generation| generation.install.id == id)
+        .unwrap();
+    assert!(!generation.reclaimable);
+    let [reason] = generation.holds.as_slice() else {
+        panic!("expected exactly one hold: {:?}", generation.holds);
+    };
+    assert_eq!(
+        reason.hold,
+        InstallationGenerationHold::PlayerFilesPresent,
+        "{reason:?}"
+    );
+    reason.detail.clone().unwrap()
+}
+
 #[test]
 fn player_files_inside_a_portable_generation_keep_it() {
     let catalog = Catalog::embedded().unwrap();
     let platform = Platform::current().unwrap();
-    let Some(port) = catalog.ports().iter().find(|port| {
-        port.adapter == AdapterKind::NativePortable
-            && port
-                .executable_hints
-                .get(&platform)
-                .is_some_and(|hints| !hints.is_empty())
-            && crate::InstallQualification::from_catalog(&catalog, &port.id, platform).is_ok()
-    }) else {
-        return;
-    };
+    let port = catalog
+        .ports()
+        .iter()
+        .find(|port| {
+            port.adapter == AdapterKind::NativePortable
+                && port
+                    .executable_hints
+                    .get(&platform)
+                    .is_some_and(|hints| !hints.is_empty())
+                && crate::InstallQualification::from_catalog(&catalog, &port.id, platform).is_ok()
+        })
+        .expect("the embedded catalog has a native-portable port for this platform");
     let temporary = tempfile::tempdir().unwrap();
     let library = Library::open(temporary.path().join("library")).unwrap();
     let first = install_fixture_port(&library, &catalog, &port.id, "first", "v1", b"one", true);
     install_fixture_port(&library, &catalog, &port.id, "second", "v2", b"two", true);
     install_fixture_port(&library, &catalog, &port.id, "third", "v3", b"three", true);
     let service = PortcoveService::new_read_only(library).unwrap();
+    // The untouched fixture is reclaimable, so the hold below is the save's.
+    assert!(
+        service
+            .installation_generations(&port.id)
+            .unwrap()
+            .generations
+            .iter()
+            .any(|generation| generation.install.id == first.id && generation.reclaimable)
+    );
     let saved = first.path.join("player-save.dat");
     fs::write(&saved, b"portable progress").unwrap();
-    let inventory = service.installation_generations(&port.id).unwrap();
-    let generation = inventory
+    let detail = player_file_hold(
+        &service.installation_generations(&port.id).unwrap(),
+        &first.id,
+    );
+    assert!(detail.contains("player-save.dat"), "{detail}");
+    assert_eq!(fs::read(saved).unwrap(), b"portable progress");
+}
+
+#[test]
+fn unshipped_files_keep_a_generation_for_every_adapter() {
+    // `starship` is not a portable adapter; its unshipped files still count.
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let config = first.path.join("saves/slot2.sav");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(&config, b"progress the game wrote next to itself").unwrap();
+    let detail = player_file_hold(&service.installation_generations(PORT).unwrap(), &first.id);
+    assert!(detail.contains("saves/slot2.sav"), "{detail}");
+    assert!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .reclaim
+            .is_empty()
+    );
+}
+
+/// Four activations: `first` and `second` are superseded and reclaimable.
+fn four_generations() -> (tempfile::TempDir, PortcoveService, [InstallRecord; 4]) {
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let first = install(&library, "first", b"first superseded runtime", true);
+    let second = install(&library, "second", b"second superseded runtime", true);
+    let third = install(&library, "third", b"third rollback runtime", true);
+    let fourth = install(&library, "fourth", b"fourth active runtime", true);
+    let service = PortcoveService::new_read_only(library).unwrap();
+    (temporary, service, [first, second, third, fourth])
+}
+
+/// Interrupts apply after the first planned folder moved, then reopens.
+fn interrupted_after_first_move(
+    temporary: &tempfile::TempDir,
+    service: PortcoveService,
+) -> (PortcoveService, String) {
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    assert_eq!(plan.reclaim.len(), 2);
+    let faulty = PortcoveService::with_faults(
+        service.library().clone(),
+        Arc::new(FailAt(
+            LifecycleFaultPoint::ReclamationGenerationQuarantined,
+        )),
+    )
+    .unwrap();
+    let consent = faulty
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    let error = faulty
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::RecoveryRequired
+    );
+    drop(faulty);
+    drop(service);
+    let service =
+        PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    (service, plan.plan_sha256)
+}
+
+#[test]
+fn a_rename_failing_partway_is_reported_and_resumes_cleanly() {
+    let (temporary, service, [first, second, third, fourth]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    // Doctor attributes the moved folder to the cleanup, not to stale metadata.
+    let repair = service.repair_plan().unwrap();
+    let item = repair
+        .items
+        .iter()
+        .find(|item| item.path.as_deref() == Some(first.path.as_path()))
+        .unwrap();
+    assert_eq!(item.kind, crate::RepairItemKind::CleanupPending);
+    assert!(item.proposed_action.contains(&plan));
+    let pending = service
+        .installation_generations(PORT)
+        .unwrap()
+        .pending_reclamation
+        .unwrap();
+    let moved = pending
         .generations
         .iter()
-        .find(|generation| generation.install.id == first.id)
+        .map(|generation| (generation.install_id.as_str(), generation.quarantined))
+        .collect::<Vec<_>>();
+    assert_eq!(moved, [("first", true), ("second", false)]);
+    assert!(!first.path.exists() && second.path.is_dir());
+    let resumed = apply(&service, &plan).unwrap();
+    assert!(resumed.resumed);
+    assert!(!first.path.exists() && !second.path.exists());
+    assert!(third.path.is_dir() && fourth.path.is_dir());
+}
+
+#[test]
+fn resume_moves_everything_back_when_contents_changed_after_interruption() {
+    let (temporary, service, [first, second, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    // The game kept running from the unmoved version and saved into it.
+    let save = second.path.join("save.dat");
+    fs::write(&save, b"progress written after the interruption").unwrap();
+    let error = apply(&service, &plan).unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::Conflict);
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::NoChanges
+    );
+    assert_eq!(error.details["install_ids"], "second");
+    assert!(first.path.is_dir(), "the moved folder is back");
+    assert_eq!(
+        fs::read(&save).unwrap(),
+        b"progress written after the interruption"
+    );
+    assert!(row_exists(&service, &first.id) && row_exists(&service, &second.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    let inventory = service.installation_generations(PORT).unwrap();
+    assert!(inventory.pending_reclamation.is_none());
+    assert!(
+        inventory
+            .generations
+            .iter()
+            .any(|g| g.install.id == first.id && g.reclaimable)
+    );
+}
+
+#[test]
+fn a_missing_folder_strands_the_resume_until_the_cleanup_is_cancelled() {
+    let (temporary, service, [first, second, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    fs::remove_dir_all(&second.path).unwrap();
+    let error = apply(&service, &plan).unwrap_err();
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::RecoveryRequired
+    );
+    assert!(error.details["next_step"].contains("reclaim-abandon"));
+    assert!(read_record(service.library(), PORT).unwrap().is_some());
+
+    // A cancel for another plan is refused; the pending plan cancels.
+    assert!(
+        service
+            .abandon_installation_reclamation(PORT, Some("other"))
+            .is_err()
+    );
+    let abandoned = service
+        .abandon_installation_reclamation(PORT, Some(&plan))
         .unwrap();
-    assert!(!generation.reclaimable, "{:?}", generation.holds);
-    assert!(generation.holds.iter().any(|reason| matches!(
-        reason.hold,
-        InstallationGenerationHold::PlayerFilesPresent
-            | InstallationGenerationHold::UnclassifiedContents
-    )));
-    assert_eq!(fs::read(saved).unwrap(), b"portable progress");
+    assert_eq!(abandoned.restored, ["first"]);
+    assert_eq!(abandoned.unrestored.len(), 1);
+    assert_eq!(abandoned.unrestored[0].install_id, "second");
+    assert!(first.path.is_dir() && row_exists(&service, &first.id));
+    assert!(
+        service
+            .library()
+            .status(PORT, crate::ReleaseChannel::Stable)
+            .unwrap()
+            .pending_reclamation
+            .is_none()
+    );
+    assert!(
+        !fs::read_dir(service.library().recovery_dir())
+            .unwrap()
+            .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY),
+        "empty quarantine folders are removed"
+    );
+    // The port works again.
+    service.library().rollback(PORT).unwrap();
+}
+
+#[test]
+fn cancelling_after_quarantine_restores_every_folder_and_deletes_nothing() {
+    let (temporary, service, [first, second, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    let abandoned = service
+        .abandon_installation_reclamation(PORT, None)
+        .unwrap();
+    assert_eq!(abandoned.plan_sha256.as_deref(), Some(plan.as_str()));
+    assert_eq!(abandoned.restored, ["first", "second"]);
+    assert!(abandoned.unrestored.is_empty());
+    assert!(first.path.is_dir() && second.path.is_dir());
+    assert!(
+        service
+            .abandon_installation_reclamation(PORT, None)
+            .is_err(),
+        "nothing left to cancel"
+    );
+}
+
+#[test]
+fn relocation_rollback_and_removal_wait_for_an_interrupted_cleanup() {
+    let (temporary, service, _) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    let refused = |error: PortcoveError| {
+        assert_eq!(error.code, crate::ErrorCode::Conflict);
+        assert_eq!(error.details["pending_plan_sha256"], plan);
+    };
+    refused(
+        service
+            .plan_output_relocation(PORT, &temporary.path().join("elsewhere"))
+            .unwrap_err(),
+    );
+    refused(service.library().rollback(PORT).unwrap_err());
+    refused(service.preview_removal(PORT).unwrap_err());
+    refused(service.library().remove_port(PORT).unwrap_err());
+    assert!(apply(&service, &plan).unwrap().resumed);
+}
+
+#[test]
+fn an_unreadable_record_holds_only_its_port_and_can_be_cancelled() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let path = record_path(service.library(), PORT);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, b"{ not a record").unwrap();
+    // Library status still works and reports the problem for this port.
+    let status = service
+        .library()
+        .status(PORT, crate::ReleaseChannel::Stable)
+        .unwrap();
+    let pending = status.pending_reclamation.unwrap();
+    assert!(pending.plan_sha256.is_none() && pending.problem.is_some());
+    assert!(
+        service
+            .library()
+            .status("shipwright", crate::ReleaseChannel::Stable)
+            .unwrap()
+            .pending_reclamation
+            .is_none()
+    );
+    assert!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id)
+            .contains(&InstallationGenerationHold::ReclamationPending)
+    );
+    assert!(service.library().rollback(PORT).is_err());
+    assert!(
+        service
+            .library()
+            .create_launch_session(&launch_session(&first))
+            .is_err()
+    );
+    let abandoned = service
+        .abandon_installation_reclamation(PORT, None)
+        .unwrap();
+    let preserved = abandoned.preserved_record.unwrap();
+    assert_eq!(fs::read(&preserved).unwrap(), b"{ not a record");
+    assert!(
+        service
+            .library()
+            .status(PORT, crate::ReleaseChannel::Stable)
+            .unwrap()
+            .pending_reclamation
+            .is_none()
+    );
+    service.library().rollback(PORT).unwrap();
+}
+
+#[test]
+fn pending_carries_setup_switches_and_file_preservation_keep_generations() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let connection = service.library().connection().unwrap();
+    connection
+        .execute(
+            "INSERT INTO carried_files(install_id, path, state, sha256, source_install_id, lineage, format)
+             VALUES ('third', 'saves/slot1.sav', 'pending', ?1, 'first', 'lineage', 1)",
+            ["a".repeat(64)],
+        )
+        .unwrap();
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::CarryPending]
+    );
+    connection.execute("DELETE FROM carried_files", []).unwrap();
+
+    let layout = crate::profile_deploy::Layout::for_user(&service.library().user_dir(PORT));
+    fs::create_dir_all(layout.journal().parent().unwrap()).unwrap();
+    fs::write(layout.journal(), b"{}").unwrap();
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::SetupSwitchPending]
+    );
+    fs::remove_file(layout.journal()).unwrap();
+
+    let preservation = layout.store().join("file-preservation.json");
+    fs::create_dir_all(preservation.parent().unwrap()).unwrap();
+    fs::write(&preservation, b"{}").unwrap();
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::FilePreservationPending]
+    );
+    fs::remove_file(preservation).unwrap();
+    assert!(holds_of(&service.installation_generations(PORT).unwrap(), &first.id).is_empty());
+}
+
+#[test]
+fn a_registered_folder_nested_inside_a_generation_keeps_both() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let mut nested = first.clone();
+    nested.id = "nested".into();
+    nested.path = first.path.join("nested");
+    fs::create_dir_all(&nested.path).unwrap();
+    service.library().register_install(&nested, false).unwrap();
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute("UPDATE installs SET staged=0 WHERE id='nested'", [])
+        .unwrap();
+    let inventory = service.installation_generations(PORT).unwrap();
+    for id in ["first", "nested"] {
+        assert_eq!(
+            holds_of(&inventory, id),
+            [InstallationGenerationHold::NotPortcoveOwned],
+            "{id}"
+        );
+    }
 }
