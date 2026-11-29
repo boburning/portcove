@@ -51,6 +51,9 @@ function fakeGitHub() {
   const tagRuns: Record<string, Run[]> = {};
   const releases: Record<string, unknown> = {};
   const calls: string[] = [];
+  /** Completed runs per producer (newest first) and the workflow_run reconciles. */
+  const completed: Record<string, { id: number; run_attempt: number; updated_at: string }[]> = {};
+  const reconciles: { id: number; display_title: string; status: string }[] = [];
   let onEnable: (file: string) => void = () => {};
   const unreadableAfterEnable = new Set<string>();
   const unreadable = new Set<string>();
@@ -94,6 +97,10 @@ function fakeGitHub() {
         const params = new URLSearchParams(query);
         const branch = params.get("branch");
         if (branch) return Promise.resolve({ workflow_runs: tagRuns[branch] ?? [] });
+        if (params.get("status") === "completed")
+          return Promise.resolve({ workflow_runs: completed[file] ?? [] });
+        if (params.get("event") === "workflow_run")
+          return Promise.resolve({ workflow_runs: file === "pages-deploy.yml" ? reconciles : [] });
         // Exact per-workflow count for one status (the fallback).
         return Promise.resolve({
           total_count: params.get("status") === "in_progress" ? (running[file] ?? 0) : 0,
@@ -155,6 +162,8 @@ function fakeGitHub() {
     tagRuns,
     releases,
     calls,
+    completed,
+    reconciles,
     /** A new commit on main touching `files`. */
     commit: (sha: string, files: string[] = []) => {
       history.push(sha);
@@ -734,6 +743,40 @@ void test("without a proven disabled interval for app-release.yml every new tag 
   assert.equal(settled.reports[0]?.verdict, "recover");
 });
 
+/** Module specifiers a source loads: static `import … from` and `export … from`,
+ * side-effect `import "./x"`, and `import()` with a literal specifier (quoted,
+ * or a template literal without substitutions). A computed `import()` cannot be
+ * resolved statically, so it fails the test instead of being skipped. */
+function importSpecifiers(source: string) {
+  const specifiers: string[] = [];
+  for (const match of source.matchAll(
+    /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)(?:(["'])([^"'\n]+)\1|`([^`$\n]+)`)/gu,
+  ))
+    specifiers.push(match[2] ?? match[3]!);
+  const computed = /\bimport\s*\(\s*(?!["'][^"'\n]+["']\s*\)|`[^`$\n]+`\s*\))/u.exec(source);
+  assert.equal(computed, null, `a computed import() cannot be resolved: ${computed?.[0]}`);
+  return specifiers;
+}
+
+void test("the import scan covers static, re-export, side-effect and literal dynamic imports", () => {
+  assert.deepEqual(
+    importSpecifiers(
+      [
+        'import { a } from "./a.mts";',
+        "export { b } from './b.mts';",
+        'import "./side-effect.mts";',
+        "import './single.mts';",
+        'const c = await import("./c.mts");',
+        "const d = await import(`./d.mts`);",
+        'import type { E } from "./e.mts";',
+      ].join("\n"),
+    ),
+    ["./a.mts", "./b.mts", "./side-effect.mts", "./single.mts", "./c.mts", "./d.mts", "./e.mts"],
+  );
+  assert.throws(() => importSpecifiers("await import(name);"), /computed import\(\)/u);
+  assert.throws(() => importSpecifiers("await import(`./${name}.mts`);"), /computed import\(\)/u);
+});
+
 void test("the gate paths are exactly the Pages workflows, the runtime manifests and the import closure of pages-site.mts", () => {
   const root = path.resolve(import.meta.dirname, "..");
   const closure = new Set<string>();
@@ -744,8 +787,7 @@ void test("the gate paths are exactly the Pages workflows, the runtime manifests
     if (closure.has(file)) continue;
     closure.add(file);
     const source = readFileSync(path.join(root, file), "utf8");
-    for (const match of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+)["']/gu)) {
-      const specifier = match[1]!;
+    for (const specifier of importSpecifiers(source)) {
       if (specifier.startsWith(".")) {
         const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
         assert.ok(existsSync(path.join(root, target)), `${file} imports a missing ${specifier}`);
@@ -921,6 +963,164 @@ void test("a status whose runs span pages falls back to exact per-workflow count
   );
 });
 
+void test("B1: check and pause wait for the reconcile each recently completed producer run starts", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { git: gh.git, log: quiet });
+  const record = readRecord(file);
+  const finished = Date.parse("2026-11-30T10:00:00Z");
+  const at = (minutes: number) => () => new Date(finished + minutes * 60_000);
+  gh.completed["catalog-publish.yml"] = [
+    { id: 501, run_attempt: 1, updated_at: new Date(finished).toISOString() },
+    { id: 400, run_attempt: 1, updated_at: "2026-11-30T08:00:00Z" },
+  ];
+  // Finished two minutes ago and its reconcile has not appeared: not settled,
+  // although the controller reads drained.
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(2) }),
+    /catalog-publish\.yml run 501 attempt 1 \(no reconcile yet; settles at 2026-11-30T10:10:00\.000Z\)/u,
+  );
+  // Its reconcile appeared and is queued behind the pages group.
+  gh.reconciles.push({
+    id: 900,
+    display_title: "Pages deploy (workflow_run, after producer run 501 attempt 1)",
+    status: "pending",
+  });
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(3) }),
+    /catalog-publish\.yml run 501 attempt 1 \(reconcile 900 pending\)/u,
+  );
+  // Completed: settled. The drain is read after the settle check, so a
+  // reconcile that appears between the two reads is still caught.
+  gh.reconciles[0]!.status = "completed";
+  gh.calls.length = 0;
+  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(4) });
+  const settle = gh.calls.findIndex((call) => call.includes("event=workflow_run"));
+  const drains = gh.calls.flatMap((call, index) =>
+    call.includes("/actions/runs?status=") ? [index] : [],
+  );
+  assert.ok(settle >= 0 && drains.at(-1)! > settle, "the controller drain is read last");
+  // A re-run keeps the run ID: its attempt starts a reconcile of its own, and
+  // the first attempt's completed reconcile does not settle it.
+  gh.completed["catalog-publish.yml"][0] = {
+    id: 501,
+    run_attempt: 2,
+    updated_at: new Date(finished + 5 * 60_000).toISOString(),
+  };
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(6) }),
+    /catalog-publish\.yml run 501 attempt 2 \(no reconcile yet; settles at 2026-11-30T10:15:00\.000Z\)/u,
+  );
+  gh.reconciles.push({
+    id: 902,
+    display_title: "Pages deploy (workflow_run, after producer run 501 attempt 2)",
+    status: "completed",
+  });
+  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(7) });
+  // A producer run whose completion starts no reconcile (B3) settles once the
+  // interval has passed.
+  gh.completed["nightly-preview.yml"] = [
+    { id: 777, run_attempt: 1, updated_at: new Date(finished).toISOString() },
+  ];
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(9) }),
+    /nightly-preview\.yml run 777 attempt 1 \(no reconcile yet/u,
+  );
+  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(11) });
+  // A full page whose oldest run is recent may hide another recent run.
+  gh.completed["withdraw-release.yml"] = Array.from({ length: 100 }, (_, index) => ({
+    id: 2000 - index,
+    run_attempt: 1,
+    updated_at: new Date(finished + 30 * 60_000).toISOString(),
+  }));
+  await assert.rejects(
+    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(31) }),
+    /withdraw-release\.yml \(more runs completed in the last 10 minutes than one page holds\)/u,
+  );
+});
+
+void test("B1: pause waits past the drain until the last producer run's reconcile completes", async () => {
+  const gh = fakeGitHub();
+  const finished = Date.parse("2026-11-30T10:00:00Z");
+  const now = () => new Date(finished + 60_000);
+  gh.running["catalog-publish.yml"] = 1;
+  const log: string[] = [];
+  let polls = 0;
+  await pause(gh.api, recordFile(), rehearsal, {
+    git: gh.git,
+    log: (line) => log.push(line),
+    now,
+    sleep: () => {
+      polls += 1;
+      if (polls === 1) {
+        // The producer finishes; its reconcile has not started yet.
+        gh.running["catalog-publish.yml"] = 0;
+        gh.completed["catalog-publish.yml"] = [
+          { id: 601, run_attempt: 1, updated_at: new Date(finished).toISOString() },
+        ];
+      } else if (polls === 2) {
+        gh.reconciles.push({
+          id: 901,
+          display_title: "Pages deploy (workflow_run, after producer run 601 attempt 1)",
+          status: "in_progress",
+        });
+        gh.running["pages-deploy.yml"] = 1;
+      } else {
+        gh.reconciles[0]!.status = "completed";
+        gh.running["pages-deploy.yml"] = 0;
+      }
+      return Promise.resolve();
+    },
+  });
+  assert.equal(polls, 3);
+  assert.deepEqual(
+    log.filter((line) => line.startsWith("Waiting for")),
+    [
+      "Waiting for: catalog-publish.yml (1)",
+      "Waiting for: catalog-publish.yml run 601 attempt 1 (no reconcile yet; settles at 2026-11-30T10:10:00.000Z)",
+      "Waiting for: pages-deploy.yml (1)",
+    ],
+  );
+});
+
+void test("F3: a transient run-list failure is retried within the poll; any other fails at once", async () => {
+  const { ApiError, runsInFlight, transientRetryDelays } =
+    await import("./pages-publishing-pause.mts");
+  const gh = fakeGitHub();
+  gh.running["pages-deploy.yml"] = 1;
+  const flaky = (statuses: (number | null)[]): Api => {
+    const queue = [...statuses];
+    return (method, pathname) => {
+      if (pathname.includes("/actions/runs?status=requested") && queue.length) {
+        const status = queue.shift()!;
+        return Promise.reject(new ApiError(`${method} ${pathname} returned ${status}`, status));
+      }
+      return gh.api(method, pathname);
+    };
+  };
+  for (const statuses of [[503, 403], [null], [429, 502]]) {
+    const slept: number[] = [];
+    const counts = await runsInFlight(flaky(statuses), controllers, (ms) => {
+      slept.push(ms);
+      return Promise.resolve();
+    });
+    assert.deepEqual(counts, { "pages-deploy.yml": 1 });
+    assert.deepEqual(slept, transientRetryDelays.slice(0, statuses.length));
+  }
+  // Exhausted retries fail closed, never an empty queue.
+  await assert.rejects(runsInFlight(flaky([503, 503, 503]), controllers, noWait), /returned 503/u);
+  // A permanent answer is not retried.
+  let slept = 0;
+  await assert.rejects(
+    runsInFlight(flaky([404]), controllers, () => {
+      slept += 1;
+      return Promise.resolve();
+    }),
+    /returned 404/u,
+  );
+  assert.equal(slept, 0);
+});
+
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
   const { restApi } = await import("./pages-publishing-pause.mts");
   const { createServer } = await import("node:http");
@@ -940,10 +1140,17 @@ void test("the REST adapter turns any failed or unreachable answer into a PauseE
     assert.deepEqual(await api("GET", "/ok"), { state: "active" });
     await assert.rejects(
       api("GET", "/runs"),
-      (error: unknown) => error instanceof PauseError && /returned 502/u.test(error.message),
+      (error: unknown) =>
+        error instanceof PauseError &&
+        /returned 502/u.test(error.message) &&
+        (error as PauseError & { status?: unknown }).status === 502,
     );
   } finally {
     server.close();
   }
-  await assert.rejects(restApi("http://127.0.0.1:9", "x")("GET", "/x"), PauseError);
+  await assert.rejects(
+    restApi("http://127.0.0.1:9", "x")("GET", "/x"),
+    (error: unknown) =>
+      error instanceof PauseError && (error as PauseError & { status?: unknown }).status === null,
+  );
 });

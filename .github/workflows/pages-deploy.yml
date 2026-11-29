@@ -23,12 +23,15 @@
 # backstop. A producer run whose jobs were all skipped (catalog publication
 # after pull-request CI) is ignored. The `workflow_run` reconcile uses the
 # reconciler budget (150), so it also heals a chain whose producer mirrors
-# deferred; it never rehearses (dispatch and schedule do).
+# deferred; it never rehearses (dispatch and schedule do). Its run name names
+# the producer run attempt (`after producer run <id> attempt <n>`), which the
+# publishing pause reads to wait for it (B1). Only a run of one of this repository's own producer
+# files, from one of their own trigger events, starts a reconcile (F1).
 #
 # Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
 # in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
 name: Pages deploy
-run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }})
+run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }}${{ github.event_name == 'workflow_run' && format(', after producer run {0} attempt {1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }})
 
 on:
   workflow_run:
@@ -59,6 +62,12 @@ on:
         description: Set by producers; skips reconciler maintenance
         type: boolean
         default: true
+      reconcile:
+        # B3, prepared: a producer whose completion starts no `workflow_run`
+        # reconcile calls the reconciler in its own run (`called: false`).
+        description: Set with called false by a producer run that starts no workflow_run reconcile; never rehearses
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -72,7 +81,21 @@ env:
 
 jobs:
   mode:
-    if: github.ref == 'refs/heads/main'
+    # F1: a `workflow_run` reconcile starts only for a run of this repository's
+    # own producer files from their own trigger events (the union of
+    # `producerWorkflows` in pages-site.mts). A fork pull request whose workflow
+    # merely carries a producer's name has another head repository, and any
+    # pull-request run has another event, so neither spends the shared token
+    # budget. Nothing else changes: the run uses main's workflow and scripts and
+    # reads only the producer run's jobs, so a run that did start would gain no
+    # write or deploy it does not already have. Inside a producer call
+    # (`inputs.called`) github.event is the caller's and is not checked.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || inputs.called == true ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["push","schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event) &&
+      contains(fromJSON('[".github/workflows/catalog-publish.yml",".github/workflows/nightly-preview.yml",".github/workflows/app-release.yml",".github/workflows/withdraw-release.yml"]'), github.event.workflow_run.path)))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -93,10 +116,12 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       # S1: a producer run whose every job was skipped touched nothing. Any
-      # read failure, or more jobs than one page, counts as work.
+      # read failure, or more jobs than one page, counts as work. Never inside
+      # a producer call (F4): there github.event is the caller's trigger, for
+      # example the CI run that started a catalog run.
       - name: Read whether the completed producer run did any work
         id: producer
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' && inputs.called != true
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
@@ -343,7 +368,7 @@ jobs:
     # Dispatch and schedule only: a rehearsal after every producer run would
     # spend the API budget for no gate value (S1).
     if: >-
-      always() && github.event_name != 'workflow_run' &&
+      always() && github.event_name != 'workflow_run' && inputs.reconcile != true &&
       needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

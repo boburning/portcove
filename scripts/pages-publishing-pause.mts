@@ -140,6 +140,27 @@ export const pagesPaths = [
 export const maximumWaitMinutes = 60;
 export const pollSeconds = 60;
 
+/** B1: producers whose completion starts a `workflow_run` reconcile
+ * (`pages-deploy.yml` names the producer run in its run name). */
+export const reconcileProducers = [
+  "catalog-publish.yml",
+  "nightly-preview.yml",
+  "app-release.yml",
+  "withdraw-release.yml",
+] as const;
+
+/** PH-21: how long after a producer run completes the pause waits for the
+ * reconcile its completion starts to appear. GitHub documents no delivery bound
+ * for `workflow_run` (UNKNOWN); 10 minutes is the event-latency allowance the
+ * superseded-deploy proof window already uses. A reconcile that has appeared
+ * is waited for until it completes, however long that takes. */
+export const reconcileSettleMinutes = 10;
+
+/** PH-21: retries of one run-list read within a poll after a transient answer
+ * (no response, 403 or 429 as a possible secondary rate limit, or 5xx), before
+ * the read fails closed. Any other answer fails at once. */
+export const transientRetryDelays = [5_000, 20_000] as const;
+
 /** Run statuses that are not completed. */
 export const activeStatuses = [
   "requested",
@@ -190,6 +211,35 @@ export type PauseEpoch = { at: string; step: string; build_type: string; tip: st
 
 export class PauseError extends Error {}
 
+/** A REST answer that was not a success; `status` is null when no response arrived. */
+export class ApiError extends PauseError {
+  readonly status: number | null;
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Whether a failed read may succeed when repeated shortly (F3). */
+export const transientFailure = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === null || error.status === 403 || error.status === 429 || error.status >= 500);
+
+const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** One run-list read, repeated after a transient failure (`transientRetryDelays`). */
+async function readRuns(api: Api, pathname: string, sleep: (ms: number) => Promise<void>) {
+  for (const delay of [0, ...transientRetryDelays]) {
+    if (delay) await sleep(delay);
+    try {
+      return await api("GET", pathname);
+    } catch (error) {
+      if (!transientFailure(error) || delay === transientRetryDelays.at(-1)) throw error;
+    }
+  }
+  throw new PauseError(`GET ${pathname} was not attempted`);
+}
+
 /** The REST calls this script makes; every non-success answer throws. */
 export type Api = (method: string, pathname: string) => Promise<unknown>;
 
@@ -210,9 +260,10 @@ export function restApi(
         signal: AbortSignal.timeout(60_000),
       });
     } catch (error) {
-      throw new PauseError(`${method} ${pathname} failed: ${errorMessage(error)}`);
+      throw new ApiError(`${method} ${pathname} failed: ${errorMessage(error)}`, null);
     }
-    if (!response.ok) throw new PauseError(`${method} ${pathname} returned ${response.status}`);
+    if (!response.ok)
+      throw new ApiError(`${method} ${pathname} returned ${response.status}`, response.status);
     return response.status === 204 ? null : await response.json();
   };
 }
@@ -256,12 +307,17 @@ export async function workflowState(api: Api, file: string) {
  * later can miss one) or whose page is inconsistent falls back to exact
  * per-workflow counts for that status. Any unreadable answer throws: never read
  * as none. */
-export async function runsInFlight(api: Api, files: readonly string[]) {
+export async function runsInFlight(
+  api: Api,
+  files: readonly string[],
+  sleep: (ms: number) => Promise<void> = realSleep,
+) {
   const counts: Record<string, number> = {};
   for (const status of activeStatuses) {
-    const value = await api(
-      "GET",
+    const value = await readRuns(
+      api,
       `/repos/${repository}/actions/runs?status=${status}&per_page=100`,
+      sleep,
     );
     const total = isRecord(value) ? value.total_count : undefined;
     const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
@@ -282,9 +338,10 @@ export async function runsInFlight(api: Api, files: readonly string[]) {
       continue;
     }
     for (const file of files) {
-      const exact = await api(
-        "GET",
+      const exact = await readRuns(
+        api,
         `/repos/${repository}/actions/workflows/${file}/runs?status=${status}&per_page=1`,
+        sleep,
       );
       const count = isRecord(exact) ? exact.total_count : undefined;
       if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
@@ -293,6 +350,77 @@ export async function runsInFlight(api: Api, files: readonly string[]) {
     }
   }
   return counts;
+}
+
+/** B1: the reconciles not yet settled. A producer run that completed within
+ * the last `reconcileSettleMinutes` starts a `pages-deploy.yml` reconcile
+ * (`workflow_run`) seconds to minutes later, which could land between a passing
+ * drain and a settings change. Each such run is settled once a reconcile named
+ * after it (`after producer run <id> attempt <n>` in its run name) has completed, or once
+ * the settle interval has passed with none appearing (the event may not fire at
+ * all, B3). Reads are newest first, 100 runs a page: a full page whose oldest
+ * run completed within the interval may hide another such run, so it is
+ * unsettled. Callers read the controller drain after this, so a reconcile that
+ * appears in between is still caught. Any unreadable answer throws. */
+export async function unsettledReconciles(
+  api: Api,
+  now: Date,
+  sleep: (ms: number) => Promise<void> = realSleep,
+) {
+  const cutoff = now.getTime() - reconcileSettleMinutes * 60_000;
+  const recent: { file: string; id: number; attempt: number; completed: number }[] = [];
+  const waiting: string[] = [];
+  for (const file of reconcileProducers) {
+    const value = await readRuns(
+      api,
+      `/repos/${repository}/actions/workflows/${file}/runs?status=completed&per_page=100`,
+      sleep,
+    );
+    const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
+    if (!runs) throw new PauseError(`${file}: the completed runs are unreadable`);
+    let oldest = Number.POSITIVE_INFINITY;
+    for (const run of runs) {
+      const id = isRecord(run) ? run.id : undefined;
+      const attempt = isRecord(run) ? run.run_attempt : undefined;
+      const completed =
+        isRecord(run) && typeof run.updated_at === "string" ? Date.parse(run.updated_at) : NaN;
+      if (typeof id !== "number" || typeof attempt !== "number" || !Number.isFinite(completed))
+        throw new PauseError(`${file}: a completed run is unreadable`);
+      if (completed >= cutoff) recent.push({ file, id, attempt, completed });
+      oldest = completed;
+    }
+    if (runs.length >= 100 && oldest >= cutoff)
+      waiting.push(
+        `${file} (more runs completed in the last ${reconcileSettleMinutes} minutes than one page holds)`,
+      );
+  }
+  if (!recent.length) return waiting;
+  const value = await readRuns(
+    api,
+    `/repos/${repository}/actions/workflows/${controllers[0]}/runs?event=workflow_run&per_page=100`,
+    sleep,
+  );
+  const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
+  if (!runs) throw new PauseError("the workflow_run reconciles are unreadable");
+  // Keyed by run and attempt: a re-run keeps its run ID, and each completed
+  // attempt starts a reconcile of its own.
+  const linked = new Map<string, { id: unknown; status: unknown }>();
+  for (const run of runs) {
+    const title = isRecord(run) && typeof run.display_title === "string" ? run.display_title : "";
+    const producer = /\bafter producer run (\d+) attempt (\d+)\)$/u.exec(title);
+    if (producer && isRecord(run))
+      linked.set(`${producer[1]}/${producer[2]}`, { id: run.id, status: run.status });
+  }
+  for (const run of recent) {
+    const name = `${run.file} run ${run.id} attempt ${run.attempt}`;
+    const reconcile = linked.get(`${run.id}/${run.attempt}`);
+    if (!reconcile) {
+      const settles = new Date(run.completed + reconcileSettleMinutes * 60_000).toISOString();
+      waiting.push(`${name} (no reconcile yet; settles at ${settles})`);
+    } else if (reconcile.status !== "completed")
+      waiting.push(`${name} (reconcile ${String(reconcile.id)} ${String(reconcile.status)})`);
+  }
+  return waiting;
 }
 
 /** The workflows among `files` with runs in flight, as `file (count)`. */
@@ -444,9 +572,10 @@ export async function verifyEpoch(
     source?: "legacy" | "workflow" | undefined;
     accept?: string | undefined;
     now?: () => Date;
+    sleep?: (ms: number) => Promise<void>;
   } = {},
 ) {
-  const draining = busy(await runsInFlight(api, controllers), controllers);
+  const draining = busy(await runsInFlight(api, controllers, options.sleep), controllers);
   if (draining.length)
     throw new PauseError(
       `runs not completed: ${draining.join(", ")}; wait for them to finish, then repeat this step`,
@@ -557,8 +686,11 @@ async function verifyHolds(api: Api, record: PauseRecord) {
 /** Verifies the pause holds: every publisher this pause owns is disabled and
  * every other one keeps its initial state, all of them and the held writers
  * are idle, no reviewed path changed on live `main` since the rehearsal, the
- * controller is drained, and the Pages source and tip are the expected ones.
- * The verified epoch is appended to `record`. */
+ * reconcile of every recently completed producer run has settled (B1), the
+ * controller is drained in every non-completed status (read last, so nothing
+ * that appeared during the earlier reads passes), and the Pages source and tip
+ * are the expected ones. The verified epoch is appended to `record`. The lead
+ * makes each settings change straight after this passes. */
 export async function checkPause(
   api: Api,
   record: PauseRecord,
@@ -568,11 +700,13 @@ export async function checkPause(
     step?: string;
     log?: (line: string) => void;
     git?: Git;
+    now?: () => Date;
+    sleep?: (ms: number) => Promise<void>;
   } = {},
 ) {
   const log = options.log ?? console.log;
   await verifyHolds(api, record);
-  const inFlight = await runsInFlight(api, publishers);
+  const inFlight = await runsInFlight(api, publishers, options.sleep);
   for (const file of publishers) {
     const state = await workflowState(api, file);
     if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
@@ -588,13 +722,20 @@ export async function checkPause(
           ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4), then resume --abort"
           : "; resume --abort and repeat the pre-switch gate"),
     );
+  const unsettled = await unsettledReconciles(api, options.now?.() ?? new Date(), options.sleep);
+  if (unsettled.length)
+    throw new PauseError(
+      `reconciles not settled: ${unsettled.join(", ")}; wait for them, then repeat this step`,
+    );
   const epoch = await verifyEpoch(api, record, options.step ?? "check", {
     source: options.afterSwitch ? "workflow" : "legacy",
     accept: options.accept,
+    ...(options.now ? { now: options.now } : {}),
+    ...(options.sleep ? { sleep: options.sleep } : {}),
   });
   log(`Publishing pause holds; live main ${gate.live} keeps the rehearsal valid.`);
   log(
-    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; ${controllers.join(", ")} drained.`,
+    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; recent producer reconciles settled; ${controllers.join(", ")} drained.`,
   );
   return { ...gate, epoch };
 }
@@ -655,10 +796,14 @@ export async function pause(
       saveRecord(file, record);
     }
   }
+  // Wait for every run to drain, then (B1) for the reconcile each recently
+  // completed producer run starts; one that appears later is drained too.
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   const watched = [...publishers, ...heldWriters, ...controllers];
   for (;;) {
-    const waiting = busy(await runsInFlight(api, watched), watched);
+    let waiting = busy(await runsInFlight(api, watched, sleep), watched);
+    if (!waiting.length)
+      waiting = await unsettledReconciles(api, options.now?.() ?? new Date(), sleep);
     if (!waiting.length) break;
     if (Date.now() >= deadline)
       throw new PauseError(`runs still not completed: ${waiting.join(", ")}`);
@@ -667,6 +812,8 @@ export async function pause(
   }
   const result = await checkPause(api, record, {
     log,
+    sleep,
+    ...(options.now ? { now: options.now } : {}),
     step: "pause",
     ...(options.git ? { git: options.git } : {}),
   });

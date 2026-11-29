@@ -51,6 +51,7 @@ import {
   planStage,
   pointerText,
   producerEvidenceBudget,
+  producerWorkflows,
   pushPointer,
   readState,
   recordCheckpoint,
@@ -1579,6 +1580,7 @@ void test("the reconcile follows every producer run, not the clock, within the p
   const load = (name: string) =>
     parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
       name: string;
+      "run-name"?: string;
       on: { workflow_run?: { workflows: string[]; types: string[] }; schedule?: unknown };
       jobs: Record<string, Job>;
     };
@@ -1595,7 +1597,8 @@ void test("the reconcile follows every producer run, not the clock, within the p
   // A run whose jobs were all skipped is ignored; anything unreadable reconciles.
   const mode = deploy.jobs.mode!;
   const producer = mode.steps!.find((step) => step.id === "producer")!;
-  assert.equal(producer.if, "github.event_name == 'workflow_run'");
+  // F4: never inside a producer call, where github.event is the caller's.
+  assert.equal(producer.if, "github.event_name == 'workflow_run' && inputs.called != true");
   assert.equal(producer.run, 'node scripts/pages-site.mts producer-run --run "$RUN"');
   assert.equal(
     mode.steps!.find((step) => step.id === "mode")!.if,
@@ -1606,10 +1609,71 @@ void test("the reconcile follows every producer run, not the clock, within the p
   assert.match(deploy.jobs["pages-api"]!.if!, /needs\.mode\.outputs\.relevant != 'false'/u);
   // The rehearsal never follows a producer run.
   assert.match(deploy.jobs.rehearsal!.if!, /github\.event_name != 'workflow_run'/u);
+  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.reconcile != true/u);
+  // B1: the run name names the producer run, which the publishing pause reads.
+  assert.match(
+    deploy["run-name"]!,
+    /github\.event_name == 'workflow_run' && format\(', after producer run \{0\} attempt \{1\}', github\.event\.workflow_run\.id, github\.event\.workflow_run\.run_attempt\)/u,
+  );
+  // F1: only this repository's own producer files, from their own events.
+  const files = Object.keys(producerWorkflows).filter((file) => !file.endsWith("pages-deploy.yml"));
+  const events = [...new Set(files.flatMap((file) => producerWorkflows[file]!.events))].sort();
+  const gate = mode.if!.replace(/\s+/gu, " ");
+  assert.ok(gate.startsWith("github.ref == 'refs/heads/main' && "), gate);
+  assert.ok(
+    gate.includes(
+      "(github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && ",
+    ),
+    gate,
+  );
+  const lists = [
+    ...gate.matchAll(/contains\(fromJSON\('([^']+)'\), github\.event\.workflow_run\.(\w+)\)/gu),
+  ];
+  assert.deepEqual(
+    Object.fromEntries(
+      lists.map((match) => [match[2], (JSON.parse(match[1]!) as string[]).sort()]),
+    ),
+    { event: events, path: [...files].sort() },
+  );
+  assert.ok(!events.some((event) => event.startsWith("pull_request")));
+  // Every job runs only after mode succeeded or from its outputs, so the gate
+  // on mode stops the whole run.
+  for (const [name, job] of Object.entries(deploy.jobs).filter(([name]) => name !== "mode"))
+    assert.match(
+      String((job as Job & { needs?: unknown }).needs),
+      /\bmode\b|dry-run/u,
+      `${name} depends on mode`,
+    );
   // The proof window (F5) is derived from these limits.
   assert.equal(mode["timeout-minutes"], 5);
   assert.equal(deploy.jobs.deploy!["timeout-minutes"], 30);
   assert.equal(deploy.jobs["dry-run"]!["timeout-minutes"], 30);
+});
+
+void test("B3: the in-run reconcile is prepared, inert and the same reconciler without a rehearsal", () => {
+  type Job = { if?: string; uses?: string; with?: Record<string, unknown>; needs?: string[] };
+  const catalog = parse(readFileSync(".github/workflows/catalog-publish.yml", "utf8")) as {
+    jobs: Record<string, Job>;
+  };
+  const deploy = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
+    env: Record<string, string>;
+    on: { workflow_call: { inputs: Record<string, { default: unknown }> } };
+  };
+  const job = catalog.jobs.reconcile!;
+  // Inert until the lead's observation: the guard leads with a literal false.
+  assert.match(job.if!, /^false && /u);
+  assert.match(job.if!, /github\.triggering_actor == 'github-actions\[bot\]'/u);
+  // The observation dispatcher is the only job-token dispatch of the workflow.
+  assert.match(job.if!, /github\.event_name == 'workflow_dispatch'/u);
+  assert.deepEqual(job.needs, ["publish", "readback"]);
+  assert.equal(job.uses, "./.github/workflows/pages-deploy.yml");
+  assert.deepEqual(job.with, { called: false, reconcile: true });
+  assert.equal(deploy.on.workflow_call.inputs.reconcile!.default, false);
+  // called: false selects the reconciler budget (150), not the producer's 60.
+  assert.match(
+    deploy.env.PORTCOVE_PAGES_EVIDENCE_BUDGET!,
+    /inputs\.called == true && '60' \|\| '150'/u,
+  );
 });
 
 void test("a producer run that skipped every job did no work; anything unreadable did (S1)", async () => {

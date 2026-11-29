@@ -755,9 +755,26 @@ else does, so the code is safe before the switch and the switch is the cutover.
   on `workflow_run` when any producer run completes, whatever its conclusion:
   `Catalog publish`, `Nightly preview`, `App release` and `Withdraw release`.
   The schedule remains only as a backstop.
+  - **Admission.** Only a run of this repository's own producer files, from
+    their own trigger events (`push`, `schedule`, `workflow_run`,
+    `workflow_dispatch`), starts a reconcile. The `mode` job requires the
+    producer run's head repository to be this one, its event to be on that
+    list and its path to be one of the four producer files. Every other job
+    needs `mode`. A fork pull request whose workflow merely carries a
+    producer's name, and any pull-request run, therefore get a run whose jobs
+    are all skipped: no runner and no API call. This only protects the shared
+    token budget. Such a run never gained a write or a deploy: the reconcile
+    runs `main`'s workflow and scripts, reads only the producer run's jobs, and
+    writes what any reconcile writes. Provenance admits only artifacts of runs
+    from `main` whose commit is reachable from `main`.
   - **Skipped runs.** A producer run whose jobs were all skipped, such as a
     catalog run after pull-request CI, is ignored. One read of its jobs decides
-    this, and a failed read reconciles anyway.
+    this, and a failed read reconciles anyway. The read never happens inside a
+    producer's call of `pages-deploy.yml`: there the event is the caller's,
+    such as the CI run that started a catalog run.
+  - **Run name.** The run name ends `after producer run <id> attempt <n>`. The publishing
+    pause reads it to wait for the reconcile of each producer run that
+    completed in the last 10 minutes (REPOSITORY-SETTINGS, "Drained").
   - **Chain depth.** The chain CI → `Catalog publish` → `Pages deploy` is
     within GitHub's three-level `workflow_run` limit.
   - **Source.** The workflow and scripts come from `main` at job start, as for
@@ -765,6 +782,22 @@ else does, so the code is safe before the switch and the switch is the cutover.
   - **Effect.** A checkpoint follows every producer advance. A deferral
     therefore needs about 18 consecutive producer advances whose reconciles
     all failed or never ran, not 18 hours.
+  - **Catalog runs dispatched with the job token.** It is UNKNOWN until the
+    lead observes it whether a catalog run that
+    `catalog-publish-after-observation.yml` dispatches with the job token
+    starts a reconcile when it completes.
+    - If it does, nothing changes.
+    - If it does not, such a run's advance is checkpointed by the next
+      producer run's reconcile or the schedule. A run of them only brings a
+      deferral closer, and the publishing pause settles such a run after 10
+      minutes. The prepared `reconcile` job in `catalog-publish.yml` then runs
+      the same reconcile inside those runs, after the readback. It runs only
+      for a dispatch by `github-actions[bot]`, has the reconciler budget and
+      never rehearses. It stays inert, with a leading `false` in its
+      condition, until a reviewed change removes that `false` on the lead's
+      observation. Enabling it while the event also fires would reconcile
+      twice. The second reconcile then finds the checkpoint already recorded and
+      spends only its reads.
 - **Rehearsal.** A dispatched (or scheduled) reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact
@@ -794,9 +827,17 @@ else does, so the code is safe before the switch and the switch is the cutover.
     starts: its mode read (5) and deploy (30);
   - 10 for event latency.
 
-  A failing reconcile deploy has no automatic successor, so the proof fails
-  closed. Catalog `readback` turns red and the withdrawal mark is skipped, and
-  the lead dispatches `pages-deploy.yml`.
+  The window assumes no third deploy is queued in `pages` ahead of these and
+  no job waits for a runner. A longer chain fails closed, just like a failing
+  reconcile deploy, which has no automatic successor: catalog `readback` turns
+  red after the publication, or the withdrawal `release` job fails before its
+  mark. Both are recoverable:
+  1. Once no `pages-deploy.yml` run is in flight, dispatch
+     `gh workflow run pages-deploy.yml --ref main` and wait for its `deploy` job
+     to succeed.
+  2. Re-run the red run's failed jobs (`gh run rerun <id> --failed`). The
+     catalog `readback` repeats its proof, read-only. The withdrawal `release`
+     job proves the generation served, then marks the release.
 
 - **Source skew.** A workflow runs from its own revision, but some jobs run
   scripts from another checkout, so every job's source is fixed and checked:
@@ -846,12 +887,19 @@ else does, so the code is safe before the switch and the switch is the cutover.
   starts when that `App release` run completes (`workflow_run`, on `main`),
   minutes later. A deploy job in that run would be refused by the
   environment.
-- **Cancelled called deploys.** Whether GitHub reports a pending called deploy
-  cancelled by the `pages` group as `needs.deploy.result == 'cancelled'`
-  without cancelling the caller's run is UNKNOWN until observed. If the
-  caller's run is cancelled instead, the catalog readback still runs (it uses
-  `always()` and only reads), while the withdrawal's release mark is skipped
-  (`!cancelled()`, fail-closed); the withdrawal is then re-run.
+- **Cancelled called deploys.** How GitHub concludes a producer run whose
+  pending called deploy the `pages` group cancelled is UNKNOWN until the lead
+  observes it. Either way, the run's completion starts its reconcile.
+  - **Only the deploy job is cancelled.** The run continues with
+    `needs.deploy.result == 'cancelled'`. The catalog `readback` and the
+    withdrawal `release` job prove the generation and decide the run's
+    conclusion as usual, and nothing else is needed.
+  - **The caller's run is cancelled.** The catalog `readback` still runs (it
+    uses `always()` and only reads), but the run concludes `cancelled` even
+    when the readback proved the generation. Judge the publication by the
+    `readback` job's result, not the run's conclusion. The withdrawal's
+    release mark is skipped (`!cancelled()`, fail-closed); re-run the
+    withdrawal once its reconcile has served the generation.
 
 The [cutover runbook](https://github.com/boburning/portcove/pull/9551) and
 [repository settings](REPOSITORY-SETTINGS.md#pages-publication-cutover) own the

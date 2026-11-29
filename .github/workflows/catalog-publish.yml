@@ -680,6 +680,30 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pages-deploy.yml
 
+  # B3, prepared and inert (the leading `false`) until the lead observes it: if
+  # a catalog run that catalog-publish-after-observation.yml dispatches with the
+  # job token starts no `workflow_run` reconcile when it completes, this job
+  # runs that reconcile inside the run, after the readback. That dispatcher is
+  # this workflow's only job-token dispatch, hence the actor guard. It is the
+  # same reconciler, sourced like the deploy call above (this run's revision of
+  # pages-deploy.yml, main's scripts at job start), with the reconciler budget
+  # (150 a job, no producer-run read, PH-19), maintenance and never a rehearsal. Enabling it removes only the leading `false`; a run whose
+  # completion also starts a reconcile would then reconcile twice.
+  reconcile:
+    needs: [publish, readback]
+    if: >-
+      false && always() && needs.publish.result == 'success' &&
+      github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-deploy.yml
+    with:
+      called: false
+      reconcile: true
+
   readback:
     needs: [prepare, publish, deploy]
     # A pending producer deploy can be cancelled by a newer one in the `pages`
