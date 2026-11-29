@@ -78,7 +78,11 @@ import {
 } from "./catalog-cover-approval.mts";
 import { proveReleasedCoverInspection } from "./listing-cover-reader-proof.mts";
 import { readCatalogPublicationBundle } from "./release-catalog-inspection.mts";
-import { listingDeclarationHash } from "./listing-upstream-observation.mts";
+import {
+  listingDeclarationHash,
+  listingPublicationUpdate,
+  matchesListingReleaseScope,
+} from "./listing-upstream-observation.mts";
 import {
   firstPartyListingModDefaults,
   listingModPortalDefaults,
@@ -406,20 +410,21 @@ export function completedListingCandidates(
         (policy) => policy.port_id === port.id,
       );
       const policy = policies.length === 1 ? policies[0] : undefined;
+      const update = policy && listingPublicationUpdate(policy);
       if (
-        !policy ||
-        !isRecord(policy.listing_update) ||
-        !matchesReleaseObservationListing(policy.listing_update, canonicalListing) ||
-        !isRecord(policy.listing_update.upstream_observation)
+        !update ||
+        !matchesReleaseObservationListing(update, canonicalListing) ||
+        !isRecord(update.upstream_observation) ||
+        !matchesListingReleaseScope(canonicalListing, update.upstream_observation)
       )
         continue;
-      if (!matchesAdmittedRepository(port.id, policy.listing_update.upstream_observation)) {
+      if (!matchesAdmittedRepository(port.id, update.upstream_observation)) {
         gaps.push(`${port.id}: observer result names a different GitHub repository ID`);
         continue;
       }
       // These are the completed observation's original coverage and clocks, not
       // a fresh provider check. Failed later attempts do not re-date this record.
-      candidates.push(policy.listing_update);
+      candidates.push(update);
     }
   }
   return candidates;
@@ -594,6 +599,7 @@ export function projectListingDelivery(
       !current ||
       !matchesReleaseObservationListing(candidate, current) ||
       !isRecord(candidate.upstream_observation) ||
+      !matchesListingReleaseScope(current, candidate.upstream_observation) ||
       !matchesAdmittedRepository(String(current.id), candidate.upstream_observation)
     )
       continue;
@@ -644,12 +650,16 @@ export function projectListingDelivery(
         old &&
         matchesReleaseObservationListing(old, listing) &&
         isRecord(old.upstream_observation) &&
+        matchesListingReleaseScope(listing, old.upstream_observation) &&
         matchesAdmittedRepository(String(listing.id), old.upstream_observation)
           ? old.upstream_observation
           : undefined;
-      const authored = isRecord(result.upstream_observation)
-        ? result.upstream_observation
-        : undefined;
+      const authored =
+        isRecord(result.upstream_observation) &&
+        matchesListingReleaseScope(listing, result.upstream_observation)
+          ? result.upstream_observation
+          : undefined;
+      if (!authored) delete result.upstream_observation;
       if (prior && (!authored || observedAt(prior) > observedAt(authored)))
         result.upstream_observation = prior;
       const held = isRecord(result.upstream_observation) ? result.upstream_observation : undefined;

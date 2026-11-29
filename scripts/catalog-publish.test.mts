@@ -3753,6 +3753,60 @@ void test("an absent observed digest frees signed capacity without counting a re
   assert.deepEqual(replay.bytes, bounded.bytes);
 });
 
+void test("descriptive delivery replaces a mixed historical release window with the bound namespace", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const root = "https://github.com/owner/game/releases";
+  const listing = { ...fixtureListing, release_url: `${root}/tag/client%2Fv1` };
+  const directory = { format_version: 11, listings: [listing] };
+  const observation = fixtureRecord(fixturePolicy().listing_update.upstream_observation);
+  const release = requiredFixture(fixtureRecords(observation.releases)[0]);
+  const scopedRelease = {
+    ...release,
+    version: "client/v1",
+    release_url: `${root}/tag/client%2Fv1`,
+    assets: [],
+  };
+  const scoped = {
+    ...listing,
+    upstream_observation: { ...observation, releases: [scopedRelease] },
+  };
+  const valid = projectListingDelivery(directory, [scoped], null);
+  const retained = fixtureRecord(JSON.parse(valid.bytes.toString()));
+  const rows = fixtureRecords(fixtureRecord(retained.directory).listings);
+  const retainedObservation = fixtureRecord(requiredFixture(rows[0]).upstream_observation);
+  const mixed = [
+    {
+      ...scopedRelease,
+      id: Number(release.id) + 1,
+      version: "server/v2",
+      release_url: `${root}/tag/server%2Fv2`,
+    },
+    scopedRelease,
+  ];
+  retainedObservation.releases = mixed;
+  const old = Buffer.from(JSON.stringify(retained));
+  const rejected = projectListingDelivery(
+    directory,
+    [{ ...listing, upstream_observation: { ...observation, releases: mixed } }],
+    old,
+  );
+  const check = (bytes: Buffer) =>
+    fixtureRecord(
+      requiredFixture(
+        fixtureRecords(
+          fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+        )[0],
+      ),
+    );
+  assert.equal(check(rejected.bytes).upstream_observation, undefined);
+  const replacement = projectListingDelivery(directory, [scoped], old);
+  assert.deepEqual(fixtureRecord(check(replacement.bytes).upstream_observation).releases, [
+    scopedRelease,
+  ]);
+});
+
 void test("descriptive delivery encodes an exact GitHub slash tag from a retained observation", async () => {
   const { fixtureListing, fixturePolicy } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");
