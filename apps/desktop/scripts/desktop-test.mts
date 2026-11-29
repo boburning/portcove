@@ -2486,6 +2486,60 @@ async function captureSelectedDriverLaunch(launchStarted: number) {
   captureBackupFocusDriverLaunch(launchStarted);
 }
 
+async function verifyCompactSettingsKeyboard(
+  browser: WebDriver,
+  viewport: { width: number; height: number },
+) {
+  let focusedSettingsControl = false;
+  for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
+    await browser.actions().sendKeys(Key.TAB).perform();
+    focusedSettingsControl = await executeBrowserScript(browser, () =>
+      Boolean(document.activeElement?.closest("[data-settings-group]")),
+    );
+  }
+  assert.equal(focusedSettingsControl, true);
+  const focus = await executeBrowserScript(browser, () => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return null;
+    const bounds = active.getBoundingClientRect();
+    return {
+      tag: active.tagName,
+      left: bounds.left,
+      right: bounds.right,
+      top: bounds.top,
+      bottom: bounds.bottom,
+    };
+  });
+  assert.ok(focus);
+  assert.notEqual(focus.tag, "BODY");
+  assert.ok(focus.left >= 0 && focus.right <= viewport.width);
+  assert.ok(focus.top >= 0 && focus.bottom <= viewport.height);
+  await selectSettingsCategory("about");
+  const about = await browser.findElement(By.css(".about-card"));
+  await executeBrowserScript(
+    browser,
+    (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
+    about,
+  );
+  const aboutHeight = await executeBrowserScript(
+    browser,
+    (element) => ({
+      height: element.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }),
+    about,
+  );
+  if (aboutHeight.height > aboutHeight.viewport)
+    await assert.rejects(
+      captureKeyboardTarget("settings-about-panel-refused", about),
+      /Capture target exceeds viewport; capture identified title\/actions instead/,
+    );
+  await captureKeyboardTarget(
+    "settings-about-title-compact",
+    await about.findElement(By.css("h3")),
+  );
+}
+
 async function verifyCompactSettingsJumps() {
   const browser = driverBrowser();
   const index = await browser.findElement(By.css('nav[aria-label="Settings categories"]'));
@@ -4260,54 +4314,7 @@ try {
     assert.deepEqual(layout.legacy_shell_buttons, []);
     await verifyCompactSettingsJumps();
 
-    let focusedSettingsControl = false;
-    for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
-      await browser.actions().sendKeys(Key.TAB).perform();
-      focusedSettingsControl = await executeBrowserScript(browser, () =>
-        Boolean(document.activeElement?.closest("[data-settings-group]")),
-      );
-    }
-    assert.equal(focusedSettingsControl, true);
-    const focus = await executeBrowserScript(browser, () => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement)) return null;
-      const bounds = active.getBoundingClientRect();
-      return {
-        tag: active.tagName,
-        left: bounds.left,
-        right: bounds.right,
-        top: bounds.top,
-        bottom: bounds.bottom,
-      };
-    });
-    assert.ok(focus);
-    assert.notEqual(focus.tag, "BODY");
-    assert.ok(focus.left >= 0 && focus.right <= navigationLayout.width);
-    assert.ok(focus.top >= 0 && focus.bottom <= navigationLayout.height);
-    await selectSettingsCategory("about");
-    const about = await browser.findElement(By.css(".about-card"));
-    await executeBrowserScript(
-      browser,
-      (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
-      about,
-    );
-    const aboutHeight = await executeBrowserScript(
-      browser,
-      (element) => ({
-        height: element.getBoundingClientRect().height,
-        viewport: window.innerHeight,
-      }),
-      about,
-    );
-    if (aboutHeight.height > aboutHeight.viewport)
-      await assert.rejects(
-        captureKeyboardTarget("settings-about-panel-refused", about),
-        /Capture target exceeds viewport; capture identified title\/actions instead/,
-      );
-    await captureKeyboardTarget(
-      "settings-about-title-compact",
-      await about.findElement(By.css("h3")),
-    );
+    await verifyCompactSettingsKeyboard(browser, navigationLayout);
 
     await selectSettingsCategory("updates");
     const gameUpdatesLink = await browser.findElement(
