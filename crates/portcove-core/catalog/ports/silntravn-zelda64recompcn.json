@@ -4,7 +4,7 @@
     "id": "silntravn-zelda64recompcn",
     "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
     "name": "The Legend of Zelda: Majora's Mask (N64) / Zelda64RecompCN (SilntRavn)",
-    "summary": "Zelda64Recomp月陨中文启动器，在完全汉化的基础上添加了许多原版没有的实用功能。Zelda64RecompCN builds upon the full‑Chinese localization and adds numerous practical features absent from the original launcher.",
+    "summary": "Chinese-localized launcher for Zelda64Recomp, the native port of The Legend of Zelda: Majora’s Mask. You supply your own copy of the game.",
     "issue_number": 9007,
     "listed_at": "2026-11-29",
     "original_game": {

@@ -4,7 +4,7 @@
     "id": "liam-strong-frontline-xberecomp",
     "project_url": "https://github.com/liam-strong/Frontline-XBERecomp",
     "name": "Medal of Honor: Frontline (original Xbox) / Frontline-XBERecomp (liam-strong)",
-    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "summary": "Native PC port of Medal of Honor: Frontline (original Xbox). You supply your own game files.",
     "issue_number": 8976,
     "listed_at": "2026-11-29",
     "original_game": {

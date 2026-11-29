@@ -4,7 +4,7 @@
     "id": "gorigamia-vib-ribbon-recomp",
     "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
     "name": "Vib-Ribbon (PS1) / vib-ribbon-recomp (gorigamia)",
-    "summary": "Experimento de recompilacao estatica de Vib-Ribbon (PS1, SCES-02873) com PSXRecomp",
+    "summary": "Experimental static recompilation of Vib-Ribbon (PS1) using PSXRecomp. You supply your own disc.",
     "issue_number": 9096,
     "listed_at": "2026-11-29",
     "original_game": {

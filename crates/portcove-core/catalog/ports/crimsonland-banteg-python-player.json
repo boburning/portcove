@@ -4,7 +4,7 @@
     "id": "crimsonland-banteg-python-player",
     "project_url": "https://github.com/banteg/crimson",
     "name": "Crimsonland / banteg Python desktop player",
-    "summary": "a faithful rewrite of crimsonland (2003)",
+    "summary": "Python reimplementation of Crimsonland for desktop and browser, installed with pip. You supply your own game files.",
     "issue_number": 6733,
     "listed_at": "2026-11-29",
     "original_game": {

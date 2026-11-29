@@ -9,10 +9,10 @@
     "listed_at": "2026-11-29",
     "original_game": {
       "format_version": 1,
-      "id": "torchlight",
+      "id": "torchlight-xbox-live-arcade",
       "evidence_urls": ["https://github.com/retrogameworld/TorchlightRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Torchlight"
+    "original_game_title": "Torchlight (Xbox Live Arcade)"
   }
 }

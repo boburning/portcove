@@ -4,7 +4,7 @@
     "id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
     "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
     "name": "Sonic Heroes (GameCube) / teclilla18 Switch-first static recomp",
-    "summary": "Sonic Heroes (GameCube) native port by static recompilation: Switch first, then PC, Android, Linux, iOS. Work in progress, no release yet. Bring your own disc.",
+    "summary": "Static recompilation of Sonic Heroes (GameCube), with alpha test builds for PC and Switch. The upstream marks them as test builds, not for regular play.",
     "issue_number": 5198,
     "listed_at": "2026-11-29",
     "original_game": {

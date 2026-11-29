@@ -9,10 +9,10 @@
     "listed_at": "2026-11-29",
     "original_game": {
       "format_version": 1,
-      "id": "serious-sam",
+      "id": "serious-sam-xbox",
       "evidence_urls": ["https://github.com/MarkPremier/SeriousRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Serious Sam"
+    "original_game_title": "Serious Sam (Xbox)"
   }
 }

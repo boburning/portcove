@@ -4,7 +4,7 @@
     "id": "bromurok-thekingoffightersneowaverecomp",
     "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",
     "name": "The King of Fighters Neowave (original Xbox) / TheKingofFightersNeowaveRecomp (bromurok)",
-    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "summary": "Unofficial native Windows x64 port of The King of Fighters Neowave (original Xbox). You supply your own game files.",
     "issue_number": 8962,
     "listed_at": "2026-11-29",
     "original_game": {

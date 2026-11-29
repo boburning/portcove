@@ -9489,7 +9489,7 @@
       "id": "airline-tycoon-deluxe-openatdeluxe",
       "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
       "name": "Airline Tycoon Deluxe / OpenATDeluxe (openairlinetycoon)",
-      "summary": "The open source remake of Airline Tycoon Deluxe",
+      "summary": "Open source remake of Airline Tycoon Deluxe. The only release so far is an early prototype with no gameplay yet.",
       "issue_number": 6898,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -27787,7 +27787,7 @@
       "id": "bromurok-thekingoffightersneowaverecomp",
       "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",
       "name": "The King of Fighters Neowave (original Xbox) / TheKingofFightersNeowaveRecomp (bromurok)",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Unofficial native Windows x64 port of The King of Fighters Neowave (original Xbox). You supply your own game files.",
       "issue_number": 8962,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -37436,7 +37436,7 @@
       "id": "crimsonland-banteg-python-player",
       "project_url": "https://github.com/banteg/crimson",
       "name": "Crimsonland / banteg Python desktop player",
-      "summary": "a faithful rewrite of crimsonland (2003)",
+      "summary": "Python reimplementation of Crimsonland for desktop and browser, installed with pip. You supply your own game files.",
       "issue_number": 6733,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -60680,7 +60680,7 @@
       "id": "gorigamia-vib-ribbon-recomp",
       "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
       "name": "Vib-Ribbon (PS1) / vib-ribbon-recomp (gorigamia)",
-      "summary": "Experimento de recompilacao estatica de Vib-Ribbon (PS1, SCES-02873) com PSXRecomp",
+      "summary": "Experimental static recompilation of Vib-Ribbon (PS1) using PSXRecomp. You supply your own disc.",
       "issue_number": 9096,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -76074,7 +76074,7 @@
       "id": "liam-strong-frontline-xberecomp",
       "project_url": "https://github.com/liam-strong/Frontline-XBERecomp",
       "name": "Medal of Honor: Frontline (original Xbox) / Frontline-XBERecomp (liam-strong)",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Native PC port of Medal of Honor: Frontline (original Xbox). You supply your own game files.",
       "issue_number": 8976,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -78142,7 +78142,7 @@
       "id": "luispolis124-animalforest64-recomp",
       "project_url": "https://github.com/luispolis124/AnimalForest64-Recomp",
       "name": "Animal Forest (Dōbutsu no Mori) (N64) / AnimalForest64-Recomp (luispolis124)",
-      "summary": "native PC recompilation project for the classic N64 Animal Forest (Dōbutsu no Mori). Bring your own ROM.",
+      "summary": "Work-in-progress build scripts for an N64Recomp port of Animal Forest; there is no playable build yet.",
       "issue_number": 9025,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -80385,13 +80385,13 @@
       "listed_at": "2026-11-29",
       "original_game": {
         "format_version": 1,
-        "id": "serious-sam",
+        "id": "serious-sam-xbox",
         "evidence_urls": [
           "https://github.com/MarkPremier/SeriousRecomp"
         ],
         "source_editions": []
       },
-      "original_game_title": "Serious Sam",
+      "original_game_title": "Serious Sam (Xbox)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -80907,7 +80907,7 @@
         ],
         "source_editions": []
       },
-      "original_game_title": "Double S.T.E.A.L.: The Second Clash",
+      "original_game_title": "Double-S.T.E.A.L: The Second Clash",
       "platforms": [],
       "availability": "unknown"
     },
@@ -90145,25 +90145,6 @@
       "original_game_title": "Naughty Bear"
     },
     {
-      "id": "naughty-bear-gold-megacadedev",
-      "project_url": "https://github.com/MegaCadeDev/NaughtyBearRecomp",
-      "name": "Naughty Bear Gold Edition / MegaCadeDev",
-      "summary": "A Recompilation for Naughty Bear (Xbox 360) for PC and PS5",
-      "issue_number": 6618,
-      "listed_at": "2026-11-29",
-      "original_game": {
-        "format_version": 1,
-        "id": "naughty-bear",
-        "evidence_urls": [
-          "https://github.com/MegaCadeDev/NaughtyBearRecomp"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Naughty Bear",
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
       "id": "nba-hangtime-8bitninja64",
       "project_url": "https://github.com/8bitninja64/HangtimeRecomp",
       "name": "NBA Hangtime / 8bitninja64",
@@ -90442,7 +90423,7 @@
       "id": "need-for-speed-high-stakes-high-speed-4-vanartechlab",
       "project_url": "https://github.com/VanarTechlab/High-Speed-4",
       "name": "Need for Speed: High Stakes / High Speed 4 (VanarTechlab)",
-      "summary": "High Speed 4: port nativo para PC de NFS High Stakes (PS1) con PSXRecomp. Necesitas tu propio disco.",
+      "summary": "Native PC port of Need for Speed: High Stakes (PS1). You supply your own disc.",
       "issue_number": 9105,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -90481,7 +90462,7 @@
           }
         ]
       },
-      "original_game_title": "Need for Speed High Stakes PS1",
+      "original_game_title": "Need for Speed: High Stakes",
       "platforms": [],
       "availability": "unknown"
     },
@@ -90500,7 +90481,7 @@
         ],
         "source_editions": []
       },
-      "original_game_title": "Need for Speed High Stakes PS1",
+      "original_game_title": "Need for Speed: High Stakes",
       "platforms": [],
       "availability": "unknown"
     },
@@ -119464,7 +119445,7 @@
       "id": "silntravn-zelda64recompcn",
       "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
       "name": "The Legend of Zelda: Majora's Mask (N64) / Zelda64RecompCN (SilntRavn)",
-      "summary": "Zelda64Recomp月陨中文启动器，在完全汉化的基础上添加了许多原版没有的实用功能。Zelda64RecompCN builds upon the full‑Chinese localization and adds numerous practical features absent from the original launcher.",
+      "summary": "Chinese-localized launcher for Zelda64Recomp, the native port of The Legend of Zelda: Majora’s Mask. You supply your own copy of the game.",
       "issue_number": 9007,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -128747,25 +128728,6 @@
       }
     },
     {
-      "id": "stronghold-crusader-openshc",
-      "project_url": "https://github.com/sourcehold/OpenSHC",
-      "name": "Stronghold Crusader / OpenSHC (sourcehold)",
-      "summary": "An open source re-implementation of Stronghold Crusader",
-      "issue_number": 6919,
-      "listed_at": "2026-11-29",
-      "original_game": {
-        "format_version": 1,
-        "id": "stronghold-crusader",
-        "evidence_urls": [
-          "https://github.com/sourcehold/OpenSHC"
-        ],
-        "source_editions": []
-      },
-      "original_game_title": "Stronghold Crusader",
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
       "id": "stunt-double-reignition-giangra-stuntman-ignition",
       "artwork": {
         "game_id": 2783,
@@ -133618,7 +133580,7 @@
       "id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
       "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
       "name": "Sonic Heroes (GameCube) / teclilla18 Switch-first static recomp",
-      "summary": "Sonic Heroes (GameCube) native port by static recompilation: Switch first, then PC, Android, Linux, iOS. Work in progress, no release yet. Bring your own disc.",
+      "summary": "Static recompilation of Sonic Heroes (GameCube), with alpha test builds for PC and Switch. The upstream marks them as test builds, not for regular play.",
       "issue_number": 5198,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -142287,13 +142249,13 @@
       "listed_at": "2026-11-29",
       "original_game": {
         "format_version": 1,
-        "id": "torchlight",
+        "id": "torchlight-xbox-live-arcade",
         "evidence_urls": [
           "https://github.com/retrogameworld/TorchlightRecomp"
         ],
         "source_editions": []
       },
-      "original_game_title": "Torchlight",
+      "original_game_title": "Torchlight (Xbox Live Arcade)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -149253,7 +149215,7 @@
       "id": "vistalargagames-sin-and-punishment-quest-vr",
       "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
       "name": "Sin & Punishment (N64) / Sin-and-Punishment-Quest-VR (VistaLargaGames)",
-      "summary": "Sin and Punishment in VR on Meta Quest 3 (standalone APK). Bring your own ROM.",
+      "summary": "VR recompilation of Sin and Punishment (N64), with a Windows PC VR build beside the Quest APK. Requires a PC VR headset and your own copy of the game.",
       "issue_number": 9085,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -149264,7 +149226,7 @@
         ],
         "source_editions": []
       },
-      "original_game_title": "Sin & Punishment",
+      "original_game_title": "Sin and Punishment",
       "platforms": [],
       "availability": "unknown"
     },
@@ -151657,7 +151619,7 @@
       "id": "wii-play-nikman800-native-pc",
       "project_url": "https://github.com/Nikman800/wiiplay-pc",
       "name": "Wii Play (Wii) / Wii Play PC (Nikman800)",
-      "summary": "PC port of the Wii Play decompilation (private, work in progress)",
+      "summary": "Native PC port of Wii Play for Linux and Windows. The current release is source only; you build it yourself and supply your own copy of the game.",
       "issue_number": 8748,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -156894,7 +156856,7 @@
       "id": "zippingrocks-destroy-all-humans-2005-static-recompilation",
       "project_url": "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation",
       "name": "Destroy All Humans! (2005) (original Xbox) / Destroy-All-Humans-2005-Static-Recompilation (Zippingrocks)",
-      "summary": "This is a vibe coded Destroy All Humans Static Recompilation, yeah I know it might bum some people out but nobody is gonna do and I at least want to make sure this is as accurate as humanly possible and as mod friendly as possible.",
+      "summary": "Development builds of a static recompilation of Destroy All Humans! (Xbox). You supply your own game files.",
       "issue_number": 8918,
       "listed_at": "2026-11-29",
       "original_game": {

@@ -4,7 +4,7 @@
     "id": "wii-play-nikman800-native-pc",
     "project_url": "https://github.com/Nikman800/wiiplay-pc",
     "name": "Wii Play (Wii) / Wii Play PC (Nikman800)",
-    "summary": "PC port of the Wii Play decompilation (private, work in progress)",
+    "summary": "Native PC port of Wii Play for Linux and Windows. The current release is source only; you build it yourself and supply your own copy of the game.",
     "issue_number": 8748,
     "listed_at": "2026-11-29",
     "original_game": {
