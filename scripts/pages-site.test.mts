@@ -2105,15 +2105,16 @@ void test("the legacy gate reads the tip like the maintained reader: complete, d
   const { pointer: g } = genesis(h, startSite(h));
   assert.equal(tipEra(h.port), "mirror");
   assert.equal((await legacyGate(h.port, legacy, [0])).allowed, true);
-  // The Actions source never authorizes the write. An unreadable API follows
-  // the `mode` rule (F-b): with a pre-switch tip the branch source is assumed.
+  // The Actions source never authorizes the write, and neither does an
+  // unreadable API: a mirror-era tip persists right after the switch, so it
+  // is no evidence of the branch source.
   assert.equal(
     (await legacyGate(h.port, () => Promise.resolve("workflow" as const), [0])).allowed,
     false,
   );
   const failing = () => Promise.reject(new Error("502"));
   assert.deepEqual(await legacyGate(h.port, failing, [0]), {
-    allowed: true,
+    allowed: false,
     build: "unreadable",
     era: "mirror",
   });

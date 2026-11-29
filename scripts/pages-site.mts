@@ -2741,12 +2741,13 @@ export async function producerRunDidWork(
 }
 
 /** Whether a publication whose selected source predates the Pages helpers may
- * push `gh-pages` as before: the tip is absent or a complete pre-switch mirror,
- * and the Pages API reports the branch source or cannot be read. An unreadable
- * API follows the same rule as `mode` (F-b): with no workflow-era tip the
- * branch source is assumed, so an API outage never blocks a legacy
- * publication; a workflow-era or unknown tip, or the Actions source, refuses.
- * Checked by the workflow revision's own controller before every push attempt. */
+ * push `gh-pages` as before: the Pages API itself reports the branch source,
+ * and the tip is absent or a complete pre-switch mirror. An unreadable API
+ * refuses. Unlike `mode`, this gate never infers the branch source from a
+ * mirror-era tip: that tip persists right after the source switch, until the
+ * first workflow-era update, so only a positive read is authoritative (an API
+ * outage holds a helperless publication; the next run retries). Checked by
+ * the workflow revision's own controller before every push attempt. */
 export async function legacyGate(
   git: PagesGit,
   read: () => Promise<"legacy" | "workflow"> = pagesBuildType,
@@ -2757,8 +2758,7 @@ export async function legacyGate(
   const source = await liveModeResult(git, read, delays).catch(() => null);
   const build = source?.api === "ok" ? source.mode : "unreadable";
   const era = tipEra(git);
-  const allowed =
-    (build === "legacy" || build === "unreadable") && (era === "absent" || era === "mirror");
+  const allowed = build === "legacy" && (era === "absent" || era === "mirror");
   return { allowed, build, era };
 }
 
@@ -2929,12 +2929,8 @@ async function main(argv: string[]) {
         "PAGES_LEGACY_GATE",
         `the selected source predates the Pages helpers, and the Pages source is ${gate.build} with a ${gate.era} pages-state tip; wait for a CI-green main commit that has them`,
       );
-    if (gate.build === "unreadable")
-      annotateFallback(
-        "the Pages API was unreadable; the branch source was assumed (no workflow-era tip)",
-      );
     summary(
-      `Pages legacy gate: ${gate.build === "legacy" ? "branch source" : "Pages API unreadable, branch source assumed"}, ${gate.era} pages-state tip${values.base ? `, fetched gh-pages head ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
+      `Pages legacy gate: branch source, ${gate.era} pages-state tip${values.base ? `, fetched gh-pages head ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
     );
     return;
   }

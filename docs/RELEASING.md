@@ -816,11 +816,13 @@ else does, so the code is safe before the switch and the switch is the cutover.
   read. `publish` then checks out the workflow's own revision (`GITHUB_SHA`)
   as the controller and runs its `legacy-gate` before the first and every
   later push attempt. The gate requires the `pages-state` tip to be absent
-  or a complete, digest-verified mirror pointer, and the Pages API to report
-  the branch source. An unreadable Pages API follows the same rule as
-  `mode`: with no workflow-era tip the branch source is assumed, so an API
-  outage never blocks a legacy publication. A malformed or unknown tip, a
-  workflow-era tip or the Actions source stops the attempt before it writes.
+  or a complete, digest-verified mirror pointer, and the Pages API itself to
+  report the branch source. Unlike `mode`, it never assumes the branch
+  source when the API is unreadable: a mirror-era tip persists right after
+  the source switch, until the first workflow-era update, so it is no
+  evidence. An API outage therefore holds such a publication, and the next
+  run retries. A malformed or unknown tip, a workflow-era tip, the Actions
+  source or an unreadable API stops the attempt before it writes.
   The gate does not check the fetched `gh-pages` head (`--base` only records
   it in the summary). What protects that head is the push itself: a plain,
   non-forced fast-forward, so a `gh-pages` that moved fails the push and the
