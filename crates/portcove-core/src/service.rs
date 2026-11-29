@@ -9450,7 +9450,9 @@ mod tests {
     fn channel_choices_follow_catalog_and_survive_restart_without_installation_changes() {
         let temporary = tempfile::tempdir().unwrap();
         let root = temporary.path().join("library");
-        let service = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
+        let mut service = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
+        // G-Diffuser's former managed route still exercises a Stable/Beta port.
+        service.replace_catalog_for_test(crate::catalog::managed_route_fixture_catalog());
         let cases = [
             ("ghostship", vec![ReleaseChannel::Stable]),
             (
@@ -9480,7 +9482,8 @@ mod tests {
                     serde_json::to_value(&changed.staged).unwrap(),
                     serde_json::to_value(&before.staged).unwrap()
                 );
-                let reopened = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
+                let mut reopened = PortcoveService::new(Library::open(&root).unwrap()).unwrap();
+                reopened.replace_catalog_for_test(crate::catalog::managed_route_fixture_catalog());
                 assert_eq!(reopened.status(port_id).unwrap().channel, *channel);
             }
             let selected = service.status(port_id).unwrap().channel;
@@ -9505,7 +9508,8 @@ mod tests {
         let temporary = tempfile::tempdir().unwrap();
         let library = Library::open(temporary.path().join("library")).unwrap();
         let mut service = PortcoveService::new(library.clone()).unwrap();
-        let mut document = service.catalog.authoritative_document();
+        // G-Diffuser's former managed route still exercises a Stable/Beta port.
+        let mut document = crate::catalog::managed_route_fixture_document();
         let port = document
             .ports
             .iter_mut()

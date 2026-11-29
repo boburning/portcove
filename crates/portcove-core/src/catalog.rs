@@ -2619,6 +2619,37 @@ fn rom_patch_declaration_is_valid(
             .is_some_and(|digest| is_sha256(digest))
 }
 
+/// The embedded catalog with the managed definitions of ports that have since
+/// moved to guided download and registration. Tests that exercise managed
+/// mechanisms through those definitions (G-Diffuser's three-input source set,
+/// BattleShip's libultraship route, Gen2Recomped's shared importer) keep them.
+#[cfg(test)]
+pub(crate) fn managed_route_fixture_document() -> CatalogDocument {
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        ports: Vec<PortDefinition>,
+    }
+    let fixture: Fixture = serde_json::from_str(include_str!(
+        "testdata/managed-route-fixtures-2026-11-29.json"
+    ))
+    .unwrap();
+    let mut document = Catalog::embedded().unwrap().authoritative_document();
+    for managed in fixture.ports {
+        let port = document
+            .ports
+            .iter_mut()
+            .find(|port| port.id == managed.id)
+            .unwrap();
+        *port = managed;
+    }
+    document
+}
+
+#[cfg(test)]
+pub(crate) fn managed_route_fixture_catalog() -> Catalog {
+    Catalog::from_document(managed_route_fixture_document()).unwrap()
+}
+
 /// Port whose file-set source the ROM patch fixtures rebind.
 #[cfg(test)]
 pub(crate) const ROM_PATCH_FIXTURE_PORT: &str = "g-diffuser";
@@ -2631,7 +2662,7 @@ pub(crate) fn rom_patch_fixture_document(
     patch_sha256: &str,
     output_sha256: &str,
 ) -> CatalogDocument {
-    let mut document = Catalog::embedded().unwrap().authoritative_document();
+    let mut document = managed_route_fixture_document();
     let port = document
         .ports
         .iter_mut()
@@ -5205,6 +5236,31 @@ mod tests {
                 .summary
                 .clone();
         }
+        // Self-updating upstreams without a switch that removes every update
+        // path moved to guided download and registration on 2026-11-29 (#2926).
+        // As with DKR, the frozen reader keeps the managed definition and source
+        // profile; retained installations keep their own captured contracts.
+        for id in [
+            "battleship",
+            "g-diffuser",
+            "gen2recomp-gold",
+            "gen2recomp-silver",
+            "gen2recomp-crystal",
+        ] {
+            let frozen = expected_ports
+                .iter_mut()
+                .find(|port| port.id == id)
+                .unwrap();
+            assert_ne!(frozen.release.provider, ReleaseSource::UserPrepared);
+            assert!(frozen.source_profile.is_some());
+            let current = migrated_legacy_ports
+                .iter()
+                .find(|port| port.id == id)
+                .unwrap();
+            assert_eq!(current.release.provider, ReleaseSource::UserPrepared);
+            assert!(current.source_profile.is_none());
+            *frozen = current.clone();
+        }
         assert_eq!(
             serde_json::to_value(migrated_legacy_ports).unwrap(),
             serde_json::to_value(expected_ports).unwrap()
@@ -6360,7 +6416,9 @@ mod tests {
                     .contains(&crate::Platform::WindowsX86_64)
             })
             .collect::<Vec<_>>();
-        assert_eq!(windows_qualified.len(), 57);
+        // BattleShip and the three Gen2Recomped titles moved to guided download and
+        // registration on 2026-11-29; their managed evidence stays with retained installs.
+        assert_eq!(windows_qualified.len(), 53);
         for port in windows_qualified {
             assert_eq!(
                 port.automated_tested_platforms,
@@ -6499,7 +6557,7 @@ mod tests {
 
     #[test]
     fn gen2_entries_bind_each_exact_rom_to_the_shared_importer() {
-        let catalog = Catalog::embedded().expect("catalog should load");
+        let catalog = managed_route_fixture_catalog();
         let contracts = [
             (
                 "gen2recomp-gold",
@@ -7251,7 +7309,7 @@ mod tests {
             ("dusklight", "unsupported-adapter"),
         ] {
             let mut document: serde_json::Value =
-                serde_json::from_str(EMBEDDED_CATALOG).expect("embedded JSON should parse");
+                serde_json::to_value(managed_route_fixture_document()).unwrap();
             let port = document["ports"]
                 .as_array_mut()
                 .unwrap()
@@ -9895,7 +9953,7 @@ mod tests {
 
     #[test]
     fn first_tge_cutoff_wave_uses_reviewed_source_materialization_contracts() {
-        let catalog = Catalog::embedded().expect("catalog should load");
+        let catalog = managed_route_fixture_catalog();
         let contracts = [
             (
                 "sssv-recompiled",
@@ -10097,7 +10155,7 @@ mod tests {
 
     #[test]
     fn g_diffuser_requires_and_stages_its_three_exact_inputs() {
-        let catalog = Catalog::embedded().expect("catalog should load");
+        let catalog = managed_route_fixture_catalog();
         let profile = catalog.source_profile("g-diffuser-source-set").unwrap();
         assert_eq!(profile.kind, SourceKind::FileSet);
         assert_eq!(profile.members.len(), 3);
