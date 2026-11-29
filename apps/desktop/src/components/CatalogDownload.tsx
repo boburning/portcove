@@ -113,6 +113,7 @@ function useDownloadChoices({
   const extractionId = useId();
   const optionsId = useId();
   const downloadRegion = useRef<HTMLElement>(null);
+  const checkButton = useRef<HTMLButtonElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const [result, setResult] = useState<CatalogDownloadCandidates>();
   const [selectedKey, setSelectedKey] = useState("");
@@ -137,6 +138,7 @@ function useDownloadChoices({
     );
   };
   const [checking, setChecking] = useState(autoCheck);
+  const [checkingFromButton, setCheckingFromButton] = useState(false);
   /** Releases to list; undefined keeps Core's default window. */
   const [releaseWindow, setReleaseWindow] = useState<number>();
   const [choosingFolder, setChoosingFolder] = useState(false);
@@ -184,6 +186,10 @@ function useDownloadChoices({
             !next.releases.every((release) => isReleaseReference(release.id))
           )
             throw new Error("The download list no longer matches this game. Check again.");
+          // The refusal replaces the check control. Hand focus to the same region
+          // only while that control still owns it.
+          if (next.refusal && document.activeElement === checkButton.current)
+            downloadRegion.current?.focus();
           setResult(next);
           const retained = retainedPackage
             ? next.candidates.find((candidate) => assetKey(candidate) === retainedPackage)
@@ -205,21 +211,28 @@ function useDownloadChoices({
           if (requests.current.isCurrent(observation)) setError(failure);
         })
         .finally(() => {
-          if (requests.current.isCurrent(observation)) setChecking(false);
+          if (!requests.current.isCurrent(observation)) return;
+          setChecking(false);
+          setCheckingFromButton(false);
         });
     },
     [entry.id, generation],
   );
-  const check = (releaseId?: ReleaseReference, selectedChannel = channel, keepPackage = false) => {
+  const check = (
+    releaseId?: ReleaseReference,
+    selectedChannel = channel,
+    fromCheckButton = false,
+  ) => {
     if (controlsBusy) return;
     setChecking(true);
+    setCheckingFromButton(fromCheckButton);
     setError(undefined);
     setResult(undefined);
     setSelectedKey("");
     return loadCandidates(
       releaseId,
       selectedChannel,
-      keepPackage ? packageChoice : undefined,
+      fromCheckButton ? packageChoice : undefined,
       releaseWindow,
     );
   };
@@ -285,6 +298,7 @@ function useDownloadChoices({
     extractionId,
     optionsId,
     downloadRegion,
+    checkButton,
     reviewButton,
     result,
     selectedKey,
@@ -303,6 +317,7 @@ function useDownloadChoices({
     setExtract,
     remember,
     checking,
+    checkingFromButton,
     error,
     request,
     setRequest,
@@ -322,8 +337,14 @@ function DownloadChoices(props: Parameters<typeof useDownloadChoices>[0]) {
   return <DownloadChoicesView {...useDownloadChoices(props)} />;
 }
 
+type DownloadChoiceModel = Omit<
+  ReturnType<typeof useDownloadChoices>,
+  "downloadRegion" | "checkButton" | "reviewButton"
+>;
+
 function DownloadChoicesView({
   downloadRegion,
+  checkButton,
   reviewButton,
   ...model
 }: ReturnType<typeof useDownloadChoices>) {
@@ -352,9 +373,11 @@ function DownloadChoicesView({
     >
       <ActionRow>
         <Button
+          ref={checkButton}
           data-focusable
           variant={model.result ? "outline" : "primary"}
           disabled={model.controlsBusy}
+          focusableWhenDisabled={model.checkingFromButton}
           onClick={() => void model.check(model.releaseChoice, model.channel, true)}
         >
           {model.checking
@@ -383,39 +406,7 @@ function DownloadChoicesView({
           </p>
         )}
       {model.result?.allowed && (
-        <>
-          {<RecommendedDownload {...{ model }} />}
-          <Button
-            data-focusable
-            variant="outline"
-            aria-expanded={model.optionsOpen || !model.selected || !model.destination}
-            aria-controls={model.optionsId}
-            onClick={() => model.setOptionsOpen((value) => !value)}
-          >
-            Change download options
-          </Button>
-          {<DownloadOptions {...model} result={model.result} />}
-          <ActionRow>
-            <Button
-              data-focusable
-              variant="primary"
-              disabled={model.controlsBusy || !model.selected || !model.destination}
-              ref={reviewButton}
-              onClick={() => {
-                if (!model.selected || !model.destination) return;
-                model.setRequest({
-                  port_id: model.entry.id,
-                  release_id: model.selected.release_id,
-                  asset_id: model.selected.asset_id,
-                  destination_parent: model.destination,
-                  extract_archive: model.selected.can_extract && model.extract,
-                });
-              }}
-            >
-              Review download
-            </Button>
-          </ActionRow>
-        </>
+        <AvailableDownloadChoices model={model} result={model.result} reviewButton={reviewButton} />
       )}
       {model.request && (
         <DownloadReview
@@ -431,6 +422,52 @@ function DownloadChoicesView({
         />
       )}
     </section>
+  );
+}
+
+function AvailableDownloadChoices({
+  model,
+  result,
+  reviewButton,
+}: {
+  model: DownloadChoiceModel;
+  result: CatalogDownloadCandidates;
+  reviewButton: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <>
+      <RecommendedDownload model={model} />
+      <Button
+        data-focusable
+        variant="outline"
+        aria-expanded={model.optionsOpen || !model.selected || !model.destination}
+        aria-controls={model.optionsId}
+        onClick={() => model.setOptionsOpen((value) => !value)}
+      >
+        Change download options
+      </Button>
+      <DownloadOptions {...model} result={result} />
+      <ActionRow>
+        <Button
+          data-focusable
+          variant="primary"
+          disabled={model.controlsBusy || !model.selected || !model.destination}
+          ref={reviewButton}
+          onClick={() => {
+            if (!model.selected || !model.destination) return;
+            model.setRequest({
+              port_id: model.entry.id,
+              release_id: model.selected.release_id,
+              asset_id: model.selected.asset_id,
+              destination_parent: model.destination,
+              extract_archive: model.selected.can_extract && model.extract,
+            });
+          }}
+        >
+          Review download
+        </Button>
+      </ActionRow>
+    </>
   );
 }
 
@@ -928,12 +965,7 @@ function downloadSelection(
   return { candidates, concise, displayed, selected };
 }
 
-function RecommendedDownload({
-  model,
-}: Pick<
-  { model: Omit<ReturnType<typeof useDownloadChoices>, "downloadRegion" | "reviewButton"> },
-  "model"
->) {
+function RecommendedDownload({ model }: Pick<{ model: DownloadChoiceModel }, "model">) {
   return (
     model.selected && (
       <section className="grid min-w-0 gap-2" aria-label="Recommended download">

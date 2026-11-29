@@ -351,32 +351,59 @@ it("shows Core's acquisition restriction without offering a download mutation", 
   expect(desktopApi.downloadCatalogPackage).not.toHaveBeenCalled();
 });
 
-it("explains a managed-route refusal instead of offering another check", async () => {
-  const reason =
-    "Portcove installs and updates this game on your system. Use Install instead of downloading the upstream package.";
-  vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue({
-    ...candidates,
-    allowed: false,
-    reason,
-    refusal: "managed-route",
-    candidates: [],
-    recommended_asset_id: null,
-    packages: [],
-    coverage: null,
-  });
-  await click("Check upstream downloads");
-  await expect.element(page.getByText(reason, { exact: true })).toBeVisible();
-  await expect
-    .element(page.getByRole("button", { name: "Check downloads again", exact: true }))
-    .not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole("button", { name: "Review download", exact: true }))
-    .not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole("link", { name: "View upstream releases" }))
-    .not.toBeInTheDocument();
-  expect(desktopApi.previewCatalogDownload).not.toHaveBeenCalled();
-});
+it.each(["check", "another control"] as const)(
+  "explains a managed-route refusal while focus is on %s",
+  async (focus) => {
+    const reason =
+      "Portcove installs and updates this game on your system. Use Install instead of downloading the upstream package.";
+    const pending = deferred<CatalogDownloadCandidates>();
+    vi.mocked(desktopApi.catalogDownloadCandidates).mockReturnValue(pending.promise);
+    await root.rerender(
+      <>
+        <CatalogDownloadControl entry={entry} generation={9} busy={false} perform={perform} />
+        <button type="button">Another control</button>
+      </>,
+    );
+    const other = page.getByRole("button", { name: "Another control", exact: true });
+    const check = page.getByRole("button", { name: "Check upstream downloads", exact: true });
+    (check.element() as HTMLButtonElement).focus();
+    await userEvent.keyboard("{Enter}");
+    const checking = page.getByRole("button", {
+      name: "Checking upstream downloads…",
+      exact: true,
+    });
+    expect(document.activeElement).toBe(checking.element());
+    await expect.element(checking).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(desktopApi.catalogDownloadCandidates).toHaveBeenCalledTimes(1);
+    if (focus === "another control") (other.element() as HTMLButtonElement).focus();
+    await act(async () =>
+      pending.resolve({
+        ...candidates,
+        allowed: false,
+        reason,
+        refusal: "managed-route",
+        candidates: [],
+        recommended_asset_id: null,
+        packages: [],
+        coverage: null,
+      }),
+    );
+    await expect.element(page.getByText(reason, { exact: true })).toBeVisible();
+    const region = page.getByRole("region", { name: "Download from upstream", exact: true });
+    await expect.element(focus === "check" ? region : other).toHaveFocus();
+    await expect
+      .element(page.getByRole("button", { name: "Check downloads again", exact: true }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Review download", exact: true }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("link", { name: "View upstream releases" }))
+      .not.toBeInTheDocument();
+    expect(desktopApi.previewCatalogDownload).not.toHaveBeenCalled();
+  },
+);
 
 it("accepts Core's recommended package and location together without a folder decision", async () => {
   await click("Check upstream downloads");
