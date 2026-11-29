@@ -63,24 +63,33 @@ declared. Doomworld refuses unattended page loads (HTTP 403), but its public
 
 ## Original-game communities added by the follow-up change
 
-17 reimplementations whose README states they load mods made for the original
+14 reimplementations whose README states they load mods made for the original
 PC game declare that game's community. Each declaration has commit-pinned README
-evidence, and each link's instructions carry the port's own stated limits.
+evidence. Each link's instructions state the port's own limits where the port
+has them, and say to check compatibility otherwise.
 
-| Family                                       | Listings                        | Stated limit                          |
-| -------------------------------------------- | ------------------------------- | ------------------------------------- |
-| morrowind (Nexus Mods, Modding OpenMW)       | OpenMW                          | Pre-existing mods can be hit-and-miss |
-| fallout-2 (Nexus Mods)                       | Fallout 2 CE                    | Total conversions partially supported |
-| fallout-new-vegas (Nexus Mods)               | nv-rs, NVForever                |                                       |
-| gta-iii, gta-vice-city (Nexus Mods)          | re3, reVC                       | Asset mods work; code mods do not     |
-| jedi-outcast (Mod DB)                        | JK2MV, OpenJK                   |                                       |
-| quake-iii-arena (Mod DB, LvL)                | Quake3e, ioquake3 (Q3 and TA)   |                                       |
-| cnc-generals (Mod DB)                        | GeneralsX, GZH-Neo              |                                       |
-| elite-force (Mod DB)                         | Lilium Voyager                  |                                       |
-| serious-sam-first-/second-encounter (Mod DB) | Serious Sam Classic TFE and TSE |                                       |
-| kenshi (Nexus Mods)                          | MeitouClient                    | Forgotten Construction Set mods       |
+| Family                                    | Listings                            | Stated limit                                                   |
+| ----------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| morrowind (Nexus Mods, Modding OpenMW)    | OpenMW                              | Pre-existing mods can be hit-and-miss                          |
+| fallout-2 (Nexus Mods)                    | Fallout 2 CE                        | Total conversions partially supported; Sfall mods may not work |
+| fallout-new-vegas (Nexus Mods)            | nv-rs, NVForever                    | Script extender and other DLL plug-ins vary by port            |
+| gta-iii, gta-vice-city (Nexus Mods)       | re3, reVC                           | Most asset mods work; code mods do not                         |
+| jedi-outcast (Mod DB)                     | JK2MV, OpenJK                       | None stated                                                    |
+| quake-iii-arena (Mod DB, LvL)             | Quake3e, ioquake3 (Quake III Arena) | None stated                                                    |
+| cnc-generals (Mod DB Generals, Zero Hour) | GeneralsX, GZH-Neo                  | None stated                                                    |
+| elite-force (Mod DB)                      | Lilium Voyager                      | Multiplayer (Holomatch) mods only                              |
+| kenshi (Nexus Mods)                       | MeitouClient                        | Forgotten Construction Set mods                                |
 
-Held as unclear in the scan: OpenJK Jedi Academy, FnQuake3 and the Elite Force
-ports without a finding. Nexus Mods refuses unattended page loads, so its game
-domains were confirmed from its public games list (for example 16,598 Morrowind
-and 42,545 New Vegas mods on 2026-11-28).
+Held:
+
+- **OpenJK Jedi Academy, FnQuake3 and the Elite Force ports without a finding:**
+  unclear in the scan.
+- **Serious Sam Classic (both encounters):** the cited README lines describe a
+  repackaged fan mod that needs a native rebuild, not support for existing
+  mods.
+- **ioquake3 Team Arena:** Quake III Arena mods run as their own game, not as
+  Team Arena content.
+
+Nexus Mods refuses unattended page loads, so its game domains were confirmed
+from its public games list (for example 16,598 Morrowind and 42,545 New Vegas
+mods on 2026-11-28).

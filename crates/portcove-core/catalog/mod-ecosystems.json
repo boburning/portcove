@@ -101,7 +101,7 @@
           "site": "nexus_mods",
           "name": "Nexus Mods",
           "url": "https://www.nexusmods.com/games/morrowind/mods",
-          "instructions": "Mods made for the original Morrowind. Many work, but some older mods do not; check a mod's OpenMW compatibility before you use it."
+          "instructions": "Mods made for the original Morrowind. Support in OpenMW can be hit-and-miss; check a mod's OpenMW compatibility before you use it."
         },
         {
           "id": "family-morrowind-modding-openmw",
@@ -147,7 +147,7 @@
           "site": "nexus_mods",
           "name": "Nexus Mods",
           "url": "https://www.nexusmods.com/games/gta3/mods",
-          "instructions": "Mods made for the original Grand Theft Auto III. Asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+          "instructions": "Mods made for the original Grand Theft Auto III. Most asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
         }
       ]
     },
@@ -160,7 +160,7 @@
           "site": "nexus_mods",
           "name": "Nexus Mods",
           "url": "https://www.nexusmods.com/games/grandtheftautovicecity/mods",
-          "instructions": "Mods made for the original Grand Theft Auto: Vice City. Asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+          "instructions": "Mods made for the original Grand Theft Auto: Vice City. Most asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
         }
       ]
     },
@@ -202,50 +202,31 @@
       "members": "Reimplementations that load mods made for the original Command & Conquer: Generals and Zero Hour.",
       "portals": [
         {
+          "id": "family-cnc-generals-zero-hour-moddb",
+          "site": "mod_db",
+          "name": "Mod DB: Zero Hour",
+          "url": "https://www.moddb.com/games/cc-generals-zero-hour/mods",
+          "instructions": "Mods made for the original Zero Hour. Check that a mod supports this port before you use it."
+        },
+        {
           "id": "family-cnc-generals-moddb",
           "site": "mod_db",
-          "name": "Mod DB",
-          "url": "https://www.moddb.com/games/cc-generals-zero-hour/mods",
-          "instructions": "Mods made for the original Generals and Zero Hour. Check that a mod supports this port before you use it."
+          "name": "Mod DB: Generals",
+          "url": "https://www.moddb.com/games/cc-generals/mods",
+          "instructions": "Mods made for the original Generals. Check that a mod supports this port before you use it."
         }
       ]
     },
     {
       "id": "elite-force",
-      "members": "Engines that load mods made for the original Star Trek: Voyager – Elite Force.",
+      "members": "Engines that run Elite Force Holomatch multiplayer and its mods.",
       "portals": [
         {
           "id": "family-elite-force-moddb",
           "site": "mod_db",
           "name": "Mod DB",
           "url": "https://www.moddb.com/games/star-trek-voyager-elite-force/mods",
-          "instructions": "Mods made for the original Elite Force. Check that a mod supports this engine before you use it."
-        }
-      ]
-    },
-    {
-      "id": "serious-sam-first-encounter",
-      "members": "Engines that load mods made for the original Serious Sam: The First Encounter.",
-      "portals": [
-        {
-          "id": "family-serious-sam-first-encounter-moddb",
-          "site": "mod_db",
-          "name": "Mod DB",
-          "url": "https://www.moddb.com/games/serious-sam-the-first-encounter/mods",
-          "instructions": "Mods made for the original Serious Sam: The First Encounter. Check that a mod supports this port before you use it."
-        }
-      ]
-    },
-    {
-      "id": "serious-sam-second-encounter",
-      "members": "Engines that load mods made for the original Serious Sam: The Second Encounter.",
-      "portals": [
-        {
-          "id": "family-serious-sam-second-encounter-moddb",
-          "site": "mod_db",
-          "name": "Mod DB",
-          "url": "https://www.moddb.com/games/serious-sam-the-second-encounter/mods",
-          "instructions": "Mods made for the original Serious Sam: The Second Encounter. Check that a mod supports this port before you use it."
+          "instructions": "Multiplayer (Holomatch) mods made for the original Elite Force with the Quake III SDK. Single-player mods do not run in this engine."
         }
       ]
     },
@@ -258,7 +239,7 @@
           "site": "nexus_mods",
           "name": "Nexus Mods",
           "url": "https://www.nexusmods.com/games/kenshi/mods",
-          "instructions": "Mods made with the original Kenshi Forgotten Construction Set."
+          "instructions": "Kenshi mods made with the Forgotten Construction Set. Mods that need DLL plug-ins are not covered."
         }
       ]
     }
