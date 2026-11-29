@@ -1479,7 +1479,7 @@ action and the digest show it:
 | Kind                                                      | Route      | What the executor may do                                                                                                   |
 | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `release-health-condition`, `upstream-observer-exception` | `deliver`  | Open and guarded-merge the accounting or fix PR. The original scheduled report or retained checkpoint remains the receipt. |
-| `release-content-finding`                                 | `prepare`  | Open the hold or accounting PR. It merges only after a person confirms the finding.                                        |
+| `release-content-finding`                                 | `prepare`  | Open the hold PR. It merges only after a person confirms the finding.                                                      |
 | `release-health-relocation`                               | `evidence` | Dispatch the read-only `upstream-relocation-evidence.yml`. The rename stays a reviewed catalog change.                     |
 | `hosted-intake-blocked`, `hosted-intake-holds`            | none       | Owner-only: they spend the Project credential and change intake decisions.                                                 |
 
