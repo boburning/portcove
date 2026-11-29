@@ -18,6 +18,7 @@ import { IdentityIcon } from "../features/identity/IdentityIcon";
 import { identityStyle } from "../features/identity/identity-style";
 import { ListingMaintenanceFacts } from "../features/browsing/ListingMaintenanceFacts";
 import { UpstreamActivityFacts } from "../features/browsing/UpstreamActivityFacts";
+import { ProjectStarsFacts } from "../features/browsing/ProjectStars";
 import { gameFilesPresentation } from "../features/port-actions/browse-presentation";
 import { CurrentStateSummary, ManagementRow } from "./ui/patterns";
 import { DetailLayout } from "./DetailLayout";
@@ -4337,6 +4338,7 @@ function DetailOverviewEvidence({ model }: { model: Parameters<typeof DetailBody
         <ProjectReleaseSummary port={model.port} />
         <dl className="detail-facts">
           <UpstreamActivityFacts port={model.port} status={model.status} />
+          <ProjectStarsFacts port={model.displayPort ?? model.port} />
           <ListingMaintenanceFacts listing={model.displayPort?.listing} />
         </dl>
       </details>
