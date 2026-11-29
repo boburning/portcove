@@ -19796,9 +19796,20 @@
         "format_version": 1,
         "id": "apocalypse",
         "evidence_urls": [
-          "https://github.com/RFarrow9/ApocalypseRecomp"
+          "https://github.com/RFarrow9/ApocalypseRecomp",
+          "https://github.com/RFarrow9/ApocalypseRecomp/blob/48ec2f80ea868bb859a633dbf0d84e7a22a2310c/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "apocalypse-playstation-sles-00460",
+            "title": "Apocalypse (PlayStation Europe, SLES-00460)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml",
+              "https://github.com/RFarrow9/ApocalypseRecomp/blob/48ec2f80ea868bb859a633dbf0d84e7a22a2310c/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Apocalypse",
       "platforms": [],
@@ -21394,9 +21405,20 @@
         "format_version": 1,
         "id": "atomic-bomberman",
         "evidence_urls": [
-          "https://github.com/Egerion/open-atomic-bomberman-97"
+          "https://github.com/Egerion/open-atomic-bomberman-97",
+          "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/elraro/atomic-bomberman/blob/56b8d69a6cf15878f5ceec9dd9052cb491ff2b81/README.md",
+              "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
+            ],
+            "id": "atomic-bomberman-windows-1997",
+            "title": "Atomic Bomberman (Windows, 1997)",
+            "system": "windows"
+          }
+        ]
       },
       "original_game_title": "Atomic Bomberman",
       "artwork": {
@@ -25046,9 +25068,21 @@
         "format_version": 1,
         "id": "blood",
         "evidence_urls": [
-          "https://github.com/dagrigorev/OpenBlood"
+          "https://github.com/dagrigorev/OpenBlood",
+          "https://github.com/dagrigorev/OpenBlood/blob/a6d6e8cd55413e6c21625fd6f46c9ec8dd573e81/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "blood-pc",
+            "title": "Blood (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ZDoom/Raze/blob/19e5f308de065fb432beb9d11070ece12da3ea3c/wadsrc/static/engine/grpinfo.txt",
+              "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/blood-raze.json",
+              "https://github.com/dagrigorev/OpenBlood/blob/a6d6e8cd55413e6c21625fd6f46c9ec8dd573e81/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Blood",
       "platforms": [],
@@ -45496,9 +45530,20 @@
         "format_version": 1,
         "id": "dragon-ball-z-budokai-tenkaichi-2",
         "evidence_urls": [
-          "https://github.com/RexxColder/BT2-Recomp"
+          "https://github.com/RexxColder/BT2-Recomp",
+          "https://github.com/RexxColder/BT2-Recomp/blob/b94171a47f15931f9757bae466646610d81630ce/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dragon-ball-z-budokai-tenkaichi-2-playstation-2-slus-21441",
+            "title": "Dragon Ball Z: Budokai Tenkaichi 2 (PlayStation 2 USA, SLUS-21441)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/oric212/BT2-Recomp/blob/f4baf8999117622e8232220758794a641e4575c1/README.md",
+              "https://github.com/RexxColder/BT2-Recomp/blob/b94171a47f15931f9757bae466646610d81630ce/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 2",
       "platforms": [],
@@ -54527,9 +54572,20 @@
         "format_version": 1,
         "id": "super-mario-galaxy",
         "evidence_urls": [
-          "https://github.com/chrissotraidis/galaxypad"
+          "https://github.com/chrissotraidis/galaxypad",
+          "https://github.com/chrissotraidis/galaxypad/blob/90f988f9d9cad3947d2d60347e310b1997cdd8f0/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-mario-galaxy-wii-usa-rmge01-rev0",
+            "title": "Super Mario Galaxy (Wii, USA, RMGE01 Rev0)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://github.com/keepvaibin/nebula/blob/ea9ad871612f97085cea8a31a58313b16dbecc3c/README.md",
+              "https://github.com/chrissotraidis/galaxypad/blob/90f988f9d9cad3947d2d60347e310b1997cdd8f0/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -63097,9 +63153,21 @@
         "format_version": 1,
         "id": "hyper-street-fighter-ii-the-anniversary-edition",
         "evidence_urls": [
-          "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-"
+          "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-",
+          "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-/blob/c5536c61768b499f4e6def0b668849a3fd81345d/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hyper-street-fighter-ii-the-anniversary-edition-cps2-hsf2",
+            "title": "Hyper Street Fighter II (CPS-2, USA 040202, hsf2)",
+            "system": "capcom-cps-2",
+            "evidence_urls": [
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/README.md#L33",
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/hsf2/README.md",
+              "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-/blob/c5536c61768b499f4e6def0b668849a3fd81345d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hyper Street Fighter II: The Anniversary Edition",
       "artwork": {
@@ -68161,9 +68229,20 @@
         "id": "caesar-iii",
         "evidence_urls": [
           "https://github.com/Keriew/augustus#running-the-game",
-          "https://github.com/Keriew/augustus"
+          "https://github.com/Keriew/augustus",
+          "https://github.com/Keriew/augustus/blob/fc4b71cb39137700900b1f786602d939356bf5ab/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "caesar-iii-pc",
+            "title": "Caesar III (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/bvschaik-julius.json",
+              "https://github.com/Keriew/augustus/blob/fc4b71cb39137700900b1f786602d939356bf5ab/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -69218,9 +69297,21 @@
         "format_version": 1,
         "id": "kings-field-iii",
         "evidence_urls": [
-          "https://github.com/Acranon/kf3-enhanced"
+          "https://github.com/Acranon/kf3-enhanced",
+          "https://github.com/Acranon/kf3-enhanced/blob/baa52e5dec4c423db10042cfb50bd1e0fd0d7897/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kings-field-iii-playstation-slus-00255",
+            "title": "King's Field II (PlayStation North America, SLUS-00255)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/README.md",
+              "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/disc/README.md",
+              "https://github.com/Acranon/kf3-enhanced/blob/baa52e5dec4c423db10042cfb50bd1e0fd0d7897/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "King's Field II (US) / King's Field III (Japan)",
       "platforms": [],
@@ -70836,7 +70927,17 @@
           "https://github.com/SamSteProjects/legend-of-legaia-recomp/blob/261a40d12a800a73426367f643d2267e8393db3f/README.md",
           "https://github.com/SamSteProjects/legend-of-legaia-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "legend-of-legaia-playstation-scus-94254",
+            "title": "Legend of Legaia (PlayStation USA, SCUS-94254)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/AndrewAltimit/legend-of-legaia-re/blob/3f34cdc9f1cdccff6607c71236ec0cf67b073bf3/README.md",
+              "https://github.com/SamSteProjects/legend-of-legaia-recomp/blob/261a40d12a800a73426367f643d2267e8393db3f/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Legend of Legaia"
     },
@@ -75144,9 +75245,21 @@
         "format_version": 1,
         "id": "marvel-super-heroes-vs-street-fighter",
         "evidence_urls": [
-          "https://github.com/omegakatana92/Marvel-Super-Heroes-vs-Street-Fighter-Recomp"
+          "https://github.com/omegakatana92/Marvel-Super-Heroes-vs-Street-Fighter-Recomp",
+          "https://github.com/omegakatana92/Marvel-Super-Heroes-vs-Street-Fighter-Recomp/blob/41e9fd8699614593b11c457825a90d0775367f82/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marvel-super-heroes-vs-street-fighter-cps2-mshvsf",
+            "title": "Marvel Super Heroes vs. Street Fighter (CPS-2, Europe 970625, mshvsf)",
+            "system": "capcom-cps-2",
+            "evidence_urls": [
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/README.md#L42",
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/mshvsf/README.md",
+              "https://github.com/omegakatana92/Marvel-Super-Heroes-vs-Street-Fighter-Recomp/blob/41e9fd8699614593b11c457825a90d0775367f82/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Marvel Super Heroes vs. Street Fighter",
       "artwork": {
@@ -84440,9 +84553,20 @@
         "id": "need-for-speed-ii-special-edition",
         "evidence_urls": [
           "https://github.com/zaps166/NFSIISE/tree/6fc5caf24e9cf3d411da3ea87552babaf09253a6",
-          "https://github.com/zaps166/NFSIISE"
+          "https://github.com/zaps166/NFSIISE",
+          "https://github.com/zaps166/NFSIISE/blob/66cbaf47fd77e833c9331b81f6c1e52aff56913f/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "need-for-speed-ii-special-edition-pc",
+            "title": "Need for Speed II: Special Edition (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/motor-dev/nfs-recompiled/blob/77ebdb3b6a21925ccfc4fc4c1d712abec3e1945a/README.md",
+              "https://github.com/zaps166/NFSIISE/blob/66cbaf47fd77e833c9331b81f6c1e52aff56913f/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -112210,9 +112334,21 @@
         "format_version": 1,
         "id": "sly-2-band-of-thieves",
         "evidence_urls": [
-          "https://github.com/menaman123/Sly-2-Recomp"
+          "https://github.com/menaman123/Sly-2-Recomp",
+          "https://github.com/menaman123/Sly-2-Recomp/blob/b692aa3e2670e71712981b0c22ab3ca5c49312f2/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sly-2-band-of-thieves-playstation-2-usa-scus-97316",
+            "title": "Sly 2: Band of Thieves (PlayStation 2 USA, SCUS-97316)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+              "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h",
+              "https://github.com/menaman123/Sly-2-Recomp/blob/b692aa3e2670e71712981b0c22ab3ca5c49312f2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sly 2: Band of Thieves",
       "platforms": [],
@@ -121945,9 +122081,21 @@
         "format_version": 1,
         "id": "super-street-fighter-ii",
         "evidence_urls": [
-          "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp"
+          "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp",
+          "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp/blob/e9b9cccaceb714e8d2c2f43e791e372c762429b5/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-street-fighter-ii-cps2-ssf2",
+            "title": "Super Street Fighter II (CPS-2, World 931005, ssf2)",
+            "system": "capcom-cps-2",
+            "evidence_urls": [
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/README.md#L31",
+              "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2/README.md",
+              "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp/blob/e9b9cccaceb714e8d2c2f43e791e372c762429b5/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Super Street Fighter II: The New Challengers",
       "platforms": [],
@@ -126987,9 +127135,29 @@
         "format_version": 1,
         "id": "the-last-guardian",
         "evidence_urls": [
-          "https://github.com/SulphurS16/TLG-Port"
+          "https://github.com/SulphurS16/TLG-Port",
+          "https://github.com/SulphurS16/TLG-Port/blob/900a20e3a6947713277021434f16520dacd84211/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-last-guardian-playstation-4-us-cusa03627-update0103",
+            "title": "The Last Guardian (PlayStation 4, USA, CUSA03627, update 01.03)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md",
+              "https://github.com/SulphurS16/TLG-Port/blob/900a20e3a6947713277021434f16520dacd84211/README.md"
+            ]
+          },
+          {
+            "id": "the-last-guardian-playstation-4-eu-cusa03745-update0103",
+            "title": "The Last Guardian (PlayStation 4, Europe, CUSA03745, update 01.03)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/HayatoG/tlg_pc/blob/4825a991c2ac8fd8865b3c340a18b2f54628c0f0/README.md",
+              "https://github.com/SulphurS16/TLG-Port/blob/900a20e3a6947713277021434f16520dacd84211/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Last Guardian",
       "artwork": {
@@ -128476,9 +128644,29 @@
         "format_version": 1,
         "id": "the-settlers",
         "evidence_urls": [
-          "https://github.com/Pyrdacor/freeserf.net"
+          "https://github.com/Pyrdacor/freeserf.net",
+          "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-settlers-pc-dos",
+            "title": "The Settlers (DOS)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md",
+              "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
+            ]
+          },
+          {
+            "id": "the-settlers-amiga",
+            "title": "The Settlers (Amiga)",
+            "system": "amiga",
+            "evidence_urls": [
+              "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md",
+              "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Settlers",
       "platforms": [],

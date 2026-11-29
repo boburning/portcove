@@ -10,8 +10,22 @@
     "original_game": {
       "format_version": 1,
       "id": "kings-field-iii",
-      "evidence_urls": ["https://github.com/Acranon/kf3-enhanced"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Acranon/kf3-enhanced",
+        "https://github.com/Acranon/kf3-enhanced/blob/baa52e5dec4c423db10042cfb50bd1e0fd0d7897/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "kings-field-iii-playstation-slus-00255",
+          "title": "King's Field II (PlayStation North America, SLUS-00255)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/README.md",
+            "https://github.com/Voicedrew11/verdite3/blob/ebc307bc42669519af736c6d29cd5d1cba06881a/disc/README.md",
+            "https://github.com/Acranon/kf3-enhanced/blob/baa52e5dec4c423db10042cfb50bd1e0fd0d7897/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "King's Field II (US) / King's Field III (Japan)"
   }

@@ -10,8 +10,21 @@
     "original_game": {
       "format_version": 1,
       "id": "apocalypse",
-      "evidence_urls": ["https://github.com/RFarrow9/ApocalypseRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RFarrow9/ApocalypseRecomp",
+        "https://github.com/RFarrow9/ApocalypseRecomp/blob/48ec2f80ea868bb859a633dbf0d84e7a22a2310c/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "apocalypse-playstation-sles-00460",
+          "title": "Apocalypse (PlayStation Europe, SLES-00460)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml",
+            "https://github.com/RFarrow9/ApocalypseRecomp/blob/48ec2f80ea868bb859a633dbf0d84e7a22a2310c/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Apocalypse"
   }

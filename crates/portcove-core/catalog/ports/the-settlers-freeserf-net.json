@@ -10,8 +10,30 @@
     "original_game": {
       "format_version": 1,
       "id": "the-settlers",
-      "evidence_urls": ["https://github.com/Pyrdacor/freeserf.net"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Pyrdacor/freeserf.net",
+        "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "the-settlers-pc-dos",
+          "title": "The Settlers (DOS)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md",
+            "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
+          ]
+        },
+        {
+          "id": "the-settlers-amiga",
+          "title": "The Settlers (Amiga)",
+          "system": "amiga",
+          "evidence_urls": [
+            "https://github.com/freeserf/freeserf/blob/f53731046f9929d044d6652770f87c6edf97b120/README.md",
+            "https://github.com/Pyrdacor/freeserf.net/blob/e65b5dca6243c0c251e5b36dcb882809161982de/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Settlers"
   }

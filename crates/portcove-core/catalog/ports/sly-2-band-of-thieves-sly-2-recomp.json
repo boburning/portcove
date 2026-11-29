@@ -10,8 +10,22 @@
     "original_game": {
       "format_version": 1,
       "id": "sly-2-band-of-thieves",
-      "evidence_urls": ["https://github.com/menaman123/Sly-2-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/menaman123/Sly-2-Recomp",
+        "https://github.com/menaman123/Sly-2-Recomp/blob/b692aa3e2670e71712981b0c22ab3ca5c49312f2/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-usa-scus-97316",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 USA, SCUS-97316)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h",
+            "https://github.com/menaman123/Sly-2-Recomp/blob/b692aa3e2670e71712981b0c22ab3ca5c49312f2/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sly 2: Band of Thieves"
   }
