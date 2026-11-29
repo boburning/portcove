@@ -3579,6 +3579,7 @@ registered back, lists every installation it could not put back in
 clears the record. It never deletes files. A version whose record the
 interrupted cleanup already removed is listed as unrestored with its quarantined
 location. Cancelling refuses with a conflict, and keeps the record, in two cases:
+
 - When every planned record is already removed, the remaining step only deletes
   the moved folders, so finish with `installation reclaim`.
 - When a still-registered version could not be moved back and its files may

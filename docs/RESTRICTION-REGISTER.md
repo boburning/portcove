@@ -146,7 +146,7 @@ contract.
 ## A. Summary
 
 Section B holds 250 traced rows. Of these, 77 class-4 rows and 26 UNKNOWN rows
-have no open pull request. Appendix F has 472 rows of further named bounds.
+have no open pull request. Appendix F has 473 rows of further named bounds.
 
 | Area                      | Class 1 | Class 2 | Class 3 | Class 4 | UNKNOWN | Rows    |
 | ------------------------- | ------- | ------- | ------- | ------- | ------- | ------- |
@@ -165,7 +165,7 @@ have no open pull request. Appendix F has 472 rows of further named bounds.
 
 Rows by session: unassigned 162, #8634 24, #8633 14, #8637 11, #8641 9, #8640 8, #8638 5, #8632 5, #8619 3, #8661 3, #8630 3, #8635 1, #8631 1, #8626 1.
 
-Appendix F by class: class 1 28, class 2 165, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
+Appendix F by class: class 1 28, class 2 166, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
 
 **Resolved by #8633.** SC-16 recorded that incomplete store detection could
 permit a Move out of a store-owned folder. Store ownership now reports
@@ -844,6 +844,7 @@ UNKNOWN and it needs tracing.
 | `MAX_REQUEST_BYTES`                        | `crates/portcove-cli/src/profile.rs`                                              | 256 KiB; CLI plan file and revision-request input                                                     | 2       | Containment; mirrors Core `MAX_REVISION_BYTES` 256 KiB; plans bounded (64 members, 100 conflicts)                                        | Usage error "exceeds 256 KiB"                                                       | Retain; derive from Core bound                                                     |
 | `MAX_RESTRICTIONS`                         | `crates/portcove-core/src/acquisition_restriction.rs`                             | 64 restrictions per carrier (listing or definition)                                                   | 4       | Authored-count cap; no external or memory basis beyond document byte caps; max used: 2                                                   | Whole carrier rejected as invalid                                                   | Retain with recorded rationale or raise                                            |
 | `MAX_ROW_BYTES`                            | `crates/portcove-core/src/host_preferences/recommendations.rs`                    | 256 KiB per stored recommendation history row (slot, failure or correction)                           | 2       | Containment: bounded parse of one advisory history row; no count cap applies                                                             | Row refused, never truncated; history withheld, operations continue                 | Retain                                                                             |
+| `MAX_RECORD_BYTES`                         | `crates/portcove-core/src/installation_reclamation.rs`                            | 16 MiB; read of one self-written per-port cleanup record                                              | 2       | Containment: bounded parse of a Core-written record that lists at most one port's installations                                          | Record treated as unreadable; that port waits for cancel, others continue           | Retain                                                                             |
 | `MAX_SCOPE_VALUES`                         | `crates/portcove-core/src/acquisition_restriction.rs`                             | 64 values per scope list (platforms, releases, digests)                                               | 4       | Authored-count cap; also bounds quadratic uniqueness check, cheap at any realistic size                                                  | Restriction scope invalid; carrier rejected                                         | Retain with recorded rationale                                                     |
 | `MAX_RUNTIME_SOURCE_BYTES`                 | `crates/portcove-core/src/adapter.rs`                                             | 64 GiB per runtime source file/ZIP member; also discovery and import root limit                       | 4       | Arbitrary safety ceiling, not a media fact; latent, far above largest cataloged identity (~0.54 GB)                                      | Source error "exceeds the 64 GiB safety limit"; discovery skips candidate           | Retain (latent); or derive from largest cataloged identity size                    |
 | `MAX_TAR_FORMAT_OVERHEAD_BYTES`            | `crates/portcove-core/src/archive.rs`                                             | `MAX_ENTRIES*6*512 + 1024` B decoded slack above 16 GiB expanded budget                               | 2       | Decoded-stream containment; derived header allowance from 512-B TAR blocks and `MAX_ENTRIES`                                             | Decoded TAR stream refused as over limit                                            | Retain; derived, follows AR-02/AR-03                                               |
