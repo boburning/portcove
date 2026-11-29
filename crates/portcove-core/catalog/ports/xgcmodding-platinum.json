@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "pokemon-platinum",
-      "evidence_urls": ["https://github.com/xgcModding/platinum"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/xgcModding/platinum",
+        "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-platinum-nintendo-ds-usa",
+          "title": "Pokémon Platinum (Nintendo DS USA)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
+          ]
+        },
+        {
+          "id": "pokemon-platinum-nintendo-ds-eu",
+          "title": "Pokémon Platinum (Nintendo DS Europe)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Pokémon Platinum"
   }

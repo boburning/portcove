@@ -6904,9 +6904,19 @@
         "format_version": 1,
         "id": "1080-snowboarding",
         "evidence_urls": [
-          "https://github.com/thebradshaw/1080-Snowboarding-decomp"
+          "https://github.com/thebradshaw/1080-Snowboarding-decomp",
+          "https://github.com/thebradshaw/1080-Snowboarding-decomp/blob/5d8e35bf0e6393f9ea2c77ead352c282f2de366f/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "1080-snowboarding-nintendo-64-usa",
+            "title": "1080° Snowboarding (Nintendo 64 USA, unmodified ROM)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/thebradshaw/1080-Snowboarding-decomp/blob/5d8e35bf0e6393f9ea2c77ead352c282f2de366f/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "1080° Snowboarding",
       "artwork": {
@@ -8586,9 +8596,19 @@
         "format_version": 1,
         "id": "advance-wars",
         "evidence_urls": [
-          "https://github.com/sergiomanzur/AW-Recompiled"
+          "https://github.com/sergiomanzur/AW-Recompiled",
+          "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "advance-wars-game-boy-advance-usa-rev1",
+            "title": "Advance Wars (Game Boy Advance USA, revision 1)",
+            "system": "game-boy-advance",
+            "evidence_urls": [
+              "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Advance Wars",
       "platforms": [],
@@ -22261,9 +22281,19 @@
         "format_version": 1,
         "id": "banjo-tooie",
         "evidence_urls": [
-          "https://github.com/wesleytakatsu/TooieRecomp"
+          "https://github.com/wesleytakatsu/TooieRecomp",
+          "https://github.com/wesleytakatsu/TooieRecomp/blob/25812a97013002feb88b2097d51fde7b9f149d6a/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "banjo-tooie-nintendo-64-usa",
+            "title": "Banjo-Tooie (Nintendo 64 USA, 32 MiB ROM)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/wesleytakatsu/TooieRecomp/blob/25812a97013002feb88b2097d51fde7b9f149d6a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Banjo-Tooie",
       "platforms": [],
@@ -32571,9 +32601,19 @@
         "format_version": 1,
         "id": "conker-s-bad-fur-day",
         "evidence_urls": [
-          "https://github.com/DevOldSchool/conkers-bfd-recomp"
+          "https://github.com/DevOldSchool/conkers-bfd-recomp",
+          "https://github.com/DevOldSchool/conkers-bfd-recomp/blob/63e29915b8b2d6d3aa9609b9ad9f67c6a4934559/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "conker-s-bad-fur-day-nintendo-64-usa",
+            "title": "Conker’s Bad Fur Day (Nintendo 64 USA ROM)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/DevOldSchool/conkers-bfd-recomp/blob/63e29915b8b2d6d3aa9609b9ad9f67c6a4934559/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Conker's Bad Fur Day",
       "artwork": {
@@ -35039,9 +35079,19 @@
         "format_version": 1,
         "id": "crash-team-racing",
         "evidence_urls": [
-          "https://github.com/Decryptu/ctr-decrypted"
+          "https://github.com/Decryptu/ctr-decrypted",
+          "https://github.com/Decryptu/ctr-decrypted/blob/a02016859dbfc6894717e430b79d0464aba59ae6/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "crash-team-racing-playstation-ntsc-u-retail",
+            "title": "Crash Team Racing (PlayStation NTSC-U retail, raw single-track BIN)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/Decryptu/ctr-decrypted/blob/a02016859dbfc6894717e430b79d0464aba59ae6/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Crash Team Racing",
       "platforms": [],
@@ -46546,9 +46596,19 @@
         "format_version": 1,
         "id": "yu-gi-oh-the-duelists-of-the-roses",
         "evidence_urls": [
-          "https://github.com/oldrusty-gg/rust-yugi-dotr"
+          "https://github.com/oldrusty-gg/rust-yugi-dotr",
+          "https://github.com/oldrusty-gg/rust-yugi-dotr/blob/118d2684a19f5b95f29d3a0701205c047410153d/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "yu-gi-oh-the-duelists-of-the-roses-playstation-2-eu-sles-51579",
+            "title": "Yu-Gi-Oh! The Duelists of the Roses (PlayStation 2 Europe PAL, SLES-51579)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/oldrusty-gg/rust-yugi-dotr/blob/118d2684a19f5b95f29d3a0701205c047410153d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Yu-Gi-Oh! The Duelists of the Roses",
       "artwork": {
@@ -48039,9 +48099,19 @@
         "format_version": 1,
         "id": "earthbound",
         "evidence_urls": [
-          "https://github.com/seanstaggsQU/EarthboundNativePublic"
+          "https://github.com/seanstaggsQU/EarthboundNativePublic",
+          "https://github.com/seanstaggsQU/EarthboundNativePublic/blob/0a84df7796abe1dcc075a07d99d884ae80f372ed/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "earthbound-super-nintendo-usa",
+            "title": "EarthBound (Super Nintendo USA ROM)",
+            "system": "super-nintendo",
+            "evidence_urls": [
+              "https://github.com/seanstaggsQU/EarthboundNativePublic/blob/0a84df7796abe1dcc075a07d99d884ae80f372ed/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "EarthBound",
       "platforms": [],
@@ -56644,9 +56714,19 @@
         "format_version": 1,
         "id": "godzilla",
         "evidence_urls": [
-          "https://github.com/DavyBirth/godzilla-pc"
+          "https://github.com/DavyBirth/godzilla-pc",
+          "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "godzilla-playstation-4-cusa02046-update0101",
+            "title": "Godzilla (PlayStation 4, CUSA02046, update 01.01)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "GODZILLA",
       "platforms": [],
@@ -71867,9 +71947,27 @@
         "format_version": 1,
         "id": "littlebigplanet-3",
         "evidence_urls": [
-          "https://github.com/emurphy04/LBPPC"
+          "https://github.com/emurphy04/LBPPC",
+          "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "littlebigplanet-3-playstation-4-cusa00473-update-v01-28",
+            "title": "LittleBigPlanet 3 (PlayStation 4 USA, CUSA00473, update 1.28)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
+            ]
+          },
+          {
+            "id": "littlebigplanet-3-playstation-4-cusa00063-update-v01-28",
+            "title": "LittleBigPlanet 3 (PlayStation 4 Europe, CUSA00063, update 1.28)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "LittleBigPlanet 3",
       "artwork": {
@@ -92997,9 +93095,19 @@
         "format_version": 1,
         "id": "persona-3-fes",
         "evidence_urls": [
-          "https://github.com/C-GBL/P3FES-Decompilation"
+          "https://github.com/C-GBL/P3FES-Decompilation",
+          "https://github.com/C-GBL/P3FES-Decompilation/blob/78bb5776f701caebdcf802488effb385208a1442/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "persona-3-fes-playstation-2-usa-slus-21621",
+            "title": "Persona 3 FES (PlayStation 2 USA, SLUS-21621)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/C-GBL/P3FES-Decompilation/blob/78bb5776f701caebdcf802488effb385208a1442/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Persona 3 FES",
       "artwork": {
@@ -100713,9 +100821,36 @@
         "format_version": 1,
         "id": "rage-racer",
         "evidence_urls": [
-          "https://github.com/pulsethread/rrpc"
+          "https://github.com/pulsethread/rrpc",
+          "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "rage-racer-playstation-sces-00650",
+            "title": "Rage Racer (PlayStation Europe, SCES-00650)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md",
+              "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+            ]
+          },
+          {
+            "id": "rage-racer-playstation-slus-00403",
+            "title": "Rage Racer (PlayStation USA, SLUS-00403)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+            ]
+          },
+          {
+            "id": "rage-racer-playstation-slps-00600-v11",
+            "title": "Rage Racer (PlayStation Japan v1.1, SLPS-00600)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Rage Racer",
       "artwork": {
@@ -111214,9 +111349,28 @@
         "format_version": 1,
         "id": "simcity-2000",
         "evidence_urls": [
-          "https://github.com/sp00nznet/simcity2000"
+          "https://github.com/sp00nznet/simcity2000",
+          "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/OpenSC2K/OpenSC2K/blob/e99ef12fc245549fe37766ee7269e6a621a26581/docs/install.md",
+              "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
+            ],
+            "id": "simcity-2000-special-edition-windows-95-1996",
+            "title": "SimCity 2000 Special Edition (Windows 95, 1996)",
+            "system": "windows"
+          },
+          {
+            "id": "simcity-2000-cd-collection-windows-95",
+            "title": "SimCity 2000 CD Collection (Windows 95, March 1996 executable)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "SimCity 2000",
       "platforms": [],
@@ -112638,9 +112792,19 @@
         "format_version": 1,
         "id": "snowboard-kids",
         "evidence_urls": [
-          "https://github.com/boricuapab/snowboardkids-recompiled"
+          "https://github.com/boricuapab/snowboardkids-recompiled",
+          "https://github.com/boricuapab/snowboardkids-recompiled/blob/0945c36bba4cd38b9920e4835203dd5cc4b2bfa4/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "snowboard-kids-nintendo-64-usa",
+            "title": "Snowboard Kids (Nintendo 64 USA, unmodified ROM)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/boricuapab/snowboardkids-recompiled/blob/0945c36bba4cd38b9920e4835203dd5cc4b2bfa4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Snowboard Kids",
       "artwork": {
@@ -124339,9 +124503,19 @@
         "format_version": 1,
         "id": "tekken-3",
         "evidence_urls": [
-          "https://github.com/FishB0nes98/Tekken3Recompiled"
+          "https://github.com/FishB0nes98/Tekken3Recompiled",
+          "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tekken-3-playstation-usa-slus-00402",
+            "title": "Tekken 3 (PlayStation USA, SLUS-00402, original disc)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tekken 3",
       "platforms": [],
@@ -129003,9 +129177,19 @@
         "format_version": 1,
         "id": "the-legend-of-zelda-the-wind-waker",
         "evidence_urls": [
-          "https://github.com/AgitationSkeleton/boat_of_daphnes"
+          "https://github.com/AgitationSkeleton/boat_of_daphnes",
+          "https://github.com/AgitationSkeleton/boat_of_daphnes/blob/86020a3f0dbffa9e99cf568ac9357f07913990fd/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-the-wind-waker-nintendo-gamecube-usa-gzle01-rev0",
+            "title": "The Legend of Zelda: The Wind Waker (GameCube USA, GZLE01, revision 0)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/AgitationSkeleton/boat_of_daphnes/blob/86020a3f0dbffa9e99cf568ac9357f07913990fd/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Legend of Zelda: The Wind Waker",
       "artwork": {
@@ -144469,9 +144653,27 @@
         "format_version": 1,
         "id": "pokemon-platinum",
         "evidence_urls": [
-          "https://github.com/xgcModding/platinum"
+          "https://github.com/xgcModding/platinum",
+          "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-platinum-nintendo-ds-usa",
+            "title": "Pokémon Platinum (Nintendo DS USA)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-platinum-nintendo-ds-eu",
+            "title": "Pokémon Platinum (Nintendo DS Europe)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/xgcModding/platinum/blob/4c16eec561f28e61df264cf1a78f15e2c25cb945/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Platinum",
       "platforms": [],

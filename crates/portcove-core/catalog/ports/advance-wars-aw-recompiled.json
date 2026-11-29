@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "advance-wars",
-      "evidence_urls": ["https://github.com/sergiomanzur/AW-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sergiomanzur/AW-Recompiled",
+        "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "advance-wars-game-boy-advance-usa-rev1",
+          "title": "Advance Wars (Game Boy Advance USA, revision 1)",
+          "system": "game-boy-advance",
+          "evidence_urls": [
+            "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Advance Wars"
   }

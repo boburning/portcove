@@ -10,8 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "simcity-2000",
-      "evidence_urls": ["https://github.com/sp00nznet/simcity2000"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sp00nznet/simcity2000",
+        "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
+      ],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/OpenSC2K/OpenSC2K/blob/e99ef12fc245549fe37766ee7269e6a621a26581/docs/install.md",
+            "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
+          ],
+          "id": "simcity-2000-special-edition-windows-95-1996",
+          "title": "SimCity 2000 Special Edition (Windows 95, 1996)",
+          "system": "windows"
+        },
+        {
+          "id": "simcity-2000-cd-collection-windows-95",
+          "title": "SimCity 2000 CD Collection (Windows 95, March 1996 executable)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/simcity2000/blob/0a4ee654e0363b6871b3d666c0ebc72358446261/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "SimCity 2000"
   }
