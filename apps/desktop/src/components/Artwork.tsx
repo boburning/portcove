@@ -22,7 +22,7 @@ import {
   useCoverCollection,
   usesAutomaticArtwork,
 } from "../artwork";
-import type { ArtworkCache, ArtworkPriority } from "../artwork-cache";
+import type { ArtworkCache, ArtworkDisplay, ArtworkPriority } from "../artwork-cache";
 import { pickArtworkPath } from "../file-picker";
 import { desktopApi } from "../api";
 import type {
@@ -438,6 +438,26 @@ function artworkSavedMessage(slot: ArtworkSlot, source: ArtworkImageReview["sour
   return "Local image selected.";
 }
 
+function artworkDraftFocusTarget(
+  source: ArtworkImageReview["source"],
+  slot: ArtworkSlot,
+  cancelled: boolean,
+  {
+    frame,
+    find,
+    picker,
+  }: {
+    frame: HTMLButtonElement | null;
+    find: HTMLButtonElement | null;
+    picker: HTMLButtonElement | null;
+  },
+) {
+  if (source.kind === "selected") return frame;
+  if (source.kind === "local") return picker;
+  if (cancelled && source.trigger?.isConnected) return source.trigger;
+  return slot === "detail" ? find : picker;
+}
+
 type ArtworkFocusIdentity = {
   generation: number | undefined;
   portId: string;
@@ -478,69 +498,208 @@ function availableArtworkAction(button: HTMLButtonElement | null) {
     : null;
 }
 
-function ArtworkSlotControl({
-  port,
-  previewPort,
-  slot,
-  active,
-  Preview,
-  previewActions,
-  mediaContext,
-  isCurrentOpening,
+const visibilityReviewCopy = {
+  hide: "artwork.reviewHide",
+  show: "artwork.reviewShow",
+  automatic: "artwork.reviewAutomatic",
+} as const;
+
+function ArtworkVisibilityReviewForm({
+  action,
+  heading,
+  cancelButton,
+  pending,
+  stale,
+  apply,
+  cancel,
 }: {
-  port: BackgroundPreviewProps["port"];
-  previewPort: BackgroundPreviewProps["port"];
-  isCurrentOpening: () => boolean;
-  slot: ArtworkSlot;
-  active: boolean;
-  Preview: ComponentType<BackgroundPreviewProps>;
-  previewActions?: Partial<Record<BackgroundPreviewProps["layout"], string>> | undefined;
-  mediaContext?: BackgroundPreviewProps["mediaContext"];
+  action: ArtworkVisibilityReview["action"];
+  heading: RefObject<HTMLHeadingElement | null>;
+  cancelButton: RefObject<HTMLButtonElement | null>;
+  pending: boolean;
+  stale: boolean;
+  apply: () => void;
+  cancel: () => void;
 }) {
-  const [findOpen, setFindOpen] = useState(false);
   const { t } = useAppTranslation("detail");
-  const [draft, setDraft] = useState<ArtworkImageReview>();
-  const [visibilityReview, setVisibilityReview] = useState<ArtworkVisibilityReview>();
-  const visibilityReviewId = useId();
-  const visibilityHeading = useRef<HTMLHeadingElement>(null);
-  const visibilityCancel = useRef<HTMLButtonElement>(null);
-  const slotPanel = useRef<HTMLElement>(null);
-  const refreshButton = useRef<HTMLButtonElement>(null);
-  const frameButton = useRef<HTMLButtonElement>(null);
-  const findButton = useRef<HTMLButtonElement>(null);
-  const { cache, display } = useArtwork(port.id, slot);
-  const collectionCovers = useCoverCollection(port.id);
-  const collection = useCollectionCovers(slot === "cover" ? port.id : undefined, display, true);
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string>();
-  const [error, setError] = useState<string>();
-  const mounted = useRef(false);
-  const busy = useRef(false);
-  const pickerButton = useRef<HTMLButtonElement>(null);
-  const resetButton = useRef<HTMLButtonElement>(null);
-  const hideButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<ArtworkFocusRequest | null>(null);
-  const originalGameId = port.presentation?.original_game?.id;
-  const catalogArtworkKey = useCatalogArtworkKey(port.id);
-  // A native picker may outlive a refresh elsewhere in the catalog. An edit to
-  // the selected listing retires that picker even if the old mapping returns.
-  const pickerScope = useMemo(
-    () => ({ catalogArtworkKey, originalGameId }),
-    [catalogArtworkKey, originalGameId],
+  const id = useId();
+  return (
+    <form
+      aria-labelledby={id}
+      className="mt-4 grid gap-3 border-t border-pc-border pt-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!pending && !stale) apply();
+      }}
+    >
+      <h4
+        id={id}
+        aria-describedby={`${id}-action`}
+        ref={heading}
+        tabIndex={-1}
+        className="m-0 font-semibold"
+      >
+        {t("artwork.reviewChange")}
+      </h4>
+      <p id={`${id}-action`} className="m-0">
+        {t(visibilityReviewCopy[action])}
+      </p>
+      {!pending && stale && (
+        <p role="status" className="m-0 text-pc-warning-foreground">
+          {t("artwork.reviewStale")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          data-focusable
+          variant="primary"
+          disabled={pending || stale}
+          focusableWhenDisabled={pending}
+          aria-busy={pending}
+        >
+          {t("artwork.apply")}
+        </Button>
+        <Button
+          ref={cancelButton}
+          type="button"
+          data-focusable
+          variant="outline"
+          disabled={pending}
+          onClick={cancel}
+        >
+          {t("artwork.cancel")}
+        </Button>
+      </div>
+    </form>
   );
-  const currentIdentity = useRef({ cache, portId: port.id, originalGameId, slot, pickerScope });
-  useLayoutEffect(() => {
-    currentIdentity.current = { cache, portId: port.id, originalGameId, slot, pickerScope };
-  }, [cache, port.id, originalGameId, slot, pickerScope]);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  useLayoutEffect(() => {
-    if (visibilityReview) visibilityHeading.current?.focus();
-  }, [visibilityReview]);
+}
+
+function ArtworkSlotPreview({
+  slot,
+  display,
+  hidden,
+}: {
+  slot: ArtworkSlot;
+  display: ArtworkDisplay;
+  hidden: boolean;
+}) {
+  const selection = display.state?.selection;
+  const notWide =
+    !hidden &&
+    (slot === "detail" || slot === "landscape") &&
+    selection != null &&
+    selection.width <= selection.height;
+  return (
+    <>
+      {hidden && (
+        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
+          {selection
+            ? "Hidden for this port. Show artwork to bring back your choice."
+            : "Hidden for this port. Show artwork to use the default again."}
+        </p>
+      )}
+      {(slot === "logo" || slot === "landscape") && display.image && (
+        <div className="bg-pc-subtle my-4 grid min-h-20 place-items-center rounded-pc-sm p-3">
+          <img
+            key={display.image}
+            src={display.image}
+            alt={slot === "logo" ? "Selected logo preview" : "Landscape cover preview"}
+            className="max-h-28 max-w-full object-contain"
+            onError={() => display.onImageError?.()}
+          />
+        </div>
+      )}
+      {notWide && (
+        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
+          This image is not wider than tall, so it is not offered where a wide image is needed, such
+          as Steam.
+        </p>
+      )}
+    </>
+  );
+}
+
+function ArtworkSlotFeedback({
+  display,
+  pending,
+  message,
+  error,
+  collectionCovers,
+  hasCollectionImage,
+}: {
+  display: ArtworkDisplay;
+  pending: boolean;
+  message: string | undefined;
+  error: string | undefined;
+  collectionCovers: readonly IgdbArtwork[] | undefined;
+  hasCollectionImage: boolean;
+}) {
+  return (
+    <>
+      <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
+        Static PNG or JPEG, up to 16 MiB. Portcove keeps a local copy.
+      </p>
+      {display.state?.reason && (
+        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
+          {display.state.reason}
+        </p>
+      )}
+      <p role="status">
+        {pending ? "Updating artwork…" : (message ?? (display.loading ? "Loading artwork…" : ""))}
+      </p>
+      {display.stale && (
+        <p role="status">Showing previously loaded artwork. Refresh to check the current choice.</p>
+      )}
+      {(error || display.error) && <p role="alert">{error ?? display.error}</p>}
+      <details className="artwork-source">
+        <summary className="disclosure-pad-3 cursor-pointer" data-focusable>
+          View source / author information
+        </summary>
+        <ArtworkSource
+          state={display.state}
+          collectionCovers={collectionCovers}
+          renderedSource={
+            hasCollectionImage
+              ? "igdb_cover_collection"
+              : display.image
+                ? display.state?.resolved_source.kind
+                : "generated_fallback"
+          }
+        />
+      </details>
+    </>
+  );
+}
+
+function useArtworkActionFocus({
+  slotPanel,
+  pickerButton,
+  refreshButton,
+  active,
+  cache,
+  display,
+  draft,
+  pending,
+  isCurrentOpening,
+  portId,
+  originalGameId,
+  visibilityReview,
+}: {
+  slotPanel: RefObject<HTMLElement | null>;
+  pickerButton: RefObject<HTMLButtonElement | null>;
+  refreshButton: RefObject<HTMLButtonElement | null>;
+  active: boolean;
+  cache: ArtworkCache | undefined;
+  display: ArtworkDisplay;
+  draft: ArtworkImageReview | undefined;
+  pending: boolean;
+  isCurrentOpening: () => boolean;
+  portId: string;
+  originalGameId: string | undefined;
+  visibilityReview: ArtworkVisibilityReview | undefined;
+}) {
+  const returnFocus = useRef<ArtworkFocusRequest | null>(null);
   useEffect(() => {
     const dialog = slotPanel.current?.closest("dialog");
     if (!active || !dialog) return;
@@ -550,14 +709,14 @@ function ArtworkSlotControl({
     };
     dialog.addEventListener("focusin", releaseFocus);
     return () => dialog.removeEventListener("focusin", releaseFocus);
-  }, [active]);
+  }, [active, slotPanel]);
   useEffect(() => {
     const request = returnFocus.current;
     if (!request || pending) return;
     const panel = slotPanel.current;
     const dialog = panel?.closest("dialog");
     const focused = document.activeElement;
-    const identity = { generation: cache?.generation, portId: port.id, originalGameId };
+    const identity = { generation: cache?.generation, portId: portId, originalGameId };
     if (
       !isCurrentOpening() ||
       !active ||
@@ -593,8 +752,11 @@ function ArtworkSlotControl({
     isCurrentOpening,
     originalGameId,
     pending,
-    port.id,
+    portId,
     visibilityReview,
+    slotPanel,
+    pickerButton,
+    refreshButton,
   ]);
 
   const queueReturnFocus = (
@@ -606,10 +768,257 @@ function ArtworkSlotControl({
       target,
       from,
       generation: owner?.generation,
-      portId: port.id,
+      portId: portId,
       originalGameId,
     };
   };
+
+  const clearReturnFocus = () => {
+    returnFocus.current = null;
+  };
+  return { clearReturnFocus, queueReturnFocus };
+}
+
+function ArtworkDraftReview({
+  draft,
+  slot,
+  label,
+  previewPort,
+  Preview,
+  previewActions,
+  mediaContext,
+  pending,
+  stale,
+  apply,
+  cancel,
+}: {
+  draft: ArtworkImageReview;
+  slot: ArtworkSlot;
+  label: string;
+  previewPort: BackgroundPreviewProps["port"];
+  Preview: ComponentType<BackgroundPreviewProps>;
+  previewActions?: Partial<Record<BackgroundPreviewProps["layout"], string>> | undefined;
+  mediaContext?: BackgroundPreviewProps["mediaContext"];
+  pending: boolean;
+  stale: boolean;
+  apply: (framing: ArtworkFraming | null) => void;
+  cancel: () => void;
+}) {
+  const { t } = useAppTranslation("detail");
+  const sourceLabel =
+    draft.source.kind === "provider"
+      ? t("artwork.reviewProviderImage", { author: draft.source.candidate.author.name })
+      : undefined;
+  return slot === "detail" ? (
+    <BackgroundFramingEditor
+      image={draft.image}
+      port={previewPort}
+      Preview={Preview}
+      previewActions={previewActions}
+      mediaContext={mediaContext}
+      sourceLabel={sourceLabel}
+      initialFraming={draft.framing}
+      focusHeading={!draft.preserveFocus}
+      pending={pending}
+      stale={Boolean(draft.previewChanged) || stale}
+      onApply={apply}
+      onCancel={cancel}
+    />
+  ) : (
+    <ImageSelectionReview
+      key={draft.originalSha256}
+      label={label}
+      image={draft.image}
+      sourceLabel={sourceLabel ?? t("artwork.reviewLocalImage")}
+      focusHeading={!draft.preserveFocus}
+      pending={pending}
+      stale={stale}
+      previewChanged={Boolean(draft.previewChanged)}
+      onApply={() => apply(null)}
+      onCancel={cancel}
+    />
+  );
+}
+
+type ArtworkSlotActionRefs = {
+  pickerButton: RefObject<HTMLButtonElement | null>;
+  resetButton: RefObject<HTMLButtonElement | null>;
+  hideButton: RefObject<HTMLButtonElement | null>;
+  findButton: RefObject<HTMLButtonElement | null>;
+  frameButton: RefObject<HTMLButtonElement | null>;
+  refreshButton: RefObject<HTMLButtonElement | null>;
+};
+
+function ArtworkSlotActions({
+  controls,
+  slot,
+  display,
+  canChange,
+  hidden,
+  pending,
+  hasReview,
+  findOpen,
+  chooseLocal,
+  stageVisibility,
+  toggleFind,
+  editBackground,
+  refresh,
+}: {
+  controls: ArtworkSlotActionRefs;
+  slot: ArtworkSlot;
+  display: ArtworkDisplay;
+  canChange: boolean;
+  hidden: boolean;
+  pending: boolean;
+  hasReview: boolean;
+  findOpen: boolean;
+  chooseLocal: () => Promise<void>;
+  stageVisibility: (action: ArtworkVisibilityReview["action"]) => void;
+  toggleFind: () => void;
+  editBackground: () => void;
+  refresh: () => void;
+}) {
+  const { pickerButton, resetButton, hideButton, findButton, frameButton, refreshButton } =
+    controls;
+  return (
+    <div className="artwork-actions flex flex-wrap gap-3">
+      <Button
+        ref={pickerButton}
+        data-focusable
+        variant="outline"
+        disabled={!canChange}
+        onClick={() => void chooseLocal()}
+      >
+        Choose local image
+      </Button>
+      <Button
+        ref={resetButton}
+        data-focusable
+        variant="outline"
+        disabled={!canChange || usesAutomaticArtwork(display.state)}
+        onClick={() => stageVisibility("automatic")}
+      >
+        Use automatic
+      </Button>
+      <Button
+        ref={hideButton}
+        data-focusable
+        variant="outline"
+        disabled={!canChange}
+        onClick={() => stageVisibility(hidden ? "show" : "hide")}
+      >
+        {hidden ? "Show artwork" : "Hide artwork"}
+      </Button>
+      <Button
+        ref={findButton}
+        data-focusable
+        variant="outline"
+        aria-expanded={findOpen && !hasReview}
+        disabled={!canChange}
+        onClick={toggleFind}
+      >
+        Find on SteamGridDB
+      </Button>
+      {slot === "detail" &&
+        display.state?.resolved_source.kind === "local_import" &&
+        display.image && (
+          <Button
+            ref={frameButton}
+            data-focusable
+            variant="outline"
+            disabled={!canChange}
+            onClick={editBackground}
+          >
+            Adjust framing
+          </Button>
+        )}
+      <Button
+        ref={refreshButton}
+        data-focusable
+        variant="outline"
+        disabled={pending || hasReview || display.loading}
+        onClick={refresh}
+      >
+        Refresh artwork
+      </Button>
+    </div>
+  );
+}
+
+function ArtworkSlotControl({
+  port,
+  previewPort,
+  slot,
+  active,
+  Preview,
+  previewActions,
+  mediaContext,
+  isCurrentOpening,
+}: {
+  port: BackgroundPreviewProps["port"];
+  previewPort: BackgroundPreviewProps["port"];
+  isCurrentOpening: () => boolean;
+  slot: ArtworkSlot;
+  active: boolean;
+  Preview: ComponentType<BackgroundPreviewProps>;
+  previewActions?: Partial<Record<BackgroundPreviewProps["layout"], string>> | undefined;
+  mediaContext?: BackgroundPreviewProps["mediaContext"];
+}) {
+  const [findOpen, setFindOpen] = useState(false);
+  const [draft, setDraft] = useState<ArtworkImageReview>();
+  const [visibilityReview, setVisibilityReview] = useState<ArtworkVisibilityReview>();
+  const visibilityHeading = useRef<HTMLHeadingElement>(null);
+  const visibilityCancel = useRef<HTMLButtonElement>(null);
+  const slotPanel = useRef<HTMLElement>(null);
+  const refreshButton = useRef<HTMLButtonElement>(null);
+  const frameButton = useRef<HTMLButtonElement>(null);
+  const findButton = useRef<HTMLButtonElement>(null);
+  const { cache, display } = useArtwork(port.id, slot);
+  const collectionCovers = useCoverCollection(port.id);
+  const collection = useCollectionCovers(slot === "cover" ? port.id : undefined, display, true);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string>();
+  const [error, setError] = useState<string>();
+  const mounted = useRef(false);
+  const busy = useRef(false);
+  const pickerButton = useRef<HTMLButtonElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  const originalGameId = port.presentation?.original_game?.id;
+  const catalogArtworkKey = useCatalogArtworkKey(port.id);
+  // A native picker may outlive a refresh elsewhere in the catalog. An edit to
+  // the selected listing retires that picker even if the old mapping returns.
+  const pickerScope = useMemo(
+    () => ({ catalogArtworkKey, originalGameId }),
+    [catalogArtworkKey, originalGameId],
+  );
+  const currentIdentity = useRef({ cache, portId: port.id, originalGameId, slot, pickerScope });
+  useLayoutEffect(() => {
+    currentIdentity.current = { cache, portId: port.id, originalGameId, slot, pickerScope };
+  }, [cache, port.id, originalGameId, slot, pickerScope]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (visibilityReview) visibilityHeading.current?.focus();
+  }, [visibilityReview]);
+  const { clearReturnFocus, queueReturnFocus } = useArtworkActionFocus({
+    slotPanel,
+    pickerButton,
+    refreshButton,
+    active,
+    cache,
+    display,
+    draft,
+    pending,
+    isCurrentOpening,
+    portId: port.id,
+    originalGameId,
+    visibilityReview,
+  });
 
   const stillInView = () =>
     mounted.current &&
@@ -635,16 +1044,11 @@ function ArtworkSlotControl({
     owner = cache,
     from = document.activeElement,
   ) => {
-    const target =
-      review.source.kind === "selected"
-        ? frameButton.current
-        : review.source.kind === "provider"
-          ? cancelled && review.source.trigger?.isConnected
-            ? review.source.trigger
-            : slot === "detail"
-              ? findButton.current
-              : pickerButton.current
-          : pickerButton.current;
+    const target = artworkDraftFocusTarget(review.source, slot, cancelled, {
+      frame: frameButton.current,
+      find: findButton.current,
+      picker: pickerButton.current,
+    });
     queueReturnFocus(target, owner, from);
   };
   const draftIsCurrent = (review: ArtworkReviewTarget) =>
@@ -696,7 +1100,7 @@ function ArtworkSlotControl({
     const initiator = document.activeElement;
     let staged = false;
     busy.current = true;
-    returnFocus.current = null;
+    clearReturnFocus();
     setPending(true);
     setMessage(undefined);
     setError(undefined);
@@ -747,7 +1151,7 @@ function ArtworkSlotControl({
     let focusOwner = cache;
     let focusTarget = visibilityCancel.current;
     busy.current = true;
-    returnFocus.current = null;
+    clearReturnFocus();
     setPending(true);
     setError(undefined);
     try {
@@ -797,7 +1201,7 @@ function ArtworkSlotControl({
     const initiator = document.activeElement;
     const trigger = initiator instanceof HTMLButtonElement ? initiator : null;
     busy.current = true;
-    returnFocus.current = null;
+    clearReturnFocus();
     setPending(true);
     setMessage(undefined);
     setError(undefined);
@@ -846,7 +1250,7 @@ function ArtworkSlotControl({
       return;
     const initiator = document.activeElement;
     busy.current = true;
-    returnFocus.current = null;
+    clearReturnFocus();
     setPending(true);
     setError(undefined);
     try {
@@ -881,10 +1285,6 @@ function ArtworkSlotControl({
     }
   };
 
-  const sourceLabel =
-    draft?.source.kind === "provider"
-      ? t("artwork.reviewProviderImage", { author: draft.source.candidate.author.name })
-      : undefined;
   const cancelImageReview = () => {
     if (!draft) return;
     focusDraftTrigger(draft, true);
@@ -893,15 +1293,10 @@ function ArtworkSlotControl({
   };
 
   const { label, description } = slotCopy[slot];
-  const selection = display.state?.selection;
   const hidden = display.state?.choice.suppressed === true;
   const hasReview = Boolean(draft || visibilityReview);
-  const canChange = !pending && !hasReview && Boolean(display.state) && !display.stale;
-  const notWide =
-    !hidden &&
-    (slot === "detail" || slot === "landscape") &&
-    selection != null &&
-    selection.width <= selection.height;
+  const choiceUnavailable = pending || !display.state || Boolean(display.stale);
+  const canChange = !choiceUnavailable && !hasReview;
   return (
     <section
       ref={slotPanel}
@@ -911,181 +1306,53 @@ function ArtworkSlotControl({
     >
       <h3 className="m-0">{label}</h3>
       <p>{description}</p>
-      {hidden && (
-        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
-          {selection
-            ? "Hidden for this port. Show artwork to bring back your choice."
-            : "Hidden for this port. Show artwork to use the default again."}
-        </p>
-      )}
-      {(slot === "logo" || slot === "landscape") && display.image && (
-        <div className="bg-pc-subtle my-4 grid min-h-20 place-items-center rounded-pc-sm p-3">
-          <img
-            key={display.image}
-            src={display.image}
-            alt={slot === "logo" ? "Selected logo preview" : "Landscape cover preview"}
-            className="max-h-28 max-w-full object-contain"
-            onError={() => display.onImageError?.()}
-          />
-        </div>
-      )}
-      {notWide && (
-        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
-          This image is not wider than tall, so it is not offered where a wide image is needed, such
-          as Steam.
-        </p>
-      )}
-      <div className="artwork-actions flex flex-wrap gap-3">
-        <Button
-          ref={pickerButton}
-          data-focusable
-          variant="outline"
-          disabled={!canChange}
-          onClick={() => void chooseLocal()}
-        >
-          Choose local image
-        </Button>
-        <Button
-          ref={resetButton}
-          data-focusable
-          variant="outline"
-          disabled={!canChange || usesAutomaticArtwork(display.state)}
-          onClick={() => stageVisibility("automatic")}
-        >
-          Use automatic
-        </Button>
-        <Button
-          ref={hideButton}
-          data-focusable
-          variant="outline"
-          disabled={!canChange}
-          onClick={() => stageVisibility(hidden ? "show" : "hide")}
-        >
-          {hidden ? "Show artwork" : "Hide artwork"}
-        </Button>
-        <Button
-          ref={findButton}
-          data-focusable
-          variant="outline"
-          aria-expanded={findOpen && !hasReview}
-          disabled={!canChange}
-          onClick={() => setFindOpen((open) => !open)}
-        >
-          Find on SteamGridDB
-        </Button>
-        {slot === "detail" &&
-          display.state?.resolved_source.kind === "local_import" &&
-          display.image && (
-            <Button
-              ref={frameButton}
-              data-focusable
-              variant="outline"
-              disabled={!canChange}
-              onClick={editBackground}
-            >
-              Adjust framing
-            </Button>
-          )}
-        <Button
-          ref={refreshButton}
-          data-focusable
-          variant="outline"
-          disabled={pending || hasReview || display.loading}
-          onClick={() => {
-            void cache?.load(port.id, slot, true);
-          }}
-        >
-          Refresh artwork
-        </Button>
-      </div>
+      <ArtworkSlotPreview slot={slot} display={display} hidden={hidden} />
+      <ArtworkSlotActions
+        controls={{ pickerButton, resetButton, hideButton, findButton, frameButton, refreshButton }}
+        slot={slot}
+        display={display}
+        canChange={canChange}
+        hidden={hidden}
+        pending={pending}
+        hasReview={hasReview}
+        findOpen={findOpen}
+        chooseLocal={chooseLocal}
+        stageVisibility={stageVisibility}
+        toggleFind={() => setFindOpen((open) => !open)}
+        editBackground={editBackground}
+        refresh={() => void cache?.load(port.id, slot, true)}
+      />
       {visibilityReview && (
-        <form
-          aria-labelledby={visibilityReviewId}
-          className="mt-4 grid gap-3 border-t border-pc-border pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void applyVisibility(visibilityReview);
+        <ArtworkVisibilityReviewForm
+          action={visibilityReview.action}
+          heading={visibilityHeading}
+          cancelButton={visibilityCancel}
+          pending={pending}
+          stale={!draftIsCurrent(visibilityReview)}
+          apply={() => void applyVisibility(visibilityReview)}
+          cancel={() => {
+            if (busy.current) return;
+            queueReturnFocus(visibilityTrigger(visibilityReview.action));
+            setVisibilityReview(undefined);
+            setError(undefined);
           }}
-        >
-          <h4
-            id={visibilityReviewId}
-            aria-describedby={`${visibilityReviewId}-action`}
-            ref={visibilityHeading}
-            tabIndex={-1}
-            className="m-0 font-semibold"
-          >
-            {t("artwork.reviewChange")}
-          </h4>
-          <p id={`${visibilityReviewId}-action`} className="m-0">
-            {t(
-              visibilityReview.action === "hide"
-                ? "artwork.reviewHide"
-                : visibilityReview.action === "show"
-                  ? "artwork.reviewShow"
-                  : "artwork.reviewAutomatic",
-            )}
-          </p>
-          {!pending && !draftIsCurrent(visibilityReview) && (
-            <p role="status" className="m-0 text-pc-warning-foreground">
-              {t("artwork.reviewStale")}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              data-focusable
-              variant="primary"
-              disabled={pending || !draftIsCurrent(visibilityReview)}
-            >
-              {t("artwork.apply")}
-            </Button>
-            <Button
-              ref={visibilityCancel}
-              type="button"
-              data-focusable
-              variant="outline"
-              disabled={pending}
-              onClick={() => {
-                queueReturnFocus(visibilityTrigger(visibilityReview.action));
-                setVisibilityReview(undefined);
-                setError(undefined);
-              }}
-            >
-              {t("artwork.cancel")}
-            </Button>
-          </div>
-        </form>
+        />
       )}
-      {draft &&
-        (slot === "detail" ? (
-          <BackgroundFramingEditor
-            image={draft.image}
-            port={previewPort}
-            Preview={Preview}
-            previewActions={previewActions}
-            mediaContext={mediaContext}
-            sourceLabel={sourceLabel}
-            initialFraming={draft.framing}
-            focusHeading={!draft.preserveFocus}
-            pending={pending}
-            stale={Boolean(draft.previewChanged) || !draftIsCurrent(draft)}
-            onApply={(framing) => void applyImage(draft, framing)}
-            onCancel={cancelImageReview}
-          />
-        ) : (
-          <ImageSelectionReview
-            key={draft.originalSha256}
-            label={label}
-            image={draft.image}
-            sourceLabel={sourceLabel ?? t("artwork.reviewLocalImage")}
-            focusHeading={!draft.preserveFocus}
-            pending={pending}
-            stale={!draftIsCurrent(draft)}
-            previewChanged={Boolean(draft.previewChanged)}
-            onApply={() => void applyImage(draft, null)}
-            onCancel={cancelImageReview}
-          />
-        ))}
+      {draft && (
+        <ArtworkDraftReview
+          draft={draft}
+          slot={slot}
+          label={label}
+          previewPort={previewPort}
+          Preview={Preview}
+          previewActions={previewActions}
+          mediaContext={mediaContext}
+          pending={pending}
+          stale={!draftIsCurrent(draft)}
+          apply={(framing) => void applyImage(draft, framing)}
+          cancel={cancelImageReview}
+        />
+      )}
       {findOpen && (
         <div hidden={hasReview} inert={hasReview}>
           <SteamGridDbPicker
@@ -1099,43 +1366,20 @@ function ArtworkSlotControl({
             generation={cache?.generation}
             slot={slot}
             initialTerm={port.name ?? ""}
-            disabled={pending || !display.state || Boolean(display.stale)}
+            disabled={choiceUnavailable}
             selectionPending={pending}
             choose={(gameId, candidate) => void chooseSteamGridDb(gameId, candidate)}
           />
         </div>
       )}
-      <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
-        Static PNG or JPEG, up to 16 MiB. Portcove keeps a local copy.
-      </p>
-      {display.state?.reason && (
-        <p className="artwork-notice text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
-          {display.state.reason}
-        </p>
-      )}
-      <p role="status">
-        {pending ? "Updating artwork…" : (message ?? (display.loading ? "Loading artwork…" : ""))}
-      </p>
-      {display.stale && (
-        <p role="status">Showing previously loaded artwork. Refresh to check the current choice.</p>
-      )}
-      {(error || display.error) && <p role="alert">{error ?? display.error}</p>}
-      <details className="artwork-source">
-        <summary className="disclosure-pad-3 cursor-pointer" data-focusable>
-          View source / author information
-        </summary>
-        <ArtworkSource
-          state={display.state}
-          collectionCovers={slot === "cover" ? collectionCovers : undefined}
-          renderedSource={
-            collection.some((member) => member.image)
-              ? "igdb_cover_collection"
-              : display.image
-                ? display.state?.resolved_source.kind
-                : "generated_fallback"
-          }
-        />
-      </details>
+      <ArtworkSlotFeedback
+        display={display}
+        pending={pending}
+        message={message}
+        error={error}
+        collectionCovers={slot === "cover" ? collectionCovers : undefined}
+        hasCollectionImage={collection.some((member) => member.image)}
+      />
     </section>
   );
 }

@@ -769,7 +769,7 @@ describe("local artwork controls", () => {
     expect(automatic).not.toHaveBeenCalled();
   });
 
-  it("restores focus to the visibility toggle after Hide commits during a catalog refresh", async () => {
+  it("keeps Apply focused until Hide commits during a catalog refresh", async () => {
     let state = artworkState("sample", "cover");
     vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) =>
       slot === "cover" ? state : artworkState(port, slot),
@@ -780,13 +780,23 @@ describe("local artwork controls", () => {
       .mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render("sample", 7, "old-cover");
     await open();
-    await confirmVisibility("cover", "Hide artwork");
-    expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
-    await render("sample", 7, "corrected-cover");
-    await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
-    state = artworkState("sample", "cover", 1);
-    state.choice.suppressed = true;
-    await act(async () => finish(state));
+    await click("cover", "Hide artwork");
+    const apply = page.getByRole("button", { name: "Apply", exact: true });
+    (apply.element() as HTMLButtonElement).focus();
+    try {
+      await userEvent.keyboard("{Enter}");
+      await expect.element(apply).toHaveFocus();
+      await expect.element(apply).toHaveAttribute("aria-busy", "true");
+      expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
+      await render("sample", 7, "corrected-cover");
+      await expect.element(apply).toHaveFocus();
+      await userEvent.keyboard("{Enter}{Space}");
+      await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
+    } finally {
+      state = artworkState("sample", "cover", 1);
+      state.choice.suppressed = true;
+      await act(async () => finish(state));
+    }
     await expect.element(page.elementLocator(button("cover", "Show artwork"))).toHaveFocus();
     expect(button("cover", "Use automatic").disabled).toBe(false);
     expect(hide).toHaveBeenCalledTimes(1);
