@@ -2002,7 +2002,8 @@ export async function advanceCatalogObservations(
     for (const subject of due) {
       if (
         options.signal?.aborted ||
-        requests - before >= allowance ||
+        // A moved repository may need a second, ID-bound read.
+        requests - before + 2 > allowance ||
         capacity() < 1 ||
         deadline - now() < 1000
       )

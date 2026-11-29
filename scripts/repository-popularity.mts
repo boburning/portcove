@@ -122,7 +122,12 @@ function unavailable(
 ): RepositoryPopularityProgress {
   // A held identity conflict stays held until a read proves the pinned ID again.
   if (previous?.outcome === "held")
-    return { ...previous, last_attempt_at: at, next_due_at: new Date(next).toISOString() };
+    return {
+      ...previous,
+      last_attempt_at: at,
+      // Held conflicts need a catalog correction; keep their weekly cadence.
+      next_due_at: new Date(Date.parse(at) + 7 * 24 * 3_600_000).toISOString(),
+    };
   return {
     repository_id: previous?.repository_id ?? null,
     last_attempt_at: at,

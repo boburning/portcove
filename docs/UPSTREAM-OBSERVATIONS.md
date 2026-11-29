@@ -1489,7 +1489,9 @@ repository with a redirect, which the client refuses; the lane then reads only
 `/repositories/{pinned id}`, so a same-ID rename updates only the displayed
 location. An unpinned path that redirects stays unavailable (`provider-redirect`).
 A different ID at the same path is `held`: it carries no count, never inherits
-the earlier history, and stays held through later failed reads. A fork is its own project with its own count; a
+the earlier history, and stays held through later failed reads, retried weekly.
+Each subject reserves two requests of the lane share for a possible ID-bound
+re-read. A fork is its own project with its own count; a
 parent, engine or release repository's count is never added to a port, and
 grouped games never sum implementations. The release-provider repository is not
 reused as the popularity subject.

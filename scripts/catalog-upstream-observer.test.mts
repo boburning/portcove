@@ -4917,8 +4917,9 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
   assert.equal(result.report.readme_mod_sources?.deferred, 0);
   assert.equal(batches.length, 2);
   assert.ok(batches.every((batch) => batch.completed === 0 && batch.made_progress));
-  // The hosted path reads stars within its own share (24 / 12 = 2 requests).
-  assert.equal(starReads.length, 2);
+  // The hosted path reads stars within its own share (24 / 12 = 2 requests),
+  // reserving two requests per subject for a possible moved repository.
+  assert.equal(starReads.length, 1);
   assert.deepEqual(
     Object.keys(result.checkpoint.repository_popularity ?? {}).sort(),
     [...starReads].sort(),
@@ -7813,8 +7814,9 @@ void test("GitHub stars enroll every project, resume in bounded batches and stay
       };
     },
   });
-  // Two of three projects fit this batch; the rest stays due, not lost.
-  const first = await advanceCatalogObservations(input, null, options(2));
+  // Two of three projects fit this batch (each reserves a possible
+  // second, ID-bound read); the rest stays due, not lost.
+  const first = await advanceCatalogObservations(input, null, options(3));
   assert.deepEqual(reads, ["fork/engine", "owner/engine"]);
   assert.equal(first.report.repository_popularity?.enrolled_projects, 3);
   assert.equal(first.report.repository_popularity?.enrolled_listings, 4);
