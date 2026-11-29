@@ -3,6 +3,7 @@ import {
   dueRepositoryPopularitySubjects,
   recordRepositoryPopularityAttempt,
   repositoryPopularityAccounting,
+  repositoryPopularityMaximum,
   repositoryPopularitySubjects,
   validateRepositoryPopularityProgress,
 } from "./repository-popularity.mts";
@@ -1999,6 +2000,7 @@ export async function advanceCatalogObservations(
     const before = requests;
     const account = { admitRequest, observeResponse, consumeResponseBytes };
     const allowance = Math.max(0, Math.floor(options.repositoryPopularityRequestLimit ?? 0));
+    let popularityCapacityBlocked = false;
     for (const subject of due) {
       if (
         options.signal?.aborted ||
@@ -2009,6 +2011,12 @@ export async function advanceCatalogObservations(
       )
         break;
       const previous = progress[subject.key];
+      // At the lane's tracked-project bound, existing entries keep renewing
+      // and new projects wait; the checkpoint never exceeds its validator.
+      if (!previous && Object.keys(progress).length >= repositoryPopularityMaximum) {
+        popularityCapacityBlocked = true;
+        continue;
+      }
       let read: RepositoryPopularityRead;
       try {
         read = await options.observeRepositoryPopularity(
@@ -2039,7 +2047,7 @@ export async function advanceCatalogObservations(
       attempted: attempts.length,
       requests: requests - before,
       due: due.length - attempts.length,
-      capacity_blocked: false,
+      capacity_blocked: popularityCapacityBlocked,
     };
   }
   const projectBound = async (

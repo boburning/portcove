@@ -8057,3 +8057,68 @@ void test("a failed stars read cannot exhaust the release identity read of the s
   assert.equal(response.status, 200);
   assert.deepEqual(calls, ["/repos/owner/project", "/repos/owner/project"]);
 });
+
+void test("the stars lane stops enrolling at its bound while existing projects keep renewing", async () => {
+  const { repositoryPopularityMaximum } = await import("./repository-popularity.mts");
+  const h = harness();
+  const listings = Array.from({ length: repositoryPopularityMaximum + 1 }, (_, index) => ({
+    id: `listing-${index}`,
+    project_url: `https://github.com/owner/p${String(index).padStart(5, "0")}`,
+  }));
+  const at = new Date(h.options.now!() - 4 * 24 * 3_600_000).toISOString();
+  const full = Object.fromEntries(
+    listings.slice(0, repositoryPopularityMaximum).map((listing, index) => [
+      new URL(listing.project_url).pathname.slice(1),
+      {
+        repository_id: index + 1,
+        last_attempt_at: at,
+        outcome: "observed",
+        reason: null,
+        next_due_at: new Date(Date.parse(at) + 3_600_000).toISOString(),
+        etag: null,
+        last_success: {
+          observed_at: at,
+          full_name: new URL(listing.project_url).pathname.slice(1),
+          stargazers_count: 1,
+        },
+      },
+    ]),
+  );
+  const input = { ...h.input, listings };
+  const seeded = await advanceCatalogObservations(input, null, {
+    ...h.options,
+    excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+  });
+  const reads: string[] = [];
+  const result = await advanceCatalogObservations(
+    input,
+    { ...seeded.checkpoint, repository_popularity: full },
+    {
+      ...h.options,
+      excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+      repositoryPopularityRequestLimit: 6,
+      observeRepositoryPopularity: async (subject, _etag, _pinned, account) => {
+        account.admitRequest();
+        reads.push(subject.key);
+        return {
+          status: "observed",
+          etag: null,
+          body: {
+            id: Number(subject.key.slice(7)) + 1,
+            full_name: subject.slug,
+            stargazers_count: 2,
+          },
+        };
+      },
+    },
+  );
+  // The never-attempted project sorts first but cannot be enrolled.
+  assert.ok(!reads.includes(`owner/p${String(repositoryPopularityMaximum).padStart(5, "0")}`));
+  assert.equal(reads.length, 5);
+  assert.equal(result.report.repository_popularity?.capacity_blocked, true);
+  assert.equal(
+    Object.keys(result.checkpoint.repository_popularity ?? {}).length,
+    repositoryPopularityMaximum,
+  );
+  validateCatalogObserverCheckpoint(result.checkpoint, h.options.now!());
+});
