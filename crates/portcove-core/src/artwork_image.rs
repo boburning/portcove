@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use image::{DynamicImage, ImageDecoder, ImageFormat, Limits};
+use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, Limits};
 
 use crate::{PortcoveError, Result};
 
@@ -25,7 +25,6 @@ pub(crate) struct DecodedArtwork {
     pub format: crate::ArtworkImageFormat,
     pub width: u32,
     pub height: u32,
-    pub has_transparency: bool,
     pub thumbnail: Vec<u8>,
 }
 
@@ -39,6 +38,23 @@ pub(crate) fn decode_with_thumbnail_bounds(
     bytes: &[u8],
     thumbnail_width: u32,
     thumbnail_height: u32,
+) -> Result<DecodedArtwork> {
+    decode_bounded_thumbnail(bytes, thumbnail_width, thumbnail_height, false)
+}
+
+pub(crate) fn decode_transparent_logo(
+    bytes: &[u8],
+    thumbnail_width: u32,
+    thumbnail_height: u32,
+) -> Result<DecodedArtwork> {
+    decode_bounded_thumbnail(bytes, thumbnail_width, thumbnail_height, true)
+}
+
+fn decode_bounded_thumbnail(
+    bytes: &[u8],
+    thumbnail_width: u32,
+    thumbnail_height: u32,
+    requires_transparency: bool,
 ) -> Result<DecodedArtwork> {
     if thumbnail_width == 0
         || thumbnail_height == 0
@@ -86,6 +102,15 @@ pub(crate) fn decode_with_thumbnail_bounds(
             ));
         }
     };
+    // Resampling can introduce non-opaque pixels into opaque RGBA input, so
+    // the thumbnail alone cannot establish transparency in the source.
+    if requires_transparency
+        && (!image.color().has_alpha() || !image.pixels().any(|(_, _, pixel)| pixel[3] < u8::MAX))
+    {
+        return Err(PortcoveError::verification(
+            "catalog logo lost the transparency declared by its provider",
+        ));
+    }
     // Width and height stay the stored pixel axes: the handoff reader compares
     // them with the decoded original. Only the preview derivative is shown as
     // displayed. Fit the stored axes to the transposed bounds, then orient the
@@ -99,9 +124,12 @@ pub(crate) fn decode_with_thumbnail_bounds(
     };
     let mut thumbnail = image.thumbnail(fit_width, fit_height);
     thumbnail.apply_orientation(orientation);
-    let has_alpha = thumbnail.color().has_alpha();
     let thumbnail = thumbnail.to_rgba8();
-    let has_transparency = has_alpha && thumbnail.pixels().any(|pixel| pixel[3] != u8::MAX);
+    if requires_transparency && !thumbnail.pixels().any(|pixel| pixel[3] < u8::MAX) {
+        return Err(PortcoveError::verification(
+            "catalog logo thumbnail cannot show the original transparency",
+        ));
+    }
     let mut encoded = Cursor::new(Vec::new());
     DynamicImage::ImageRgba8(thumbnail)
         .write_to(&mut encoded, ImageFormat::Png)
@@ -122,7 +150,6 @@ pub(crate) fn decode_with_thumbnail_bounds(
         format,
         width,
         height,
-        has_transparency,
         thumbnail,
     })
 }

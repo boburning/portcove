@@ -440,7 +440,7 @@ fn thumbnail_with_fetch(
             .is_some_and(|image| image.alpha_channel == Some(true));
     let (role, width, height) = match asset.role {
         // Older logo derivatives did not check that the provider preserved transparency.
-        CatalogMediaRole::Logo if requires_transparency => ("transparent-logo", 568, 320),
+        CatalogMediaRole::Logo if requires_transparency => ("source-transparent-logo", 568, 320),
         CatalogMediaRole::Logo => ("logo", 568, 320),
         CatalogMediaRole::KeyArt => ("key-art", 960, 640),
         CatalogMediaRole::LandscapeCover => ("landscape-cover", 960, 640),
@@ -460,15 +460,14 @@ fn thumbnail_with_fetch(
         png,
     };
     let convert = |bytes: &[u8]| {
-        let decoded = crate::artwork_image::decode_with_thumbnail_bounds(bytes, width, height)?;
+        let decoded = if requires_transparency {
+            crate::artwork_image::decode_transparent_logo(bytes, width, height)?
+        } else {
+            crate::artwork_image::decode_with_thumbnail_bounds(bytes, width, height)?
+        };
         if decoded.width != asset.width || decoded.height != asset.height {
             return Err(PortcoveError::verification(
                 "catalog image dimensions differ from its admitted metadata",
-            ));
-        }
-        if requires_transparency && !decoded.has_transparency {
-            return Err(PortcoveError::verification(
-                "catalog logo lost the transparency declared by its provider",
             ));
         }
         Ok(decoded.thumbnail)
@@ -906,7 +905,9 @@ mod tests {
         let opaque = encode(u8::MAX);
         let mut asset = logo();
         asset.sha256 = crate::signed_catalog::digest(&opaque);
-        let err = thumbnail_with_fetch(&library, &asset, || Ok(opaque.clone())).unwrap_err();
+        let err = thumbnail_with_fetch(&library, &asset, || Ok(opaque.clone()))
+            .err()
+            .expect("the original RGBA pixels are all opaque");
         assert!(err.message.contains("lost the transparency"));
         assert!(!cache_path(&library, &asset).unwrap().exists());
 
@@ -916,7 +917,8 @@ mod tests {
         legacy.igdb.as_mut().unwrap().alpha_channel = None;
         thumbnail_with_fetch(&library, &legacy, || Ok(opaque)).unwrap();
         let err = thumbnail_with_fetch(&library, &asset, || panic!("reuse the cached original"))
-            .unwrap_err();
+            .err()
+            .expect("the cached original RGBA pixels are all opaque");
         assert!(err.message.contains("lost the transparency"));
 
         let transparent = encode(0);
