@@ -31859,7 +31859,7 @@
           "instructions": "Mods made for the original Zero Hour. Check that a mod supports this port before you use it."
         },
         {
-          "id": "family-cnc-generals-moddb",
+          "id": "family-cnc-generals-base-moddb",
           "site": "mod_db",
           "name": "Mod DB: Generals",
           "url": "https://www.moddb.com/games/cc-generals/mods",
@@ -55057,7 +55057,7 @@
           "instructions": "Mods made for the original Zero Hour. Check that a mod supports this port before you use it."
         },
         {
-          "id": "family-cnc-generals-moddb",
+          "id": "family-cnc-generals-base-moddb",
           "site": "mod_db",
           "name": "Mod DB: Generals",
           "url": "https://www.moddb.com/games/cc-generals/mods",
@@ -68147,7 +68147,7 @@
           "site": "nexus_mods",
           "name": "Nexus Mods",
           "url": "https://www.nexusmods.com/games/kenshi/mods",
-          "instructions": "Kenshi mods made with the Forgotten Construction Set. Mods that need DLL plug-ins are not covered."
+          "instructions": "Kenshi mods made with the Forgotten Construction Set. Mods that need DLL plug-ins may not work."
         }
       ]
     },
