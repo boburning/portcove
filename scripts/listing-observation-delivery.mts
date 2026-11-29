@@ -242,8 +242,9 @@ function releaseObservationListingHash(listing: Record<string, unknown>) {
  * change recurring release collection. Keep all other listing facts, every
  * previously recorded evidence URL in order and every previously accepted
  * edition in scope. Without an added edition the editions stay in their exact
- * order. A prior game without an evidence list never qualifies; Core requires
- * one. */
+ * order. Appending to a missing prior evidence list never qualifies. When both
+ * lists are missing, only added editions can qualify, as before; Core requires
+ * the list, so a valid signed listing always has one. */
 function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
   if (!isRecord(prior) || !isRecord(current)) return false;
   const { source_editions: priorEditions, evidence_urls: priorUrls, ...priorGame } = prior;
