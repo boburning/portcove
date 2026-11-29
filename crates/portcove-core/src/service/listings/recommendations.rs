@@ -130,15 +130,21 @@ impl PortcoveService {
             limitations.push("This device has no selected qualification environment. Other-device gameplay observations remain historical.".into());
         }
         let mut source_profile_ids = request.source_profile_ids.clone().unwrap_or_default();
+        // Unreadable registrations prove nothing about missing originals, so no
+        // candidate may receive conditional advice from them.
+        let mut sources_unreadable = false;
         if request.source_profile_ids.is_none() {
             match self.library.sources() {
                 Ok(sources) => {
                     source_profile_ids.extend(sources.into_iter().map(|source| source.profile_id))
                 }
-                Err(_) => limitations.push(
+                Err(_) => {
+                    sources_unreadable = true;
+                    limitations.push(
                     "Selected source context could not be read; no source readiness is inferred."
                         .into(),
-                ),
+                    )
+                }
             }
         }
         source_profile_ids.insert("no-original-files".into());
@@ -379,7 +385,8 @@ impl PortcoveService {
                 .and_then(|key| history.releases.get(key));
             let (offered, freshness) =
                 offered_release(&prepared, observation, platform, evaluated_at);
-            let mut operation = operation_eligibility(&prepared, offered.as_ref(), platform);
+            let mut operation =
+                operation_eligibility(&prepared, offered.as_ref(), platform, &source_profile_ids);
             let mut row_limits = Vec::new();
             if matches!(
                 freshness.state,
@@ -483,6 +490,7 @@ impl PortcoveService {
                     route_id: route_id(port),
                 };
                 let assessment_operation = if !history_available
+                    || sources_unreadable
                     || assessment_incomplete
                     || matches!(
                         prepared.metadata.state,
@@ -575,6 +583,19 @@ impl PortcoveService {
             } else {
                 None
             };
+        // Player-readable names for condition profiles, from the catalog.
+        let source_profile_labels = assessment
+            .iter()
+            .flat_map(|assessment| &assessment.candidates)
+            .flat_map(|candidate| &candidate.conditions)
+            .filter_map(|condition| match condition {
+                crate::RecommendationCondition::RequiresOriginalFiles { source_profile_id } => self
+                    .catalog
+                    .source_profile(source_profile_id)
+                    .ok()
+                    .map(|profile| (source_profile_id.clone(), profile.label.clone())),
+            })
+            .collect::<BTreeMap<_, _>>();
         Ok(GameComparison {
             format_version: 1,
             policy_version: crate::PORT_RECOMMENDATION_POLICY.into(),
@@ -585,6 +606,7 @@ impl PortcoveService {
             environment_id,
             source_profile_ids,
             source_context_is_hypothetical: request.source_profile_ids.is_some(),
+            source_profile_labels,
             required_capabilities: request.required_capabilities.clone(),
             evaluated_at,
             input_id,
@@ -689,6 +711,7 @@ fn operation_eligibility(
     prepared: &PreparedPort,
     offered: Option<&ComparisonRelease>,
     platform: Platform,
+    registered_profiles: &BTreeSet<String>,
 ) -> Eligibility {
     if Platform::current().ok() != Some(platform) {
         return Eligibility::Unknown {
@@ -745,22 +768,35 @@ fn operation_eligibility(
         }
         // Only missing original files: advice can be conditional on them, while
         // setup, install and launch keep their own waiting state and guards.
+        // Install only: a port that is not installed has no launch or update
+        // blockers that a first-reported missing source could hide.
         Some(assessment)
-            if assessment.availability == PortActionAvailability::Waiting
+            if action == PortAction::Install
+                && assessment.availability == PortActionAvailability::Waiting
                 && matches!(
                     assessment.reason,
                     crate::PortActionReason::MissingSource | crate::PortActionReason::MissingBios
                 ) =>
         {
-            let port = prepared.port.as_ref();
-            let source_profile_ids = match assessment.reason {
-                crate::PortActionReason::MissingBios => {
-                    port.and_then(|port| port.bios_source_profile.clone())
-                }
-                _ => port.and_then(|port| port.source_profile.clone()),
-            }
-            .into_iter()
-            .collect();
+            // Every declared, still-unregistered profile, so registering the
+            // first one listed never leaves a hidden second requirement.
+            let source_profile_ids = prepared
+                .port
+                .as_ref()
+                .map(|port| {
+                    [
+                        port.source_profile
+                            .as_ref()
+                            .filter(|_| !port.optional_game_source),
+                        port.bios_source_profile.as_ref(),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .filter(|id| !registered_profiles.contains(*id))
+                    .cloned()
+                    .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
             Eligibility::AwaitingOriginalFiles {
                 reason: comparison_action_reason(assessment).into(),
                 source_profile_ids,

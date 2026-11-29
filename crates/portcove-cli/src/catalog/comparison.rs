@@ -42,7 +42,13 @@ pub(super) fn render(report: &GameComparison) -> String {
                         source_profile_id,
                     } => lines.push(format!(
                         "  Requires these original files before setup: {}",
-                        clean(source_profile_id)
+                        report
+                            .source_profile_labels
+                            .get(source_profile_id)
+                            .map_or_else(
+                                || clean(source_profile_id),
+                                |label| format!("{} ({})", clean(label), clean(source_profile_id)),
+                            )
                     )),
                 }
             }

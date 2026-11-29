@@ -174,7 +174,13 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
                     · Suggested for this platform and edition; requires these original files:{" "}
                     <bdi>
                       {assessment?.recommended_conditions
-                        ?.map((condition) => condition.source_profile_id)
+                        ?.map((condition) => {
+                          const label =
+                            report?.source_profile_labels?.[condition.source_profile_id];
+                          return label
+                            ? `${label} (${condition.source_profile_id})`
+                            : condition.source_profile_id;
+                        })
                         .join(", ")}
                     </bdi>
                     . Setup still checks your files before anything is installed.

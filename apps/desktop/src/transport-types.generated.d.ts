@@ -4611,6 +4611,12 @@ export interface OutputGameComparison {
   required_capabilities: string[];
   source_context_is_hypothetical: boolean;
   source_profile_ids: string[];
+  /**
+   * Catalog names of profiles named by recommendation conditions.
+   */
+  source_profile_labels?: {
+    [k: string]: string;
+  };
   [k: string]: unknown;
 }
 export interface PortRecommendationAssessment {

@@ -112,15 +112,25 @@ invalid/conflicting current evidence, no unresolved accepted critical regression
 at least 650/1000 weighted coverage, and exact-scope observed gameplay and stability
 each rated at least three. Unknown requirements remain different from unsupported
 ones. Missing original files condition advice rather than erase it.
-When a candidate's source profile is not registered, or Core's install or
-update check waits only for `missing_source`/`missing_bios`, its operation
-eligibility is `awaiting-original-files` and its assessment lists
-`requires-original-files` conditions. A recommended starting point then reports
+When Core's install check for a not-yet-installed port waits only for
+`missing_source`/`missing_bios`, its operation eligibility is
+`awaiting-original-files` and lists every declared, still-unregistered game and
+BIOS profile, so registering the first never hides a second requirement. Optional
+game sources are never listed. The candidate's assessment carries matching
+`requires-original-files` conditions and a recommended starting point reports
 `recommended_conditions`: "Suggested for this platform and edition; requires
-these original files." Conditions never satisfy evidence, platform, environment,
-requirement or regression gates, and they never change Setup, Install, Update or
-Play: those keep their own waiting state and guards. A real hold, an unknown
-operation or a wait with no declared source profile still withholds a default. Quality never overrides an integrity, permission, source or operation hold.
+these original files." The report's `source_profile_labels` names each listed
+profile. Conditions never satisfy evidence, platform, environment, requirement
+or regression gates, and they never change Setup, Install, Update or Play: those
+keep their own waiting state and guards. Update and Play waits, a real hold, an
+unknown operation, an unreadable source inventory, or a wait with no declared
+unregistered profile still withhold a default. An explicit source context remains
+hypothetical: selected profiles are not listed as conditions, and a wait they
+would only hypothetically satisfy stays unknown rather than allowed. The
+`source-not-selected` reason remains readable for compatibility but is no longer
+produced; a candidate that previously had only that reason now reports its
+evidence gates instead, so `no-suitable-candidate` may become
+`insufficient-evidence`. Quality never overrides an integrity, permission, source or operation hold.
 
 Among otherwise eligible options, a two-level gameplay or stability advantage
 with no disadvantage in the other playing dimension excludes the materially worse

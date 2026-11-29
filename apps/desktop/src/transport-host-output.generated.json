@@ -4618,6 +4618,13 @@
         },
         "type": "array",
         "uniqueItems": true
+      },
+      "source_profile_labels": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Catalog names of profiles named by recommendation conditions.",
+        "type": "object"
       }
     },
     "required": [
