@@ -329,14 +329,24 @@ jobs:
           node scripts/maintenance-inventory.mts digest --database-env PORTCOVE_MAINTENANCE_LOCAL_URL \
             --output work/maintenance-report/digest
           printf 'report\t%s\t%s\n' "$started" "$EPOCHSECONDS" >> "$PORTCOVE_STEP_TIMES"
+      # The sample reads only the GitHub Actions API. It runs on every schedule,
+      # including runs whose store work, backup or report deferred, and records
+      # an explicit unavailable state when the read fails (#2420, audit A55).
       - name: Sample hosted Actions throughput
-        if: ${{ !cancelled() && steps.backup.outputs.artifact != '' && steps.report.outcome == 'success' && inputs.purpose != 'verify-recovery' }}
+        id: throughput
+        if: ${{ !cancelled() && inputs.purpose != 'verify-recovery' && (github.event_name == 'schedule' || steps.report.outcome == 'success') }}
         continue-on-error: true
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! node scripts/ci-health.mts --throughput --output work/maintenance-report/ci-throughput.json >> "$GITHUB_STEP_SUMMARY"; then
+          output=work/maintenance-report/ci-throughput.json
+          mkdir -p "$(dirname "$output")"
+          if ! node scripts/ci-health.mts --throughput --output "$output" >> "$GITHUB_STEP_SUMMARY"; then
+            rm -f "$output"
+            jq -n --arg repository "$GITHUB_REPOSITORY" --arg observed "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              '{format: 1, repository: $repository, observedAt: $observed,
+                unavailable: {reason: "sampling-failed"}}' > "$output"
             printf '## Hosted Actions throughput\n\nObservation unavailable. See the sampling step log.\n' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -378,6 +388,7 @@ jobs:
           COLLECT_COMPLETED: ${{ steps.collect.outputs.completed }}
           INTAKE_RECEIPT_OUTCOME: ${{ needs.reconcile-intake-receipts.outputs.receipt_outcome }}
           PUBLIC_SUMMARY_OUTCOME: ${{ steps.public-summary.outcome }}
+          THROUGHPUT_OUTCOME: ${{ steps.throughput.outcome }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           EVENT_NAME: ${{ github.event_name }}
@@ -490,6 +501,11 @@ jobs:
               "backup_dump": manifest.get("dump"),
               "table_rows": {table: value.get("rows") for table, value in (manifest.get("tables") or {}).items()},
               "step_seconds": times,
+              "ci_throughput": (
+                  "observed" if os.environ["THROUGHPUT_OUTCOME"] == "success"
+                  else "unavailable" if os.environ["THROUGHPUT_OUTCOME"] == "failure"
+                  else "not-run"
+              ),
               "files": digests(work / "maintenance-report") | digests(work / "maintenance-backup"),
           }
           (work / "maintenance-report").mkdir(parents=True, exist_ok=True)
