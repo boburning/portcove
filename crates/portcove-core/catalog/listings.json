@@ -9741,7 +9741,16 @@
         "evidence_urls": [
           "https://github.com/AksharDP/xc2-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "xenoblade-chronicles-2-nintendo-switch-na-eu-3-0-1",
+            "title": "Xenoblade Chronicles 2 (Nintendo Switch, North America/Europe, 3.0.1)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/AksharDP/xc2-recomp/blob/acc493a919c192e7aa18383593be60c03a0ce348/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Xenoblade Chronicles 2",
       "platforms": [],
@@ -30622,7 +30631,16 @@
         "evidence_urls": [
           "https://github.com/CapTiveEel20/civrev-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "civilization-revolution-playstation-3-europe-bles00238",
+            "title": "Civilization Revolution (PlayStation 3, Europe, BLES00238)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/CapTiveEel20/civrev-port/blob/b60a36b8e9fc8abc85960e24da3b13b87db9e5e1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Civilization Revolution",
       "platforms": [],
@@ -34098,7 +34116,16 @@
         "evidence_urls": [
           "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mary-kate-and-ashley-magical-mystery-mall-playstation-us",
+            "title": "Mary-Kate and Ashley: Magical Mystery Mall (PlayStation, USA)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp/blob/29da9909ac4b0c27729b9f1a67756b9915e7c4a2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall",
       "platforms": [],
@@ -39282,7 +39309,16 @@
         "evidence_urls": [
           "https://github.com/TheBozos/DC_Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dark-cloud-playstation-2-us-scus-97111-1-02",
+            "title": "Dark Cloud (PlayStation 2, USA, SCUS-97111 v1.02)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/TheBozos/DC_Recomp/blob/a043405eab40ef0b3223dbe9588a37ab4e6d9f59/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dark Cloud",
       "platforms": [],
@@ -42755,7 +42791,16 @@
         "evidence_urls": [
           "https://github.com/dennisabalo18-bot/red-dead-revolver-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "red-dead-revolver-xbox-europe-pal",
+            "title": "Red Dead Revolver (Xbox, Europe/PAL)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dennisabalo18-bot/red-dead-revolver-pc/blob/f0756cdd21c940b06b157e4b39ba308fe42e9e45/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Red Dead Revolver",
       "platforms": [],
@@ -55938,7 +55983,16 @@
         "evidence_urls": [
           "https://github.com/Azzulin/FEW-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "fire-emblem-warriors-nintendo-switch-us-1-5-0",
+            "title": "Fire Emblem Warriors (Nintendo Switch, USA, 1.5.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/Azzulin/FEW-Recomp/blob/70d7d38a0fb29539abd1868c8ece3a7a4cae9389/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Fire Emblem Warriors",
       "platforms": [],
@@ -70673,7 +70727,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/FF7Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "final-fantasy-vii-playstation-us-retail",
+            "title": "Final Fantasy VII (PlayStation, USA retail, 3 discs)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jcoker85/FF7Recomp/blob/a7a380dbc2e795f886f425c98cf9cef256ee470a/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Final Fantasy VII",
       "platforms": [],
@@ -74297,7 +74360,16 @@
         "evidence_urls": [
           "https://github.com/Acranon/kf1-enhanced"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Acranon/kf1-enhanced/blob/ac147450249c95b8d7683300292a2761796cb611/README.md"
+            ],
+            "system": "playstation",
+            "id": "kings-field-japan-playstation",
+            "title": "King's Field (Japan, SLPS-00017)"
+          }
+        ]
       },
       "original_game_title": "King's Field (Japan)",
       "platforms": [],
@@ -76878,7 +76950,16 @@
         "evidence_urls": [
           "https://github.com/guisaifora-lab/LASRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-links-awakening-2019-switch-nintendo-switch-1-0-0",
+            "title": "The Legend of Zelda: Link's Awakening (2019 Switch, 1.0.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/guisaifora-lab/LASRecomp/blob/259513147dce1ec031263d1fbc7de5396801d697/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
       "platforms": [],
@@ -103267,7 +103348,24 @@
         "evidence_urls": [
           "https://github.com/linuxopt/PokeZ-ARecomp-Online"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Legends: Z-A",
       "platforms": [],
@@ -103286,7 +103384,24 @@
         "evidence_urls": [
           "https://github.com/lucabravi/MonZaMac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          },
+          {
+            "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+            "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://github.com/lucabravi/MonZaMac/blob/99fd86e0ae10f1a485352460a8f47ba85592db51/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Legends: Z-A",
       "platforms": [],

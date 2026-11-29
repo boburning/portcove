@@ -25,7 +25,16 @@
       "evidence_urls": [
         "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mary-kate-and-ashley-magical-mystery-mall-playstation-us",
+          "title": "Mary-Kate and Ashley: Magical Mystery Mall (PlayStation, USA)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp/blob/29da9909ac4b0c27729b9f1a67756b9915e7c4a2/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall"
   }

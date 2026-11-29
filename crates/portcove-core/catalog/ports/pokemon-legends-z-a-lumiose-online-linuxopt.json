@@ -23,7 +23,24 @@
       "format_version": 1,
       "id": "pokemon-legends-z-a",
       "evidence_urls": ["https://github.com/linuxopt/PokeZ-ARecomp-Online"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+          "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+          ]
+        },
+        {
+          "id": "pokemon-legends-z-a-switch-2-edition-2-0-2",
+          "title": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition (2.0.2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/linuxopt/PokeZ-ARecomp-Online/blob/c287fad1e16efdc112f714c5c97f7ad8fc959cdb/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Pokémon Legends: Z-A"
   }

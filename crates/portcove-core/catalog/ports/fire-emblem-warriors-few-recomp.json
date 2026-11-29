@@ -23,7 +23,16 @@
       "format_version": 1,
       "id": "fire-emblem-warriors",
       "evidence_urls": ["https://github.com/Azzulin/FEW-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "fire-emblem-warriors-nintendo-switch-us-1-5-0",
+          "title": "Fire Emblem Warriors (Nintendo Switch, USA, 1.5.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Azzulin/FEW-Recomp/blob/70d7d38a0fb29539abd1868c8ece3a7a4cae9389/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Fire Emblem Warriors"
   }
