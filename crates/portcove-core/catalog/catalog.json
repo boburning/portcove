@@ -29101,7 +29101,10 @@
             "https://github.com/polaco1782/v64recomp/blob/18ffbd4fa5d6f802321a663d853ac8408aafa19d/README.md",
             "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/README.md#L13-L25",
             "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L2-L9",
-            "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57"
+            "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57",
+            "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L10-L13",
+            "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L58-L69",
+            "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L14-L17"
           ],
           "source_editions": [
             {
@@ -29112,6 +29115,33 @@
                 "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/README.md#L13-L25",
                 "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L2-L9",
                 "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57"
+              ]
+            },
+            {
+              "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube",
+              "title": "The Legend of Zelda: Ocarina of Time (GameCube, extracted ROM)",
+              "system": "nintendo-gamecube",
+              "evidence_urls": [
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L10-L13",
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L58-L69"
+              ]
+            },
+            {
+              "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube-master-quest",
+              "title": "The Legend of Zelda: Ocarina of Time Master Quest (GameCube, extracted ROM)",
+              "system": "nintendo-gamecube",
+              "evidence_urls": [
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L14-L17",
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L62-L65",
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L74-L77"
+              ]
+            },
+            {
+              "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube-collectors-edition-japan",
+              "title": "The Legend of Zelda: Ocarina of Time (GameCube, Japanese Collector’s Edition, extracted ROM)",
+              "system": "nintendo-gamecube",
+              "evidence_urls": [
+                "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L70-L73"
               ]
             }
           ]
@@ -79668,6 +79698,22 @@
               "evidence_urls": [
                 "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
               ]
+            },
+            {
+              "id": "sonic-the-hedgehog-2-sonic-origins-windows",
+              "title": "Sonic the Hedgehog 2 (Sonic Origins, Windows)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+              ]
+            },
+            {
+              "id": "sonic-the-hedgehog-2-sonic-origins-nintendo-switch",
+              "title": "Sonic the Hedgehog 2 (Sonic Origins, Nintendo Switch)",
+              "system": "nintendo-switch",
+              "evidence_urls": [
+                "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+              ]
             }
           ]
         },
@@ -79788,6 +79834,22 @@
               "id": "sonic-the-hedgehog-2013-ios-mobile",
               "title": "Sonic the Hedgehog (2013 iOS mobile edition)",
               "system": "ios",
+              "evidence_urls": [
+                "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+              ]
+            },
+            {
+              "id": "sonic-the-hedgehog-sonic-origins-windows",
+              "title": "Sonic the Hedgehog (Sonic Origins, Windows)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+              ]
+            },
+            {
+              "id": "sonic-the-hedgehog-sonic-origins-nintendo-switch",
+              "title": "Sonic the Hedgehog (Sonic Origins, Nintendo Switch)",
+              "system": "nintendo-switch",
               "evidence_urls": [
                 "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
               ]

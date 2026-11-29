@@ -24,17 +24,15 @@
       "evidence_urls": [
         "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md",
         "https://github.com/Wuteva/RogueTripRecomp",
-        "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L3-L3",
-        "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L17-L19"
+        "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L37-L44"
       ],
       "source_editions": [
         {
-          "id": "rogue-trip-vacation-2012-playstation",
-          "title": "Rogue Trip: Vacation 2012 (PlayStation)",
+          "id": "rogue-trip-vacation-2012-playstation-usa-slus-00643",
+          "title": "Rogue Trip: Vacation 2012 (PlayStation, USA, SLUS-00643)",
           "system": "playstation",
           "evidence_urls": [
-            "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L3-L3",
-            "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L17-L19"
+            "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L37-L44"
           ]
         }
       ]

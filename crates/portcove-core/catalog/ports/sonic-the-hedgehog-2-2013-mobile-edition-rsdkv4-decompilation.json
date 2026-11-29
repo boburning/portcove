@@ -67,6 +67,22 @@
           "evidence_urls": [
             "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
           ]
+        },
+        {
+          "id": "sonic-the-hedgehog-2-sonic-origins-windows",
+          "title": "Sonic the Hedgehog 2 (Sonic Origins, Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
+        },
+        {
+          "id": "sonic-the-hedgehog-2-sonic-origins-nintendo-switch",
+          "title": "Sonic the Hedgehog 2 (Sonic Origins, Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
         }
       ]
     }

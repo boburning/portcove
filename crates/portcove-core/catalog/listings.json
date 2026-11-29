@@ -48,7 +48,10 @@
           "https://github.com/polaco1782/v64recomp/blob/18ffbd4fa5d6f802321a663d853ac8408aafa19d/README.md",
           "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/README.md#L13-L25",
           "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L2-L9",
-          "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57"
+          "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57",
+          "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L10-L13",
+          "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L58-L69",
+          "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L14-L17"
         ],
         "source_editions": [
           {
@@ -59,6 +62,33 @@
               "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/README.md#L13-L25",
               "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L2-L9",
               "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L34-L57"
+            ]
+          },
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube",
+            "title": "The Legend of Zelda: Ocarina of Time (GameCube, extracted ROM)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L10-L13",
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L58-L69"
+            ]
+          },
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube-master-quest",
+            "title": "The Legend of Zelda: Ocarina of Time Master Quest (GameCube, extracted ROM)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L14-L17",
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L62-L65",
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L74-L77"
+            ]
+          },
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-gamecube-collectors-edition-japan",
+            "title": "The Legend of Zelda: Ocarina of Time (GameCube, Japanese Collector’s Edition, extracted ROM)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/HarbourMasters/Shipwright/blob/de1ab1b63383c15f694a7c551300cccc28c63365/docs/supportedHashes.json#L70-L73"
             ]
           }
         ]
@@ -84105,7 +84135,8 @@
         "evidence_urls": [
           "https://github.com/mr-finster/vf1-recomp",
           "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md",
-          "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6"
+          "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6",
+          "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L34-L43"
         ],
         "source_editions": [
           {
@@ -84113,7 +84144,8 @@
             "title": "Virtua Fighter (Arcade, Model 1, MAME vf set)",
             "system": "arcade",
             "evidence_urls": [
-              "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6"
+              "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6",
+              "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L34-L43"
             ]
           }
         ]
@@ -100327,15 +100359,17 @@
         "evidence_urls": [
           "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/README.md",
           "https://github.com/veritr1x/populous-recomp",
-          "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/README.md#L41-L47"
+          "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/game.toml#L5-L19",
+          "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/game.toml#L147-L158"
         ],
         "source_editions": [
           {
-            "id": "populous-the-beginning-pc",
-            "title": "Populous: The Beginning (PC)",
-            "system": "pc",
+            "id": "populous-the-beginning-windows-gog",
+            "title": "Populous: The Beginning (Windows, GOG)",
+            "system": "windows",
             "evidence_urls": [
-              "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/README.md#L41-L47"
+              "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/game.toml#L5-L19",
+              "https://github.com/veritr1x/populous-recomp/blob/866704fb89f5f19124fa2825281eb065a5cf3c79/game.toml#L147-L158"
             ]
           }
         ]
@@ -109172,17 +109206,15 @@
         "evidence_urls": [
           "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md",
           "https://github.com/Wuteva/RogueTripRecomp",
-          "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L3-L3",
-          "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L17-L19"
+          "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L37-L44"
         ],
         "source_editions": [
           {
-            "id": "rogue-trip-vacation-2012-playstation",
-            "title": "Rogue Trip: Vacation 2012 (PlayStation)",
+            "id": "rogue-trip-vacation-2012-playstation-usa-slus-00643",
+            "title": "Rogue Trip: Vacation 2012 (PlayStation, USA, SLUS-00643)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L3-L3",
-              "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L17-L19"
+              "https://github.com/Wuteva/RogueTripRecomp/blob/35653ff012e70e28d41124cc89bd1885182dbea9/README.md#L37-L44"
             ]
           }
         ]
@@ -118326,6 +118358,22 @@
             "evidence_urls": [
               "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
             ]
+          },
+          {
+            "id": "sonic-the-hedgehog-2-sonic-origins-windows",
+            "title": "Sonic the Hedgehog 2 (Sonic Origins, Windows)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+            ]
+          },
+          {
+            "id": "sonic-the-hedgehog-2-sonic-origins-nintendo-switch",
+            "title": "Sonic the Hedgehog 2 (Sonic Origins, Nintendo Switch)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+            ]
           }
         ]
       },
@@ -118545,6 +118593,22 @@
             "id": "sonic-the-hedgehog-2013-ios-mobile",
             "title": "Sonic the Hedgehog (2013 iOS mobile edition)",
             "system": "ios",
+            "evidence_urls": [
+              "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+            ]
+          },
+          {
+            "id": "sonic-the-hedgehog-sonic-origins-windows",
+            "title": "Sonic the Hedgehog (Sonic Origins, Windows)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+            ]
+          },
+          {
+            "id": "sonic-the-hedgehog-sonic-origins-nintendo-switch",
+            "title": "Sonic the Hedgehog (Sonic Origins, Nintendo Switch)",
+            "system": "nintendo-switch",
             "evidence_urls": [
               "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
             ]
