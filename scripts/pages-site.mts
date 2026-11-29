@@ -1560,8 +1560,10 @@ export async function collectEvidence(
     cacheFile?: string | undefined;
     api?: (pathname: string) => Promise<Record<string, unknown> | null>;
     served?: () => Promise<string | null>;
-    /** Lead-reviewed skips on main: their own evidence is never fetched, so
-     * a reviewed skip resumes a read that its evidence would defer (PH-19). */
+    /** Lead-reviewed skips on main: their own evidence is read last, with what
+     * the budget leaves. Evidence that could not be read stays unread (a typed
+     * deferral), never "missing", so a skip is honoured only on evidence that
+     * was actually read and found absent or failing (PH-19). */
     skip?: ReadonlySet<string>;
   } = {},
 ): Promise<PagesEvidence> {
@@ -1644,6 +1646,7 @@ export async function collectEvidence(
     return runs.get(id) ?? null;
   };
   const refs: ArtifactRef[] = [];
+  const skippedRefs: ArtifactRef[] = [];
   let stopAt: string | null = null;
   for (const entry of chain) {
     if (entry.commit === stopAt) break;
@@ -1653,8 +1656,8 @@ export async function collectEvidence(
     } catch {
       continue;
     }
-    if (!options.skip?.has(entry.commit))
-      for (const component of producerComponents) refs.push(pointer.artifacts[component]);
+    for (const component of producerComponents)
+      (options.skip?.has(entry.commit) ? skippedRefs : refs).push(pointer.artifacts[component]);
     if (stopAt === null && pointer.checkpoint) {
       const receipt = pointer.checkpoint.receipt;
       refs.push(receipt);
@@ -1668,22 +1671,42 @@ export async function collectEvidence(
         stopAt = pointer.checkpoint.commit;
     }
   }
+  const fetchTags = async () => {
+    for (const tag of new Set([
+      "main",
+      ...[...runs.values()].flatMap((run) =>
+        run && /^v[0-9]/u.test(run.head_branch) ? [run.head_branch] : [],
+      ),
+    ])) {
+      if (tags.has(tag)) continue;
+      const ref = await spend(`/repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
+      const object = ref && isRecord(ref.object) ? ref.object : null;
+      let sha = object ? String(object.sha) : null;
+      if (object?.type === "tag" && sha) {
+        const peeled = await spend(`/repos/${repository}/git/tags/${sha}`);
+        sha = peeled && isRecord(peeled.object) ? String(peeled.object.sha) : null;
+      }
+      tags.set(tag, sha);
+    }
+  };
   for (const ref of refs) await fetchArtifact(ref);
   for (const artifact of artifacts.values()) if (artifact) await fetchRun(artifact.run_id);
-  for (const tag of new Set([
-    "main",
-    ...[...runs.values()].flatMap((run) =>
-      run && /^v[0-9]/u.test(run.head_branch) ? [run.head_branch] : [],
-    ),
-  ])) {
-    const ref = await spend(`/repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
-    const object = ref && isRecord(ref.object) ? ref.object : null;
-    let sha = object ? String(object.sha) : null;
-    if (object?.type === "tag" && sha) {
-      const peeled = await spend(`/repos/${repository}/git/tags/${sha}`);
-      sha = peeled && isRecord(peeled.object) ? String(peeled.object.sha) : null;
+  await fetchTags();
+  // Reviewed skips last: their evidence is read when the budget allows, so
+  // evidence that returned after the review verifies normally. Whatever stays
+  // unread throws the typed deferral when the walker asks for it.
+  let deferral: PagesStateError | null = null;
+  try {
+    for (const ref of skippedRefs) await fetchArtifact(ref);
+    for (const ref of skippedRefs) {
+      const artifact = artifacts.get(ref.artifact_id);
+      if (artifact) await fetchRun(artifact.run_id);
     }
-    tags.set(tag, sha);
+    await fetchTags();
+  } catch (error) {
+    if (!(error instanceof PagesStateError && error.code === "POINTER_EVIDENCE_DEFERRED"))
+      throw error;
+    deferral = error;
   }
   saveCache();
   const served = await (options.served ?? servedGeneration)();
@@ -1691,10 +1714,19 @@ export async function collectEvidence(
   // after O-H2b); skipping it saves a Pages API call per walk (F1).
   const build = servedMarkerCheckpoint ? await pagesBuildType() : "legacy";
   return {
-    artifact: (id) => artifacts.get(id) ?? null,
-    run: (id) => runs.get(id) ?? null,
+    artifact: (id) => {
+      if (deferral && !artifacts.has(id)) throw deferral;
+      return artifacts.get(id) ?? null;
+    },
+    run: (id) => {
+      if (deferral && !runs.has(id)) throw deferral;
+      return runs.get(id) ?? null;
+    },
     tagCommit: (tag) => {
-      if (!tags.has(tag)) throw new EvidenceUnknown(`tag ${tag} was not read`);
+      if (!tags.has(tag)) {
+        if (deferral) throw deferral;
+        throw new EvidenceUnknown(`tag ${tag} was not read`);
+      }
       return tags.get(tag)!;
     },
     servedGeneration: () => served,
@@ -2416,6 +2448,20 @@ type Release = {
   draft: boolean;
 };
 
+/** GitHub answered and refused the request (4xx other than 408): nothing was
+ * applied. Any other failure (no response, a timeout, a 5xx) is ambiguous. */
+export class ApiRefusal extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** A pin whose final state could not be established: it is neither kept nor
+ * deleted, and the job fails so a person checks the release. */
+export class PinUncertain extends Error {}
+
 async function releaseApi(
   method: string,
   pathname: string,
@@ -2427,8 +2473,12 @@ async function releaseApi(
     ...(body === undefined ? {} : { body: Buffer.isBuffer(body) ? body : JSON.stringify(body) }),
     headers,
   });
-  if (!response.ok && !(method === "DELETE" && response.status === 404))
-    throw new Error(`GitHub ${method} ${pathname.split("?")[0]} returned ${response.status}`);
+  if (!response.ok && !(method === "DELETE" && response.status === 404)) {
+    const message = `GitHub ${method} ${pathname.split("?")[0]} returned ${response.status}`;
+    if (response.status >= 400 && response.status < 500 && response.status !== 408)
+      throw new ApiRefusal(message, response.status);
+    throw new Error(message);
+  }
   return response.status === 204 || method === "DELETE"
     ? null
     : ((await response.json()) as Record<string, unknown>);
@@ -2454,8 +2504,9 @@ async function pinReleases() {
 }
 
 /** Calls one pin publication may make: create the draft, upload the asset,
- * publish, and delete the draft if either of the last two fails. */
-export const pinPublicationCalls = 4;
+ * publish, read the release back after an ambiguous failure, and delete a
+ * draft that never published. */
+export const pinPublicationCalls = 5;
 
 /** Publishes a pin release: draft, asset, then publish (immutable releases).
  * Every call is reserved before the draft exists, and a draft whose upload or
@@ -2482,13 +2533,39 @@ export async function publishPin(
     typeof release.upload_url === "string"
       ? release.upload_url.replace(/\{[^}]*\}$/u, "")
       : `https://uploads.github.com/repos/${repository}/releases/${id}/assets`;
+  const release_ = `/repos/${repository}/releases/${id}`;
   try {
     await releaseApi("POST", `${upload}?name=${pinAsset(generation)}`, readFileSync(archive), {
       "content-type": "application/gzip",
     });
-    await releaseApi("PATCH", `/repos/${repository}/releases/${id}`, { draft: false });
+    await releaseApi("PATCH", release_, { draft: false });
+    return "published" as const;
   } catch (error) {
-    await releaseApi("DELETE", `/repos/${repository}/releases/${id}`).catch(() => undefined);
+    // A refusal applied nothing. Anything else may have applied: the release
+    // is read back, and a published pin is never deleted.
+    if (!(error instanceof ApiRefusal || error instanceof PagesStateError)) {
+      let published: boolean;
+      try {
+        published = (await releaseApi("GET", release_))?.draft === false;
+      } catch (readError) {
+        throw new PinUncertain(
+          `pin ${pinTag(generation)}: ${errorMessage(error)}, and release ${id} could not be read back (${errorMessage(readError)}); it was neither kept nor deleted`,
+        );
+      }
+      if (published) {
+        summary(
+          `::warning title=Pages pin::${pinTag(generation)}: ${errorMessage(error)}, but release ${id} reads back published; it is kept.`,
+        );
+        return "published" as const;
+      }
+    }
+    try {
+      await releaseApi("DELETE", release_);
+    } catch (cleanupError) {
+      throw new PinUncertain(
+        `pin ${pinTag(generation)}: ${errorMessage(error)}, and draft release ${id} could not be deleted (${errorMessage(cleanupError)}); it is still pending`,
+      );
+    }
     throw error;
   }
 }
@@ -3278,8 +3355,12 @@ async function main(argv: string[]) {
           );
           created.push(pinTag(pin.generation));
         } catch (error) {
-          // A budget deferral stays typed and fails the job (PH-19).
-          if (error instanceof PagesStateError && error.code === "POINTER_EVIDENCE_DEFERRED")
+          // A budget deferral stays typed and fails the job (PH-19); a pin in
+          // an unknown state fails it too, so a person checks the release.
+          if (
+            (error instanceof PagesStateError && error.code === "POINTER_EVIDENCE_DEFERRED") ||
+            error instanceof PinUncertain
+          )
             throw error;
           // A chosen pin older than its artifacts' 90 days cannot be created.
           summary(`::warning::Pin for ${pin.generation} was not created: ${errorMessage(error)}`);

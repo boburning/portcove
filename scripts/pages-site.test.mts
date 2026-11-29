@@ -2087,14 +2087,13 @@ void test("the real REST adapter keeps a budget deferral typed through the legac
   }
 });
 
-void test("a reviewed skip resumes a read whose skipped evidence would defer it (finding 6)", async () => {
+void test("a reviewed skip is honoured only on evidence actually read, never on unread evidence (findings 6, 8)", async () => {
   const h = harness();
   genesis(h, startSite(h));
   await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
-  const lost = await produce(h, "catalog", (s) => catalogTree(s, 40, { mode: "window" }));
-  const lostTip = h.port.tip()!;
-  h.runs.delete(parsePointer(h.port.history(lostTip, 1)[0]!.text).artifacts.catalog.run_id);
-  void lost;
+  await produce(h, "catalog", (s) => catalogTree(s, 40, { mode: "window" }));
+  const skipped = h.port.tip()!;
+  const skippedRun = parsePointer(h.port.history(skipped, 1)[0]!.text).artifacts.catalog.run_id;
   const api = (pathname: string) => {
     const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
     if (artifact) {
@@ -2125,37 +2124,39 @@ void test("a reviewed skip resumes a read whose skipped evidence would defer it 
           skip,
         }),
     });
-  const history = h.port.history(lostTip, 100);
-  const spent = async (skip: ReadonlySet<string>) => {
-    calls = 0;
-    await collectEvidence(history, {
-      budget: new ApiBudget(1000, path.join(h.base, `measure-${++job}.json`)),
-      api: counted,
-      served: () => Promise.resolve(null),
-      cacheFile: path.join(h.base, `measure-${job}-cache.json`),
-      skip,
-    });
-    return calls;
-  };
-  const withSkip = await spent(new Set([lostTip]));
-  const without = await spent(new Set());
-  assert.ok(without > withSkip, `${without} > ${withSkip}`);
-  // At exactly the budget a skipped read needs, the unskipped read defers
-  // before the walker could consult any skip.
-  const limit = withSkip;
-  await assert.rejects(read(limit), /POINTER_EVIDENCE_DEFERRED/u);
-  // A lead-reviewed skip on main (the existing authority) removes exactly that
-  // commit's evidence from collection, so the same budget completes and the
-  // walker proposes the reviewed repair.
+  // A lead-reviewed skip of the newest commit lands on main.
   write(
     h.checkout,
     "release/pages-skip.json",
-    JSON.stringify({ schema_version: 1, skip: [{ commit: lostTip, reason: "lost run" }] }),
+    JSON.stringify({ schema_version: 1, skip: [{ commit: skipped, reason: "lost run" }] }),
   );
   h.mainCommit();
-  const resumed = (await read(limit))!;
-  assert.equal(resumed.walk.status, "repair");
-  assert.deepEqual(resumed.walk.status === "repair" ? resumed.walk.skipped : [], [lostTip]);
+  // 1. Its evidence is still available: the skip is not used and the commit
+  //    verifies, so no repair can drop it.
+  calls = 0;
+  const available = (await read(1000))!;
+  assert.equal(available.walk.status, "verified");
+  const full = calls;
+  // 2. The run is really gone and the budget can read that: verified absence,
+  //    so the reviewed repair is proposed.
+  h.runs.delete(skippedRun);
+  const repair = (await read(full))!;
+  assert.equal(repair.walk.status, "repair");
+  assert.deepEqual(repair.walk.status === "repair" ? repair.walk.skipped : [], [skipped]);
+  // 3. The budget covers everything but the skipped commit's evidence: that
+  //    evidence stays unread, and an unread skip is a typed deferral, never a
+  //    repair.
+  calls = 0;
+  await read(1000);
+  const withAbsence = calls;
+  for (let limit = withAbsence - 1; limit > 0; limit--) {
+    const result = await read(limit).then(
+      (state) => state!.walk.status,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+    assert.notEqual(result, "repair", `limit ${limit}`);
+  }
+  await assert.rejects(read(withAbsence - 1), /POINTER_EVIDENCE_DEFERRED/u);
 });
 
 void test("the helperless push loop re-authorizes every attempt against its base (finding 2)", async () => {
@@ -2312,37 +2313,41 @@ void test("every curl attempt is charged, so retries cannot exceed the budget (f
   rmSync(base, { recursive: true, force: true });
 });
 
-void test("a pin reserves its whole publication before opening a draft and never leaves one behind (finding 7)", async () => {
+void test("a pin reserves its publication, keeps a pin that published, and surfaces an unknown state (findings 7, 9)", async () => {
   const { createServer } = await import("node:http");
   const calls: string[] = [];
-  let failUpload = false;
+  // How the fake API answers: an explicit refusal, a lost response after the
+  // change applied, or a server error.
+  let upload: "ok" | "refuse" | "error" = "ok";
+  let patch: "ok" | "lost" = "ok";
+  let readBack: "ok" | "error" = "ok";
+  let published = false;
   const server = createServer((request, response) => {
     const route = `${request.method} ${(request.url ?? "").split("?")[0]}`;
     calls.push(route);
     request.resume();
     request.on("end", () => {
+      const json = (status: number, body: unknown) => {
+        response.writeHead(status, { "content-type": "application/json" });
+        response.end(JSON.stringify(body));
+      };
       if (route === "POST /repos/boburning/portcove/releases") {
         const { port } = server.address() as { port: number };
-        response.writeHead(201, { "content-type": "application/json" });
-        response.end(
-          JSON.stringify({
-            id: 7,
-            upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}`,
-          }),
-        );
+        published = false;
+        json(201, { id: 7, upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}` });
       } else if (route === "POST /uploads/7/assets") {
-        response.writeHead(failUpload ? 500 : 201, { "content-type": "application/json" });
-        response.end("{}");
+        json(upload === "ok" ? 201 : upload === "refuse" ? 422 : 502, {});
       } else if (route === "PATCH /repos/boburning/portcove/releases/7") {
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end("{}");
+        published = true;
+        if (patch === "lost") request.socket.destroy();
+        else json(200, {});
+      } else if (route === "GET /repos/boburning/portcove/releases/7") {
+        if (readBack === "error") json(503, {});
+        else json(200, { id: 7, draft: !published });
       } else if (route === "DELETE /repos/boburning/portcove/releases/7") {
         response.writeHead(204);
         response.end();
-      } else {
-        response.writeHead(404);
-        response.end("{}");
-      }
+      } else json(404, {});
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -2351,16 +2356,16 @@ void test("a pin reserves its whole publication before opening a draft and never
   const base = mkdtempSync(path.join(os.tmpdir(), "pages-pin-budget-"));
   const archive = path.join(base, "generation.tar.gz");
   writeFileSync(archive, "archive");
-  const publish = async (limit: number, spent: number) => {
+  const publish = async (left = 5) => {
     calls.length = 0;
     const temp = mkdtempSync(path.join(base, "job-"));
-    writeFileSync(path.join(temp, "pages-api-budget.json"), JSON.stringify({ calls: spent }));
+    writeFileSync(path.join(temp, "pages-api-budget.json"), JSON.stringify({ calls: 10 - left }));
     return runAsync(
       process.execPath,
       [
         "--input-type=module",
         "-e",
-        `const { publishPin } = await import(${JSON.stringify(module)}); await publishPin(${JSON.stringify("a".repeat(64))}, ${JSON.stringify(archive)}, "<!-- m -->", "note");`,
+        `const m = await import(${JSON.stringify(module)}); try { console.log("result=" + await m.publishPin(${JSON.stringify("a".repeat(64))}, ${JSON.stringify(archive)}, "<!-- m -->", "note")); } catch (error) { console.log("error=" + error.constructor.name + ": " + error.message); process.exitCode = 1; }`,
       ],
       {
         cwd: base,
@@ -2369,44 +2374,62 @@ void test("a pin reserves its whole publication before opening a draft and never
           GITHUB_API_URL: `http://127.0.0.1:${port}`,
           GH_TOKEN: "x",
           RUNNER_TEMP: temp,
-          PORTCOVE_PAGES_EVIDENCE_BUDGET: String(limit),
+          PORTCOVE_PAGES_EVIDENCE_BUDGET: "10",
         },
       },
     );
   };
+  const draft = "POST /repos/boburning/portcove/releases";
+  const asset = "POST /uploads/7/assets";
+  const publishCall = "PATCH /repos/boburning/portcove/releases/7";
+  const get = "GET /repos/boburning/portcove/releases/7";
+  const remove = "DELETE /repos/boburning/portcove/releases/7";
   try {
-    // Near the limit: three calls left of the four a pin may need. No draft.
-    const near = await publish(10, 7);
-    assert.notEqual(near.status, 0);
+    // Near the limit: four calls left of the five a pin may need. No draft.
+    const near = await publish(4);
     assert.match(
       near.output,
-      /POINTER_EVIDENCE_DEFERRED: the pin of a{64} needs 4 GitHub API calls and this job has 3 of 10 left/u,
+      /POINTER_EVIDENCE_DEFERRED: the pin of a{64} needs 5 GitHub API calls and this job has 4 of 10 left/u,
     );
     assert.deepEqual(calls, []);
-    // Exactly enough: draft, asset, publish.
-    const done = await publish(10, 6);
-    assert.equal(done.status, 0, done.output);
-    assert.deepEqual(calls, [
-      "POST /repos/boburning/portcove/releases",
-      "POST /uploads/7/assets",
-      "PATCH /repos/boburning/portcove/releases/7",
-    ]);
-    // A failed upload deletes its draft with the reserved fourth call.
-    failUpload = true;
-    const failed = await publish(10, 6);
-    assert.notEqual(failed.status, 0);
-    assert.deepEqual(calls, [
-      "POST /repos/boburning/portcove/releases",
-      "POST /uploads/7/assets",
-      "DELETE /repos/boburning/portcove/releases/7",
-    ]);
+    // Success: draft, asset, publish.
+    const done = await publish();
+    assert.match(done.output, /result=published/u);
+    assert.deepEqual(calls, [draft, asset, publishCall]);
+    // Explicit refusal (422): nothing applied, so the draft is deleted at once.
+    upload = "refuse";
+    const refused = await publish();
+    assert.match(refused.output, /error=ApiRefusal: .*returned 422/u);
+    assert.deepEqual(calls, [draft, asset, remove]);
+    // Ambiguous (502 on upload): read back; still a draft, so it is deleted.
+    upload = "error";
+    const failed = await publish();
+    assert.match(failed.output, /error=Error: .*returned 502/u);
+    assert.deepEqual(calls, [draft, asset, get, remove]);
+    // Ambiguous (the publish response is lost after it applied): read back
+    // published, so the pin is kept and nothing is deleted.
+    upload = "ok";
+    patch = "lost";
+    const kept = await publish();
+    assert.equal(kept.status, 0, kept.output);
+    assert.match(kept.output, /reads back published; it is kept/u);
+    assert.match(kept.output, /result=published/u);
+    assert.deepEqual(calls, [draft, asset, publishCall, get]);
+    // Ambiguous and the read-back fails: neither kept nor deleted, surfaced.
+    readBack = "error";
+    const unknown = await publish();
+    assert.match(
+      unknown.output,
+      /error=PinUncertain: .*could not be read back.*neither kept nor deleted/u,
+    );
+    assert.deepEqual(calls, [draft, asset, publishCall, get]);
   } finally {
     server.close();
     rmSync(base, { recursive: true, force: true });
   }
-  // pin-sync propagates a deferral instead of reducing it to a warning.
+  // pin-sync fails the job on a deferral or an uncertain pin.
   assert.match(
     readFileSync(module, "utf8"),
-    /if \(error instanceof PagesStateError && error\.code === "POINTER_EVIDENCE_DEFERRED"\)\s+throw error;\s+\/\/ A chosen pin older/u,
+    /error\.code === "POINTER_EVIDENCE_DEFERRED"\) \|\|\s+error instanceof PinUncertain\s+\)\s+throw error;/u,
   );
 });
