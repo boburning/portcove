@@ -418,9 +418,9 @@ this pattern.
 - `aggregate` must equal the sums, and the reader checks it before any fetch.
 - Each stream's chunks partition the 32-bit key space exactly.
 - `withdrawn_ids` are inline, sorted and unique. Each is a listing ID in
-  Core's grammar: at most 128 bytes of `[a-z0-9-]`. An ID may be both listed
-  and withdrawn. The format allows it, and the reader and the safety floor
-  (3.2) resolve it, as for compact.
+  Core's grammar: at most 128 bytes of `[a-z0-9-]`. An ID is never both listed
+  and withdrawn. The encoder refuses it, and a reader refuses such a
+  generation, as Core's compact reader does.
 - Holds are typed restrictions in the descriptive records, as in format 15.
 - `continuation` is reserved and must be null for this reader generation. The
   aggregate object bound keeps one page sufficient (3.9).

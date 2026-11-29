@@ -20,8 +20,9 @@
 //! does not round-trip every `f64` through its own text, so a float could make
 //! a canonical line unreadable by this reader. No listing field is a float.
 //!
-//! An ID may be both listed and withdrawn: the format allows it, and the reader
-//! and the listing safety floor resolve it (design 3.2), as for compact.
+//! An ID is never both listed and withdrawn: the encoder refuses it, and a
+//! reader must refuse such a generation, as Core's compact reader does
+//! ("invalid or conflicting listing withdrawal").
 //!
 //! Object digests depend on the gzip encoder: an upgrade of flate2 or
 //! miniz_oxide that changes its output rewrites every object once. Readers
@@ -97,7 +98,7 @@ pub const MAX_MANIFEST_BYTES: usize = MAX_MANIFEST_OBJECTS * 256
 /// revision and time at 20 digits, the feature, the aggregate, two stream
 /// headers, the freshness entry and `continuation`. At maximum digits they
 /// measure under 1 KiB; 4 KiB leaves room for the keys.
-pub const MANIFEST_FIXED_BYTES: usize = 4 * 1024;
+const MANIFEST_FIXED_BYTES: usize = 4 * 1024;
 /// Aggregate decoded length for this reader generation. Disk and memory: the
 /// store, the staged set and the assembled document each hold up to this
 /// (about 144 MiB of SQLite worst case), and assembly peaks at about twice it
@@ -441,9 +442,20 @@ impl Manifest {
         if self.streams.len() != Stream::ALL.len() {
             return invalid("a manifest names exactly the descriptive and observation streams");
         }
+        let freshness = &self.freshness;
+        check_object_identity(
+            freshness.length,
+            &freshness.sha256,
+            freshness.decoded_length,
+            &freshness.decoded_sha256,
+        )?;
+        if freshness.decoded_length > MAX_FRESHNESS_DECODED_BYTES {
+            return invalid("the freshness object exceeds its decoded bound");
+        }
+        let overflow = || ManifestError::Invalid("the manifest's object sizes overflow");
         let mut objects = 1usize;
-        let mut decoded = self.freshness.decoded_length as u64;
-        let mut stored = self.freshness.length as u64;
+        let mut decoded = u64::try_from(freshness.decoded_length).map_err(|_| overflow())?;
+        let mut stored = u64::try_from(freshness.length).map_err(|_| overflow())?;
         for (entry, stream) in self.streams.iter().zip(Stream::ALL) {
             if entry.stream != stream {
                 return invalid("streams must be descriptive, then observations");
@@ -457,24 +469,20 @@ impl Manifest {
             let mut records = 0usize;
             for chunk in &entry.chunks {
                 check_chunk_entry(chunk)?;
-                records += chunk.records;
-                objects += 1;
-                decoded += chunk.decoded_length as u64;
-                stored += chunk.length as u64;
+                records = records.checked_add(chunk.records).ok_or_else(overflow)?;
+                objects = objects.checked_add(1).ok_or_else(overflow)?;
+                decoded = u64::try_from(chunk.decoded_length)
+                    .ok()
+                    .and_then(|length| decoded.checked_add(length))
+                    .ok_or_else(overflow)?;
+                stored = u64::try_from(chunk.length)
+                    .ok()
+                    .and_then(|length| stored.checked_add(length))
+                    .ok_or_else(overflow)?;
             }
             if records != entry.records {
                 return invalid("a stream's record count is not the sum of its chunks");
             }
-        }
-        let freshness = &self.freshness;
-        check_object_identity(
-            freshness.length,
-            &freshness.sha256,
-            freshness.decoded_length,
-            &freshness.decoded_sha256,
-        )?;
-        if freshness.decoded_length > MAX_FRESHNESS_DECODED_BYTES {
-            return invalid("the freshness object exceeds its decoded bound");
         }
         if freshness.records != self.streams[1].records
             || (freshness.records == 0) != (freshness.decoded_length == 0)
@@ -800,10 +808,13 @@ pub fn assemble_listings(
             return invalid("a listing ID appears in two descriptive chunks");
         }
     }
-    let mut freshness: BTreeMap<String, Freshness> = freshness
-        .into_iter()
-        .map(|line| (line.id.clone(), line))
-        .collect();
+    let mut indexed = BTreeMap::new();
+    for line in freshness {
+        if indexed.insert(line.id.clone(), line).is_some() {
+            return invalid("a listing ID has two freshness lines");
+        }
+    }
+    let mut freshness: BTreeMap<String, Freshness> = indexed;
     let mut seen = BTreeSet::new();
     for (id, observation) in observations {
         let (Some(row), Some(times), Value::Object(mut observation)) = (
@@ -1089,6 +1100,12 @@ pub fn encode_manifest(
         ));
     }
     let split = split_listings(input.listings)?;
+    if withdrawn_ids
+        .iter()
+        .any(|id| split.descriptive.contains_key(id))
+    {
+        return Err(EncodeError::InvalidInput("a withdrawn ID is also listed"));
+    }
     let mut objects = BTreeMap::new();
     let mut streams = Vec::new();
     for stream in Stream::ALL {

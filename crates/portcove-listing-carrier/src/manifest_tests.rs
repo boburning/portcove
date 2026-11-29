@@ -195,6 +195,15 @@ fn exact_cover_round_trips_every_listing_and_partitions_each_stream() {
     assert!(assemble_listings([row(), row()], [], []).is_err());
     assert!(assemble_listings([row()], [], [freshness("a")]).is_err());
     assert!(assemble_listings([row()], [("b".to_owned(), json!({}))], [freshness("b")]).is_err());
+    // Two freshness lines for one ID are refused, never silently replaced.
+    assert!(
+        assemble_listings(
+            [row()],
+            [("a".to_owned(), json!({}))],
+            [freshness("a"), freshness("a")]
+        )
+        .is_err()
+    );
     assert_eq!(
         assemble_listings([row()], [("a".to_owned(), json!({}))], [freshness("a")]).unwrap(),
         [json!({"id": "a", "upstream_observation": {
@@ -1428,4 +1437,38 @@ fn report_set(path: &str, encoded: &EncodedManifest) {
         manifest.aggregate.decoded_length,
         encoded.bytes.len(),
     );
+}
+
+#[test]
+fn oversized_lengths_are_typed_refusals_never_overflow() {
+    let encoded = fixture();
+    for edit in [
+        |manifest: &mut Manifest| manifest.freshness.length = usize::MAX,
+        |manifest: &mut Manifest| manifest.freshness.decoded_length = usize::MAX,
+        |manifest: &mut Manifest| manifest.streams[0].chunks[0].length = usize::MAX,
+        |manifest: &mut Manifest| manifest.streams[0].chunks[0].decoded_length = usize::MAX,
+        |manifest: &mut Manifest| manifest.streams[1].chunks[0].records = usize::MAX,
+    ] {
+        let bytes = edited(&encoded.manifest, edit);
+        assert!(matches!(
+            decode_manifest(&bytes),
+            Err(ManifestError::Invalid(_) | ManifestError::UpdateRequired(_))
+        ));
+    }
+}
+
+#[test]
+fn a_withdrawn_id_that_is_also_listed_is_refused() {
+    let listings = catalog(3, 10);
+    let listed = listings[0]["id"].as_str().unwrap().to_owned();
+    let refused = encode_manifest(
+        &ManifestInput {
+            listing_revision: 1,
+            issued_at: 1,
+            withdrawn_ids: &[listed],
+            listings: &listings,
+        },
+        None,
+    );
+    assert!(matches!(refused, Err(EncodeError::InvalidInput(_))));
 }
