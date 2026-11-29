@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "outrun-2",
-      "evidence_urls": ["https://github.com/jcchikikomori/outrun2-xbe-revival"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/jcchikikomori/outrun2-xbe-revival",
+        "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "outrun-2-xbox-europe-se-054",
+          "title": "OutRun 2 (Xbox Europe, SE-054)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "OutRun 2"
   }

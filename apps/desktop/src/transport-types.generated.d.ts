@@ -719,10 +719,16 @@ export type CompoundSourceFormat = "stfs-live";
  */
 export type StfsPackageType = "live" | "pirs";
 /**
+ * How far a download hold reaches for one listing on this device.
+ */
+export type DownloadHoldExtent = "listing" | "platform" | "reviewed-packages-only" | "releases" | "packages";
+/**
  * Why the upstream listing download is not this host's route. Each one leaves
  * existing-installation registration and every installed copy unchanged.
  */
 export type CatalogDownloadRefusal = "managed-route";
+export type ListingPopularityProvider = "github";
+export type ListingPopularityStatus = "observed" | "unavailable" | "held";
 export type RestrictionEffect = "hold" | "permit";
 /**
  * Removal, rollback and backup are deliberately absent: a restriction never
@@ -3893,6 +3899,11 @@ export interface OutputCatalogDownloadCandidates {
    */
   coverage: CatalogDownloadCoverage | null;
   default_destination_parent: string | null;
+  /**
+   * The download hold that applies on this device. When it withholds the
+   * offer, `reason` carries its authored explanation.
+   */
+  download_hold?: DownloadHoldSummary | null;
   packages: CatalogPackageAssessment[];
   port_id: string;
   reason: string | null;
@@ -3940,6 +3951,25 @@ export interface CatalogDownloadCoverage {
    */
   releases_checked: number;
   [k: string]: unknown;
+}
+/**
+ * The download hold that applies to one listing on this device. Presentation
+ * only: it grants nothing, and every offer and download repeats the full check.
+ */
+export interface DownloadHoldSummary {
+  /**
+   * The authored explanation of the deciding hold: supporting evidence for
+   * details, not a player summary.
+   */
+  explanation: string;
+  extent: DownloadHoldExtent;
+  /**
+   * Core withholds the whole download offer on this device. A scoped hold
+   * leaves other releases or packages to the offer's own checks.
+   */
+  offer_withheld: boolean;
+  reason: RestrictionReason;
+  tracking_issue?: number | null;
 }
 export interface CatalogPackageAssessment {
   asset_id: CatalogDownloadAssetId;
@@ -4053,6 +4083,11 @@ export interface PortListing {
    * Empty means unknown; it is not an execution compatibility declaration.
    */
   platforms: Platform[];
+  /**
+   * Labeled GitHub stars of this listing's own project repository (format 22).
+   * Never a quality, release, admission or recommendation input.
+   */
+  project_popularity?: ListingProjectPopularity | null;
   project_url: string;
   /**
    * Initial self-service release choice only; never the installed update policy.
@@ -4082,6 +4117,31 @@ export interface ListingModPortal {
   site: ModPortalSite;
   url: string;
 }
+/**
+ * Repository interest observed separately from release facts. Absence means
+ * unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+ * count, and an `unavailable` attempt can keep the last-good count with its
+ * original clock, which a reader shows as stale after `fresh_until`.
+ */
+export interface ListingProjectPopularity {
+  attempted_at: string;
+  fresh_until: string | null;
+  /**
+   * Last successful read or conditional revalidation.
+   */
+  observed_at: string | null;
+  provider: ListingPopularityProvider;
+  /**
+   * Current canonical `owner/name`, which may differ after a same-ID rename.
+   */
+  repository: string;
+  /**
+   * Stable provider identity; the count belongs to this exact repository.
+   */
+  repository_id: number | null;
+  stargazers: number | null;
+  status: ListingPopularityStatus;
+}
 export interface ListingReleaseMaintenance {
   /**
    * Derived from accepted direct contracts, not independently maintained versions.
@@ -4098,7 +4158,8 @@ export interface ListingPinnedRelease {
 export interface AcquisitionRestriction {
   effect: RestrictionEffect;
   /**
-   * Player-facing explanation; required for a hold and refused for a permit.
+   * Authored explanation, shown by the CLI and in Desktop's technical
+   * details; required for a hold and refused for a permit.
    */
   explanation?: string | null;
   /**
@@ -6108,6 +6169,11 @@ export interface PortListingStatus {
    * Optional inert read model; absence cannot suppress an independently allowed action.
    */
   capabilities?: PortCapabilityReport | null;
+  /**
+   * The download hold that applies on this device, for presentation. The
+   * download offer and the download itself repeat every check.
+   */
+  download_hold?: DownloadHoldSummary | null;
   /**
    * Explicit saved Library entry, independent of any installation or registration.
    */

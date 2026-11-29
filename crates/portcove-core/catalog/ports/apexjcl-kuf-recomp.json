@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "kingdom-under-fire-heroes",
-      "evidence_urls": ["https://github.com/apexJCL/kuf-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/apexJCL/kuf-recomp",
+        "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "kingdom-under-fire-heroes-xbox-region-free-v1",
+          "title": "Kingdom Under Fire: Heroes (Xbox region-free, version 1)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Kingdom Under Fire: Heroes"
   }

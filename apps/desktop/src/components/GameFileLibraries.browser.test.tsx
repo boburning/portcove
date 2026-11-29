@@ -1783,6 +1783,7 @@ it("retries a failed receipt read without scanning or displaying another result"
   vi.mocked(desktopApi.gameFileScanSnapshot).mockResolvedValue(storedMatchesSnapshot());
   await page.getByRole("button", { name: "Retry checking this scan" }).click();
   await expect.element(page.getByRole("heading", { name: "Last completed scan" })).toHaveFocus();
+  await expect.element(page.getByText(/Scan read interrupted/)).not.toBeInTheDocument();
   expect(desktopApi.scanGameFileRoots).toHaveBeenCalledOnce();
 });
 
@@ -2714,13 +2715,52 @@ it("reaches Core's fresh scan when the previous payload is unreadable from mount
   expect(document.body.textContent).toContain(saved.path);
   expect(document.body.textContent).toContain("malformed saved scan JSON");
   expect(button("Scan saved folders").disabled).toBe(false);
+  let finish!: (value: GameFileScanSnapshot) => void;
+  vi.mocked(desktopApi.scanGameFileRoots).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await click("Scan saved folders");
+  await expect.element(page.getByText(/Scanning selected folders/)).toBeVisible();
+  expect(document.body.textContent).not.toContain("malformed saved scan JSON");
   expect(desktopApi.scanGameFileRoots).toHaveBeenCalledWith(
     snapshot.limits,
     1,
     expect.any(Function),
   );
   expect(document.body.textContent).not.toContain("Saved roots and catalog match this snapshot");
+  await act(async () => finish(snapshot));
+});
+
+it("ignores a previous completion read that fails during a newer scan", async () => {
+  let rejectPreviousRead!: (error: Error) => void;
+  const previousRead = new Promise<GameFileScanSnapshot>((_, reject) => {
+    rejectPreviousRead = reject;
+  });
+  let finishNewScan!: (value: GameFileScanSnapshot) => void;
+  const newScan = new Promise<GameFileScanSnapshot>((resolve) => {
+    finishNewScan = resolve;
+  });
+  const read = vi
+    .mocked(desktopApi.gameFileScanSnapshot)
+    .mockResolvedValueOnce(null)
+    .mockReturnValueOnce(previousRead)
+    .mockResolvedValue(snapshot);
+  const scan = vi
+    .mocked(desktopApi.scanGameFileRoots)
+    .mockResolvedValueOnce(snapshot)
+    .mockReturnValueOnce(newScan);
+  await click("Scan saved folders");
+  expect(read).toHaveBeenCalledTimes(3);
+  await click("Scan saved folders");
+  expect(scan).toHaveBeenCalledTimes(2);
+  await expect.element(page.getByText(/Scanning selected folders/)).toBeVisible();
+  await act(async () => rejectPreviousRead(new Error("Older scan read interrupted")));
+  expect(document.body.textContent).not.toContain("Older scan read interrupted");
+  await act(async () => finishNewScan(snapshot));
+  await expect.element(page.getByRole("heading", { name: "Last completed scan" })).toBeVisible();
 });
 
 it("discards a relink picker after the originating library is replaced", async () => {

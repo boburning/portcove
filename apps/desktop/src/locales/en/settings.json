@@ -1,4 +1,11 @@
 {
+  "artworkDownloads": {
+    "description": "Portcove downloads game covers, catalog images and mod thumbnails itself and keeps copies on this device. Image hosts receive ordinary request details such as your IP address, but no account, library or device details. When this is off, Portcove shows only artwork already saved here. Artwork you search for with SteamGridDB is always fetched when you ask.",
+    "label": "Download artwork from the internet",
+    "readFailed": "Couldn't read the artwork download choice. Reopen Settings to try again.",
+    "saveFailed": "Portcove couldn't confirm that your choice was saved. Reopen Settings to check.",
+    "title": "Artwork"
+  },
   "language": {
     "applyFailed": "Portcove couldn't confirm the display language. Reopen Settings to check.",
     "current": "Current language: {{language}}.",

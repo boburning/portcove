@@ -2154,7 +2154,7 @@ impl PortcoveService {
             Some(crate::artwork_eviction::REMOVALS_PER_CHECK),
         );
         let files = cache_files(self.library())?;
-        let result = ArtworkCacheClear {
+        let mut result = ArtworkCacheClear {
             removed_files: files.len() as u64,
             removed_bytes: files.iter().try_fold(0_u64, |total, (_, size)| {
                 total
@@ -2166,6 +2166,11 @@ impl PortcoveService {
         for (path, _) in files {
             fs::remove_file(path)?;
         }
+        // Mod thumbnails are saved artwork too.
+        let (provider_files, provider_bytes) =
+            crate::provider_artwork::clear_cache(self.library())?;
+        result.removed_files += provider_files;
+        result.removed_bytes = result.removed_bytes.saturating_add(provider_bytes);
         self.library()
             .connection()?
             .execute("DELETE FROM artwork_thumbnails", [])?;

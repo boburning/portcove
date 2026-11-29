@@ -507,6 +507,10 @@ or its platform is unknown. Recognized GameBanana and Thunderstore community
 URLs also enable read-only browsing in Portcove. Operational bindings govern
 package acquisition and installation. An operational source ID takes
 precedence over a matching listing link.
+When a definition is present, the listing must match its exact project URL.
+The two records must also agree on the canonical original-game ID or both omit
+it. A signed listing can revise edition and evidence details independently of
+the definition.
 
 The generator also derives GameBanana and Thunderstore websites from exact,
 explicitly reviewed provider coordinates on the same implementation. An
@@ -624,7 +628,15 @@ Evaluation rules:
 
 Port action assessments report a held action as not offered, with its reason
 code in `restriction`; listing action assessments are unchanged because the
-listing carries only download decisions. The download offer drops a held
+listing carries only download decisions. A listing status and the download
+offer also carry `download_hold`: the hold that applies on this device, its
+`extent` (`listing`, `platform`, `reviewed-packages-only`, `releases` or
+`packages`), whether it withholds the whole offer, its reason code, its authored
+explanation and its tracking issue. It is a presentation summary and grants
+nothing. Desktop leads with copy derived from the reason code and extent and
+keeps the authored explanation as supporting evidence in **Technical details**,
+so an explanation can stay a precise rights or review note. The CLI continues to
+show the authored explanation. The download offer drops a held
 sibling asset and names it in its limitations. When every asset of the selected
 release is held, the offer still lists the releases so a permitted package in
 another release stays reachable; it is refused with the explanation only when
@@ -8537,6 +8549,15 @@ format while preserving older serialized documents. Signed listing delivery
 retains the same publisher, revision, integrity, atomic selection and recovery
 boundary. Unsupported or invalid replacement data does not replace last-good
 cached listings or grant managed operations.
+
+Listing format 22 adds optional inert `project_popularity`: GitHub stars of the
+listing's own GitHub project repository, with its numeric identity, canonical
+location, outcome (`observed`, `unavailable` or `held`), exact count, attempt,
+last success and freshness clocks. Absent is unknown and zero is a real count.
+A held identity has no count; an unavailable attempt may keep the last-good
+count with its original clock. Older formats refuse it and Core's export removes
+it. It is never an operation, admission, quality or recommendation input
+([collection](UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars)).
 
 Listing format8 adds supported GitLab descriptive observations with existing provider-qualified
 project/tag release identities and numeric generic registry file identities. GitHub IDs

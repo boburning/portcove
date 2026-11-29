@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-suffering",
-      "evidence_urls": ["https://github.com/Anthonyp85/TheSuffering-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Anthonyp85/TheSuffering-Recomp",
+        "https://github.com/Anthonyp85/TheSuffering-Recomp/blob/a420434d2f445c79a4336ff47686e61eb078e271/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "the-suffering-xbox-usa-4d570015",
+          "title": "The Suffering (Xbox USA, 4D570015)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Anthonyp85/TheSuffering-Recomp/blob/a420434d2f445c79a4336ff47686e61eb078e271/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Suffering"
   }

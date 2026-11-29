@@ -11,6 +11,7 @@ import {
   listingActionAssessment,
 } from "./features/browsing/catalog-entry";
 import type { CatalogEntry } from "./features/browsing/catalog-entry";
+import { compareProjectStars } from "./features/browsing/project-stars";
 import type {
   ActivityRecord,
   DesktopError,
@@ -229,7 +230,13 @@ function progressDetail(completed: number, total: number, unit: ProgressUnit | u
 export type View = "library" | "catalog" | "updates" | "settings";
 export type DetailDestination = "updates" | "saves" | "files" | "manage" | "artwork";
 export type Filter = "all" | "ready" | "setup" | "stable" | "beta" | "rolling";
-export type CatalogSort = "catalog" | "name" | "name-desc" | "recent" | "installed-first";
+export type CatalogSort =
+  | "catalog"
+  | "name"
+  | "name-desc"
+  | "recent"
+  | "installed-first"
+  | "github-stars";
 export type PortReadiness =
   | "available"
   | "ready"
@@ -559,21 +566,23 @@ export function filterPorts(
           : catalogSort === "name" || catalogSort === "name-desc"
             ? (catalogSort === "name-desc" ? -1 : 1) *
               gameNameCollator.compare(gameTitle(left.port), gameTitle(right.port))
-            : catalogSort === "recent"
-              ? (selectedStatuses.get(right.port.id)?.last_launched_at ?? 0) -
-                (selectedStatuses.get(left.port.id)?.last_launched_at ?? 0)
-              : Number(
-                  Boolean(
-                    selectedStatuses.get(right.port.id)?.active ||
-                    selectedStatuses.get(right.port.id)?.external_runtime,
-                  ),
-                ) -
-                Number(
-                  Boolean(
-                    selectedStatuses.get(left.port.id)?.active ||
-                    selectedStatuses.get(left.port.id)?.external_runtime,
-                  ),
-                );
+            : catalogSort === "github-stars"
+              ? compareProjectStars(left.port, right.port, now)
+              : catalogSort === "recent"
+                ? (selectedStatuses.get(right.port.id)?.last_launched_at ?? 0) -
+                  (selectedStatuses.get(left.port.id)?.last_launched_at ?? 0)
+                : Number(
+                    Boolean(
+                      selectedStatuses.get(right.port.id)?.active ||
+                      selectedStatuses.get(right.port.id)?.external_runtime,
+                    ),
+                  ) -
+                  Number(
+                    Boolean(
+                      selectedStatuses.get(left.port.id)?.active ||
+                      selectedStatuses.get(left.port.id)?.external_runtime,
+                    ),
+                  );
       return comparison || left.index - right.index;
     })
     .map(({ port }) => port);

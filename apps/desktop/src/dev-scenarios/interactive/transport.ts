@@ -124,6 +124,7 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
   let automaticSnapshots = true;
   let readyNotices = true;
   let officialCatalogAutomatic = true;
+  let artworkDownloads = true;
   let automaticInstalledUpdateChecks = true;
   let applicationUpdatePreferences: Awaited<
     ReturnType<typeof desktopApi.applicationUpdatePreferences>
@@ -441,6 +442,14 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
       requireArgs("set_official_catalog_automatic_updates", args, { enabled: args.enabled });
       officialCatalogAutomatic = args.enabled;
       return officialCatalogAutomatic;
+    },
+    get_artwork_downloads: () => artworkDownloads,
+    set_artwork_downloads: (args) => {
+      if (typeof args?.enabled !== "boolean")
+        return unsupported("set_artwork_downloads (unexpected arguments)");
+      requireArgs("set_artwork_downloads", args, { enabled: args.enabled });
+      artworkDownloads = args.enabled;
+      return artworkDownloads;
     },
     get_automatic_installed_update_checks: () => automaticInstalledUpdateChecks,
     set_automatic_installed_update_checks: (args) => {

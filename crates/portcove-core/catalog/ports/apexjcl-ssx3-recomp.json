@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ssx-3",
-      "evidence_urls": ["https://github.com/apexJCL/ssx3-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/apexJCL/ssx3-recomp",
+        "https://github.com/apexJCL/ssx3-recomp/blob/41556de11be3d75ec25642f1ff9500114282e7e1/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "ssx-3-xbox-ntsc-u-v1",
+          "title": "SSX 3 (Xbox NTSC-U, version 1)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/ssx3-recomp/blob/41556de11be3d75ec25642f1ff9500114282e7e1/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "SSX 3"
   }

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "bmx-xxx",
-      "evidence_urls": ["https://github.com/abilliontokens/bmx-xxx-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/abilliontokens/bmx-xxx-recomp",
+        "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "bmx-xxx-xbox-usa",
+          "title": "BMX XXX (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "BMX XXX"
   }

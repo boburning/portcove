@@ -686,8 +686,8 @@
     {
       "file": "scripts/mod-support-statements.test.mts",
       "memberships": [
-        ["catalog-full", 1483],
-        ["repository-tools", 552]
+        ["catalog-full", 1484],
+        ["repository-tools", 553]
       ],
       "ordinary_families": ["upstream-health-contract-tests"]
     },
@@ -704,6 +704,14 @@
       "memberships": [
         ["catalog-full", 1206],
         ["repository-tools", 420]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/repository-popularity.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
       ],
       "ordinary_families": ["upstream-health-contract-tests"]
     },

@@ -18,6 +18,7 @@ const INVALID_DOCUMENT_DETAIL: &str = "invalid_host_preference_document";
 const FAVORITES_KEY: &str = "favorites_by_library";
 /// Host-wide choice; absent means on (owner decision on #534, 2026-11-15).
 const OFFICIAL_CATALOG_AUTOMATIC_UPDATES_KEY: &str = "official_catalog_automatic_updates";
+const ARTWORK_DOWNLOADS_KEY: &str = "artwork_downloads";
 /// Host-wide choice to check installed games for updates in the background;
 /// absent means on. It never grants permission to download or install.
 const AUTOMATIC_INSTALLED_UPDATE_CHECKS_KEY: &str = "automatic_installed_update_checks";
@@ -358,6 +359,34 @@ impl HostPreferenceStore {
                 "the saved official catalog update choice is malformed; repair or reset preferences",
             )),
         }
+    }
+
+    /// Whether covers, catalog images and mod thumbnails may be downloaded. On
+    /// unless the player turned it off; artwork already on this device is shown
+    /// either way. A malformed saved value is reported, never guessed.
+    pub fn artwork_downloads(&self) -> Result<bool> {
+        match self.load()?.extensions.get(ARTWORK_DOWNLOADS_KEY) {
+            None => Ok(true),
+            Some(serde_json::Value::Bool(enabled)) => Ok(*enabled),
+            Some(_) => Err(PortcoveError::state(
+                "the saved artwork download choice is malformed; repair or reset preferences",
+            )),
+        }
+    }
+
+    /// Records the player's choice; turning downloads on restores the default.
+    pub fn set_artwork_downloads(&self, enabled: bool) -> Result<()> {
+        let _lock = self.lock()?;
+        let mut preferences = self.load()?;
+        if enabled {
+            preferences.extensions.remove(ARTWORK_DOWNLOADS_KEY);
+        } else {
+            preferences.extensions.insert(
+                ARTWORK_DOWNLOADS_KEY.to_owned(),
+                serde_json::Value::Bool(false),
+            );
+        }
+        self.publish(&preferences)
     }
 
     /// Records the player's choice. Turning updates on removes the saved value,

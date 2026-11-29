@@ -243,6 +243,62 @@ mod tests {
     }
 }
 
+/// Present on a cache miss while the player has artwork downloads turned off.
+pub(crate) const ARTWORK_DOWNLOADS_OFF: &str = "artwork_downloads_off";
+
+/// Every artwork download Desktop starts passes this host-preference check.
+/// A preference that cannot be read keeps downloads off rather than guessing.
+async fn artwork_downloads_allowed(state: &DesktopState) -> bool {
+    let Ok(preferences) = state.preferences.as_ref().map(Clone::clone) else {
+        return false;
+    };
+    blocking_worker(move || Ok(preferences.artwork_downloads()?))
+        .await
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+pub(crate) async fn get_artwork_downloads(
+    state: tauri::State<'_, DesktopState>,
+) -> DesktopResult<bool> {
+    let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
+    blocking_worker(move || Ok(preferences.artwork_downloads()?)).await
+}
+
+/// Returns the value now stored, so the caller shows what Core holds.
+#[tauri::command]
+pub(crate) async fn set_artwork_downloads(
+    state: tauri::State<'_, DesktopState>,
+    enabled: bool,
+) -> DesktopResult<bool> {
+    let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
+    blocking_worker(move || {
+        preferences.set_artwork_downloads(enabled)?;
+        Ok(preferences.artwork_downloads()?)
+    })
+    .await
+}
+
+/// A mod provider's listing thumbnail, served from this device's cache and
+/// downloaded natively only when artwork downloads are on.
+#[tauri::command]
+pub(crate) async fn get_provider_artwork_thumbnail(
+    state: tauri::State<'_, DesktopState>,
+    provider: String,
+    url: String,
+    generation: u64,
+    cache_only: Option<bool>,
+) -> DesktopResult<DesktopArtworkThumbnail> {
+    artwork_thumbnail_at_generation(
+        state.inner().clone(),
+        generation,
+        cache_only.unwrap_or(false),
+        None,
+        move |service| service.provider_artwork_thumbnail(&provider, &url),
+    )
+    .await
+}
+
 fn artwork_service_at_generation(
     state: &DesktopState,
     generation: u64,
@@ -313,6 +369,15 @@ where
     .await;
     let result = match cached {
         Err(error) if !cache_only && error.details.contains_key(ARTWORK_CACHE_MISS) => {
+            if !artwork_downloads_allowed(&state).await {
+                // The player turned artwork downloads off: cached artwork above
+                // is still shown, and nothing is requested from the network.
+                let mut error = error;
+                error
+                    .details
+                    .insert(ARTWORK_DOWNLOADS_OFF.into(), "true".into());
+                return Err(error);
+            }
             let download_state = state.clone();
             thumbnail_worker(remote_thumbnail_workers(), true, move || {
                 let service = artwork_service_at_generation(&download_state, generation)?

@@ -78,7 +78,9 @@ function storedInputs(value: unknown, root: string): BrowsingInputs | undefined 
     !object(value.inputs) ||
     !onlyKeys(value.inputs, ["sections", "catalogSort"]) ||
     typeof value.inputs.catalogSort !== "string" ||
-    !["catalog", "name", "name-desc", "installed-first"].includes(value.inputs.catalogSort) ||
+    !["catalog", "name", "name-desc", "installed-first", "github-stars"].includes(
+      value.inputs.catalogSort,
+    ) ||
     !object(value.inputs.sections) ||
     !onlyKeys(value.inputs.sections, browsingSections)
   )

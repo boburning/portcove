@@ -8,7 +8,15 @@ import { gameIdentityLabel } from "../port-identity";
 import { countMessage, useAppTranslation } from "../localization";
 import { FolderSetupChoice } from "./FolderSetupChoice";
 import { SettingsRow } from "./ui/patterns";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { desktopApi } from "../api";
 import { pickGameFileFolder } from "../file-picker";
 import { useSetupSource } from "../features/app-shell/use-setup-source";
@@ -846,7 +854,6 @@ function LiveScanResults({
 
 function useSavedFolderView(
   generation: number,
-  setError: (error: string) => void,
   active: boolean,
   requestSequence: number | undefined,
 ) {
@@ -854,16 +861,18 @@ function useSavedFolderView(
   const [snapshot, setSnapshot] = useState<GameFileScanSnapshot | null>();
   const [readConfirmed, setReadConfirmed] = useState(false);
   const [settledRead, setSettledRead] = useState<number>();
+  const [readError, setReadError] = useState<string>();
   const requests = useRef(new LatestRequestGeneration());
   const refreshRoots = useCallback(async () => {
     const savedRoots = await desktopApi.gameFileRoots(generation);
     return savedRoots;
   }, [generation]);
   const refresh = useCallback(
-    async (reportErrors = false) => {
+    async (shouldReportError?: () => boolean) => {
       const request = requests.current.begin();
       setReadConfirmed(false);
       setSettledRead(undefined);
+      setReadError(undefined);
       const [rootResult, snapshotResult] = await Promise.allSettled([
         refreshRoots().then((savedRoots) => {
           if (requests.current.isCurrent(request)) setRoots(savedRoots);
@@ -886,14 +895,14 @@ function useSavedFolderView(
             ? snapshotResult
             : undefined;
       if (failure) {
-        if (reportErrors && requests.current.isCurrent(request))
-          setError(errorText(failure.reason));
+        if (requests.current.isCurrent(request) && shouldReportError?.())
+          setReadError(errorText(failure.reason));
         throw failure.reason;
       }
       if (rootResult.status === "rejected") throw rootResult.reason;
       return rootResult.value;
     },
-    [generation, refreshRoots, requestSequence, setError],
+    [generation, refreshRoots, requestSequence],
   );
   useEffect(() => {
     if (!active) return;
@@ -901,7 +910,7 @@ function useSavedFolderView(
     let observing = true;
     void Promise.resolve()
       .then(() => {
-        if (observing) return refresh(true);
+        if (observing) return refresh(() => observing);
       })
       .catch(() => {});
     return () => {
@@ -909,15 +918,20 @@ function useSavedFolderView(
       observing = false;
       reads.begin();
     };
-  }, [active, refresh, setError]);
+  }, [active, refresh]);
   return {
     roots,
     snapshot,
     setSnapshot,
     readConfirmed: active && readConfirmed,
     settledRead,
+    readError,
     refresh,
     refreshRoots,
+    retireRead: () => {
+      requests.current.begin();
+      setReadError(undefined);
+    },
     acceptRootPreflight: (savedRoots: GameFileRoot[]) => {
       setRoots(savedRoots);
       setReadConfirmed(false);
@@ -928,7 +942,6 @@ function useSavedFolderView(
 function useCompletedScanView(
   scanState: GameFileScan,
   { refresh, setSnapshot }: ReturnType<typeof useSavedFolderView>,
-  setError: (error: string) => void,
 ) {
   const [viewCompletion, setViewCompletion] = useState(0);
   const completed =
@@ -939,17 +952,15 @@ function useCompletedScanView(
     if (!scanState.completion || scanState.scanning) return;
     let observing = true;
     if (completed) setSnapshot(completed);
-    void refresh()
-      .catch((value: unknown) => {
-        if (observing) setError(errorText(value));
-      })
+    void refresh(() => observing)
+      .catch(() => {})
       .finally(() => {
         if (observing) setViewCompletion(scanState.completion);
       });
     return () => {
       observing = false;
     };
-  }, [scanState.completion, completed, scanState.scanning, refresh, setSnapshot, setError]);
+  }, [scanState.completion, completed, scanState.scanning, refresh, setSnapshot]);
   return viewCompletion;
 }
 
@@ -1057,6 +1068,55 @@ function useSavedFolderFocus({
   };
 }
 
+function SavedScanLanding({
+  phase,
+  readError,
+  heading,
+  headingId,
+  retry,
+  showCurrent,
+}: {
+  phase: "checking" | "failed" | "unavailable";
+  readError: string | undefined;
+  heading: RefObject<HTMLHeadingElement | null>;
+  headingId: string;
+  retry: () => void;
+  showCurrent: () => void;
+}) {
+  const { t } = useAppTranslation("gameFiles");
+  return (
+    <SettingsRow className="col-span-full min-h-0" aria-labelledby={headingId}>
+      <h2 id={headingId} ref={heading} tabIndex={-1}>
+        {t("savedScan.heading")}
+      </h2>
+      {phase === "checking" ? (
+        <p role="status">{t("savedScan.checking")}</p>
+      ) : phase === "failed" ? (
+        <>
+          <p role="alert">
+            {t("savedScan.failed")} {readError}
+          </p>
+          <Button data-focusable variant="outline" className="justify-self-start" onClick={retry}>
+            {t("savedScan.retry")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p role="status">{t("savedScan.unavailable")}</p>
+          <Button
+            data-focusable
+            variant="outline"
+            className="justify-self-start"
+            onClick={showCurrent}
+          >
+            {t("savedScan.showCurrent")}
+          </Button>
+        </>
+      )}
+    </SettingsRow>
+  );
+}
+
 export function GameFileLibraries({
   instanceId = "game-file-libraries",
   active = true,
@@ -1093,7 +1153,6 @@ export function GameFileLibraries({
   scanRequest?: ScanResultRequest | undefined;
   onOpenScan?: (() => void) | undefined;
 }) {
-  const { t } = useAppTranslation("gameFiles");
   const perform = useOperationPresentation()?.perform;
   const headingId = `${instanceId}-heading`;
   const returnOrigin = `${instanceId}-setup`;
@@ -1106,14 +1165,16 @@ export function GameFileLibraries({
   const [releasedRequest, setReleasedRequest] = useState<number>();
   const requested =
     scanRequest?.expected && scanRequest.sequence !== releasedRequest ? scanRequest : undefined;
-  const view = useSavedFolderView(generation, setError, active, requested?.sequence);
+  const view = useSavedFolderView(generation, active, requested?.sequence);
   const {
     roots,
     snapshot,
     readConfirmed,
     settledRead,
+    readError,
     refresh,
     refreshRoots,
+    retireRead,
     acceptRootPreflight,
   } = view;
   const scanLanding =
@@ -1152,7 +1213,7 @@ export function GameFileLibraries({
     if (requested) setReleasedRequest(requested.sequence);
   };
   // Browsing shows the preview plus any pages the player has loaded.
-  const reloadScan = useCallback(() => void refresh(true).catch(() => {}), [refresh]);
+  const reloadScan = useCallback(() => void refresh(() => true).catch(() => {}), [refresh]);
   const more = useMoreMatches(snapshot, generation, reloadScan, requested?.expected);
   const shownCandidates = [...(snapshot?.report.candidates ?? []), ...more.candidates];
   const shownPreliminary = snapshot
@@ -1220,7 +1281,7 @@ export function GameFileLibraries({
     };
   }, [generation]);
   const accepts = () => owner.current === generation;
-  const viewCompletion = useCompletedScanView(scanState, view, setError);
+  const viewCompletion = useCompletedScanView(scanState, view);
   const [notice, setNotice] = useState<string>();
   const [batchReview, setBatchReview] = useState<{
     portIds: string[];
@@ -1365,11 +1426,12 @@ export function GameFileLibraries({
           : "The folder was already absent from saved folders.",
       );
     });
-  const scan = () => {
+  const scan = (finishScanId?: string) => {
     releaseResult();
+    retireRead();
     setError(undefined);
     setNotice(undefined);
-    return scanState.start(refreshRoots);
+    return scanState.start(refreshRoots, finishScanId);
   };
   const review = (candidate: Pick<SourceRecord, "profile_id" | "path">) =>
     run(
@@ -1513,10 +1575,7 @@ export function GameFileLibraries({
           data-focusable
           variant={scanAfterAdd ? "primary" : "outline"}
           disabled={Boolean(busy) || scanning}
-          onClick={() => {
-            releaseResult();
-            void scanState.start(refreshRoots, finishScanId);
-          }}
+          onClick={() => void scan(finishScanId)}
         >
           Finish scanning these folders
         </Button>
@@ -1641,46 +1700,21 @@ export function GameFileLibraries({
       onOpenPort={openPort}
     />
   );
-  if (requested && scanLanding !== "confirmed")
+  if (scanLanding && scanLanding !== "confirmed")
     return (
-      <SettingsRow className="col-span-full min-h-0" aria-labelledby={headingId}>
-        <h2 id={headingId} ref={landingHeading} tabIndex={-1}>
-          {t("savedScan.heading")}
-        </h2>
-        {scanLanding === "checking" ? (
-          <p>{t("savedScan.checking")}</p>
-        ) : scanLanding === "failed" ? (
-          <>
-            <p role="alert">
-              {t("savedScan.failed")} {error}
-            </p>
-            <Button
-              data-focusable
-              variant="outline"
-              className="justify-self-start"
-              onClick={() => void refresh(true).catch(() => {})}
-            >
-              {t("savedScan.retry")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p role="status">{t("savedScan.unavailable")}</p>
-            <Button
-              data-focusable
-              variant="outline"
-              className="justify-self-start"
-              onClick={() => {
-                focusCurrentResults.current = true;
-                releaseResult();
-              }}
-            >
-              {t("savedScan.showCurrent")}
-            </Button>
-          </>
-        )}
-      </SettingsRow>
+      <SavedScanLanding
+        phase={scanLanding}
+        readError={readError}
+        heading={landingHeading}
+        headingId={headingId}
+        retry={reloadScan}
+        showCurrent={() => {
+          focusCurrentResults.current = true;
+          releaseResult();
+        }}
+      />
     );
+  const feedbackError = error ?? readError;
   return (
     <SettingsRow
       className="source-health col-span-full min-h-0"
@@ -1749,7 +1783,7 @@ export function GameFileLibraries({
         </>
       )}
       {busy && <p role="status">{busy}</p>}
-      {error && <p role="alert">{error}</p>}
+      {feedbackError && <p role="alert">{feedbackError}</p>}
       {notice && <p role="status">{notice}</p>}
       <div ref={readyNoticeSettings} className="border-t border-pc-border pt-4">
         <ReadyNoticesSetting generation={generation} />

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "donkey-kong-game-boy-1994",
-      "evidence_urls": ["https://github.com/gnome41/DK94-SGB"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/gnome41/DK94-SGB",
+        "https://github.com/gnome41/DK94-SGB/blob/fbf375587216da8e6739134304b544c01acf98d5/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "donkey-kong-1994-game-boy-world-rev-1",
+          "title": "Donkey Kong (Game Boy World, Rev 1)",
+          "system": "game-boy",
+          "evidence_urls": [
+            "https://github.com/gnome41/DK94-SGB/blob/fbf375587216da8e6739134304b544c01acf98d5/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Donkey Kong (Game Boy, 1994)"
   }
