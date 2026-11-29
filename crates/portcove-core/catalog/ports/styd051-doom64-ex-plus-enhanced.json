@@ -55,9 +55,19 @@
       "id": "doom-64",
       "evidence_urls": [
         "https://github.com/Styd051/DOOM64-EX-Plus-Enhanced#readme",
-        "https://github.com/Styd051/DOOM64-EX-Plus-Enhanced"
+        "https://github.com/Styd051/DOOM64-EX-Plus-Enhanced",
+        "https://github.com/Styd051/DOOM64-EX-Plus-Enhanced/blob/8b3dce734b5e075016902055af3d7a56275f8faa/README.md#L39-L39"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "doom-64-pc-nightdive-2020-remaster",
+          "title": "DOOM 64 (PC, Nightdive 2020 remaster)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Styd051/DOOM64-EX-Plus-Enhanced/blob/8b3dce734b5e075016902055af3d7a56275f8faa/README.md#L39-L39"
+          ]
+        }
+      ]
     }
   },
   "external_registration_v1": true,

@@ -34,9 +34,19 @@
       "id": "colin-mcrae-rally-2-0",
       "evidence_urls": [
         "https://github.com/pablocpas/OpenCMR2/blob/v1.6.0/README.md",
-        "https://github.com/pablocpas/OpenCMR2"
+        "https://github.com/pablocpas/OpenCMR2",
+        "https://github.com/pablocpas/OpenCMR2/blob/16008059643835e292aebabbda418065655849b1/README.md#L22-L23"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "colin-mcrae-rally-2-0-pc",
+          "title": "Colin McRae Rally 2.0 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/pablocpas/OpenCMR2/blob/16008059643835e292aebabbda418065655849b1/README.md#L22-L23"
+          ]
+        }
+      ]
     }
   },
   "integration": {

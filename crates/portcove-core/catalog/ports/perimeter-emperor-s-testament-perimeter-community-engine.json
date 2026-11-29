@@ -57,9 +57,19 @@
       "id": "perimeter-emperors-testament",
       "evidence_urls": [
         "https://github.com/KD-lab-Open-Source/Perimeter/blob/f58b3ae7369df502a1e3dcd697b9791a4b1a14c5/INSTALL.eng.md",
-        "https://github.com/KD-lab-Open-Source/Perimeter"
+        "https://github.com/KD-lab-Open-Source/Perimeter",
+        "https://github.com/KD-lab-Open-Source/Perimeter/blob/f58b3ae7369df502a1e3dcd697b9791a4b1a14c5/README.md#L16-L45"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "perimeter-emperors-testament-windows",
+          "title": "Perimeter: Emperor's Testament (Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/KD-lab-Open-Source/Perimeter/blob/f58b3ae7369df502a1e3dcd697b9791a4b1a14c5/README.md#L16-L45"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -55,9 +55,19 @@
       "evidence_urls": [
         "https://github.com/AdamLovattDevOps/elfbowling-recomp/blob/v1.1/README.md#quick-start",
         "https://github.com/AdamLovattDevOps/elfbowling-recomp/blob/v1.1/port/pkg/README.md",
-        "https://github.com/AdamLovattDevOps/elfbowling-recomp"
+        "https://github.com/AdamLovattDevOps/elfbowling-recomp",
+        "https://github.com/AdamLovattDevOps/elfbowling-recomp/blob/623af07f7f62aa6f16a8846ed116f78b1a622aa2/README.md#L5-L8"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "elf-bowling-pc-1999",
+          "title": "Elf Bowling (PC, 1999 release)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/AdamLovattDevOps/elfbowling-recomp/blob/623af07f7f62aa6f16a8846ed116f78b1a622aa2/README.md#L5-L8"
+          ]
+        }
+      ]
     }
   },
   "integration": {

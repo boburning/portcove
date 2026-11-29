@@ -48,9 +48,19 @@
       "id": "gothic-ii-night-of-the-raven",
       "evidence_urls": [
         "https://github.com/Try/OpenGothic",
-        "https://github.com/Try/OpenGothic/tree/2855fa51957bac9e7ce83f938ec127a0ab3badce"
+        "https://github.com/Try/OpenGothic/tree/2855fa51957bac9e7ce83f938ec127a0ab3badce",
+        "https://github.com/Try/OpenGothic/blob/84641c84e83f365c7874f8f2aa77bec7fc786ffb/README.md#L25-L25"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gothic-ii-night-of-the-raven-pc",
+          "title": "Gothic II: Night of the Raven (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Try/OpenGothic/blob/84641c84e83f365c7874f8f2aa77bec7fc786ffb/README.md#L25-L25"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
