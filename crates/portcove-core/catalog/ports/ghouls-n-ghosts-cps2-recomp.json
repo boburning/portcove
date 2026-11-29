@@ -29,7 +29,8 @@
             "test-2026-11-26-windows-2",
             "test-2026-11-27-windows",
             "test-2026-11-27-windows-2",
-            "test-2026-11-27-windows-3"
+            "test-2026-11-27-windows-3",
+            "test-2026-11-28-windows"
           ]
         },
         "reason": "no-useful-route",
