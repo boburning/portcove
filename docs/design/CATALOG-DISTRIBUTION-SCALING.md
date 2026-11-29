@@ -296,7 +296,7 @@ earlier as groundwork.
 timestamp.json ─▶ N.snapshot.json ─▶ N.official-policy.json      (existing roles, keys, expiry)
                                         │  names, by length + SHA-256:
                                         ├─ policy/official/catalog.listings.compact.json  (until the manifest generation is the minimum)
-                                        └─ policy/official/catalog.manifest.json          (NEW, ≤1 MiB)
+                                        └─ policy/official/catalog.manifest.json          (NEW, ≤2.25 MiB)
                                                │ names, by stored length, SHA-256, decoded length, decoded SHA-256:
                                                ├─ objects/sha256/<hex>.jsonl.gz   descriptive stream chunks
                                                ├─ objects/sha256/<hex>.jsonl.gz   observation stream chunks
@@ -417,7 +417,10 @@ this pattern.
   `decoded_sha256` bind the decoded lines.
 - `aggregate` must equal the sums, and the reader checks it before any fetch.
 - Each stream's chunks partition the 32-bit key space exactly.
-- `withdrawn_ids` are inline.
+- `withdrawn_ids` are inline, sorted and unique. Each is a listing ID in
+  Core's grammar: at most 128 bytes of `[a-z0-9-]`. An ID may be both listed
+  and withdrawn. The format allows it, and the reader and the safety floor
+  (3.2) resolve it, as for compact.
 - Holds are typed restrictions in the descriptive records, as in format 15.
 - `continuation` is reserved and must be null for this reader generation. The
   aggregate object bound keeps one page sufficient (3.9).
@@ -425,14 +428,25 @@ this pattern.
 **Chunk:** one gzip member (`mtime` 0, no name) of UTF-8 JSON lines.
 
 - **Line 1 is a header:**
-  `{"chunk_schema":1,"stream":…,"envelope_version":1,"prefix":…,"depth":…}`.
+  `{"chunk_schema":1,"depth":…,"envelope_version":1,"prefix":…,"stream":…}`.
+  Like every other line it is canonical JSON, so its keys are sorted (PR 3
+  fixed this order; earlier drafts listed the fields unsorted).
 - **Each further line** is `{"id":…,"value":{…}}` in canonical JSON, sorted by
   `id`.
   - In the descriptive stream, `value` is the `CatalogListing` without
     `upstream_observation`.
   - In the observation stream, it is the observation without the three
     timestamps.
-- **The reader checks** each record's prefix, uniqueness, sort order and count.
+- **The reader checks** each record's prefix, non-empty ID, uniqueness, sort
+  order and count.
+- **Numbers are integers only**, within `i64` or `u64`, in every line. serde_json
+  does not round-trip every `f64` through its own text, so a float could make a
+  canonical line unreadable. No listing field is a float (checked on the
+  published targets of 2026-11-29). The publisher refuses a float, and the
+  reader refuses a fraction or exponent.
+- **Digests depend on the encoder.** The same flate2 and miniz_oxide versions
+  give the same bytes on every host. An upgrade that changes deflate output
+  rewrites every object once. Readers verify digests and never re-encode.
 
 **Freshness object:** one gzip JSON-lines object of
 `{id, observed_at, attempted_at, fresh_until}`. `fresh_until` stays explicit.
@@ -448,9 +462,12 @@ dual-variant or per-record skip machinery.
 
 - **Key.** The first 32 bits of the SHA-256 of the UTF-8 stable ID.
 - **Start.** Each stream starts at depth 6, 64 chunks.
-- **Split only.** A chunk splits into its two children when its decoded bytes
-  exceed 192 KiB. Chunks never merge, so an existing record moves only when its
-  own chunk splits.
+- **Split only.** A chunk splits into its two children when it holds more than
+  one record and its decoded bytes exceed 192 KiB, or when it holds more than
+  4,096 records (PR 3 added the record condition, so the publisher cannot build
+  a chunk the reader refuses; at measured record sizes it never triggers).
+  Chunks never merge, so an existing record moves only when its own chunk
+  splits.
 
 **Parameters measured** exactly as specified: gzip 9, `mtime` 0, depth 6,
 split above 192 KiB decoded. The 5× and 10× catalogs are clones with suffixed
@@ -526,7 +543,8 @@ not committed.
   62 of 64 descriptive chunks. That is the many-changes regime of the
   100-changed column above.
 - **Against this section's model.** Chunks rewritten match the uniform model
-  n·(1 − (1 − 1/n)^k) within 3% in all four cells, so the mapping behaves as
+  n·(1 − (1 − 1/n)^k) within 3.2% in all four cells (the largest gap is 48
+  against 49.6 observation chunks), so the mapping behaves as
   designed. Bytes per rewritten chunk are larger than the 1× figures: about
   28 KB per descriptive chunk instead of 22.1 KB (+27%), and about 32 KB per
   observation chunk. The cause is growth, not the format: the catalog has 1.82×
@@ -558,7 +576,7 @@ not committed.
    is the only listing carrier and is unsupported, report
    `listing_manifest_update_required`. Keep the stored data under the safety
    floor; the application updater is the path forward.
-3. **Fetch the manifest** (≤1 MiB) and verify it against `official-policy`.
+3. **Fetch the manifest** (≤2.25 MiB) and verify it against `official-policy`.
    Check freshness, the replay floor and the revision rule (3.2) before
    anything else. An identical digest is an exact retry.
 4. **Check the plan before any chunk fetch.** Verify the partitions and that
@@ -642,12 +660,12 @@ position at 1× and 10×.
 | Chunk decoded bound                                | 256 KiB                                                        | Correctness: the split threshold plus 64 KiB, so a chunk at the threshold plus any record up to 64 KiB is still valid. The largest descriptive record is 8,517 bytes.                                                                                                                                                                                  | Never reached               |
 | Oversize single-record chunk                       | 1 MiB + 4 KiB decoded                                          | Core's existing per-record bound plus a header. A chunk holding one record may reach it. Two records sharing all 32 key bits and exceeding 256 KiB together refuse publication.                                                                                                                                                                        | —                           |
 | Stored length                                      | ≤ decoded + decoded/4,096 + decoded/16,384 + decoded/2^25 + 25 | Correctness: zlib's documented `compressBound` for incompressible input, with gzip's 18-byte framing in place of zlib's 6. Deflate itself has no maximum, because a stream may hold any number of stored blocks. PR 3 replaced "5 bytes per 65,535 + 18": miniz_oxide uses stored blocks of about 32 KiB and zlib about 16 KiB, so both exceeded it.   | —                           |
-| Records per chunk                                  | 4,096                                                          | 256 KiB divided by a 64-byte minimum record line (header plus a short ID): it bounds per-chunk parse work.                                                                                                                                                                                                                                             | 27 / ≈38 typical            |
-| Aggregate objects (this reader generation)         | 4,096                                                          | It keeps the manifest one page: 4,096 entries × 256 bytes maximum per canonical entry = 1 MiB. At measured density (129 objects per 1,649 rows) it holds about 52,000 rows, about 32×. Continuation is defined when a later generation raises it.                                                                                                      | 129 / 923                   |
-| Manifest                                           | 1 MiB                                                          | Derived from the line above.                                                                                                                                                                                                                                                                                                                           | ≈30 KB / ≈210 KB            |
+| Records per chunk                                  | 4,096                                                          | An independent per-chunk parse-work bound. The shortest record line is 22 bytes (`{"id":"a","value":{}}`), so the 256 KiB bound alone would admit about 11,900 records. 4,096 is over 100× the measured typical count, and the publisher splits a chunk that would exceed it.                                                                          | 27 / ≈38 typical            |
+| Aggregate objects (this reader generation)         | 4,096                                                          | It keeps the manifest one page: 4,096 entries × at most 256 bytes per canonical entry (250 measured at maximum field lengths, with its comma). At measured density (129 objects per 1,649 rows) it holds about 52,000 rows, about 32×. Continuation is defined when a later generation raises it.                                                      | 129 / 923                   |
+| Manifest                                           | 2,362,672 bytes (≈2.25 MiB)                                    | Derived from its parts: 4,096 entries × 256 bytes, plus 10,000 withdrawn IDs × (128 + 3) bytes for each quoted ID and comma (the grammar needs no escapes), plus 4 KiB for every other field (under 1 KiB at 20-digit numbers). PR 3 replaced 1 MiB, which 10,000 long withdrawals alone could exceed.                                                 | ≈37 KB measured / ≈210 KB   |
 | Aggregate decoded length (this reader generation)  | 48 MiB                                                         | Disk and memory. The store, the staged set and the assembled document each hold up to this, about 144 MiB of SQLite worst case. Assembly peaks at about twice it in memory. It covers 4× the measured 12.0 MB; beyond that the typed refusal sends players to the updater.                                                                             | 12.0 MB / exceeds (≈120 MB) |
 | Freshness object                                   | 4 MiB decoded                                                  | One line is at most 256 bytes (ID plus three RFC 3339 timestamps), times 16,384 rows, the 10× horizon.                                                                                                                                                                                                                                                 | 249,291 / ≈2.5 MB           |
-| Withdrawn IDs                                      | 10,000                                                         | Core's existing record-count bound. A withdrawal names a record.                                                                                                                                                                                                                                                                                       | 0                           |
+| Withdrawn IDs                                      | 10,000, each at most 128 bytes of `[a-z0-9-]`                  | Core's existing record-count bound and listing ID grammar. A withdrawal names a record.                                                                                                                                                                                                                                                                | 1                           |
 | Per-request timeout, concurrency, progress timeout | 20 s, 8, 120 s                                                 | Existing transport values. The progress timeout keeps the existing 120 s overall limit as the longest wait without progress.                                                                                                                                                                                                                           | —                           |
 | Overall deadline                                   | 120 s + planned stored bytes ÷ 32 KiB/s, at most 30 min        | A 256 kbit/s floor, a slow but usable link. The cap keeps a stalled refresh from holding the library writer indefinitely.                                                                                                                                                                                                                              | 206 s / ≈16 min             |
 | Body and generation window                         | Current + previous                                             | Correctness: Pages serves `max-age=600`, so a client may hold metadata naming the previous body for 600 s. The publisher enforces at least 600 s between publications; the shortest observed gap was 33 minutes.                                                                                                                                       | —                           |
@@ -1045,7 +1063,7 @@ partitions.
 | H2            | After H1                          | `restore-publication` and checkpoint pins; retires the pin store                                                                                     | release-tools CLI, `catalog-publish.mts`, `catalog-publish.yml`                                                                                                                                                                                                                  | T-RESTORE                                                                                                                                                            | Revert; inert                                  |
 | O1            | After H1, H2                      | **Bootstrap** (owner)                                                                                                                                | Dispatch only                                                                                                                                                                                                                                                                    | Dry plan, then readback of pointer and checkpoint                                                                                                                    | None                                           |
 | T-ADD harness | **Now**                           | Frozen-binary harness against compact                                                                                                                | `crates/portcove-cli` tests, fixture repository builder                                                                                                                                                                                                                          | An unchanged binary sees an added row, with fetch counts asserted                                                                                                    | Revert; tests only                             |
-| 3             | Phase 2 (may start as groundwork) | Manifest and chunk format: split-only, decoded lengths, every bound in 3.9, fuzzing                                                                  | `crates/portcove-listing-carrier/src/manifest.rs` (new)                                                                                                                                                                                                                          | T-CHUNK; fuzz targets                                                                                                                                                | Revert; pure code                              |
+| 3             | Phase 2 (may start as groundwork) | Manifest and chunk format: split-only, decoded lengths, every bound in 3.9, fuzzing                                                                  | `crates/portcove-listing-carrier/src/manifest.rs` (new)                                                                                                                                                                                                                          | T-CHUNK; fuzz targets (PR 3 substituted a deterministic mutation sweep in its tests: this crate has no fuzz workspace, and Core's is scoped to archives)             | Revert; pure code                              |
 | 4             | Phase 2, after 3                  | Core reader, cache, assembled selection row, typed `update_required`, capability through CLI and Tauri. **Then release.**                            | `listing_delivery.rs`, `database.rs`, `types.rs` (`listing_delivery_carriers` ~2910), `definition_repository.rs`, CLI test, Tauri passthrough                                                                                                                                    | T-READ, T-INT, T-ADD                                                                                                                                                 | Inert without a manifest; withdraw the Preview |
 | 6             | Phase 2, after 3 and 1            | Publisher manifest (`--manifest` off), signer checks, `observe` bound, `objects/` overlay, distinct revisions, `--return-to-compact`, rehearsal      | `listing-observation-delivery.mts`, release-tools `bundle.rs`, `signing.rs`, `repository.rs`, `catalog-pages-overlay.mts`, `scripts/listing-manifest-activation-rehearsal.mts`                                                                                                   | T-PUB; rehearsal against a copy of the live prior                                                                                                                    | Revert                                         |
 | R             | Phase 2                           | Generation retention for objects (L7)                                                                                                                | `catalog-publish.mts`, `catalog-pages-overlay.mts`                                                                                                                                                                                                                               | T-PUB served-size series                                                                                                                                             | Restore from Git                               |

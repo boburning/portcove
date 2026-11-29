@@ -16,6 +16,17 @@
 //! SHA-256 of the UTF-8 listing ID) into chunks. Chunks only ever split, so a
 //! record moves only when its own chunk splits.
 //!
+//! JSON numbers in records are integers only (within `i64` or `u64`). serde_json
+//! does not round-trip every `f64` through its own text, so a float could make
+//! a canonical line unreadable by this reader. No listing field is a float.
+//!
+//! An ID may be both listed and withdrawn: the format allows it, and the reader
+//! and the listing safety floor resolve it (design 3.2), as for compact.
+//!
+//! Object digests depend on the gzip encoder: an upgrade of flate2 or
+//! miniz_oxide that changes its output rewrites every object once. Readers
+//! verify digests and never re-encode, so they are unaffected.
+//!
 //! [`docs/design/CATALOG-DISTRIBUTION-SCALING.md`]: ../../../docs/design/CATALOG-DISTRIBUTION-SCALING.md
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -62,16 +73,31 @@ pub const MAX_CHUNK_DECODED_BYTES: usize = CHUNK_SPLIT_THRESHOLD_BYTES + 64 * 10
 /// ([`MAX_COMPACT_RECORD_BYTES`]) plus 4 KiB for the header line and the
 /// record's `{"id":…,"value":…}` wrapper. A chunk holding one record may reach it.
 pub const MAX_SINGLE_RECORD_CHUNK_DECODED_BYTES: usize = MAX_COMPACT_RECORD_BYTES + 4 * 1024;
-/// Records per chunk. 256 KiB divided by a 64-byte minimum record line bounds
-/// per-chunk parse work. Measured 27 typical at 1× and about 38 at 10×.
-pub const MAX_CHUNK_RECORDS: usize = MAX_CHUNK_DECODED_BYTES / 64;
+/// Records per chunk: an independent per-chunk parse-work bound, not derived
+/// from the byte bound. The shortest record line is 22 bytes
+/// (`{"id":"a","value":{}}`), so the 256 KiB byte bound alone would admit
+/// about 11,900 records. 4,096 is over 100× the measured 27 typical at 1× and
+/// about 38 at 10×; the publisher splits a chunk that would exceed it.
+pub const MAX_CHUNK_RECORDS: usize = 4096;
 /// Aggregate objects for this reader generation. It keeps the manifest one page:
-/// 4,096 entries × 256 bytes per canonical entry = 1 MiB. At measured density
+/// 4,096 entries × at most 256 bytes per canonical entry. At measured density
 /// (129 objects per 1,649 rows) it holds about 52,000 rows, about 32×. A later
 /// generation raises it with `continuation`.
 pub const MAX_MANIFEST_OBJECTS: usize = 4096;
-/// Manifest bytes, derived from [`MAX_MANIFEST_OBJECTS`] × 256 bytes.
-pub const MAX_MANIFEST_BYTES: usize = MAX_MANIFEST_OBJECTS * 256;
+/// Manifest bytes (2,362,672, about 2.25 MiB), derived from its parts:
+/// [`MAX_MANIFEST_OBJECTS`] entries × 256 bytes (a canonical chunk entry with
+/// maximum-length fields and its comma is 250), plus
+/// [`MAX_MANIFEST_WITHDRAWN_IDS`] × ([`MAX_WITHDRAWN_ID_BYTES`] + 3) for each
+/// quoted withdrawn ID and its comma (the ID grammar needs no escapes), plus
+/// [`MANIFEST_FIXED_BYTES`] for every other field.
+pub const MAX_MANIFEST_BYTES: usize = MAX_MANIFEST_OBJECTS * 256
+    + MAX_MANIFEST_WITHDRAWN_IDS * (MAX_WITHDRAWN_ID_BYTES + 3)
+    + MANIFEST_FIXED_BYTES;
+/// Every manifest field other than chunk entries and withdrawn IDs: schema,
+/// revision and time at 20 digits, the feature, the aggregate, two stream
+/// headers, the freshness entry and `continuation`. At maximum digits they
+/// measure under 1 KiB; 4 KiB leaves room for the keys.
+pub const MANIFEST_FIXED_BYTES: usize = 4 * 1024;
 /// Aggregate decoded length for this reader generation. Disk and memory: the
 /// store, the staged set and the assembled document each hold up to this
 /// (about 144 MiB of SQLite worst case), and assembly peaks at about twice it
@@ -84,6 +110,9 @@ pub const MAX_FRESHNESS_DECODED_BYTES: usize = 256 * 16_384;
 /// Withdrawn IDs: Core's existing record-count bound, because a withdrawal
 /// names a record. Enforced while parsing by [`bounded_entries`].
 pub const MAX_MANIFEST_WITHDRAWN_IDS: usize = MAX_LISTING_ENTRIES;
+/// One withdrawn ID: Core's listing ID grammar (`valid_listing_id`), at most
+/// 128 bytes of `[a-z0-9-]`, because a withdrawal names a listing.
+pub const MAX_WITHDRAWN_ID_BYTES: usize = 128;
 /// Per-request timeout: the existing transport value.
 pub const FETCH_REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 /// Concurrent object requests: the existing transport value.
@@ -255,6 +284,25 @@ fn is_digest(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+/// Core's listing ID grammar, which withdrawals name.
+fn valid_withdrawn_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_WITHDRAWN_ID_BYTES
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
+/// Whether every JSON number in `value` is an integer within `i64` or `u64`.
+fn integers_only(value: &Value) -> bool {
+    match value {
+        Value::Number(number) => number.is_i64() || number.is_u64(),
+        Value::Array(items) => items.iter().all(integers_only),
+        Value::Object(fields) => fields.values().all(integers_only),
+        Value::Null | Value::Bool(_) | Value::String(_) => true,
+    }
+}
+
 fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
@@ -385,10 +433,10 @@ impl Manifest {
                 "the aggregate decoded length exceeds this release's bound",
             ));
         }
-        if self.withdrawn_ids.iter().any(String::is_empty)
+        if !self.withdrawn_ids.iter().all(|id| valid_withdrawn_id(id))
             || !self.withdrawn_ids.is_sorted_by(|left, right| left < right)
         {
-            return invalid("withdrawn IDs must be non-empty, sorted and unique");
+            return invalid("withdrawn IDs must be listing IDs, sorted and unique");
         }
         if self.streams.len() != Stream::ALL.len() {
             return invalid("a manifest names exactly the descriptive and observation streams");
@@ -545,6 +593,9 @@ fn lines(decoded: &[u8]) -> Result<Vec<&[u8]>, ManifestError> {
 fn canonical_line(line: &[u8]) -> Result<Map<String, Value>, ManifestError> {
     let value: Value = serde_json::from_slice(line)
         .map_err(|_| ManifestError::Invalid("malformed object line"))?;
+    if !integers_only(&value) {
+        return invalid("an object line contains a non-integer number");
+    }
     if canonical(&value) != line {
         return invalid("an object line is not canonical JSON");
     }
@@ -635,6 +686,9 @@ pub fn decode_chunk(
         ) else {
             return invalid("a record line is not exactly {id, value}");
         };
+        if id.is_empty() {
+            return invalid("a record has an empty ID");
+        }
         if canonical(&value).len() > MAX_COMPACT_RECORD_BYTES {
             return invalid("a record exceeds the per-record bound");
         }
@@ -716,6 +770,9 @@ pub fn decode_freshness(
                 "a freshness line is not exactly {id, attempted_at, observed_at, fresh_until}",
             );
         };
+        if id.is_empty() {
+            return invalid("a freshness line has an empty ID");
+        }
         if records.last().is_some_and(|last| last.id >= id) {
             return invalid("freshness records are not sorted by unique ID");
         }
@@ -800,7 +857,9 @@ struct BuiltChunk {
     stored: Vec<u8>,
 }
 
-/// gzip level 9, `mtime` 0, no name, OS byte 255: the same bytes on every host.
+/// gzip level 9, `mtime` 0, no name, OS byte 255: the same bytes on every host
+/// for one flate2/miniz_oxide version. A version whose deflate output differs
+/// rewrites every object once; readers check digests, so they are unaffected.
 fn gzip(decoded: &[u8]) -> Vec<u8> {
     let mut encoder = flate2::GzBuilder::new()
         .mtime(0)
@@ -926,6 +985,11 @@ fn split_listings(listings: &[Value]) -> Result<Split, EncodeError> {
             .as_object()
             .ok_or(input("a listing is not an object"))?
             .clone();
+        if !integers_only(listing) {
+            return Err(input(
+                "a listing contains a non-integer number; records allow integers only",
+            ));
+        }
         let id = match row.get("id") {
             Some(Value::String(id)) if !id.is_empty() => id.clone(),
             _ => return Err(input("a listing has no non-empty string ID")),
@@ -976,6 +1040,27 @@ fn start_layout() -> Vec<(u64, u8)> {
         .collect()
 }
 
+/// The publisher emits nothing its own reader would refuse: the manifest and
+/// every object it names are read back through the reader.
+fn read_back(bytes: &[u8], objects: &BTreeMap<String, Vec<u8>>) -> Result<(), EncodeError> {
+    let manifest = decode_manifest(bytes).map_err(EncodeError::Unreadable)?;
+    let object = |sha256: &str| {
+        objects
+            .get(sha256)
+            .ok_or(EncodeError::Unreadable(ManifestError::Invalid(
+                "a named object was not built",
+            )))
+    };
+    for stream in Stream::ALL {
+        for chunk in &manifest.stream(stream).chunks {
+            decode_chunk(stream, chunk, object(&chunk.sha256)?).map_err(EncodeError::Unreadable)?;
+        }
+    }
+    decode_freshness(&manifest.freshness, object(&manifest.freshness.sha256)?)
+        .map_err(EncodeError::Unreadable)?;
+    Ok(())
+}
+
 /// Encode a publication deterministically. With a `prior` manifest its layout
 /// is kept and only split further; without one each stream starts at depth 6.
 /// The result is decoded again by [`decode_manifest`] before it is returned.
@@ -997,10 +1082,10 @@ pub fn encode_manifest(
         .into_iter()
         .collect();
     if withdrawn_ids.len() != input.withdrawn_ids.len()
-        || withdrawn_ids.iter().any(String::is_empty)
+        || !withdrawn_ids.iter().all(|id| valid_withdrawn_id(id))
     {
         return Err(EncodeError::InvalidInput(
-            "withdrawn IDs must be non-empty and unique",
+            "withdrawn IDs must be unique listing IDs",
         ));
     }
     let split = split_listings(input.listings)?;
@@ -1074,9 +1159,7 @@ pub fn encode_manifest(
     if bytes.len() > MAX_MANIFEST_BYTES {
         return Err(EncodeError::ExceedsReaderBound("manifest bytes"));
     }
-    // The publisher emits nothing its own reader would refuse.
-    let reread = decode_manifest(&bytes).map_err(EncodeError::Unreadable)?;
-    debug_assert_eq!(reread, manifest);
+    read_back(&bytes, &objects)?;
     Ok(EncodedManifest {
         manifest,
         bytes,

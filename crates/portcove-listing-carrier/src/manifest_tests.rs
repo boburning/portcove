@@ -426,7 +426,7 @@ fn bound_values_follow_their_justifications() {
     assert_eq!(MAX_SINGLE_RECORD_CHUNK_DECODED_BYTES, 1024 * 1024 + 4096);
     assert_eq!(MAX_CHUNK_RECORDS, 4096);
     assert_eq!(MAX_MANIFEST_OBJECTS, 4096);
-    assert_eq!(MAX_MANIFEST_BYTES, 1024 * 1024);
+    assert_eq!(MAX_MANIFEST_BYTES, 2_362_672);
     assert_eq!(MAX_MANIFEST_DECODED_BYTES, 48 * 1024 * 1024);
     assert_eq!(MAX_FRESHNESS_DECODED_BYTES, 4 * 1024 * 1024);
     assert_eq!(MAX_MANIFEST_WITHDRAWN_IDS, 10_000);
@@ -936,13 +936,18 @@ fn corrupted_manifests_and_objects_never_panic() {
         }
         let _ = decode_manifest(&manifest[..index]);
     }
-    let chunk = &encoded.manifest.streams[0].chunks[0];
+    let chunk = encoded.manifest.streams[0]
+        .chunks
+        .iter()
+        .max_by_key(|chunk| chunk.records)
+        .unwrap();
+    assert!(chunk.records >= 2);
     let stored = &encoded.objects[&chunk.sha256];
     for index in 0..stored.len() {
         let mut mutated = stored.clone();
         mutated[index] ^= 0x5a;
         // The stored digest refuses any change; rebinding it reaches the gunzip
-        // and line checks, which must refuse or accept without panicking.
+        // checks, which must refuse or accept without panicking.
         assert!(decode_chunk(Stream::Descriptive, chunk, &mutated).is_err());
         let rebound = ChunkEntry {
             sha256: sha256_hex(&mutated),
@@ -950,6 +955,339 @@ fn corrupted_manifests_and_objects_never_panic() {
         };
         let _ = decode_chunk(Stream::Descriptive, &rebound, &mutated);
     }
+    // Mutate the decoded text, re-gzip it and rebind all four identities, so
+    // the line, header, record and freshness parsers see every corruption.
+    let variants = [b'0', b'"', b'{', b'}', b'\n', b'.', b'e', b'-', b' ', 0xff];
+    let decoded = gunzip_exact(stored, chunk.decoded_length).unwrap().0;
+    let header_length = decoded.iter().position(|byte| *byte == b'\n').unwrap();
+    for index in 0..decoded.len() {
+        for byte in variants {
+            let mut mutated = decoded.clone();
+            mutated[index] = byte;
+            let regzipped = gzip(&mutated);
+            let rebound = ChunkEntry {
+                length: regzipped.len(),
+                sha256: sha256_hex(&regzipped),
+                decoded_length: mutated.len(),
+                decoded_sha256: sha256_hex(&mutated),
+                ..chunk.clone()
+            };
+            let result = decode_chunk(Stream::Descriptive, &rebound, &regzipped);
+            // A change inside string content can stay valid; a change to
+            // the header line or its newline never can.
+            if index <= header_length && byte != decoded[index] {
+                assert!(result.is_err(), "header mutation at {index} accepted");
+            }
+        }
+    }
+    let entry = &encoded.manifest.freshness;
+    let decoded = gunzip_exact(&encoded.objects[&entry.sha256], entry.decoded_length)
+        .unwrap()
+        .0;
+    for index in (0..decoded.len()).step_by(3) {
+        for byte in variants {
+            let mut mutated = decoded.clone();
+            mutated[index] = byte;
+            let regzipped = gzip(&mutated);
+            let rebound = FreshnessEntry {
+                length: regzipped.len(),
+                sha256: sha256_hex(&regzipped),
+                decoded_length: mutated.len(),
+                decoded_sha256: sha256_hex(&mutated),
+                ..entry.clone()
+            };
+            let _ = decode_freshness(&rebound, &regzipped);
+        }
+    }
+}
+
+#[test]
+fn records_allow_integers_only_on_encode_and_decode() {
+    // serde_json does not round-trip every f64 through its own text; the
+    // review's reproduction must now be refused at input.
+    let floats = vec![
+        json!({"id": "a", "score": 1.0715660391465826e-75}),
+        json!({"id": "b"}),
+    ];
+    assert_eq!(
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: 1,
+                issued_at: 1,
+                withdrawn_ids: &[],
+                listings: &floats
+            },
+            None
+        )
+        .err(),
+        Some(EncodeError::InvalidInput(
+            "a listing contains a non-integer number; records allow integers only"
+        ))
+    );
+    let mut observed = listing("a", 10, true);
+    observed["upstream_observation"]["releases"][0]["weight"] = json!(0.5);
+    assert!(matches!(
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: 1,
+                issued_at: 1,
+                withdrawn_ids: &[],
+                listings: &[observed]
+            },
+            None
+        ),
+        Err(EncodeError::InvalidInput(_))
+    ));
+    // Integers at both ends of i64 and u64 round-trip.
+    let wide =
+        vec![json!({"id": "a", "low": i64::MIN, "high": u64::MAX, "zero": 0, "list": [-1, 2]})];
+    assert_eq!(decode_all(&encode(&wide, None)), wide);
+    // The reader refuses a fraction or an exponent even in otherwise canonical text.
+    let id = "a";
+    let start = u64::from(record_key(id)) / span(START_DEPTH) * span(START_DEPTH);
+    for number in ["1.5", "1e5", "-0.0", "1.0715660391465826e-75"] {
+        let mut decoded = header_line(Stream::Descriptive, start, START_DEPTH);
+        decoded.push(b'\n');
+        decoded.extend(format!(r#"{{"id":"a","value":{{"id":"a","n":{number}}}}}"#).bytes());
+        decoded.push(b'\n');
+        let (entry, stored) = entry_for(&decoded, start, START_DEPTH, 1);
+        assert_eq!(
+            decode_chunk(Stream::Descriptive, &entry, &stored),
+            Err(ManifestError::Invalid(
+                "an object line contains a non-integer number"
+            )),
+            "{number}"
+        );
+    }
+    let line = r#"{"attempted_at":"t","fresh_until":null,"id":"a","n":1.5,"observed_at":null}"#;
+    let decoded = format!("{line}\n");
+    let stored = gzip(decoded.as_bytes());
+    let entry = FreshnessEntry {
+        records: 1,
+        length: stored.len(),
+        sha256: sha256_hex(&stored),
+        decoded_length: decoded.len(),
+        decoded_sha256: sha256_hex(decoded.as_bytes()),
+    };
+    assert_eq!(
+        decode_freshness(&entry, &stored),
+        Err(ManifestError::Invalid(
+            "an object line contains a non-integer number"
+        ))
+    );
+}
+
+#[test]
+fn the_encoder_reads_every_object_back_before_returning() {
+    let encoded = fixture();
+    assert_eq!(read_back(&encoded.bytes, &encoded.objects), Ok(()));
+    for victim in [
+        encoded.manifest.streams[0].chunks[5].sha256.clone(),
+        encoded.manifest.streams[1].chunks[5].sha256.clone(),
+        encoded.manifest.freshness.sha256.clone(),
+    ] {
+        let mut objects = encoded.objects.clone();
+        objects.get_mut(&victim).unwrap().push(0);
+        assert!(matches!(
+            read_back(&encoded.bytes, &objects),
+            Err(EncodeError::Unreadable(ManifestError::Invalid(_)))
+        ));
+        objects.remove(&victim);
+        assert!(matches!(
+            read_back(&encoded.bytes, &objects),
+            Err(EncodeError::Unreadable(_))
+        ));
+    }
+}
+
+#[test]
+fn empty_record_ids_are_refused_by_the_reader() {
+    let start = 0;
+    let mut decoded = header_line(Stream::Observations, start, 0);
+    decoded.push(b'\n');
+    decoded.extend(record_line("", &json!({})));
+    decoded.push(b'\n');
+    let (entry, stored) = entry_for(&decoded, start, 0, 1);
+    assert_eq!(
+        decode_chunk(Stream::Observations, &entry, &stored),
+        Err(ManifestError::Invalid("a record has an empty ID"))
+    );
+    let decoded =
+        "{\"attempted_at\":\"t\",\"fresh_until\":null,\"id\":\"\",\"observed_at\":null}\n";
+    let stored = gzip(decoded.as_bytes());
+    let entry = FreshnessEntry {
+        records: 1,
+        length: stored.len(),
+        sha256: sha256_hex(&stored),
+        decoded_length: decoded.len(),
+        decoded_sha256: sha256_hex(decoded.as_bytes()),
+    };
+    assert_eq!(
+        decode_freshness(&entry, &stored),
+        Err(ManifestError::Invalid("a freshness line has an empty ID"))
+    );
+}
+
+/// The largest canonical chunk entry the reader accepts.
+fn largest_chunk_entry(start: u64) -> ChunkEntry {
+    ChunkEntry {
+        prefix: prefix_text(start),
+        depth: KEY_BITS,
+        records: 1,
+        length: max_stored_length(MAX_SINGLE_RECORD_CHUNK_DECODED_BYTES),
+        sha256: "f".repeat(64),
+        decoded_length: MAX_SINGLE_RECORD_CHUNK_DECODED_BYTES,
+        decoded_sha256: "f".repeat(64),
+    }
+}
+
+#[test]
+fn the_manifest_byte_bound_is_derived_from_its_parts() {
+    assert_eq!(MAX_WITHDRAWN_ID_BYTES, 128);
+    assert_eq!(MAX_MANIFEST_BYTES, 4096 * 256 + 10_000 * 131 + 4096);
+    assert_eq!(MAX_MANIFEST_BYTES, 2_362_672);
+    // A chunk entry with maximum-length fields, plus its comma, fits 256 bytes.
+    let mut entry = largest_chunk_entry(0);
+    entry.records = MAX_CHUNK_RECORDS;
+    let bytes = canonical(&serde_json::to_value(&entry).unwrap()).len() + 1;
+    assert!(bytes <= 256, "{bytes}");
+    // Everything else, with 20-digit numbers, fits the fixed allowance.
+    let fixed = Manifest {
+        manifest_schema: MANIFEST_SCHEMA,
+        listing_revision: u64::MAX,
+        issued_at: u64::MAX,
+        required_features: vec![CHUNKED_MANIFEST_FEATURE.into()],
+        withdrawn_ids: Vec::new(),
+        aggregate: Aggregate {
+            objects: usize::MAX,
+            decoded_length: u64::MAX,
+            stored_length: u64::MAX,
+        },
+        streams: Stream::ALL
+            .map(|stream| StreamEntry {
+                stream,
+                envelope_version: u32::MAX,
+                key: KEY_SCHEME.into(),
+                records: usize::MAX,
+                chunks: Vec::new(),
+            })
+            .to_vec(),
+        freshness: FreshnessEntry {
+            records: usize::MAX,
+            length: usize::MAX,
+            sha256: "f".repeat(64),
+            decoded_length: usize::MAX,
+            decoded_sha256: "f".repeat(64),
+        },
+        continuation: None,
+    };
+    let fixed_bytes = fixed.to_canonical_bytes().len();
+    assert!(fixed_bytes <= 1024, "{fixed_bytes}");
+    assert!(fixed_bytes <= MANIFEST_FIXED_BYTES);
+}
+
+/// 10,000 maximum-length withdrawals plus the maximum objects decode, and the
+/// encoder accepts 10,000 maximum-length withdrawals.
+#[test]
+fn maximum_withdrawals_and_maximum_objects_fit_the_manifest() {
+    let withdrawn: Vec<String> = (0..MAX_MANIFEST_WITHDRAWN_IDS)
+        .map(|index| format!("{index:0>128}"))
+        .collect();
+    assert!(
+        withdrawn
+            .iter()
+            .all(|id| id.len() == MAX_WITHDRAWN_ID_BYTES)
+    );
+    let encoded = encode_manifest(
+        &ManifestInput {
+            listing_revision: u64::MAX,
+            issued_at: u64::MAX,
+            withdrawn_ids: &withdrawn,
+            listings: &catalog(40, 100),
+        },
+        None,
+    )
+    .expect("maximum withdrawals encode");
+    assert_eq!(
+        decode_manifest(&encoded.bytes).unwrap().withdrawn_ids.len(),
+        10_000
+    );
+
+    // 4,095 chunks plus freshness: 2,048 descriptive leaves at depth 11 and
+    // 2,047 observation leaves (the last two depth-11 leaves merged). Each
+    // entry keeps the aggregate within 48 MiB.
+    let leaves = |count: usize| -> Vec<ChunkEntry> {
+        let mut leaves: Vec<(u64, u8)> = (0..2048).map(|index| (index * span(11), 11)).collect();
+        if count == 2047 {
+            leaves.truncate(2046);
+            leaves.push((2046 * span(11), 10));
+        }
+        leaves
+            .into_iter()
+            .map(|(start, depth)| ChunkEntry {
+                prefix: prefix_text(start),
+                depth,
+                records: MAX_CHUNK_RECORDS,
+                length: max_stored_length(12_000),
+                sha256: "f".repeat(64),
+                decoded_length: 12_000,
+                decoded_sha256: "f".repeat(64),
+            })
+            .collect()
+    };
+    let mut manifest = encoded.manifest.clone();
+    manifest.streams[0].chunks = leaves(2048);
+    manifest.streams[1].chunks = leaves(2047);
+    manifest.streams[0].records = 2048 * MAX_CHUNK_RECORDS;
+    manifest.streams[1].records = 2047 * MAX_CHUNK_RECORDS;
+    manifest.freshness.records = manifest.streams[1].records;
+    manifest.freshness.decoded_length = 1_000_000;
+    manifest.freshness.length = max_stored_length(1_000_000);
+    manifest.aggregate = Aggregate {
+        objects: MAX_MANIFEST_OBJECTS,
+        decoded_length: 4095 * 12_000 + 1_000_000,
+        stored_length: 4095 * max_stored_length(12_000) as u64
+            + max_stored_length(1_000_000) as u64,
+    };
+    let bytes = manifest.to_canonical_bytes();
+    assert!(
+        bytes.len() > 2 * 1024 * 1024 && bytes.len() <= MAX_MANIFEST_BYTES,
+        "{}",
+        bytes.len()
+    );
+    assert_eq!(decode_manifest(&bytes), Ok(manifest));
+}
+
+#[test]
+fn withdrawn_ids_follow_the_listing_id_grammar() {
+    let base = fixture().manifest;
+    let check = |ids: Vec<String>| decode_manifest(&edited(&base, |m| m.withdrawn_ids = ids)).err();
+    let refused = Some(ManifestError::Invalid(
+        "withdrawn IDs must be listing IDs, sorted and unique",
+    ));
+    assert_eq!(check(vec!["a".repeat(128)]), None);
+    assert_eq!(check(vec!["a".repeat(129)]), refused);
+    assert_eq!(check(vec!["Upper".into()]), refused);
+    assert_eq!(check(vec!["quote\"".into()]), refused);
+    assert_eq!(check(vec![String::new()]), refused);
+    let encode_withdrawn = |ids: Vec<String>| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: 1,
+                issued_at: 1,
+                withdrawn_ids: &ids,
+                listings: &[],
+            },
+            None,
+        )
+        .err()
+    };
+    let input = Some(EncodeError::InvalidInput(
+        "withdrawn IDs must be unique listing IDs",
+    ));
+    assert_eq!(encode_withdrawn(vec!["a".repeat(129)]), input);
+    assert_eq!(encode_withdrawn(vec!["a_b".into()]), input);
+    assert_eq!(encode_withdrawn(vec!["a".repeat(128)]), None);
 }
 
 /// Apply the format to real transitions and report the rewrite fraction.
