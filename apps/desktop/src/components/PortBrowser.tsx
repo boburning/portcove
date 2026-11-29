@@ -340,6 +340,71 @@ function browserQuickViews({
   return { activeQuickView, quickViewCounts };
 }
 
+function useFavoriteResults({
+  view,
+  ports,
+  organization,
+  organizationView,
+  catalogUniverse,
+  queryContext,
+  libraryFilterCandidates,
+  catalogFilterCandidates,
+  favorites,
+}: {
+  view: View;
+  ports: CatalogEntry[];
+  organization: Organization | undefined;
+  organizationView: string;
+  catalogUniverse: CatalogEntry[] | undefined;
+  queryContext: CatalogQueryContext | undefined;
+  libraryFilterCandidates: CatalogEntry[] | undefined;
+  catalogFilterCandidates: CatalogEntry[] | undefined;
+  favorites: ReturnType<typeof useFavorites> | undefined;
+}) {
+  const confirmedPortIds = favorites?.ids;
+  const favoriteUniverse =
+    catalogUniverse ??
+    queryContext?.catalogUniverse ??
+    (view === "library" ? libraryFilterCandidates : catalogFilterCandidates) ??
+    ports;
+  const favoriteGroups = useMemo(
+    () =>
+      confirmedPortIds && (!organization || organization.snapshot)
+        ? favoriteGroupIds(favoriteUniverse, organization, confirmedPortIds)
+        : undefined,
+    [favoriteUniverse, organization, confirmedPortIds],
+  );
+  const scopedPorts = organizedPorts(
+    ports,
+    organization,
+    organizationView,
+    view === "catalog",
+    favoriteUniverse,
+    confirmedPortIds,
+  );
+  const favoriteMatches = scopedPorts.filter((port) => favoriteGroups?.has(gameGroupId(port)));
+  const favoriteCount = favoriteGroups ? new Set(favoriteMatches.map(gameGroupId)).size : undefined;
+  const visiblePorts = favorites?.only ? favoriteMatches : scopedPorts;
+  return { favoriteUniverse, favoriteGroups, favoriteCount, visiblePorts };
+}
+
+function useVisibleGameSourceDrop(
+  review: GameSourceDropReview | undefined,
+  available: boolean,
+  visiblePorts: readonly CatalogEntry[],
+) {
+  const pending = review?.pending;
+  const dismiss = review?.dismiss;
+  const visible =
+    pending !== undefined &&
+    available &&
+    visiblePorts.some((port) => gameGroupId(port) === pending.gameId);
+  useEffect(() => {
+    if (pending && !visible) dismiss?.();
+  }, [dismiss, visible, pending]);
+  return visible ? review : undefined;
+}
+
 function usePortBrowser({
   organization,
   organizationSelection,
@@ -436,19 +501,17 @@ function usePortBrowser({
   const stableSelect = useLatestCallback(onSelect);
   const stableContinue = useLatestCallback(onContinue);
   const stableTask = useLatestCallback(onTask);
-  const confirmedPortIds = favorites?.ids;
-  const favoriteUniverse =
-    catalogUniverse ??
-    queryContext?.catalogUniverse ??
-    (view === "library" ? libraryFilterCandidates : catalogFilterCandidates) ??
-    ports;
-  const favoriteGroups = useMemo(
-    () =>
-      confirmedPortIds && (!organization || organization.snapshot)
-        ? favoriteGroupIds(favoriteUniverse, organization, confirmedPortIds)
-        : undefined,
-    [favoriteUniverse, organization, confirmedPortIds],
-  );
+  const { favoriteUniverse, favoriteGroups, favoriteCount, visiblePorts } = useFavoriteResults({
+    view,
+    ports,
+    organization,
+    organizationView,
+    catalogUniverse,
+    queryContext,
+    libraryFilterCandidates,
+    catalogFilterCandidates,
+    favorites,
+  });
   const { composedLibrary, unresolvedReadiness, candidates, readinessCount, declaredCandidates } =
     resolveLibraryFilters({
       view,
@@ -477,29 +540,11 @@ function usePortBrowser({
     queryContext,
     composedLibrary && candidates === undefined,
   );
-  const scopedPorts = organizedPorts(
-    ports,
-    organization,
-    organizationView,
-    view === "catalog",
-    favoriteUniverse,
-    favorites?.ids,
+  const visibleSourceDrop = useVisibleGameSourceDrop(
+    gameSourceDropReview,
+    view === "catalog" && resultsReady && !loadingResults && !resultsUnavailable,
+    visiblePorts,
   );
-  const favoriteMatches = scopedPorts.filter((port) => favoriteGroups?.has(gameGroupId(port)));
-  const favoriteCount = favoriteGroups ? new Set(favoriteMatches.map(gameGroupId)).size : undefined;
-  const visiblePorts = favorites?.only ? favoriteMatches : scopedPorts;
-  const pendingGameDrop = gameSourceDropReview?.pending;
-  const dismissGameDrop = gameSourceDropReview?.dismiss;
-  const dropInResults =
-    pendingGameDrop !== undefined &&
-    view === "catalog" &&
-    resultsReady &&
-    !loadingResults &&
-    !resultsUnavailable &&
-    visiblePorts.some((port) => gameGroupId(port) === pendingGameDrop.gameId);
-  useEffect(() => {
-    if (pendingGameDrop && !dropInResults) dismissGameDrop?.();
-  }, [dismissGameDrop, dropInResults, pendingGameDrop]);
   const { activeQuickView, quickViewCounts } = browserQuickViews({
     favorites,
     favoriteGroups,
@@ -578,7 +623,7 @@ function usePortBrowser({
     steamBatch,
     loading,
     nativeSourceDrag,
-    gameSourceDropReview: dropInResults ? gameSourceDropReview : undefined,
+    gameSourceDropReview: visibleSourceDrop,
     collectionLayout,
     setCollectionLayout,
     collectionLayoutFailure,
