@@ -94,5 +94,12 @@
       "saves_and_settings": "external-user-owned",
       "manual_preparation": "Use the complete SeriousSamClassic-1.10.7-directx9-win64-bin.7z archive. The matching x64/SamTFE/Bin/SeriousSam.exe is the player. Retain all corresponding SamTFE DLLs and resources alongside your matching original data; do not select the other encounter, editor, dedicated server or conversion tools. Register the prepared player and its upstream working game directory. Keep the complete prepared tree rather than extracting only the EXE. Preserve the complete working SamTFE game folder, actual user profiles, saves, configuration and any redirected/mod storage. The inspected package/source does not establish a universal migration contract or compatibility with another encounter/engine. Keep the creating runtime and data before upstream replacement. Finish upstream preparation before registration. Register the real player with its matching working directory and separate literal argument lines. Play is a separate explicit action. You and upstream own this runtime, original files, saves and configuration. Registration-only removal preserves these external files; managed Update, Backup, Rollback, migration and deletion are unavailable for them. Preserve the working runtime and every actual data/profile location with the game closed before upstream replacement. On Linux x86-64, follow the Linux step on this page. Register that encounter’s native Bin/SeriousSam with its Bin working directory. Preserve your separate Linux profile and the complete matching original game copy."
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["serious-sam-first-encounter"],
+    "evidence_urls": [
+      "https://github.com/tx00100xt/SeriousSamClassic/blob/80b9893e5b74e5a2160eaf63e6d6b3f3981dfbbd/README.md#L291",
+      "https://github.com/tx00100xt/SeriousSamClassic/blob/80b9893e5b74e5a2160eaf63e6d6b3f3981dfbbd/README.md#L403"
+    ]
   }
 }

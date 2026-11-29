@@ -60,3 +60,27 @@ their catalog, because their READMEs do not.
 Warzone 2100's addons site now redirects to an archived repository, so it is not
 declared. Doomworld refuses unattended page loads (HTTP 403), but its public
 `/idgames` JSON API answered.
+
+## Original-game communities added by the follow-up change
+
+17 reimplementations whose README states they load mods made for the original
+PC game declare that game's community. Each declaration has commit-pinned README
+evidence, and each link's instructions carry the port's own stated limits.
+
+| Family                                       | Listings                        | Stated limit                          |
+| -------------------------------------------- | ------------------------------- | ------------------------------------- |
+| morrowind (Nexus Mods, Modding OpenMW)       | OpenMW                          | Pre-existing mods can be hit-and-miss |
+| fallout-2 (Nexus Mods)                       | Fallout 2 CE                    | Total conversions partially supported |
+| fallout-new-vegas (Nexus Mods)               | nv-rs, NVForever                |                                       |
+| gta-iii, gta-vice-city (Nexus Mods)          | re3, reVC                       | Asset mods work; code mods do not     |
+| jedi-outcast (Mod DB)                        | JK2MV, OpenJK                   |                                       |
+| quake-iii-arena (Mod DB, LvL)                | Quake3e, ioquake3 (Q3 and TA)   |                                       |
+| cnc-generals (Mod DB)                        | GeneralsX, GZH-Neo              |                                       |
+| elite-force (Mod DB)                         | Lilium Voyager                  |                                       |
+| serious-sam-first-/second-encounter (Mod DB) | Serious Sam Classic TFE and TSE |                                       |
+| kenshi (Nexus Mods)                          | MeitouClient                    | Forgotten Construction Set mods       |
+
+Held as unclear in the scan: OpenJK Jedi Academy, FnQuake3 and the Elite Force
+ports without a finding. Nexus Mods refuses unattended page loads, so its game
+domains were confirmed from its public games list (for example 16,598 Morrowind
+and 42,545 New Vegas mods on 2026-11-28).

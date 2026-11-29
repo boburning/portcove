@@ -22,5 +22,12 @@
       "game_slug": "fallout-new-vegas",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["fallout-new-vegas"],
+    "evidence_urls": [
+      "https://github.com/slaterain/nv-rs/blob/7d22c34e6d888f46c74bf9796f5fe1bf83f0184d/README.md#L43",
+      "https://github.com/slaterain/nv-rs/blob/7d22c34e6d888f46c74bf9796f5fe1bf83f0184d/README.md#L63"
+    ]
   }
 }

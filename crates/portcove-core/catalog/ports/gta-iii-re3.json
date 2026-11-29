@@ -73,5 +73,12 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "families": ["gta-iii"],
+    "evidence_urls": [
+      "https://github.com/leanndroguedes/re3-19feb21/blob/9a7fa478578beaba947ea867c15a25e411d641d8/README.md#L86",
+      "https://github.com/leanndroguedes/re3-19feb21/blob/9a7fa478578beaba947ea867c15a25e411d641d8/README.md#L88"
+    ]
   }
 }

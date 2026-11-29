@@ -31850,6 +31850,15 @@
       "summary": "Command and Conquer: Generals - Zero Hour",
       "issue_number": 5764,
       "listed_at": "2026-11-24",
+      "mod_portals": [
+        {
+          "id": "family-cnc-generals-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/cc-generals-zero-hour/mods",
+          "instructions": "Mods made for the original Generals and Zero Hour. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -48945,7 +48954,16 @@
         ],
         "source_editions": []
       },
-      "original_game_title": "Star Trek: Voyager – Elite Force"
+      "original_game_title": "Star Trek: Voyager – Elite Force",
+      "mod_portals": [
+        {
+          "id": "family-elite-force-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/star-trek-voyager-elite-force/mods",
+          "instructions": "Mods made for the original Elite Force. Check that a mod supports this engine before you use it."
+        }
+      ]
     },
     {
       "id": "elite-force-ii-provenance",
@@ -50810,7 +50828,16 @@
           "https://github.com/alexbatalov/fallout2-ce/tree/9fb917c357b20d95d597bed4d67904c29cd5c753"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-fallout-2-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/fallout2/mods",
+          "instructions": "Mods made for the original Fallout 2. Total conversions are partially supported, and mods that need Sfall features may not work."
+        }
+      ]
     },
     {
       "id": "fallout-fallout-community-edition",
@@ -50930,6 +50957,15 @@
         "game_slug": "fallout-new-vegas",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-fallout-new-vegas-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/newvegas/mods",
+          "instructions": "Mods made for the original Fallout: New Vegas. Check that a mod supports this port, especially script extender mods."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -50957,6 +50993,15 @@
         "game_slug": "fallout-new-vegas",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-fallout-new-vegas-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/newvegas/mods",
+          "instructions": "Mods made for the original Fallout: New Vegas. Check that a mod supports this port, especially script extender mods."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -54996,6 +55041,15 @@
         "game_slug": "command-conquer-generals",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-cnc-generals-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/cc-generals-zero-hour/mods",
+          "instructions": "Mods made for the original Generals and Zero Hour. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -58976,7 +59030,16 @@
           "https://github.com/leanndroguedes/re3-19feb21"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-gta-iii-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/gta3/mods",
+          "instructions": "Mods made for the original Grand Theft Auto III. Asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+        }
+      ]
     },
     {
       "id": "gta-vice-city-revc",
@@ -59039,7 +59102,16 @@
           "https://github.com/leanndroguedes/re3-19feb21"
         ],
         "source_editions": []
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-gta-vice-city-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/grandtheftautovicecity/mods",
+          "instructions": "Mods made for the original Grand Theft Auto: Vice City. Asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+        }
+      ]
     },
     {
       "id": "gti-club-2-konami-viper-recomp",
@@ -66024,6 +66096,15 @@
         "source_editions": []
       },
       "original_game_title": "Jedi Knight II Jedi Outcast",
+      "mod_portals": [
+        {
+          "id": "family-jedi-outcast-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/star-wars-jedi-knight-ii-jedi-outcast/mods",
+          "instructions": "Mods and maps made for the original Jedi Outcast. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -68045,7 +68126,16 @@
         "image_sha256": "44880edbf16e7df5463e88c2f118d2153f81e528dafadefc42b5cd317e3f3747",
         "game_slug": "kenshi",
         "match_kind": "underlying-game"
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-kenshi-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/kenshi/mods",
+          "instructions": "Mods made with the original Kenshi Forgotten Construction Set."
+        }
+      ]
     },
     {
       "id": "kenshi-project-okran",
@@ -99977,6 +100067,22 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-quake-iii-arena-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/quake-iii-arena/mods",
+          "instructions": "Mods made for the original Quake III Arena. Check that a mod supports this engine before you use it."
+        },
+        {
+          "id": "family-quake-iii-arena-lvlworld",
+          "site": "community_site",
+          "name": "LvL",
+          "url": "https://lvlworld.com/",
+          "instructions": "Maps for Quake III Arena, with reviews and downloads."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -100008,6 +100114,22 @@
         "game_slug": "quake-iii-arena",
         "match_kind": "underlying-game"
       },
+      "mod_portals": [
+        {
+          "id": "family-quake-iii-arena-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/quake-iii-arena/mods",
+          "instructions": "Mods made for the original Quake III Arena. Check that a mod supports this engine before you use it."
+        },
+        {
+          "id": "family-quake-iii-arena-lvlworld",
+          "site": "community_site",
+          "name": "LvL",
+          "url": "https://lvlworld.com/",
+          "instructions": "Maps for Quake III Arena, with reviews and downloads."
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -100093,6 +100215,22 @@
           }
         ]
       },
+      "mod_portals": [
+        {
+          "id": "family-quake-iii-arena-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/quake-iii-arena/mods",
+          "instructions": "Mods made for the original Quake III Arena. Check that a mod supports this engine before you use it."
+        },
+        {
+          "id": "family-quake-iii-arena-lvlworld",
+          "site": "community_site",
+          "name": "LvL",
+          "url": "https://lvlworld.com/",
+          "instructions": "Maps for Quake III Arena, with reviews and downloads."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -109862,6 +110000,15 @@
         ],
         "source_editions": []
       },
+      "mod_portals": [
+        {
+          "id": "family-serious-sam-first-encounter-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/serious-sam-the-first-encounter/mods",
+          "instructions": "Mods made for the original Serious Sam: The First Encounter. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -109933,6 +110080,15 @@
         ],
         "source_editions": []
       },
+      "mod_portals": [
+        {
+          "id": "family-serious-sam-second-encounter-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/serious-sam-the-second-encounter/mods",
+          "instructions": "Mods made for the original Serious Sam: The Second Encounter. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -117033,6 +117189,15 @@
         ],
         "source_editions": []
       },
+      "mod_portals": [
+        {
+          "id": "family-jedi-outcast-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/star-wars-jedi-knight-ii-jedi-outcast/mods",
+          "instructions": "Mods and maps made for the original Jedi Outcast. Check that a mod supports this port before you use it."
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -126912,7 +127077,23 @@
             ]
           }
         ]
-      }
+      },
+      "mod_portals": [
+        {
+          "id": "family-morrowind-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/morrowind/mods",
+          "instructions": "Mods made for the original Morrowind. Many work, but some older mods do not; check a mod's OpenMW compatibility before you use it."
+        },
+        {
+          "id": "family-morrowind-modding-openmw",
+          "site": "community_site",
+          "name": "Modding OpenMW",
+          "url": "https://modding-openmw.com/",
+          "instructions": "Community guides and mod lists tested with OpenMW."
+        }
+      ]
     },
     {
       "id": "the-house-of-the-dead-hotd-recomp",

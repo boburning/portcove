@@ -92,5 +92,12 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "families": ["fallout-2"],
+    "evidence_urls": [
+      "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L5",
+      "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L73"
+    ]
   }
 }
