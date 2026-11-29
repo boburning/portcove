@@ -243,7 +243,13 @@ export async function observeGameBananaSections(
       Array.from({ length: Math.min(readConcurrency, urls.length) }, async () => {
         while (!failed && next < urls.length) {
           const index = next++;
-          const response = await read(urls[index]!);
+          let response: Awaited<ReturnType<Read>> | undefined;
+          try {
+            response = await read(urls[index]!);
+          } catch {
+            // A reader that throws stops the pool like any failed read.
+            response = { status: 0 };
+          }
           results[index] = response;
           if (response?.status !== 200) failed = true;
         }

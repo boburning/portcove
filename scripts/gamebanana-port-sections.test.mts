@@ -586,6 +586,27 @@ void test("reads overlap within a bound and failures name their cause", async ()
       exception,
       String(status),
     );
+  // A rate limit inside the pool keeps its delay; a throwing reader is a failure.
+  let afterLimit = 0;
+  let limited = false;
+  const limitedRead = async (url: string) => {
+    if (limited) afterLimit++;
+    if (url.includes("ProfilePage/") || !url.includes("/Game/60/")) return base.read(url);
+    limited = true;
+    return { status: 429, retryAfter: new Date(now + 3_600_000).toISOString() };
+  };
+  const rateLimited = await observeGameBananaSections(undefined, options(limitedRead));
+  assert.equal(rateLimited.progress.exception, "rate-limit");
+  assert.equal(rateLimited.progress.next_due_at, new Date(now + 3_600_000).toISOString());
+  assert.ok(afterLimit <= 5, `started ${afterLimit} after the limit`);
+  const throwing = async (url: string): Promise<Answer> => {
+    if (url.includes("ProfilePage")) throw new Error("reader failed");
+    return base.read(url);
+  };
+  assert.equal(
+    (await observeGameBananaSections(undefined, options(throwing))).progress.exception,
+    "unavailable",
+  );
   // The lane ran out of time: reads stop and the cause is the deadline.
   let clock = now;
   const late = await observeGameBananaSections(undefined, {
