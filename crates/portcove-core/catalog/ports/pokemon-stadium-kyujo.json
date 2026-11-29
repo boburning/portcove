@@ -21,5 +21,17 @@
       ]
     },
     "original_game_title": "Pokémon Stadium"
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pokemon-stadium-kyujo",
+    "origin": {
+      "project_url": "https://github.com/clearmoon247/Kyujo",
+      "repository": {
+        "host": "github.com",
+        "id": "1458625432"
+      }
+    },
+    "decisions": []
   }
 }
