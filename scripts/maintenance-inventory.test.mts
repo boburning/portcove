@@ -294,6 +294,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     env?: Record<string, string>;
     with?: Record<string, unknown>;
     "timeout-minutes"?: number;
+    "continue-on-error"?: boolean;
   };
   type Job = {
     uses?: string;
@@ -585,6 +586,23 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,
   );
   const evidence = collect!.steps.find((step) => step.name === "Record run evidence")!;
+  // Queue visibility reads only the Actions API, so a deferred store, backup or
+  // report must not suppress it, and a failed read leaves explicit evidence.
+  const throughput = collect!.steps.find(
+    (step) => step.name === "Sample hosted Actions throughput",
+  )!;
+  assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
+  assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
+  assert.equal(throughput.if, "${{ !cancelled() && github.event_name == 'schedule' }}");
+  assert.ok(throughput["timeout-minutes"]! * 60 > 200);
+  assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
+  assert.equal(throughput["continue-on-error"], true);
+  assert.match(throughput.run!, /unavailable: \{reason: "sampling-failed"\}/u);
+  assert.equal(evidence.env?.THROUGHPUT_OUTCOME, "${{ steps.throughput.outcome }}");
+  assert.match(
+    evidence.run!,
+    /"observed" if os\.environ\["THROUGHPUT_OUTCOME"\] == "success"\s+else "unavailable" if os\.environ\["THROUGHPUT_OUTCOME"\] == "failure"\s+else "not-run"/u,
+  );
   const migration = collect!.steps.find(
     (step) => step.name === "Prepare the production resource ledger",
   )!;
