@@ -737,3 +737,27 @@ fn reviewed_saved_choice_refuses_to_overwrite_a_concurrent_selection() {
     );
     assert_eq!(fs::read(&path).unwrap(), before);
 }
+
+#[test]
+fn artwork_downloads_default_on_and_persist_an_explicit_off() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("preferences.json");
+    let store = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(store.artwork_downloads().unwrap());
+    store.set_artwork_downloads(false).unwrap();
+    let restarted = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(!restarted.artwork_downloads().unwrap());
+    restarted.set_artwork_downloads(true).unwrap();
+    assert!(restarted.artwork_downloads().unwrap());
+    assert!(
+        !fs::read_to_string(&path)
+            .unwrap()
+            .contains("artwork_downloads")
+    );
+    fs::write(
+        &path,
+        br#"{"format_version":1,"library_root":null,"artwork_downloads":"sometimes"}"#,
+    )
+    .unwrap();
+    assert!(restarted.artwork_downloads().is_err());
+}

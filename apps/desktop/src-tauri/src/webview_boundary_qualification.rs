@@ -44,30 +44,56 @@ pub async fn create_boundary_windows<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
 ) -> Result<(), String> {
     let url = fixture_url()?.ok_or("boundary fixture is inactive")?;
-    create_owner(&app).map_err(|error| error.to_string())?;
-    tauri::WebviewWindowBuilder::new(&app, "boundary-remote", tauri::WebviewUrl::External(url))
-        .title("Portcove owned remote boundary fixture")
-        .build()
-        .map_err(|error| error.to_string())?;
-    Ok(())
+    on_main_thread(app, move |app| {
+        create_owner(app)?;
+        crate::webview_environment::build_window(
+            app,
+            tauri::WebviewWindowBuilder::new(
+                app,
+                "boundary-remote",
+                tauri::WebviewUrl::External(url),
+            )
+            .title("Portcove owned remote boundary fixture"),
+        )?;
+        Ok(())
+    })
+    .await
+}
+
+/// WebView2 environments are created on the main thread, as for the main window.
+async fn on_main_thread<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    create: impl FnOnce(&tauri::AppHandle<R>) -> tauri::Result<()> + Send + 'static,
+) -> Result<(), String> {
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let _ = sender.send(create(&handle).map_err(|error| error.to_string()));
+    })
+    .map_err(|error| error.to_string())?;
+    receiver
+        .await
+        .map_err(|_| "fixture window creation was interrupted".to_owned())?
 }
 
 fn create_owner<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()> {
-    tauri::WebviewWindowBuilder::new(
+    crate::webview_environment::build_window(
         app,
-        "boundary-secondary",
-        tauri::WebviewUrl::App("index.html".into()),
-    )
-    .use_https_scheme(
-        app.config()
-            .app
-            .windows
-            .iter()
-            .find(|window| window.label == "main")
-            .is_some_and(|window| window.use_https_scheme),
-    )
-    .title("Portcove owned secondary boundary fixture")
-    .build()?;
+        tauri::WebviewWindowBuilder::new(
+            app,
+            "boundary-secondary",
+            tauri::WebviewUrl::App("index.html".into()),
+        )
+        .use_https_scheme(
+            app.config()
+                .app
+                .windows
+                .iter()
+                .find(|window| window.label == "main")
+                .is_some_and(|window| window.use_https_scheme),
+        )
+        .title("Portcove owned secondary boundary fixture"),
+    )?;
     Ok(())
 }
 
@@ -94,7 +120,7 @@ pub async fn recreate_boundary_owner<R: tauri::Runtime>(
     if app.get_webview_window("boundary-secondary").is_some() {
         return Err("close the existing owned fixture first".into());
     }
-    create_owner(&app).map_err(|error| error.to_string())
+    on_main_thread(app, |app| create_owner(app)).await
 }
 
 pub fn handles(command: &str) -> bool {
