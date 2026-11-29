@@ -3,6 +3,7 @@ import { controlledAct as act } from "../../test/controlled-react-act";
 import { render as renderComponent, cleanup, type RenderResult } from "vitest-browser-react";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { LibrarySelectionCard } from "./Chrome";
 import { desktopApi } from "../api";
 import { failureReport } from "../test-fixtures";
@@ -233,6 +234,48 @@ describe("Storage locations", () => {
     );
   });
 
+  it("keeps focus and submits the reviewed library once while switching", async () => {
+    let finishSwitch!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finishSwitch = resolve;
+    });
+    const switchLibrary = vi.fn(() => pending);
+    await root.rerender(
+      <LibrarySelectionCard
+        selection={{ root: "E:/Portcove", source: "saved" }}
+        choose={async () => "F:/Alias"}
+        inspect={async () => ({
+          path: "F:/Canonical Portcove",
+          source: "saved",
+          effect: "open",
+          contents: "existing_database",
+          resets_preferences: false,
+          review_sha256: "reviewed-target",
+        })}
+        switchLibrary={switchLibrary}
+      />,
+    );
+    const trigger = button("Choose another library");
+    await click("Choose another library");
+    const apply = button("Switch library");
+    try {
+      apply.focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(() => document.activeElement).toBe(apply);
+      expect(apply.getAttribute("aria-busy")).toBe("true");
+      await userEvent.keyboard("{Enter}{Space}{Escape}");
+      expect(switchLibrary).toHaveBeenCalledExactlyOnceWith(
+        "F:/Canonical Portcove",
+        "reviewed-target",
+      );
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    } finally {
+      await act(async () => finishSwitch());
+    }
+    await expect.poll(() => document.activeElement).toBe(trigger);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it("returns focus without a write when a picked alias is already the startup library", async () => {
     const switchLibrary = vi.fn();
     await root.rerender(
@@ -387,7 +430,7 @@ describe("Storage locations", () => {
     const trigger = button("Choose another library");
     await click("Choose another library");
     await click("Switch library");
-    expect(button("Switching…").disabled).toBe(true);
+    expect(button("Switching…").getAttribute("aria-disabled")).toBe("true");
     await captureParityState("library-switch-busy");
     await act(async () => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
