@@ -211,9 +211,7 @@ export function discoverCiPlan(
     ["workflow_call", "workflow_dispatch", "push"].includes(eventName);
   if (
     selectedProfile !== "full" &&
-    (!forceQualification ||
-      qualificationCaller !== "release" ||
-      !legacyReleaseCaller)
+    (!forceQualification || qualificationCaller !== "release" || !legacyReleaseCaller)
   )
     throw new Error("reduced profile requires explicitly forced release reusable qualification");
   const qualify = (
