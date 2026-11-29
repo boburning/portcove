@@ -25,6 +25,14 @@
       "evidence_urls": ["https://github.com/SilvioDiaz/mua3-pc-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Marvel Ultimate Alliance 3: The Black Order"
+    "original_game_title": "Marvel Ultimate Alliance 3: The Black Order",
+    "artwork": {
+      "game_id": 113109,
+      "cover_id": 81944,
+      "image_id": "co1r88",
+      "image_sha256": "e629fe3d533e1368dc13c728db276b9a3a5d55a35e4ff44dd9320e136741cfc0",
+      "game_slug": "marvel-ultimate-alliance-3-the-black-order",
+      "match_kind": "underlying-game"
+    }
   }
 }

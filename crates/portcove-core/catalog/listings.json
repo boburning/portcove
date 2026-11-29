@@ -7140,6 +7140,14 @@
         "source_editions": []
       },
       "original_game_title": "13 Sentinels: Aegis Rim",
+      "artwork": {
+        "game_id": 28337,
+        "cover_id": 132976,
+        "image_id": "co2uls",
+        "image_sha256": "4ae77adc76d4a8f68cef82c567f94fa626ff7e15b81e373bb4929d23d5765aca",
+        "game_slug": "13-sentinels-aegis-rim",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -47735,6 +47743,14 @@
         "source_editions": []
       },
       "original_game_title": "Doritos Crash Course",
+      "artwork": {
+        "game_id": 18041,
+        "cover_id": 108900,
+        "image_id": "co2c10",
+        "image_sha256": "64392f98e3f43a30e035ffb7a831dcfcf640c9b7c327e153061b67cb841fb20a",
+        "game_slug": "doritos-crash-course",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -76843,6 +76859,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -76862,6 +76886,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -76881,6 +76913,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
+      "artwork": {
+        "game_id": 115284,
+        "cover_id": 81482,
+        "image_id": "co1qve",
+        "image_sha256": "e9c009c493b3e1d4a9354ecb5f6ba9a6c00fe60664d370aad5cfdb18e1e956bb",
+        "game_slug": "the-legend-of-zelda-links-awakening--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -81397,6 +81437,14 @@
         "source_editions": []
       },
       "original_game_title": "Marvel Ultimate Alliance 3: The Black Order",
+      "artwork": {
+        "game_id": 113109,
+        "cover_id": 81944,
+        "image_id": "co1r88",
+        "image_sha256": "e629fe3d533e1368dc13c728db276b9a3a5d55a35e4ff44dd9320e136741cfc0",
+        "game_slug": "marvel-ultimate-alliance-3-the-black-order",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -86882,6 +86930,14 @@
         "source_editions": []
       },
       "original_game_title": "Monster Hunter Tri",
+      "artwork": {
+        "game_id": 2268,
+        "cover_id": 130623,
+        "image_id": "co2ssf",
+        "image_sha256": "abc8c2ce40aadbf898611d982cccfe3e2fcc6c4f531afb42fa6ef3d489190d92",
+        "game_slug": "monster-hunter-tri",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -86920,6 +86976,14 @@
         "source_editions": []
       },
       "original_game_title": "Gran Turismo 5",
+      "artwork": {
+        "game_id": 1602,
+        "cover_id": 93730,
+        "image_id": "co20bm",
+        "image_sha256": "6072f26d5a971c4bda0e764d1caac7575398d998a502de9a60b90af40ec6bc33",
+        "game_slug": "gran-turismo-5",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103270,6 +103334,14 @@
         "source_editions": []
       },
       "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103289,6 +103361,14 @@
         "source_editions": []
       },
       "original_game_title": "Pokémon Legends: Z-A",
+      "artwork": {
+        "game_id": 288327,
+        "cover_id": 462648,
+        "image_id": "co9wzc",
+        "image_sha256": "b731dd3b6d01317ffbc27d55c098d05ef340f5c6305a4fd46cc9d39bdc703866",
+        "game_slug": "pokemon-legends-z-a",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143953,6 +144033,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143972,6 +144060,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -143991,6 +144087,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -144010,6 +144114,14 @@
         "source_editions": []
       },
       "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+      "artwork": {
+        "game_id": 119388,
+        "cover_id": 274264,
+        "image_id": "co5vmg",
+        "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+        "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -147707,6 +147819,14 @@
         "source_editions": []
       },
       "original_game_title": "Unicorn Overlord",
+      "artwork": {
+        "game_id": 68353,
+        "cover_id": 330516,
+        "image_id": "co7310",
+        "image_sha256": "82d5a9db373079330736b880d24d2d4d751bfdf418499684a46bd333e1a9ec85",
+        "game_slug": "unicorn-overlord--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
