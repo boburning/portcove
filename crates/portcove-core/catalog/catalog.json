@@ -57909,9 +57909,19 @@
           "evidence_urls": [
             "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/README.md",
             "https://github.com/Brawmario/infinite-mario-64-ever/blob/v0.1.5/README.md",
-            "https://github.com/Brawmario/infinite-mario-64-ever"
+            "https://github.com/Brawmario/infinite-mario-64-ever",
+            "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/addons/libsm64_godot/static/libsm64_global.gd#L10-L14"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "super-mario-64-n64-usa",
+              "title": "Super Mario 64 (Nintendo 64, USA)",
+              "system": "nintendo-64",
+              "evidence_urls": [
+                "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/addons/libsm64_godot/static/libsm64_global.gd#L10-L14"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -59980,9 +59990,21 @@
           "id": "warcraft-iii",
           "evidence_urls": [
             "https://github.com/corepunch/open-realm/blob/v0.0.11-alpha/README.md",
-            "https://github.com/corepunch/open-realm"
+            "https://github.com/corepunch/open-realm",
+            "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L93-L103",
+            "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L140"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "warcraft-iii-the-frozen-throne-pc",
+              "title": "Warcraft III: The Frozen Throne (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L93-L103",
+                "https://github.com/corepunch/open-realm/blob/c46f0486c9c07adf144e98e389d6ef63bc5aa935/README.md#L140"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://github.com/corepunch/open-realm/blob/v0.0.11-alpha/README.md",
@@ -65258,9 +65280,20 @@
           "id": "wolfenstein-3d",
           "evidence_urls": [
             "https://maniacsvault.net/ecwolf/",
-            "https://maniacsvault.net/ecwolf/download.php"
+            "https://maniacsvault.net/ecwolf/download.php",
+            "https://github.com/ECWolfEngine/ECWolf/blob/ca1143ef008869f05c9db112289f561a3c9aa1c3/wadsrc/static/iwadinfo.txt#L88-L96"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "wolfenstein-3d-shareware-pc",
+              "title": "Wolfenstein 3D Shareware (PC data, WL1)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/ECWolfEngine/ECWolf/blob/ca1143ef008869f05c9db112289f561a3c9aa1c3/wadsrc/static/iwadinfo.txt#L88-L96",
+                "https://maniacsvault.net/ecwolf/download.php"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://maniacsvault.net/ecwolf/download.php",
@@ -77967,9 +78000,34 @@
           "id": "rise-of-the-triad",
           "evidence_urls": [
             "https://github.com/lunarmeadow/barrett#readme",
-            "https://github.com/lunarmeadow/barrett"
+            "https://github.com/lunarmeadow/barrett",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L28-L30",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L36-L38",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+            "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "rise-of-the-triad-dark-war-registered-pc",
+              "title": "Rise of the Triad: Dark War (registered PC data)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L28-L30",
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
+              ]
+            },
+            {
+              "id": "rise-of-the-triad-hunt-begins-shareware-pc",
+              "title": "Rise of the Triad: The HUNT Begins (shareware PC data)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/README.md#L36-L38",
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L192-L231",
+                "https://github.com/lunarmeadow/barrett/blob/7d24914fac3c242ef62806db53cb4b0a427a6c2a/src/rt_main.c#L936-L948"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -78665,9 +78723,43 @@
           "id": "the-legend-of-sword-and-fairy",
           "evidence_urls": [
             "https://github.com/sdlpal/sdlpal/blob/master/docs/README.md",
-            "https://github.com/sdlpal/sdlpal"
+            "https://github.com/sdlpal/sdlpal",
+            "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "legend-of-sword-and-fairy-dos-disk",
+              "title": "The Legend of Sword and Fairy (DOS disk edition)",
+              "system": "dos",
+              "evidence_urls": [
+                "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+              ]
+            },
+            {
+              "id": "legend-of-sword-and-fairy-dos-cd",
+              "title": "The Legend of Sword and Fairy (DOS CD edition)",
+              "system": "dos",
+              "evidence_urls": [
+                "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+              ]
+            },
+            {
+              "id": "legend-of-sword-and-fairy-win95-traditional",
+              "title": "The Legend of Sword and Fairy (Windows 95, Traditional Chinese)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+              ]
+            },
+            {
+              "id": "legend-of-sword-and-fairy-98-tenderness",
+              "title": "The Legend of Sword and Fairy: 98 Tenderness (Windows 95, Simplified Chinese)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -78780,9 +78872,19 @@
           "id": "sheep-dog-n-wolf",
           "evidence_urls": [
             "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/v1.1.3/README.md",
-            "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled"
+            "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled",
+            "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/a59781d1f91a0c46186c724efa440bd23316b139/README.md#L7-L20"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "sheep-dog-n-wolf-pc",
+              "title": "Sheep, Dog 'n' Wolf (PC)",
+              "system": "pc",
+              "evidence_urls": [
+                "https://github.com/SDW-Community/Sheep-Dog-n-Wolf-Rewooled/blob/a59781d1f91a0c46186c724efa440bd23316b139/README.md#L7-L20"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
