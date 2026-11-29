@@ -139,7 +139,10 @@ export function inspectPortDescriptor({
       .filter((record) => record.listing.id !== replacement.listing.id)
       .map((record) => (basicOnly ? withoutSettings(record) : record));
     return Buffer.from(
-      JSON.stringify(assembleCatalogRecords(shared, [...context, replacement]).catalog),
+      JSON.stringify(
+        assembleCatalogRecords(shared, [...context, replacement], undefined, "validation-only")
+          .catalog,
+      ),
     );
   };
   const basicBytes = proposal(basic, true);

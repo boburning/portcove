@@ -14,5 +14,12 @@
       "source_editions": []
     },
     "original_game_title": "Quake"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quaddicted"],
+    "evidence_urls": [
+      "https://github.com/timbergeron/QSS-M/blob/1473326f199906417e94ad662a7db377e4856ac0/README.md#L57",
+      "https://github.com/timbergeron/QSS-M/blob/1473326f199906417e94ad662a7db377e4856ac0/README.md#L82"
+    ]
   }
 }

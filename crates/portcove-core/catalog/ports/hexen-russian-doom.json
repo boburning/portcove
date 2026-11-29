@@ -14,5 +14,11 @@
       "source_editions": []
     },
     "original_game_title": "Hexen"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/Russian-Doom/russian-doom/blob/1bc29239ba8b330fd8faad492334ab722fb75447/README.md#L5"
+    ]
   }
 }

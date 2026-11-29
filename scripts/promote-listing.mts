@@ -433,6 +433,8 @@ function main() {
   assembleCatalogRecords(
     shared,
     source.records.map((record) => (record.listing.id === id ? reviewed : record)),
+    undefined,
+    "validation-only",
   );
 
   // Every refusal above happens before the first write.

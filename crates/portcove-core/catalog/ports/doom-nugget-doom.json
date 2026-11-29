@@ -77,5 +77,11 @@
       "https://github.com/MrAlaux/Nugget-Doom/blob/nugget-doom-6.1.0/README.md#legalese",
       "https://github.com/MrAlaux/Nugget-Doom"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/MrAlaux/Nugget-Doom/blob/b5a2f4a474bbf7b773d708956b6c03b1eb729eec/README.md#L10"
+    ]
   }
 }

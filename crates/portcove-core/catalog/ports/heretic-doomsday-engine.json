@@ -22,5 +22,11 @@
       "game_slug": "heretic",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/README.md#L3"
+    ]
   }
 }
