@@ -1922,8 +1922,10 @@ it("keeps the confirmed favorite state during a pending and rejected write", asy
     name: "Favorite Super Mario 64 · sm64-port",
     exact: true,
   });
-  await userEvent.hover(toggle.element());
-  expect(toggle.element().matches(":hover")).toBe(true);
+  await expect.poll(observeCollectionLayoutReady).toBe(true);
+  toggle.element().scrollIntoView({ block: "center", inline: "nearest" });
+  await toggle.hover();
+  await expect.poll(() => toggle.element().matches(":hover")).toBe(true);
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
   await captureParityState("library-favorite-hover");
   await toggle.click();
