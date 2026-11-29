@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "maximo-ghosts-to-glory-biorhythmicstudios",
+    "project_url": "https://github.com/BioRhythmicStudios/Maximo-GTG",
+    "name": "Maximo: Ghosts to Glory (PS2) / Maximo-GTG",
+    "summary": "Static Recompilation of Maximo Ghosts To Glory",
+    "issue_number": 8792,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "maximo-ghosts-to-glory",
+      "evidence_urls": ["https://github.com/BioRhythmicStudios/Maximo-GTG"],
+      "source_editions": []
+    },
+    "original_game_title": "Maximo: Ghosts to Glory"
+  }
+}

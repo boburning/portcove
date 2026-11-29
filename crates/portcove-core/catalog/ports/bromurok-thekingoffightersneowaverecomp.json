@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bromurok-thekingoffightersneowaverecomp",
+    "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",
+    "name": "The King of Fighters Neowave (original Xbox) / TheKingofFightersNeowaveRecomp (bromurok)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8962,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-king-of-fighters-neowave",
+      "evidence_urls": ["https://github.com/bromurok/TheKingofFightersNeowaveRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The King of Fighters Neowave"
+  }
+}

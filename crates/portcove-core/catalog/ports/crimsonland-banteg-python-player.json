@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "crimsonland-banteg-python-player",
+    "project_url": "https://github.com/banteg/crimson",
+    "name": "Crimsonland / banteg Python desktop player",
+    "summary": "a faithful rewrite of crimsonland (2003)",
+    "issue_number": 6733,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "crimsonland",
+      "evidence_urls": ["https://github.com/banteg/crimson"],
+      "source_editions": []
+    },
+    "original_game_title": "Crimsonland"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "captiveeel20-civrev-port",
+    "project_url": "https://github.com/CapTiveEel20/civrev-port",
+    "name": "Civilization Revolution (PS3) / civrev-port (CapTiveEel20)",
+    "summary": "Play Sid Meier's Civilization Revolution (PS3) on Windows as a native PC game, not an emulator. A small build kit turns your own copy of the game (European disc BLES00238) into a PC program on your computer, using ps3recomp. Contains no game files, code or keys. Fan project, not affiliated with Firaxis, 2K, Take-Two or Sony.",
+    "issue_number": 8832,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "civilization-revolution",
+      "evidence_urls": ["https://github.com/CapTiveEel20/civrev-port"],
+      "source_editions": []
+    },
+    "original_game_title": "Civilization Revolution"
+  }
+}

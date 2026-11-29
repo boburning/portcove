@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "luispolis124-animalforest64-recomp",
+    "project_url": "https://github.com/luispolis124/AnimalForest64-Recomp",
+    "name": "Animal Forest (Dōbutsu no Mori) (N64) / AnimalForest64-Recomp (luispolis124)",
+    "summary": "native PC recompilation project for the classic N64 Animal Forest (Dōbutsu no Mori). Bring your own ROM.",
+    "issue_number": 9025,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "animal-forest",
+      "evidence_urls": ["https://github.com/luispolis124/AnimalForest64-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Animal Forest"
+  }
+}

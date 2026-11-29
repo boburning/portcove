@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "samurai-shodown-warriors-rage-omegakatana",
+    "project_url": "https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp",
+    "name": "Samurai Shodown: Warriors Rage / Omegakatana recomp",
+    "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+    "issue_number": 6715,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "samurai-shodown-warriors-rage",
+      "evidence_urls": ["https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Samurai Shodown: Warriors Rage"
+  }
+}

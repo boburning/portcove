@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "maddog847-mvp-06-ncaa-baseball-xberecomp",
+    "project_url": "https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp",
+    "name": "MVP 06 NCAA Baseball (original Xbox) / MVP-06-NCAA-Baseball-XBERecomp (maddog847)",
+    "summary": "Unofficial native Windows recompilation of MVP 06 NCAA Baseball for Xbox, built with XboxXBERecomp. Public beta; original game files required.",
+    "issue_number": 8883,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mvp-06-ncaa-baseball",
+      "evidence_urls": ["https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "MVP 06 NCAA Baseball"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "airline-tycoon-deluxe-openatdeluxe",
+    "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
+    "name": "Airline Tycoon Deluxe / OpenATDeluxe (openairlinetycoon)",
+    "summary": "The open source remake of Airline Tycoon Deluxe",
+    "issue_number": 6898,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "airline-tycoon-deluxe",
+      "evidence_urls": ["https://github.com/openairlinetycoon/OpenATDeluxe"],
+      "source_editions": []
+    },
+    "original_game_title": "Airline Tycoon Deluxe"
+  }
+}

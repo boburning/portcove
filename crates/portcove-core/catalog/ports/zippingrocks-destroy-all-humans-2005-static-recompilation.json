@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "zippingrocks-destroy-all-humans-2005-static-recompilation",
+    "project_url": "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation",
+    "name": "Destroy All Humans! (2005) (original Xbox) / Destroy-All-Humans-2005-Static-Recompilation (Zippingrocks)",
+    "summary": "This is a vibe coded Destroy All Humans Static Recompilation, yeah I know it might bum some people out but nobody is gonna do and I at least want to make sure this is as accurate as humanly possible and as mod friendly as possible.",
+    "issue_number": 8918,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "destroy-all-humans",
+      "evidence_urls": [
+        "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Destroy All Humans!"
+  }
+}

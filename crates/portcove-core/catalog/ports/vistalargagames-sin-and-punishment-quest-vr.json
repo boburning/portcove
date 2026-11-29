@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "vistalargagames-sin-and-punishment-quest-vr",
+    "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
+    "name": "Sin & Punishment (N64) / Sin-and-Punishment-Quest-VR (VistaLargaGames)",
+    "summary": "Sin and Punishment in VR on Meta Quest 3 (standalone APK). Bring your own ROM.",
+    "issue_number": 9085,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "sin-and-punishment",
+      "evidence_urls": ["https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR"],
+      "source_editions": []
+    },
+    "original_game_title": "Sin & Punishment"
+  }
+}

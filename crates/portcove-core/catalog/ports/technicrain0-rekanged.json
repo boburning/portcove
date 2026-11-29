@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "technicrain0-rekanged",
+    "project_url": "https://github.com/technicrain0/ReKANGED",
+    "name": "True Crime: Streets of LA (original Xbox) / ReKANGED (technicrain0)",
+    "summary": "An unofficial Xbox PC Port of True Crime: Streets of LA via Static Recompilation",
+    "issue_number": 8960,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "true-crime-streets-of-la",
+      "evidence_urls": ["https://github.com/technicrain0/ReKANGED"],
+      "source_editions": []
+    },
+    "original_game_title": "True Crime: Streets of LA"
+  }
+}

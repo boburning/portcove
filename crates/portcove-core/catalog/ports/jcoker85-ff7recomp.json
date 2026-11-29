@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jcoker85-ff7recomp",
+    "project_url": "https://github.com/jcoker85/FF7Recomp",
+    "name": "Final Fantasy VII (PS1) / FF7Recomp (jcoker85)",
+    "summary": "Final Fantasy 7 recomp using psxrecomp",
+    "issue_number": 9101,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "final-fantasy-vii",
+      "evidence_urls": ["https://github.com/jcoker85/FF7Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Final Fantasy VII"
+  }
+}

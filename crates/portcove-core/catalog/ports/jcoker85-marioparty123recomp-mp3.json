@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jcoker85-marioparty123recomp-mp3",
+    "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+    "name": "Mario Party 3 (N64) / MarioParty123Recomp (jcoker85)",
+    "summary": "Mario Party 1-3 (USA) recompiled for PC using n64recomp",
+    "issue_number": 9013,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-party-3",
+      "evidence_urls": ["https://github.com/jcoker85/MarioParty123Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Party 3"
+  }
+}

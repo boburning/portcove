@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "naughty-bear-gold-megacadedev",
+    "project_url": "https://github.com/MegaCadeDev/NaughtyBearRecomp",
+    "name": "Naughty Bear Gold Edition / MegaCadeDev",
+    "summary": "A Recompilation for Naughty Bear (Xbox 360) for PC and PS5",
+    "issue_number": 6618,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "naughty-bear",
+      "evidence_urls": ["https://github.com/MegaCadeDev/NaughtyBearRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Naughty Bear"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "12feihu-bodyharvest-pc-port",
+    "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
+    "name": "Body Harvest (N64) / BodyHarvest-PC-Port (12feihu)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 9052,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "body-harvest",
+      "evidence_urls": ["https://github.com/12feihu/BodyHarvest-PC-Port"],
+      "source_editions": []
+    },
+    "original_game_title": "Body Harvest"
+  }
+}

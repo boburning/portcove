@@ -7106,6 +7106,25 @@
       "availability": "unknown"
     },
     {
+      "id": "12feihu-bodyharvest-pc-port",
+      "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
+      "name": "Body Harvest (N64) / BodyHarvest-PC-Port (12feihu)",
+      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "issue_number": 9052,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "body-harvest",
+        "evidence_urls": [
+          "https://github.com/12feihu/BodyHarvest-PC-Port"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Body Harvest",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "1944-the-loop-master-omegakatana92",
       "project_url": "https://github.com/omegakatana92/1944-The-Loop-Master-Recomp",
       "name": "1944: The Loop Master / omegakatana92",
@@ -9171,6 +9190,25 @@
       }
     },
     {
+      "id": "age-of-empires-ii-definitive-edition-freeage",
+      "project_url": "https://github.com/puzzlepaint/freeage",
+      "name": "Age of Empires II: Definitive Edition / freeage (puzzlepaint)",
+      "summary": "An open-source reimplementation of the game engine of Age of Empires 2: Definitive Edition.",
+      "issue_number": 7323,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "age-of-empires-ii-definitive-edition",
+        "evidence_urls": [
+          "https://github.com/puzzlepaint/freeage"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Age of Empires II: Definitive Edition",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "age-of-empires-ii-the-age-of-kings-openaok",
       "project_url": "https://github.com/Zaydme/openaok",
       "name": "Age of Empires II The Age of Kings / OpenAoK",
@@ -9444,6 +9482,25 @@
         "game_slug": "airline-tycoon-deluxe",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "airline-tycoon-deluxe-openatdeluxe",
+      "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
+      "name": "Airline Tycoon Deluxe / OpenATDeluxe (openairlinetycoon)",
+      "summary": "The open source remake of Airline Tycoon Deluxe",
+      "issue_number": 6898,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "airline-tycoon-deluxe",
+        "evidence_urls": [
+          "https://github.com/openairlinetycoon/OpenATDeluxe"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Airline Tycoon Deluxe",
       "platforms": [],
       "availability": "unknown"
     },
@@ -20996,6 +21053,25 @@
       "availability": "unknown"
     },
     {
+      "id": "armored-core-recomp-omegakatana92-armored-core",
+      "project_url": "https://github.com/omegakatana92/Armored-Core-Recomp",
+      "name": "Armored Core / Armored-Core-Recomp (omegakatana92)",
+      "summary": "A fan made port or recomp of armored core  for the psx or ps1 provide your own rom or iso.",
+      "issue_number": 3518,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "armored-core",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Armored-Core-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Armored Core",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "armored-warriors-omegakatana92",
       "project_url": "https://github.com/omegakatana92/Armored-Warriors-Recomp-",
       "name": "Armored Warriors / omegakatana92",
@@ -27083,6 +27159,25 @@
       "availability": "unknown"
     },
     {
+      "id": "boodyandmustafa-create-moh-europeanassault-pc-port",
+      "project_url": "https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port",
+      "name": "Medal of Honor: European Assault (original Xbox) / MOH-EuropeanAssault-PC-Port (boodyandmustafa-create)",
+      "summary": "An experimental PC port / recompilation project for Medal of Honor: European Assault Xbox",
+      "issue_number": 8945,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "medal-of-honor-european-assault",
+        "evidence_urls": [
+          "https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Medal of Honor: European Assault",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "boom-boom-rocket-caiuscodes",
       "project_url": "https://github.com/CaiusCodes/Boom-Boom-Rocket-XBLA-PC-Recomp",
       "name": "Boom Boom Rocket / Boom-Boom-Rocket-XBLA-PC-Recomp",
@@ -27687,6 +27782,25 @@
         ],
         "source_editions": []
       }
+    },
+    {
+      "id": "bromurok-thekingoffightersneowaverecomp",
+      "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",
+      "name": "The King of Fighters Neowave (original Xbox) / TheKingofFightersNeowaveRecomp (bromurok)",
+      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "issue_number": 8962,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-king-of-fighters-neowave",
+        "evidence_urls": [
+          "https://github.com/bromurok/TheKingofFightersNeowaveRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The King of Fighters Neowave",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "broomstick-girl-tsukire-switch-native-pc-jp-global",
@@ -28456,6 +28570,25 @@
         ]
       },
       "recommended_download_channel": "beta"
+    },
+    {
+      "id": "burnout-3-takedown-reburn3",
+      "project_url": "https://github.com/reburndev/reburn3",
+      "name": "Burnout 3: Takedown / Reburn 3 (reburndev)",
+      "summary": "An open source reimplementation of Burnout 3: Takedown",
+      "issue_number": 7014,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "burnout-3-takedown",
+        "evidence_urls": [
+          "https://github.com/reburndev/reburn3"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Burnout 3: Takedown",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "burnout-crash-pc-recompilation-kiesxoxo-burnout-crash",
@@ -30284,6 +30417,25 @@
         "game_slug": "astral-chain",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "captiveeel20-civrev-port",
+      "project_url": "https://github.com/CapTiveEel20/civrev-port",
+      "name": "Civilization Revolution (PS3) / civrev-port (CapTiveEel20)",
+      "summary": "Play Sid Meier's Civilization Revolution (PS3) on Windows as a native PC game, not an emulator. A small build kit turns your own copy of the game (European disc BLES00238) into a PC program on your computer, using ps3recomp. Contains no game files, code or keys. Fan project, not affiliated with Firaxis, 2K, Take-Two or Sony.",
+      "issue_number": 8832,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "civilization-revolution",
+        "evidence_urls": [
+          "https://github.com/CapTiveEel20/civrev-port"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Civilization Revolution",
       "platforms": [],
       "availability": "unknown"
     },
@@ -33737,6 +33889,25 @@
       }
     },
     {
+      "id": "conboiii-mary-kate-ashley-magical-mystery-mall-ps1",
+      "project_url": "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp",
+      "name": "Mary-Kate and Ashley: Magical Mystery Mall (PS1 USA) / conboiii PSXRecomp",
+      "summary": "A recompilation of the first PS1 Mary-Kate and Ashley game for windows PCs (MAKE SURE YOU INCLUDE YOUR OWN COPY OF THIS GAME!, as it isnt included, Specifically the US version)",
+      "issue_number": 4336,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mary-kate-and-ashley-magical-mystery-mall",
+        "evidence_urls": [
+          "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "condemned-2-bloodshot-condemned2recomp",
       "name": "Condemned 2: Bloodshot / Condemned2Recomp",
       "summary": "Add an upstream-prepared Condemned 2: Bloodshot / Condemned2Recomp native Windows player you already have. Keep original data, preparation and runtime replacement upstream.",
@@ -34549,6 +34720,25 @@
         "game_slug": "cosmology-of-kyoto",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "counter-strike-1-5-freecs",
+      "project_url": "https://github.com/eukara/freecs",
+      "name": "Counter-Strike 1.5 / FreeCS (Tactical Retreat) (eukara)",
+      "summary": "Clean-room Counter-Strike 1.5 in QuakeC, using Nuclide SDK. Previously known as OpenCS! (2016)",
+      "issue_number": 6971,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "counter-strike",
+        "evidence_urls": [
+          "https://github.com/eukara/freecs"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Counter-Strike",
       "platforms": [],
       "availability": "unknown"
     },
@@ -37243,6 +37433,25 @@
       "availability": "unknown"
     },
     {
+      "id": "crimsonland-banteg-python-player",
+      "project_url": "https://github.com/banteg/crimson",
+      "name": "Crimsonland / banteg Python desktop player",
+      "summary": "a faithful rewrite of crimsonland (2003)",
+      "issue_number": 6733,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "crimsonland",
+        "evidence_urls": [
+          "https://github.com/banteg/crimson"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Crimsonland",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "cris9870-rock-n-roll-racing-snes-europe-native-recomp",
       "project_url": "https://github.com/Cris9870/rock-and-roll-racing-pc",
       "name": "Rock n' Roll Racing (SNES Europe) / Cris9870 Rock & Roll Racing PC",
@@ -37582,6 +37791,25 @@
         "game_slug": "crystal-caves",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "csrpfivem-nhl-legacy-blus31540-ps3recomp",
+      "project_url": "https://github.com/csrpfivem/PS3NHLLegacyRecomp",
+      "name": "NHL Legacy Edition (PS3 BLUS31540 update 1.01) / csrpfivem PS3Recomp",
+      "summary": "Native PC port of NHL Legacy Edition via PS3 static recompliation",
+      "issue_number": 4218,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "nhl-legacy-edition",
+        "evidence_urls": [
+          "https://github.com/csrpfivem/PS3NHLLegacyRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "NHL Legacy Edition",
       "platforms": [],
       "availability": "unknown"
     },
@@ -38816,6 +39044,25 @@
       }
     },
     {
+      "id": "dark-cloud-thebozos-dc-recomp",
+      "project_url": "https://github.com/TheBozos/DC_Recomp",
+      "name": "Dark Cloud (PS2) / DC_Recomp (TheBozos)",
+      "summary": "Dark Cloud (NTSC-U, SCUS-97111) static recompilation with PS2Recomp: configs, scripts, notes (no game data)",
+      "issue_number": 8796,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "dark-cloud",
+        "evidence_urls": [
+          "https://github.com/TheBozos/DC_Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Dark Cloud",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "dark-rift-kilnan-recomp",
       "name": "Dark Rift / DarkRiftRecomp",
       "summary": "Explore Dark Rift / DarkRiftRecomp and follow the upstream project for requirements, downloads and setup.",
@@ -38931,6 +39178,35 @@
         ]
       },
       "original_game_title": "Darklands",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "darkluiside305-extreme-g-2-recompilation",
+      "project_url": "https://github.com/Darkluiside305/Extreme-G-2-Recompilation",
+      "name": "Extreme-G 2 (N64) / Extreme-G-2-Recompilation (Darkluiside305)",
+      "summary": "Extreme-G 2 Nintendo 64 recompilation and alpha launcher work.",
+      "issue_number": 9042,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "extreme-g-2",
+        "evidence_urls": [
+          "https://github.com/Darkluiside305/Extreme-G-2-Recompilation"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Extreme-G 2",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "darkplaces-quake",
+      "project_url": "https://github.com/DarkPlacesEngine/DarkPlaces",
+      "name": "Quake / DarkPlaces",
+      "summary": "The DarkPlaces Quake engine, created by LadyHavoc. Official Git repository (replaces SVN).",
+      "issue_number": 6796,
+      "listed_at": "2026-11-29",
       "platforms": [],
       "availability": "unknown"
     },
@@ -42214,6 +42490,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "dennisabalo18-red-dead-revolver-xbox-pal-native-pc",
+      "project_url": "https://github.com/dennisabalo18-bot/red-dead-revolver-pc",
+      "name": "Red Dead Revolver (original Xbox PAL Europe) / dennisabalo18-bot native recomp",
+      "summary": "Red Dead Revolver (Xbox, PAL/Europe version) running natively on PC — static recompilation port",
+      "issue_number": 4432,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "red-dead-revolver",
+        "evidence_urls": [
+          "https://github.com/dennisabalo18-bot/red-dead-revolver-pc"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Red Dead Revolver",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "depressobbq-mtc-recomp",
@@ -52752,6 +53047,25 @@
       "original_game_title": "Eternal Sonata"
     },
     {
+      "id": "evil-dead-hail-to-the-king-killersheaven",
+      "project_url": "https://github.com/killersheaven/hail-to-the-king-pc",
+      "name": "Evil Dead: Hail to the King / killersheaven Dreamcast recomp",
+      "summary": "A highly WIP static recompilation of the Dreamcast version of Hail to the King",
+      "issue_number": 5530,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "evil-dead-hail-to-the-king",
+        "evidence_urls": [
+          "https://github.com/killersheaven/hail-to-the-king-pc"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Evil Dead: Hail to the King",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "exit-2-rexglue-exit-exit2",
       "name": "EXIT 2 / ReXGlue-EXIT / EXIT2",
       "summary": "Register an upstream-prepared EXIT 2 Windows player for your own Xbox 360 game. Keep its original data and player folder separate from EXIT; upstream owns preparation and replacement.",
@@ -60363,6 +60677,25 @@
       "availability": "unknown"
     },
     {
+      "id": "gorigamia-vib-ribbon-recomp",
+      "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
+      "name": "Vib-Ribbon (PS1) / vib-ribbon-recomp (gorigamia)",
+      "summary": "Experimento de recompilacao estatica de Vib-Ribbon (PS1, SCES-02873) com PSXRecomp",
+      "issue_number": 9096,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "vib-ribbon",
+        "evidence_urls": [
+          "https://github.com/gorigamia/vib-ribbon-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Vib-Ribbon",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "gorky-17-opengorky",
       "project_url": "https://github.com/m1ome/opengorky",
       "name": "Gorky 17 / OpenGorky",
@@ -63398,6 +63731,25 @@
         "source_editions": []
       },
       "original_game_title": "Hack",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "half-life-freehl",
+      "project_url": "https://github.com/eukara/freehl",
+      "name": "Half-Life / FreeHL (Rad-Therapy) (eukara)",
+      "summary": "Clean-room reimplementation of Half-Life: Deathmatch and Half-Life (Experimental) in QuakeC.",
+      "issue_number": 6969,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "half-life",
+        "evidence_urls": [
+          "https://github.com/eukara/freehl"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Half-Life",
       "platforms": [],
       "availability": "unknown"
     },
@@ -67207,6 +67559,25 @@
       }
     },
     {
+      "id": "ikeenx2007-ui-dbzsagasrecomp",
+      "project_url": "https://github.com/ikeenx2007-ui/DBZSagasRecomp",
+      "name": "Dragon Ball Z: Sagas (original Xbox) / DBZSagasRecomp (ikeenx2007-ui)",
+      "summary": "Native PC port of Dragon Ball Z: Sagas (Xbox). Bring your own copy of the game.",
+      "issue_number": 8966,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "dragon-ball-z-sagas",
+        "evidence_urls": [
+          "https://github.com/ikeenx2007-ui/DBZSagasRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Dragon Ball Z: Sagas",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "illusion-of-gaia-babel-recomp",
       "project_url": "https://github.com/mrOt4/babel-recomp",
       "name": "Illusion of Gaia / Babel Recomp",
@@ -69700,6 +70071,25 @@
       }
     },
     {
+      "id": "jbond2003-cod2-bro-xberecomp",
+      "project_url": "https://github.com/jbond2003/COD2-BRO-XBERecomp",
+      "name": "Call of Duty 2: Big Red One (original Xbox) / COD2-BRO-XBERecomp (jbond2003)",
+      "summary": "PC Port of Call of Duty 2: Big Red One using static recompilation.",
+      "issue_number": 8958,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "call-of-duty-2-big-red-one",
+        "evidence_urls": [
+          "https://github.com/jbond2003/COD2-BRO-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Call of Duty 2: Big Red One",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "jcchikikomori-outrun2-xbe-revival",
       "project_url": "https://github.com/jcchikikomori/outrun2-xbe-revival",
       "name": "OutRun 2 (original Xbox) / outrun2-xbe-revival (jcchikikomori)",
@@ -69733,6 +70123,82 @@
         "game_slug": "outrun-2",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "jcoker85-ff7recomp",
+      "project_url": "https://github.com/jcoker85/FF7Recomp",
+      "name": "Final Fantasy VII (PS1) / FF7Recomp (jcoker85)",
+      "summary": "Final Fantasy 7 recomp using psxrecomp",
+      "issue_number": 9101,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "final-fantasy-vii",
+        "evidence_urls": [
+          "https://github.com/jcoker85/FF7Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Final Fantasy VII",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "jcoker85-marioparty123recomp-mp1",
+      "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+      "name": "Mario Party (N64) / MarioParty123Recomp (jcoker85)",
+      "summary": "Mario Party 1-3 (USA) recompiled for PC using n64recomp",
+      "issue_number": 9011,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mario-party",
+        "evidence_urls": [
+          "https://github.com/jcoker85/MarioParty123Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mario Party",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "jcoker85-marioparty123recomp-mp2",
+      "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+      "name": "Mario Party 2 (N64) / MarioParty123Recomp (jcoker85)",
+      "summary": "Mario Party 1-3 (USA) recompiled for PC using n64recomp",
+      "issue_number": 9012,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mario-party-2",
+        "evidence_urls": [
+          "https://github.com/jcoker85/MarioParty123Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mario Party 2",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "jcoker85-marioparty123recomp-mp3",
+      "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+      "name": "Mario Party 3 (N64) / MarioParty123Recomp (jcoker85)",
+      "summary": "Mario Party 1-3 (USA) recompiled for PC using n64recomp",
+      "issue_number": 9013,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mario-party-3",
+        "evidence_urls": [
+          "https://github.com/jcoker85/MarioParty123Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mario Party 3",
       "platforms": [],
       "availability": "unknown"
     },
@@ -72780,6 +73246,25 @@
       "availability": "unknown"
     },
     {
+      "id": "killzone-lesca-191204-coop",
+      "project_url": "https://github.com/lesca-191204/killzone1-coop",
+      "name": "Killzone (PS2) / Native Online CO-OP Campaign",
+      "summary": "Killzone (PS2) Native Online CO-OP Campaign: the full campaign for 2 players online, on PC. Experimental prototype built on KillzoneRecomp.",
+      "issue_number": 8804,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "killzone",
+        "evidence_urls": [
+          "https://github.com/lesca-191204/killzone1-coop"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Killzone",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "killzone-shadow-fall-for-pc-lesca-191204-killzone-shadow-fall",
       "name": "Killzone: Shadow Fall — Killzone Shadow Fall for PC (lesca-191204)",
       "original_game_title": "Killzone: Shadow Fall",
@@ -75586,6 +76071,25 @@
       }
     },
     {
+      "id": "liam-strong-frontline-xberecomp",
+      "project_url": "https://github.com/liam-strong/Frontline-XBERecomp",
+      "name": "Medal of Honor: Frontline (original Xbox) / Frontline-XBERecomp (liam-strong)",
+      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "issue_number": 8976,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "medal-of-honor-frontline",
+        "evidence_urls": [
+          "https://github.com/liam-strong/Frontline-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Medal of Honor: Frontline",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "libre40-eu-maxwelllucas-army-of-two-the-40th-day",
       "name": "Army of Two: The 40th Day — Libre40 (eu-maxwelllucas)",
       "original_game_title": "Army of Two: The 40th Day",
@@ -77289,6 +77793,25 @@
       "availability": "unknown"
     },
     {
+      "id": "lotr-third-age-thebozos-recomp",
+      "project_url": "https://github.com/TheBozos/TLOTR_TTA_Recomp",
+      "name": "The Lord of the Rings: The Third Age (PS2) / TLOTR_TTA_Recomp",
+      "summary": "Native Windows port of The Lord of the Rings: The Third Age (PS2, NTSC-U, SLUS-21027), statically recompiled on BozoEngine: no PS2 emulation, built from your own disc (no game data)",
+      "issue_number": 8805,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-lord-of-the-rings-the-third-age",
+        "evidence_urls": [
+          "https://github.com/TheBozos/TLOTR_TTA_Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Lord of the Rings: The Third Age",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "luanti",
       "artwork": {
         "game_id": 19437,
@@ -77383,6 +77906,25 @@
         "source_editions": []
       },
       "original_game_title": "Super Smash Bros. (Smash Remix)",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "lufia-gbc-recomp-omegakatana92-lufia-the-legend-returns",
+      "project_url": "https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp",
+      "name": "Lufia: The Legend Returns / Lufia GBC Recomp (omegakatana92)",
+      "summary": "A fan-made recompilation of Lufia: The Legend Returns for Game Boy Color. Requires the user's own legally obtained ROM. No copyrighted ROM or game assets are included. Supports fullscreen with Alt+Enter, keyboard controls, and community contributions. Switch 2 support may be considered.",
+      "issue_number": 3363,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "lufia-the-legend-returns",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Lufia: The Legend Returns",
       "platforms": [],
       "availability": "unknown"
     },
@@ -77597,6 +78139,25 @@
       }
     },
     {
+      "id": "luispolis124-animalforest64-recomp",
+      "project_url": "https://github.com/luispolis124/AnimalForest64-Recomp",
+      "name": "Animal Forest (Dōbutsu no Mori) (N64) / AnimalForest64-Recomp (luispolis124)",
+      "summary": "native PC recompilation project for the classic N64 Animal Forest (Dōbutsu no Mori). Bring your own ROM.",
+      "issue_number": 9025,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "animal-forest",
+        "evidence_urls": [
+          "https://github.com/luispolis124/AnimalForest64-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Animal Forest",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "m-x-d-heretic2r",
       "name": "Heretic II / Heretic2R (m-x-d)",
       "summary": "Play Heretic II with Heretic2R’s widescreen display, smoother effects and OGG music support.",
@@ -77697,6 +78258,44 @@
         "game_slug": "machines",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "macross-do-you-remember-love-recomp-omegakatana92-macross-do-you-remember-love",
+      "project_url": "https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp",
+      "name": "Macross: Do You Remember Love? / Macross-Do-You-Remember-Love-Recomp (omegakatana92)",
+      "summary": "A complete and playable PSX recompilation of Macross: Do You Remember Love? Built using mstan's PSXRecomp with full multi-disc support for both Disc 1 and Disc 2. No original ROM, BIN, CUE, disc images, or copyrighted game assets are included.",
+      "issue_number": 3521,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "macross-do-you-remember-love",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Macross: Do You Remember Love?",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "macross-plus-game-edition-omegakatana92-macross-plus-game-edition",
+      "project_url": "https://github.com/omegakatana92/Macross-Plus-Game-Edition",
+      "name": "Macross Plus: Game Edition / Macross-Plus-Game-Edition (omegakatana92)",
+      "summary": "This is a fan made port for the japanese only game Macross Plus game edition for the sony psx and users must supply with their own rom and iso.",
+      "issue_number": 3516,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "macross-plus-game-edition",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Macross-Plus-Game-Edition"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Macross Plus: Game Edition",
       "platforms": [],
       "availability": "unknown"
     },
@@ -77838,6 +78437,63 @@
           }
         ]
       }
+    },
+    {
+      "id": "maddog847-mvp-06-ncaa-baseball-xberecomp",
+      "project_url": "https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp",
+      "name": "MVP 06 NCAA Baseball (original Xbox) / MVP-06-NCAA-Baseball-XBERecomp (maddog847)",
+      "summary": "Unofficial native Windows recompilation of MVP 06 NCAA Baseball for Xbox, built with XboxXBERecomp. Public beta; original game files required.",
+      "issue_number": 8883,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mvp-06-ncaa-baseball",
+        "evidence_urls": [
+          "https://github.com/maddog847/MVP-06-NCAA-Baseball-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "MVP 06 NCAA Baseball",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "maddog847-ncaa-football-06-xberecomp",
+      "project_url": "https://github.com/maddog847/NCAA-Football-06-XBERecomp",
+      "name": "NCAA Football 06 (original Xbox) / NCAA-Football-06-XBERecomp (maddog847)",
+      "summary": "Unofficial native Windows recompilation of NCAA Football 06 for Xbox, built with XboxXBERecomp. Public beta; original game files required.",
+      "issue_number": 8882,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "ncaa-football-06",
+        "evidence_urls": [
+          "https://github.com/maddog847/NCAA-Football-06-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "NCAA Football 06",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "maddog847-tiger-woods-pga-tour-2004-xberecomp",
+      "project_url": "https://github.com/maddog847/Tiger-Woods-PGA-Tour-2004-XBERecomp",
+      "name": "Tiger Woods PGA Tour 2004 (original Xbox) / Tiger-Woods-PGA-Tour-2004-XBERecomp (maddog847)",
+      "summary": "Unofficial Windows recompilation of Tiger Woods PGA Tour 2004 for Xbox. Public beta; original game files required.",
+      "issue_number": 8884,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "tiger-woods-pga-tour-2004",
+        "evidence_urls": [
+          "https://github.com/maddog847/Tiger-Woods-PGA-Tour-2004-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Tiger Woods PGA Tour 2004",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "mage-bros-magebrosnative",
@@ -79721,6 +80377,25 @@
       }
     },
     {
+      "id": "markpremier-seriousrecomp",
+      "project_url": "https://github.com/MarkPremier/SeriousRecomp",
+      "name": "Serious Sam (original Xbox) / SeriousRecomp (MarkPremier)",
+      "summary": "Static recompilation of Serious Sam (Xbox, 2002) to native PC",
+      "issue_number": 8905,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "serious-sam",
+        "evidence_urls": [
+          "https://github.com/MarkPremier/SeriousRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Serious Sam",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mars-the-ultimate-fighter-mars3d",
       "project_url": "https://github.com/jval1972/Mars3D",
       "name": "Mars - The Ultimate Fighter / Mars3D (jval1972)",
@@ -80218,6 +80893,25 @@
       }
     },
     {
+      "id": "maslin0-doublesteal-xberecomp",
+      "project_url": "https://github.com/Maslin0/DoubleSteal-XBERecomp",
+      "name": "Double S.T.E.A.L.: The Second Clash (original Xbox) / DoubleSteal-XBERecomp (Maslin0)",
+      "summary": "Unofficial native PC port of Double S.T.E.A.L. - The Second Clash (Xbox), built with Xbox XBE Recomp",
+      "issue_number": 8974,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "double-s-t-e-a-l-the-second-clash",
+        "evidence_urls": [
+          "https://github.com/Maslin0/DoubleSteal-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Double S.T.E.A.L.: The Second Clash",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "master-of-magic-remom",
       "name": "Master of Magic / ReMoM",
       "summary": "Run Master of Magic with ReMoM using the original game data from your own DOS installation.",
@@ -80541,6 +81235,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "maximo-ghosts-to-glory-biorhythmicstudios",
+      "project_url": "https://github.com/BioRhythmicStudios/Maximo-GTG",
+      "name": "Maximo: Ghosts to Glory (PS2) / Maximo-GTG",
+      "summary": "Static Recompilation of Maximo Ghosts To Glory",
+      "issue_number": 8792,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "maximo-ghosts-to-glory",
+        "evidence_urls": [
+          "https://github.com/BioRhythmicStudios/Maximo-GTG"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Maximo: Ghosts to Glory",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "mc3r-cloudalister-midnight-club-3-dub-edition-remix",
@@ -82187,6 +82900,44 @@
         "game_slug": "green-day-rock-band",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "mertcnoz-indyport",
+      "project_url": "https://github.com/MertCNOZ/IndyPort",
+      "name": "Indiana Jones and the Emperor's Tomb (original Xbox) / IndyPort (MertCNOZ)",
+      "summary": "Unofficial native PC port of Indiana Jones and the Emperor's Tomb (Xbox, USA and Europe), with the IndyPort launcher. Bring your own copy of the game.",
+      "issue_number": 8968,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "indiana-jones-and-the-emperors-tomb",
+        "evidence_urls": [
+          "https://github.com/MertCNOZ/IndyPort"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Indiana Jones and the Emperor's Tomb",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "mertcnoz-scarport",
+      "project_url": "https://github.com/MertCNOZ/ScarPort",
+      "name": "SCAR: Squadra Corse Alfa Romeo (original Xbox) / ScarPort (MertCNOZ)",
+      "summary": "Unofficial native PC port of SCAR - Squadra Corse Alfa Romeo (Xbox), with the ScarPort launcher. Bring your own copy of the game.",
+      "issue_number": 8969,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "scar-squadra-corse-alfa-romeo",
+        "evidence_urls": [
+          "https://github.com/MertCNOZ/ScarPort"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "SCAR: Squadra Corse Alfa Romeo",
       "platforms": [],
       "availability": "unknown"
     },
@@ -84991,6 +85742,25 @@
         ]
       },
       "original_game_title": "SSX Xbox 360",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "mobile-suit-gundam-version-2-0-recomp-omegakatana92-mobile-suit-gundam-version-2-0",
+      "project_url": "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp",
+      "name": "Mobile Suit Gundam Version 2.0 / Mobile-Suit-Gundam---Version-2.0-Recomp (omegakatana92)",
+      "summary": "This is a fan made port for the japanese only game Mobile Suit Gundam - Version 2.0  for the sony psx and users must supply with their own rom and iso.",
+      "issue_number": 3515,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "mobile-suit-gundam-version-2-0",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Mobile Suit Gundam Version 2.0",
       "platforms": [],
       "availability": "unknown"
     },
@@ -89375,6 +90145,25 @@
       "original_game_title": "Naughty Bear"
     },
     {
+      "id": "naughty-bear-gold-megacadedev",
+      "project_url": "https://github.com/MegaCadeDev/NaughtyBearRecomp",
+      "name": "Naughty Bear Gold Edition / MegaCadeDev",
+      "summary": "A Recompilation for Naughty Bear (Xbox 360) for PC and PS5",
+      "issue_number": 6618,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "naughty-bear",
+        "evidence_urls": [
+          "https://github.com/MegaCadeDev/NaughtyBearRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Naughty Bear",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "nba-hangtime-8bitninja64",
       "project_url": "https://github.com/8bitninja64/HangtimeRecomp",
       "name": "NBA Hangtime / 8bitninja64",
@@ -89646,6 +90435,25 @@
         "source_editions": []
       },
       "original_game_title": "Need for Speed: Carbon",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "need-for-speed-high-stakes-high-speed-4-vanartechlab",
+      "project_url": "https://github.com/VanarTechlab/High-Speed-4",
+      "name": "Need for Speed: High Stakes / High Speed 4 (VanarTechlab)",
+      "summary": "High Speed 4: port nativo para PC de NFS High Stakes (PS1) con PSXRecomp. Necesitas tu propio disco.",
+      "issue_number": 9105,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "need-for-speed-high-stakes",
+        "evidence_urls": [
+          "https://github.com/VanarTechlab/High-Speed-4"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Need for Speed: High Stakes",
       "platforms": [],
       "availability": "unknown"
     },
@@ -90230,6 +91038,25 @@
       "availability": "unknown"
     },
     {
+      "id": "neonoxd-mohrs-xberecomp",
+      "project_url": "https://github.com/neonoxd/MOHRS-XBERecomp",
+      "name": "Medal of Honor: Rising Sun (original Xbox) / MOHRS-XBERecomp (neonoxd)",
+      "summary": "An unofficial native PC port of the original Xbox version of Medal of Honor: Rising Sun",
+      "issue_number": 8959,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "medal-of-honor-rising-sun",
+        "evidence_urls": [
+          "https://github.com/neonoxd/MOHRS-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Medal of Honor: Rising Sun",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "neverball",
       "artwork": {
         "game_id": 51247,
@@ -90719,6 +91546,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "nfs-carbon-ce-mkalkhoven-po-recomp",
+      "project_url": "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp",
+      "name": "Need for Speed: Carbon Collector's Edition (Xbox 360) / mkalkhoven-po Recomp",
+      "summary": "Need for Speed: Carbon Collector's Edition (Xbox 360) statically recompiled for PC with the ReXGlue SDK. Bring your own disc image.",
+      "issue_number": 8774,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "need-for-speed-carbon",
+        "evidence_urls": [
+          "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Need for Speed: Carbon",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "nfs-hot-pursuit-2-ps2-zloikiller",
@@ -94234,6 +95080,25 @@
       }
     },
     {
+      "id": "onedeck-launcher-crash-nitro-komp",
+      "project_url": "https://github.com/onedeck-launcher/crash-nitro-komp",
+      "name": "Crash Nitro Kart (original Xbox) / crash-nitro-komp (onedeck-launcher)",
+      "summary": "Crash Nitro Kart (Xbox), recompiled for PC",
+      "issue_number": 8972,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "crash-nitro-kart",
+        "evidence_urls": [
+          "https://github.com/onedeck-launcher/crash-nitro-komp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Crash Nitro Kart",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "oneup03-banjorecomp3d",
       "project_url": "https://github.com/oneup03/BanjoRecomp3D",
       "name": "Banjo-Kazooie (N64) / BanjoRecomp3D (oneup03)",
@@ -95829,6 +96694,25 @@
         "game_slug": "operation-body-count",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "option-tuning-car-battle-spec-r-jeevesgb-otcbrecomp",
+      "project_url": "https://github.com/JeevesGB/OTCBRecomp",
+      "name": "Option Tuning Car Battle Spec R / OTCBRecomp (JeevesGB)",
+      "summary": "Recomp of Option Tuning Car Battle Spec-R done via https://github.com/RetroPortingToolKit/psxrecomp",
+      "issue_number": 9107,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "option-tuning-car-battle-spec-r",
+        "evidence_urls": [
+          "https://github.com/JeevesGB/OTCBRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Option Tuning Car Battle Spec R",
       "platforms": [],
       "availability": "unknown"
     },
@@ -98564,6 +99448,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "pepperbelly01-aaroas-xberecomp",
+      "project_url": "https://github.com/PepperBelly01/AARoaS-XBERecomp",
+      "name": "America's Army: Rise of a Soldier (original Xbox) / AARoaS-XBERecomp (PepperBelly01)",
+      "summary": "Unofficial native PC port of America's Army: Rise of a Soldier (Xbox), made with Xbox XBE Recomp. No game assets included.",
+      "issue_number": 8963,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "americas-army-rise-of-a-soldier",
+        "evidence_urls": [
+          "https://github.com/PepperBelly01/AARoaS-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "America's Army: Rise of a Soldier",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "pepsiman-cybertwip-pepsiman",
@@ -102973,6 +103876,25 @@
       "availability": "unknown"
     },
     {
+      "id": "poststructural-rocky-recompiled",
+      "project_url": "https://github.com/poststructural/rocky-recompiled",
+      "name": "Rocky (original Xbox) / rocky-recompiled (poststructural)",
+      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "issue_number": 8938,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "rocky",
+        "evidence_urls": [
+          "https://github.com/poststructural/rocky-recompiled"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Rocky",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "potiondweller-azure-dreams-hd-recompilation",
       "name": "Azure Dreams (Azure Dreams HD Recompilation)",
       "summary": "An Azure Dreams port with a recompiled base game and interpreted overlays unless you separately compile them with compile_overlays.py --static. A release ZIP alone does not establish fully static coverage or a full playthrough. The Windows 10 player/source route downloads its framework toolchain, generates base C from your own USA SLUS-00614 PlayStation disc and rebuilds locally. OpenBIOS is bundled. Other player platforms, exact accepted revision/hashes and further BIOS/firmware requirements are unconfirmed. You and the project manage generated files and updates; Portcove has not confirmed setup or gameplay.",
@@ -103625,6 +104547,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "primetimerer-project-grand-tourer-advanced",
+      "project_url": "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced",
+      "name": "Gran Turismo 6 (PS3) / Project-Grand-Tourer-Advanced (PrimeTimerer)",
+      "summary": "Native Windows PC port of Gran Turismo 6 (EU BCES01893, update 1.22): static recompilation and a one-click setup launcher. The game is not included.",
+      "issue_number": 8869,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "gran-turismo-6",
+        "evidence_urls": [
+          "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Gran Turismo 6",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "prince-of-persia-2-the-shadow-and-the-flame-sdlpop2",
@@ -108127,6 +109068,44 @@
       "availability": "unknown"
     },
     {
+      "id": "raycrisis-series-termination-recomp-omegakatana92-raycrisis-series-termination",
+      "project_url": "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp",
+      "name": "RayCrisis: Series Termination / Raycrisis-Series-Termination-Recomp (omegakatana92)",
+      "summary": "A fan made port using mstan's psxrecomp tool and no offcial game assets and the bios as well as the game files arent included in this package.",
+      "issue_number": 3532,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "raycrisis-series-termination",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "RayCrisis: Series Termination",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "rayforce-recomp-omegakatana92-raystorm",
+      "project_url": "https://github.com/omegakatana92/Rayforce-Recomp",
+      "name": "RayStorm / Rayforce-Recomp (omegakatana92)",
+      "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+      "issue_number": 3534,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "raystorm",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Rayforce-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "RayStorm",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "rayman-3-hd-mysteriousaeon",
       "project_url": "https://github.com/MysteriousAeon/rayman3-hd-recompiled",
       "name": "Rayman 3 HD / MysteriousAeon",
@@ -108588,6 +109567,25 @@
         ],
         "source_editions": []
       }
+    },
+    {
+      "id": "real-robots-final-attack-recomp-omegakatana92-real-robots-final-attack",
+      "project_url": "https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp",
+      "name": "Real Robots: Final Attack / Real-Robots-Final-Attack-Recomp (omegakatana92)",
+      "summary": "This is a fan made port for the japanese only game real robots final attack for the sony psx and users must supply with their own rom and iso.",
+      "issue_number": 3517,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "real-robots-final-attack",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Real-Robots-Final-Attack-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Real Robots: Final Attack",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "real-steel-linux-recompilation-thefixinhixon-real-steel",
@@ -111185,6 +112183,25 @@
       "original_game_title": "The World Is Not Enough"
     },
     {
+      "id": "rising-zan-the-samurai-gundam-recomp-omegakatana92-rising-zan-the-samurai-gunman",
+      "project_url": "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp",
+      "name": "Rising Zan: The Samurai Gunman / Rising-Zan-The-Samurai-Gundam-Recomp (omegakatana92)",
+      "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+      "issue_number": 3533,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "rising-zan-the-samurai-gunman",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Rising Zan: The Samurai Gunman",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "rival-schools-nekketsu-seishun-nikki-2-recomp-tolotratlt-shiritsu-justice-gakuen-nekketsu-seishun-nikki-2",
       "name": "Shiritsu Justice Gakuen: Nekketsu Seishun Nikki 2 — rival-schools-nekketsu-seishun-nikki-2-recomp (tolotratlt)",
       "original_game_title": "Shiritsu Justice Gakuen: Nekketsu Seishun Nikki 2",
@@ -113451,6 +114468,25 @@
       "availability": "unknown"
     },
     {
+      "id": "samurai-shodown-warriors-rage-omegakatana",
+      "project_url": "https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp",
+      "name": "Samurai Shodown: Warriors Rage / Omegakatana recomp",
+      "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+      "issue_number": 6715,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "samurai-shodown-warriors-rage",
+        "evidence_urls": [
+          "https://github.com/omegakatana92/Samuai-Shodown-Warriors-Rage-Recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Samurai Shodown: Warriors Rage",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "san-francisco-rush-2049-eu-cris9870",
       "project_url": "https://github.com/Cris9870/rush2049-recomp",
       "name": "San Francisco Rush 2049 Europe / Cris9870",
@@ -113707,6 +114743,25 @@
         "game_slug": "saw-ii-flesh-blood",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "scandro1d-jetpackjoyride-pc-recomp",
+      "project_url": "https://github.com/scandro1d/JetpackJoyride-PC-recomp",
+      "name": "Jetpack Joyride Deluxe (PS3) / JetpackJoyride-PC-recomp (scandro1d)",
+      "summary": "One-click Windows builder for a native PC port of Jetpack Joyride Deluxe (US, v1.02) for PS3, made from your own game files with ps3recomp.",
+      "issue_number": 8852,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "jetpack-joyride-deluxe",
+        "evidence_urls": [
+          "https://github.com/scandro1d/JetpackJoyride-PC-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Jetpack Joyride Deluxe",
       "platforms": [],
       "availability": "unknown"
     },
@@ -116932,6 +117987,25 @@
       "availability": "unknown"
     },
     {
+      "id": "serious-sam-next-encounter-silly-reencounter",
+      "project_url": "https://github.com/takoshero96/Silly-ReEncounter",
+      "name": "Serious Sam: Next Encounter / Silly ReEncounter (takoshero96)",
+      "summary": "This is an Unofficial PC port of Serious Sam: Next Encounter (GameCube, 2004), made by recompiling the game's code to native x64. Your own legally acquired Rev 1 US rom or PAL rom is required; the game is built on your PC and no game code is distributed.",
+      "issue_number": 7108,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "serious-sam-next-encounter",
+        "evidence_urls": [
+          "https://github.com/takoshero96/Silly-ReEncounter"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Serious Sam: Next Encounter",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "serious-sam-the-first-encounter-serioussamclassic",
       "name": "Serious Sam: The First Encounter (SeriousSamClassic)",
       "summary": "Prepare Serious Sam: The First Encounter through its upstream player using your own original files. Setup, profiles and updates stay upstream-owned.",
@@ -118383,6 +119457,25 @@
         "game_slug": "silhouette-mirage",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "silntravn-zelda64recompcn",
+      "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
+      "name": "The Legend of Zelda: Majora's Mask (N64) / Zelda64RecompCN (SilntRavn)",
+      "summary": "Zelda64Recomp月陨中文启动器，在完全汉化的基础上添加了许多原版没有的实用功能。Zelda64RecompCN builds upon the full‑Chinese localization and adds numerous practical features absent from the original launcher.",
+      "issue_number": 9007,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-majoras-mask",
+        "evidence_urls": [
+          "https://github.com/SilntRavn/Zelda64RecompCN"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Legend of Zelda: Majora's Mask",
       "platforms": [],
       "availability": "unknown"
     },
@@ -120288,6 +121381,25 @@
         "game_slug": "fire-n-ice",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "sombertwilight-maker-fatal-frame-1-xbox-port",
+      "project_url": "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port",
+      "name": "Fatal Frame (original Xbox) / Fatal-Frame-1-Xbox-Port (sombertwilight-maker)",
+      "summary": "Play Fatal Frame 1 XBOX Version on pc!",
+      "issue_number": 8942,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "fatal-frame",
+        "evidence_urls": [
+          "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Fatal Frame",
       "platforms": [],
       "availability": "unknown"
     },
@@ -127635,6 +128747,25 @@
       }
     },
     {
+      "id": "stronghold-crusader-openshc",
+      "project_url": "https://github.com/sourcehold/OpenSHC",
+      "name": "Stronghold Crusader / OpenSHC (sourcehold)",
+      "summary": "An open source re-implementation of Stronghold Crusader",
+      "issue_number": 6919,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "stronghold-crusader",
+        "evidence_urls": [
+          "https://github.com/sourcehold/OpenSHC"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Stronghold Crusader",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "stunt-double-reignition-giangra-stuntman-ignition",
       "artwork": {
         "game_id": 2783,
@@ -132465,6 +133596,44 @@
       "availability": "unknown"
     },
     {
+      "id": "technicrain0-rekanged",
+      "project_url": "https://github.com/technicrain0/ReKANGED",
+      "name": "True Crime: Streets of LA (original Xbox) / ReKANGED (technicrain0)",
+      "summary": "An unofficial Xbox PC Port of True Crime: Streets of LA via Static Recompilation",
+      "issue_number": 8960,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "true-crime-streets-of-la",
+        "evidence_urls": [
+          "https://github.com/technicrain0/ReKANGED"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "True Crime: Streets of LA",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
+      "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
+      "name": "Sonic Heroes (GameCube) / teclilla18 Switch-first static recomp",
+      "summary": "Sonic Heroes (GameCube) native port by static recompilation: Switch first, then PC, Android, Linux, iOS. Work in progress, no release yet. Bring your own disc.",
+      "issue_number": 5198,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "sonic-heroes",
+        "evidence_urls": [
+          "https://github.com/teclilla18/sonic-heroes-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Sonic Heroes",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "tecmo-world-cup-98-mapacheopi",
       "project_url": "https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98",
       "name": "Tecmo World Cup '98 / Windows recomp",
@@ -134203,6 +135372,25 @@
         "game_slug": "tfx--1",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "tgp482-rdr-xberecomp",
+      "project_url": "https://github.com/TGP482/RDR-XBERecomp",
+      "name": "Red Dead Revolver (original Xbox) / RDR-XBERecomp (TGP482)",
+      "summary": "An unofficial original Xbox version PC port of Red Dead Revolver via static recompilation.",
+      "issue_number": 8947,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "red-dead-revolver",
+        "evidence_urls": [
+          "https://github.com/TGP482/RDR-XBERecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Red Dead Revolver",
       "platforms": [],
       "availability": "unknown"
     },
@@ -140075,6 +141263,25 @@
       "availability": "unknown"
     },
     {
+      "id": "tom-clancy-s-ghost-recon-2-summit-strike-summitstrike-recomp-elkev118",
+      "project_url": "https://github.com/ElKev118/summitstrike-recomp",
+      "name": "Tom Clancy's Ghost Recon 2: Summit Strike / summitstrike-recomp",
+      "summary": "Native Windows port of Tom Clancy's Ghost Recon 2: Summit Strike (Xbox) via static recompilation — Vulkan renderer, up to 6x resolution, SMAA, FSR 1. Bring your own game files",
+      "issue_number": 8683,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "tom-clancys-ghost-recon-2-summit-strike",
+        "evidence_urls": [
+          "https://github.com/ElKev118/summitstrike-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Tom Clancy's Ghost Recon 2: Summit Strike",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "tom-clancy-s-rainbow-six-3-xbox-static-recompilation-phobos665-tom-clancy-s-rainbow-six-3-xbox",
       "artwork": {
         "game_id": 9891,
@@ -141068,6 +142275,25 @@
         "game_slug": "torchlight",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "torchlight-xbla-retrogameworld-recomp",
+      "project_url": "https://github.com/retrogameworld/TorchlightRecomp",
+      "name": "Torchlight (Xbox 360 XBLA) / Torchlight Recompiled (retrogameworld)",
+      "summary": "Torchlight Xbox 360 Recomp",
+      "issue_number": 8783,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "torchlight",
+        "evidence_urls": [
+          "https://github.com/retrogameworld/TorchlightRecomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Torchlight",
       "platforms": [],
       "availability": "unknown"
     },
@@ -144747,6 +145973,25 @@
       ]
     },
     {
+      "id": "undecuple-paatii-neko",
+      "project_url": "https://github.com/undecuple/paatii-neko",
+      "name": "Toro! Let's Party! (PS3) / paatii-neko (undecuple)",
+      "summary": "パーティー猫！ (Paatii Neko!): PC port of TORO! Let's Party! (PS3) by static recompilation",
+      "issue_number": 8840,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "toro-lets-party",
+        "evidence_urls": [
+          "https://github.com/undecuple/paatii-neko"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Toro! Let's Party!",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "undecuple-project-helghast-killzone-3",
       "project_url": "https://github.com/undecuple/project-helghast",
       "name": "Killzone 3 (PS3) / Project Helghast (undecuple)",
@@ -148005,6 +149250,25 @@
       "availability": "unknown"
     },
     {
+      "id": "vistalargagames-sin-and-punishment-quest-vr",
+      "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
+      "name": "Sin & Punishment (N64) / Sin-and-Punishment-Quest-VR (VistaLargaGames)",
+      "summary": "Sin and Punishment in VR on Meta Quest 3 (standalone APK). Bring your own ROM.",
+      "issue_number": 9085,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "sin-and-punishment",
+        "evidence_urls": [
+          "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Sin & Punishment",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "visy-bloodborne-windows",
       "project_url": "https://github.com/visy/bloodborne_pc_windows_port",
       "name": "Bloodborne / Windows co-op port (visy)",
@@ -149358,6 +150622,44 @@
       "availability": "unknown"
     },
     {
+      "id": "warrior-kings-battles-wkbre",
+      "project_url": "https://github.com/AdrienTD/wkbre",
+      "name": "Warrior Kings: Battles / wkbre (AdrienTD)",
+      "summary": "Warrior Kings (Battles) game engine reimplementation / recreation",
+      "issue_number": 7092,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "warrior-kings-battles",
+        "evidence_urls": [
+          "https://github.com/AdrienTD/wkbre"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Warrior Kings: Battles",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "warrior-kings-wkbre",
+      "project_url": "https://github.com/AdrienTD/wkbre",
+      "name": "Warrior Kings / wkbre (AdrienTD)",
+      "summary": "Warrior Kings (Battles) game engine reimplementation / recreation",
+      "issue_number": 7089,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "warrior-kings",
+        "evidence_urls": [
+          "https://github.com/AdrienTD/wkbre"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Warrior Kings",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "warzone-2100-official-maintained-source-port",
       "artwork": {
         "game_id": 51297,
@@ -150352,6 +151654,25 @@
       }
     },
     {
+      "id": "wii-play-nikman800-native-pc",
+      "project_url": "https://github.com/Nikman800/wiiplay-pc",
+      "name": "Wii Play (Wii) / Wii Play PC (Nikman800)",
+      "summary": "PC port of the Wii Play decompilation (private, work in progress)",
+      "issue_number": 8748,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "wii-play",
+        "evidence_urls": [
+          "https://github.com/Nikman800/wiiplay-pc"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Wii Play",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "wii-play-tanks-rebirth",
       "artwork": {
         "game_id": 357342,
@@ -150530,6 +151851,25 @@
           }
         ]
       }
+    },
+    {
+      "id": "wiluss-btvs-recomp",
+      "project_url": "https://github.com/wiluss/btvs-recomp",
+      "name": "Buffy the Vampire Slayer (original Xbox) / btvs-recomp (wiluss)",
+      "summary": "Independent Buffy the Vampire Slayer (Xbox, 2002) recompilation for Apple Silicon",
+      "issue_number": 8929,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "buffy-the-vampire-slayer",
+        "evidence_urls": [
+          "https://github.com/wiluss/btvs-recomp"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Buffy the Vampire Slayer",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "wing-commander-ii-wc2-re",
@@ -155549,6 +156889,25 @@
         ]
       },
       "original_game_title": "Sonic R"
+    },
+    {
+      "id": "zippingrocks-destroy-all-humans-2005-static-recompilation",
+      "project_url": "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation",
+      "name": "Destroy All Humans! (2005) (original Xbox) / Destroy-All-Humans-2005-Static-Recompilation (Zippingrocks)",
+      "summary": "This is a vibe coded Destroy All Humans Static Recompilation, yeah I know it might bum some people out but nobody is gonna do and I at least want to make sure this is as accurate as humanly possible and as mod friendly as possible.",
+      "issue_number": 8918,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "destroy-all-humans",
+        "evidence_urls": [
+          "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Destroy All Humans!",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "zoids-legacy-thearturord",
