@@ -94,6 +94,26 @@ export function matchesReceiptNestedNamePattern(pattern: string, ref: string) {
   return receiptNestedNamePatternList.includes(pattern) && fnmatchPathname(pattern, ref);
 }
 
+// Owner decision on #1422 (2026-11-29): a tag named exactly a receipt prefix,
+// such as `refs/tags/portcove-production-prepared`, matches no receipt
+// pattern, so any writer could create it. Git then refuses every receipt below
+// it (a ref cannot be both a file and a directory), so nobody may create one.
+// A GitHub ruleset include without `*`, `?` or brackets is an exact ref under
+// `File.fnmatch`, so these names never match a receipt (`.../v1.0.0`), a
+// nested name or the sibling namespace by prefix. Release consumers do not
+// require this policy.
+export function receiptBareNameRefs(namespace: string) {
+  return receiptTagPatterns(namespace).map((pattern) => pattern.slice(0, -"/*".length));
+}
+
+export const receiptBareNameRefList: readonly string[] =
+  receiptTagNamespaces.flatMap(receiptBareNameRefs);
+
+/** Interprets only the ratified bare receipt names: exact equality. */
+export function matchesReceiptBareName(pattern: string, ref: string) {
+  return receiptBareNameRefList.includes(pattern) && fnmatchPathname(pattern, ref);
+}
+
 export const releaseOwner = {
   actor_type: "User",
   actor_id: 43177418,
