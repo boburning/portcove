@@ -4910,7 +4910,7 @@ export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
     const registered = handoff && handoffEntry(handoff.kind);
     const action =
       handoff && entry.state === "needs-attention"
-        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (dispatch disabled)`
+        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${registered?.agent_route ? `agent route: ${registered.agent_route.scope}` : "owner action; dispatch disabled"})`
         : "";
     return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}`;
   };

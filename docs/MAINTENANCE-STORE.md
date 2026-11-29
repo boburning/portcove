@@ -1466,9 +1466,24 @@ condition and existing executor.
 **Executor contract.** `handoffContracts` in the same module gives every kind a
 typed contract. It is pure data and a pure reducer, `applyHandoffEvent`. It
 reads no store, makes no network call, uses no credential and dispatches
-nothing. Dispatch stays `disabled` for all six kinds, and a test asserts it.
-That includes the three routine kinds: their dispatch also stays disabled
-until the owner explicitly decides how executor credentials are delegated.
+nothing. Store-driven dispatch stays `disabled` for all six kinds, and a test
+asserts it.
+
+**Agent routes.** On 2026-11-29 the owner authorized a daily agent executor
+(#9530). It reads the delivered digest on #4129 and acts through the owner
+account's existing guarded-merge route. It uses no new credential. Each
+registry entry's `agent_route` states its scope, and both the report's next
+action and the digest show it:
+
+| Kind                                                      | Route      | What the executor may do                                                                                                   |
+| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `release-health-condition`, `upstream-observer-exception` | `deliver`  | Open and guarded-merge the accounting or fix PR. The original scheduled report or retained checkpoint remains the receipt. |
+| `release-content-finding`                                 | `prepare`  | Open the hold or accounting PR. It merges only after a person confirms the finding.                                        |
+| `release-health-relocation`                               | `evidence` | Dispatch the read-only `upstream-relocation-evidence.yml`. The rename stays a reviewed catalog change.                     |
+| `hosted-intake-blocked`, `hosted-intake-holds`            | none       | Owner-only: they spend the Project credential and change intake decisions.                                                 |
+
+The store still clears a handoff only from its original receipt. An agent PR or
+dispatch is never recorded as completion.
 
 - **Deciding facts:** the source, the stored facts, the condition fields covered
   by the assessment's `input_digest` and the excluded fields. They match the
