@@ -72,8 +72,29 @@
     "original_game": {
       "format_version": 1,
       "id": "heroes-of-might-and-magic-iii",
-      "evidence_urls": ["https://vcmi.eu/download/", "https://github.com/vcmi/vcmi"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://vcmi.eu/download/",
+        "https://github.com/vcmi/vcmi",
+        "https://github.com/vcmi/vcmi/blob/48573209308dd002782c783f6d9756f6272c6ef2/docs/players/Installation_Windows.md#L21-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "heroes-of-might-and-magic-iii-complete-pc",
+          "title": "Heroes of Might and Magic III (PC, Complete)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/vcmi/vcmi/blob/48573209308dd002782c783f6d9756f6272c6ef2/docs/players/Installation_Windows.md#L21-L35"
+          ]
+        },
+        {
+          "id": "heroes-of-might-and-magic-iii-shadow-of-death-pc",
+          "title": "Heroes of Might and Magic III (PC, Shadow of Death)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/vcmi/vcmi/blob/48573209308dd002782c783f6d9756f6272c6ef2/docs/players/Installation_Windows.md#L21-L35"
+          ]
+        }
+      ]
     }
   },
   "listing_inherit_asset_hints": ["windows-x86-64"],

@@ -53,9 +53,19 @@
       "id": "wing-commander",
       "evidence_urls": [
         "https://github.com/neuromancer/wc1-re/tree/4462524b5ecb8a42f19b74ff141cc4240466ace8",
-        "https://github.com/neuromancer/wc1-re"
+        "https://github.com/neuromancer/wc1-re",
+        "https://github.com/neuromancer/wc1-re/blob/4cddb69a9142ad385d7910dc4a502ef2e6411936/README.md#L3-L8"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "wing-commander-pc-kilrathi-saga-1996",
+          "title": "Wing Commander: The Kilrathi Saga (PC, 1996)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/neuromancer/wc1-re/blob/4cddb69a9142ad385d7910dc4a502ef2e6411936/README.md#L3-L8"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

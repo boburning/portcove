@@ -44,9 +44,21 @@
       "id": "vyruz-destruction-of-the-untel-empire",
       "evidence_urls": [
         "https://github.com/Solessfir/OpenVyruz/blob/50531e25bc669c540ec462cb479dd3399803605b/README.md",
-        "https://github.com/Solessfir/OpenVyruz"
+        "https://github.com/Solessfir/OpenVyruz",
+        "https://github.com/Solessfir/OpenVyruz/blob/50531e25bc669c540ec462cb479dd3399803605b/README.md#L3-L13",
+        "https://github.com/Solessfir/OpenVyruz/blob/50531e25bc669c540ec462cb479dd3399803605b/Docs/DataFormats.md#L14-L17"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "vyruz-destruction-of-the-untel-empire-windows",
+          "title": "Vyruz: Destruction of the Untel Empire (Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Solessfir/OpenVyruz/blob/50531e25bc669c540ec462cb479dd3399803605b/README.md#L3-L13",
+            "https://github.com/Solessfir/OpenVyruz/blob/50531e25bc669c540ec462cb479dd3399803605b/Docs/DataFormats.md#L14-L17"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

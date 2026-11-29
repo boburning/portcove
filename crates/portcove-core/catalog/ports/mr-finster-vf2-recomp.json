@@ -57,9 +57,21 @@
       "id": "virtua-fighter-2",
       "evidence_urls": [
         "https://github.com/mr-finster/vf2-recomp/blob/5e8bb67fa5235e2c0df843c8651049e6a785a89e/README.md",
-        "https://github.com/mr-finster/vf2-recomp"
+        "https://github.com/mr-finster/vf2-recomp",
+        "https://github.com/mr-finster/vf2-recomp/blob/5e8bb67fa5235e2c0df843c8651049e6a785a89e/README.md#L5-L6",
+        "https://github.com/mr-finster/vf2-recomp/blob/5e8bb67fa5235e2c0df843c8651049e6a785a89e/README.md#L33-L40"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "virtua-fighter-2-arcade-model-2-v2-1",
+          "title": "Virtua Fighter 2 (Arcade, Model 2, 1994, MAME vf2 Version 2.1)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/mr-finster/vf2-recomp/blob/5e8bb67fa5235e2c0df843c8651049e6a785a89e/README.md#L5-L6",
+            "https://github.com/mr-finster/vf2-recomp/blob/5e8bb67fa5235e2c0df843c8651049e6a785a89e/README.md#L33-L40"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
