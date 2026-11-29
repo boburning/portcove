@@ -665,7 +665,7 @@ mod tests {
                 }],
                 &[],
                 &[],
-                &[key.clone()],
+                std::slice::from_ref(&key),
                 None,
             )
             .unwrap();
@@ -705,7 +705,7 @@ mod tests {
                 vec![],
                 &[regression("game-a", 2)],
                 &[],
-                &[key.clone()],
+                std::slice::from_ref(&key),
                 Some("game-a"),
             )
             .unwrap();
