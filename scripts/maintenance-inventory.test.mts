@@ -430,12 +430,11 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     /steps\.report\.outcome == 'success' && inputs\.purpose != 'verify-recovery' && format\('maintenance-report-\{0\}-\{1\}', github\.run_id, github\.run_attempt\)/u,
   );
   const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
-  assert.match(post.run!, /portcove-maintenance-digest sha256:\$sha/u);
   assert.match(
     post.run!,
-    /--paginate "repos\/\$GITHUB_REPOSITORY\/issues\/\$DIGEST_ISSUE\/comments\?per_page=100"/u,
+    /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
   );
-  assert.match(post.run!, /if \[\[ -z "\$url" \]\]; then/u);
+  assert.match(post.run!, /receipt=\$\(jq -er \.receipt/u);
   const acknowledge = delivery.steps.find(
     (step) => step.name === "Acknowledge the delivered notifications",
   )!;

@@ -914,31 +914,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          digest="$DIGEST_DIR/digest.json"
-          jq -e '.format == "portcove-maintenance-digest" and .format_version == 1 and (.entries | length) > 0' \
-            "$digest" > /dev/null
-          sha=$(sha256sum "$digest" | cut -d' ' -f1)
-          marker="<!-- portcove-maintenance-digest sha256:$sha -->"
-          url=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$DIGEST_ISSUE/comments?per_page=100" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .html_url" \
-            | head -n 1)
-          if [[ -z "$url" ]]; then
-            python3 - "$DIGEST_DIR/digest.md" "$digest" "$marker" "$RUN_URL" > work/maintenance-delivery/comment.md <<'PY'
-          import json, sys
-          markdown, digest, marker, run = sys.argv[1:]
-          entries = len(json.load(open(digest, encoding="utf-8"))["entries"])
-          text = open(markdown, encoding="utf-8").read()
-          limit = 60000
-          if len(text) > limit:
-              text = text[: text.rfind("\n", 0, limit) + 1]
-              text += f"\n_Truncated. The complete digest is in the run's maintenance report artifact._\n"
-          print(f"### Maintenance changes: {entries}\n\nScheduled run: {run}\n\n{text}\n{marker}")
-          PY
-            url=$(jq -n --rawfile body work/maintenance-delivery/comment.md '{body: $body}' \
-              | gh api "repos/$GITHUB_REPOSITORY/issues/$DIGEST_ISSUE/comments" --input - --jq .html_url)
-          fi
-          [[ "$url" =~ ^https://github\.com/[^[:space:]]+#issuecomment-[0-9]+$ ]]
-          echo "receipt=$url" >> "$GITHUB_OUTPUT"
+          node scripts/maintenance-digest-delivery.mts "$DIGEST_DIR" "$GITHUB_REPOSITORY" "$DIGEST_ISSUE" "$RUN_URL" \
+            > work/maintenance-delivery/delivery.json
+          echo "receipt=$(jq -er .receipt work/maintenance-delivery/delivery.json)" >> "$GITHUB_OUTPUT"
       - name: Acknowledge the delivered notifications
         timeout-minutes: 5
         env:

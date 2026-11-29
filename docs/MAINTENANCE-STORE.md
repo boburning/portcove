@@ -1875,8 +1875,9 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
     return to an earlier result. A handoff entry also carries its recorded
     condition as `handoff_condition` (null for other subjects).
 - The scheduled workflow's `deliver-digest` job delivers a non-empty digest
-  rendered from that run's report. It posts one comment on #4129 with the
-  workflow token (`issues: write` only) and acknowledges with the comment URL
+  rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
+  posts one comment on #4129 through the shared GitHub client with the
+  workflow token (`issues: write` only; requests limited to that issue's comments) and acknowledges with the comment URL
   as the receipt. The comment ends with the digest file's SHA-256 marker. A
   retry with the same digest finds that marker and reuses the comment instead
   of posting again. A digest with no entries posts nothing, so an unchanged
