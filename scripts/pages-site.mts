@@ -1010,7 +1010,15 @@ export type StagedFile = {
 };
 
 export type Parity = {
-  status: "clean" | "failed" | "raced" | "covered" | "unavailable" | "bound" | "workflow";
+  status:
+    | "clean"
+    | "failed"
+    | "raced"
+    | "covered"
+    | "unavailable"
+    | "deferred"
+    | "bound"
+    | "workflow";
   detail: string;
 };
 
@@ -1174,21 +1182,50 @@ export function gitPort(checkout: string, remote = "origin"): PagesGit {
     return result.stdout.trim();
   };
   // A walk asks the same ancestry questions for every link (one run commit
-  // per producer run); answers are cached for this process.
+  // per producer run). Commit-to-commit answers never change, so they are
+  // cached for the job (F1): each `pages-site.mts` step reuses them.
   let shallowFlag: boolean | undefined;
   const shallow = () =>
     (shallowFlag ??=
       spawn("git", ["-C", checkout, "rev-parse", "--is-shallow-repository"]).stdout.trim() !==
       "false");
+  const ancestryFile = jobFile("pages-ancestry-cache.json");
   const ancestry = new Map<string, boolean>();
+  if (ancestryFile && existsSync(ancestryFile)) {
+    try {
+      for (const [key, value] of JSON.parse(readFileSync(ancestryFile, "utf8")) as [
+        string,
+        boolean,
+      ][])
+        if (typeof value === "boolean") ancestry.set(key, value);
+    } catch {
+      // An unreadable cache is ignored; Git and the API are the source.
+    }
+  }
   const isAncestor = (older: string, newer: string) => {
     const key = `${older} ${newer}`;
     const known = ancestry.get(key);
     if (known !== undefined) return known;
     const answer = readAncestry(older, newer);
     // Remote-tracking refs move with fetches; cache only commit-to-commit answers.
-    if (gitOid.test(newer)) ancestry.set(key, answer);
+    if (gitOid.test(newer)) {
+      ancestry.set(key, answer);
+      if (ancestryFile) writeFileSync(ancestryFile, JSON.stringify([...ancestry]));
+    }
     return answer;
+  };
+  /** `main` resolved to its commit, so `onMain` answers are cacheable. */
+  const mainCommit = () => {
+    const result = spawn("git", [
+      "-C",
+      checkout,
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `refs/remotes/${remote}/main^{commit}`,
+    ]);
+    const oid = result.stdout.trim();
+    return result.status === 0 && gitOid.test(oid) ? oid : `refs/remotes/${remote}/main`;
   };
   const readAncestry = (older: string, newer: string) => {
     if (older === newer) return true;
@@ -1203,6 +1240,7 @@ export function gitPort(checkout: string, remote = "origin"): PagesGit {
     if (!gitOid.test(older) || !/^[0-9a-f]{40}$|^main$|^gh-pages$/u.test(target))
       throw new EvidenceUnknown(`ancestry of ${older} is unreadable`);
     const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
+    apiBudget().charge(`the ancestry of ${older}`);
     const result = spawn("curl", [
       "-fsS",
       "--retry",
@@ -1306,7 +1344,7 @@ export function gitPort(checkout: string, remote = "origin"): PagesGit {
         return false;
       throw new Error(`pages-state push failed: ${String(result.stderr).trim().slice(0, 400)}`);
     },
-    onMain: (commit) => isAncestor(commit, `refs/remotes/${remote}/main`),
+    onMain: (commit) => isAncestor(commit, mainCommit()),
     isAncestor,
     pinNames(commit) {
       if (spawn("git", ["-C", checkout, "cat-file", "-e", `${commit}^{commit}`]).status !== 0)
@@ -1360,7 +1398,8 @@ export function parseSkipList(text: string) {
   return (skip.skip as { commit: string }[]).map(({ commit }) => commit);
 }
 
-async function api(pathname: string, init: RequestInit = {}) {
+async function api(pathname: string, init: RequestInit = {}, enforce = true) {
+  apiBudget().charge(pathname.split("?")[0]!, enforce);
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
   return fetch(pathname.startsWith("https://") ? pathname : `https://api.github.com${pathname}`, {
     ...init,
@@ -1386,22 +1425,75 @@ async function apiJson(pathname: string) {
   return (await response.json()) as Record<string, unknown>;
 }
 
-/** API calls the evidence reads of one job may spend (PH-19): producers 40,
- * the reconciler 150 (`PORTCOVE_PAGES_EVIDENCE_BUDGET`). */
-export const producerEvidenceBudget = 40;
-function evidenceBudget() {
-  const value = Number(process.env.PORTCOVE_PAGES_EVIDENCE_BUDGET);
-  return Number.isSafeInteger(value) && value > 0 ? value : producerEvidenceBudget;
+/** GitHub REST calls one job may spend (PH-19): producers 60, the reconciler
+ * 150 (`PORTCOVE_PAGES_EVIDENCE_BUDGET`), at most `maximumEvidenceBudget`. */
+export const producerEvidenceBudget = 60;
+export const maximumEvidenceBudget = 900;
+export function evidenceBudget(value = process.env.PORTCOVE_PAGES_EVIDENCE_BUDGET) {
+  if (value === undefined || value === "") return producerEvidenceBudget;
+  const budget = /^[0-9]+$/u.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(budget) || budget < 1 || budget > maximumEvidenceBudget)
+    throw new Error(
+      `PORTCOVE_PAGES_EVIDENCE_BUDGET must be an integer from 1 to ${maximumEvidenceBudget}, not ${JSON.stringify(value)}`,
+    );
+  return budget;
+}
+function jobFile(name: string) {
+  return process.env.RUNNER_TEMP ? path.join(process.env.RUNNER_TEMP, name) : undefined;
 }
 function evidenceCacheFile() {
-  return process.env.RUNNER_TEMP
-    ? path.join(process.env.RUNNER_TEMP, "pages-evidence-cache.json")
-    : undefined;
+  return jobFile("pages-evidence-cache.json");
+}
+
+/** PH-19: every GitHub REST call of one job, counted across its steps (the
+ * file carries the count from one `pages-site.mts` process to the next).
+ * Past the limit an enforced call stops with `POINTER_EVIDENCE_DEFERRED`; the
+ * Pages source read is counted but never refused, because it selects the
+ * route. */
+export class ApiBudget {
+  private memory = 0;
+  private charged = 0;
+  readonly limit: number;
+  readonly file: string | undefined;
+  constructor(limit: number, file: string | undefined) {
+    this.limit = limit;
+    this.file = file;
+  }
+  get spent() {
+    if (!this.file || !existsSync(this.file)) return this.memory;
+    try {
+      const value = Number(
+        (JSON.parse(readFileSync(this.file, "utf8")) as { calls?: unknown }).calls,
+      );
+      return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    } catch {
+      return 0;
+    }
+  }
+  /** Calls charged by this process. */
+  get local() {
+    return this.charged;
+  }
+  charge(label: string, enforce = true) {
+    const spent = this.spent;
+    if (enforce && spent >= this.limit)
+      throw new PagesStateError(
+        "POINTER_EVIDENCE_DEFERRED",
+        `this job spent its ${this.limit}-call GitHub API budget before ${label}; checkpoints are stale (run the reconciler, or dispatch it with a larger evidence_budget)`,
+      );
+    this.memory = spent + 1;
+    this.charged += 1;
+    if (this.file) writeFileSync(this.file, JSON.stringify({ calls: spent + 1 }));
+  }
+}
+let jobBudget: ApiBudget | undefined;
+export function apiBudget() {
+  return (jobBudget ??= new ApiBudget(evidenceBudget(), jobFile("pages-api-budget.json")));
 }
 
 /** The Pages API's build type. Anything unreadable stops the run (fail closed). */
 export async function pagesBuildType(): Promise<"legacy" | "workflow"> {
-  const response = await api(`/repos/${repository}/pages`);
+  const response = await api(`/repos/${repository}/pages`, {}, false);
   if (!response.ok)
     throw new PagesStateError("PAGES_API", `the Pages API returned ${response.status}`);
   const value: unknown = await response.json();
@@ -1438,7 +1530,8 @@ export async function servedGeneration(): Promise<string | null> {
 export async function collectEvidence(
   chain: readonly PointerCommit[],
   options: {
-    budget?: number;
+    /** With `api`: the budget the injected calls are charged to. */
+    budget?: ApiBudget;
     cacheFile?: string | undefined;
     api?: (pathname: string) => Promise<Record<string, unknown> | null>;
     served?: () => Promise<string | null>;
@@ -1447,23 +1540,17 @@ export async function collectEvidence(
   const artifacts = new Map<number, ArtifactEvidence | null>();
   const runs = new Map<number, RunEvidence | null>();
   const tags = new Map<string, string | null>();
-  // PH-19: bounded against the repository's shared GITHUB_TOKEN limit of
-  // 1,000 REST requests an hour. The budget covers a whole job (the cache file
-  // carries the count between its steps); a stale checkpoint ends the read
-  // with a typed deferral, never an unbounded walk.
-  const budget = options.budget ?? evidenceBudget();
-  const api = options.api ?? apiJson;
-  let calls = 0;
-  // Artifacts and runs that exist do not change within a job: steps share them.
+  // PH-19: every call is charged to the job's budget (`apiBudget`), so a
+  // stale checkpoint ends the read with a typed deferral, never an unbounded
+  // walk. Artifact and run facts that exist do not change within a job, so
+  // the cache file shares them between its steps.
   const cacheFile = options.cacheFile ?? evidenceCacheFile();
   if (cacheFile && existsSync(cacheFile)) {
     try {
       const cached = JSON.parse(readFileSync(cacheFile, "utf8")) as {
-        calls?: number;
         artifacts?: [number, ArtifactEvidence][];
         runs?: [number, RunEvidence][];
       };
-      calls = Number.isSafeInteger(cached.calls) ? cached.calls! : 0;
       for (const [id, value] of cached.artifacts ?? []) artifacts.set(id, value);
       for (const [id, value] of cached.runs ?? []) runs.set(id, value);
     } catch {
@@ -1475,22 +1562,20 @@ export async function collectEvidence(
       writeFileSync(
         cacheFile,
         JSON.stringify({
-          calls,
           artifacts: [...artifacts].filter(([, value]) => value !== null),
           runs: [...runs].filter(([, value]) => value !== null),
         }),
       );
   };
   const spend = async (pathname: string) => {
-    if (calls >= budget) {
+    try {
+      if (!options.api) return await apiJson(pathname);
+      options.budget?.charge(pathname);
+      return await options.api(pathname);
+    } catch (error) {
       saveCache();
-      throw new PagesStateError(
-        "POINTER_EVIDENCE_DEFERRED",
-        `the evidence reads reached this job's ${budget}-call budget before the newest checkpoint; checkpoints are stale (run the reconciler, or dispatch it with a larger evidence_budget)`,
-      );
+      throw error;
     }
-    calls += 1;
-    return api(pathname);
   };
   const fetchArtifact = async (ref: ArtifactRef) => {
     if (!artifacts.has(ref.artifact_id)) {
@@ -1595,6 +1680,7 @@ export function artifactStore(): ArtifactStore {
       mkdirSync(directory, { recursive: true });
       const zip = `${directory}.zip`;
       const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
+      apiBudget().charge(`artifact ${ref.artifact_id} download`);
       const result = spawn("curl", [
         "-fsSL",
         "--retry",
@@ -2149,9 +2235,12 @@ export async function recordCheckpoint(
   throw new PagesStateError("PAGES_STATE_CONTENDED", "could not record the checkpoint");
 }
 
-/** Whether `generation` is `newer` or one of its predecessors on the chain. */
+/** Whether `generation` is `newer` or one of its predecessors by content:
+ * the walk follows each header's `previous` from `newer`, never Git ancestry,
+ * so a generation that a repair skipped (its successor composes on the last
+ * verified generation) is never contained. */
 export function chainContains(git: PagesGit, tip: string, newer: string, generation: string) {
-  let seen = false;
+  const previous = new Map<string, string | null>();
   for (const entry of git.history(tip, walkBound)) {
     let pointer: Pointer;
     try {
@@ -2159,8 +2248,15 @@ export function chainContains(git: PagesGit, tip: string, newer: string, generat
     } catch {
       continue;
     }
-    if (pointer.generation === newer) seen = true;
-    if (seen && pointer.generation === generation) return true;
+    if (!previous.has(pointer.generation))
+      previous.set(pointer.generation, pointer.header.previous);
+  }
+  const seen = new Set<string>();
+  for (let current: string | null = newer; current && !seen.has(current);) {
+    if (current === generation) return true;
+    seen.add(current);
+    if (!previous.has(current)) return false;
+    current = previous.get(current)!;
   }
   return false;
 }
@@ -2703,10 +2799,20 @@ async function main(argv: string[]) {
         state = await read();
       } catch (error) {
         if (mode === "workflow") throw error;
-        const staged = { parity: { status: "unavailable", detail: errorMessage(error) } };
+        // B2: a deferred mirror is red (after the publication, never blocking
+        // it); recovery is a reconcile dispatched with a larger
+        // evidence_budget, whose dry run checkpoints the verified tip.
+        const deferred =
+          error instanceof PagesStateError && error.code === "POINTER_EVIDENCE_DEFERRED";
+        const status = deferred ? "deferred" : "unavailable";
+        const staged = { parity: { status, detail: errorMessage(error) } };
         writeFileSync(values.staged ?? `${values.out}.json`, JSON.stringify(staged));
-        summary(`::warning::Pages parity unavailable: ${errorMessage(error)}`);
-        return output({ upload: false, parity: "unavailable" });
+        summary(
+          deferred
+            ? `::error title=Pages parity deferred::${errorMessage(error)}. Recovery: dispatch pages-deploy.yml with evidence_budget (RELEASING, API budget).`
+            : `::warning::Pages parity unavailable: ${errorMessage(error)}`,
+        );
+        return output({ upload: false, parity: status });
       }
       let legacyCommit: string | null = null;
       let legacyParent: string | null = null;
@@ -2732,7 +2838,7 @@ async function main(argv: string[]) {
       writeFileSync(values.staged ?? `${values.out}.json`, `${JSON.stringify(staged, null, 2)}\n`);
       if (staged.rehearsal_raced) {
         summary(
-          `::warning title=Pages rehearsal raced::${staged.rehearsal_raced}; this rehearsal does not count toward the switch gate.`,
+          `::warning title=Pages rehearsal raced::Rehearsal: raced. ${staged.rehearsal_raced}; this rehearsal does not count toward the switch gate.`,
         );
         return output({ upload: false, rehearsal: "raced" });
       }
@@ -2838,9 +2944,13 @@ async function main(argv: string[]) {
         summary(
           `Dry run: generation ${pointer.generation} ${equal ? "equals" : "trails"} gh-pages ${head}.`,
         );
+        // B2: the verified tip is checkpointed even while it trails gh-pages
+        // (mirrors deferred or failed), so walks stay short and producers can
+        // mirror again without a code change. `dryrun` (equal) stays the gate.
         return output({
           deploy: false,
           dryrun: equal,
+          checkpoint: true,
           generation: pointer.generation,
           pointer: state.base.commit,
           repaired,
@@ -3143,5 +3253,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } catch (error) {
     console.log(`::error title=Pages publication::${errorMessage(error).replace(/\r?\n/gu, " ")}`);
     process.exitCode = 1;
+  } finally {
+    // F2: what this step spent of the job's GitHub API budget (PH-19).
+    if (jobBudget?.local)
+      summary(
+        `Pages API calls: ${jobBudget.local} in this step, ${jobBudget.spent} of ${jobBudget.limit} in this job.`,
+      );
   }
 }

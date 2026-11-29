@@ -29,6 +29,7 @@ import {
   type State,
   advance,
   advanceOrReport,
+  ApiBudget,
   chainContains,
   collectEvidence,
   chainWindow,
@@ -36,17 +37,20 @@ import {
   composeNext,
   composeRecord,
   EvidenceUnknown,
+  evidenceBudget,
   generationId,
   gitPort,
   heldControllerBytes,
   inventoryDigest,
   listSite,
   materialize,
+  maximumEvidenceBudget,
   materializeVerified,
   parsePointer,
   parseSkipList,
   planStage,
   pointerText,
+  producerEvidenceBudget,
   pushPointer,
   readState,
   recordCheckpoint,
@@ -795,7 +799,18 @@ void test("T-POISON: forged pointers are refused, repaired automatically, and ne
     }))!.walk.status,
     "verified",
   );
-  void unknown;
+  // A served repair never "contains" the generation it skipped, although the
+  // skipped commit is a Git ancestor of the repair (B1): the containment proof
+  // of a cancelled deploy follows header.previous, not ancestry.
+  const repairedTip = h.port.tip()!;
+  const repaired = parsePointer(h.port.history(repairedTip, 1)[0]!.text);
+  assert.equal(repaired.kind, "repair");
+  assert.equal(chainContains(h.port, repairedTip, repaired.generation, unknown.generation), false);
+  assert.equal(
+    chainContains(h.port, repairedTip, repaired.generation, before.base!.pointer.generation),
+    true,
+  );
+  assert.equal(chainContains(h.port, repairedTip, repaired.generation, repaired.generation), true);
 });
 
 void test("T-POISON: repairs may not skip verified, checkpointed or served generations", async () => {
@@ -1352,30 +1367,192 @@ void test("evidence reads spend a bounded per-job API budget and defer with a ty
   };
   const served = () => Promise.resolve(null);
   const cacheFile = path.join(h.base, "evidence-cache.json");
+  // One job's budget file, shared by every step (process) of the job.
+  const budgetFile = path.join(h.base, "api-budget.json");
   // Six generations without a checkpoint: every artifact, run and the main tag.
-  const evidence = await collectEvidence(history, { budget: 100, api, served, cacheFile });
+  const evidence = await collectEvidence(history, {
+    budget: new ApiBudget(100, budgetFile),
+    api,
+    served,
+    cacheFile,
+  });
   const first = calls;
   assert.ok(first > 6 && first < 30, `first read spent ${first} calls`);
+  assert.equal(new ApiBudget(100, budgetFile).spent, first);
   assert.ok(evidence.artifact(h.artifacts.keys().next().value!));
-  // Later reads in the same job reuse artifacts and runs: only the tag is re-read.
-  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  // A later step of the same job reuses artifacts and runs: only the tag is
+  // re-read, and the count carries across steps.
+  const step = () => new ApiBudget(first + 2, budgetFile);
+  await collectEvidence(history, { budget: step(), api, served, cacheFile });
   assert.equal(calls, first + 1);
-  // The budget covers the whole job: the count carries across reads.
-  await collectEvidence(history, { budget: first + 2, api, served, cacheFile });
+  await collectEvidence(history, { budget: step(), api, served, cacheFile });
   await assert.rejects(
-    collectEvidence(history, { budget: first + 2, api, served, cacheFile }),
+    collectEvidence(history, { budget: step(), api, served, cacheFile }),
     /POINTER_EVIDENCE_DEFERRED/u,
   );
   // A small budget defers the first read too, before any walk.
   await assert.rejects(
     collectEvidence(history, {
-      budget: 3,
+      budget: new ApiBudget(3, path.join(h.base, "other-job-budget.json")),
       api,
       served,
       cacheFile: path.join(h.base, "other-job-cache.json"),
     }),
     /POINTER_EVIDENCE_DEFERRED/u,
   );
+  // The Pages source read is counted but never refused (it selects the route).
+  const spent = new ApiBudget(1, path.join(h.base, "mode-budget.json"));
+  spent.charge("first");
+  spent.charge("the Pages source", false);
+  assert.equal(spent.spent, 2);
+  assert.throws(() => spent.charge("evidence"), /POINTER_EVIDENCE_DEFERRED/u);
+});
+
+void test("a chain whose producer reads defer heals at the next reconcile checkpoint (B2)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  for (let v = 4; v < 16; v++)
+    await produce(h, "catalog", (s) => catalogTree(s, v, { mode: "window" }));
+  const api = (pathname: string) => {
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null);
+  };
+  let job = 0;
+  const read = (limit: number) =>
+    readState(h.port, {
+      evidence: (chain) =>
+        collectEvidence(chain, {
+          budget: new ApiBudget(limit, path.join(h.base, `job-${++job}.json`)),
+          api,
+          served: () => Promise.resolve(null),
+          cacheFile: path.join(h.base, `job-${job}-cache.json`),
+        }),
+    });
+  // A producer job's budget no longer covers the walk: its mirror defers.
+  await assert.rejects(read(20), /POINTER_EVIDENCE_DEFERRED/u);
+  // The reconciler's larger budget verifies the tip, and its dry run
+  // checkpoints it even though gh-pages moved on (the tip trails).
+  const reconciled = (await read(150))!;
+  assert.equal(reconciled.walk.status, "verified");
+  const receipt = h.upload(
+    "",
+    { path: ".github/workflows/pages-deploy.yml" },
+    `pages-deployed-${reconciled.tip}`,
+  ).ref;
+  assert.ok(await recordCheckpoint(h.port, reconciled.tip, receipt, () => h.read()));
+  // The next producer job reads only back to that checkpoint, within budget.
+  const healed = (await read(20))!;
+  assert.equal(healed.walk.status, "verified");
+  assert.equal(healed.walk.checkpoint, reconciled.tip);
+});
+
+void test("pre-switch dry runs checkpoint a verified trailing tip; deferred mirrors are red (B2)", () => {
+  type Step = { id?: string; name?: string; if?: string; run?: string; uses?: string };
+  const workflow = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
+    jobs: Record<string, { if?: string; outputs?: Record<string, string>; steps?: Step[] }>;
+  };
+  const dry = workflow.jobs["dry-run"]!;
+  for (const step of dry.steps!.filter(
+    (s) => s.id === "receipt" || /receipt|checkpoint/iu.test(s.name ?? ""),
+  ))
+    assert.equal(step.if, "steps.plan.outputs.checkpoint == 'true'", step.name ?? step.id ?? "");
+  assert.match(workflow.jobs.rehearsal!.if!, /needs\.dry-run\.outputs\.checkpoint == 'true'/u);
+  assert.match(workflow.jobs.rehearsal!.outputs!.result!, /steps\.verify\.outputs\.rehearsal/u);
+  const text = readFileSync("scripts/pages-site.mts", "utf8");
+  assert.match(text, /checkpoint: true,\n\s+generation: pointer\.generation/u);
+  // Each producer turns a deferred mirror red after the publication.
+  assert.match(
+    readFileSync(".github/workflows/catalog-publish.yml", "utf8"),
+    /\[ "\$\{PAGES_PARITY:-\}" = deferred \]/u,
+  );
+  for (const name of ["app-release-build.yml", "withdraw-release.yml"])
+    assert.match(
+      readFileSync(path.join(".github/workflows", name), "utf8"),
+      /steps\.generation\.outputs\.parity == 'deferred'/u,
+      name,
+    );
+});
+
+void test("generation steps cannot consume a producer job's remaining budget, and the proof window covers a reconcile (F4, F5)", () => {
+  type Step = { uses?: string; "timeout-minutes"?: number; run?: string };
+  type Job = { "timeout-minutes"?: number; if?: string; steps: Step[] };
+  const jobs = (name: string) =>
+    (
+      parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
+        jobs: Record<string, Job>;
+      }
+    ).jobs;
+  for (const [name, job, before] of [
+    ["catalog-publish.yml", "publish", 30],
+    ["app-release-build.yml", "publish", 20],
+    ["withdraw-release.yml", "withdraw", 15],
+  ] as const) {
+    const j = jobs(name)[job]!;
+    const caps = j.steps
+      .filter((step) => step.uses === "./.github/actions/pages-generation")
+      .map((step) => step["timeout-minutes"]!);
+    // The job keeps its former limit for its own work, plus every cap and margin.
+    assert.ok(
+      j["timeout-minutes"]! >= before + caps.reduce((a, b) => a + b, 0) + 5,
+      `${name}: ${j["timeout-minutes"]} < ${before} + ${caps.join("+")} + 5`,
+    );
+  }
+  for (const [name, job] of [
+    ["catalog-publish.yml", "readback"],
+    ["withdraw-release.yml", "release"],
+  ] as const) {
+    const proof = jobs(name)[job]!.steps.find((step) =>
+      step.run?.includes("pages-site.mts readback"),
+    )!;
+    const seconds = Number(/--timeout (\d+)/u.exec(proof.run!)![1]);
+    // One hourly reconcile (cron :41) plus its deployment.
+    assert.ok(seconds >= 75 * 60, `${name}: ${seconds}`);
+    assert.ok(jobs(name)[job]!["timeout-minutes"]! * 60 > seconds, name);
+  }
+  // A manual cancel of a withdrawal stops the release mark.
+  assert.match(jobs("withdraw-release.yml").release!.if!, /^!cancelled\(\)/u);
+});
+
+void test("the API budget is a validated, capped integer (F3)", () => {
+  assert.equal(evidenceBudget(undefined), producerEvidenceBudget);
+  assert.equal(evidenceBudget(""), producerEvidenceBudget);
+  assert.equal(evidenceBudget("150"), 150);
+  assert.equal(evidenceBudget(String(maximumEvidenceBudget)), maximumEvidenceBudget);
+  for (const bad of ["0", "-1", "1.5", "40x", " 40", String(maximumEvidenceBudget + 1), "1e3"])
+    assert.throws(() => evidenceBudget(bad), /must be an integer from 1 to 900/u, bad);
+});
+
+void test("onMain answers are cached for the job by the resolved main commit (F1)", async () => {
+  const h = harness();
+  const temp = mkdtempSync(path.join(h.base, "runner-temp-"));
+  const previous = process.env.RUNNER_TEMP;
+  process.env.RUNNER_TEMP = temp;
+  try {
+    const second = h.mainCommit();
+    const port = gitPort(h.checkout);
+    assert.equal(port.onMain(h.head), true);
+    const file = path.join(temp, "pages-ancestry-cache.json");
+    // Keyed by the commit `main` resolves to, never by the moving ref name.
+    assert.deepEqual(readJson<[string, boolean][]>(file), [[`${h.head} ${second}`, true]]);
+    // When main moves, the next step asks again under the new commit.
+    const third = h.mainCommit();
+    assert.equal(gitPort(h.checkout).onMain(h.head), true);
+    assert.deepEqual(readJson<[string, boolean][]>(file), [
+      [`${h.head} ${second}`, true],
+      [`${h.head} ${third}`, true],
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = previous;
+  }
 });
 
 void test("released-reader selection treats an unreadable marker as none only under the branch source", async () => {

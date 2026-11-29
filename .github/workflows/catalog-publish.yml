@@ -425,7 +425,7 @@ jobs:
   publish:
     needs: [prepare, sign-timestamp]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45 # 30 for the publication, 10 for the Pages generation step, 5 for the work upload (F4)
     permissions:
       contents: write # gh-pages (branch source) and the pages-state pointer
       actions: read # verifies and downloads generation artifacts
@@ -565,8 +565,9 @@ jobs:
       # parity failure. Workflow source: they are the publication.
       - id: generation
         continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
-        # A hung mirror must not skip the work upload and readback below.
-        timeout-minutes: 15
+        # A hung mirror must not skip the work upload and readback below: the
+        # job limit adds this cap and the upload to the publication's 30 (F4).
+        timeout-minutes: 10
         uses: ./.github/actions/pages-generation
         with:
           mode: ${{ steps.publish.outputs.mode }}
@@ -606,7 +607,8 @@ jobs:
       always() && needs.publish.result == 'success' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    # 15 for the content readback, 75 for a superseded-deploy proof, 10 margin.
+    timeout-minutes: 100
     permissions:
       contents: read
     env:
@@ -632,7 +634,9 @@ jobs:
         if: needs.deploy.result == 'cancelled'
         env:
           GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
-        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 2700
+        # 75 minutes: one hourly reconcile (which redeploys the tip if the
+        # superseding deploy also failed) plus its deployment (F5).
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 4500
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |
@@ -717,7 +721,7 @@ jobs:
       - name: Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed
         run: |
           set -euo pipefail
-          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
+          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_PARITY:-}" = deferred ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
             echo "::error title=Pages parity::The catalog was published to gh-pages, but the pages-state generation (parity: ${PAGES_PARITY:-none}) failed; see the publish job's Pages steps."
             pages_failed=1
           fi
