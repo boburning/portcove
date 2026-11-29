@@ -25,6 +25,7 @@ pub(crate) struct DecodedArtwork {
     pub format: crate::ArtworkImageFormat,
     pub width: u32,
     pub height: u32,
+    pub has_transparency: bool,
     pub thumbnail: Vec<u8>,
 }
 
@@ -98,7 +99,9 @@ pub(crate) fn decode_with_thumbnail_bounds(
     };
     let mut thumbnail = image.thumbnail(fit_width, fit_height);
     thumbnail.apply_orientation(orientation);
+    let has_alpha = thumbnail.color().has_alpha();
     let thumbnail = thumbnail.to_rgba8();
+    let has_transparency = has_alpha && thumbnail.pixels().any(|pixel| pixel[3] != u8::MAX);
     let mut encoded = Cursor::new(Vec::new());
     DynamicImage::ImageRgba8(thumbnail)
         .write_to(&mut encoded, ImageFormat::Png)
@@ -119,6 +122,7 @@ pub(crate) fn decode_with_thumbnail_bounds(
         format,
         width,
         height,
+        has_transparency,
         thumbnail,
     })
 }
