@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "persona-2-innocent-sin-psp",
-      "evidence_urls": ["https://github.com/jermspeaks/Persona2Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/jermspeaks/Persona2Recomp",
+        "https://github.com/jermspeaks/Persona2Recomp/blob/4f8aa006b883a2b50dee62de74e054df6ed234de/DISC.md#L5-L16"
+      ],
+      "source_editions": [
+        {
+          "id": "persona-2-innocent-sin-ps1-slps-02100-gemini-v1-0a",
+          "title": "Persona 2: Innocent Sin (PlayStation, Japan v1.0 with Gemini English v1.0a)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/jermspeaks/Persona2Recomp/blob/4f8aa006b883a2b50dee62de74e054df6ed234de/DISC.md#L5-L16"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

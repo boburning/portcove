@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "samurai-warriors-2-xtreme-legends",
-      "evidence_urls": ["https://github.com/Gargadon/sw2xl-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Gargadon/sw2xl-recomp",
+        "https://github.com/Gargadon/sw2xl-recomp/blob/b1944f52e077a20df85f3a427e89a96d743ea689/README.md#L3-L15"
+      ],
+      "source_editions": [
+        {
+          "id": "samurai-warriors-2-xtreme-legends-xbox-360",
+          "title": "Samurai Warriors 2: Xtreme Legends (Xbox 360, USA/Europe)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Gargadon/sw2xl-recomp/blob/b1944f52e077a20df85f3a427e89a96d743ea689/README.md#L3-L15"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "betrayal-at-krondor",
-      "evidence_urls": ["https://github.com/stellargames/bakagain"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/stellargames/bakagain",
+        "https://github.com/stellargames/bakagain/blob/a3d1d20fe2f6a95c164bc00050dfb18c7bcc1c34/README.md#L1-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "betrayal-at-krondor-pc",
+          "title": "Betrayal at Krondor (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/stellargames/bakagain/blob/a3d1d20fe2f6a95c164bc00050dfb18c7bcc1c34/README.md#L1-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Betrayal at Krondor",
     "artwork": {

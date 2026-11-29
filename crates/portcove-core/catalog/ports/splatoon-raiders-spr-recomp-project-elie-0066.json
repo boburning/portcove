@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "splatoon-raiders",
-      "evidence_urls": ["https://github.com/Elie-0066/SPR-Recomp-Project"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Elie-0066/SPR-Recomp-Project",
+        "https://github.com/Elie-0066/SPR-Recomp-Project/blob/3db3e95ab4a1d53c31f71323a72ff06160b3cdff/README.md#L7-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "splatoon-raiders-nintendo-switch-2",
+          "title": "Splatoon Raiders (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/Elie-0066/SPR-Recomp-Project/blob/3db3e95ab4a1d53c31f71323a72ff06160b3cdff/README.md#L7-L18"
+          ]
+        }
+      ]
     },
     "original_game_title": "Splatoon Raiders"
   }

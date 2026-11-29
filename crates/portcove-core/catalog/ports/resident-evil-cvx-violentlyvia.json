@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "resident-evil-code-veronica-x",
-      "evidence_urls": ["https://github.com/ViolentlyVia/recvx-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ViolentlyVia/recvx-pc",
+        "https://github.com/ViolentlyVia/recvx-pc/blob/0bb9a7a85ff99e2125e8ac1f485d1f7528432601/README.md#L3-L17"
+      ],
+      "source_editions": [
+        {
+          "id": "resident-evil-code-veronica-x-playstation-2-slus-20184",
+          "title": "Resident Evil Code: Veronica X (PlayStation 2 USA, SLUS-20184)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/ViolentlyVia/recvx-pc/blob/0bb9a7a85ff99e2125e8ac1f485d1f7528432601/README.md#L3-L17"
+          ]
+        }
+      ]
     },
     "original_game_title": "Resident Evil Code: Veronica X",
     "artwork": {

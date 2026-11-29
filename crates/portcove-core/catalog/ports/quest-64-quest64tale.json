@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "quest-64",
-      "evidence_urls": ["https://github.com/boricuapab/quest64tale-recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/boricuapab/quest64tale-recompiled",
+        "https://github.com/boricuapab/quest64tale-recompiled/blob/696e0bc95cd7473964e00ae9461d42d524e0a0e2/README.md#L5-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "quest-64-nintendo-64",
+          "title": "Quest 64 (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/boricuapab/quest64tale-recompiled/blob/696e0bc95cd7473964e00ae9461d42d524e0a0e2/README.md#L5-L20"
+          ]
+        }
+      ]
     },
     "original_game_title": "Quest 64",
     "artwork": {

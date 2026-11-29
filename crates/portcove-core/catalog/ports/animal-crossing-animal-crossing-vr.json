@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "animal-crossing",
-      "evidence_urls": ["https://github.com/LiquidAzir/animal-crossing-vr"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/LiquidAzir/animal-crossing-vr",
+        "https://github.com/LiquidAzir/animal-crossing-vr/blob/204b6ec48522aafd5a66709486a9fe2983caf658/README.md#L8-L15"
+      ],
+      "source_editions": [
+        {
+          "id": "animal-crossing-nintendo-gamecube",
+          "title": "Animal Crossing (GameCube)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/LiquidAzir/animal-crossing-vr/blob/204b6ec48522aafd5a66709486a9fe2983caf658/README.md#L8-L15"
+          ]
+        }
+      ]
     },
     "original_game_title": "Animal Crossing",
     "artwork": {

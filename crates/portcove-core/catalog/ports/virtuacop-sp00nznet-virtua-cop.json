@@ -39,8 +39,28 @@
     "original_game": {
       "format_version": 1,
       "id": "virtua-cop",
-      "evidence_urls": ["https://github.com/sp00nznet/virtuacop"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sp00nznet/virtuacop",
+        "https://github.com/sp00nznet/virtuacop/blob/9532c1a69c60a5213127506a8181c1a073f18070/README.md#L237-L251"
+      ],
+      "source_editions": [
+        {
+          "id": "virtua-cop-arcade-vcop",
+          "title": "Virtua Cop (Arcade, MAME vcop)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/virtuacop/blob/9532c1a69c60a5213127506a8181c1a073f18070/README.md#L237-L251"
+          ]
+        },
+        {
+          "id": "virtua-cop-arcade-vcopa",
+          "title": "Virtua Cop (Arcade, Revision A)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/virtuacop/blob/9532c1a69c60a5213127506a8181c1a073f18070/README.md#L237-L251"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

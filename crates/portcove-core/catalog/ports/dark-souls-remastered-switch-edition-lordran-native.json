@@ -42,8 +42,20 @@
     "original_game": {
       "format_version": 1,
       "id": "dark-souls",
-      "evidence_urls": ["https://github.com/Nishikori-Yui/lordran-native"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Nishikori-Yui/lordran-native",
+        "https://github.com/Nishikori-Yui/lordran-native/blob/85220ca07ca73258ffcfce5da6c30829793273e2/README.md#L58-L60"
+      ],
+      "source_editions": [
+        {
+          "id": "dark-souls-remastered-nintendo-switch-1-0-3",
+          "title": "Dark Souls: Remastered (Nintendo Switch, 1.0.3)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Nishikori-Yui/lordran-native/blob/85220ca07ca73258ffcfce5da6c30829793273e2/README.md#L58-L60"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

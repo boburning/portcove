@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "american-mcgees-alice",
-      "evidence_urls": ["https://github.com/looking-glass-project/LookingGlass"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/looking-glass-project/LookingGlass",
+        "https://github.com/looking-glass-project/LookingGlass/blob/3427ce50ab2ee4f987f428669a3d420ad3cbb9f0/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "american-mcgees-alice-pc-2011",
+          "title": "American McGee's Alice (PC, 2011 data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/looking-glass-project/LookingGlass/blob/3427ce50ab2ee4f987f428669a3d420ad3cbb9f0/README.md#L1-L12"
+          ]
+        }
+      ]
     },
     "original_game_title": "American McGee's Alice",
     "artwork": {
