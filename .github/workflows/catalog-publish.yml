@@ -156,7 +156,7 @@ jobs:
       - name: Read back the previous catalog publication after the Pages queue
         id: late-readback
         # Commit-based; under a generation the deploy job's served-marker read-back
-        # and the hourly reconciler observe the previous publication instead.
+        # and the reconcile after each producer run observe the previous publication instead.
         if: github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'
         continue-on-error: true
         timeout-minutes: 2
@@ -480,7 +480,9 @@ jobs:
       HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
       CATALOG_READER_ACTIVATION: ${{ needs.prepare.outputs.reader_activation }}
       RETAIN_BODIES: ${{ needs.prepare.outputs.retain_bodies || 'all' }}
-      PAGES_HELPERS: ${{ needs.prepare.outputs.pages_helpers || 'true' }}
+      # F-a: a missing answer selects the helperless route, whose legacy gate
+      # refuses unless the branch source serves a pre-switch pointer.
+      PAGES_HELPERS: ${{ needs.prepare.outputs.pages_helpers || 'false' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       # Credentials stay for the gh-pages and pages-state pushes.
@@ -542,7 +544,7 @@ jobs:
         id: route
         run: |
           set -euo pipefail
-          if [ "${PAGES_HELPERS:-true}" != false ]; then
+          if [ "${PAGES_HELPERS:-false}" != false ]; then
             # tee keeps a Pages API fallback annotation in the log (Step 0.5).
             node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
             mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
@@ -614,8 +616,11 @@ jobs:
               # After a flip-back, gh-pages first takes the verified generation.
               node scripts/pages-site.mts sync-legacy --mode legacy --site site
             else
-              # Without the helpers each attempt re-authorizes the write against
-              # its fetched base; the push below is a plain fast-forward of it.
+              # Without the helpers each attempt re-reads the Pages source and
+              # the pointer before it writes (the gate; --base only records the
+              # fetched head in the summary). The push below is a plain,
+              # non-forced fast-forward of that head, so a moved gh-pages fails
+              # it and the next attempt starts over (F-c).
               node "$PAGES_CONTROLLER/scripts/pages-site.mts" legacy-gate \
                 --base "$(git rev-parse refs/remotes/origin/gh-pages)"
             fi
@@ -683,8 +688,8 @@ jobs:
       always() && needs.publish.result == 'success' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    # 15 for the content readback, 75 for a superseded-deploy proof, 10 margin.
-    timeout-minutes: 100
+    # 15 for the content readback, 105 for a superseded-deploy proof, 10 margin.
+    timeout-minutes: 130
     permissions:
       contents: read
     env:
@@ -710,9 +715,12 @@ jobs:
         if: needs.deploy.result == 'cancelled'
         env:
           GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
-        # 75 minutes: one hourly reconcile (which redeploys the tip if the
-        # superseding deploy also failed) plus its deployment (F5).
-        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 4500
+        # 105 minutes, not tied to the clock (schedules arrive hours late or
+        # never): the deploy then running (30) and the superseding one (30);
+        # if that fails, its producer run's completion starts a reconcile
+        # (workflow_run) whose mode read (5) and deploy (30) serve the tip;
+        # 10 for event latency (S1, F5).
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 6300
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |

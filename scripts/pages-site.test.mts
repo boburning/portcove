@@ -1513,12 +1513,49 @@ void test("generation steps cannot consume a producer job's remaining budget, an
       step.run?.includes("pages-site.mts readback"),
     )!;
     const seconds = Number(/--timeout (\d+)/u.exec(proof.run!)![1]);
-    // One hourly reconcile (cron :41) plus its deployment.
-    assert.ok(seconds >= 75 * 60, `${name}: ${seconds}`);
+    // Not the clock (S1): the running deploy and the superseding one (2 × 30),
+    // then the workflow_run reconcile after its producer run (5 + 30), margin.
+    assert.ok(seconds >= (2 * 30 + 5 + 30 + 10) * 60, `${name}: ${seconds}`);
     assert.ok(jobs(name)[job]!["timeout-minutes"]! * 60 > seconds, name);
   }
   // A manual cancel of a withdrawal stops the release mark.
   assert.match(jobs("withdraw-release.yml").release!.if!, /^!cancelled\(\)/u);
+});
+
+void test("the reconcile follows every producer run, not the clock, within the proof window's assumptions (S1)", () => {
+  type Step = { id?: string; if?: string; run?: string };
+  type Job = { "timeout-minutes"?: number; if?: string; steps?: Step[] };
+  const load = (name: string) =>
+    parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
+      name: string;
+      on: { workflow_run?: { workflows: string[]; types: string[] }; schedule?: unknown };
+      jobs: Record<string, Job>;
+    };
+  const deploy = load("pages-deploy.yml");
+  // Every producer that advances pages-state or gh-pages, by its workflow name.
+  const producers = [
+    "catalog-publish.yml",
+    "nightly-preview.yml",
+    "app-release.yml",
+    "withdraw-release.yml",
+  ].map((file) => load(file).name);
+  assert.deepEqual(deploy.on.workflow_run, { workflows: producers, types: ["completed"] });
+  assert.ok(deploy.on.schedule, "the schedule stays as a backstop");
+  // A run whose jobs were all skipped is ignored; anything unreadable reconciles.
+  const mode = deploy.jobs.mode!;
+  const producer = mode.steps!.find((step) => step.id === "producer")!;
+  assert.equal(producer.if, "github.event_name == 'workflow_run'");
+  assert.match(producer.run!, /\|\| ran=unknown/u);
+  assert.match(producer.run!, /if \[ "\$ran" = 0 \]; then/u);
+  for (const step of mode.steps!.filter((step) => step.id !== "producer"))
+    assert.equal(step.if, "steps.producer.outputs.relevant != 'false'");
+  assert.match(deploy.jobs["pages-api"]!.if!, /needs\.mode\.outputs\.relevant != 'false'/u);
+  // The rehearsal never follows a producer run.
+  assert.match(deploy.jobs.rehearsal!.if!, /github\.event_name != 'workflow_run'/u);
+  // The proof window (F5) is derived from these limits.
+  assert.equal(mode["timeout-minutes"], 5);
+  assert.equal(deploy.jobs.deploy!["timeout-minutes"], 30);
+  assert.equal(deploy.jobs["dry-run"]!["timeout-minutes"], 30);
 });
 
 void test("the API budget is a validated, capped integer (F3)", () => {
@@ -1988,14 +2025,15 @@ void test("the legacy gate reads the tip like the maintained reader: complete, d
   const { pointer: g } = genesis(h, startSite(h));
   assert.equal(tipEra(h.port), "mirror");
   assert.equal((await legacyGate(h.port, legacy, [0])).allowed, true);
-  // The Actions source, or an unreadable API, never authorizes the write.
+  // The Actions source never authorizes the write. An unreadable API follows
+  // the `mode` rule (F-b): with a pre-switch tip the branch source is assumed.
   assert.equal(
     (await legacyGate(h.port, () => Promise.resolve("workflow" as const), [0])).allowed,
     false,
   );
   const failing = () => Promise.reject(new Error("502"));
   assert.deepEqual(await legacyGate(h.port, failing, [0]), {
-    allowed: false,
+    allowed: true,
     build: "unreadable",
     era: "mirror",
   });
@@ -2019,6 +2057,8 @@ void test("the legacy gate reads the tip like the maintained reader: complete, d
   await produce(fresh, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
   assert.equal(tipEra(fresh.port), "workflow");
   assert.equal((await legacyGate(fresh.port, legacy, [0])).allowed, false);
+  // An unreadable API never authorizes a write over a workflow-era tip.
+  assert.equal((await legacyGate(fresh.port, failing, [0])).allowed, false);
 });
 
 void test("containment never follows an edge whose generation digest does not verify (finding 3)", async () => {
@@ -2261,7 +2301,7 @@ void test("the helperless push loop re-authorizes every attempt against its base
   assert.equal(clean.result.status, 0, clean.result.output);
   assert.match(
     clean.result.output,
-    /Pages legacy gate: branch source, mirror pages-state tip, gh-pages base [0-9a-f]{40}/u,
+    /Pages legacy gate: branch source, mirror pages-state tip, fetched gh-pages head [0-9a-f]{40}/u,
   );
   // The Pages source switched during the retry: stop, nothing written.
   const api = await scenario("api");

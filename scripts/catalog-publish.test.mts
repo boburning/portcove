@@ -5228,6 +5228,12 @@ void test("without the Pages helpers the workflow revision's controller gates ev
   assert.match(route, /git worktree add --quiet --detach "\$controller" "\$GITHUB_SHA"/u);
   assert.match(route, /node "\$controller\/scripts\/pages-site\.mts" legacy-gate/u);
   assert.doesNotMatch(route, /curl|legacy_commit/u);
+  // F-a: a missing prepare answer fails safe to the gated helperless route.
+  assert.equal(
+    (publish as { env?: Record<string, string> }).env!.PAGES_HELPERS,
+    "${{ needs.prepare.outputs.pages_helpers || 'false' }}",
+  );
+  assert.match(route, /if \[ "\$\{PAGES_HELPERS:-false\}" != false \]; then/u);
   const step = publish.steps!.find(({ id }) => id === "publish")!;
   assert.match(step.run!, /mode="\$PAGES_MODE"/u);
   assert.match(
