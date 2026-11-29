@@ -77,7 +77,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: catalog-publish
+  # A CI completion that skips prepare must not replace a queued publication.
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) &&
+    'catalog-publish' || 'catalog-publish-ineligible-ci' }}
   cancel-in-progress: false
 
 env:

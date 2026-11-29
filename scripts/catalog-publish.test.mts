@@ -1493,7 +1493,14 @@ void test("catalog keys reach only one signing step per role, from main", async 
     branches: ["main"],
   });
   assert.deepEqual(publish.permissions, { contents: "read" });
-  assert.deepEqual(publish.concurrency, { group: "catalog-publish", "cancel-in-progress": false });
+  const eligibleWake =
+    "(github.event_name != 'workflow_run' || " +
+    "(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))";
+  assert.deepEqual(publish.concurrency, {
+    group: "${{ " + eligibleWake + " && 'catalog-publish' || 'catalog-publish-ineligible-ci' }}",
+    "cancel-in-progress": false,
+  });
+  assert.ok(publish.jobs.prepare!.if!.replace(/\s+/gu, " ").includes(eligibleWake));
   assert.match(publish.jobs.prepare!.if!, /^github\.ref == 'refs\/heads\/main' && /u);
   assert.match(publish.jobs.prepare!.if!, /workflow_run\.conclusion == 'success'/u);
   assert.match(publish.jobs.prepare!.if!, /workflow_run\.event == 'push'/u);
