@@ -799,10 +799,16 @@ export async function readUpstreamObservations(
       throw new MaintenanceStoreError("The observer checkpoint artifact is unbound");
     // The workflow names its snapshot by the digest of the configuration it checked out.
     const config = name.exec(artifact.name)![1]!;
-    const committedConfig = createHash("sha256")
-      .update(readCommitted(run.head_sha, "release/upstream-observer.json"))
-      .digest("hex");
-    if (committedConfig !== config)
+    let committedConfig: Buffer;
+    try {
+      committedConfig = readCommitted(run.head_sha, "release/upstream-observer.json");
+    } catch (error) {
+      // An active observer can be newer than the consumer's checkout.
+      // Only consider it when its exact configuration is available.
+      if (run.status !== "completed") continue;
+      throw error;
+    }
+    if (createHash("sha256").update(committedConfig).digest("hex") !== config)
       throw new MaintenanceStoreError(
         "The observer snapshot configuration differs from its producer source",
       );
