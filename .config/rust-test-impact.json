@@ -243,6 +243,14 @@
       "category": "explicit-acceptance"
     },
     {
+      "source": "crates/portcove-listing-carrier/src/manifest_tests.rs",
+      "test": "measure_rewrite_fraction_of_real_transitions",
+      "reason": "measurement against operator-supplied published listings; data is not committed; see CATALOG-DISTRIBUTION-SCALING.md 3.4",
+      "package": "portcove-listing-carrier",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance"
+    },
+    {
       "source": "crates/portcove-core/src/listing_delivery.rs",
       "test": "measure_compact_directory_admission",
       "reason": "measurement; run explicitly, one phase per process",
