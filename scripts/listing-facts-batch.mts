@@ -3934,7 +3934,12 @@ async function main(argv: string[]): Promise<string> {
       const runs = await githubJson(
         `https://api.github.com/repos/${repo}/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30`,
         credential,
-      ).catch(() => undefined);
+      ).catch((error: unknown) => {
+        process.stderr.write(
+          `This workflow's recent runs could not be read: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        return undefined;
+      });
       for (const candidate of retainedInspectionCandidates(runs, repo, {
         runId: option["run-id"],
         attempt,
@@ -4651,7 +4656,8 @@ async function readRetainedInspections(runId: string, name: string, credential: 
     typeof artifact.size_in_bytes !== "number" ||
     !Number.isSafeInteger(artifact.size_in_bytes) ||
     artifact.size_in_bytes < 22 ||
-    artifact.size_in_bytes > 64 * 1024 * 1024 ||
+    // The bounded download helper's default ceiling.
+    artifact.size_in_bytes > 8 * 1024 * 1024 ||
     typeof artifact.digest !== "string" ||
     !/^sha256:[a-f0-9]{64}$/u.test(artifact.digest)
   )

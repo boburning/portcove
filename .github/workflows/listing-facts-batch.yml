@@ -439,7 +439,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/listing-facts-batch.mts restore-retained-inspections \
-            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --deadline-minutes 2.5 \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --deadline-minutes 2 \
             --output "$WORK/inspection-receipts/facts.json"
       - name: Recover sealed proposal inspections when the cache is missing
         timeout-minutes: 1
