@@ -1553,8 +1553,10 @@ project path and, once pinned, whose ID equals the pinned ID; GraphQL follows
 renames silently, so a renamed, transferred, missing or mismatched project is
 omitted and stays due for the ordinary REST read above, which alone applies the
 redirect and held-identity rules. A batched success records the count without a
-validator. A GraphQL quota or availability failure stops batching for that run
-and leaves every remaining project to REST reads. With batching, the whole
+validator. A GraphQL quota or availability failure, or a query error that answers
+no project, stops batching for that run and leaves every remaining project to
+REST reads. Each batch request is limited to five seconds so a slow query cannot
+consume the release lanes' time. With batching, the whole
 cohort fits in one opportunity (about 26 requests); without it, initial backfill
 takes about 17 admitted runs. A delivered count is current for seven days after its last success, which
 covers the observed multi-hour delays of hosted schedules. Each report carries

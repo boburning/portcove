@@ -822,7 +822,9 @@ export async function runCatalogUpstreams(
                       return undefined;
                     const client = await createGitHubClient({
                       credential: { kind: "explicit", token: observationToken },
-                      deadline: githubScope.deadline,
+                      // A slow batch must not consume the release lanes' time;
+                      // REST reads remain the fallback.
+                      deadline: Math.min(githubScope.deadline, performance.now() + 5000),
                       maxBytes: Math.min(256 * 1024, config.budget.response_bytes),
                       deferral: githubScope.deferral,
                       ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
@@ -863,9 +865,12 @@ export async function runCatalogUpstreams(
                       });
                       const envelope: unknown = response.data;
                       // Partial GraphQL errors (for example one missing
-                      // repository) still verify every answered alias.
+                      // repository) still verify every answered alias; an
+                      // error that answered nothing stops batching this run.
                       if (response.status !== 200 || !isRecord(envelope)) return undefined;
-                      return verifiedRepositoryPopularityReads(subjects, envelope.data);
+                      const reads = verifiedRepositoryPopularityReads(subjects, envelope.data);
+                      if (envelope.errors !== undefined && reads.size === 0) return undefined;
+                      return reads;
                     } catch (error) {
                       if (accountingFailure) throw accountingFailure;
                       if (!(error instanceof GitHubApiError)) throw error;
