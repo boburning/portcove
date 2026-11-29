@@ -25838,7 +25838,7 @@
       "id": "bloody-roar-omegakatana92-bloody-roar",
       "project_url": "https://github.com/omegakatana92/Bloody-Roar",
       "name": "Bloody Roar / Bloody-Roar (omegakatana92)",
-      "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+      "summary": "Unofficial PSXRecomp-based recompilation of Bloody Roar (PlayStation, USA). You build it from your own disc; the upstream does not claim it is complete or playable.",
       "issue_number": 3531,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -78001,7 +78001,7 @@
     {
       "id": "masterllgod-rise-masterllgod-naruto-rise-of-a-ninja",
       "project_url": "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
-      "name": "Naruto: Rise of a Ninja / Masterllgod Rise (Masterllgod)",
+      "name": "Naruto: Rise of a Ninja / Port Nativo (Masterllgod)",
       "summary": "Native port of Naruto: Rise of a Ninja (Xbox 360); recent releases include a Windows x64 build. You supply your own copy of the game.",
       "issue_number": 3171,
       "listed_at": "2026-11-29",
@@ -100620,9 +100620,18 @@
       "id": "prince-of-persia-the-sands-of-time-repop-fulgernet",
       "project_url": "https://github.com/FulGerNet/rePOP",
       "name": "Prince of Persia: The Sands of Time / rePOP",
-      "summary": "Static recompilation project bringing the original Xbox Prince of Persia trilogy natively to PC and Android with modern enhancements and unlocked performance.",
+      "summary": "Static recompilation of Prince of Persia: The Sands of Time (original Xbox) to native Windows and Android, including the E3 2003 demo. You supply your own game files.",
       "issue_number": 8691,
       "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "prince-of-persia-the-sands-of-time",
+        "evidence_urls": [
+          "https://github.com/FulGerNet/rePOP"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Prince of Persia: The Sands of Time",
       "platforms": [],
       "availability": "unknown"
     },
