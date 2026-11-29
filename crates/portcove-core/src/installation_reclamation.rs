@@ -239,7 +239,9 @@ impl ReclamationRecord {
     }
 }
 
-/// Database facts that protect generations, read in one snapshot.
+/// Database facts that protect generations. They are read without a shared
+/// transaction; apply recomputes them under the port lock and rechecks them in
+/// its immediate transaction.
 #[derive(Debug, Serialize)]
 struct ProtectingState {
     installs: Vec<InstallRecord>,
@@ -580,7 +582,13 @@ impl PortcoveService {
                 {
                     return Err(pending_refusal(port_id, &record));
                 }
+                if self.every_planned_row_removed(&record)? {
+                    return Err(already_committed(port_id, &record));
+                }
                 let (restored, unrestored) = self.restore_generations(&record, true)?;
+                if self.any_registered(&unrestored)? {
+                    return Err(not_restored(port_id, &record, &unrestored));
+                }
                 drop_record(&self.library, port_id)?;
                 Ok(InstallationReclamationAbandonment {
                     port_id: port_id.to_owned(),
@@ -755,6 +763,40 @@ impl PortcoveService {
         }
         drop_record(&self.library, &record.port_id)?;
         Ok(stale().detail("install_ids", changed.join(", ")))
+    }
+
+    /// After the transaction commits, every planned row is gone and finishing
+    /// only removes the moved-aside folders, so cancelling would orphan them.
+    fn every_planned_row_removed(&self, record: &ReclamationRecord) -> Result<bool> {
+        let connection = self.library.connection()?;
+        for generation in &record.generations {
+            if Library::install_by_id(&connection, Some(&generation.install.id))?.is_some() {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Whether a still-registered version could not be moved back while its
+    /// files may still exist: its location is unknown (for example an offline
+    /// drive) or a folder remains there. Dropping the record then would leave
+    /// those files with nothing pointing at them. A folder missing from both
+    /// locations has nothing left to lose.
+    fn any_registered(&self, unrestored: &[UnrestoredGeneration]) -> Result<bool> {
+        let connection = self.library.connection()?;
+        for generation in unrestored {
+            let files_may_remain = match &generation.path {
+                None => true,
+                Some(path) => path.try_exists().unwrap_or(true),
+            };
+            if files_may_remain
+                && !generation.install_id.is_empty()
+                && Library::install_by_id(&connection, Some(&generation.install_id))?.is_some()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Move quarantined folders of still-registered installations back. With
@@ -1309,6 +1351,38 @@ fn unreadable_refusal(port_id: &str, problem: &str) -> PortcoveError {
     .detail("next_step", next_steps(port_id, None))
 }
 
+fn already_committed(port_id: &str, record: &ReclamationRecord) -> PortcoveError {
+    PortcoveError::conflict(
+        "This cleanup already removed the old versions from your library, so it cannot be cancelled. Finish it to free their space.",
+    )
+    .with_mutation_state(crate::MutationState::NoChanges)
+    .detail("pending_plan_sha256", &record.plan_sha256)
+    .detail("next_step", next_steps(port_id, Some(&record.plan_sha256)))
+}
+
+/// Cancelling stopped because a still-registered version could not be moved
+/// back; the record stays so cancelling can be retried.
+fn not_restored(
+    port_id: &str,
+    record: &ReclamationRecord,
+    unrestored: &[UnrestoredGeneration],
+) -> PortcoveError {
+    PortcoveError::conflict(
+        "Some old versions could not be moved back, so the cleanup stays recorded. Make sure their drive is connected and no program is using them, then cancel again.",
+    )
+    .with_mutation_state(crate::MutationState::RecoveryRequired)
+    .detail(
+        "unrestored",
+        unrestored
+            .iter()
+            .map(|generation| format!("{}: {}", generation.install_id, generation.reason))
+            .collect::<Vec<_>>()
+            .join("; "),
+    )
+    .detail("pending_plan_sha256", &record.plan_sha256)
+    .detail("next_step", next_steps(port_id, Some(&record.plan_sha256)))
+}
+
 /// The interrupted cleanup cannot continue; the record stays until cancelled.
 fn stranded(
     port_id: &str,
@@ -1358,6 +1432,15 @@ fn read_record(library: &Library, port_id: &str) -> Result<Option<ReclamationRec
     if record.format != RECORD_FORMAT || record.port_id != port_id {
         return Err(PortcoveError::verification(
             "the cleanup record belongs to another format or game",
+        ));
+    }
+    // The operation ID names the quarantine folder that cleanup deletes, so a
+    // record may only carry the canonical UUID Core wrote.
+    if uuid::Uuid::parse_str(&record.operation_id).map_or(true, |id| {
+        id.hyphenated().to_string() != record.operation_id
+    }) {
+        return Err(PortcoveError::verification(
+            "the cleanup record names an invalid operation",
         ));
     }
     Ok(Some(record))

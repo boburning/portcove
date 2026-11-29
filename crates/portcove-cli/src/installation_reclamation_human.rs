@@ -90,12 +90,15 @@ pub(crate) fn inventory(value: &InstallationGenerationInventory, catalog: &Catal
     if let Some(pending) = &value.pending_reclamation {
         match (&pending.plan_sha256, &pending.problem) {
             (Some(plan), _) => lines.push(format!(
-                "An earlier cleanup was interrupted. Finish it with `installation reclaim --expected-plan {}` or cancel it with `installation reclaim-abandon`.",
-                clean(plan)
+                "An earlier cleanup was interrupted. Finish it with `installation reclaim {} --expected-plan {}` or cancel it with `installation reclaim-abandon {}`.",
+                clean(&value.port_id),
+                clean(plan),
+                clean(&value.port_id)
             )),
             (None, problem) => lines.push(format!(
-                "An earlier cleanup left a record Portcove cannot read ({}). Cancel it with `installation reclaim-abandon`.",
-                clean(problem.as_deref().unwrap_or("unknown problem"))
+                "An earlier cleanup left a record Portcove cannot read ({}). Cancel it with `installation reclaim-abandon {}`.",
+                clean(problem.as_deref().unwrap_or("unknown problem")),
+                clean(&value.port_id)
             )),
         }
         for generation in &pending.generations {

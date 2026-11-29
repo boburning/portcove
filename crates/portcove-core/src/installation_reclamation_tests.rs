@@ -978,3 +978,103 @@ fn a_registered_folder_nested_inside_a_generation_keeps_both() {
         );
     }
 }
+
+#[test]
+fn cancelling_keeps_the_record_while_a_registered_version_cannot_move_back() {
+    let (temporary, service, [first, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    // Something now occupies the original location, so the move back fails.
+    fs::create_dir_all(&first.path).unwrap();
+    let error = service
+        .abandon_installation_reclamation(PORT, Some(&plan))
+        .unwrap_err();
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::RecoveryRequired
+    );
+    assert!(error.details["unrestored"].contains("first"));
+    assert!(read_record(service.library(), PORT).unwrap().is_some());
+    // Once the location is free, cancelling again restores the version.
+    fs::remove_dir(&first.path).unwrap();
+    let abandoned = service
+        .abandon_installation_reclamation(PORT, Some(&plan))
+        .unwrap();
+    assert!(abandoned.restored.contains(&"first".to_owned()));
+    assert!(first.path.is_dir() && row_exists(&service, &first.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+}
+
+#[test]
+fn a_cleanup_whose_rows_are_already_removed_finishes_instead_of_cancelling() {
+    let (temporary, service, [first, ..], save) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let faulty = PortcoveService::with_faults(
+        service.library().clone(),
+        Arc::new(FailAt(LifecycleFaultPoint::ReclamationMetadataCommitted)),
+    )
+    .unwrap();
+    let consent = faulty
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    faulty
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    drop(faulty);
+    drop(service);
+    let service =
+        PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    assert!(!row_exists(&service, &first.id));
+    let error = service
+        .abandon_installation_reclamation(PORT, None)
+        .unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::Conflict);
+    assert!(error.details["next_step"].contains("installation reclaim starship"));
+    assert!(read_record(service.library(), PORT).unwrap().is_some());
+    assert!(apply(&service, &plan.plan_sha256).unwrap().resumed);
+    assert!(
+        !fs::read_dir(service.library().recovery_dir())
+            .unwrap()
+            .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY),
+        "finishing removed the moved-aside folder"
+    );
+    assert_eq!(fs::read(&save).unwrap(), b"player progress");
+}
+
+#[test]
+fn a_record_with_a_non_uuid_operation_is_unreadable_and_never_drives_deletion() {
+    let (temporary, service, [first, second, ..]) = four_generations();
+    let (service, _plan) = interrupted_after_first_move(&temporary, service);
+    let path = record_path(service.library(), PORT);
+    for operation in [
+        "",
+        ".",
+        "..",
+        "../..",
+        "00000000-0000-0000-0000-00000000000G",
+    ] {
+        let mut record: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        record["operation_id"] = serde_json::Value::from(operation);
+        fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+        let pending = service
+            .library()
+            .status(PORT, crate::ReleaseChannel::Stable)
+            .unwrap()
+            .pending_reclamation
+            .unwrap();
+        assert!(pending.problem.is_some(), "{operation:?}");
+        let consent = service.authorize_installation_reclamation(PORT, "a".repeat(64).as_str());
+        assert!(consent.is_err(), "{operation:?}");
+    }
+    let abandoned = service
+        .abandon_installation_reclamation(PORT, None)
+        .unwrap();
+    assert!(abandoned.preserved_record.is_some());
+    // The moved-aside folder is untouched; nothing was deleted.
+    assert!(!first.path.exists() && second.path.is_dir());
+    assert!(
+        fs::read_dir(service.library().recovery_dir())
+            .unwrap()
+            .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY)
+    );
+}

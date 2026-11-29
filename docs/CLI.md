@@ -3577,7 +3577,17 @@ registered back, lists every installation it could not put back in
 `unrestored` with where its files are, removes empty quarantine folders and
 clears the record. It never deletes files. A version whose record the
 interrupted cleanup already removed is listed as unrestored with its quarantined
-location. A cleanup record Portcove cannot read holds only that port: status and
+location. Cancelling refuses with a conflict, and keeps the record, in two cases:
+- When every planned record is already removed, the remaining step only deletes
+  the moved folders, so finish with `installation reclaim`.
+- When a still-registered version could not be moved back and its files may
+  remain (for example on an offline drive), the refusal is `recovery_required`,
+  with an `unrestored` detail. Run the cancel again once the location is
+  available.
+
+A folder missing from both locations does not hold the record. The record's
+`operation_id` must be the canonical UUID Core wrote; any other value makes the
+record unreadable, so it never names a folder to delete. A cleanup record Portcove cannot read holds only that port: status and
 inventory report it under `pending_reclamation.problem`, and
 `reclaim-abandon` without `--expected-plan` moves it aside, reported as
 `preserved_record`. Doctor's repair plan lists a moved-aside version as a
