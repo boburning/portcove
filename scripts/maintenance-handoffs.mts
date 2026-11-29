@@ -67,7 +67,22 @@ export interface HandoffEntry {
   dispatch: "disabled";
   disabled_reason: string;
   resume_condition: string;
+  /**
+   * What the owner-authorized daily agent executor may do with this kind from
+   * the delivered digest (owner decision on #9530, 2026-11-29). Store-driven
+   * dispatch stays disabled either way; null keeps the kind owner-only.
+   */
+  agent_route: AgentRoute | null;
 }
+
+export interface AgentRoute {
+  /** `deliver`: open and guarded-merge the change; `prepare`: open it for a person
+   * to confirm before merge; `evidence`: dispatch the named read-only workflow. */
+  scope: "deliver" | "prepare" | "evidence";
+  description: string;
+}
+
+const agentExecutor = "the daily maintenance executor (owner decision on #9530, 2026-11-29)";
 
 export const handoffRegistry: readonly HandoffEntry[] = [
   {
@@ -88,9 +103,13 @@ export const handoffRegistry: readonly HandoffEntry[] = [
     receipt: "The next scheduled main upstream-health report no longer shows the condition.",
     dispatch: "disabled",
     disabled_reason:
-      "The evidence job runs only when the repository owner is both actor and triggering actor, no delegated dispatch credential exists, and the rename itself is a reviewed catalog change.",
+      "Store-driven dispatch stays disabled. The evidence workflow requires the owner account as actor; the daily agent executor acts through that account. The rename itself is a reviewed catalog change.",
     resume_condition:
-      "The owner delegates upstream-relocation-evidence.yml dispatch to a named executor that records the run's own receipt; the rename stays a reviewed catalog change.",
+      "The next scheduled main upstream-health report no longer shows the condition after the reviewed rename merges.",
+    agent_route: {
+      scope: "evidence",
+      description: `${agentExecutor} may dispatch upstream-relocation-evidence.yml for the redirected or missing repository; the rename itself stays a reviewed catalog change`,
+    },
   },
   {
     kind: "release-health-condition",
@@ -110,9 +129,13 @@ export const handoffRegistry: readonly HandoffEntry[] = [
     receipt: "The next scheduled main upstream-health report no longer shows the condition.",
     dispatch: "disabled",
     disabled_reason:
-      "The remedy is a reviewed repository change and only a scheduled main report counts (a dispatched run is never read as the receipt); no executor is authorized to open or merge that change unattended.",
+      "Store-driven dispatch stays disabled. The daily agent executor delivers the reviewed accounting or fix PR through the normal guarded merge route; only a scheduled main report counts as the receipt.",
     resume_condition:
-      "A named executor is authorized to deliver accounting or fix PRs through the normal guarded merge route, with the next scheduled main report as its receipt.",
+      "The next scheduled main upstream-health report no longer shows the condition.",
+    agent_route: {
+      scope: "deliver",
+      description: `${agentExecutor} opens and guarded-merges the accounting or fix PR on the normal route`,
+    },
   },
   {
     kind: "upstream-observer-exception",
@@ -131,9 +154,12 @@ export const handoffRegistry: readonly HandoffEntry[] = [
     receipt: "The next completed observer checkpoint snapshot no longer records the exception.",
     dispatch: "disabled",
     disabled_reason:
-      "The remedy is a reviewed repository change and only a retained checkpoint snapshot counts; no executor is authorized to open or merge that change unattended.",
-    resume_condition:
-      "A named executor is authorized to deliver observer fix PRs through the normal guarded merge route, with the next retained checkpoint snapshot as its receipt.",
+      "Store-driven dispatch stays disabled. The daily agent executor delivers the reviewed observer fix PR through the normal guarded merge route; only a retained checkpoint snapshot counts as the receipt.",
+    resume_condition: "The next retained checkpoint snapshot no longer shows the exception.",
+    agent_route: {
+      scope: "deliver",
+      description: `${agentExecutor} opens and guarded-merges the observer fix PR on the normal route`,
+    },
   },
   {
     kind: "hosted-intake-blocked",
@@ -156,6 +182,7 @@ export const handoffRegistry: readonly HandoffEntry[] = [
       "The registry cannot authorize new intake, edit an owner request or dispatch the owner process. The scheduled workflow can resume only an already authorized final audit.",
     resume_condition:
       "For a scheduled final audit, the exact original request, authenticated workflow attempt, pending receipt and durable checkpoint must agree. Other blockers require the existing owner action after the recorded condition holds.",
+    agent_route: null,
   },
   {
     kind: "hosted-intake-holds",
@@ -177,6 +204,7 @@ export const handoffRegistry: readonly HandoffEntry[] = [
       "Process dispatch spends the dedicated Project credential and is owner-only; no delegated dispatch credential exists.",
     resume_condition:
       "The owner delegates process dispatch to a named executor that revalidates each hold's resume condition and records the new bot receipt.",
+    agent_route: null,
   },
   {
     kind: "release-content-finding",
@@ -197,9 +225,13 @@ export const handoffRegistry: readonly HandoffEntry[] = [
       "The next scheduled main release-content scan report no longer reports the finding or the not-scannable package; a held listing leaves the scan targets.",
     dispatch: "disabled",
     disabled_reason:
-      "Confirming game data needs a person to review the package, the hold is a reviewed catalog change, and only a scheduled main report counts (a dispatched scan is never read as the receipt); no executor is authorized to open or merge that change unattended.",
+      "Store-driven dispatch stays disabled. Confirming game data needs a person; the daily agent executor prepares the reviewed hold or accounting PR, and it merges only after that confirmation. Only a scheduled main report counts as the receipt.",
     resume_condition:
-      "A named executor is authorized to deliver reviewed hold PRs through the normal guarded merge route after a person confirms the finding, with the next scheduled main scan report as its receipt.",
+      "A person confirms the finding on the prepared PR; the next scheduled main scan report then no longer reports it.",
+    agent_route: {
+      scope: "prepare",
+      description: `${agentExecutor} prepares the hold or accounting PR; a person confirms the finding before it merges`,
+    },
   },
 ];
 
@@ -730,7 +762,10 @@ export function nextAction(handoff: OpenHandoff) {
     : `no operation recorded (fence ${handoff.sequence})`;
   if (!entry) return `Unregistered handoff kind ${handoff.kind}; dispatch disabled. ${operation}.`;
   const guidance = handoffGuidance(entry, handoff.condition);
-  return `${guidance.action} Invocation: ${guidance.invocation}. Authority: ${entry.authority}. Dispatch disabled: ${entry.disabled_reason} Resume: ${guidance.resume_condition} Receipt: ${guidance.receipt} ${operation}.`;
+  const route = entry.agent_route
+    ? ` Agent route (${entry.agent_route.scope}): ${entry.agent_route.description}.`
+    : "";
+  return `${guidance.action} Invocation: ${guidance.invocation}. Authority: ${entry.authority}.${route} Dispatch disabled: ${entry.disabled_reason} Resume: ${guidance.resume_condition} Receipt: ${guidance.receipt} ${operation}.`;
 }
 
 /**
@@ -942,7 +977,7 @@ export const handoffContracts: Readonly<Record<HandoffKind, HandoffContract>> = 
     plan: {
       mode: "owner-intake",
       reason:
-        "Relocation evidence is owner-dispatched and the rename is a reviewed catalog change; no executor holds this handoff.",
+        "The rename is a reviewed catalog change; the daily agent executor may only dispatch the read-only relocation evidence workflow (agent route `evidence`), so no executor holds this handoff.",
     },
   },
   "release-health-condition": {

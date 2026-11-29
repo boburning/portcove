@@ -282,6 +282,29 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
+void test("digest handoff entries name the agent route or the owner action", () => {
+  const entry = (subject_key: string) => ({
+    notification_key: `n:${subject_key}`,
+    subject_key,
+    sequence: 2,
+    previous_state: "ready",
+    state: "needs-attention",
+    returns_to_earlier_result: false,
+    recorded_at: "2026-11-29T00:00:00Z",
+    handoff_condition: null,
+  });
+  const markdown = renderDigestMarkdown({
+    format: "portcove-maintenance-digest",
+    format_version: 1,
+    entries: [
+      entry("handoff:release-health-condition:release-health"),
+      entry("handoff:hosted-intake-holds:hosted-intake"),
+    ],
+  });
+  assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
+  assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+});
+
 void test("a hosted acknowledgement never shares the run's migration admission key", () => {
   const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
   assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
