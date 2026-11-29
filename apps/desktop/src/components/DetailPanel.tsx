@@ -21,7 +21,7 @@ import { UpstreamActivityFacts } from "../features/browsing/UpstreamActivityFact
 import { ProjectStarsFacts } from "../features/browsing/ProjectStars";
 import { gameFilesPresentation } from "../features/port-actions/browse-presentation";
 import { CurrentStateSummary, ManagementRow } from "./ui/patterns";
-import { DetailLayout } from "./DetailLayout";
+import { DetailLayout, type RevealDetailSection } from "./DetailLayout";
 import { ChoiceSelect } from "./ChoiceSelect";
 import { SetupStatement, UpdateNoticePreferences, type DetailOrganization } from "./DetailChoices";
 import {
@@ -540,7 +540,7 @@ function detailBodyAvailability(
   return { directInstall, initialSection };
 }
 
-function DetailBody(model: {
+type DetailBodyModel = {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
   managementSupplement?: ReactNode;
@@ -593,11 +593,9 @@ function DetailBody(model: {
   outputApplying: (applying: boolean) => void;
   actions: DetailActions;
   openLibraryStorage?: (() => void) | undefined;
-}) {
-  const { busy } = model;
-  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
-  const external = usesExternalRuntimeRoute(model.port, model.status);
-  const { t: tMods } = useAppTranslation("gameSettings");
+};
+
+function useDetailModAvailability(model: DetailBodyModel, external: boolean) {
   const activeInstall = model.status?.active?.id;
   const modsKey = JSON.stringify([
     model.libraryGeneration,
@@ -633,33 +631,9 @@ function DetailBody(model: {
     );
     return () => lifetime.abort();
   }, [mayHaveCommunitySource, model.port.id, model.libraryGeneration, modsKey]);
-  const hasCommunitySource = mayHaveCommunitySource && communitySource?.key === modsKey;
+  const communitySourceUrl =
+    mayHaveCommunitySource && communitySource?.key === modsKey ? communitySource.url : undefined;
   const [modSupportRetry, retryModSupport] = useState(0);
-  const [observedModPlay, setModPlay] = useState<{
-    key: string;
-    state: ModPlayState | undefined;
-  }>();
-  const reportModPlay = useCallback(
-    (state: ModPlayState | undefined) => setModPlay({ key: modsKey, state }),
-    [modsKey],
-  );
-  const modPlay = observedModPlay?.key === modsKey ? observedModPlay.state : undefined;
-  const [drafts, setDrafts] = useState(
-    () => new Map<string, SettingsDraftSummary & { scope: string }>(),
-  );
-  const reportDraft = useCallback<ReportSettingsDraft>(
-    (id, summary) => {
-      setDrafts((previous) => {
-        const next = new Map(previous);
-        if (summary) next.set(id, { ...summary, scope: modsKey });
-        else next.delete(id);
-        return next;
-      });
-    },
-    [modsKey],
-  );
-  const settingsDrafts = [...drafts.values()].filter(({ scope }) => scope === modsKey);
-  const [reviewFromPlay, requestModReview] = useState(0);
   const signedPortalFacts = model.displayPort?.listing?.mod_portals;
   useEffect(() => {
     const lifetime = new AbortController();
@@ -698,8 +672,50 @@ function DetailBody(model: {
   const currentModSupport = modState?.supported;
   const modsAvailable = !external && Boolean(activeInstall) && currentModSupport === true;
   const githubSource = modState?.github;
-  const externalModPortals = githubSource?.external_mod_portals ?? [];
   const providerSources = reviewedProviderChoices(githubSource);
+  return {
+    modsKey,
+    modsAvailable,
+    currentModSupport,
+    retryModSupport,
+    githubSource,
+    providerSources,
+    communitySourceUrl,
+  };
+}
+
+function DetailBody(model: DetailBodyModel) {
+  const { busy } = model;
+  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
+  const external = usesExternalRuntimeRoute(model.port, model.status);
+  const { t: tMods } = useAppTranslation("gameSettings");
+  const modAvailability = useDetailModAvailability(model, external);
+  const { modsKey, modsAvailable, currentModSupport, retryModSupport } = modAvailability;
+  const [observedModPlay, setModPlay] = useState<{
+    key: string;
+    state: ModPlayState | undefined;
+  }>();
+  const reportModPlay = useCallback(
+    (state: ModPlayState | undefined) => setModPlay({ key: modsKey, state }),
+    [modsKey],
+  );
+  const modPlay = observedModPlay?.key === modsKey ? observedModPlay.state : undefined;
+  const [drafts, setDrafts] = useState(
+    () => new Map<string, SettingsDraftSummary & { scope: string }>(),
+  );
+  const reportDraft = useCallback<ReportSettingsDraft>(
+    (id, summary) => {
+      setDrafts((previous) => {
+        const next = new Map(previous);
+        if (summary) next.set(id, { ...summary, scope: modsKey });
+        else next.delete(id);
+        return next;
+      });
+    },
+    [modsKey],
+  );
+  const settingsDrafts = [...drafts.values()].filter(({ scope }) => scope === modsKey);
+  const [reviewFromPlay, requestModReview] = useState(0);
   const routePresentation = setupRoutePresentation(
     model.displayPort ?? { ...model.port, definition: model.port },
     model.status,
@@ -779,54 +795,17 @@ function DetailBody(model: {
       installation={
         model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
       }
-      action={(reveal) =>
-        model.installReadbackRequired ? null : model.installed && model.launchReady ? (
-          <div className="detail-hero-primary grid justify-items-end gap-1">
-            <DetailHeaderAction
-              {...{
-                model,
-                busy: modPlay?.busy && modsAvailable ? tMods("mods.browse.installing") : busy,
-              }}
-            />
-            {modsAvailable && modPlay && (
-              <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-pc-muted-foreground">
-                <Trans
-                  t={tMods}
-                  i18nKey="mods.workspace.playUses"
-                  components={{ name: <bdi>{modPlay.name}</bdi> }}
-                />
-              </span>
-            )}
-          </div>
-        ) : (
-          <Button
-            data-focusable
-            variant={
-              model.state.checkAgain && model.checkAgain && !setupRoutes.promoteAlternative && !busy
-                ? "outline"
-                : "primary"
-            }
-            size="lg"
-            aria-label={`${setupActionLabel}: ${gameIdentityLabel(model.port)}`}
-            disabled={Boolean(busy)}
-            onClick={() => {
-              reveal(
-                "files",
-                setupRoutes.promoteAlternative
-                  ? "detail-self-service-setup"
-                  : "detail-game-actions",
-                external || setupRoutes.promoteAlternative
-                  ? undefined
-                  : ".primary-actions button:not(:disabled):not([aria-disabled=true]), .preparation-control button:not(:disabled)",
-              );
-              if (directInstall) void model.actions.reviewInstall();
-            }}
-          >
-            {setupActionLabel}
-            <Icon glyph={ArrowRight} />
-          </Button>
-        )
-      }
+      action={(reveal) => (
+        <DetailHeroPrimaryAction
+          model={model}
+          reveal={reveal}
+          modPlay={modsAvailable ? modPlay : undefined}
+          setupActionLabel={setupActionLabel}
+          directInstall={directInstall}
+          external={external}
+          promoteAlternative={setupRoutes.promoteAlternative}
+        />
+      )}
       attention={(reveal) => (
         <>
           {model.installed && (
@@ -879,59 +858,13 @@ function DetailBody(model: {
       {(reveal, currentSection) => ({
         overview: <DetailOverviewSection model={model} />,
         files: <DetailFilesSection {...{ model, managedPreparation }} />,
-        ...(modsAvailable ||
-        providerSources.length > 0 ||
-        hasCommunitySource ||
-        githubSource?.github_release_url ||
-        githubSource?.mod_portal_preferences ||
-        externalModPortals.length > 0
-          ? {
-              mods: (
-                <>
-                  <ExternalModPortals
-                    view={githubSource}
-                    port={model.port.id}
-                    generation={model.libraryGeneration}
-                  />
-                  {hasCommunitySource && (
-                    <JakModsBrowser
-                      setupUrl={communitySource.url}
-                      key={`community-${modsKey}`}
-                      portId={model.port.id}
-                      generation={model.libraryGeneration}
-                    />
-                  )}
-                  {modsAvailable ? (
-                    <ModSetupsControl
-                      key={modsKey}
-                      portId={model.port.id}
-                      generation={model.libraryGeneration}
-                      libraryRoot={model.libraryRoot}
-                      busy={Boolean(busy)}
-                      openGameFiles={() => reveal("files")}
-                      active={currentSection === "mods"}
-                      onPlayState={reportModPlay}
-                      reviewFromPlay={reviewFromPlay}
-                      onAppliedFromPlay={() => reveal("overview")}
-                    />
-                  ) : (
-                    <>
-                      {providerSources.length > 0 && (
-                        <ReadOnlyModProviderBrowser
-                          key={modsKey}
-                          portId={model.port.id}
-                          generation={model.libraryGeneration}
-                          sources={providerSources}
-                          active={currentSection === "mods"}
-                        />
-                      )}
-                      {githubSource?.github_release_url && <GithubModHandoff view={githubSource} />}
-                    </>
-                  )}
-                </>
-              ),
-            }
-          : {}),
+        ...detailModsSection(modAvailability, {
+          model,
+          active: currentSection === "mods",
+          reveal,
+          reportModPlay,
+          reviewFromPlay,
+        }),
         saves: <DetailSavesSection {...{ model, external }} />,
         ...(model.status?.active && !external
           ? {
@@ -942,6 +875,148 @@ function DetailBody(model: {
         manage: <DetailManageSection {...{ model, external, reveal, previewActions }} />,
       })}
     </DetailLayout>
+  );
+}
+
+function detailModsSection(
+  availability: ReturnType<typeof useDetailModAvailability>,
+  {
+    model,
+    active,
+    reveal,
+    reportModPlay,
+    reviewFromPlay,
+  }: {
+    model: DetailBodyModel;
+    active: boolean;
+    reveal: RevealDetailSection;
+    reportModPlay: (state: ModPlayState | undefined) => void;
+    reviewFromPlay: number;
+  },
+) {
+  const { modsKey, modsAvailable, providerSources, communitySourceUrl, githubSource } =
+    availability;
+  if (
+    !modsAvailable &&
+    !providerSources.length &&
+    !communitySourceUrl &&
+    !githubSource?.github_release_url &&
+    !githubSource?.mod_portal_preferences &&
+    !githubSource?.external_mod_portals?.length
+  )
+    return {};
+  const { busy } = model;
+  return {
+    mods: (
+      <>
+        <ExternalModPortals
+          view={githubSource}
+          port={model.port.id}
+          generation={model.libraryGeneration}
+        />
+        {communitySourceUrl && (
+          <JakModsBrowser
+            setupUrl={communitySourceUrl}
+            key={`community-${modsKey}`}
+            portId={model.port.id}
+            generation={model.libraryGeneration}
+          />
+        )}
+        {modsAvailable ? (
+          <ModSetupsControl
+            key={modsKey}
+            portId={model.port.id}
+            generation={model.libraryGeneration}
+            libraryRoot={model.libraryRoot}
+            busy={Boolean(busy)}
+            openGameFiles={() => reveal("files")}
+            active={active}
+            onPlayState={reportModPlay}
+            reviewFromPlay={reviewFromPlay}
+            onAppliedFromPlay={() => reveal("overview")}
+          />
+        ) : (
+          <>
+            {providerSources.length > 0 && (
+              <ReadOnlyModProviderBrowser
+                key={modsKey}
+                portId={model.port.id}
+                generation={model.libraryGeneration}
+                sources={providerSources}
+                active={active}
+              />
+            )}
+            {githubSource?.github_release_url && <GithubModHandoff view={githubSource} />}
+          </>
+        )}
+      </>
+    ),
+  };
+}
+
+function DetailHeroPrimaryAction({
+  model,
+  reveal,
+  modPlay,
+  setupActionLabel,
+  directInstall,
+  external,
+  promoteAlternative,
+}: {
+  model: DetailBodyModel;
+  reveal: RevealDetailSection;
+  modPlay: ModPlayState | undefined;
+  setupActionLabel: string;
+  directInstall: boolean;
+  external: boolean;
+  promoteAlternative: boolean;
+}) {
+  const { t: tMods } = useAppTranslation("gameSettings");
+  const { busy } = model;
+  if (model.installReadbackRequired) return null;
+  return model.installed && model.launchReady ? (
+    <div className="detail-hero-primary grid justify-items-end gap-1">
+      <DetailHeaderAction
+        {...{
+          model,
+          busy: modPlay?.busy ? tMods("mods.browse.installing") : busy,
+        }}
+      />
+      {modPlay && (
+        <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-pc-muted-foreground">
+          <Trans
+            t={tMods}
+            i18nKey="mods.workspace.playUses"
+            components={{ name: <bdi>{modPlay.name}</bdi> }}
+          />
+        </span>
+      )}
+    </div>
+  ) : (
+    <Button
+      data-focusable
+      variant={
+        model.state.checkAgain && model.checkAgain && !promoteAlternative && !busy
+          ? "outline"
+          : "primary"
+      }
+      size="lg"
+      aria-label={`${setupActionLabel}: ${gameIdentityLabel(model.port)}`}
+      disabled={Boolean(busy)}
+      onClick={() => {
+        reveal(
+          "files",
+          promoteAlternative ? "detail-self-service-setup" : "detail-game-actions",
+          external || promoteAlternative
+            ? undefined
+            : ".primary-actions button:not(:disabled):not([aria-disabled=true]), .preparation-control button:not(:disabled)",
+        );
+        if (directInstall) void model.actions.reviewInstall();
+      }}
+    >
+      {setupActionLabel}
+      <Icon glyph={ArrowRight} />
+    </Button>
   );
 }
 
