@@ -700,6 +700,14 @@
       "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
+      "file": "scripts/repository-popularity.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
       "file": "scripts/readme-mod-sources.test.mts",
       "memberships": [
         ["catalog-full", 1205],
@@ -1686,6 +1694,13 @@
       "memberships": [
         ["catalog-full-2", 9200],
         ["repository-tools-2", 4200]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-digest-delivery.test.mts",
+      "memberships": [
+        ["catalog-full", 60],
+        ["repository-tools", 60]
       ]
     },
     {

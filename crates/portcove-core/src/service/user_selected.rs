@@ -448,6 +448,9 @@ impl PortcoveService {
                 restriction: None,
             });
         }
+        // A user-selected registration never reaches the managed action model,
+        // so its informational upstream-release notice is computed here.
+        status.external_upstream_release = self.external_upstream_release(&status);
         status
     }
 

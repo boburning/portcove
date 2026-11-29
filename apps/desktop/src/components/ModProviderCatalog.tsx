@@ -8,6 +8,7 @@ import { ChoiceSelect } from "./ChoiceSelect";
 import { CollectionLayoutToggle } from "./CollectionLayoutToggle";
 import { ExternalLink } from "./ExternalLink";
 import { PortSearch } from "./PortSearch";
+import { useProviderArtwork } from "./ProviderArtwork";
 import { Icon } from "./ui";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
@@ -58,27 +59,105 @@ export function modProjectKey(
   return JSON.stringify([provider, gameId ?? null, project]);
 }
 
-export function ModArtwork({ project }: { project: Project }) {
-  const [failed, setFailed] = useState<string>();
-  const url = project.listing?.artwork;
+function isInstalledProject(installed: ReadonlySet<string> | undefined, project: Project) {
   return (
-    <span className="mod-catalog-art" data-provider={project.provider} aria-hidden="true">
-      {url && failed !== url ? (
-        <img
-          alt=""
-          src={url}
-          width={530}
-          height={300}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(url)}
-        />
+    installed?.has(modProjectKey(project.provider, project.project_id, project.game_id)) ?? false
+  );
+}
+
+function matchingProjects({
+  projects,
+  source,
+  query,
+  sort,
+  installed,
+  installation,
+  categories,
+  language,
+}: {
+  projects: readonly Project[];
+  source: string;
+  query: string;
+  sort: Sort;
+  installed: ReadonlySet<string> | undefined;
+  installation: Installation;
+  categories: readonly string[];
+  language: string | undefined;
+}) {
+  const term = catalogSearchText(query);
+  const matching = projects.filter((project) => {
+    if (
+      installation !== "all" &&
+      isInstalledProject(installed, project) !== (installation === "only")
+    )
+      return false;
+    if (
+      categories.length &&
+      !categories.some((category) => project.listing?.categories.includes(category))
+    )
+      return false;
+    return (
+      !term ||
+      [project.name, project.submitter, project.version, project.project_id].some(
+        (value) => value != null && catalogSearchText(value).includes(term),
+      )
+    );
+  });
+  if (!(source === "gamebanana" && sort === "downloads")) {
+    const byName = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
+    matching.sort((a, b) => {
+      const aMetric = metric(a, sort);
+      const bMetric = metric(b, sort);
+      if (aMetric !== bMetric) {
+        if (aMetric === undefined) return 1;
+        if (bMetric === undefined) return -1;
+        return bMetric - aMetric;
+      }
+      return byName.compare(a.name, b.name) || a.project_id.localeCompare(b.project_id);
+    });
+  }
+  return matching;
+}
+
+export function ModArtwork({
+  project,
+  generation,
+  active = true,
+}: {
+  project: Project;
+  generation: number;
+  active?: boolean;
+}) {
+  const { image, ref } = useProviderArtwork(
+    project.provider,
+    project.listing?.artwork,
+    generation,
+    active,
+  );
+  return (
+    <span ref={ref} className="mod-catalog-art" data-provider={project.provider} aria-hidden="true">
+      {image ? (
+        <img alt="" src={image} width={530} height={300} />
       ) : (
         <Icon glyph={Puzzle} size="lg" />
       )}
     </span>
   );
 }
+
+type ModCatalogAccess =
+  | {
+      installed: ReadonlySet<string>;
+      showProject: (project: Project) => void;
+      action: (project: Project) => React.ReactNode;
+      openProject?: never;
+    }
+  | {
+      installed?: never;
+      showProject?: never;
+      action?: never;
+      openProject: (project: Project) => Promise<void>;
+    };
 
 export function ModProviderCatalog({
   catalog,
@@ -96,6 +175,7 @@ export function ModProviderCatalog({
   action,
   providerLabel,
   active,
+  generation,
 }: {
   catalog?: ProviderCatalog | undefined;
   source: string;
@@ -108,20 +188,8 @@ export function ModProviderCatalog({
   refresh: () => void;
   providerLabel: (source: string) => string;
   active: boolean;
-} & (
-  | {
-      installed: ReadonlySet<string>;
-      showProject: (project: Project) => void;
-      action: (project: Project) => React.ReactNode;
-      openProject?: never;
-    }
-  | {
-      installed?: never;
-      showProject?: never;
-      action?: never;
-      openProject: (project: Project) => Promise<void>;
-    }
-)) {
+  generation: number;
+} & ModCatalogAccess) {
   const { t, i18n } = useAppTranslation("gameSettings");
   const [query, setQuery] = useState("");
   const [categoriesBySource, setCategoriesBySource] = useState<Record<string, string[]>>({});
@@ -147,7 +215,8 @@ export function ModProviderCatalog({
   const [page, setPage] = useState(1);
   const searchId = useId();
   const resultHeading = useId();
-  const { open, setOpen, panelId, trigger, heading, panel, close } = useFilterPanel();
+  const filterPanel = useFilterPanel();
+  const { open, setOpen, panelId, trigger, close } = filterPanel;
   const projects = catalog?.projects ?? [];
   const availableCategories = [
     ...new Set([
@@ -162,36 +231,17 @@ export function ModProviderCatalog({
     setInstallation(next);
     setPage(1);
   };
-  const isInstalled = (project: Project) =>
-    installed?.has(modProjectKey(project.provider, project.project_id, project.game_id)) ?? false;
-  const term = catalogSearchText(query);
-  const matching = projects.filter((project) => {
-    if (installation !== "all" && isInstalled(project) !== (installation === "only")) return false;
-    if (
-      categories.length &&
-      !categories.some((category) => project.listing?.categories.includes(category))
-    )
-      return false;
-    return (
-      !term ||
-      [project.name, project.submitter, project.version, project.project_id].some(
-        (value) => value != null && catalogSearchText(value).includes(term),
-      )
-    );
+
+  const matching = matchingProjects({
+    projects,
+    source,
+    query,
+    sort,
+    installed,
+    installation,
+    categories,
+    language: i18n.resolvedLanguage,
   });
-  if (!(source === "gamebanana" && sort === "downloads")) {
-    const byName = new Intl.Collator(i18n.resolvedLanguage, { numeric: true, sensitivity: "base" });
-    matching.sort((a, b) => {
-      const aMetric = metric(a, sort);
-      const bMetric = metric(b, sort);
-      if (aMetric !== bMetric) {
-        if (aMetric === undefined) return 1;
-        if (bMetric === undefined) return -1;
-        return bMetric - aMetric;
-      }
-      return byName.compare(a.name, b.name) || a.project_id.localeCompare(b.project_id);
-    });
-  }
   const lastPage = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const currentPage = Math.min(lastPage, page);
   const visible = matching.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -268,59 +318,14 @@ export function ModProviderCatalog({
           />
         </search>
         {open && (
-          <section
-            id={panelId}
-            ref={panel}
-            className="catalog-filter-panel"
-            aria-labelledby={`${panelId}-title`}
-          >
-            <h5 id={`${panelId}-title`} ref={heading} tabIndex={-1}>
-              {t("mods.workspace.filters")}
-            </h5>
-            <div className="flex flex-wrap items-start gap-4">
-              <fieldset className="grid max-w-full min-w-0 gap-1">
-                <legend>{t("mods.workspace.category")}</legend>
-                {availableCategories.length === 0 && (
-                  <span>{t("mods.workspace.noCategories")}</span>
-                )}
-                {availableCategories.map((category) => (
-                  <label key={category} className="mod-filter-choice flex items-center gap-2">
-                    <Checkbox
-                      checked={categories.includes(category)}
-                      onCheckedChange={(checked) =>
-                        setCategories(
-                          checked === true
-                            ? [...categories, category]
-                            : categories.filter((existing) => existing !== category),
-                        )
-                      }
-                    />
-                    <bdi>{category}</bdi>
-                  </label>
-                ))}
-              </fieldset>
-              {installed && (
-                <fieldset className="grid max-w-full min-w-0 gap-1">
-                  <legend>{t("mods.workspace.installation")}</legend>
-                  {(["all", "hide", "only"] as const).map((value) => (
-                    <label key={value} className="mod-filter-choice flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`${panelId}-installed`}
-                        value={value}
-                        checked={installation === value}
-                        onChange={() => updateInstallation(value)}
-                      />
-                      {t(`mods.workspace.status.${value}`)}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
-            </div>
-            <Button variant="outline" size="sm" onClick={close}>
-              {t("mods.workspace.done")}
-            </Button>
-          </section>
+          <ModCatalogFilters
+            availableCategories={availableCategories}
+            categories={categories}
+            setCategories={setCategories}
+            installation={installed ? installation : undefined}
+            updateInstallation={updateInstallation}
+            filterPanel={filterPanel}
+          />
         )}
         <div className="collection-result-summary mod-catalog-summary">
           <span id={resultHeading} role="status">
@@ -330,64 +335,20 @@ export function ModProviderCatalog({
               })}
             {!catalog && t("mods.workspace.browse")}
           </span>
-          {sources.length > 1 ? (
-            <div className="mod-catalog-source min-w-0">
-              <ChoiceSelect
-                inline
-                label={t("mods.workspace.source")}
-                value={source}
-                onChange={switchSource}
-                disabled={locked}
-                options={[
-                  ...(source ? [] : [{ value: "", label: t("mods.workspace.chooseSource") }]),
-                  ...sources.map((value) => ({ value, label: providerLabel(value) })),
-                ]}
-              />
-            </div>
-          ) : (
-            <span>{t("mods.workspace.oneSource", { provider: providerLabel(source) })}</span>
-          )}
-          {categories.map((category) => (
-            <ChipButton
-              key={category}
-              size="sm"
-              variant="selected"
-              aria-label={t("mods.workspace.removeFilter", { filter: category })}
-              onClick={(event) =>
-                removeChip(event, () =>
-                  setCategories(categories.filter((existing) => existing !== category)),
-                )
-              }
-            >
-              <bdi>{category}</bdi> <X aria-hidden="true" />
-            </ChipButton>
-          ))}
-          {installation !== "all" && (
-            <ChipButton
-              size="sm"
-              variant="selected"
-              aria-label={t("mods.workspace.removeFilter", {
-                filter: t(`mods.workspace.status.${installation}`),
-              })}
-              onClick={(event) => removeChip(event, () => updateInstallation("all"))}
-            >
-              {t(`mods.workspace.status.${installation}`)} <X aria-hidden="true" />
-            </ChipButton>
-          )}
-          {activeCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(event) =>
-                removeChip(event, () => {
-                  setCategories([]);
-                  updateInstallation("all");
-                })
-              }
-            >
-              {t("mods.workspace.clearFilters")}
-            </Button>
-          )}
+          <ModCatalogSource
+            source={source}
+            sources={sources}
+            switchSource={switchSource}
+            locked={locked}
+            providerLabel={providerLabel}
+          />
+          <ModCatalogActiveFilters
+            categories={categories}
+            installation={installation}
+            setCategories={setCategories}
+            updateInstallation={updateInstallation}
+            removeChip={removeChip}
+          />
           <span className="mod-catalog-refresh">
             {checked && Number.isFinite(checked.getTime()) && (
               <span>
@@ -411,6 +372,224 @@ export function ModProviderCatalog({
           </span>
         </div>
       </div>
+      <ModCatalogNotices
+        catalog={catalog}
+        emptyPage={visible.length === 0}
+        source={source}
+        alternative={alternative}
+        switchSource={switchSource}
+        locked={locked}
+        loading={loading}
+        failed={failed}
+        browseUrl={browseUrl}
+        providerLabel={providerLabel}
+      />
+      <ModCatalogResults
+        {...(openProject ? { openProject } : { installed, showProject, action })}
+        visible={visible}
+        layout={layout}
+        sort={sort}
+        generation={generation}
+        active={active}
+        currentPage={currentPage}
+        lastPage={lastPage}
+        setPage={setPage}
+      />
+    </section>
+  );
+}
+
+function ModCatalogSource({
+  source,
+  sources,
+  switchSource,
+  locked,
+  providerLabel,
+}: {
+  source: string;
+  sources: readonly string[];
+  switchSource: (source: string) => void;
+  locked: boolean;
+  providerLabel: (source: string) => string;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return sources.length > 1 ? (
+    <div className="mod-catalog-source min-w-0">
+      <ChoiceSelect
+        inline
+        label={t("mods.workspace.source")}
+        value={source}
+        onChange={switchSource}
+        disabled={locked}
+        options={[
+          ...(source ? [] : [{ value: "", label: t("mods.workspace.chooseSource") }]),
+          ...sources.map((value) => ({ value, label: providerLabel(value) })),
+        ]}
+      />
+    </div>
+  ) : (
+    <span>{t("mods.workspace.oneSource", { provider: providerLabel(source) })}</span>
+  );
+}
+
+function ModCatalogActiveFilters({
+  categories,
+  installation,
+  setCategories,
+  updateInstallation,
+  removeChip,
+}: {
+  categories: string[];
+  installation: Installation;
+  setCategories: (values: string[]) => void;
+  updateInstallation: (next: Installation) => void;
+  removeChip: (event: React.MouseEvent, remove: () => void) => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {categories.map((category) => (
+        <ChipButton
+          key={category}
+          size="sm"
+          variant="selected"
+          aria-label={t("mods.workspace.removeFilter", { filter: category })}
+          onClick={(event) =>
+            removeChip(event, () =>
+              setCategories(categories.filter((existing) => existing !== category)),
+            )
+          }
+        >
+          <bdi>{category}</bdi> <X aria-hidden="true" />
+        </ChipButton>
+      ))}
+      {installation !== "all" && (
+        <ChipButton
+          size="sm"
+          variant="selected"
+          aria-label={t("mods.workspace.removeFilter", {
+            filter: t(`mods.workspace.status.${installation}`),
+          })}
+          onClick={(event) => removeChip(event, () => updateInstallation("all"))}
+        >
+          {t(`mods.workspace.status.${installation}`)} <X aria-hidden="true" />
+        </ChipButton>
+      )}
+      {(categories.length > 0 || installation !== "all") && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={(event) =>
+            removeChip(event, () => {
+              setCategories([]);
+              updateInstallation("all");
+            })
+          }
+        >
+          {t("mods.workspace.clearFilters")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function ModCatalogFilters({
+  availableCategories,
+  categories,
+  setCategories,
+  installation,
+  updateInstallation,
+  filterPanel: { panelId, panel, heading, close },
+}: {
+  availableCategories: string[];
+  categories: string[];
+  setCategories: (values: string[]) => void;
+  installation: Installation | undefined;
+  updateInstallation: (next: Installation) => void;
+  filterPanel: ReturnType<typeof useFilterPanel>;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <section
+      id={panelId}
+      ref={panel}
+      className="catalog-filter-panel"
+      aria-labelledby={`${panelId}-title`}
+    >
+      <h5 id={`${panelId}-title`} ref={heading} tabIndex={-1}>
+        {t("mods.workspace.filters")}
+      </h5>
+      <div className="flex flex-wrap items-start gap-4">
+        <fieldset className="grid max-w-full min-w-0 gap-1">
+          <legend>{t("mods.workspace.category")}</legend>
+          {availableCategories.length === 0 && <span>{t("mods.workspace.noCategories")}</span>}
+          {availableCategories.map((category) => (
+            <label key={category} className="mod-filter-choice flex items-center gap-2">
+              <Checkbox
+                checked={categories.includes(category)}
+                onCheckedChange={(checked) =>
+                  setCategories(
+                    checked === true
+                      ? [...categories, category]
+                      : categories.filter((existing) => existing !== category),
+                  )
+                }
+              />
+              <bdi>{category}</bdi>
+            </label>
+          ))}
+        </fieldset>
+        {installation !== undefined && (
+          <fieldset className="grid max-w-full min-w-0 gap-1">
+            <legend>{t("mods.workspace.installation")}</legend>
+            {(["all", "hide", "only"] as const).map((value) => (
+              <label key={value} className="mod-filter-choice flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`${panelId}-installed`}
+                  value={value}
+                  checked={installation === value}
+                  onChange={() => updateInstallation(value)}
+                />
+                {t(`mods.workspace.status.${value}`)}
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </div>
+      <Button variant="outline" size="sm" onClick={close}>
+        {t("mods.workspace.done")}
+      </Button>
+    </section>
+  );
+}
+
+function ModCatalogNotices({
+  catalog,
+  emptyPage,
+  source,
+  alternative,
+  switchSource,
+  locked,
+  loading,
+  failed,
+  browseUrl,
+  providerLabel,
+}: {
+  catalog: ProviderCatalog | undefined;
+  emptyPage: boolean;
+  source: string;
+  alternative: string | undefined;
+  switchSource: (source: string) => void;
+  locked: boolean;
+  loading: boolean;
+  failed: boolean;
+  browseUrl: string | undefined;
+  providerLabel: (source: string) => string;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
       {catalog?.freshness === "stale" && <p role="status">{t("mods.workspace.cached")}</p>}
       {catalog && !catalog.complete && <p role="status">{t("mods.workspace.partial")}</p>}
       {failed && <p role="alert">{t("mods.workspace.refreshFailed")}</p>}
@@ -422,9 +601,9 @@ export function ModProviderCatalog({
       {loading && (
         <p role="status">{t("mods.browse.checking", { provider: providerLabel(source) })}</p>
       )}
-      {catalog && !loading && visible.length === 0 && (
+      {catalog && !loading && emptyPage && (
         <div className="grid gap-2 text-sm">
-          {catalog.complete && projects.length === 0 ? (
+          {catalog.complete && catalog.projects.length === 0 ? (
             <>
               <p>{t("mods.workspace.emptySource", { provider: providerLabel(source) })}</p>
               {alternative && (
@@ -444,11 +623,41 @@ export function ModProviderCatalog({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+function ModCatalogResults({
+  visible,
+  layout,
+  sort,
+  generation,
+  active,
+  currentPage,
+  lastPage,
+  setPage,
+  installed,
+  openProject,
+  showProject,
+  action,
+}: {
+  visible: Project[];
+  layout: Layout;
+  sort: Sort;
+  generation: number;
+  active: boolean;
+  currentPage: number;
+  lastPage: number;
+  setPage: (page: number) => void;
+} & ModCatalogAccess) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
       <ul className="mod-catalog-results" data-layout={layout}>
         {visible.map((project) => {
           const content = (
             <>
-              <ModArtwork project={project} />
+              <ModArtwork project={project} generation={generation} active={active} />
               <span className="mod-catalog-identity">
                 <span className="mod-catalog-category">
                   <bdi>{project.listing?.categories[0] ?? t("mods.workspace.uncategorized")}</bdi>
@@ -496,7 +705,7 @@ export function ModProviderCatalog({
               </span>
               {installed && (
                 <span className="mod-catalog-status">
-                  {isInstalled(project) && t("mods.workspace.installed")}
+                  {isInstalledProject(installed, project) && t("mods.workspace.installed")}
                 </span>
               )}
               {action && <span className="mod-catalog-action">{action(project)}</span>}
@@ -523,7 +732,7 @@ export function ModProviderCatalog({
           </Button>
         </nav>
       )}
-    </section>
+    </>
   );
 }
 

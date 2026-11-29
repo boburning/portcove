@@ -1086,6 +1086,12 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
         type: "boolean",
         default: false,
       },
+      activate_project_popularity: {
+        description:
+          "Owner activation only - enable GitHub-star project facts after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
       cover_replacement_packet: {
         description: "Exact independently reviewed cover replacement packet JSON",
         type: "string",
@@ -1290,6 +1296,8 @@ void test("compact listing activation selects the released reader and rechecks i
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_covers == true }}",
     ACTIVATE_LANDSCAPE_COVERS:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}",
+    ACTIVATE_PROJECT_POPULARITY:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}",
     PORTCOVE_COVER_REVIEW_PACKET:
       "${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}",
     PORTCOVE_COVER_REVIEW_SHA256:
@@ -3482,8 +3490,16 @@ void test("format 15 restrictions require the released reader and never reach ol
   assert.equal(decoded.directory.listings[0]!.download_block_reason, reason);
   assert.deepEqual(decoded.directory.listings[0]!.restrictions, restrictions);
 
+  // The first format beyond the newest one the publisher can project.
+  const { projectPopularityListingFormat } = await import("./repository-popularity.mts");
   assert.throws(
-    () => projectListingDelivery({ format_version: 22, listings: [current] }, [], null, { now: 0 }),
+    () =>
+      projectListingDelivery(
+        { format_version: projectPopularityListingFormat + 1, listings: [current] },
+        [],
+        null,
+        { now: 0 },
+      ),
     /supported bounded canonical directory/u,
   );
 });

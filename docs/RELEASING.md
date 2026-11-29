@@ -323,13 +323,13 @@ decided this on 2026-11-15 (#534), and there is no review gate.
 activated, only the listing bodies anyone can still need. Superseded bodies stay
 in `gh-pages` Git history. `CATALOG_RETAIN_BODIES` at the top of
 `catalog-publish.yml` selects the mode, and changing it is a reviewed change by
-the lead (decision L2):
+the lead (decision L2). The workflow sets `ledger`; `window` is not active:
 
-| Mode            | What a publication does                                                                                                                                                                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `all` (default) | Exactly what it did before the window existed. Every body is served and read.                                                                                                                                                                                                                    |
-| `ledger`        | Also serves `catalog/history-ledger/listing-floors.json`. The first run derives it from every retained body; later runs re-derive each entry whose body is served and append new ones. Nothing is pruned.                                                                                        |
-| `window`        | Also prunes listing bodies from the served tree, keeping the current and previous body of each live carrier, the newest body of every listing target, the body the latest signed policy version names for every listing target, both publications' bodies and every pinned publication's bodies. |
+| Mode     | What a publication does                                                                                                                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `all`    | Exactly what it did before the window existed. Every body is served and read.                                                                                                                                                                                                                    |
+| `ledger` | Also serves `catalog/history-ledger/listing-floors.json`. The first run derives it from every retained body; later runs re-derive each entry whose body is served and append new ones. Nothing is pruned.                                                                                        |
+| `window` | Also prunes listing bodies from the served tree, keeping the current and previous body of each live carrier, the newest body of every listing target, the body the latest signed policy version names for every listing target, both publications' bodies and every pinned publication's bodies. |
 
 - **Ledger.** One entry per distinct listing body: the first policy version
   naming it, its target, SHA-256 and length, and what history verification

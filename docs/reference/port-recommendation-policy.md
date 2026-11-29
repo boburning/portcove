@@ -65,7 +65,10 @@ percentage, popularity metric or automatic gameplay inference is involved.
 These are bounded rubrics, not claims of universal completeness. A rating of five
 covers only its recorded scope. An old, quiet but working project receives no
 blanket activity or age penalty. Stars, download totals, commit counts, repository
-size, language and recompilation technique are not inputs.
+size, language and recompilation technique are not inputs. Delivered GitHub
+stars (`project_popularity`) are a separately labeled project-interest fact
+([project popularity](../UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars))
+and never reach this assessment.
 
 ## Evidence strength
 

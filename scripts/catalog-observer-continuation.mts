@@ -1,4 +1,5 @@
 import { ObservationFailure } from "./upstream-observer.mts";
+import type { RepositoryPopularityAccounting } from "./repository-popularity.mts";
 import { isRecord } from "./runtime-values.mts";
 /** Core's typed statement of how completely one observation covered the
  * provider's pages and assets (`fact_provenance.coverage`). Core's GitHub
@@ -259,6 +260,12 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
+  repository_popularity?: RepositoryPopularityAccounting & {
+    attempted: number;
+    requests: number;
+    due: number;
+    capacity_blocked: boolean;
+  };
   readme_mod_sources?: {
     enrolled: number;
     ports: number;
@@ -359,6 +366,7 @@ export async function continueCatalogBatches<
   let launcherProgress: BatchReport["launcher_mod_sources"];
   let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
   let readmeProgress: BatchReport["readme_mod_sources"];
+  let popularityProgress: BatchReport["repository_popularity"];
   let gameBananaSections: BatchReport["gamebanana_sections"];
   let quiverModSources: BatchReport["quiver_mod_sources"];
   let providerCapacity: BatchReport["provider_capacity"];
@@ -405,6 +413,17 @@ export async function continueCatalogBatches<
         attempted: (reciprocalProgress?.attempted ?? 0) + reciprocal.attempted,
         observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
         requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
+      };
+    // Cohort accounting is the latest snapshot; work done is summed.
+    const popularity = result.report.repository_popularity;
+    if (popularity)
+      popularityProgress = {
+        ...popularity,
+        attempted: (popularityProgress?.attempted ?? 0) + popularity.attempted,
+        requests: (popularityProgress?.requests ?? 0) + popularity.requests,
+        capacity_blocked: Boolean(
+          popularityProgress?.capacity_blocked || popularity.capacity_blocked,
+        ),
       };
     const readme = result.report.readme_mod_sources;
     if (readme)
@@ -489,6 +508,7 @@ export async function continueCatalogBatches<
           ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
           ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
           ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
+          ...(popularityProgress ? { repository_popularity: popularityProgress } : {}),
           attempted_source_keys: [...attempted],
           completed_source_keys: [...completed],
           failures: [...failures.values()],

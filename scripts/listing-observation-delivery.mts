@@ -3,6 +3,11 @@ import { landscapeCoverListingFormat } from "./shared-original-media.mts";
  * descriptive listing target, the sole live listing carrier (#1422). The legacy
  * format-11 target stays named with its last signed bytes for older previews
  * and never changes again. No executable authority. */
+import {
+  deliveredProjectPopularity,
+  listingPopularityDefaults,
+  projectPopularityListingFormat,
+} from "./repository-popularity.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -116,7 +121,7 @@ export { listingDeliveryTarget, ListingPublicationStop };
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const legacyListingFormat = 11;
 const observedProjectCoverFormat = 20;
-const latestListingFormat = landscapeCoverListingFormat;
+const latestListingFormat = projectPopularityListingFormat;
 /** Rehearse optional portal bytes through the same final acceptance as the base. */
 export async function stageModPortalProjection<T, R>(
   baseline: T,
@@ -534,6 +539,8 @@ export function projectListingDelivery(
     gameMediaDefaults?: ReturnType<typeof scheduledGameMediaDefaults>;
     scheduledCovers?: ReadonlyMap<string, IgdbArtwork>;
     listingFormatFloor?: number;
+    /** GitHub stars from the observer checkpoint; listing format 22 and later. */
+    popularityDefaults?: ReturnType<typeof listingPopularityDefaults>;
   } = {},
 ) {
   const {
@@ -550,6 +557,7 @@ export function projectListingDelivery(
     gameMediaDefaults,
     scheduledCovers,
     listingFormatFloor,
+    popularityDefaults,
   } = options;
   const raw = directory(canonical);
   const previousDocument = previous
@@ -725,6 +733,16 @@ export function projectListingDelivery(
           }
           if (media.length) result.media = media;
         }
+      }
+      delete result.project_popularity;
+      if (format >= projectPopularityListingFormat) {
+        const popularity = deliveredProjectPopularity(result, old, popularityDefaults?.(result));
+        if (
+          popularity !== undefined &&
+          Buffer.byteLength(JSON.stringify({ ...result, project_popularity: popularity })) <=
+            compactListingRecordMaximum
+        )
+          result.project_popularity = popularity;
       }
       return result;
     })
@@ -1142,6 +1160,8 @@ const liveListingReaderFloors = new Map([
   [19, "0.1.0-preview.21"],
   [observedProjectCoverFormat, "0.1.0-preview.22"],
   [landscapeCoverListingFormat, "0.1.0-preview.22"],
+  // preview.23 shipped before this reader; activation verifies the actual release.
+  [projectPopularityListingFormat, "0.1.0-preview.24"],
 ]);
 
 type ListingPriorInputs = {
@@ -1291,6 +1311,8 @@ export async function prepareObservationBundle(options: {
   activateCoverCheckpoint?: boolean;
   activateProjectCovers?: boolean;
   activateLandscapeCovers?: boolean;
+  /** Raise the compact carrier to format 22 once a released reader reads it. */
+  activateProjectPopularity?: boolean;
   coverApproval?: ReturnType<typeof protectedCoverApproval>;
   priorHistory?: string;
   readArtworkHealth?: typeof readHostedArtworkHealth;
@@ -1345,6 +1367,10 @@ export async function prepareObservationBundle(options: {
   if (options.activateLandscapeCovers && (!automatic || !priorCompact))
     throw new Error(
       "Landscape cover activation requires the authenticated compact listing and official released reader.",
+    );
+  if (options.activateProjectPopularity && (!automatic || !priorCompact))
+    throw new Error(
+      "Project popularity activation requires the authenticated compact listing and official released reader.",
     );
   const segmentedHistory = Object.hasOwn(
     priorTargets,
@@ -1483,11 +1509,13 @@ export async function prepareObservationBundle(options: {
   }
   const legacyDocument = delivery(parseCatalogSource(legacyWire.toString("utf8")));
   const previousDocument = delivery(parseCatalogSource(previous.toString("utf8")));
-  const listingFormatFloor = options.activateLandscapeCovers
-    ? landscapeCoverListingFormat
-    : options.activateProjectCovers
-      ? observedProjectCoverFormat
-      : 0;
+  const listingFormatFloor = options.activateProjectPopularity
+    ? projectPopularityListingFormat
+    : options.activateLandscapeCovers
+      ? landscapeCoverListingFormat
+      : options.activateProjectCovers
+        ? observedProjectCoverFormat
+        : 0;
   const format = compactDirectoryFormat(
     canonical,
     priorCompact ? previousDocument : null,
@@ -1592,6 +1620,17 @@ export async function prepareObservationBundle(options: {
           `observer unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "read failed"}`,
         );
       }
+    }
+  }
+  let popularityDefaults: ReturnType<typeof listingPopularityDefaults> | undefined;
+  if (format >= projectPopularityListingFormat && !renewal && modCheckpoint !== undefined) {
+    try {
+      popularityDefaults = listingPopularityDefaults(modCheckpoint, canonical.listings, now);
+    } catch (error) {
+      // Prior delivered counts remain, with their own observation clocks.
+      diagnostics.push(
+        `repository popularity unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "invalid checkpoint"}`,
+      );
     }
   }
   let modPortalDefaults: ReturnType<typeof listingModPortalDefaults> | undefined;
@@ -2008,6 +2047,7 @@ export async function prepareObservationBundle(options: {
         compatible,
         now,
         withdrawals,
+        ...(popularityDefaults ? { popularityDefaults } : {}),
         ...(coverCheckpoint ? { coverCheckpoint } : {}),
         ...(coverApprovals.approvals.length ? { coverApprovals } : {}),
         ...(sharedCoverDefaults ? { sharedCoverDefaults } : {}),
@@ -2432,6 +2472,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "activate-cover-checkpoint": { type: "boolean", default: false },
       "activate-project-covers": { type: "boolean", default: false },
       "activate-landscape-covers": { type: "boolean", default: false },
+      "activate-project-popularity": { type: "boolean", default: false },
       "prior-history": { type: "string" },
     },
   });
@@ -2474,6 +2515,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         activateCoverCheckpoint: values["activate-cover-checkpoint"],
         activateProjectCovers: values["activate-project-covers"],
         activateLandscapeCovers: values["activate-landscape-covers"],
+        activateProjectPopularity: values["activate-project-popularity"],
         ...(coverApproval ? { coverApproval } : {}),
         ...(values["prior-history"] ? { priorHistory: path.resolve(values["prior-history"]) } : {}),
         ...(values.withdrawals ? { withdrawals: path.resolve(values.withdrawals) } : {}),

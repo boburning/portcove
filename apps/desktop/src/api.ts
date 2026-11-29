@@ -337,6 +337,21 @@ export const desktopApi = {
       ...(cacheOnly ? { cacheOnly } : {}),
       ...(cacheEpoch ? { cacheEpoch } : {}),
     }),
+  /** A mod provider listing image, fetched and cached natively; never loaded by the webview. */
+  providerArtworkThumbnail: (
+    provider: string,
+    url: string,
+    generation: number,
+    cacheOnly = false,
+  ) =>
+    invoke<DesktopArtworkThumbnail>("get_provider_artwork_thumbnail", {
+      provider,
+      url,
+      generation,
+      ...(cacheOnly ? { cacheOnly } : {}),
+    }),
+  artworkDownloads: () => invoke<boolean>("get_artwork_downloads"),
+  setArtworkDownloads: (enabled: boolean) => invoke<boolean>("set_artwork_downloads", { enabled }),
   steamGridDbKeyStatus: () => invoke<SteamGridDbKeyStatus>("get_steamgriddb_key_status"),
   /** Saves the player's own key in the OS secure store; it is never read back. */
   setSteamGridDbKey: (key: string) => invoke<SteamGridDbKeyStatus>("set_steamgriddb_key", { key }),

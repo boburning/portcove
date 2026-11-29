@@ -224,17 +224,26 @@ fn data_github(
 }
 
 #[test]
-fn the_reviewed_ring_racers_listing_portal_remains_link_out_only() {
+fn the_reviewed_ring_racers_listing_portals_keep_their_own_capabilities() {
     let catalog = Catalog::embedded().unwrap();
     assert!(catalog.port("ring-racers").is_err());
     for platform in PLATFORMS {
+        // The Kart Krew addon list stays link-out only; GameBanana's section
+        // gains the existing read-only browser.
         assert_eq!(
             data_portals(&catalog, "ring-racers", platform),
-            [(
-                "kart-krew-addons".to_owned(),
-                "https://ms.kartkrew.org/".to_owned(),
-                false
-            )],
+            [
+                (
+                    "kart-krew-addons".to_owned(),
+                    "https://ms.kartkrew.org/".to_owned(),
+                    false
+                ),
+                (
+                    "reviewed-gamebanana".to_owned(),
+                    "https://gamebanana.com/games/20201".to_owned(),
+                    true
+                )
+            ],
             "{platform:?}"
         );
     }

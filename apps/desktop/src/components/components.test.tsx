@@ -202,10 +202,10 @@ describe("desktop components", () => {
       ["library-storage", "game-files", 4],
       ["game-files", "updates", 4],
       ["updates", "integrations", 3],
-      ["integrations", "controls", 3],
+      ["integrations", "controls", 4],
       ["controls", "advanced", 2],
       ["advanced", "about", 3],
-      ["about", null, 3],
+      ["about", null, 4],
     ] as const;
     for (const [id, next, rowCount] of groups) {
       const start = html.indexOf(`data-settings-group="${id}"`);
@@ -243,6 +243,8 @@ describe("desktop components", () => {
     expect(about).toContain("Open project repository");
     expect(about).toContain("Licensed under MIT or Apache-2.0.");
     expect(about).toContain("Open diagnostics");
+    expect(about).toContain("Read how Portcove handles your data");
+    expect(about.indexOf("Privacy")).toBeLessThan(about.indexOf("Feedback"));
   });
 
   it("keeps an untested port in the default catalog", () => {
