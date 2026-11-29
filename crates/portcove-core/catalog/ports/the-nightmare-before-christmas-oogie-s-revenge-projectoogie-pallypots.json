@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-nightmare-before-christmas-oogie-s-revenge-projectoogie-pallypots",
+    "project_url": "https://github.com/Pallypots/ProjectOogie",
+    "name": "The Nightmare Before Christmas: Oogie's Revenge / ProjectOogie",
+    "summary": "Native Windows PC port of The Nightmare Before Christmas: Oogie's Revenge (Xbox, 2005) by static recompilation",
+    "issue_number": 8675,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-nightmare-before-christmas-oogies-revenge",
+      "evidence_urls": ["https://github.com/Pallypots/ProjectOogie"],
+      "source_editions": []
+    },
+    "original_game_title": "The Nightmare Before Christmas: Oogie's Revenge"
+  }
+}

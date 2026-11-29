@@ -114783,6 +114783,25 @@
       "availability": "unknown"
     },
     {
+      "id": "scooby-doo-unmasked-scooby-doo-remasked-josiahg2502-glitch",
+      "project_url": "https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked",
+      "name": "Scooby-Doo! Unmasked / Scooby-Doo-ReMasked",
+      "summary": "Statically recompiled PC port of Scooby-Doo! Unmasked (GameCube): 4K, true widescreen, 120 fps, HDR. Bring your own disc.",
+      "issue_number": 8676,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "scooby-doo-unmasked",
+        "evidence_urls": [
+          "https://github.com/josiahg2502-glitch/Scooby-Doo-ReMasked"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "Scooby-Doo! Unmasked",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "scottjco-sssv-recomp",
       "project_url": "https://github.com/scottjco/SSSV_Recomp",
       "name": "Space Station Silicon Valley (N64) / SSSV_Recomp (scottjco)",
@@ -137563,6 +137582,25 @@
         "game_slug": "the-neverhood--1",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "the-nightmare-before-christmas-oogie-s-revenge-projectoogie-pallypots",
+      "project_url": "https://github.com/Pallypots/ProjectOogie",
+      "name": "The Nightmare Before Christmas: Oogie's Revenge / ProjectOogie",
+      "summary": "Native Windows PC port of The Nightmare Before Christmas: Oogie's Revenge (Xbox, 2005) by static recompilation",
+      "issue_number": 8675,
+      "listed_at": "2026-11-29",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-nightmare-before-christmas-oogies-revenge",
+        "evidence_urls": [
+          "https://github.com/Pallypots/ProjectOogie"
+        ],
+        "source_editions": []
+      },
+      "original_game_title": "The Nightmare Before Christmas: Oogie's Revenge",
       "platforms": [],
       "availability": "unknown"
     },
