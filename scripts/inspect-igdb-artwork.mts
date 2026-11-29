@@ -175,6 +175,7 @@ interface ObservedGame {
   version_parent?: number | null;
   version_title?: string | null;
   game_type?: { type?: string } | null;
+  parent_game?: number | null;
 }
 interface ImageContent {
   sha256: string;
@@ -516,6 +517,7 @@ function validObservedMetadata(game: unknown): game is ObservedGame {
   )
     return false;
   if (!validOptionalList(game.platforms, positiveId)) return false;
+  if (game.parent_game != null && !positiveId(game.parent_game)) return false;
   if (
     game.game_type != null &&
     (!isRecord(game.game_type) ||
@@ -556,7 +558,25 @@ function identifiedGame(
             declared.platform_hint_ids!.some((id) => game.platforms!.includes(id)),
         )
       : [];
-  const eligible = hinted.length === 1 ? hinted : exact;
+  // Without reviewed systems, IGDB's own relationships separate one game
+  // family: a Mod is never the original, and a Port of another candidate is
+  // that candidate's system release. Remakes and other games stay distinct.
+  const roots =
+    exact.length > 1 &&
+    !declared.platform_hint_ids?.length &&
+    declared.kind === "underlying-game" &&
+    declared.game_id == null
+      ? exact.filter(
+          (game) =>
+            game.game_type?.type !== "Mod" &&
+            !(
+              game.game_type?.type === "Port" &&
+              game.parent_game != null &&
+              exact.some(({ id }) => id === game.parent_game)
+            ),
+        )
+      : [];
+  const eligible = hinted.length === 1 ? hinted : roots.length === 1 ? roots : exact;
   const game = eligible.length === 1 ? eligible[0] : undefined;
   return game
     ? { game }
@@ -1737,7 +1757,7 @@ export function createIgdbInspector(
       const verified = declaredIdentity(identity, undefined, true);
       return inspectMetadata(
         "games",
-        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,game_type.type,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
+        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,game_type.type,parent_game,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
           verified.game_id != null
             ? `id = ${verified.game_id}`
             : verified.names

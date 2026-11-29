@@ -2321,3 +2321,74 @@ void test("platform hints are refused for project identities and dropped for fix
   assert.equal(record.reason, "exact-original-game-cover");
   assert.ok(seen.every((identity) => !JSON.stringify(identity).includes("platform_hint_ids")));
 });
+
+void test("IGDB family relationships separate one original without reviewed systems", async () => {
+  const { prepareCatalogArtwork } = await import("./inspect-igdb-artwork.mts");
+  const port = (id: string, title: string, hints?: number[]) => ({
+    id,
+    name: `${id} port`,
+    project_url: `https://github.com/example/${id}`,
+    underlying_game: {
+      names: [title],
+      project_url: `https://github.com/example/${id}`,
+      evidence_url: `https://github.com/example/${id}`,
+    },
+    ...(hints ? { original_platform_hint_ids: hints } : {}),
+  });
+  const game = (id: number, name: string, type: string, parent?: number, platforms = [6]) => ({
+    id,
+    name,
+    slug: `${name.toLowerCase().replace(/\W+/gu, "-")}-${id}`,
+    platforms,
+    game_type: { type },
+    ...(parent ? { parent_game: parent } : {}),
+    cover: { id, image_id: `co${id}` },
+  });
+  const games: Record<string, unknown[]> = {
+    "With Mod": [game(1, "With Mod", "Main Game"), game(2, "With Mod", "Mod", 1)],
+    "With Port": [
+      game(3, "With Port", "Main Game", undefined, [52]),
+      game(4, "With Port", "Port", 3, [18]),
+    ],
+    "With Remake": [game(5, "With Remake", "Main Game"), game(6, "With Remake", "Remake", 5)],
+    "Unrelated Port": [
+      game(7, "Unrelated Port", "Main Game"),
+      game(8, "Unrelated Port", "Port", 99),
+    ],
+  };
+  const result = await prepareCatalogArtwork(
+    {
+      ports: [
+        port("mod", "With Mod"),
+        port("port", "With Port"),
+        port("remake", "With Remake"),
+        port("unrelated", "Unrelated Port"),
+        port("hinted", "With Mod", [130]),
+      ],
+    },
+    {
+      acceptedCatalog: { ports: [] },
+      inspectGame: async ({ names }) => games[names[0]!] ?? [],
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const selected = (index: number) =>
+    requiredFixture(result.catalog.ports[index]).presentation?.artwork?.game_id;
+  assert.equal(selected(0), 1);
+  assert.equal(selected(1), 3);
+  for (const index of [2, 3, 4]) {
+    assert.equal(requiredFixture(result.records[index]).reason, "generated-fallback");
+    assert.ok(
+      requiredFixture(result.records[index]).exceptions.some(
+        ({ reason }) => reason === "identity-not-unique",
+      ),
+    );
+  }
+});
