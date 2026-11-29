@@ -10,6 +10,7 @@ import { availablePlatforms } from "./catalog-entry";
 import type { CatalogEntry } from "./catalog-entry";
 import { ImplementationChoice, ownsChoiceFocus } from "./ImplementationChoice";
 import { originalGame } from "./original-game";
+import { ProjectStarsBadge } from "./ProjectStars";
 
 export function ImplementationFacts({
   port,
@@ -131,6 +132,7 @@ export function GameAlternatives({
                 <bdi>{gameProjectLabel(candidate) || candidate.name}</bdi>
               )}
             </strong>
+            <ProjectStarsBadge port={candidate} />
             <ImplementationFacts port={candidate} status={statuses.get(candidate.id)} />
             <ImplementationChoice
               port={candidate}

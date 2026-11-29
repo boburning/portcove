@@ -723,6 +723,8 @@ export type StfsPackageType = "live" | "pirs";
  * existing-installation registration and every installed copy unchanged.
  */
 export type CatalogDownloadRefusal = "managed-route";
+export type ListingPopularityProvider = "github";
+export type ListingPopularityStatus = "observed" | "unavailable" | "held";
 export type RestrictionEffect = "hold" | "permit";
 /**
  * Removal, rollback and backup are deliberately absent: a restriction never
@@ -4053,6 +4055,11 @@ export interface PortListing {
    * Empty means unknown; it is not an execution compatibility declaration.
    */
   platforms: Platform[];
+  /**
+   * Labeled GitHub stars of this listing's own project repository (format 22).
+   * Never a quality, release, admission or recommendation input.
+   */
+  project_popularity?: ListingProjectPopularity | null;
   project_url: string;
   /**
    * Initial self-service release choice only; never the installed update policy.
@@ -4081,6 +4088,31 @@ export interface ListingModPortal {
   name: string;
   site: ModPortalSite;
   url: string;
+}
+/**
+ * Repository interest observed separately from release facts. Absence means
+ * unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+ * count, and an `unavailable` attempt can keep the last-good count with its
+ * original clock, which a reader shows as stale after `fresh_until`.
+ */
+export interface ListingProjectPopularity {
+  attempted_at: string;
+  fresh_until: string | null;
+  /**
+   * Last successful read or conditional revalidation.
+   */
+  observed_at: string | null;
+  provider: ListingPopularityProvider;
+  /**
+   * Current canonical `owner/name`, which may differ after a same-ID rename.
+   */
+  repository: string;
+  /**
+   * Stable provider identity; the count belongs to this exact repository.
+   */
+  repository_id: number | null;
+  stargazers: number | null;
+  status: ListingPopularityStatus;
 }
 export interface ListingReleaseMaintenance {
   /**

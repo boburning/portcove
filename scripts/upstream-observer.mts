@@ -14,6 +14,7 @@ export async function readObserverMetadata(
   sdk: Awaited<ReturnType<typeof createGitHubClient>>,
   endpoint: string,
   policy: GitHubRequestPolicy = { replay: "once", attempts: 0 },
+  headers: Record<string, string> = {},
 ) {
   const evidence: { attempt?: GitHubAttemptObservation } = {};
   const previousObserve = policy.observe;
@@ -25,6 +26,7 @@ export async function readObserverMetadata(
     const response = await sdk.request({
       method: "GET",
       url: new URL(endpoint, "https://api.github.com/").href,
+      headers,
       request: { portcove: policy },
     });
     if (!evidence.attempt)

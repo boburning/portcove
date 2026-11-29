@@ -129,6 +129,7 @@ const catalogSortOptions: readonly { value: CatalogSort; label: string }[] = [
   { value: "name", label: "Title A–Z" },
   { value: "name-desc", label: "Title Z–A" },
   { value: "installed-first", label: "In library first" },
+  { value: "github-stars", label: "GitHub stars" },
 ];
 
 function firstLibraryVisit({

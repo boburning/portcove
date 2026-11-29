@@ -4878,11 +4878,22 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
     else process.env.GH_TOKEN = previousToken;
   });
   const batches: { completed: number; made_progress: boolean }[] = [];
+  const starReads: string[] = [];
   const result = await runCatalogOpportunity(["--cli", cli], {
     ...runtime,
     deadline: h.options.now!() + 3 * h.options.config.budget.duration_ms,
     requestCeiling: 24,
     observeFirstPartyModLinks: true,
+    repositoryPopularityMetadata: async (repository: string) => {
+      starReads.push(repository.toLowerCase());
+      const body = { id: starReads.length + 100, full_name: repository, stargazers_count: 1 };
+      return {
+        status: 200,
+        headers: new Map<string, string>(),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
     log: (line: string) => {
       const parsed: unknown = JSON.parse(line);
       if (
@@ -4906,6 +4917,12 @@ void test("a README-only hosted batch resumes after its own deadline", async (t)
   assert.equal(result.report.readme_mod_sources?.deferred, 0);
   assert.equal(batches.length, 2);
   assert.ok(batches.every((batch) => batch.completed === 0 && batch.made_progress));
+  // The hosted path reads stars within its own share (24 / 12 = 2 requests).
+  assert.equal(starReads.length, 2);
+  assert.deepEqual(
+    Object.keys(result.checkpoint.repository_popularity ?? {}).sort(),
+    [...starReads].sort(),
+  );
 });
 
 void test("hosted opportunity preserves one aggregate handoff and refuses changed catalog after accepted progress", async (t) => {
@@ -7758,4 +7775,205 @@ void test("verified launcher roots expand coverage without displacing the origin
       mode === "none" ? 37000 : 0,
     );
   }
+});
+
+void test("GitHub stars enroll every project, resume in bounded batches and stay outside release facts", async () => {
+  const { listingPopularityDefaults } = await import("./repository-popularity.mts");
+  const h = harness();
+  const listings = [
+    { id: "engine-a", project_url: "https://github.com/owner/engine" },
+    { id: "engine-b", project_url: "https://github.com/Owner/Engine" },
+    { id: "fork", project_url: "https://github.com/fork/engine" },
+    { id: "solo", project_url: "https://github.com/solo/game" },
+    { id: "elsewhere", project_url: "https://example.org/game" },
+  ];
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  const stars: Record<string, number> = { "owner/engine": 10, "fork/engine": 0, "solo/game": 3 };
+  const ids: Record<string, number> = { "owner/engine": 1, "fork/engine": 2, "solo/game": 3 };
+  const reads: string[] = [];
+  const options = (limit: number, fail?: string): CatalogObservationOptions => ({
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    repositoryPopularityRequestLimit: limit,
+    observeRepositoryPopularity: async (subject, etag, account) => {
+      account.admitRequest();
+      reads.push(subject.key);
+      if (fail === subject.key)
+        throw new ObservationFailure("rate-limit", "fixture quota", undefined);
+      if (etag === `"${subject.key}:${stars[subject.key]}"`) return { status: "not-modified" };
+      return {
+        status: "observed",
+        etag: `"${subject.key}:${stars[subject.key]}"`,
+        body: {
+          id: ids[subject.key],
+          full_name: subject.slug,
+          stargazers_count: stars[subject.key],
+        },
+      };
+    },
+  });
+  // Two of three projects fit this batch; the rest stays due, not lost.
+  const first = await advanceCatalogObservations(input, null, options(2));
+  assert.deepEqual(reads, ["fork/engine", "owner/engine"]);
+  assert.equal(first.report.repository_popularity?.enrolled_projects, 3);
+  assert.equal(first.report.repository_popularity?.enrolled_listings, 4);
+  assert.equal(first.report.repository_popularity?.observed, 2);
+  assert.equal(first.report.repository_popularity?.never_attempted, 1);
+  assert.equal(first.report.repository_popularity?.zero_stars, 1);
+  // Popularity never creates release progress.
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+
+  // Resume: only the remaining project is read; a quota stop keeps progress.
+  reads.length = 0;
+  const limited = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options(5, "solo/game"),
+  );
+  assert.deepEqual(reads, ["solo/game"]);
+  assert.deepEqual(
+    limited.checkpoint.repository_popularity,
+    first.checkpoint.repository_popularity,
+  );
+  reads.length = 0;
+  const resumed = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options(5),
+  );
+  assert.deepEqual(reads, ["solo/game"]);
+  assert.equal(resumed.report.repository_popularity?.never_attempted, 0);
+
+  // After the cadence, unchanged repositories revalidate with 304 and a
+  // changed count updates only popularity.
+  h.advanceClock(4 * 24 * 3_600_000);
+  stars["owner/engine"] = 11;
+  reads.length = 0;
+  const renewed = await advanceCatalogObservations(
+    input,
+    structuredClone(resumed.checkpoint),
+    options(5),
+  );
+  assert.equal(reads.length, 3);
+  const defaults = listingPopularityDefaults(renewed.checkpoint, listings, h.options.now!())!;
+  assert.equal(defaults(listings[0]!)?.stargazers, 11);
+  assert.equal(defaults(listings[1]!)?.stargazers, 11);
+  assert.equal(defaults(listings[2]!)?.stargazers, 0);
+  assert.equal(defaults(listings[2]!)?.repository_id, 2);
+  assert.equal(defaults(listings[4]!), undefined);
+  assert.equal(
+    renewed.checkpoint.repository_popularity?.["solo/game"]?.last_success?.observed_at,
+    new Date(h.options.now!()).toISOString(),
+  );
+  assert.equal(Object.keys(renewed.checkpoint.sources).length, 0);
+});
+
+void test("the hosted coordinator wires GitHub stars through conditional repository reads", async (t) => {
+  const work = fileURLToPath(new URL("../work/", import.meta.url));
+  await mkdir(work, { recursive: true });
+  const root = await mkdtemp(path.join(work, "catalog-coordinator-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const h = harness();
+  await mkdir(path.join(root, "release"), { recursive: true });
+  await mkdir(path.join(root, "crates/portcove-core/catalog"), { recursive: true });
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/listings.json"),
+    JSON.stringify({
+      format_version: 1,
+      listings: [
+        {
+          id: "stable-port",
+          name: "Stable listing",
+          summary: "Reviewed description",
+          project_url: "https://github.com/owner/shared",
+        },
+      ],
+    }),
+  );
+  const cli = path.join(root, "inspector");
+  await writeFile(cli, "fixture inspector identity; native execution is mocked");
+  await writeFile(
+    path.join(root, "release/upstream-observer.json"),
+    JSON.stringify(h.options.config),
+  );
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/catalog.json"),
+    JSON.stringify(h.input),
+  );
+  const reads: { repository: string; etag: string | undefined }[] = [];
+  const runtime = {
+    root,
+    inspectCatalog: async () =>
+      new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
+    now: h.options.now!,
+    observer: { fetch: h.options.fetch!, sleep: h.options.sleep! },
+    project: async (
+      _cli: string,
+      config: Parameters<typeof h.options.load>[0],
+      _directory: string,
+      observation: Parameters<typeof h.options.project>[2],
+    ) => h.options.project(config.port_id, config.repository_id, observation),
+    repositoryMetadata: async (repository: string) => {
+      const body = {
+        id: repository === "owner/shared" ? 7 : 8,
+        full_name: repository,
+        archived: false,
+      };
+      return {
+        status: 200,
+        headers: new Map<string, string>(),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    repositoryPopularityRequestLimit: 5,
+    repositoryPopularityMetadata: async (
+      repository: string,
+      _endpoint: undefined,
+      etag?: string,
+    ) => {
+      reads.push({ repository, etag });
+      if (etag === '"stars-v1"')
+        return {
+          status: 304,
+          headers: new Map([["etag", '"stars-v1"']]),
+          body: null,
+          bodyBytes: 0,
+        };
+      const body = { id: 7, full_name: repository, stargazers_count: 0 };
+      return {
+        status: 200,
+        headers: new Map([["etag", '"stars-v1"']]),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    log: () => {},
+  };
+  const first = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.deepEqual(reads, [{ repository: "owner/shared", etag: undefined }]);
+  const entry = first.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(entry?.last_success?.stargazers_count, 0);
+  assert.equal(entry?.etag, '"stars-v1"');
+  // Popularity leaves every release source and its facts untouched.
+  const source = Object.values(first.checkpoint.sources).find(
+    (candidate) => candidate.repository === "owner/shared",
+  )!;
+  const facts = source.last_complete_facts_sha256;
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  const second = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.deepEqual(reads, [{ repository: "owner/shared", etag: '"stars-v1"' }]);
+  const renewed = second.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(renewed?.outcome, "observed");
+  assert.equal(renewed?.last_success?.stargazers_count, 0);
+  assert.equal(renewed?.last_success?.observed_at, new Date(h.options.now!()).toISOString());
+  assert.equal(
+    Object.values(second.checkpoint.sources).find(
+      (candidate) => candidate.repository === "owner/shared",
+    )?.last_complete_facts_sha256,
+    facts,
+  );
 });

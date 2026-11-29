@@ -1,5 +1,18 @@
 import { launcherModGameScopes, verifyLauncherModGameScope } from "./launcher-mod-game-scope.mts";
 import {
+  dueRepositoryPopularitySubjects,
+  recordRepositoryPopularityAttempt,
+  repositoryPopularityAccounting,
+  repositoryPopularitySubjects,
+  validateRepositoryPopularityProgress,
+} from "./repository-popularity.mts";
+import type {
+  RepositoryPopularityAccounting,
+  RepositoryPopularityProgress,
+  RepositoryPopularityRead,
+  RepositoryPopularitySubject,
+} from "./repository-popularity.mts";
+import {
   reciprocalModSubjects,
   recordReciprocalModAttempt,
   validateReciprocalModProgress,
@@ -302,6 +315,8 @@ export interface CatalogObserverCheckpoint {
   readme_mod_sources?: Record<string, ReadmeModProgress>;
   readme_project_sources?: Record<string, ReadmeProjectProgress>;
   readme_gitlab_projects?: Record<string, ReadmeProjectProgress>;
+  /** Keyed by lowercase project `owner/name`; GitHub stars, separate from release facts. */
+  repository_popularity?: Record<string, RepositoryPopularityProgress>;
   /** GameBanana's index and candidate section profiles; see gamebanana-port-sections.mts. */
   gamebanana_sections?: GameBananaSectionsProgress;
   /** Quiver Launcher's curated per-app mod sources; see quiver-mod-sources.mts. */
@@ -505,6 +520,8 @@ export function validateCatalogObserverCheckpoint(
     validateReadmeProjectProgress(value.readme_project_sources, now);
   if (value.readme_gitlab_projects !== undefined)
     validateReadmeProjectProgress(value.readme_gitlab_projects, now, "gitlab");
+  if (value.repository_popularity !== undefined)
+    validateRepositoryPopularityProgress(value.repository_popularity, now);
   if (value.baseline !== undefined) {
     const baseline = value.baseline;
     if (
@@ -736,6 +753,15 @@ export interface CatalogObservationOptions extends Pick<
     >,
   ) => Promise<ReadmeModObservation>;
   readmeModRequestLimit?: number;
+  /** One conditional repository read; stars are never a release fact. */
+  observeRepositoryPopularity?: (
+    subject: RepositoryPopularitySubject,
+    etag: string | undefined,
+    account: Required<
+      Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+    >,
+  ) => Promise<RepositoryPopularityRead>;
+  repositoryPopularityRequestLimit?: number;
   readmeProjectId?: (
     slug: string,
     account: Required<
@@ -1937,6 +1963,81 @@ export async function advanceCatalogObservations(
     readmeModSummary.requests = requests - requestsBefore + readmeProjectRequests;
     stagedReadme = { old, progress, attempts };
   }
+  // GitHub stars for each listing's own project repository. Its own allowance
+  // and checkpoint lane keep it from delaying release observation, and its
+  // results never enter release facts, projections or their digests.
+  let popularitySummary:
+    | (RepositoryPopularityAccounting & {
+        attempted: number;
+        requests: number;
+        due: number;
+        capacity_blocked: boolean;
+      })
+    | undefined;
+  let stagedPopularity:
+    | {
+        old: Record<string, RepositoryPopularityProgress>;
+        progress: Record<string, RepositoryPopularityProgress>;
+        attempts: { key: string; previous: RepositoryPopularityProgress | undefined }[];
+        subjects: RepositoryPopularitySubject[];
+      }
+    | undefined;
+  if (options.observeRepositoryPopularity && !offlinePolicyOnly) {
+    const subjects = repositoryPopularitySubjects(
+      isRecord(catalog) && Array.isArray(catalog.listings) ? catalog.listings : [],
+    );
+    const old = state.repository_popularity ?? {};
+    const current = new Set(subjects.map(({ key }) => key));
+    // Removed projects leave the lane; current ones keep their history.
+    const progress: Record<string, RepositoryPopularityProgress> = Object.fromEntries(
+      Object.entries(old).filter(([key]) => current.has(key)),
+    );
+    const due = dueRepositoryPopularitySubjects(subjects, progress, now());
+    const attempts: { key: string; previous: RepositoryPopularityProgress | undefined }[] = [];
+    const before = requests;
+    const account = { admitRequest, observeResponse, consumeResponseBytes };
+    const allowance = Math.max(0, Math.floor(options.repositoryPopularityRequestLimit ?? 0));
+    for (const subject of due) {
+      if (
+        options.signal?.aborted ||
+        requests - before >= allowance ||
+        capacity() < 1 ||
+        deadline - now() < 1000
+      )
+        break;
+      const previous = progress[subject.key];
+      let read: RepositoryPopularityRead;
+      try {
+        read = await options.observeRepositoryPopularity(
+          subject,
+          previous?.etag ?? undefined,
+          account,
+        );
+      } catch (cause) {
+        if (!(cause instanceof ObservationFailure)) throw cause;
+        if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+        // Rate limits and budgets stop the lane; completed attempts stay.
+        if (partialProgressRules.includes(cause.rule) || cause.rule === "rate-limit") break;
+        read = { status: "unavailable", reason: "provider-transport" };
+      }
+      progress[subject.key] = recordRepositoryPopularityAttempt(
+        subject,
+        read,
+        previous,
+        now(),
+        template.cadence_hours,
+      );
+      attempts.push({ key: subject.key, previous });
+    }
+    stagedPopularity = { old, progress, attempts, subjects };
+    popularitySummary = {
+      ...repositoryPopularityAccounting(subjects, progress, now()),
+      attempted: attempts.length,
+      requests: requests - before,
+      due: due.length - attempts.length,
+      capacity_blocked: false,
+    };
+  }
   const projectBound = async (
     port: ObservablePort,
     repositoryId: number,
@@ -3032,6 +3133,27 @@ export async function advanceCatalogObservations(
       });
     }
   }
+  // Stars use storage left after required source progress, like README facts.
+  if (stagedPopularity && popularitySummary && !options.signal?.aborted) {
+    const { old, progress, attempts, subjects } = stagedPopularity;
+    let bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+    while (bytes > catalogCheckpointByteLimit && attempts.length) {
+      const { key, previous } = attempts.pop()!;
+      if (previous) progress[key] = previous;
+      else delete progress[key];
+      bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+      popularitySummary.capacity_blocked = true;
+    }
+    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
+      validateRepositoryPopularityProgress(progress, now());
+      state.repository_popularity = progress;
+      await commitCheckpoint();
+    }
+    popularitySummary = {
+      ...popularitySummary,
+      ...repositoryPopularityAccounting(subjects, state.repository_popularity ?? {}, now()),
+    };
+  }
   // README requests have their own early allowance, while required source
   // checkpoints and the retained registry get first use of the shared storage.
   if (stagedReadme && readmeModSummary && !options.signal?.aborted) {
@@ -3164,6 +3286,7 @@ export async function advanceCatalogObservations(
       ...(launcherModSummary ? { launcher_mod_sources: launcherModSummary } : {}),
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
       ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
+      ...(popularitySummary ? { repository_popularity: popularitySummary } : {}),
       ...(gameBananaSummary ? { gamebanana_sections: gameBananaSummary } : {}),
       ...(quiverSummary ? { quiver_mod_sources: quiverSummary } : {}),
       ...(state.mod_provider_registry

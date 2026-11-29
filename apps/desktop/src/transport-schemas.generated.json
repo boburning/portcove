@@ -11727,6 +11727,80 @@
         ],
         "type": "object"
       },
+      "ListingPopularityProvider": {
+        "enum": [
+          "github"
+        ],
+        "type": "string"
+      },
+      "ListingPopularityStatus": {
+        "enum": [
+          "observed",
+          "unavailable",
+          "held"
+        ],
+        "type": "string"
+      },
+      "ListingProjectPopularity": {
+        "additionalProperties": false,
+        "description": "Repository interest observed separately from release facts. Absence means\nunknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no\ncount, and an `unavailable` attempt can keep the last-good count with its\noriginal clock, which a reader shows as stale after `fresh_until`.",
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "fresh_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Last successful read or conditional revalidation.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`, which may differ after a same-ID rename.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity; the count belongs to this exact repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stargazers": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/ListingPopularityStatus"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "status",
+          "stargazers",
+          "attempted_at",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingReleaseMaintenance": {
         "additionalProperties": false,
         "properties": {
@@ -12115,6 +12189,17 @@
               "$ref": "#/$defs/Platform"
             },
             "type": "array"
+          },
+          "project_popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingProjectPopularity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labeled GitHub stars of this listing's own project repository (format 22).\nNever a quality, release, admission or recommendation input."
           },
           "project_url": {
             "type": "string"
@@ -42396,6 +42481,80 @@
         ],
         "type": "object"
       },
+      "ListingPopularityProvider": {
+        "enum": [
+          "github"
+        ],
+        "type": "string"
+      },
+      "ListingPopularityStatus": {
+        "enum": [
+          "observed",
+          "unavailable",
+          "held"
+        ],
+        "type": "string"
+      },
+      "ListingProjectPopularity": {
+        "additionalProperties": false,
+        "description": "Repository interest observed separately from release facts. Absence means\nunknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no\ncount, and an `unavailable` attempt can keep the last-good count with its\noriginal clock, which a reader shows as stale after `fresh_until`.",
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "fresh_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Last successful read or conditional revalidation.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`, which may differ after a same-ID rename.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity; the count belongs to this exact repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stargazers": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/ListingPopularityStatus"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "status",
+          "stargazers",
+          "attempted_at",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingReleaseMaintenance": {
         "additionalProperties": false,
         "properties": {
@@ -43115,6 +43274,17 @@
               "$ref": "#/$defs/Platform"
             },
             "type": "array"
+          },
+          "project_popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingProjectPopularity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labeled GitHub stars of this listing's own project repository (format 22).\nNever a quality, release, admission or recommendation input."
           },
           "project_url": {
             "type": "string"

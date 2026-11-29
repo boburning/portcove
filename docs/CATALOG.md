@@ -8497,6 +8497,15 @@ retains the same publisher, revision, integrity, atomic selection and recovery
 boundary. Unsupported or invalid replacement data does not replace last-good
 cached listings or grant managed operations.
 
+Listing format 22 adds optional inert `project_popularity`: GitHub stars of the
+listing's own GitHub project repository, with its numeric identity, canonical
+location, outcome (`observed`, `unavailable` or `held`), exact count, attempt,
+last success and freshness clocks. Absent is unknown and zero is a real count.
+A held identity has no count; an unavailable attempt may keep the last-good
+count with its original clock. Older formats refuse it and Core's export removes
+it. It is never an operation, admission, quality or recommendation input
+([collection](UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars)).
+
 Listing format8 adds supported GitLab descriptive observations with existing provider-qualified
 project/tag release identities and numeric generic registry file identities. GitHub IDs
 and serialized observations remain unchanged. Exporting a GitLab-bearing directory

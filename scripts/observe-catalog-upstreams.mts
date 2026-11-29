@@ -104,7 +104,7 @@ function repositoryMetadataReader(
 ) {
   let sdk: ReturnType<typeof createGitHubClient> | undefined;
   const failed = new Map<string, GitHubRequestPolicy>();
-  return async (repository: string, sourceEndpoint?: string) => {
+  return async (repository: string, sourceEndpoint?: string, etag?: string) => {
     if (!sdk) {
       const credential = localDeveloperCredential({ deadline: scope.deadline });
       sdk = createGitHubClient({
@@ -135,7 +135,12 @@ function repositoryMetadataReader(
     const endpoint = sourceEndpoint ?? `/repos/${repository}`;
     const policy = failed.get(endpoint) ?? { replay: "once" as const, attempts: 0 };
     failed.set(endpoint, policy);
-    const response = await readObserverMetadata(await sdk, endpoint, policy);
+    const response = await readObserverMetadata(
+      await sdk,
+      endpoint,
+      policy,
+      etag ? { "if-none-match": etag } : {},
+    );
     failed.delete(endpoint);
     return response;
   };
@@ -249,6 +254,13 @@ export function hostedReadmeModRequestLimit(total: number) {
   return Math.floor(total / 6);
 }
 
+/** GitHub stars take one conditional read per project repository. About
+ * 2,500 projects on a 72–95 hour cycle need about 30 reads an hour; a twelfth
+ * of the hosted allowance (150) also covers delayed hosted runs and backfill. */
+export function hostedRepositoryPopularityRequestLimit(total: number) {
+  return Math.floor(total / 12);
+}
+
 export async function runCatalogUpstreams(
   args: string[],
   runtime: {
@@ -266,6 +278,13 @@ export async function runCatalogUpstreams(
     launcherModRequestLimit?: number;
     reciprocalModRequestLimit?: number;
     readmeModRequestLimit?: number;
+    repositoryPopularityRequestLimit?: number;
+    /** Injected stars reader; defaults to the live client only when metadata is live. */
+    repositoryPopularityMetadata?: (
+      repository: string,
+      sourceEndpoint: undefined,
+      etag?: string,
+    ) => Promise<GitHubMetadataResponse>;
     inspectCatalog?: typeof inspectCatalogDefinitions;
     repositoryMetadata?: (repository: string) => Promise<GitHubMetadataResponse>;
     log?: (value: string) => void;
@@ -329,6 +348,9 @@ export async function runCatalogUpstreams(
     runtime.observer?.signal,
   );
   const repositoryMetadata = runtime.repositoryMetadata ?? githubMetadata;
+  const popularityMetadata =
+    runtime.repositoryPopularityMetadata ??
+    (runtime.repositoryMetadata ? undefined : githubMetadata);
   const launcherModMetadata = repositoryMetadataReader(
     Math.min(256 * 1024, config.budget.response_bytes),
     githubScope,
@@ -468,6 +490,9 @@ export async function runCatalogUpstreams(
       ...(runtime.reciprocalModRequestLimit === undefined
         ? {}
         : { reciprocalModRequestLimit: runtime.reciprocalModRequestLimit }),
+      ...(runtime.repositoryPopularityRequestLimit === undefined
+        ? {}
+        : { repositoryPopularityRequestLimit: runtime.repositoryPopularityRequestLimit }),
       ...(runtime.readmeModRequestLimit === undefined
         ? {}
         : { readmeModRequestLimit: runtime.readmeModRequestLimit }),
@@ -748,6 +773,44 @@ export async function runCatalogUpstreams(
                 ...(runtime.providerFetch ? { fetch: runtime.providerFetch } : {}),
                 ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
               }),
+          }
+        : {}),
+      ...(popularityMetadata
+        ? {
+            observeRepositoryPopularity: async (subject, etag, account) => {
+              account.admitRequest();
+              try {
+                const response = await popularityMetadata(subject.slug, undefined, etag);
+                account.observeResponse(
+                  new Response(null, { headers: Object.fromEntries(response.headers) }),
+                );
+                account.consumeResponseBytes(response.bodyBytes ?? null);
+                if (response.status === 304) return { status: "not-modified" };
+                if (response.status !== 200)
+                  return { status: "unavailable", reason: "provider-response-unavailable" };
+                const validator = response.headers.get("etag");
+                return {
+                  status: "observed",
+                  etag: typeof validator === "string" ? validator : null,
+                  body: response.body,
+                };
+              } catch (error) {
+                if (!(error instanceof GitHubApiError)) throw error;
+                account.consumeResponseBytes(error.responseBytes);
+                if (error.code === "rate_limited") throw observerGitHubRateLimit(error, now());
+                if (error.code === "cancelled")
+                  throw new ObservationFailure("cancelled", "Repository popularity read cancelled");
+                return {
+                  status: "unavailable",
+                  reason:
+                    error.status === 404
+                      ? "provider-not-found"
+                      : error.status === 301 || error.status === 302
+                        ? "provider-redirect"
+                        : "provider-transport",
+                };
+              }
+            },
           }
         : {}),
       readOriginalRecognition: async (repository, endpoint, account) => {
@@ -1077,6 +1140,11 @@ export async function runCatalogOpportunity(
       observationToken,
       runtime.observer?.signal,
     );
+  // Fixtures that stub repository metadata must also stub stars explicitly;
+  // the live reader is used only with live repository metadata.
+  const repositoryPopularityMetadata =
+    runtime.repositoryPopularityMetadata ??
+    (runtime.repositoryMetadata ? undefined : repositoryMetadata);
   const handoff = {
     directory: path.join(root, "work/upstream-observer-handoff", randomUUID()),
     sizes: new Map<string, number>(),
@@ -1096,6 +1164,7 @@ export async function runCatalogOpportunity(
     let launcherRequestsRemaining = hostedLauncherModRequestLimit(maxRequests);
     let reciprocalRequestsRemaining = Math.min(maxRequests, 12);
     let readmeRequestsRemaining = hostedReadmeModRequestLimit(maxRequests);
+    let popularityRequestsRemaining = hostedRepositoryPopularityRequestLimit(maxRequests);
     const launcherRootAvailability: LauncherRootAvailability = {};
     const result = await continueCatalogBatches(
       async (excluded, requestLimit) => {
@@ -1113,12 +1182,14 @@ export async function runCatalogOpportunity(
           ),
           reciprocalModRequestLimit: Math.min(reciprocalRequestsRemaining, requestLimit),
           readmeModRequestLimit: Math.min(readmeRequestsRemaining, requestLimit),
+          repositoryPopularityRequestLimit: Math.min(popularityRequestsRemaining, requestLimit),
           observer: {
             ...runtime.observer,
             githubScope,
             ...(observationToken === undefined ? {} : { token: observationToken }),
           },
           repositoryMetadata,
+          ...(repositoryPopularityMetadata ? { repositoryPopularityMetadata } : {}),
           handoff,
           excludedSources: excluded,
           requestLimit,
@@ -1156,6 +1227,9 @@ export async function runCatalogOpportunity(
           }
           launcherRequestsRemaining -= batch.report.launcher_mod_sources?.requests ?? 0;
           reciprocalRequestsRemaining -= batch.report.reciprocal_mod_sources?.requests ?? 0;
+          popularityRequestsRemaining = batch.report.repository_popularity?.capacity_blocked
+            ? 0
+            : popularityRequestsRemaining - (batch.report.repository_popularity?.requests ?? 0);
           if (batch.report.readme_mod_sources?.capacity_blocked) {
             readmeRequestsRemaining = 0;
           } else {
@@ -1171,6 +1245,7 @@ export async function runCatalogOpportunity(
               launcher_mod_sources: batch.report.launcher_mod_sources,
               reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
               readme_mod_sources: batch.report.readme_mod_sources,
+              repository_popularity: batch.report.repository_popularity,
               requests: batch.report.requests,
               response_bytes: batch.report.response_bytes_charged,
               completed: batch.report.completed_source_keys.length,
