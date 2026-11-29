@@ -184,15 +184,17 @@ pub(crate) fn portals(
                 .filter_map(|source| portal(port, platform, source)),
         );
     }
+    // The signed listing can update edition and evidence details independently
+    // of the installed definition. Match the project and original game subject.
     if let Ok(listing) = catalog.listing(id)
         && port.is_none_or(|port| {
             port.project_url == listing.project_url
-                && crate::catalog::listings::same_original_description(
-                    port.presentation
-                        .as_ref()
-                        .and_then(|presentation| presentation.original_game.as_ref()),
-                    listing.original_game.as_ref(),
-                )
+                && port
+                    .presentation
+                    .as_ref()
+                    .and_then(|presentation| presentation.original_game.as_ref())
+                    .map(|game| game.id.as_str())
+                    == listing.original_game.as_ref().map(|game| game.id.as_str())
         })
     {
         sources.extend(
@@ -558,6 +560,87 @@ mod tests {
             assert_eq!(desktop.external_mod_portals, cli.external_mod_portals);
         }
         assert!(seen > 0);
+    }
+
+    #[test]
+    fn public_profile_reads_keep_listing_portals_across_edition_updates() {
+        const PORT_ID: &str = "openrct2-openrct2";
+        const PORTAL_ID: &str = "fixture-edition-update";
+        let root = tempfile::tempdir().unwrap();
+        let library = crate::Library::open(root.path().join("library")).unwrap();
+        let mut service = crate::PortcoveService::new_read_only(library).unwrap();
+        let catalog = service.catalog().clone();
+        let mut listing = catalog.listing(PORT_ID).unwrap().clone();
+        listing.mod_portals = vec![crate::ListingModPortal {
+            id: PORTAL_ID.into(),
+            site: ModPortalSite::CommunitySite,
+            name: "Fixture plug-ins".into(),
+            url: "https://example.com/plugins".into(),
+            instructions: "Browse this community's plug-ins.".into(),
+        }];
+        let game = listing.original_game.as_mut().unwrap();
+        game.evidence_urls
+            .push("https://example.com/editions".into());
+        game.source_editions.push(crate::SourceEdition {
+            id: "fixture-new-edition".into(),
+            title: "Fixture New Edition".into(),
+            system: Some("pc".into()),
+            evidence_urls: vec!["https://example.com/editions".into()],
+            verified_sources: Vec::new(),
+        });
+
+        let document = |listing| {
+            let mut document = catalog.listing_document().clone();
+            document.format_version = document.format_version.max(16);
+            *document
+                .listings
+                .iter_mut()
+                .find(|row| row.id == PORT_ID)
+                .unwrap() = listing;
+            document
+        };
+        service.replace_catalog_for_test(
+            catalog
+                .clone()
+                .with_listing_document(document(listing.clone()))
+                .unwrap(),
+        );
+        let desktop = service.preview_mod_handoff(PORT_ID).unwrap();
+        let cli = service.mod_setups(PORT_ID).unwrap();
+        assert_eq!(desktop.external_mod_portals, cli.external_mod_portals);
+        assert_eq!(
+            service
+                .preview_mod_setups(PORT_ID)
+                .unwrap()
+                .external_mod_portals,
+            cli.external_mod_portals
+        );
+        let portal = cli
+            .external_mod_portals
+            .iter()
+            .find(|portal| portal.source == PORTAL_ID)
+            .unwrap();
+        assert_eq!(portal.url, "https://example.com/plugins");
+        assert!(!portal.browse_available);
+
+        let mut different_game = listing.clone();
+        different_game.original_game.as_mut().unwrap().id = "fixture-other-game".into();
+        let mut missing_game = listing.clone();
+        missing_game.original_game = None;
+        let mut different_project = listing;
+        different_project.project_url = "https://github.com/example/other-project".into();
+        different_project.upstream_observation = None;
+        for unrelated in [different_game, missing_game, different_project] {
+            let catalog = catalog
+                .clone()
+                .with_listing_document(document(unrelated))
+                .unwrap();
+            assert!(
+                portals(&catalog, PORT_ID, None)
+                    .iter()
+                    .all(|portal| portal.source != PORTAL_ID)
+            );
+        }
     }
 
     #[test]
