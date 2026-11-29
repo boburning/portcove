@@ -2168,6 +2168,19 @@ function generationWorktree(
   }
 }
 
+/** Whether the unverified tip (or, when unreadable, possibly the tip) names a
+ * generation made after the switch. Used only to decide whether a verification
+ * failure under the branch source must stop the run. */
+function rawTipWorkflowEra(git: PagesGit) {
+  try {
+    const tip = git.tip();
+    if (!tip) return false;
+    return parsePointer(git.history(tip, 1)[0]!.text).legacy_commit === null;
+  } catch {
+    return true;
+  }
+}
+
 /** `legacy` sites must be built on a workflow-era generation after a flip-back. */
 function workflowEra(state: State | null) {
   const link = state ? (state.walk.status === "unknown" ? state.walk.verified : state.base) : null;
@@ -2239,9 +2252,9 @@ async function main(argv: string[]) {
       // The prior site for a producer: `gh-pages` before the switch, the
       // verified generation after it (and after a flip-back until synced).
       const site = values.site ?? "site";
-      const state = await read().catch((error) => {
-        if (mode === "workflow") throw error;
-        summary(`::warning::pages-state could not be read: ${errorMessage(error)}`);
+      const state = await read().catch((error: unknown) => {
+        if (mode === "workflow" || rawTipWorkflowEra(git)) throw error;
+        summary(`::warning::pages-state could not be verified: ${errorMessage(error)}`);
         return null;
       });
       if (mode === "legacy" && !workflowEra(state)) {
@@ -2266,7 +2279,13 @@ async function main(argv: string[]) {
       // After a flip-back (O-H4r): bring the `gh-pages` worktree to the verified
       // generation in one commit before this producer's change.
       const site = values.site ?? "site";
-      const state = await read();
+      // Before the switch an unreadable pages-state never blocks `gh-pages`;
+      // only a workflow-era tip (after a flip-back) must verify first.
+      const state = await read().catch((error: unknown) => {
+        if (rawTipWorkflowEra(git)) throw error;
+        summary(`::warning::pages-state could not be verified: ${errorMessage(error)}`);
+        return null;
+      });
       if (!workflowEra(state)) return output({ synced: false });
       if (!state?.base)
         throw new PagesStateError(
@@ -2504,8 +2523,13 @@ async function main(argv: string[]) {
       }
       if (!legacyWorktree(checkout, site))
         throw new PagesStateError("PAGES_GENESIS", "gh-pages is absent");
+      const { bytes } = checkBounds(listSite(site));
+      if (bytes > mirrorBudgetBytes)
+        throw new PagesStateError(
+          "PAGES_GENESIS",
+          `gh-pages is ${bytes} bytes, over the ${mirrorBudgetBytes}-byte mirror budget; create genesis after the body window is active`,
+        );
       const parts = writeComponents(site, producerComponents, values.out);
-      checkBounds(listSite(site));
       const run = runIdentity();
       const staged: StagedFile = {
         schema_version: 1,
