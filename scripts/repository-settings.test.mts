@@ -32,7 +32,11 @@ import type { RepositorySettingsOperations } from "./repository-settings-policy.
 import { GitHubApiError } from "./github-operation.mts";
 
 import {
+  classifyPagesCutover,
+  pagesCutoverStep,
+  pagesCutoverSteps,
   planReleaseRulesets,
+  releaseRulesetCheckPasses,
   requireReceiptTagProtection,
   projectRuleset,
   repositoryApplyPlan,
@@ -573,7 +577,7 @@ void test("release ruleset migration expands live coverage before retiring equiv
   assert.notEqual(planReleaseRulesets(revised, refs, ruleset).observation, original.observation);
   assert.equal(original.count, 75);
   const actions: string[] = [];
-  for (let stage = 0; stage < 12; stage++) {
+  for (let stage = 0; stage < 14; stage++) {
     const { next } = planReleaseRulesets(inventory, refs, ruleset);
     assert.ok(next);
     actions.push(next.action);
@@ -602,9 +606,13 @@ void test("release ruleset migration expands live coverage before retiring equiv
     "create",
     "create",
     "create",
+    // Publication hosting (O-H3): Pages pointer retention, then main tag denial.
+    "create",
+    "create",
   ]);
   const final = planReleaseRulesets(inventory, refs, ruleset);
-  assert.equal(final.count, 12);
+  assert.equal(final.count, 14);
+  assert.deepEqual(final.pending, ["Portcove legacy Pages freeze"]);
   // Release receipts: immutable for everyone, created only by the state writer.
   assert.deepEqual(final.stable.receiptImmutable?.bypass_actors, []);
   assert.deepEqual(final.stable.receiptImmutable?.rules, [
@@ -898,6 +906,359 @@ void test("release ruleset migration expands live coverage before retiring equiv
     assert.equal(successor.next, null);
     assert.deepEqual(successor.stable, final.stable);
   }
+});
+
+void test("publication hosting rulesets are staged after release stages and recognised by exact shape", () => {
+  const source = { source: "boburning/portcove", source_type: "Repository" };
+  const branches = [
+    "refs/heads/portcove-production-coordinator-state",
+    "refs/heads/portcove-release-inputs",
+    "refs/heads/portcove-release-pause",
+  ];
+  const refs = Object.fromEntries(branches.map((ref) => [ref, "a".repeat(40)]));
+  const owner = { actor_id: 43177418, actor_type: "User", bypass_mode: "always" };
+  const writer = { actor_id: 5632044, actor_type: "Integration", bypass_mode: "always" };
+  const make = (
+    id: number,
+    name: string,
+    include: string[],
+    rules: string[],
+    actors: object[] = [],
+  ) => ({
+    ...source,
+    id,
+    name,
+    target: include[0]!.startsWith("refs/tags/") ? "tag" : "branch",
+    enforcement: "active",
+    conditions: { ref_name: { include, exclude: [] } },
+    rules: rules.map((type) => ({ type })),
+    bypass_actors: actors,
+  });
+  const inventory: Record<string, unknown>[] = [
+    { ...ruleset, ...source, id: 1 },
+    make(2, "Protect release tags", ["refs/tags/v*"], ["update", "deletion"]),
+    make(3, "Portcove publication pause owner update", [branches[2]!], ["update"], [owner]),
+    make(4, "Portcove release state writer", branches.slice(0, 2), ["update"], [writer]),
+    make(5, "Portcove release branch retention", branches, [
+      "creation",
+      "deletion",
+      "non_fast_forward",
+    ]),
+  ];
+  const created: string[] = [];
+  for (let id = 100; id < 120; id++) {
+    const { next } = planReleaseRulesets(inventory, refs, ruleset);
+    if (!next) break;
+    assert.equal(next.action, "create");
+    if (next.action !== "create") break;
+    created.push(next.payload.name);
+    inventory.push({ ...source, id, ...next.payload });
+  }
+  const pagesState = "Portcove Pages pointer retention";
+  const mainTag = "Portcove main tag denial";
+  const freeze = "Portcove legacy Pages freeze";
+  // Every existing stage first, then the pointer, then the main tag denial.
+  assert.deepEqual(created.slice(-3), [
+    "Portcove release receipt nested name denial",
+    pagesState,
+    mainTag,
+  ]);
+  assert.ok(!created.includes(freeze));
+  const settled = planReleaseRulesets(inventory, refs, ruleset);
+  assert.equal(settled.next, null);
+  assert.deepEqual(settled.pending, [freeze]);
+  assert.ok(releaseRulesetCheckPasses(settled));
+  // Exact reviewed shapes: no bypass actor for anyone.
+  assert.deepEqual(
+    { ...settled.stable.pagesState, id: undefined },
+    {
+      id: undefined,
+      name: pagesState,
+      target: "branch",
+      enforcement: "active",
+      conditions: { ref_name: { include: ["refs/heads/pages-state"], exclude: [] } },
+      rules: [{ type: "deletion" }, { type: "non_fast_forward" }],
+      bypass_actors: [],
+    },
+  );
+  assert.deepEqual(
+    { ...settled.stable.mainTagDenial, id: undefined },
+    {
+      id: undefined,
+      name: mainTag,
+      target: "tag",
+      enforcement: "active",
+      conditions: { ref_name: { include: ["refs/tags/main"], exclude: [] } },
+      rules: [{ type: "creation" }],
+      bypass_actors: [],
+    },
+  );
+  // Staged order: the pointer before the main tag, after every release stage.
+  const without = (...names: string[]) =>
+    inventory.filter((row) => !names.includes(String(row.name)));
+  const nextName = (rows: unknown[]) => {
+    const { next } = planReleaseRulesets(rows, refs, ruleset);
+    return next?.action === "create" ? next.payload.name : next;
+  };
+  assert.equal(nextName(without(pagesState, mainTag)), pagesState);
+  assert.equal(nextName(without(mainTag)), mainTag);
+  assert.equal(nextName(without(pagesState)), pagesState);
+  assert.equal(
+    nextName(without("Portcove release receipt nested name denial", pagesState, mainTag)),
+    "Portcove release receipt nested name denial",
+  );
+  // The check passes with the staged policies absent, but not with a release stage pending.
+  for (const rows of [without(pagesState, mainTag), without(mainTag), without(pagesState)]) {
+    const plan = planReleaseRulesets(rows, refs, ruleset);
+    assert.ok(releaseRulesetCheckPasses(plan));
+    assert.ok(plan.pending.includes(freeze));
+  }
+  assert.deepEqual(planReleaseRulesets(without(pagesState, mainTag), refs, ruleset).pending, [
+    pagesState,
+    mainTag,
+    freeze,
+  ]);
+  assert.ok(
+    !releaseRulesetCheckPasses(
+      planReleaseRulesets(
+        without("Portcove release receipt nested name denial", pagesState),
+        refs,
+        ruleset,
+      ),
+    ),
+  );
+  // A present but drifted policy is refused, as for every release policy.
+  for (const [name, change] of [
+    [pagesState, { bypass_actors: [owner] }],
+    [pagesState, { bypass_actors: [writer] }],
+    [pagesState, { enforcement: "evaluate" }],
+    [pagesState, { rules: [{ type: "deletion" }] }],
+    [
+      pagesState,
+      { rules: [{ type: "deletion" }, { type: "non_fast_forward" }, { type: "update" }] },
+    ],
+    [pagesState, { conditions: { ref_name: { include: ["refs/heads/pages-*"], exclude: [] } } }],
+    [
+      pagesState,
+      { conditions: { ref_name: { include: ["refs/heads/pages-state"], exclude: ["x"] } } },
+    ],
+    [mainTag, { bypass_actors: [owner] }],
+    [mainTag, { target: "branch" }],
+    [mainTag, { rules: [{ type: "creation" }, { type: "update" }] }],
+    [mainTag, { conditions: { ref_name: { include: ["refs/tags/ma*"], exclude: [] } } }],
+  ] as const) {
+    const drifted = structuredClone(inventory);
+    Object.assign(
+      drifted.find((row) => row.name === name)!,
+      change,
+    );
+    assert.throws(
+      () => planReleaseRulesets(drifted, refs, ruleset),
+      /Unexpected drift/u,
+      `${name} ${JSON.stringify(change)}`,
+    );
+  }
+  // The legacy Pages freeze is proposed only for the explicit stage, last, and
+  // only once Pages deploys from GitHub Actions.
+  const stage = "legacy-pages-freeze" as const;
+  for (const pagesBuildType of ["legacy", undefined, "Workflow", null])
+    assert.throws(
+      () => planReleaseRulesets(inventory, refs, ruleset, { stage, pagesBuildType }),
+      /requires the Pages source to be GitHub Actions/u,
+    );
+  assert.throws(
+    () =>
+      planReleaseRulesets(without(mainTag), refs, ruleset, { stage, pagesBuildType: "workflow" }),
+    /staged last; earlier stages are pending/u,
+  );
+  assert.throws(
+    () =>
+      planReleaseRulesets(inventory, refs, ruleset, {
+        stage: "other" as typeof stage,
+        pagesBuildType: "workflow",
+      }),
+    /Unknown release ruleset stage/u,
+  );
+  const freezeStage = planReleaseRulesets(inventory, refs, ruleset, {
+    stage,
+    pagesBuildType: "workflow",
+  });
+  assert.notEqual(freezeStage.observation, settled.observation);
+  assert.equal(freezeStage.next?.action, "create");
+  assert.deepEqual(freezeStage.next.action === "create" && freezeStage.next.payload, {
+    name: freeze,
+    target: "branch",
+    enforcement: "active",
+    bypass_actors: [],
+    conditions: { ref_name: { include: ["refs/heads/gh-pages"], exclude: [] } },
+    rules: [{ type: "update" }, { type: "deletion" }, { type: "non_fast_forward" }],
+  });
+  const frozen = [...inventory, { ...source, id: 300, ...freezeStage.next.payload }];
+  const frozenPlan = planReleaseRulesets(frozen, refs, ruleset);
+  assert.equal(frozenPlan.next, null);
+  assert.deepEqual(frozenPlan.pending, []);
+  assert.equal(frozenPlan.stable.legacyPagesFreeze?.id, 300);
+  assert.equal(
+    planReleaseRulesets(frozen, refs, ruleset, { stage, pagesBuildType: "workflow" }).next,
+    null,
+  );
+  for (const change of [
+    { bypass_actors: [owner] },
+    { rules: [{ type: "update" }, { type: "deletion" }] },
+    { enforcement: "disabled" },
+    { conditions: { ref_name: { include: ["refs/heads/gh-*"], exclude: [] } } },
+  ]) {
+    const drifted = structuredClone(frozen);
+    Object.assign(
+      drifted.find((row) => row.name === freeze)!,
+      change,
+    );
+    assert.throws(
+      () => planReleaseRulesets(drifted, refs, ruleset),
+      /Unexpected drift/u,
+      JSON.stringify(change),
+    );
+  }
+  // The catalog admission fence stays preserved; the count covers every live
+  // ruleset: 13 before O-H3, 15 after it and 16 after O-H5.
+  const admission = {
+    ...source,
+    id: 28295974,
+    name: "Lock generated catalog admission proposals",
+    target: "branch",
+    enforcement: "active",
+    conditions: {
+      ref_name: { include: ["refs/heads/automation/catalog-admission-*"], exclude: [] },
+    },
+    rules: [{ type: "update" }, { type: "deletion" }],
+    bypass_actors: [],
+  };
+  assert.deepEqual(
+    [
+      [...without(pagesState, mainTag), admission],
+      [...inventory, admission],
+      [...frozen, admission],
+    ]
+      .map((rows) => planReleaseRulesets(rows, refs, ruleset))
+      .map((plan) => [plan.count, releaseRulesetCheckPasses(plan), plan.preserved]),
+    [
+      [13, true, { catalogAdmission: [28295974] }],
+      [15, true, { catalogAdmission: [28295974] }],
+      [16, true, { catalogAdmission: [28295974] }],
+    ],
+  );
+  requireReceiptTagProtection(frozen);
+});
+
+void test("Pages cutover stages are classified from the Pages source and environment policies", () => {
+  const legacyPages = { build_type: "legacy", source: { branch: "gh-pages", path: "/" } };
+  const workflowPages = { build_type: "workflow", source: { branch: "gh-pages", path: "/" } };
+  const controllerTags = [
+    { id: 41, name: "portcove-production-controller-*", type: "tag" },
+    { id: 42, name: "v*", type: "tag" },
+  ];
+  const policies = (...branches: [number, string][]) => {
+    const branch_policies = [
+      ...branches.map(([id, name]) => ({ id, node_id: `n${id}`, name, type: "branch" })),
+      ...controllerTags,
+    ];
+    return { total_count: branch_policies.length, branch_policies };
+  };
+  const ghPages: [number, string] = [10, "gh-pages"];
+  const main: [number, string] = [11, "main"];
+  const cases: [unknown, unknown, string][] = [
+    [legacyPages, policies(ghPages), "legacy"],
+    [legacyPages, policies(ghPages, main), "O-H2a"],
+    [legacyPages, policies(main, ghPages), "O-H2a"],
+    [workflowPages, policies(ghPages, main), "switched"],
+    [{ build_type: "workflow" }, policies(main), "O-H2b"],
+    [workflowPages, policies(main), "O-H2b"],
+    // Unrecognised shapes.
+    [legacyPages, policies(main), "unrecognised"],
+    [legacyPages, policies(), "unrecognised"],
+    [workflowPages, policies(ghPages), "unrecognised"],
+    [legacyPages, policies(ghPages, main, [12, "release"]), "unrecognised"],
+    [workflowPages, policies(main, [12, "pages-state"]), "unrecognised"],
+    [
+      { build_type: "legacy", source: { branch: "main", path: "/" } },
+      policies(ghPages),
+      "unrecognised",
+    ],
+    [
+      { build_type: "legacy", source: { branch: "gh-pages", path: "/docs" } },
+      policies(ghPages),
+      "unrecognised",
+    ],
+    [{ build_type: "legacy" }, policies(ghPages), "unrecognised"],
+    [{ build_type: "other", source: legacyPages.source }, policies(ghPages), "unrecognised"],
+  ];
+  for (const [pages, listing, stage] of cases) {
+    const observed = classifyPagesCutover(pages, listing);
+    assert.equal(observed.stage, stage, JSON.stringify([pages, listing]));
+    // Controller tag policies are reported and never decide the stage.
+    assert.deepEqual(
+      observed.tagPolicies,
+      controllerTags.map(({ id, name }) => ({ id, name })),
+    );
+  }
+  assert.throws(
+    () => classifyPagesCutover(legacyPages, { ...policies(ghPages), total_count: 4 }),
+    /incomplete/u,
+  );
+  for (const row of [
+    { id: 0, name: "x", type: "branch" },
+    { id: 1, name: "x", type: "other" },
+    { id: 1, type: "branch" },
+  ])
+    assert.throws(
+      () => classifyPagesCutover(legacyPages, { total_count: 1, branch_policies: [row] }),
+      /Unexpected github-pages deployment branch policy/u,
+    );
+  // Each step runs only from its expected stage and names its exact requests.
+  const legacy = classifyPagesCutover(legacyPages, policies(ghPages));
+  const added = classifyPagesCutover(legacyPages, policies(ghPages, main));
+  const switched = classifyPagesCutover(workflowPages, policies(ghPages, main));
+  const restricted = classifyPagesCutover(workflowPages, policies(main));
+  const unrecognised = classifyPagesCutover(legacyPages, policies(main));
+  const path = "/environments/github-pages/deployment-branch-policies";
+  assert.deepEqual(pagesCutoverStep("O-H2a", legacy), {
+    step: "O-H2a",
+    from: "legacy",
+    expect: "O-H2a",
+    requests: [{ method: "POST", path, body: { name: "main", type: "branch" } }],
+  });
+  assert.deepEqual(pagesCutoverStep("O-H4", added).requests, [
+    { method: "PUT", path: "/pages", body: { build_type: "workflow" } },
+  ]);
+  assert.equal(pagesCutoverStep("O-H4", added).expect, "switched");
+  assert.deepEqual(pagesCutoverStep("O-H2b", switched).requests, [
+    { method: "DELETE", path: `${path}/10` },
+  ]);
+  assert.equal(pagesCutoverStep("O-H2b", switched).expect, "O-H2b");
+  const flipBack = {
+    method: "PUT",
+    path: "/pages",
+    body: { build_type: "legacy", source: { branch: "gh-pages", path: "/" } },
+  };
+  assert.deepEqual(pagesCutoverStep("O-H4r", switched).requests, [flipBack]);
+  assert.deepEqual(pagesCutoverStep("O-H4r", restricted).requests, [
+    { method: "POST", path, body: { name: "gh-pages", type: "branch" } },
+    flipBack,
+  ]);
+  assert.equal(pagesCutoverStep("O-H4r", restricted).expect, "O-H2a");
+  const allowed = new Map([
+    ["O-H2a", [legacy]],
+    ["O-H4", [added]],
+    ["O-H2b", [switched]],
+    ["O-H4r", [switched, restricted]],
+  ]);
+  for (const step of pagesCutoverSteps)
+    for (const observed of [legacy, added, switched, restricted, unrecognised])
+      if (!allowed.get(step)!.includes(observed))
+        assert.throws(
+          () => pagesCutoverStep(step, observed),
+          new RegExp(`step ${step} requires stage .*; observed ${observed.stage}`, "u"),
+        );
 });
 
 void test("receipt tag patterns match real slash-separated receipt names and refuse near misses", async () => {

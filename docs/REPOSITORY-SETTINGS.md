@@ -117,6 +117,9 @@ match the three flat tag prefixes `portcove-production-controller-*`,
 | Portcove release receipt tag immutability   | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
 | Portcove release receipt tag creation       | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
 | Portcove release receipt nested name denial | Deny creation of any name nested at any depth below a receipt name (`<receipt namespace>/*/**/*`), with no bypass.         |
+| Portcove Pages pointer retention            | Deny deletion and non-fast-forward updates of `pages-state`, with no bypass. Creation and updates stay open.               |
+| Portcove main tag denial                    | Deny creation of the tag `main`, with no bypass.                                                                           |
+| Portcove legacy Pages freeze                | Deny updates, deletion and non-fast-forward updates of `gh-pages`, with no bypass. Created only by the explicit stage.     |
 
 Protect main and Protect release tags continue as separate repository policies.
 Protect release tags still denies updating or deleting any `v*` tag, with no
@@ -189,7 +192,10 @@ deletes or counts it toward a release policy. Any other shape stops the plan as
 an unrecognized ruleset for review. The plan lists it under `preserved`.
 `--check-release-rulesets` prints `Release rulesets match the contract (N
 policies).`, where N counts every live repository ruleset, including Protect
-main, Protect release tags and the catalog admission fence.
+main, Protect release tags and the catalog admission fence. It then prints
+`Pending staged policies: ...` for each [Pages publication cutover](#pages-publication-cutover)
+policy that does not exist yet. A pending one does not fail the check; a
+present one in any other shape does.
 `node scripts/release-receipt-validation.mts` is the read-only cutover check:
 it verifies every existing pair against its source commit, prepared commit and
 preparation intent and prints the covered inventory, its digest and every
@@ -245,6 +251,108 @@ and rendering the held appointment. A creation bypass cannot update or delete
 the ref because the independent immutability rule applies to the owner.
 Existing scope, pause, review, authority and custody checks still govern each
 appointment. The owner procedure requires zero ruleset writes per successor.
+
+### Pages publication cutover
+
+The [publication hosting design](design/PUBLICATION-HOSTING.md#6-owner-actions)
+moves GitHub Pages from branch builds of `gh-pages` to GitHub Actions
+deployments. Each step below changes live settings, so the lead runs it only
+with the owner's authorization for that step, in this order, and keeps every
+command's output. The three rulesets have no bypass actor, so the owner and
+agents acting as the owner are bound too.
+
+**O-H3, pointer and `main` tag rulesets.** These follow every release stage,
+one per apply, and use the same settled boundary as any release ruleset stage
+(closed publication pause, no active release variables or release runs):
+
+```bash
+node scripts/repository-settings.mts --check-release-rulesets
+node scripts/repository-settings.mts --plan-release-rulesets
+node scripts/repository-settings.mts --apply-release-rulesets <observation>
+# repeat plan and apply once more for the main tag denial
+node scripts/repository-settings.mts --check-release-rulesets
+```
+
+Before O-H3 the check prints 13 policies and lists all three Pages policies as
+pending. The first apply creates `Portcove Pages pointer retention`, the second
+`Portcove main tag denial`; each apply prints the plan read back after the
+write. Afterwards the check prints 15 policies and
+`Pending staged policies: Portcove legacy Pages freeze.`
+
+**Environment and source steps.** The Pages cutover modes read
+`GET /repos/boburning/portcove/pages` and
+`GET /repos/boburning/portcove/environments/github-pages/deployment-branch-policies`
+and classify the observed stage from the Pages `build_type` and source and the
+environment's branch policies:
+
+| Stage          | Pages source                   | Environment branch policies |
+| -------------- | ------------------------------ | --------------------------- |
+| `legacy`       | `legacy`, `gh-pages` at `/`    | `gh-pages`                  |
+| `O-H2a`        | `legacy`, `gh-pages` at `/`    | `gh-pages` and `main`       |
+| `switched`     | `workflow`                     | `gh-pages` and `main`       |
+| `O-H2b`        | `workflow`                     | `main`                      |
+| `unrecognised` | anything else, or other branch | the check exits non-zero    |
+
+Tag policies on the environment, such as the held application controller's,
+are listed under `tagPolicies`, never decide the stage and are never changed;
+an apply fails if they differ afterwards. `--plan-pages-cutover` prints the
+observed stage and the exact requests of every step allowed from it.
+`--apply-pages-cutover <step>` refuses any other starting stage, sends the
+step's requests, reads both settings back and prints the classified stage; it
+fails unless the expected stage is observed.
+
+```bash
+node scripts/repository-settings.mts --check-pages-cutover    # expect: Pages cutover stage: legacy.
+node scripts/repository-settings.mts --apply-pages-cutover O-H2a
+node scripts/repository-settings.mts --apply-pages-cutover O-H4
+node scripts/repository-settings.mts --apply-pages-cutover O-H2b
+```
+
+| Step    | From                  | Request                                                                                                                                 | Read back  |
+| ------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `O-H2a` | `legacy`              | `POST .../environments/github-pages/deployment-branch-policies` `{"name":"main","type":"branch"}`                                       | `O-H2a`    |
+| `O-H4`  | `O-H2a`               | `PUT .../pages` `{"build_type":"workflow"}`                                                                                             | `switched` |
+| `O-H2b` | `switched`            | `DELETE .../environments/github-pages/deployment-branch-policies/<gh-pages policy id>`                                                  | `O-H2b`    |
+| `O-H4r` | `switched` or `O-H2b` | `POST` the `gh-pages` branch policy if absent, then `PUT .../pages` `{"build_type":"legacy","source":{"branch":"gh-pages","path":"/"}}` | `O-H2a`    |
+
+After O-H4, confirm that the first workflow deployment serves the expected
+generation before O-H2b. Each apply ends with `Pages cutover stage: <stage>.`
+Equivalent single requests with the GitHub CLI, followed by
+`--check-pages-cutover` as the read-back, are:
+
+```bash
+gh api -X POST repos/boburning/portcove/environments/github-pages/deployment-branch-policies -f name=main -f type=branch
+gh api -X PUT repos/boburning/portcove/pages -f build_type=workflow
+gh api -X DELETE repos/boburning/portcove/environments/github-pages/deployment-branch-policies/<gh-pages-policy-id>
+```
+
+**O-H5, legacy Pages freeze.** Only after the switch is complete (M6), and
+never proposed without the explicit stage:
+
+```bash
+node scripts/repository-settings.mts --plan-release-rulesets --stage legacy-pages-freeze
+node scripts/repository-settings.mts --apply-release-rulesets <observation> --stage legacy-pages-freeze
+node scripts/repository-settings.mts --check-release-rulesets
+```
+
+The stage reads the Pages API, binds its `build_type` into the observation, and
+refuses unless it is `workflow` or while any earlier stage is pending. The
+check then prints 16 policies and no pending policy.
+
+**O-H4r, flip back.** Nothing removes the freeze automatically. If the freeze
+exists, the lead removes it first, only with the owner's authorization for the
+flip-back, then reads the inventory back:
+
+```bash
+gh api repos/boburning/portcove/rulesets --jq '.[] | select(.name == "Portcove legacy Pages freeze") | .id'
+gh api -X DELETE repos/boburning/portcove/rulesets/<id>
+node scripts/repository-settings.mts --check-release-rulesets  # 15 policies; the freeze is pending again
+```
+
+Then the lead pushes the one sync commit of the verified tip to `gh-pages`, and
+runs `--apply-pages-cutover O-H4r`, which reads back `O-H2a`: Pages builds from
+`gh-pages` at `/` again and both branch policies are present. Removing `main`
+from the environment is the separate undo of O-H2a.
 
 ## Release protections
 

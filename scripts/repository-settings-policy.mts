@@ -594,6 +594,50 @@ const releaseRulesets = {
     receiptNestedNamePatternList,
     ["creation"],
   ),
+  // Publication hosting (docs/design/PUBLICATION-HOSTING.md, O-H3): the Pages
+  // pointer branch can be advanced with ordinary pushes by GITHUB_TOKEN, so
+  // creation and updates stay open, but nobody may rewrite or delete it.
+  pagesState: releaseRuleset(
+    "Portcove Pages pointer retention",
+    "branch",
+    ["refs/heads/pages-state"],
+    ["deletion", "non_fast_forward"],
+  ),
+  // O-H3: a tag named `main` could pose as the branch in run provenance
+  // (`head_branch`), so nobody may create one.
+  mainTagDenial: releaseRuleset(
+    "Portcove main tag denial",
+    "tag",
+    ["refs/tags/main"],
+    ["creation"],
+  ),
+  // O-H5: once Pages deploys from GitHub Actions, the legacy branch stops
+  // changing for everyone. Proposed only for an explicit stage; removing it
+  // for a flip-back (O-H4r) is a manual, owner-authorized step.
+  legacyPagesFreeze: releaseRuleset(
+    "Portcove legacy Pages freeze",
+    "branch",
+    ["refs/heads/gh-pages"],
+    ["update", "deletion", "non_fast_forward"],
+  ),
+};
+
+/** Publication-hosting policies created after every release stage, one per
+ * apply. Their absence is reported as pending rather than as drift. */
+const stagedPagesPolicyNames = [
+  releaseRulesets.pagesState.name,
+  releaseRulesets.mainTagDenial.name,
+  releaseRulesets.legacyPagesFreeze.name,
+] as const;
+
+/** The explicit stage that alone proposes the legacy Pages freeze. */
+export const legacyPagesFreezeStage = "legacy-pages-freeze";
+
+export type ReleaseRulesetPlanOptions = {
+  /** Set only when the caller states that the Pages switch is complete. */
+  stage?: typeof legacyPagesFreezeStage;
+  /** `build_type` from `GET /repos/{owner}/{repo}/pages`, read for the stage. */
+  pagesBuildType?: unknown;
 };
 
 function releaseRulesetContract(value: unknown) {
@@ -680,7 +724,10 @@ export function planReleaseRulesets(
   inventory: unknown,
   refs: Readonly<Record<string, string>>,
   desiredMain: unknown,
+  options: ReleaseRulesetPlanOptions = {},
 ) {
+  if (options.stage !== undefined && options.stage !== legacyPagesFreezeStage)
+    throw new Error("Unknown release ruleset stage");
   const details = records(inventory, "complete release ruleset inventory");
   const rows = details
     .map((row) => {
@@ -714,6 +761,9 @@ export function planReleaseRulesets(
     receiptImmutable,
     receiptCreator,
     receiptNestedDenial,
+    pagesState,
+    mainTagDenial,
+    legacyPagesFreeze,
   } = releaseRulesets;
   // The 2026-11-13 policy excluded preview tags; it is widened in place to every v* tag.
   const versionRows = rows.filter((row) => row.name === versionCreator.name);
@@ -736,6 +786,9 @@ export function planReleaseRulesets(
     receiptImmutable: find(receiptImmutable),
     receiptCreator: find(receiptCreator),
     receiptNestedDenial: find(receiptNestedDenial),
+    pagesState: find(pagesState),
+    mainTagDenial: find(mainTagDenial),
+    legacyPagesFreeze: find(legacyPagesFreeze),
   };
   const main = details.filter((row) => row.name === "Protect main");
   const versionTags = find(
@@ -864,6 +917,17 @@ export function planReleaseRulesets(
   if (!stable.receiptImmutable) next ??= { action: "create", payload: receiptImmutable };
   else if (!stable.receiptCreator) next ??= { action: "create", payload: receiptCreator };
   else if (!stable.receiptNestedDenial) next ??= { action: "create", payload: receiptNestedDenial };
+  // Publication hosting stages follow every release stage, one per apply.
+  if (!stable.pagesState) next ??= { action: "create", payload: pagesState };
+  else if (!stable.mainTagDenial) next ??= { action: "create", payload: mainTagDenial };
+  if (options.stage === legacyPagesFreezeStage) {
+    if (options.pagesBuildType !== "workflow")
+      throw new Error(
+        "The legacy Pages freeze requires the Pages source to be GitHub Actions (build_type workflow)",
+      );
+    if (next) throw new Error("The legacy Pages freeze is staged last; earlier stages are pending");
+    if (!stable.legacyPagesFreeze) next = { action: "create", payload: legacyPagesFreeze };
+  }
   if (next?.action === "create" && rows.length >= 75)
     throw new Error("No ruleset slot available after branch consolidation");
   return {
@@ -871,9 +935,16 @@ export function planReleaseRulesets(
     observation: releaseCanonicalDigest({
       rulesets: details.toSorted((a, b) => Number(a.id) - Number(b.id)),
       identities,
+      // The freeze stage is reviewed against the observed Pages source too.
+      ...(options.stage ? { stage: options.stage, pagesBuildType: options.pagesBuildType } : {}),
     }),
     next,
     stable,
+    // Absent publication-hosting policies; `--check-release-rulesets` reports
+    // them without failing.
+    pending: stagedPagesPolicyNames.filter(
+      (name) => !Object.values(stable).some((row) => row?.name === name),
+    ),
     // Recognised non-release policies left exactly as they are.
     preserved: { catalogAdmission: admissionFences.map(({ id }) => id) },
     historical: {
@@ -885,10 +956,117 @@ export function planReleaseRulesets(
   };
 }
 
+/** `--check-release-rulesets` passes when no stage remains, or when the only
+ * remaining stage creates a pending publication-hosting policy. */
+export function releaseRulesetCheckPasses(plan: ReturnType<typeof planReleaseRulesets>) {
+  const { next, pending } = plan;
+  return !next || (next.action === "create" && pending.includes(next.payload.name));
+}
+
 /** Fails closed unless every ratified coordinator namespace's receipt tags are
  * immutable for everyone and creatable only by the release state writer. */
 export function requireReceiptTagProtection(rulesets: readonly unknown[]) {
   for (const namespace of receiptTagNamespaces)
     if (!hasReceiptTagProtection(rulesets, namespace))
       throw new Error(`Release receipt tag protection is absent or weaker for ${namespace}`);
+}
+
+/** Observed Pages publication cutover stage (docs/design/PUBLICATION-HOSTING.md
+ * section 6). Tag policies on the environment, such as the held application
+ * controller's, are reported and must be preserved; they never decide a stage. */
+type PagesCutoverStage = "legacy" | "O-H2a" | "switched" | "O-H2b" | "unrecognised";
+
+export function classifyPagesCutover(pagesValue: unknown, policiesValue: unknown) {
+  const pages = record(pagesValue, "Pages site");
+  const listing = record(policiesValue, "github-pages deployment branch policies");
+  const policies = records(listing.branch_policies, "github-pages deployment branch policies");
+  if (listing.total_count !== policies.length)
+    throw new Error("github-pages deployment branch policies are incomplete");
+  const rows = policies.map((row) => {
+    if (
+      typeof row.id !== "number" ||
+      !Number.isSafeInteger(row.id) ||
+      row.id < 1 ||
+      typeof row.name !== "string" ||
+      (row.type !== "branch" && row.type !== "tag")
+    )
+      throw new Error("Unexpected github-pages deployment branch policy");
+    return { id: row.id, name: row.name, type: row.type };
+  });
+  const branches = rows.filter((row) => row.type === "branch");
+  const names = branches.map((row) => row.name).toSorted();
+  const source = isRecord(pages.source) ? pages.source : undefined;
+  const legacySource = source !== undefined && source.branch === "gh-pages" && source.path === "/";
+  const both = isDeepStrictEqual(names, ["gh-pages", "main"]);
+  let stage: PagesCutoverStage = "unrecognised";
+  if (pages.build_type === "legacy" && legacySource) {
+    if (isDeepStrictEqual(names, ["gh-pages"])) stage = "legacy";
+    else if (both) stage = "O-H2a";
+  } else if (pages.build_type === "workflow") {
+    if (both) stage = "switched";
+    else if (isDeepStrictEqual(names, ["main"])) stage = "O-H2b";
+  }
+  return {
+    stage,
+    buildType: pages.build_type,
+    source: source ?? null,
+    branchPolicies: branches.map(({ id, name }) => ({ id, name })),
+    tagPolicies: rows.filter((row) => row.type === "tag").map(({ id, name }) => ({ id, name })),
+  };
+}
+
+export const pagesCutoverSteps = ["O-H2a", "O-H4", "O-H2b", "O-H4r"] as const;
+export type PagesCutoverStep = (typeof pagesCutoverSteps)[number];
+
+/** The exact requests of one cutover step, refused from any other starting
+ * stage. Paths are relative to `/repos/{owner}/{repo}`. */
+export function pagesCutoverStep(
+  step: PagesCutoverStep,
+  observed: ReturnType<typeof classifyPagesCutover>,
+) {
+  const policies = "/environments/github-pages/deployment-branch-policies";
+  const branch = (name: string) => observed.branchPolicies.find((row) => row.name === name);
+  const plan = (
+    from: readonly PagesCutoverStage[],
+    expect: PagesCutoverStage,
+    requests: { method: "POST" | "PUT" | "DELETE"; path: string; body?: unknown }[],
+  ) => {
+    if (!from.includes(observed.stage))
+      throw new Error(
+        `Pages cutover step ${step} requires stage ${from.join(" or ")}; observed ${observed.stage}`,
+      );
+    return { step, from: observed.stage, expect, requests };
+  };
+  switch (step) {
+    case "O-H2a":
+      return plan(["legacy"], "O-H2a", [
+        { method: "POST", path: policies, body: { name: "main", type: "branch" } },
+      ]);
+    case "O-H4":
+      return plan(["O-H2a"], "switched", [
+        { method: "PUT", path: "/pages", body: { build_type: "workflow" } },
+      ]);
+    case "O-H2b":
+      return plan(["switched"], "O-H2b", [
+        { method: "DELETE", path: `${policies}/${branch("gh-pages")?.id}` },
+      ]);
+    case "O-H4r":
+      return plan(["switched", "O-H2b"], "O-H2a", [
+        // Re-admit the branch build before it becomes the source again.
+        ...(branch("gh-pages")
+          ? []
+          : [
+              {
+                method: "POST" as const,
+                path: policies,
+                body: { name: "gh-pages", type: "branch" },
+              },
+            ]),
+        {
+          method: "PUT",
+          path: "/pages",
+          body: { build_type: "legacy", source: { branch: "gh-pages", path: "/" } },
+        },
+      ]);
+  }
 }
