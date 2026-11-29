@@ -10,13 +10,18 @@
     "original_game": {
       "format_version": 1,
       "id": "the-legend-of-zelda-ocarina-of-time",
-      "evidence_urls": ["https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp"],
+      "evidence_urls": [
+        "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp",
+        "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp/blob/83c879789a6e60d6bff3a80b48c005336d8b7cb5/README.md"
+      ],
       "source_editions": [
         {
-          "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-          "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp"]
+          "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+          "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/misterrageguy-cyber/OoT2026-PC-Recomp/blob/83c879789a6e60d6bff3a80b48c005336d8b7cb5/README.md"
+          ]
         }
       ]
     },

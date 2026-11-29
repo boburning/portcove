@@ -10,13 +10,18 @@
     "original_game": {
       "format_version": 1,
       "id": "mario-kart-world",
-      "evidence_urls": ["https://github.com/adriadam10/mkw-recomp"],
+      "evidence_urls": [
+        "https://github.com/adriadam10/mkw-recomp",
+        "https://github.com/adriadam10/mkw-recomp/blob/0fe8a5b7e1bb2e557b0232aaf4c876c3021c99a6/README.md"
+      ],
       "source_editions": [
         {
-          "id": "mario-kart-world-nintendo-switch",
-          "title": "Mario Kart World (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/adriadam10/mkw-recomp"]
+          "id": "mario-kart-world-nintendo-switch-2-1-0-0",
+          "title": "Mario Kart World (Nintendo Switch 2, version 1.0.0)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/adriadam10/mkw-recomp/blob/0fe8a5b7e1bb2e557b0232aaf4c876c3021c99a6/README.md"
+          ]
         }
       ]
     },

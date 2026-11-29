@@ -10,13 +10,18 @@
     "original_game": {
       "format_version": 1,
       "id": "cosmology-of-kyoto",
-      "evidence_urls": ["https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled"],
+      "evidence_urls": [
+        "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled",
+        "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled/blob/9f0b99b174788e161f98bb00082411b9e1ef70fd/README.md"
+      ],
       "source_editions": [
         {
-          "id": "cosmology-of-kyoto-nintendo-switch",
-          "title": "Cosmology of Kyoto (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled"]
+          "id": "cosmology-of-kyoto-windows-3-1-english-1995",
+          "title": "Cosmology of Kyoto (English release, Windows 3.1, 1995)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/seamusduncmcgrath/CosmologyOfKyoto-Recompiled/blob/9f0b99b174788e161f98bb00082411b9e1ef70fd/README.md"
+          ]
         }
       ]
     },

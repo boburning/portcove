@@ -10,13 +10,18 @@
     "original_game": {
       "format_version": 1,
       "id": "the-legend-of-zelda-ocarina-of-time",
-      "evidence_urls": ["https://github.com/pixl27/ProjectReLink"],
+      "evidence_urls": [
+        "https://github.com/pixl27/ProjectReLink",
+        "https://github.com/pixl27/ProjectReLink/blob/54af18cda249233a9a9aafcddf5dc317cb3fad42/README.md"
+      ],
       "source_editions": [
         {
-          "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch",
-          "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/pixl27/ProjectReLink"]
+          "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+          "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/pixl27/ProjectReLink/blob/54af18cda249233a9a9aafcddf5dc317cb3fad42/README.md"
+          ]
         }
       ]
     },

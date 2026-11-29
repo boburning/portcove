@@ -10,13 +10,18 @@
     "original_game": {
       "format_version": 1,
       "id": "the-binding-of-isaac",
-      "evidence_urls": ["https://github.com/whylurking/IsaacRecomp"],
+      "evidence_urls": [
+        "https://github.com/whylurking/IsaacRecomp",
+        "https://github.com/whylurking/IsaacRecomp/blob/d9e15db8362fdfaad9cdb9211d9b66c0e248843d/README.md"
+      ],
       "source_editions": [
         {
-          "id": "the-binding-of-isaac-nintendo-switch",
-          "title": "The Binding of Isaac (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/whylurking/IsaacRecomp"]
+          "id": "the-binding-of-isaac-steam-pc-flash",
+          "title": "The Binding of Isaac (Flash version, Steam PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/whylurking/IsaacRecomp/blob/d9e15db8362fdfaad9cdb9211d9b66c0e248843d/README.md"
+          ]
         }
       ]
     },
