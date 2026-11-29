@@ -613,6 +613,7 @@ function SourceIntakeSession(props: Parameters<typeof useSourceIntakeSession>[0]
           headingRef={planHeading}
           profiles={[request.profile]}
           busy={Boolean(busy)}
+          keepApplyFocus
           onCancel={() => setPlan(undefined)}
           onApply={apply}
         />
@@ -626,27 +627,78 @@ function SourceIntakeSession(props: Parameters<typeof useSourceIntakeSession>[0]
             {error}
           </p>
         )}
-        <DialogFooter className="mt-4">
-          <Button data-focusable variant="outline" disabled={Boolean(busy)} onClick={dismiss}>
-            {saved && !refreshFailed && !continueSetup ? "Return to game" : "Close"}
-          </Button>
-          {refreshFailed && (
-            <Button data-focusable disabled={Boolean(busy)} onClick={() => void retryRefresh()}>
-              Retry refresh
-            </Button>
-          )}
-          {continueSetup && (
-            <Button
-              variant="primary"
-              data-focusable
-              disabled={Boolean(busy)}
-              onClick={continueSetup}
-            >
-              Continue setup
-            </Button>
-          )}
-        </DialogFooter>
+        <SourceIntakeFooter
+          saved={Boolean(saved)}
+          refreshFailed={refreshFailed}
+          busy={Boolean(busy)}
+          dismiss={dismiss}
+          retryRefresh={retryRefresh}
+          continueSetup={continueSetup}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SourceIntakeFooter({
+  saved,
+  refreshFailed,
+  busy,
+  dismiss,
+  retryRefresh,
+  continueSetup,
+}: {
+  saved: boolean;
+  refreshFailed: boolean;
+  busy: boolean;
+  dismiss: () => void;
+  retryRefresh: () => Promise<void>;
+  continueSetup: (() => void) | undefined;
+}) {
+  const receiptAction = useRef<HTMLButtonElement>(null);
+  const action = refreshFailed ? "retry" : continueSetup ? "continue" : "return";
+  useLayoutEffect(() => {
+    const target = receiptAction.current;
+    if (!saved || busy || !target) return;
+    const active = document.activeElement;
+    if (active === document.body || active === target.closest('[role="dialog"]')) {
+      focusAndReveal(target);
+    }
+  }, [action, busy, saved]);
+
+  return (
+    <DialogFooter className="mt-4">
+      <Button
+        ref={saved && action === "return" ? receiptAction : undefined}
+        data-focusable
+        variant="outline"
+        disabled={busy}
+        onClick={dismiss}
+      >
+        {saved && action === "return" ? "Return to game" : "Close"}
+      </Button>
+      {refreshFailed && (
+        <Button
+          ref={receiptAction}
+          data-focusable
+          disabled={busy}
+          focusableWhenDisabled
+          onClick={() => void retryRefresh()}
+        >
+          Retry refresh
+        </Button>
+      )}
+      {continueSetup && (
+        <Button
+          ref={receiptAction}
+          variant="primary"
+          data-focusable
+          disabled={busy}
+          onClick={continueSetup}
+        >
+          Continue setup
+        </Button>
+      )}
+    </DialogFooter>
   );
 }
