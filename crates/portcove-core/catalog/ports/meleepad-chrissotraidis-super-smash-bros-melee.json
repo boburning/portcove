@@ -39,8 +39,28 @@
     "original_game": {
       "format_version": 1,
       "id": "super-smash-bros-melee",
-      "evidence_urls": ["https://github.com/chrissotraidis/meleepad"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/chrissotraidis/meleepad",
+        "https://github.com/chrissotraidis/meleepad/blob/54e0c4f2462214e89da71e5aa055422b86deb544/README.md#L44-L45"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-00",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.00)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/chrissotraidis/meleepad/blob/54e0c4f2462214e89da71e5aa055422b86deb544/README.md#L44-L45"
+          ]
+        },
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/chrissotraidis/meleepad/blob/54e0c4f2462214e89da71e5aa055422b86deb544/README.md#L44-L45"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

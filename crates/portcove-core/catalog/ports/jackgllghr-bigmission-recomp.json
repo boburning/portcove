@@ -58,9 +58,19 @@
       "id": "saru-get-you-saru-saru-daisakusen",
       "evidence_urls": [
         "https://github.com/jackgllghr/bigmission-recomp",
-        "https://github.com/jackgllghr/bigmission-recomp/blob/7630758036ecaf841f4bb6732bfe6cd080a27902/README.md"
+        "https://github.com/jackgllghr/bigmission-recomp/blob/7630758036ecaf841f4bb6732bfe6cd080a27902/README.md",
+        "https://github.com/jackgllghr/bigmission-recomp/blob/c4b91797660be06a75e43ba6e2c53688b3ef55f1/profiles/sarusaru/README.md#L11-L14"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "saru-get-you-saru-saru-daisakusen-playstation-portable-japan-ucjs10060-v1-00",
+          "title": "Saru! Get You! SaruSaru Daisakusen (PSP Japan, UCJS10060 v1.00)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/jackgllghr/bigmission-recomp/blob/c4b91797660be06a75e43ba6e2c53688b3ef55f1/profiles/sarusaru/README.md#L11-L14"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

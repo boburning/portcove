@@ -10,8 +10,44 @@
     "original_game": {
       "format_version": 1,
       "id": "metroid-prime",
-      "evidence_urls": ["https://github.com/iChris4/MetroidPrimePortVR"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/iChris4/MetroidPrimePortVR",
+        "https://github.com/iChris4/MetroidPrimePortVR/blob/d9aa4a0294a0584ce7aa325b6aae4d041da2a0f5/README.md#L59-L75"
+      ],
+      "source_editions": [
+        {
+          "id": "metroid-prime-gamecube-usa-gm8e01-rev0",
+          "title": "Metroid Prime (GameCube, USA GM8E01 revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/iChris4/MetroidPrimePortVR/blob/d9aa4a0294a0584ce7aa325b6aae4d041da2a0f5/README.md#L59-L75"
+          ]
+        },
+        {
+          "id": "metroid-prime-gamecube-usa-gm8e01-rev1",
+          "title": "Metroid Prime (GameCube, USA GM8E01 revision 1)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/iChris4/MetroidPrimePortVR/blob/d9aa4a0294a0584ce7aa325b6aae4d041da2a0f5/README.md#L59-L75"
+          ]
+        },
+        {
+          "id": "metroid-prime-gamecube-usa-gm8e01-rev2",
+          "title": "Metroid Prime (GameCube, USA GM8E01 revision 2)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/iChris4/MetroidPrimePortVR/blob/d9aa4a0294a0584ce7aa325b6aae4d041da2a0f5/README.md#L59-L75"
+          ]
+        },
+        {
+          "id": "metroid-prime-gamecube-pal-gm8p01-rev0",
+          "title": "Metroid Prime (GameCube, PAL GM8P01 revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/iChris4/MetroidPrimePortVR/blob/d9aa4a0294a0584ce7aa325b6aae4d041da2a0f5/README.md#L59-L75"
+          ]
+        }
+      ]
     },
     "original_game_title": "Metroid Prime"
   }

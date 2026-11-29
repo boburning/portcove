@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "great-battles-of-alexander",
-      "evidence_urls": ["https://github.com/fmestevez/opengboh"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/fmestevez/opengboh",
+        "https://github.com/fmestevez/opengboh/blob/754bff69852caf0164e87187b9ec9ca5f4490e67/README.md#L59-L64"
+      ],
+      "source_editions": [
+        {
+          "id": "great-battles-of-alexander-pc",
+          "title": "The Great Battles of Alexander (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/fmestevez/opengboh/blob/754bff69852caf0164e87187b9ec9ca5f4490e67/README.md#L59-L64"
+          ]
+        }
+      ]
     },
     "original_game_title": "Great Battles of Alexander"
   }

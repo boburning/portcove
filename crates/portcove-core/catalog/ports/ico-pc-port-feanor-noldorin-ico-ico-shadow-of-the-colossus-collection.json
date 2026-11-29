@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ico",
-      "evidence_urls": ["https://github.com/feanor-noldorin/ico-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/feanor-noldorin/ico-recomp",
+        "https://github.com/feanor-noldorin/ico-recomp/blob/72acad58bc08300989d83e62b3b22387947c18fd/README.md#L55-L63"
+      ],
+      "source_editions": [
+        {
+          "id": "ico-playstation-3-usa-bcus98259",
+          "title": "ICO (PlayStation 3, USA collection BCUS98259)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/feanor-noldorin/ico-recomp/blob/72acad58bc08300989d83e62b3b22387947c18fd/README.md#L55-L63"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

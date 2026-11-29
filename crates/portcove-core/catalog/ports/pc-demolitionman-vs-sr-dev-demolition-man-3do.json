@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "demolition-man-3do",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-demolitionman"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-demolitionman",
+        "https://github.com/vs-sr-dev/pc-demolitionman/blob/fe260b00a2571ba1573670e0cc68f5cc5eb8d2fb/README.md#L27-L34"
+      ],
+      "source_editions": [
+        {
+          "id": "demolition-man-3do-usa",
+          "title": "Demolition Man (3DO, USA)",
+          "system": "3do",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-demolitionman/blob/fe260b00a2571ba1573670e0cc68f5cc5eb8d2fb/README.md#L27-L34"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

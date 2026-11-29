@@ -49,9 +49,19 @@
       "id": "nocturne",
       "evidence_urls": [
         "https://github.com/NearlyTRex/NocturneDecomp/releases/tag/v0.1.11",
-        "https://github.com/NearlyTRex/NocturneDecomp"
+        "https://github.com/NearlyTRex/NocturneDecomp",
+        "https://github.com/NearlyTRex/NocturneDecomp/blob/b8bea634ff939db569aee3abe9d735d4e6c18942/recreation/data/releases.toml#L1-L16"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nocturne-pc-1999-english-retail",
+          "title": "Nocturne (PC, 1999 English retail)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/NearlyTRex/NocturneDecomp/blob/b8bea634ff939db569aee3abe9d735d4e6c18942/recreation/data/releases.toml#L1-L16"
+          ]
+        }
+      ]
     }
   }
 }

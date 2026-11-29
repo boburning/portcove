@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "hotel-mario",
-      "evidence_urls": ["https://github.com/tools81/hotel-mario-static-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tools81/hotel-mario-static-recomp",
+        "https://github.com/tools81/hotel-mario-static-recomp/blob/3d3a180bec154b5c917d384be78cd4071e794376/README.md#L18-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "hotel-mario-philips-cdi-usa-raw-disc",
+          "title": "Hotel Mario (Philips CD-i, USA BIN/CUE)",
+          "system": "philips-cd-i",
+          "evidence_urls": [
+            "https://github.com/tools81/hotel-mario-static-recomp/blob/3d3a180bec154b5c917d384be78cd4071e794376/README.md#L18-L23"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
