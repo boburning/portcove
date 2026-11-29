@@ -534,8 +534,10 @@ jobs:
             --output "$RUNNER_TEMP/catalog-work/repository/browse"
       # Source skew (#1422): prepare proved the selected source either has the
       # Pages helpers or may publish to gh-pages without them (branch source,
-      # pre-switch pointer). Without them, this re-checks both facts without
-      # the helper and fails closed if either changed since prepare.
+      # pre-switch pointer). Without them, the workflow revision's own
+      # controller (`GITHUB_SHA`, never the older payload source) re-checks the
+      # Pages API and the complete, digest-verified pointer here and again
+      # before every push attempt; it fails closed when either changed.
       - name: Choose the Pages route
         id: route
         run: |
@@ -545,28 +547,14 @@ jobs:
             node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
             mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
           else
-            read_stdin='let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const v = JSON.parse(s); process.stdout.write('
-            build=$(curl -fsS --retry 3 --max-time 60 -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" |
-              node -e "$read_stdin"'String(v.build_type ?? "")); });')
-            if [ "$build" != legacy ]; then
-              echo "::error::The selected source predates the Pages helpers, and the Pages source is now '$build'; wait for a CI-green main commit that has them"
-              exit 1
+            controller="${PAGES_CONTROLLER:-$RUNNER_TEMP/pages-controller}"
+            if [ ! -f "$controller/scripts/pages-site.mts" ]; then
+              git fetch --quiet --no-tags --depth=1 origin "$GITHUB_SHA"
+              git worktree add --quiet --detach "$controller" "$GITHUB_SHA"
             fi
-            set +e; git ls-remote --exit-code origin refs/heads/pages-state > /dev/null; listed=$?; set -e
-            if [ "$listed" = 0 ]; then
-              git fetch --quiet --depth=1 origin refs/heads/pages-state
-              era=$(git show FETCH_HEAD:current.json |
-                node -e "$read_stdin"'v.legacy_commit === null ? "workflow" : typeof v.legacy_commit === "string" ? "mirror" : "unknown"); });')
-              if [ "$era" != mirror ]; then
-                echo "::error::The selected source predates the Pages helpers, and pages-state is $era-era; wait for a CI-green main commit that has them"
-                exit 1
-              fi
-            elif [ "$listed" != 2 ]; then
-              echo "::error::pages-state is unreadable"; exit 1
-            fi
+            echo "controller=$controller" >> "$GITHUB_OUTPUT"
+            node "$controller/scripts/pages-site.mts" legacy-gate
             mode=legacy
-            echo "::warning title=Pages helpers::Pages parity: unavailable. The selected source predates the Pages helpers; gh-pages is published as before."
           fi
           [ "$mode" = legacy ] || [ "$mode" = workflow ] || { echo "::error::unknown Pages mode '$mode'"; exit 1; }
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -574,6 +562,7 @@ jobs:
         id: publish
         env:
           PAGES_MODE: ${{ steps.route.outputs.mode }}
+          PAGES_CONTROLLER: ${{ steps.route.outputs.controller }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -616,13 +605,19 @@ jobs:
             exit 0
           fi
           for attempt in 1 2 3 4; do
-            # The new commit needs only the current head as its parent.
-            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            # The new commit needs only the current head as its parent. Forced:
+            # a depth-1 fetch cannot show the new head descends from the
+            # previous attempt's, so an unforced update rejected every retry.
+            git fetch --quiet --depth=1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
             rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
-            # After a flip-back, gh-pages first takes the verified generation
-            # (a source without the helpers only reaches here pre-switch).
             if [ "$PAGES_HELPERS" != false ]; then
+              # After a flip-back, gh-pages first takes the verified generation.
               node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            else
+              # Without the helpers each attempt re-authorizes the write against
+              # its fetched base; the push below is a plain fast-forward of it.
+              node "$PAGES_CONTROLLER/scripts/pages-site.mts" legacy-gate \
+                --base "$(git rev-parse refs/remotes/origin/gh-pages)"
             fi
             stage_catalog
             git -C site commit --quiet -m "Publish the official catalog from $COMMIT"

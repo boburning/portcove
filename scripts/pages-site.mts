@@ -1240,18 +1240,15 @@ export function gitPort(checkout: string, remote = "origin"): PagesGit {
     if (!gitOid.test(older) || !/^[0-9a-f]{40}$|^main$|^gh-pages$/u.test(target))
       throw new EvidenceUnknown(`ancestry of ${older} is unreadable`);
     const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
-    apiBudget().charge(`the ancestry of ${older}`);
-    const result = spawn("curl", [
+    const result = curlApi(`the ancestry of ${older}`, [
       "-fsS",
-      "--retry",
-      "3",
       "--max-time",
       "60",
       "-H",
       `Authorization: Bearer ${token}`,
       "-H",
       "Accept: application/vnd.github+json",
-      `https://api.github.com/repos/${repository}/compare/${older}...${target}?per_page=1`,
+      `${apiBase()}/repos/${repository}/compare/${older}...${target}?per_page=1`,
     ]);
     if (result.status !== 0) throw new EvidenceUnknown(`ancestry of ${older} is unreadable`);
     const status: unknown = (JSON.parse(result.stdout) as { status?: unknown }).status;
@@ -1398,10 +1395,26 @@ export function parseSkipList(text: string) {
   return (skip.skip as { commit: string }[]).map(({ commit }) => commit);
 }
 
+/** The REST API root (`GITHUB_API_URL` in Actions). */
+export function apiBase() {
+  return (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/+$/u, "");
+}
+
+/** A REST call through curl: every attempt is charged to the job's budget
+ * (PH-19), so retries cannot exceed it. */
+export function curlApi(label: string, args: string[], attempts = 3) {
+  for (let attempt = 1; ; attempt++) {
+    apiBudget().charge(attempt === 1 ? label : `${label} (attempt ${attempt})`);
+    const result = spawn("curl", args);
+    if (result.status === 0 || attempt >= attempts) return result;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 2000);
+  }
+}
+
 async function api(pathname: string, init: RequestInit = {}, enforce = true) {
   apiBudget().charge(pathname.split("?")[0]!, enforce);
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
-  return fetch(pathname.startsWith("https://") ? pathname : `https://api.github.com${pathname}`, {
+  return fetch(/^https?:\/\//u.test(pathname) ? pathname : `${apiBase()}${pathname}`, {
     ...init,
     headers: {
       accept: "application/vnd.github+json",
@@ -1418,6 +1431,8 @@ async function apiJson(pathname: string) {
   try {
     response = await api(pathname);
   } catch (error) {
+    // A budget deferral stays typed: it is not missing evidence.
+    if (error instanceof PagesStateError) throw error;
     throw new EvidenceUnknown(`GitHub API ${pathname} is unreachable: ${errorMessage(error)}`);
   }
   if (response.status === 404 || response.status === 410) return null;
@@ -1535,6 +1550,9 @@ export async function collectEvidence(
     cacheFile?: string | undefined;
     api?: (pathname: string) => Promise<Record<string, unknown> | null>;
     served?: () => Promise<string | null>;
+    /** Lead-reviewed skips on main: their own evidence is never fetched, so
+     * a reviewed skip resumes a read that its evidence would defer (PH-19). */
+    skip?: ReadonlySet<string>;
   } = {},
 ): Promise<PagesEvidence> {
   const artifacts = new Map<number, ArtifactEvidence | null>();
@@ -1625,7 +1643,8 @@ export async function collectEvidence(
     } catch {
       continue;
     }
-    for (const component of producerComponents) refs.push(pointer.artifacts[component]);
+    if (!options.skip?.has(entry.commit))
+      for (const component of producerComponents) refs.push(pointer.artifacts[component]);
     if (stopAt === null && pointer.checkpoint) {
       const receipt = pointer.checkpoint.receipt;
       refs.push(receipt);
@@ -1680,18 +1699,15 @@ export function artifactStore(): ArtifactStore {
       mkdirSync(directory, { recursive: true });
       const zip = `${directory}.zip`;
       const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
-      apiBudget().charge(`artifact ${ref.artifact_id} download`);
-      const result = spawn("curl", [
+      const result = curlApi(`artifact ${ref.artifact_id} download`, [
         "-fsSL",
-        "--retry",
-        "3",
         "--max-time",
         "600",
         "-H",
         `Authorization: Bearer ${token}`,
         "-o",
         zip,
-        `https://api.github.com/repos/${repository}/actions/artifacts/${ref.artifact_id}/zip`,
+        `${apiBase()}/repos/${repository}/actions/artifacts/${ref.artifact_id}/zip`,
       ]);
       if (result.status !== 0)
         throw new EvidenceUnknown(`artifact ${ref.artifact_id} could not be downloaded`);
@@ -1767,7 +1783,10 @@ export type State = {
 export async function readState(
   git: PagesGit,
   options: {
-    evidence?: (chain: readonly PointerCommit[]) => Promise<PagesEvidence>;
+    evidence?: (
+      chain: readonly PointerCommit[],
+      options: { skip: ReadonlySet<string> },
+    ) => Promise<PagesEvidence>;
     skipListAt?: string | undefined;
     knownBad?: ReadonlySet<string> | undefined;
     /** The first history window read (it grows by four until a checkpoint or the root). */
@@ -1784,7 +1803,8 @@ export async function readState(
     window = Math.min(window * 4, walkBound)
   ) {
     const history = git.history(tip, window + 1);
-    const evidence = await (options.evidence ?? collectEvidence)(history);
+    const skip = new Set(options.skipListAt ? git.skipList(options.skipListAt) : []);
+    const evidence = await (options.evidence ?? collectEvidence)(history, { skip });
     let walk: WalkResult;
     try {
       walk = walkPointer(tip, evidence, git, {
@@ -2248,6 +2268,8 @@ export function chainContains(git: PagesGit, tip: string, newer: string, generat
     } catch {
       continue;
     }
+    // Only a digest-verified edge may establish containment (as checkLink).
+    if (generationId(pointer.header) !== pointer.generation) continue;
     if (!previous.has(pointer.generation))
       previous.set(pointer.generation, pointer.header.previous);
   }
@@ -2542,6 +2564,43 @@ function generationWorktree(
 /** Whether the unverified tip (or, when unreadable, possibly the tip) names a
  * generation made after the switch. Used only to decide whether a verification
  * failure under the branch source must stop the run. */
+/** The `pages-state` tip's era, read like the maintained reader reads a
+ * pointer: a complete schema parse plus the header and files digests. A
+ * malformed or digest-mismatched tip is `unknown`, never a mirror. */
+export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unknown" {
+  let tip: string | null;
+  try {
+    tip = git.tip();
+  } catch {
+    return "unknown";
+  }
+  if (!tip) return "absent";
+  try {
+    const pointer = parsePointer(git.history(tip, 1)[0]!.text);
+    if (generationId(pointer.header) !== pointer.generation) return "unknown";
+    if (filesDigest(pointer.header.components) !== pointer.header.files_sha256) return "unknown";
+    return pointer.legacy_commit === null ? "workflow" : "mirror";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Whether a publication whose selected source predates the Pages helpers may
+ * push `gh-pages` as before: the Pages API itself reports the branch source,
+ * and the tip is absent or a complete pre-switch mirror. Checked by the
+ * workflow revision's own controller before every push attempt. */
+export async function legacyGate(
+  git: PagesGit,
+  read: () => Promise<"legacy" | "workflow"> = pagesBuildType,
+  delays: readonly number[] = [0, 5_000, 20_000],
+) {
+  const source = await liveModeResult(git, read, delays);
+  const build = source.api === "ok" ? source.mode : "unreadable";
+  const era = tipEra(git);
+  const allowed = build === "legacy" && (era === "absent" || era === "mirror");
+  return { allowed, build, era };
+}
+
 function rawTipWorkflowEra(git: PagesGit) {
   try {
     const tip = git.tip();
@@ -2681,6 +2740,7 @@ async function main(argv: string[]) {
       timeout: { type: "string" },
       "contended-ok": { type: "boolean" },
       "chain-window": { type: "string" },
+      base: { type: "string" },
       rehearse: { type: "boolean" },
     },
   });
@@ -2699,6 +2759,19 @@ async function main(argv: string[]) {
     );
     return value;
   };
+  if (command === "legacy-gate") {
+    const gate = await legacyGate(git);
+    output({ allowed: gate.allowed, build: gate.build, era: gate.era, base: values.base ?? "" });
+    if (!gate.allowed)
+      throw new PagesStateError(
+        "PAGES_LEGACY_GATE",
+        `the selected source predates the Pages helpers, and the Pages source is ${gate.build} with a ${gate.era} pages-state tip; wait for a CI-green main commit that has them`,
+      );
+    summary(
+      `Pages legacy gate: branch source, ${gate.era} pages-state tip${values.base ? `, gh-pages base ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
+    );
+    return;
+  }
   if (command === "mode") {
     const result = await liveModeResult(git);
     if (result.api === "fallback") annotateFallback(result.reason);

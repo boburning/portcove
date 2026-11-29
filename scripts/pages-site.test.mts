@@ -1935,3 +1935,379 @@ void test("producers keep the Pages API fallback visible and bound their generat
   )!;
   assert.match(failure.if!, /steps\.feed\.outputs\.mode == 'legacy'/u);
 });
+
+// ---------------------------------------------------------------------------
+// Fourth critical review of #9606 (findings 1-6)
+
+/** A local GitHub REST stand-in: the Pages build type is read from `buildFile`
+ * on every request, so a script under test can flip it mid-run. */
+async function pagesApi(buildFile: string) {
+  const { createServer } = await import("node:http");
+  const calls: string[] = [];
+  const server = createServer((request, response) => {
+    calls.push(request.url ?? "");
+    if (request.url?.endsWith("/pages")) {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ build_type: readFileSync(buildFile, "utf8").trim() }));
+      return;
+    }
+    response.writeHead(404, { "content-type": "application/json" });
+    response.end("{}");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return { url: `http://127.0.0.1:${port}`, calls, close: () => server.close() };
+}
+
+async function runAsync(
+  command: string,
+  args: string[],
+  options: { cwd: string; env: Record<string, string | undefined> },
+) {
+  const { execFile } = await import("node:child_process");
+  return new Promise<{ status: number; output: string }>((resolve) => {
+    execFile(command, args, { ...options, maxBuffer: 64 * 1024 ** 2 }, (error, stdout, stderr) =>
+      resolve({
+        status: error ? ((error as { code?: number }).code ?? 1) : 0,
+        output: `${stdout}${stderr}`,
+      }),
+    );
+  });
+}
+
+void test("the legacy gate reads the tip like the maintained reader: complete, digest-bound (finding 1)", async () => {
+  const { tipEra, legacyGate } = await import("./pages-site.mts");
+  const h = harness();
+  assert.equal(tipEra(h.port), "absent");
+  const legacy = () => Promise.resolve("legacy" as const);
+  assert.deepEqual(await legacyGate(h.port, legacy, [0]), {
+    allowed: true,
+    build: "legacy",
+    era: "absent",
+  });
+  const { pointer: g } = genesis(h, startSite(h));
+  assert.equal(tipEra(h.port), "mirror");
+  assert.equal((await legacyGate(h.port, legacy, [0])).allowed, true);
+  // The Actions source, or an unreadable API, never authorizes the write.
+  assert.equal(
+    (await legacyGate(h.port, () => Promise.resolve("workflow" as const), [0])).allowed,
+    false,
+  );
+  const failing = () => Promise.reject(new Error("502"));
+  assert.deepEqual(await legacyGate(h.port, failing, [0]), {
+    allowed: false,
+    build: "unreadable",
+    era: "mirror",
+  });
+  // A partial pointer that only carries a string legacy_commit is malformed.
+  const genesisTip = h.port.tip()!;
+  const partial = h.port.commit(
+    genesisTip,
+    JSON.stringify({ legacy_commit: "1".repeat(40) }),
+    "partial",
+  );
+  assert.ok(h.port.push(partial));
+  assert.equal(tipEra(h.port), "unknown");
+  assert.equal((await legacyGate(h.port, legacy, [0])).allowed, false);
+  // A complete pointer whose header digest differs from its generation.
+  const forged = forge(h, partial, { ...g, generation: "f".repeat(64) });
+  assert.ok(forged);
+  assert.equal(tipEra(h.port), "unknown");
+  // A workflow-era tip needs sync-legacy, so it is refused too.
+  const fresh = harness();
+  genesis(fresh, startSite(fresh));
+  await produce(fresh, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  assert.equal(tipEra(fresh.port), "workflow");
+  assert.equal((await legacyGate(fresh.port, legacy, [0])).allowed, false);
+});
+
+void test("containment never follows an edge whose generation digest does not verify (finding 3)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  const first = await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const second = await produce(h, "catalog", (s) => catalogTree(s, 5, { mode: "window" }));
+  const tip = h.port.tip()!;
+  const top = parsePointer(h.port.history(tip, 1)[0]!.text);
+  assert.equal(chainContains(h.port, tip, second.generation, first.generation), true);
+  // A forged pointer names a generation it does not hash to, claiming the
+  // first generation as its predecessor.
+  const claimed = "e".repeat(64);
+  forge(h, tip, {
+    ...top,
+    generation: claimed,
+    header: { ...top.header, previous: first.generation },
+  });
+  assert.equal(chainContains(h.port, h.port.tip()!, claimed, first.generation), false);
+  assert.equal(chainContains(h.port, h.port.tip()!, claimed, claimed), true);
+});
+
+void test("the real REST adapter keeps a budget deferral typed through the legacy stage (finding 4)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const temp = mkdtempSync(path.join(h.base, "runner-"));
+  const build = path.join(temp, "build");
+  writeFileSync(build, "legacy");
+  const api = await pagesApi(build);
+  try {
+    const site = mkdtempSync(path.join(h.base, "stage-site-"));
+    const env = {
+      ...process.env,
+      GITHUB_API_URL: api.url,
+      GH_TOKEN: "x",
+      RUNNER_TEMP: temp,
+      GITHUB_OUTPUT: path.join(temp, "output"),
+      PORTCOVE_PAGES_EVIDENCE_BUDGET: "1",
+    };
+    const result = await runAsync(
+      process.execPath,
+      [
+        path.resolve(import.meta.dirname, "pages-site.mts"),
+        "stage",
+        "--mode",
+        "legacy",
+        "--component",
+        "catalog",
+        "--site",
+        site,
+        "--out",
+        path.join(temp, "out"),
+        "--staged",
+        path.join(temp, "staged.json"),
+      ],
+      { cwd: h.checkout, env },
+    );
+    assert.equal(result.status, 0, result.output);
+    // Typed: parity `deferred` (red after the publication), not `unavailable`.
+    assert.match(readFileSync(path.join(temp, "output"), "utf8"), /^parity=deferred$/mu);
+    assert.match(result.output, /title=Pages parity deferred::POINTER_EVIDENCE_DEFERRED/u);
+    assert.equal(api.calls.length, 1, "one admitted call, the next refused");
+  } finally {
+    api.close();
+  }
+});
+
+void test("a reviewed skip resumes a read whose skipped evidence would defer it (finding 6)", async () => {
+  const h = harness();
+  genesis(h, startSite(h));
+  await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+  const lost = await produce(h, "catalog", (s) => catalogTree(s, 40, { mode: "window" }));
+  const lostTip = h.port.tip()!;
+  h.runs.delete(parsePointer(h.port.history(lostTip, 1)[0]!.text).artifacts.catalog.run_id);
+  void lost;
+  const api = (pathname: string) => {
+    const artifact = /\/actions\/artifacts\/(\d+)$/u.exec(pathname);
+    if (artifact) {
+      const value = h.artifacts.get(Number(artifact[1]));
+      return Promise.resolve(
+        value ? { ...value, files: undefined, workflow_run: { id: value.run_id } } : null,
+      );
+    }
+    const run = /\/actions\/runs\/(\d+)$/u.exec(pathname);
+    if (run) return Promise.resolve(h.runs.get(Number(run[1])) ?? null);
+    return Promise.resolve(null);
+  };
+  let job = 0;
+  let calls = 0;
+  const counted = (pathname: string) => {
+    calls += 1;
+    return api(pathname);
+  };
+  const read = (limit: number) =>
+    readState(h.port, {
+      skipListAt: "refs/remotes/origin/main",
+      evidence: (chain, { skip }) =>
+        collectEvidence(chain, {
+          budget: new ApiBudget(limit, path.join(h.base, `skip-job-${++job}.json`)),
+          api: counted,
+          served: () => Promise.resolve(null),
+          cacheFile: path.join(h.base, `skip-job-${job}-cache.json`),
+          skip,
+        }),
+    });
+  const history = h.port.history(lostTip, 100);
+  const spent = async (skip: ReadonlySet<string>) => {
+    calls = 0;
+    await collectEvidence(history, {
+      budget: new ApiBudget(1000, path.join(h.base, `measure-${++job}.json`)),
+      api: counted,
+      served: () => Promise.resolve(null),
+      cacheFile: path.join(h.base, `measure-${job}-cache.json`),
+      skip,
+    });
+    return calls;
+  };
+  const withSkip = await spent(new Set([lostTip]));
+  const without = await spent(new Set());
+  assert.ok(without > withSkip, `${without} > ${withSkip}`);
+  // At exactly the budget a skipped read needs, the unskipped read defers
+  // before the walker could consult any skip.
+  const limit = withSkip;
+  await assert.rejects(read(limit), /POINTER_EVIDENCE_DEFERRED/u);
+  // A lead-reviewed skip on main (the existing authority) removes exactly that
+  // commit's evidence from collection, so the same budget completes and the
+  // walker proposes the reviewed repair.
+  write(
+    h.checkout,
+    "release/pages-skip.json",
+    JSON.stringify({ schema_version: 1, skip: [{ commit: lostTip, reason: "lost run" }] }),
+  );
+  h.mainCommit();
+  const resumed = (await read(limit))!;
+  assert.equal(resumed.walk.status, "repair");
+  assert.deepEqual(resumed.walk.status === "repair" ? resumed.walk.skipped : [], [lostTip]);
+});
+
+void test("the helperless push loop re-authorizes every attempt against its base (finding 2)", async () => {
+  type Step = { id?: string; run?: string };
+  const steps = (
+    parse(readFileSync(".github/workflows/catalog-publish.yml", "utf8")) as {
+      jobs: { publish: { steps: Step[] } };
+    }
+  ).jobs.publish.steps;
+  const route = steps.find((step) => step.id === "route")!.run!;
+  const publish = steps.find((step) => step.id === "publish")!.run!;
+  const loop = /for attempt in 1 2 3 4; do[\s\S]*?\n {0}done\n/u.exec(publish)?.[0];
+  assert.ok(loop, "the publish step's push loop");
+  assert.match(
+    loop,
+    /legacy-gate \\\n\s+--base "\$\(git rev-parse refs\/remotes\/origin\/gh-pages\)"/u,
+  );
+  const controller = path.resolve(import.meta.dirname, "..");
+  const scenario = async (flip: "none" | "api" | "pointer") => {
+    const h = harness();
+    genesis(h, startSite(h));
+    const mirror = h.port.tip()!;
+    let workflowEra = "";
+    if (flip === "pointer") {
+      // A workflow-era successor, held back until the first attempt.
+      await produce(h, "catalog", (s) => catalogTree(s, 4, { mode: "window" }));
+      workflowEra = h.port.tip()!;
+      git(h.checkout, "push", "--quiet", "--force", "origin", `${mirror}:refs/heads/pages-state`);
+    }
+    // gh-pages on the remote, and a second writer's clone.
+    const other = path.join(h.base, "other");
+    execFileSync("git", ["clone", "--quiet", h.remote, other]);
+    git(other, "checkout", "--quiet", "--orphan", "gh-pages");
+    git(other, "rm", "-r", "--quiet", "--cached", "--ignore-unmatch", ".");
+    writeFileSync(path.join(other, "index.html"), "served\n");
+    git(other, "add", "index.html");
+    git(
+      other,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "base",
+    );
+    git(other, "push", "--quiet", "origin", "gh-pages");
+    const temp = mkdtempSync(path.join(h.base, "runner-"));
+    const build = path.join(temp, "build");
+    writeFileSync(build, "legacy");
+    const api = await pagesApi(build);
+    const env = {
+      ...process.env,
+      GITHUB_API_URL: api.url,
+      GH_TOKEN: "x",
+      RUNNER_TEMP: temp,
+      GITHUB_OUTPUT: path.join(temp, "output"),
+      PAGES_HELPERS: "false",
+      PAGES_CONTROLLER: controller,
+      COMMIT: "c".repeat(40),
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.invalid",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.invalid",
+    };
+    try {
+      writeFileSync(env.GITHUB_OUTPUT, "");
+      const routed = await runAsync("bash", ["-e", "-c", route], { cwd: h.checkout, env });
+      assert.equal(routed.status, 0, routed.output);
+      assert.match(readFileSync(env.GITHUB_OUTPUT, "utf8"), /^mode=legacy$/mu);
+      // The first attempt loses its push to another writer while the route
+      // changes; the second attempt must re-check and stop before writing.
+      const competing = [
+        `git -C ${JSON.stringify(other)} -c user.name=t -c user.email=t@example.invalid commit --quiet --allow-empty -m competing`,
+        `git -C ${JSON.stringify(other)} push --quiet origin gh-pages`,
+        flip === "api" ? `printf workflow > ${JSON.stringify(build)}` : "",
+        flip === "pointer" ? `git push --quiet origin ${workflowEra}:refs/heads/pages-state` : "",
+      ].join("\n");
+      const script = [
+        "set -euo pipefail",
+        "attempts=0",
+        "stage_catalog() {",
+        "  attempts=$((attempts + 1))",
+        '  printf "%s\\n" "$attempts" > site/catalog-stub.txt',
+        "  git -C site add catalog-stub.txt",
+        flip === "none" ? "" : `  if [ "$attempts" = 1 ]; then\n${competing}\n  fi`,
+        "}",
+        loop,
+        'echo "::error::Could not publish the catalog to gh-pages"; exit 1',
+      ].join("\n");
+      const result = await runAsync("bash", ["-c", script], { cwd: h.checkout, env });
+      git(other, "fetch", "--quiet", "origin", "gh-pages");
+      const subject = git(other, "log", "-1", "--format=%s", "FETCH_HEAD").trim();
+      return { result, subject };
+    } finally {
+      api.close();
+    }
+  };
+  // No change: the gate passes and the catalog is published as before.
+  const clean = await scenario("none");
+  assert.equal(clean.result.status, 0, clean.result.output);
+  assert.match(
+    clean.result.output,
+    /Pages legacy gate: branch source, mirror pages-state tip, gh-pages base [0-9a-f]{40}/u,
+  );
+  // The Pages source switched during the retry: stop, nothing written.
+  const api = await scenario("api");
+  assert.equal(api.result.status, 1, api.result.output);
+  assert.match(api.result.output, /PAGES_LEGACY_GATE: .*Pages source is workflow/u);
+  assert.equal(api.subject, "competing");
+  // pages-state became workflow-era during the retry: stop, nothing written.
+  const pointer = await scenario("pointer");
+  assert.equal(pointer.result.status, 1, pointer.result.output);
+  assert.match(pointer.result.output, /PAGES_LEGACY_GATE: .*workflow pages-state tip/u);
+  assert.equal(pointer.subject, "competing");
+});
+
+void test("every curl attempt is charged, so retries cannot exceed the budget (finding 5)", async () => {
+  const base = mkdtempSync(path.join(os.tmpdir(), "pages-curl-budget-"));
+  const bin = path.join(base, "bin");
+  mkdirSync(bin);
+  const count = path.join(base, "count");
+  writeFileSync(count, "");
+  // A transient failure on every attempt.
+  writeFileSync(path.join(bin, "curl"), `#!/bin/sh\necho x >> ${JSON.stringify(count)}\nexit 7\n`, {
+    mode: 0o755,
+  });
+  const module = path.resolve(import.meta.dirname, "pages-site.mts");
+  const result = await runAsync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const { curlApi } = await import(${JSON.stringify(module)}); curlApi("the probe", ["-fsS", "http://127.0.0.1:9/"]);`,
+    ],
+    {
+      cwd: base,
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: base,
+        PORTCOVE_PAGES_EVIDENCE_BUDGET: "2",
+      },
+    },
+  );
+  // Two admitted attempts reach curl; the third is refused before it runs.
+  assert.notEqual(result.status, 0);
+  assert.match(result.output, /POINTER_EVIDENCE_DEFERRED: .*the probe \(attempt 3\)/u);
+  assert.equal(readFileSync(count, "utf8").trim().split("\n").length, 2);
+  assert.deepEqual(readJson<{ calls: number }>(path.join(base, "pages-api-budget.json")), {
+    calls: 2,
+  });
+  rmSync(base, { recursive: true, force: true });
+});

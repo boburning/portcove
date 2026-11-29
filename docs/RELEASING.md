@@ -781,10 +781,20 @@ else does, so the code is safe before the switch and the switch is the cutover.
   subcommand this workflow calls), the publication still pushes `gh-pages`
   exactly as before, with parity `unavailable`, but only under the branch
   source with a pre-switch pointer. `prepare` decides this from the catalog
-  read and `publish` re-checks it without the helper. Under the Actions
-  source, or with a workflow-era pointer after a flip-back, it stops in
+  read. `publish` then checks out the workflow's own revision (`GITHUB_SHA`)
+  as the controller and runs its `legacy-gate` before the first and every
+  later push attempt. The gate requires the Pages API itself to report the
+  branch source, and the `pages-state` tip to be absent or a complete,
+  digest-verified mirror pointer. A malformed or unknown tip, a workflow-era
+  tip or the Actions source stops the attempt before it writes; the push is
+  a plain fast-forward of the base the attempt fetched. Under the Actions
+  source, or with a workflow-era pointer after a flip-back, the run stops in
   `prepare`, before signing. An older workflow re-run against newer source
   is safe because no subcommand an earlier workflow calls has been removed.
+
+- **Catalog push retries.** Each retry fetches the new `gh-pages` head with a
+  forced refspec. Before #9606 the unforced depth-1 fetch was rejected as
+  non-fast-forward on every retry, so the loop never actually retried.
 
 - **Lead operations.** `genesis` and `restore` run only when the owner's account
   started and re-ran them, like a withdrawal (a process guard).

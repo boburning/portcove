@@ -5218,115 +5218,25 @@ void test("a selected source older than the Pages helpers publishes gh-pages as 
   );
 });
 
-void test("without the Pages helpers the publish job re-checks the branch source and skips only the mirror", () => {
+void test("without the Pages helpers the workflow revision's controller gates every legacy push", () => {
+  // The behaviour (a complete, digest-bound pointer; the route changing during
+  // a retry) runs against a real remote in pages-site.test.mts. This pins the
+  // wiring: the gate comes from GITHUB_SHA, never from the older payload source.
   const workflow = read("catalog-publish.yml");
   const publish = workflow.jobs.publish!;
-  const route = publish.steps!.find(({ id }) => id === "route")!;
-  const base = mkdtempSync(path.join(os.tmpdir(), "catalog-route-"));
-  try {
-    const remote = path.join(base, "remote.git");
-    const checkout = path.join(base, "checkout");
-    const bin = path.join(base, "bin");
-    const git = (cwd: string, ...args: string[]) =>
-      execFileSync("git", args, {
-        cwd,
-        encoding: "utf8",
-        env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
-      }).trim();
-    execFileSync("git", ["init", "--quiet", "--bare", remote]);
-    execFileSync("git", ["init", "--quiet", checkout]);
-    git(checkout, "remote", "add", "origin", remote);
-    mkdirSync(bin);
-    let build = "legacy";
-    const setBuild = (value: string) => {
-      build = value;
-      writeFileSync(
-        path.join(bin, "curl"),
-        `#!/bin/sh\nprintf '%s' '${JSON.stringify({ build_type: build })}'\n`,
-        { mode: 0o755 },
-      );
-    };
-    const pushPointer = (legacyCommit: string | null) => {
-      const tree = path.join(base, "pointer");
-      rmSync(tree, { recursive: true, force: true });
-      execFileSync("git", ["init", "--quiet", tree]);
-      writeFileSync(
-        path.join(tree, "current.json"),
-        JSON.stringify({ legacy_commit: legacyCommit }),
-      );
-      git(tree, "add", "current.json");
-      git(
-        tree,
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@example.invalid",
-        "commit",
-        "--quiet",
-        "-m",
-        "p",
-      );
-      git(tree, "push", "--quiet", "--force", remote, "HEAD:refs/heads/pages-state");
-    };
-    const run = () => {
-      const output = path.join(base, "out");
-      writeFileSync(output, "");
-      try {
-        const stdout = execFileSync("bash", ["-e", "-c", route.run!], {
-          cwd: checkout,
-          env: {
-            ...process.env,
-            PATH: `${bin}:${process.env.PATH}`,
-            PAGES_HELPERS: "false",
-            GITHUB_OUTPUT: output,
-            GITHUB_REPOSITORY: "owner/repo",
-            GH_TOKEN: "x",
-            GIT_CONFIG_GLOBAL: "/dev/null",
-            GIT_CONFIG_NOSYSTEM: "1",
-          },
-          encoding: "utf8",
-          stdio: "pipe",
-        });
-        return { status: 0, stdout, output: readFileSync(output, "utf8") };
-      } catch (error) {
-        const failure = error as { status: number; stdout: string; stderr: string };
-        return {
-          status: failure.status,
-          stdout: `${failure.stdout}${failure.stderr}`,
-          output: readFileSync(output, "utf8"),
-        };
-      }
-    };
-    // No pages-state yet, branch source: the legacy publication proceeds.
-    setBuild("legacy");
-    let result = run();
-    assert.equal(result.status, 0, result.stdout);
-    assert.match(result.output, /^mode=legacy$/mu);
-    assert.match(result.stdout, /Pages parity: unavailable/u);
-    // A pre-switch mirror pointer: still the legacy publication.
-    pushPointer("1".repeat(40));
-    assert.match(run().output, /^mode=legacy$/mu);
-    // A workflow-era pointer (after a flip-back) needs sync-legacy: stop.
-    pushPointer(null);
-    result = run();
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /pages-state is workflow-era/u);
-    // The Actions source needs the helpers: stop.
-    pushPointer("1".repeat(40));
-    setBuild("workflow");
-    result = run();
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /Pages source is now 'workflow'/u);
-  } finally {
-    rmSync(base, { recursive: true, force: true });
-  }
-  // The publication itself runs the helpers only when the source has them.
+  const route = publish.steps!.find(({ id }) => id === "route")!.run!;
+  assert.match(route, /git worktree add --quiet --detach "\$controller" "\$GITHUB_SHA"/u);
+  assert.match(route, /node "\$controller\/scripts\/pages-site\.mts" legacy-gate/u);
+  assert.doesNotMatch(route, /curl|legacy_commit/u);
   const step = publish.steps!.find(({ id }) => id === "publish")!;
   assert.match(step.run!, /mode="\$PAGES_MODE"/u);
   assert.match(
     step.run!,
-    /if \[ "\$PAGES_HELPERS" != false \]; then\s+node scripts\/pages-site\.mts sync-legacy/u,
+    /if \[ "\$PAGES_HELPERS" != false \]; then[\s\S]*?sync-legacy[\s\S]*?else[\s\S]*?"\$PAGES_CONTROLLER\/scripts\/pages-site\.mts" legacy-gate/u,
   );
+  // Every retry fetches the new base with a forced refspec (a depth-1 fetch
+  // cannot prove it descends from the previous attempt's).
+  assert.match(step.run!, /git fetch --quiet --depth=1 origin \+refs\/heads\/gh-pages:/u);
   assert.equal(
     (publish.steps!.find(({ id }) => id === "generation") as { if?: string }).if,
     "env.PAGES_HELPERS != 'false'",

@@ -510,7 +510,7 @@ void test("the workflow runs the body window and reads gh-pages without its hist
   const publish = workflow.jobs.publish!.steps!.map((step) => step.run ?? "").join("\n");
   assert.match(
     publish,
-    /git fetch --quiet --depth=1 origin refs\/heads\/gh-pages:refs\/remotes\/origin\/gh-pages/u,
+    /git fetch --quiet --depth=1 origin \+refs\/heads\/gh-pages:refs\/remotes\/origin\/gh-pages/u,
   );
   assert.match(publish, /--retain-bodies "\$RETAIN_BODIES" --ledger /u);
   assert.match(
