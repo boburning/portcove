@@ -5,12 +5,13 @@
 // fails closed on any failed or unknown answer.
 //
 //   pause  --record <file> --rehearsal-commit <sha> [--wait-minutes 30]
-//   check  --record <file> [--after-switch]
-//   resume --record <file>
+//   check  --record <file> [--after-switch] [--accept-tip <sha>]
+//   resume --record <file> [--accept-tip <sha>]
 //
-// The record keeps each workflow's initial state, the workflows this
-// operation disabled (only those are re-enabled), the rehearsal commit the
-// pre-switch gate ran on, and the release-tag snapshot.
+// The record keeps each workflow's initial state, read at execution time; the
+// workflows this operation disabled (only those are re-enabled); the rehearsal
+// commit the pre-switch gate ran on; the release-tag snapshot; and one epoch
+// (Pages source and `pages-state` tip) per verified transition.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,13 @@ export const publishers = [
  * idle through the pause, its success and its abort, and are never enabled
  * here. `application-update-production.yml` has its own `github-pages` job. */
 export const heldWriters = ["application-update-production.yml"] as const;
+
+/** Controllers that stay enabled (the lead dispatches the one intended
+ * reconcile) but write `pages-state` in several modes: reconcile (deploy or
+ * legacy dry run, either may repair the pointer), refresh and pin-sync
+ * (`pages-maintenance`), restore (`pages-catalog-restore`) and genesis (no
+ * group). Each transition requires them drained: no run of any mode in flight. */
+export const controllers = ["pages-deploy.yml"] as const;
 
 /** Paths whose change invalidates the pre-switch rehearsal. */
 export const pagesPaths = [
@@ -62,7 +70,11 @@ export type PauseRecord = {
   initial: Record<string, string>;
   disabled_by_pause: string[];
   tags: Record<string, string>;
+  epochs: PauseEpoch[];
 };
+
+/** The Pages source and `pages-state` tip verified at one transition. */
+export type PauseEpoch = { at: string; step: string; build_type: string; tip: string };
 
 export class PauseError extends Error {}
 
@@ -155,10 +167,66 @@ export async function rehearsalGate(api: Api, rehearsal: string) {
   return { live, changed: [...new Set(changed)] };
 }
 
+/** The live Pages source; anything but the two known values is unreadable. */
+export async function pagesSource(api: Api) {
+  const pages = await api("GET", `/repos/${repository}/pages`);
+  const build = isRecord(pages) ? pages.build_type : undefined;
+  if (build !== "legacy" && build !== "workflow")
+    throw new PauseError("the Pages source is unreadable");
+  return build;
+}
+
+/** The `pages-state` tip commit; a missing or unreadable ref throws. */
+export async function pagesTip(api: Api) {
+  const value = await api("GET", `/repos/${repository}/git/ref/heads/pages-state`);
+  const sha = isRecord(value) && isRecord(value.object) ? value.object.sha : undefined;
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/u.test(sha))
+    throw new PauseError("the pages-state tip is unreadable");
+  return sha;
+}
+
+/** Verifies the controller is drained and the Pages source and tip are the
+ * expected ones, then appends the epoch to the record. The tip may differ from
+ * the previous epoch only when `accept` names the new tip: the lead reads the
+ * run that wrote it (the one intended reconcile, or the flip-back checkpoint)
+ * before accepting it. */
+export async function verifyEpoch(
+  api: Api,
+  record: PauseRecord,
+  step: string,
+  options: { source?: "legacy" | "workflow"; accept?: string | undefined; now?: () => Date } = {},
+) {
+  for (const controller of controllers) {
+    const running = await activeRuns(api, controller);
+    if (running)
+      throw new PauseError(
+        `${controller} has ${running} run(s) not completed; wait for it to finish, then repeat this step`,
+      );
+  }
+  const build_type = await pagesSource(api);
+  if (options.source && build_type !== options.source)
+    throw new PauseError(`the Pages source is ${build_type}, but ${options.source} is expected`);
+  const tip = await pagesTip(api);
+  const previous = record.epochs.at(-1);
+  if (previous && previous.tip !== tip && options.accept !== tip)
+    throw new PauseError(
+      `pages-state moved from ${previous.tip} (${previous.step}) to ${tip}; read the run that wrote it and pass --accept-tip ${tip} only if it was the intended reconcile`,
+    );
+  if (options.accept && options.accept !== tip)
+    throw new PauseError(`--accept-tip ${options.accept} is not the pages-state tip ${tip}`);
+  const epoch = { at: (options.now?.() ?? new Date()).toISOString(), step, build_type, tip };
+  record.epochs.push(epoch);
+  return epoch;
+}
+
 function readRecord(file: string): PauseRecord {
   if (!existsSync(file)) throw new PauseError(`no pause record at ${file}`);
   const value = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
-  if (value.schema_version !== 1 || !Array.isArray(value.disabled_by_pause))
+  if (
+    value.schema_version !== 1 ||
+    !Array.isArray(value.disabled_by_pause) ||
+    !Array.isArray(value.epochs)
+  )
     throw new PauseError(`${file} is not a pause record`);
   return value;
 }
@@ -168,11 +236,18 @@ function saveRecord(file: string, record: PauseRecord) {
 }
 
 /** Verifies the pause holds: every publisher and held writer is disabled and
- * idle, and no reviewed path changed on live `main` since the rehearsal. */
+ * idle, no reviewed path changed on live `main` since the rehearsal, the
+ * controller is drained, and the Pages source and tip are the expected ones.
+ * The verified epoch is appended to `record`. */
 export async function checkPause(
   api: Api,
   record: PauseRecord,
-  options: { afterSwitch?: boolean; log?: (line: string) => void } = {},
+  options: {
+    afterSwitch?: boolean;
+    accept?: string | undefined;
+    step?: string;
+    log?: (line: string) => void;
+  } = {},
 ) {
   const log = options.log ?? console.log;
   for (const file of [...publishers, ...heldWriters]) {
@@ -189,8 +264,15 @@ export async function checkPause(
           ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4) before resuming"
           : "; resume and repeat the pre-switch gate"),
     );
+  const epoch = await verifyEpoch(api, record, options.step ?? "check", {
+    source: options.afterSwitch ? "workflow" : "legacy",
+    accept: options.accept,
+  });
   log(`Publishing pause holds; live main ${gate.live} keeps the rehearsal valid.`);
-  return gate;
+  log(
+    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; ${controllers.join(", ")} drained.`,
+  );
+  return { ...gate, epoch };
 }
 
 export async function pause(
@@ -223,6 +305,7 @@ export async function pause(
     initial,
     disabled_by_pause: [],
     tags: await releaseTags(api),
+    epochs: [],
   };
   saveRecord(file, record);
   for (const publisher of publishers) {
@@ -240,7 +323,7 @@ export async function pause(
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   for (;;) {
     const busy: string[] = [];
-    for (const writer of [...publishers, ...heldWriters]) {
+    for (const writer of [...publishers, ...heldWriters, ...controllers]) {
       const running = await activeRuns(api, writer);
       if (running) busy.push(`${writer} (${running})`);
     }
@@ -250,7 +333,9 @@ export async function pause(
     log(`Waiting for: ${busy.join(", ")}`);
     await sleep(15_000);
   }
-  return checkPause(api, record, { log });
+  const result = await checkPause(api, record, { log, step: "pause" });
+  saveRecord(file, record);
+  return result;
 }
 
 export type TagReport = {
@@ -311,7 +396,7 @@ export async function reconcileTags(api: Api, before: Record<string, string>) {
 export async function resume(
   api: Api,
   file: string,
-  options: { log?: (line: string) => void } = {},
+  options: { accept?: string | undefined; log?: (line: string) => void } = {},
 ) {
   const log = options.log ?? console.log;
   const record = readRecord(file);
@@ -322,10 +407,10 @@ export async function resume(
   // An invalidated rehearsal is fine to resume from only while the branch
   // source still serves: after the switch it needs the flip-back first.
   const gate = await rehearsalGate(api, record.rehearsal_commit);
-  const pages = await api("GET", `/repos/${repository}/pages`);
-  const build = isRecord(pages) ? pages.build_type : undefined;
-  if (build !== "legacy" && build !== "workflow")
-    throw new PauseError("the Pages source is unreadable");
+  const { build_type: build, tip } = await verifyEpoch(api, record, "resume", {
+    accept: options.accept,
+  });
+  saveRecord(file, record);
   if (gate.changed.length) {
     if (build === "workflow")
       throw new PauseError(
@@ -335,7 +420,7 @@ export async function resume(
       `::warning title=Pages gate::${gate.changed.join(", ")} changed since the rehearsal; repeat the pre-switch gate before the next attempt.`,
     );
   }
-  log(`Pages source: ${build}; live main ${gate.live}.`);
+  log(`Pages source: ${build}; pages-state tip ${tip}; live main ${gate.live}.`);
   for (const publisher of record.disabled_by_pause) {
     await api("PUT", `${workflowPath(publisher)}/enable`);
     const state = await workflowState(api, publisher);
@@ -368,6 +453,7 @@ async function main(argv: string[]) {
       "rehearsal-commit": { type: "string" },
       "wait-minutes": { type: "string" },
       "after-switch": { type: "boolean" },
+      "accept-tip": { type: "string" },
     },
   });
   const file = path.resolve(values.record ?? "pages-publishing-pause.json");
@@ -378,9 +464,15 @@ async function main(argv: string[]) {
       waitMinutes: values["wait-minutes"] ? Number(values["wait-minutes"]) : 30,
     });
   } else if (command === "check") {
-    await checkPause(api, readRecord(file), { afterSwitch: values["after-switch"] ?? false });
+    const record = readRecord(file);
+    await checkPause(api, record, {
+      afterSwitch: values["after-switch"] ?? false,
+      accept: values["accept-tip"],
+      step: values["after-switch"] ? "check after the switch" : "check",
+    });
+    saveRecord(file, record);
   } else if (command === "resume") {
-    const tags = await resume(api, file);
+    const tags = await resume(api, file, { accept: values["accept-tip"] });
     if (tags.some((report) => report.verdict === "recover")) process.exitCode = 2;
   } else
     throw new PauseError("usage: pages-publishing-pause.mts pause|check|resume --record <file>");

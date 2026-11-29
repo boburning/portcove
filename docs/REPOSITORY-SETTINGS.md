@@ -286,28 +286,33 @@ under the other. `scripts/pages-publishing-pause.mts` performs the pause.
 
 - It checks every GitHub answer and fails closed on any failed or unreadable
   one. An unreadable run list never reads as an empty queue.
-- It records each workflow's initial state, and resumes only the workflows it
-  disabled itself.
+- It records each workflow's initial state, read when `pause` runs rather than
+  taken from an earlier review, and resumes only the workflows it disabled
+  itself.
+- At every transition it drains `pages-deploy.yml` and records the Pages
+  source and `pages-state` tip as an epoch in the record.
 
-| Workflow                                | During the switch              | Why                                                                                                                                                                                                                                                                                                                       |
-| --------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog-publish.yml`                   | paused                         | Writes `gh-pages` (branch source) or `pages-state` (Actions source). Its CI-triggered, scheduled (05:13 and 17:13 UTC) and dispatched runs all stop.                                                                                                                                                                      |
-| `catalog-publish-after-observation.yml` | paused                         | It only dispatches `catalog-publish.yml`. Left enabled, its dispatches would fail red against the disabled workflow.                                                                                                                                                                                                      |
-| `nightly-preview.yml`                   | paused                         | Its feed step (through `app-release-build.yml`) writes `gh-pages` or `pages-state`.                                                                                                                                                                                                                                       |
-| `app-release.yml`                       | paused                         | A `v*` tag release writes the feed, as above.                                                                                                                                                                                                                                                                             |
-| `withdraw-release.yml`                  | paused                         | It writes withdrawn feeds, as above.                                                                                                                                                                                                                                                                                      |
-| `application-update-production.yml`     | stays held, never enabled here | Its own `github-pages` job (`pages: write`) is held separately (`disabled_manually`). The pause refuses to start unless that hold and an empty run queue are verified. It re-verifies both at every check and leaves the hold in place on success and on abort.                                                           |
-| `pages-deploy.yml`                      | enabled                        | The lead dispatches it in the switch (the first deployment), and a disabled workflow cannot be dispatched. Its `pages` concurrency group serializes runs. A scheduled run (minute 41) before O-H4 only dry-runs and records a checkpoint. After O-H4 it deploys the verified tip, which is the intended first deployment. |
-| `app-release-build.yml`                 | enabled                        | It runs only when called by `nightly-preview.yml` or `app-release.yml`.                                                                                                                                                                                                                                                   |
-| Every other workflow, `ci.yml` included | enabled                        | None writes `gh-pages`, `pages-state` or the `github-pages` environment.                                                                                                                                                                                                                                                  |
+| Workflow                                | During the switch                    | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog-publish.yml`                   | paused                               | Writes `gh-pages` (branch source) or `pages-state` (Actions source). Its CI-triggered, scheduled (05:13 and 17:13 UTC) and dispatched runs all stop.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `catalog-publish-after-observation.yml` | paused                               | It only dispatches `catalog-publish.yml`. Left enabled, its dispatches would fail red against the disabled workflow.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `nightly-preview.yml`                   | paused                               | Its feed step (through `app-release-build.yml`) writes `gh-pages` or `pages-state`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `app-release.yml`                       | paused                               | A `v*` tag release writes the feed, as above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `withdraw-release.yml`                  | paused                               | It writes withdrawn feeds, as above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `application-update-production.yml`     | stays held, never enabled here       | Its own `github-pages` job (`pages: write`) is held separately (`disabled_manually`). The pause refuses to start unless that hold and an empty run queue are verified. It re-verifies both at every check and leaves the hold in place on success and on abort.                                                                                                                                                                                                                                                                                       |
+| `pages-deploy.yml`                      | enabled, drained at every transition | A disabled workflow cannot be dispatched, and the lead dispatches the one intended reconcile after O-H4 (the first deployment). It still writes `pages-state` in several modes: reconcile (a deploy, or a legacy dry run, either of which may repair the pointer), `refresh` and pin-sync (`pages-maintenance` group), `restore` (`pages-catalog-restore`) and `genesis` (no group). Every transition therefore requires it drained, and checks the Pages source and `pages-state` tip below. Nobody dispatches `restore` or `genesis` in the window. |
+| `app-release-build.yml`                 | enabled                              | It runs only when called by `nightly-preview.yml` or `app-release.yml`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Every other workflow, `ci.yml` included | enabled                              | None writes `gh-pages`, `pages-state` or the `github-pages` environment.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ```bash
 # before O-H2a: <rehearsal-commit> is the main commit the gate's clean rehearsal ran on
 node scripts/pages-publishing-pause.mts pause --record pause.json --rehearsal-commit <rehearsal-commit>
-# before O-H4 and before O-H2b (add --after-switch once O-H4 is applied)
+# before O-H4
 node scripts/pages-publishing-pause.mts check --record pause.json
-# after O-H2b, or after the abort below
-node scripts/pages-publishing-pause.mts resume --record pause.json
+# after the intended reconcile, before O-H2b: <tip> is the checkpoint that reconcile recorded
+node scripts/pages-publishing-pause.mts check --record pause.json --after-switch --accept-tip <tip>
+# after O-H2b, or after the abort below (--accept-tip only for a tip the lead verified)
+node scripts/pages-publishing-pause.mts resume --record pause.json [--accept-tip <tip>]
 gh workflow run catalog-publish.yml --ref main
 ```
 
@@ -320,21 +325,46 @@ gh workflow run catalog-publish.yml --ref main
    snapshot.
 3. It disables each active publisher and reads the state back. A disable that
    did not take stops the pause.
-4. It waits until no publisher or held writer has a non-completed run.
-   Disabling does not cancel runs that are already going.
-5. It runs the gate below.
+4. It waits until no publisher, held writer or `pages-deploy.yml` run is
+   non-completed. Disabling does not cancel runs that are already going.
+5. It runs the gate below and records the first epoch.
 
 A publisher that was already disabled is left as it was, and `resume` leaves
 it that way too.
 
-`check` repeats the pause and gate verification. The lead runs it at every
-settings transition: before O-H2a (the end of `pause`), before O-H4 and before
-O-H2b.
+`check` repeats the pause and gate verification and records an epoch. The
+lead runs it at every settings transition: before O-H2a (the end of `pause`),
+before O-H4 and before O-H2b.
+
+**The controller and the Pages tip around each transition.**
+
+- **Drained.** An epoch requires no `pages-deploy.yml` run of any mode in
+  `requested`, `queued`, `pending`, `waiting`, `action_required` or
+  `in_progress`. A `check` that finds one fails rather than waiting; the lead
+  lets it finish and repeats the `check`. The hourly reconcile starts at minute
+  41, so settings changes are made clear of minutes 38 to 55, straight after a
+  passing `check`.
+- **Source.** Before O-H4 the Pages source must read `legacy`; with
+  `--after-switch` it must read `workflow`. A mismatch stops the step.
+- **Tip.** The `pages-state` tip must equal the previous epoch's tip. A
+  scheduled legacy dry run can record a checkpoint or repair the pointer, and
+  the intended reconcile after O-H4 records its checkpoint. A moved tip stops
+  the step until the lead reads the run that wrote it and passes that exact tip
+  with `--accept-tip`. The lead accepts only the intended reconcile, the
+  flip-back checkpoint or a scheduled reconcile whose log shows a checkpoint
+  with no repair. A repair (`Alarm on a repaired pointer`) or a write by any
+  other mode stops the cutover for investigation on #1422.
+- **The one intended reconcile.** After O-H4, the lead dispatches
+  `gh workflow run pages-deploy.yml --ref main` once, then waits for it to
+  finish. Its `deploy` job deploys the verified tip and records a checkpoint.
+  `check --after-switch --accept-tip` then binds that checkpoint as the
+  expected tip before O-H2b.
 
 `resume` does the following:
 
 1. It confirms that no run is in flight.
-2. It re-runs the gate.
+2. It re-runs the gate, drains `pages-deploy.yml` and verifies the tip as
+   above.
 3. It re-enables only the publishers this pause disabled, and reads each one
    back.
 4. It confirms that the held writer is still held.
@@ -406,7 +436,8 @@ O-H2b.
      reports `equals gh-pages` and records a checkpoint. This is the existing
      equal, budgeted dry-run gate in
      [RELEASING](RELEASING.md#pages-hosting-generations-and-pages-state).
-  4. Only then run `resume`.
+  4. Only then run `resume --accept-tip <tip>`, where `<tip>` is the
+     `pages-state` commit that checkpoint recorded.
 
 **Environment and source steps.** The Pages cutover modes read
 `GET /repos/boburning/portcove/pages` and

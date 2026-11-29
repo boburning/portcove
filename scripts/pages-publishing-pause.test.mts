@@ -7,6 +7,7 @@ import {
   type Api,
   type PauseRecord,
   checkPause,
+  controllers,
   heldWriters,
   pause,
   PauseError,
@@ -21,7 +22,7 @@ const later = "b".repeat(40);
  * release tags, runs per tag, releases and the Pages source. */
 function fakeGitHub() {
   const state: Record<string, string> = Object.fromEntries(
-    [...publishers, ...heldWriters].map((file) => [file, "active"]),
+    [...publishers, ...heldWriters, ...controllers].map((file) => [file, "active"]),
   );
   state["application-update-production.yml"] = "disabled_manually";
   const running: Record<string, number> = {};
@@ -30,6 +31,7 @@ function fakeGitHub() {
   let changed: { filename: string; previous_filename?: string }[] = [];
   let compareStatus = "ahead";
   let build = "legacy";
+  let tip = "c".repeat(40);
   let ignoreDisable = false;
   const tags: Record<string, string> = { "refs/tags/v0.1.0": "1".repeat(40) };
   const tagRuns: Record<string, { head_sha: string; conclusion: string }[]> = {};
@@ -70,6 +72,8 @@ function fakeGitHub() {
       const value = releases[decodeURIComponent(release[1]!)];
       return value ? Promise.resolve(value) : Promise.reject(new PauseError("GET returned 404"));
     }
+    if (pathname.endsWith("/git/ref/heads/pages-state"))
+      return Promise.resolve({ object: { sha: tip } });
     if (pathname.endsWith("/pages")) return Promise.resolve({ build_type: build });
     return Promise.reject(new PauseError(`unexpected ${method} ${pathname}`));
   };
@@ -88,6 +92,7 @@ function fakeGitHub() {
       compareStatus = status;
     },
     setBuild: (value: string) => (build = value),
+    setTip: (value: string) => (tip = value),
     ignoreDisable: () => (ignoreDisable = true),
   };
 }
@@ -245,6 +250,73 @@ void test("resume after an invalidated rehearsal: allowed under the branch sourc
   await resume(gh.api, file, { log: (line) => lines.push(line) });
   assert.equal(gh.state["catalog-publish.yml"], "active");
   assert.ok(lines.some((line) => /repeat the pre-switch gate/u.test(line)));
+});
+
+void test("every transition drains pages-deploy.yml and verifies the Pages source and pages-state tip", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  // pause waits for an in-flight controller run (any mode: restore, genesis, refresh, reconcile).
+  gh.running["pages-deploy.yml"] = 1;
+  let polls = 0;
+  await pause(gh.api, file, rehearsal, {
+    log: quiet,
+    sleep: () => {
+      polls += 1;
+      gh.running["pages-deploy.yml"] = 0;
+      return Promise.resolve();
+    },
+  });
+  assert.equal(polls, 1);
+  assert.equal(gh.state["pages-deploy.yml"], "active", "the controller stays enabled");
+  const record = JSON.parse(readFileSync(file, "utf8")) as PauseRecord;
+  assert.deepEqual(
+    record.epochs.map(({ step, build_type, tip }) => [step, build_type, tip]),
+    [["pause", "legacy", "c".repeat(40)]],
+  );
+  // check refuses while a controller run is in flight; it never waits it out silently.
+  gh.running["pages-deploy.yml"] = 1;
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet }),
+    /pages-deploy\.yml has 1 run\(s\) not completed/u,
+  );
+  gh.running["pages-deploy.yml"] = 0;
+  // A tip that moved is refused unless the lead accepts exactly that tip.
+  gh.setTip("d".repeat(40));
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet }),
+    /pages-state moved from c{40} \(pause\) to d{40}/u,
+  );
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet, accept: "e".repeat(40) }),
+    /pages-state moved/u,
+  );
+  // The source must match the transition: legacy before O-H4, workflow after it.
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "d".repeat(40) }),
+    /the Pages source is legacy, but workflow is expected/u,
+  );
+  gh.setBuild("workflow");
+  await checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "d".repeat(40) });
+  assert.equal(record.epochs.at(-1)?.tip, "d".repeat(40));
+  // An accepted tip that is not the live one is refused even when nothing moved.
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet, afterSwitch: true, accept: "e".repeat(40) }),
+    /is not the pages-state tip/u,
+  );
+  // An unreadable tip fails closed.
+  gh.failing.add("/repos/boburning/portcove/git/ref/heads/pages-state");
+  await assert.rejects(
+    checkPause(gh.api, record, { log: quiet, afterSwitch: true }),
+    /returned 502/u,
+  );
+  gh.failing.clear();
+  // resume verifies the tip too, then records it.
+  gh.setBuild("legacy");
+  gh.setTip("f".repeat(40));
+  await assert.rejects(resume(gh.api, file, { log: quiet }), /pages-state moved/u);
+  assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "nothing was re-enabled");
+  await resume(gh.api, file, { log: quiet, accept: "f".repeat(40) });
+  assert.equal(gh.state["catalog-publish.yml"], "active");
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
