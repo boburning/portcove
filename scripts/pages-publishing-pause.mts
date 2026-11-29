@@ -39,6 +39,10 @@ export const publishers = [
  * `github-pages` job. */
 export const heldWriters = ["application-update-production.yml"] as const;
 
+/** The only state admitted as an existing hold: an operator's explicit disable.
+ * `disabled_inactivity` or any other inactive-looking state is not that decision. */
+export const heldState = "disabled_manually";
+
 /** Controllers that stay enabled (the lead dispatches the one intended
  * reconcile) but write `pages-state` in several modes: reconcile (deploy or
  * legacy dry run, either may repair the pointer), refresh and pin-sync
@@ -311,7 +315,7 @@ export function readRecord(file: string): PauseRecord {
     if (typeof record.initial[writer] !== "string" || !record.initial[writer])
       throw invalid(`no initial state for ${writer}`);
   for (const writer of heldWriters)
-    if (record.initial[writer] === "active") throw invalid(`${writer} was not held`);
+    if (record.initial[writer] !== heldState) throw invalid(`${writer} was not held`);
   if (
     !Array.isArray(record.disabled_by_pause) ||
     new Set(record.disabled_by_pause).size !== record.disabled_by_pause.length
@@ -405,8 +409,10 @@ export async function pause(
   const initial: Record<string, string> = {};
   for (const writer of heldWriters) {
     initial[writer] = await workflowState(api, writer);
-    if (initial[writer] === "active")
-      throw new PauseError(`${writer} is active, but it must stay held through the switch`);
+    if (initial[writer] !== heldState)
+      throw new PauseError(
+        `${writer} is ${initial[writer]}, but it must be held (${heldState}) through the switch`,
+      );
   }
   for (const publisher of publishers) initial[publisher] = await workflowState(api, publisher);
   const record: PauseRecord = {
@@ -461,8 +467,9 @@ export type TagReport = {
 
 /** Reconciles one tag created or moved during the pause against its exact
  * `app-release.yml` push run (waited to a terminal state), its release and the
- * feed of its own channel. Only a tag with no run, or a run that concluded
- * unsuccessfully, is given recovery; any other mismatch is for the lead to read. */
+ * feed of its own channel. Recovery is given only when the feed was read and
+ * neither it nor the release shows the version, and the run is absent or red;
+ * any other mismatch is for the lead to read. */
 export async function reconcileTag(
   api: Api,
   ref: string,
@@ -473,6 +480,7 @@ export async function reconcileTag(
   const commit = await peelTag(api, object);
   const deadline = Date.now() + options.waitMinutes * 60_000;
   let run: Record<string, unknown> | undefined;
+  let appearPolls = Math.min(8, Math.floor(options.waitMinutes * 4));
   for (;;) {
     const runs = await api(
       "GET",
@@ -484,6 +492,13 @@ export async function reconcileTag(
       (entry): entry is Record<string, unknown> => isRecord(entry) && entry.head_sha === commit,
     );
     run = exact.find((entry) => entry.status !== "completed") ?? exact[0];
+    // A tag pushed right after app-release.yml was enabled again may not have
+    // its run yet: give it two minutes (bounded by the wait) to appear.
+    if (!run && appearPolls > 0) {
+      appearPolls -= 1;
+      await options.sleep(15_000);
+      continue;
+    }
     if (!run || run.status === "completed") break;
     if (Date.now() >= deadline)
       return {
@@ -494,50 +509,58 @@ export async function reconcileTag(
       };
     await options.sleep(15_000);
   }
-  if (!run)
-    return {
-      tag,
-      commit,
-      verdict: "recover",
-      detail:
-        "no app-release run for this commit (its push event was dropped while app-release.yml was disabled): owner recovery, re-push the tag where the version-tag rulesets allow it, or tag the next version",
-    };
-  if (run.conclusion !== "success")
-    return {
-      tag,
-      commit,
-      verdict: "recover",
-      detail: `run ${String(run.id)} concluded ${String(run.conclusion)}: read its log, then re-run it, or take owner recovery`,
-    };
+  // The release and the feed are read whatever the run says: a build can fail a
+  // final check after it published, and a missing run can be a re-pushed tag.
   let release: unknown = null;
   try {
     release = await api("GET", `/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
   } catch (error) {
     if (!/returned 404$/u.test(errorMessage(error))) throw error;
   }
-  const published =
+  const released =
     isRecord(release) &&
     release.draft === false &&
     Array.isArray(release.assets) &&
     release.assets.length > 0;
-  if (!published)
-    return {
-      tag,
-      commit,
-      verdict: "check",
-      detail: `run ${String(run.id)} succeeded, but the release is missing, a draft or without assets`,
-    };
   const version = tag.replace(/^v/u, "");
   const { channel } = classifyRelease(version);
-  const served = await options.feed(channel);
-  return served === version
-    ? { tag, commit, verdict: "published", detail: `run, release and the ${channel} feed agree` }
-    : {
-        tag,
-        commit,
-        verdict: "check",
-        detail: `run and release are published, but the ${channel} feed names ${served}`,
-      };
+  let served: string | null = null;
+  let feedError = "";
+  try {
+    served = await options.feed(channel);
+  } catch (error) {
+    feedError = errorMessage(error);
+  }
+  const fed = served === version;
+  const runText = run
+    ? `run ${String(run.id)} concluded ${String(run.conclusion)}`
+    : "no app-release run for this commit";
+  const feedText = feedError
+    ? `the ${channel} feed is unreadable (${feedError})`
+    : `the ${channel} feed names ${String(served)}`;
+  const releaseText = released
+    ? "the release has assets"
+    : "the release is missing, a draft or without assets";
+  if (released && fed)
+    return run?.conclusion === "success"
+      ? { tag, commit, verdict: "published", detail: `run, release and the ${channel} feed agree` }
+      : {
+          tag,
+          commit,
+          verdict: "check",
+          detail: `the release and the ${channel} feed are published, but ${runText}; read it before anything else`,
+        };
+  // Recovery only when nothing was published and the feed was read.
+  if (released || fed || feedError || run?.conclusion === "success")
+    return { tag, commit, verdict: "check", detail: `${runText}; ${releaseText}; ${feedText}` };
+  return {
+    tag,
+    commit,
+    verdict: "recover",
+    detail: run
+      ? `${runText}, and nothing was published (${feedText}): read its log, then re-run it, or take owner recovery`
+      : `${runText} (its push event was dropped while app-release.yml was disabled), and nothing was published (${feedText}): owner recovery, re-push the tag where the version-tag rulesets allow it, or tag the next version`,
+  };
 }
 
 export async function resume(
@@ -600,10 +623,6 @@ export async function resume(
   });
   saveRecord(file, record);
   log(`Pages source: ${source}; pages-state tip ${tip}.`);
-  // The tags created or moved during the pause, fixed before anything is enabled,
-  // so a release that starts after re-enabling is never mistaken for one of them.
-  const now = await releaseTags(api);
-  const delta = Object.entries(now).filter(([ref, object]) => record.tags[ref] !== object);
   for (const publisher of record.disabled_by_pause) {
     await api("PUT", `${workflowPath(publisher)}/enable`);
     const state = await workflowState(api, publisher);
@@ -615,6 +634,11 @@ export async function resume(
       log(`${publisher}: left ${record.initial[publisher]}, as it was before the pause.`);
   await verifyHolds(api, record);
   for (const writer of heldWriters) log(`${writer}: still held (${record.initial[writer]}).`);
+  // The tags created or moved since the snapshot, read after app-release.yml is
+  // enabled again: a tag pushed just before its enable is captured, and one
+  // pushed after it has an exact run, which reconciliation waits for.
+  const now = await releaseTags(api);
+  const delta = Object.entries(now).filter(([ref, object]) => record.tags[ref] !== object);
   const reports: TagReport[] = [];
   for (const [ref, object] of delta) {
     let report: TagReport;

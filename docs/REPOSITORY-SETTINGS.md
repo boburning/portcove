@@ -327,8 +327,9 @@ owns.
 
 `pause` does the following, and stops at the first failure:
 
-1. It verifies each held writer: the writer is disabled, and none of its runs
-   is in `requested`, `queued`, `pending`, `waiting`, `action_required` or
+1. It verifies each held writer: the writer reads exactly
+   `disabled_manually` (the operator's explicit hold; `disabled_inactivity`
+   or any other state stops the pause), and none of its runs is in `requested`, `queued`, `pending`, `waiting`, `action_required` or
    `in_progress`.
 2. It records the initial state of every publisher and the `v*` tag
    snapshot.
@@ -384,33 +385,42 @@ enables anything:
    inconclusive gate is a warning, and the pre-switch gate is repeated before
    the next attempt.
 4. It drains `pages-deploy.yml` and verifies the tip as above.
-5. It fixes the set of `v*` tags created or moved since the snapshot. A
-   release that starts after re-enabling is never mistaken for one of them.
-6. It re-enables only the publishers in the journal and reads each one back,
+5. It re-enables only the publishers in the journal and reads each one back,
    then re-verifies the held writer.
-7. It reconciles each tag in that set:
+6. After the re-enable, it reads the set of `v*` tags created or moved since
+   the snapshot. A tag pushed just before `app-release.yml` was enabled again
+   is captured, and a tag pushed after that has its own run, which the
+   reconciliation waits for. It reconciles each tag in that set:
    1. It peels an annotated tag to its commit.
    2. It waits until that exact commit's `app-release.yml` push run reaches a
-      terminal state.
-   3. It reads back the release and the feed of the tag's own channel
+      terminal state. If no run exists yet, it waits up to two minutes for
+      one to appear.
+   3. Whatever the run says, it reads back the release and the feed of the
+      tag's own channel
       (`https://boburning.github.io/portcove/updates/<channel>/latest.json`).
+      A build can fail a final check after it has published both.
 
    Each tag gets one verdict:
    - `published`: the run succeeded, the release has assets, and the feed
      names the version.
    - `pending`: the run was still going at the deadline. Read it again later.
-   - `check`: the run succeeded, but the release or the feed disagrees, or
-     an answer was unreadable. The lead reads it before deciding anything.
-   - `recover`: there is no run for that commit (its push event was dropped
-     while `app-release.yml` was disabled), or the run concluded
-     unsuccessfully. For a failed run, read its log and re-run it. For a
-     missing run, take owner recovery: re-push the tag where the version-tag
-     rulesets allow it, or tag the next version.
+   - `check`: the lead reads it before deciding anything. This covers four
+     cases:
+     - the release and the feed are published but the run is red or absent;
+     - only one of the release and the feed shows the version;
+     - the run succeeded but nothing is published;
+     - the feed or another answer was unreadable.
+   - `recover`: the feed was read, neither the release nor the feed shows the
+     version, and the run is absent (its push event was dropped while
+     `app-release.yml` was disabled) or concluded unsuccessfully. For a failed
+     run, read its log and re-run it. For a missing run, take owner recovery:
+     re-push the tag where the version-tag rulesets allow it, or tag the next
+     version.
 
    Every verdict except `published` prints `::error`, and `resume` exits with
    status 2.
 
-8. It prints a `Catch-up:` dispatch only for a catalog or nightly publisher it
+7. It prints a `Catch-up:` dispatch only for a catalog or nightly publisher it
    re-enabled. A publisher held before the pause gets none.
 
 **The rehearsal gate, bound to live `main`.**

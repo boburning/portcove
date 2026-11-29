@@ -195,13 +195,19 @@ void test("pause fails closed on a disable that did not take, an unreadable answ
     pause(unreadable.api, recordFile(), rehearsal, { log: quiet, sleep: noWait }),
     /runs\?status=requested&per_page=1 returned 502/u,
   );
-  const unheld = fakeGitHub();
-  unheld.state["application-update-production.yml"] = "active";
-  await assert.rejects(
-    pause(unheld.api, recordFile(), rehearsal, { log: quiet }),
-    /application-update-production\.yml is active, but it must stay held/u,
-  );
-  assert.ok(!unheld.calls.some((call) => call.endsWith("/disable")));
+  // Only the operator's explicit disable is an existing hold.
+  for (const held of ["active", "disabled_inactivity"]) {
+    const unheld = fakeGitHub();
+    unheld.state["application-update-production.yml"] = held;
+    await assert.rejects(
+      pause(unheld.api, recordFile(), rehearsal, { log: quiet }),
+      new RegExp(
+        `application-update-production\\.yml is ${held}, but it must be held \\(disabled_manually\\)`,
+        "u",
+      ),
+    );
+    assert.ok(!unheld.calls.some((call) => call.endsWith("/disable")));
+  }
   const noState = fakeGitHub();
   noState.failing.add(`${repo}/actions/workflows/app-release.yml`);
   await assert.rejects(
@@ -416,7 +422,7 @@ void test("forward resume needs the Actions source and a clean gate; an abort ne
   assert.equal(dispatches[0], "gh workflow run catalog-publish.yml --ref main");
 });
 
-void test("resume reconciles each tag delta fixed before re-enabling: peeled, run waited to terminal, release and feed read back", async () => {
+void test("resume reconciles each tag delta read through re-enablement: peeled, run waited to terminal, release and feed always read back", async () => {
   const gh = fakeGitHub();
   const file = recordFile();
   await pause(gh.api, file, rehearsal, { log: quiet });
@@ -440,9 +446,19 @@ void test("resume reconciles each tag delta fixed before re-enabling: peeled, ru
   gh.tagRuns["v0.5.0"] = [
     { id: 5, head_sha: commit("5"), status: "completed", conclusion: "failure" },
   ];
-  // A tag pushed after re-enabling is outside the pause.
-  gh.onEnable(() => (gh.tags["refs/tags/v0.6.0"] = commit("6")));
-  const feeds: Record<string, string> = { beta: "0.2.0" };
+  // v0.9.0-preview.1: its run failed a final check after publishing release and feed.
+  gh.tags["refs/tags/v0.9.0-preview.1"] = commit("9");
+  gh.tagRuns["v0.9.0-preview.1"] = [
+    { id: 9, head_sha: commit("9"), status: "completed", conclusion: "failure" },
+  ];
+  gh.releases["v0.9.0-preview.1"] = { draft: false, assets: [{ name: "x" }] };
+  // v0.6.0: pushed just before app-release.yml was enabled again; it is still captured.
+  gh.onEnable((file) => {
+    if (file === "app-release.yml") gh.tags["refs/tags/v0.6.0"] = commit("6");
+  });
+  // v0.6.1-preview.1: pushed after the enable; its run appears a poll later and succeeds.
+  gh.tags["refs/tags/v0.6.1-preview.1"] = commit("e");
+  const feeds: Record<string, string> = { beta: "0.2.0", preview: "0.9.0-preview.1" };
   let polls = 0;
   const { reports } = await resume(gh.api, file, {
     abort: true,
@@ -452,10 +468,13 @@ void test("resume reconciles each tag delta fixed before re-enabling: peeled, ru
       polls += 1;
       v2.status = "completed";
       v2.conclusion = "success";
+      gh.tagRuns["v0.6.1-preview.1"] = [
+        { id: 61, head_sha: commit("e"), status: "completed", conclusion: "success" },
+      ];
       return Promise.resolve();
     },
   });
-  assert.equal(polls, 1, "waited for v0.2.0's run to finish");
+  assert.ok(polls >= 2, "waited for v0.2.0's run, and for v0.6.1-preview.1's run to appear");
   assert.deepEqual(
     reports.map(({ tag, commit: sha, verdict }) => [tag, sha, verdict]),
     [
@@ -463,8 +482,23 @@ void test("resume reconciles each tag delta fixed before re-enabling: peeled, ru
       ["v0.3.0", commit("3"), "recover"],
       ["v0.4.0", commit("4"), "check"],
       ["v0.5.0", commit("5"), "recover"],
+      ["v0.9.0-preview.1", commit("9"), "check"],
+      ["v0.6.1-preview.1", commit("e"), "check"],
+      ["v0.6.0", commit("6"), "recover"],
     ],
   );
+  // An unreadable feed never yields recovery.
+  const blind = fakeGitHub();
+  const blindFile = recordFile();
+  await pause(blind.api, blindFile, rehearsal, { log: quiet });
+  blind.tags["refs/tags/v0.3.0"] = commit("3");
+  const unread = await resume(blind.api, blindFile, {
+    abort: true,
+    log: quiet,
+    feed: () => Promise.reject(new PauseError("the beta feed returned 503")),
+    sleep: noWait,
+  });
+  assert.equal(unread.reports[0]?.verdict, "check");
   // A run still going at the deadline is pending, not recovery.
   const slow = fakeGitHub();
   const slowFile = recordFile();
