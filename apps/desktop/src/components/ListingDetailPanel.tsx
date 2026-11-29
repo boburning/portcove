@@ -1,5 +1,6 @@
 import { ExternalModPortals, useBrowseOnlyModView } from "./ExternalModPortals";
 import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
+import { currentUpstreamModSupport } from "../features/browsing/upstream-mod-support";
 import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
 import type { useFavorites } from "../features/favorites/use-favorites";
 import { releaseKey } from "../features/browsing/download-identity";
@@ -427,7 +428,7 @@ export function ListingDetailPanel({
               modScope,
               modView,
               selectedSection === "mods",
-              listing?.upstream_mod_support ?? undefined,
+              currentUpstreamModSupport(listing),
             ),
             overview: (
               <>

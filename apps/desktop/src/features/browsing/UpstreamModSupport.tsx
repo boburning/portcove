@@ -1,8 +1,6 @@
 import { ExternalLink } from "../../components/ExternalLink";
 import { useAppTranslation } from "../../localization";
-import type { PortListing } from "../../types";
-
-type UpstreamModSupport = NonNullable<PortListing["upstream_mod_support"]>;
+import type { UpstreamModSupport } from "./upstream-mod-support";
 
 /**
  * The upstream project says the port supports mods, and the catalog knows no

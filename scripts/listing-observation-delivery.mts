@@ -3,7 +3,10 @@ import { landscapeCoverListingFormat } from "./shared-original-media.mts";
  * descriptive listing target, the sole live listing carrier (#1422). The legacy
  * format-11 target stays named with its last signed bytes for older previews
  * and never changes again. No executable authority. */
-import { committedModSupportStatements } from "./mod-support-statements.mts";
+import {
+  committedModSupportStatements,
+  type ModSupportStatementRegistry,
+} from "./mod-support-statements.mts";
 import {
   isReadmeModPortal,
   retainedUpstreamModSupport,
@@ -93,6 +96,7 @@ import {
 } from "./listing-upstream-observation.mts";
 import {
   firstPartyListingModDefaults,
+  listingReadmeProofs,
   listingModPortalDefaults,
   isReciprocalModPortal,
   withoutGeneratedModPortals,
@@ -574,6 +578,8 @@ export function projectListingDelivery(
      * statement is not retained, because the opt-out cannot be checked.
      */
     upstreamSupportExcluded?: ReadonlySet<string>;
+    /** The currently reviewed statements; retention requires the exact one. */
+    upstreamSupportRegistry?: ModSupportStatementRegistry;
   } = {},
 ) {
   const {
@@ -593,6 +599,7 @@ export function projectListingDelivery(
     popularityDefaults,
     upstreamSupportDefaults,
     upstreamSupportExcluded,
+    upstreamSupportRegistry,
   } = options;
   const raw = directory(canonical);
   const previousDocument = previous
@@ -794,7 +801,7 @@ export function projectListingDelivery(
         const support = upstreamSupportDefaults
           ? upstreamSupportDefaults(result)
           : upstreamSupportExcluded && !upstreamSupportExcluded.has(String(result.id))
-            ? retainedUpstreamModSupport(result, old, now)
+            ? retainedUpstreamModSupport(result, old, now, upstreamSupportRegistry)
             : undefined;
         if (
           support !== undefined &&
@@ -1706,6 +1713,7 @@ export async function prepareObservationBundle(options: {
     | ((listing: Record<string, unknown>) => UpstreamModSupport | undefined)
     | undefined;
   let upstreamSupportExcluded: ReadonlySet<string> | undefined;
+  let upstreamSupportRegistry: ModSupportStatementRegistry | undefined;
   let firstPartyModDefaults: ReturnType<typeof firstPartyListingModDefaults> | undefined;
   if (automatic && format >= 16 && !renewal) {
     try {
@@ -1731,12 +1739,15 @@ export async function prepareObservationBundle(options: {
         ),
         formats: source.mod_ecosystems?.formats ?? [],
       };
-      upstreamSupportExcluded = excluded;
       if (format >= upstreamModSupportListingFormat)
         try {
+          const statements = committedModSupportStatements();
+          // Retention needs both the current opt-outs and the current reviews.
+          upstreamSupportExcluded = excluded;
+          upstreamSupportRegistry = statements;
           const defaults = upstreamModSupportDefaults(
-            modCheckpoint,
-            committedModSupportStatements(),
+            listingReadmeProofs(current, canonical.listings, modCheckpoint, now),
+            statements,
             now,
           );
           // The catalog opt-out suppresses this explanation like derived websites.
@@ -2139,6 +2150,7 @@ export async function prepareObservationBundle(options: {
         ...(popularityDefaults ? { popularityDefaults } : {}),
         ...(upstreamSupportDefaults ? { upstreamSupportDefaults } : {}),
         ...(upstreamSupportExcluded ? { upstreamSupportExcluded } : {}),
+        ...(upstreamSupportRegistry ? { upstreamSupportRegistry } : {}),
         ...(coverCheckpoint ? { coverCheckpoint } : {}),
         ...(coverApprovals.approvals.length ? { coverApprovals } : {}),
         ...(sharedCoverDefaults ? { sharedCoverDefaults } : {}),

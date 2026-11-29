@@ -998,49 +998,42 @@ export interface UpstreamModSupport {
 }
 
 /**
- * Each listing's upstream mod support statement from the README lane's
- * checkpoint, or undefined when no current proof confirms it. A proof counts
- * only when it checked exactly the statements the registry reviews now for
- * that repository, so a registry edit waits for the next README read.
+ * Each listing's upstream mod support statement from the README proof that
+ * speaks for it (see listingReadmeProofs), or undefined when no current proof
+ * confirms it. A proof counts only when it checked exactly the statements the
+ * registry reviews now for that repository, so a registry edit waits for the
+ * next README read.
  */
 export function upstreamModSupportDefaults(
-  checkpoint: unknown,
+  proofs:
+    | ((listingId: string) =>
+        | { state: "held" }
+        | {
+            state: "proof";
+            subject: ReadmeModSubject | null;
+            progress: ReadmeModProgress | undefined;
+          }
+        | undefined)
+    | undefined,
   registry: ModSupportStatementRegistry | undefined,
   now: number,
 ) {
-  const progress = isRecord(checkpoint) ? checkpoint.readme_mod_sources : undefined;
-  const sources = isRecord(checkpoint) ? checkpoint.sources : undefined;
-  if (!isRecord(progress) || !isRecord(sources) || !registry) return undefined;
-  validateReadmeModProgress(progress, now);
-  const repositories = new Map<string, { id: number; name: string }>();
-  for (const source of Object.values(sources))
-    if (
-      isRecord(source) &&
-      (source.provider ?? "github") === "github" &&
-      typeof source.repository === "string" &&
-      Number.isSafeInteger(source.repository_id) &&
-      Number(source.repository_id) > 0
-    )
-      repositories.set(source.repository.toLowerCase(), {
-        id: Number(source.repository_id),
-        name: source.repository,
-      });
+  if (!proofs || !registry) return undefined;
   const statements = new Map(registry.statements.map((entry) => [entry.listing, entry]));
   const reviewed = statementDigestsByRepository(registry);
   return (listing: Record<string, unknown>): UpstreamModSupport | undefined => {
     const statement = typeof listing.id === "string" ? statements.get(listing.id) : undefined;
     const project = readmeProjectSlug(listing)?.toLowerCase();
     if (!statement || project !== statement.repository.toLowerCase()) return undefined;
-    const repository = repositories.get(project);
-    const entry = repository ? progress[String(repository.id)] : undefined;
-    const success =
-      isRecord(entry) && isRecord(entry.last_success) ? entry.last_success : undefined;
+    const chosen = proofs(String(listing.id));
+    if (chosen?.state !== "proof" || !chosen.subject) return undefined;
+    const success = chosen.progress?.last_success;
     const proof = success?.proof;
     // Core's path rule, applied per listing: one odd proof drops only its own fact.
     if (
-      !repository ||
       !success ||
       !proof?.statements ||
+      proof.repository_id !== chosen.subject.repository_id ||
       proof.blob === "" ||
       proof.path.length > 256 ||
       !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(proof.path)
@@ -1049,13 +1042,13 @@ export function upstreamModSupportDefaults(
     const checked = proof.statements.map(({ sha256 }) => sha256).join();
     if (checked !== (reviewed.get(project) ?? []).join()) return undefined;
     const line = proof.statements.find(({ sha256 }) => sha256 === statement.statement_sha256)?.line;
-    const observed = Date.parse(String(success.observed_at));
+    const observed = Date.parse(success.observed_at);
     const fresh = observed + upstreamModSupportFreshDays * 86_400_000;
     if (!line || !(fresh > now)) return undefined;
     return {
       provider: "github",
-      repository_id: repository.id,
-      repository: repository.name,
+      repository_id: chosen.subject.repository_id,
+      repository: chosen.subject.slug,
       readme_path: proof.path,
       readme_blob_sha: proof.blob,
       line,
@@ -1068,16 +1061,24 @@ export function upstreamModSupportDefaults(
 
 /**
  * Without a readable checkpoint, a previously signed statement stays only for
- * the same project and only until its own freshness ends.
+ * the same project, only while the reviewed registry still accepts it, and
+ * only until its own freshness ends.
  */
 export function retainedUpstreamModSupport(
   listing: Record<string, unknown>,
   previous: Record<string, unknown> | undefined,
   now: number,
+  registry: ModSupportStatementRegistry | undefined,
 ) {
   const prior = previous?.upstream_mod_support;
+  // The currently reviewed registry must still accept this exact statement
+  // for this project; a removed or replaced statement is not republished.
+  const reviewed = registry?.statements.find(({ listing: id }) => id === listing.id);
   if (
+    !reviewed ||
     !isRecord(prior) ||
+    prior.statement_sha256 !== reviewed.statement_sha256 ||
+    reviewed.repository.toLowerCase() !== readmeProjectSlug(listing)?.toLowerCase() ||
     typeof prior.fresh_until !== "string" ||
     !(Date.parse(prior.fresh_until) > now) ||
     readmeProjectSlug(previous)?.toLowerCase() !== readmeProjectSlug(listing)?.toLowerCase()

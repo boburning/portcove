@@ -1633,10 +1633,11 @@ void test("catalog keys reach only one signing step per role, from main", async 
   }
 });
 
-void test("a signed upstream mod support statement honors the current opt-out on retention", async () => {
+void test("a signed upstream mod support statement honors current opt-outs and reviews on retention", async () => {
   const { fixtureListing } = await import("./fixtures/listing-observation-delivery-fixture.mts");
   const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
   const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
+  const { checkModSupportStatementRegistry } = await import("./mod-support-statements.mts");
   const now = Date.parse("2026-11-29T12:00:00Z");
   const port = { ...fixtureListing, project_url: "https://github.com/fixture/port" };
   const canonical = { format_version: upstreamModSupportListingFormat, listings: [port] };
@@ -1651,6 +1652,25 @@ void test("a signed upstream mod support statement honors the current opt-out on
     observed_at: "2026-11-29T00:00:00.000Z",
     fresh_until: "2026-12-27T00:00:00.000Z",
   };
+  const reviews = (digest: string | undefined) =>
+    checkModSupportStatementRegistry({
+      format_version: 1,
+      method: "fixture",
+      statements:
+        digest === undefined
+          ? []
+          : [
+              {
+                listing: port.id,
+                repository: "fixture/port",
+                readme_path: "README.md",
+                readme_blob_sha: "1".repeat(40),
+                line: 7,
+                statement_sha256: digest,
+              },
+            ],
+    });
+  const current = reviews(fact.statement_sha256);
   const statement = (bytes: Buffer) =>
     requiredFixture(
       fixtureRecords(
@@ -1667,12 +1687,26 @@ void test("a signed upstream mod support statement honors the current opt-out on
   const outage = projectListingDelivery(canonical, [], first.bytes, {
     now,
     upstreamSupportExcluded: new Set(),
+    upstreamSupportRegistry: current,
   });
   assert.deepEqual(statement(outage.bytes), fact);
+  // A statement the current reviews removed or replaced is not republished.
+  for (const changed of [reviews(undefined), reviews("b".repeat(64))])
+    assert.equal(
+      statement(
+        projectListingDelivery(canonical, [], first.bytes, {
+          now,
+          upstreamSupportExcluded: new Set(),
+          upstreamSupportRegistry: changed,
+        }).bytes,
+      ),
+      undefined,
+    );
   // A new opt-out removes it even though the checkpoint is unreadable.
   const optedOut = projectListingDelivery(canonical, [], first.bytes, {
     now,
     upstreamSupportExcluded: new Set([port.id]),
+    upstreamSupportRegistry: current,
   });
   assert.equal(statement(optedOut.bytes), undefined);
   // Opt-outs that cannot be read retain nothing.

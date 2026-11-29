@@ -131,6 +131,7 @@ import { GameSettingsControl } from "./GameSettingsControl";
 import type { ReportSettingsDraft, SettingsDraftSummary } from "./GameSettingsPanel";
 import { ExternalModPortals } from "./ExternalModPortals";
 import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
+import { currentUpstreamModSupport } from "../features/browsing/upstream-mod-support";
 import { JakModsBrowser } from "./JakModsBrowser";
 import { GithubModHandoff, ModSetupsControl, type ModPlayState } from "./ModSetupsControl";
 import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
@@ -898,7 +899,7 @@ function detailModsSection(
   const { modsKey, modsAvailable, providerSources, communitySourceUrl, githubSource } =
     availability;
   // Core admits this explanation only for a listing without mod websites.
-  const upstreamSupport = model.displayPort?.listing?.upstream_mod_support;
+  const upstreamSupport = currentUpstreamModSupport(model.displayPort?.listing);
   if (
     !upstreamSupport &&
     !modsAvailable &&
