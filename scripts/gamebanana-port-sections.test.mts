@@ -436,3 +436,186 @@ void test("review repairs: identity precedence, reader delays and title normaliz
     0,
   );
 });
+
+void test("declared emulator formats reach the original game's section, and nothing else does", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const { gameBananaSectionsDue, originalGameSection } =
+    await import("./gamebanana-port-sections.mts");
+  const port = (id: string, original: string) => ({
+    id,
+    name: id,
+    summary: "Fixture",
+    project_url: `https://github.com/o/${id}`,
+    original_game_title: original,
+    availability: "unknown",
+    platforms: ["windows-x86-64"],
+  });
+  const melee = port("melee-port", "Super Smash Bros. Melee");
+  const ambiguous = port("doubled-port", "Twin Title");
+  const undeclared = port("plain-port", "Super Smash Bros. Melee");
+  const sections: GameBananaSectionsProgress = {
+    last_complete: {
+      policy: "gamebanana-port-sections/1",
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 86_400_000).toISOString(),
+      indexed: 3,
+      sections: [],
+      original_games: [
+        { id: 5706, name: "Super Smash Bros. Melee" },
+        { id: 1, name: "Twin Title" },
+        { id: 2, name: "Twin Title" },
+      ],
+    },
+    next_due_at: new Date(now + 86_400_000).toISOString(),
+    exception: null,
+  };
+  validateGameBananaSectionsProgress(sections, now);
+  assert.equal(originalGameSection(sections.last_complete, "super smash bros  melee")?.id, 5706);
+  assert.equal(originalGameSection(sections.last_complete, "Twin Title"), undefined);
+  // An older snapshot without original games is read again once.
+  const { original_games: _, ...older } = sections.last_complete!;
+  assert.equal(gameBananaSectionsDue({ ...sections, last_complete: older }, now), true);
+  assert.equal(gameBananaSectionsDue(sections, now), false);
+
+  const format = {
+    id: "dolphin-texture-pack",
+    name: "Dolphin texture packs",
+    instructions: "This port loads texture packs made for the Dolphin emulator.",
+  };
+  const listings = [melee, ambiguous, undeclared];
+  const project = (
+    selected: Record<string, unknown>,
+    checkpoint: unknown,
+    previous?: Record<string, unknown>,
+    excluded = new Set<string>(),
+  ) =>
+    firstPartyListingModDefaults({ ports: [] }, listings, checkpoint, excluded, now, {
+      declarations: new Map([
+        ["melee-port", ["dolphin-texture-pack"]],
+        ["doubled-port", ["dolphin-texture-pack"]],
+      ]),
+      formats: [format],
+    })(selected, previous);
+  const state = { sources: {}, gamebanana_sections: sections };
+  const linked = project(melee, state);
+  assert.deepEqual(linked, [{ ...gameBananaPortal(5706), instructions: format.instructions }]);
+  assert.deepEqual(project(undeclared, state), []);
+  assert.deepEqual(project(ambiguous, state), []);
+  assert.deepEqual(project(melee, state, undefined, new Set(["melee-port"])), []);
+  // An existing GameBanana link keeps the listing's identity.
+  const own = {
+    ...melee,
+    mod_portals: [
+      {
+        id: "own",
+        site: "community_site",
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/9",
+        instructions: "x",
+      },
+    ],
+  };
+  assert.deepEqual(project(own, state), []);
+  // A repository-exact Quiver curation outranks the original-title match.
+  const curatedState = {
+    ...state,
+    quiver_mod_sources: {
+      last_complete: {
+        policy: "quiver-curated-mod-sources/1",
+        observed_at: new Date(now).toISOString(),
+        expires_at: new Date(now + 86_400_000).toISOString(),
+        catalog_apps: 1,
+        apps: [{ app: "a", repository: "o/melee-port", thunderstore: [], gamebanana: [77] }],
+      },
+      next_due_at: new Date(now + 86_400_000).toISOString(),
+      exception: null,
+    },
+  };
+  assert.deepEqual(project(melee, curatedState), [gameBananaPortal(77)]);
+  // A shared repository gets no Quiver link, so it keeps the format link.
+  const sibling = { ...port("sibling-port", "Other"), project_url: melee.project_url };
+  assert.deepEqual(
+    firstPartyListingModDefaults({ ports: [] }, [melee, sibling], curatedState, new Set(), now, {
+      declarations: new Map([["melee-port", ["dolphin-texture-pack"]]]),
+      formats: [format],
+    })(melee, undefined),
+    linked,
+  );
+  // Without a readable checkpoint only the identical signed link survives.
+  assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: linked }), linked);
+  assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: [gameBananaPortal(5706)] }), [
+    gameBananaPortal(5706),
+  ]);
+});
+
+void test("reads overlap within a bound and failures name their cause", async () => {
+  // 120 index entries over three pages, every one a candidate.
+  const records = Array.from({ length: 120 }, (_, index) => ({
+    _idRow: index + 1,
+    _sName: `Port ${index + 1} (Game PC Port)`,
+  }));
+  const pages = [records.slice(0, 50), records.slice(50, 100), records.slice(100)];
+  const profiles = Object.fromEntries(records.map(({ _idRow }) => [_idRow, ""]));
+  const base = provider(pages, profiles);
+  let inFlight = 0;
+  let peak = 0;
+  const slow = async (url: string) => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    inFlight--;
+    return base.read(url);
+  };
+  const result = await observeGameBananaSections(undefined, options(slow));
+  assert.equal(result.progress.exception, null);
+  assert.equal(result.progress.last_complete?.indexed, 120);
+  assert.equal(result.progress.last_complete?.sections.length, 120);
+  assert.equal(result.requests, 123);
+  assert.ok(peak > 1 && peak <= 6, `peak ${peak}`);
+
+  const failing = (status: number) => async (url: string) =>
+    url.includes("ProfilePage") ? { status } : base.read(url);
+  for (const [status, exception] of [
+    [403, "blocked"],
+    [401, "blocked"],
+    [503, "unavailable"],
+    [0, "unavailable"],
+  ] as const)
+    assert.equal(
+      (await observeGameBananaSections(undefined, options(failing(status)))).progress.exception,
+      exception,
+      String(status),
+    );
+  // A rate limit inside the pool keeps its delay; a throwing reader is a failure.
+  let afterLimit = 0;
+  let limited = false;
+  const limitedRead = async (url: string) => {
+    if (limited) afterLimit++;
+    if (url.includes("ProfilePage/") || !url.includes("/Game/60/")) return base.read(url);
+    limited = true;
+    return { status: 429, retryAfter: new Date(now + 3_600_000).toISOString() };
+  };
+  const rateLimited = await observeGameBananaSections(undefined, options(limitedRead));
+  assert.equal(rateLimited.progress.exception, "rate-limit");
+  assert.equal(rateLimited.progress.next_due_at, new Date(now + 3_600_000).toISOString());
+  assert.ok(afterLimit <= 5, `started ${afterLimit} after the limit`);
+  const throwing = async (url: string): Promise<Answer> => {
+    if (url.includes("ProfilePage")) throw new Error("reader failed");
+    return base.read(url);
+  };
+  assert.equal(
+    (await observeGameBananaSections(undefined, options(throwing))).progress.exception,
+    "unavailable",
+  );
+  // The lane ran out of time: reads stop and the cause is the deadline.
+  let clock = now;
+  const late = await observeGameBananaSections(undefined, {
+    ...options(async (url) => {
+      clock += 30_000;
+      return base.read(url);
+    }),
+    now: () => clock,
+  });
+  assert.equal(late.progress.exception, "deadline");
+  assert.ok(late.requests < 123);
+});

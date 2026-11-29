@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "shadow-the-hedgehog",
-      "evidence_urls": ["https://github.com/FlyinRabit205/STH-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/FlyinRabit205/STH-Recompiled",
+        "https://github.com/FlyinRabit205/STH-Recompiled/blob/d2369d5f31c9b980fa4bb4fbd2c8f4c079b932af/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "shadow-the-hedgehog-xbox-usa",
+          "title": "Shadow the Hedgehog (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/FlyinRabit205/STH-Recompiled/blob/d2369d5f31c9b980fa4bb4fbd2c8f4c079b932af/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Shadow the Hedgehog"
   }

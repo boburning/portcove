@@ -14,6 +14,8 @@ export const gameBananaSectionPolicy = "gamebanana-port-sections/1";
 const indexPageSize = 50;
 const maximumIndexPages = 400;
 const maximumCandidates = 256;
+/** Requests in flight at once; each takes most of a second through the provider's edge. */
+const readConcurrency = 6;
 const sectionName = /^(.*?)\s*\((.*?)\s+(?:PC|Native)\s+Port\)\s*$/iu;
 
 export interface GameBananaSection {
@@ -31,10 +33,17 @@ export interface GameBananaSectionsProgress {
     /** Every game the index listed. Only candidates appear in `sections`. */
     indexed: number;
     sections: GameBananaSection[];
+    /**
+     * Index entries whose exact title is the original game of some listing.
+     * Only ports that declare a compatible mod format use them.
+     */
+    original_games?: { id: number; name: string }[];
   } | null;
   next_due_at: string;
   exception:
     | "unavailable"
+    | "blocked"
+    | "deadline"
     | "rate-limit"
     | "unrecognized-schema"
     | "index-changed"
@@ -156,7 +165,27 @@ export function gameBananaSectionsDue(
   progress: GameBananaSectionsProgress | undefined,
   now: number,
 ) {
-  return !progress || Date.parse(progress.next_due_at) <= now;
+  // An older healthy snapshot without original games is upgraded once.
+  return (
+    !progress ||
+    Date.parse(progress.next_due_at) <= now ||
+    (progress.exception === null &&
+      progress.last_complete !== null &&
+      progress.last_complete.original_games === undefined)
+  );
+}
+
+const maximumOriginalGames = 4096;
+
+/** The exact, unique index entry for a listing's original game title. */
+export function originalGameSection(
+  progress: GameBananaSectionsProgress["last_complete"] | undefined,
+  originalTitle: unknown,
+) {
+  const wanted = comparableTitle(originalTitle);
+  if (!wanted || !progress?.original_games) return undefined;
+  const matches = progress.original_games.filter(({ name }) => comparableTitle(name) === wanted);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 type Read = (url: string) => Promise<{ status: number; body?: unknown; retryAfter?: string }>;
@@ -170,6 +199,8 @@ export async function observeGameBananaSections(
     cadenceMs: number;
     staleAfterMs: number;
     listingNames: ReadonlySet<string>;
+    /** Comparable original game titles of listings. */
+    originalTitles?: ReadonlySet<string>;
     read: Read;
   },
 ): Promise<{ requests: number; progress: GameBananaSectionsProgress }> {
@@ -201,17 +232,75 @@ export async function observeGameBananaSections(
     requests++;
     return options.read(url);
   };
+  // Several requests stay in flight: one at a time, the complete read takes
+  // longer than the lane may run. Results keep address order, and no new
+  // request starts after one fails.
+  const readAll = async (urls: string[]) => {
+    const results: (Awaited<ReturnType<Read>> | undefined)[] = [];
+    let next = 0;
+    let failed = false;
+    await Promise.all(
+      Array.from({ length: Math.min(readConcurrency, urls.length) }, async () => {
+        while (!failed && next < urls.length) {
+          const index = next++;
+          let response: Awaited<ReturnType<Read>> | undefined;
+          try {
+            response = await read(urls[index]!);
+          } catch {
+            // A reader that throws stops the pool like any failed read.
+            response = { status: 0 };
+          }
+          results[index] = response;
+          if (response?.status !== 200) failed = true;
+        }
+      }),
+    );
+    return { results, failed };
+  };
+  // The first failure explains the whole read. Running out of lane time is
+  // reported apart from the provider failing, so the two are not confused.
+  const readFailure = (results: (Awaited<ReturnType<Read>> | undefined)[]) => {
+    const failures = results.filter((response) => response?.status !== 200);
+    const limited = failures.find((response) => response?.status === 429);
+    if (limited) return failure("rate-limit", limited.retryAfter);
+    if (failures.some((response) => response?.status === 401 || response?.status === 403))
+      return failure("blocked");
+    if (failures.some((response) => response && response.status !== 0))
+      return failure("unavailable");
+    return failure(options.deadline - options.now() < 1000 ? "deadline" : "unavailable");
+  };
+  const indexAddress = (page: number) =>
+    `https://gamebanana.com/apiv11/Game/Index?_nPage=${page}&_nPerpage=${indexPageSize}`;
   const games: { id: number; name: string }[] = [];
   let expected: number | undefined;
   let complete = false;
-  for (let page = 1; page <= maximumIndexPages; page++) {
-    const response = await read(
-      `https://gamebanana.com/apiv11/Game/Index?_nPage=${page}&_nPerpage=${indexPageSize}`,
-    );
-    if (!response) return failure("unavailable");
-    if (response.status === 429) return failure("rate-limit", response.retryAfter);
-    if (response.status !== 200) return failure("unavailable");
-    const body = response.body;
+  // The first page states how many pages follow; the rest are read together.
+  const first = await readAll([indexAddress(1)]);
+  if (first.failed) return readFailure(first.results);
+  const firstBody = first.results[0]?.body;
+  const firstMetadata = isRecord(firstBody) ? firstBody._aMetadata : undefined;
+  const firstRecords = isRecord(firstBody) ? firstBody._aRecords : undefined;
+  // The provider's own page size decides the page count. The validation
+  // below refuses anything that does not end on a complete final page.
+  const announced =
+    !isRecord(firstMetadata) || firstMetadata._bIsComplete !== false
+      ? 1
+      : Math.max(
+          2,
+          Number.isSafeInteger(firstMetadata._nRecordCount) &&
+            Array.isArray(firstRecords) &&
+            firstRecords.length > 0
+            ? Math.ceil(Number(firstMetadata._nRecordCount) / firstRecords.length)
+            : 2,
+        );
+  const rest = await readAll(
+    Array.from({ length: Math.min(announced, maximumIndexPages) - 1 }, (_, index) =>
+      indexAddress(index + 2),
+    ),
+  );
+  if (rest.failed) return readFailure(rest.results);
+  for (const response of [...first.results, ...rest.results]) {
+    const body = response?.body;
     const metadata = isRecord(body) ? body._aMetadata : undefined;
     const records = isRecord(body) ? body._aRecords : undefined;
     if (
@@ -252,11 +341,13 @@ export async function observeGameBananaSections(
   // Visible capacity signal rather than a silent partial observation.
   if (candidates.length > maximumCandidates) return failure("candidate-capacity");
   const sections: GameBananaSection[] = [];
-  for (const candidate of candidates) {
-    const response = await read(`https://gamebanana.com/apiv11/Game/${candidate.id}/ProfilePage`);
-    if (!response) return failure("unavailable");
-    if (response.status === 429) return failure("rate-limit", response.retryAfter);
-    if (response.status !== 200 || !isRecord(response.body)) return failure("unavailable");
+  const profiles = await readAll(
+    candidates.map(({ id }) => `https://gamebanana.com/apiv11/Game/${id}/ProfilePage`),
+  );
+  if (profiles.failed) return readFailure(profiles.results);
+  for (const [index, candidate] of candidates.entries()) {
+    const response = profiles.results[index];
+    if (!response || !isRecord(response.body)) return failure("unrecognized-schema");
     const homepage = response.body._sHomepage;
     if (
       response.body._idRow !== candidate.id &&
@@ -269,6 +360,11 @@ export async function observeGameBananaSections(
       homepage: typeof homepage === "string" && homepage.length <= 512 ? homepage.trim() : "",
     });
   }
+  const originalGames = games
+    .filter(({ name }) => options.originalTitles?.has(comparableTitle(name)))
+    .sort((a, b) => a.id - b.id);
+  // Dropping entries could make an ambiguous title look unique; fail visibly.
+  if (originalGames.length > maximumOriginalGames) return failure("candidate-capacity");
   const now = options.now();
   return {
     requests,
@@ -279,6 +375,7 @@ export async function observeGameBananaSections(
         expires_at: new Date(now + options.staleAfterMs).toISOString(),
         indexed: games.length,
         sections: sections.sort((a, b) => a.id - b.id),
+        original_games: originalGames,
       },
       next_due_at: new Date(now + options.cadenceMs).toISOString(),
       exception: null,
@@ -328,6 +425,8 @@ export function validateGameBananaSectionsProgress(
     ![
       null,
       "unavailable",
+      "blocked",
+      "deadline",
       "rate-limit",
       "unrecognized-schema",
       "index-changed",
@@ -357,7 +456,19 @@ export function validateGameBananaSectionsProgress(
         section.name.length <= 256 &&
         typeof section.homepage === "string" &&
         section.homepage.length <= 512,
-    )
+    ) ||
+    (complete.original_games !== undefined &&
+      (!Array.isArray(complete.original_games) ||
+        complete.original_games.length > maximumOriginalGames ||
+        !complete.original_games.every(
+          (game) =>
+            isRecord(game) &&
+            Object.keys(game).length === 2 &&
+            Number.isSafeInteger(game.id) &&
+            Number(game.id) > 0 &&
+            typeof game.name === "string" &&
+            game.name.length <= 256,
+        )))
   )
     throw new Error("Invalid GameBanana section checkpoint");
 }

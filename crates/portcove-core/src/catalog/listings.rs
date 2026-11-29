@@ -31,7 +31,8 @@ pub(crate) const REPOSITORY_BOUND_LISTING_FORMAT: u32 = 17;
 pub(crate) const OFFICIAL_SETUP_LISTING_FORMAT: u32 = 18;
 pub(crate) const ASSIGNED_COVER_LISTING_FORMAT: u32 = 19;
 pub(crate) const OBSERVED_PROJECT_COVER_LISTING_FORMAT: u32 = 20;
-pub(crate) const MAX_LISTING_FORMAT: u32 = LANDSCAPE_COVER_LISTING_FORMAT;
+pub(crate) const PROJECT_POPULARITY_LISTING_FORMAT: u32 = 22;
+pub(crate) const MAX_LISTING_FORMAT: u32 = PROJECT_POPULARITY_LISTING_FORMAT;
 const MAX_OBSERVED_REPOSITORY_ID: u64 = 9_007_199_254_740_991;
 
 // Keep the directory extras separate from platforms supplied by its embedded
@@ -53,6 +54,7 @@ impl From<&PortDefinition> for PortListing {
             id: port.id.clone(),
             compatibility: None,
             upstream_observation: None,
+            project_popularity: None,
             availability_override_reason: None,
             release_maintenance: None,
             name: port.name.clone(),
@@ -225,11 +227,16 @@ impl CatalogListingDocument {
     pub fn export_format(&self, format_version: u32) -> Result<Self> {
         if !matches!(format_version, 5..=MAX_LISTING_FORMAT) {
             return Err(PortcoveError::unsupported(
-                "listing export supports formats 5 through 21",
+                "listing export supports formats 5 through 22",
             ));
         }
         let mut document = self.clone();
         document.format_version = format_version;
+        if format_version < PROJECT_POPULARITY_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.project_popularity = None;
+            }
+        }
         if format_version < LANDSCAPE_COVER_LISTING_FORMAT {
             for listing in &mut document.listings {
                 listing
@@ -582,6 +589,16 @@ impl CatalogListingDocument {
                 "verified source edition bindings require listing format 14",
             ));
         }
+        if self.format_version < PROJECT_POPULARITY_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.project_popularity.is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "project popularity requires listing format 22",
+            ));
+        }
         if self.format_version < LANDSCAPE_COVER_LISTING_FORMAT
             && self.listings.iter().any(has_landscape_cover)
         {
@@ -932,6 +949,76 @@ impl PortListing {
         (Self::private_github_project(id, &address).ok().as_ref() == Some(self)).then_some(id)
     }
 
+    /// Stars belong only to the listing's own GitHub project repository.
+    fn validate_project_popularity(&self) -> Result<()> {
+        let Some(popularity) = &self.project_popularity else {
+            return Ok(());
+        };
+        let invalid = || PortcoveError::usage("invalid listing project popularity");
+        let clock = |value: &str| {
+            time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                .map_err(|_| invalid())
+        };
+        let project = crate::service::CatalogDownloadRepository::parse(&self.project_url)
+            .map_err(|_| invalid())?;
+        let crate::service::CatalogDownloadRepository::Github(_) = project else {
+            return Err(invalid());
+        };
+        let valid_name = |name: &str| {
+            let mut parts = name.split('/');
+            let valid = |part: Option<&str>| {
+                part.is_some_and(|part| {
+                    (1..=100).contains(&part.len())
+                        && part
+                            .bytes()
+                            .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+                })
+            };
+            valid(parts.next()) && valid(parts.next()) && parts.next().is_none()
+        };
+        if !valid_name(&popularity.repository)
+            || popularity
+                .repository_id
+                .is_some_and(|id| id == 0 || id > MAX_OBSERVED_REPOSITORY_ID)
+            || popularity
+                .stargazers
+                .is_some_and(|count| count > MAX_OBSERVED_REPOSITORY_ID)
+        {
+            return Err(invalid());
+        }
+        let attempted = clock(&popularity.attempted_at)?;
+        let counted = match (
+            popularity.stargazers,
+            &popularity.observed_at,
+            &popularity.fresh_until,
+        ) {
+            (Some(_), Some(observed), Some(fresh)) => {
+                let observed = clock(observed)?;
+                if observed > attempted || clock(fresh)? <= observed {
+                    return Err(invalid());
+                }
+                true
+            }
+            (None, None, None) => false,
+            _ => return Err(invalid()),
+        };
+        let consistent = match popularity.status {
+            crate::ListingPopularityStatus::Observed => {
+                counted
+                    && popularity.repository_id.is_some()
+                    && popularity.observed_at.as_deref() == Some(&popularity.attempted_at)
+            }
+            crate::ListingPopularityStatus::Unavailable => {
+                !counted || popularity.repository_id.is_some()
+            }
+            crate::ListingPopularityStatus::Held => !counted && popularity.repository_id.is_some(),
+        };
+        if !consistent {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     fn validate_observation_metadata(&self) -> Result<()> {
         let invalid = || {
             PortcoveError::usage("invalid descriptive listing observation or maintenance metadata")
@@ -1095,6 +1182,7 @@ impl PortListing {
     }
     pub fn validate(&self) -> Result<()> {
         self.validate_observation_metadata()?;
+        self.validate_project_popularity()?;
         crate::mod_source::validate_listing_portals(&self.mod_portals)?;
         if let Some(target) = &self.official_setup_id
             && (target == &self.id
@@ -1707,6 +1795,104 @@ mod tests {
             "summary":"Known project; package and platform availability are unknown.",
             "project_url":"https://example.com/project", "availability":"source-only"
         })
+    }
+
+    #[test]
+    fn project_popularity_is_fenced_attributed_and_keeps_unknown_distinct_from_zero() {
+        let read = |format: u32, popularity: serde_json::Value, project: &str| {
+            let mut row = listing();
+            row["project_url"] = json!(project);
+            row["project_popularity"] = popularity;
+            CatalogListingDocument::from_json(
+                &json!({"format_version": format, "listings": [row]}).to_string(),
+            )
+        };
+        let observed = json!({
+            "provider": "github", "repository_id": 42, "repository": "Example/Port",
+            "status": "observed", "stargazers": 0,
+            "attempted_at": "2026-11-29T00:00:00Z", "observed_at": "2026-11-29T00:00:00Z",
+            "fresh_until": "2026-12-06T00:00:00Z"
+        });
+        let github = "https://github.com/example/port";
+        // A real zero is a count, not unknown.
+        let accepted = read(PROJECT_POPULARITY_LISTING_FORMAT, observed.clone(), github).unwrap();
+        assert_eq!(
+            accepted.listings[0]
+                .project_popularity
+                .as_ref()
+                .unwrap()
+                .stargazers,
+            Some(0)
+        );
+        // Older strict readers never receive it; an older format cannot carry it.
+        let older = accepted
+            .export_format(LANDSCAPE_COVER_LISTING_FORMAT)
+            .unwrap();
+        assert!(older.listings[0].project_popularity.is_none());
+        assert!(read(LANDSCAPE_COVER_LISTING_FORMAT, observed.clone(), github).is_err());
+        // Stars belong only to a GitHub project repository.
+        assert!(
+            read(
+                PROJECT_POPULARITY_LISTING_FORMAT,
+                observed.clone(),
+                "https://example.com/project"
+            )
+            .is_err()
+        );
+        // A failed attempt retains the last-good count with its original clock.
+        let mut retained = observed.clone();
+        retained["status"] = json!("unavailable");
+        retained["attempted_at"] = json!("2026-12-20T00:00:00Z");
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, retained, github).is_ok());
+        // A failed first attempt has no count and no invented clocks.
+        let unknown = json!({
+            "provider": "github", "repository_id": null, "repository": "example/port",
+            "status": "unavailable", "stargazers": null,
+            "attempted_at": "2026-11-29T00:00:00Z", "observed_at": null, "fresh_until": null
+        });
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, unknown.clone(), github).is_ok());
+        let invalid = [
+            // A different repository at the old path never shows a count.
+            {
+                let mut value = observed.clone();
+                value["status"] = json!("held");
+                value
+            },
+            // Observed requires a count and an attempt-time success.
+            {
+                let mut value = unknown.clone();
+                value["status"] = json!("observed");
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["observed_at"] = json!("2026-11-28T00:00:00Z");
+                value
+            },
+            // A count needs its clocks; future success is refused.
+            {
+                let mut value = observed.clone();
+                value["fresh_until"] = json!(null);
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["attempted_at"] = json!("2026-11-28T00:00:00Z");
+                value["status"] = json!("unavailable");
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["repository"] = json!("example/port/extra");
+                value
+            },
+        ];
+        for value in invalid {
+            assert!(
+                read(PROJECT_POPULARITY_LISTING_FORMAT, value.clone(), github).is_err(),
+                "{value}"
+            );
+        }
     }
 
     #[test]

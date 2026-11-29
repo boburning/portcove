@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tenchu-return-from-darkness",
-      "evidence_urls": ["https://github.com/Llamapixels/TenchuRFDRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Llamapixels/TenchuRFDRecomp",
+        "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tenchu-return-from-darkness-xbox-usa-asia",
+          "title": "Tenchu: Return from Darkness (Xbox USA/Asia)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tenchu: Return from Darkness"
   }

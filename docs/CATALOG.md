@@ -507,6 +507,10 @@ or its platform is unknown. Recognized GameBanana and Thunderstore community
 URLs also enable read-only browsing in Portcove. Operational bindings govern
 package acquisition and installation. An operational source ID takes
 precedence over a matching listing link.
+When a definition is present, the listing must match its exact project URL.
+The two records must also agree on the canonical original-game ID or both omit
+it. A signed listing can revise edition and evidence details independently of
+the definition.
 
 The generator also derives GameBanana and Thunderstore websites from exact,
 explicitly reviewed provider coordinates on the same implementation. An
@@ -549,6 +553,24 @@ catalog by declaring membership, and the catalog's own contents stay current at
 its source. The
 [2026-11-28 survey](evidence/mod-ecosystem-survey-2026-11-28.md) records the
 families, their members and the ports held for lack of evidence.
+
+#### Emulator mod formats
+
+Some ports load mods made for an emulator of the original console as they are,
+such as Dolphin texture packs or Switch RomFS mods. Emulator communities publish
+those mods in the original game's GameBanana section. The registry's `formats`
+list names each format with its player instructions. A port record declares the
+formats it loads in `mod_ecosystem_v1.formats`, with commit-pinned evidence
+where the port says so. A declaration needs at least one family or format.
+
+These links resolve per original game rather than at generation. The weekly
+[GameBanana observation](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections)
+keeps the index entries whose exact title is a listing's original game. The
+signed publisher then adds that section for a listing that declares a format,
+when the title matches exactly one entry, no port-specific section was
+accepted, and no other GameBanana link already speaks for the listing. The
+link's instructions name the format and say that other mods there may not work.
+A port without a section today gains one when GameBanana adds it.
 
 ### Acquisition restrictions
 
@@ -8519,6 +8541,15 @@ format while preserving older serialized documents. Signed listing delivery
 retains the same publisher, revision, integrity, atomic selection and recovery
 boundary. Unsupported or invalid replacement data does not replace last-good
 cached listings or grant managed operations.
+
+Listing format 22 adds optional inert `project_popularity`: GitHub stars of the
+listing's own GitHub project repository, with its numeric identity, canonical
+location, outcome (`observed`, `unavailable` or `held`), exact count, attempt,
+last success and freshness clocks. Absent is unknown and zero is a real count.
+A held identity has no count; an unavailable attempt may keep the last-good
+count with its original clock. Older formats refuse it and Core's export removes
+it. It is never an operation, admission, quality or recommendation input
+([collection](UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars)).
 
 Listing format8 adds supported GitLab descriptive observations with existing provider-qualified
 project/tag release identities and numeric generic registry file identities. GitHub IDs

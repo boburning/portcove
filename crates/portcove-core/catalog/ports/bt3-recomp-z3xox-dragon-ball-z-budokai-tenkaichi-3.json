@@ -63,5 +63,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/z3xox/BT3-Recomp/blob/e22a34beb564e2d0f32bd60b02f0a95d9645ddcc/README.md#L246"
+    ]
   }
 }

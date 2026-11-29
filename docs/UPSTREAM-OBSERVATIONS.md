@@ -1474,6 +1474,69 @@ resume condition. They establish neither package compatibility nor an accepted
 managed replacement. Marathon's archive-root/shared-profile contract and Super
 Metroid's build-specific quickstates retain their pins.
 
+## Project popularity (GitHub stars)
+
+The scheduled coordinator keeps a separate `repository_popularity` checkpoint lane
+for the GitHub repository named by each listing's own `project_url`. It reads
+`/repos/{owner}/{name}` through the existing metadata client, quotas, rate-limit
+deferral and checkpoint commit, with a hosted allowance of one twelfth of the run
+budget (150 of 1,800 requests). One read serves every listing whose project URL
+names that repository. The count is never added to release facts, their digests,
+Core projections, admission, qualification or recommendation inputs, so a star
+change cannot reopen release or quality work or produce a catalog edit.
+
+Each entry is keyed by the lowercase project path and pins the provider's numeric
+repository ID at its first success. GitHub answers a renamed or transferred
+repository with a redirect, which the client refuses; the lane then reads only
+`/repositories/{pinned id}`, so a same-ID rename updates only the displayed
+location. An unpinned path that redirects stays unavailable (`provider-redirect`).
+A different ID at the same path is `held`: it carries no count, never inherits
+the earlier history, and stays held through later failed reads, retried weekly.
+Each subject reserves two requests of the lane share for a possible ID-bound
+re-read. A fork is its own project with its own count; a
+parent, engine or release repository's count is never added to a port, and
+grouped games never sum implementations. The release-provider repository is not
+reused as the popularity subject.
+
+The lane stores the exact count (zero included), the last successful read or
+conditional revalidation, the last attempt, the outcome and reason, the next due
+time and the response `ETag`. A `304` is accepted only against a stored
+validator that came with a complete counted response; release-cache pages never
+supply counts. Malformed or negative counts are unavailable, never zero. A failed
+read keeps the last-good count with its original clock. Unknown (no entry),
+unavailable without a count, stale, held and zero remain distinct in the
+checkpoint, the delivered listing and Desktop.
+
+New projects are scheduled before renewals, then the longest-unattempted due
+entries; removed projects leave the lane. Renewal is every 72–95 hours, spread
+by project path. The measured cohort at `857ecab8c` is 2,785 listings, 2,766 with
+GitHub project URLs and 2,501 distinct repositories (91 shared by several
+listings, the largest by 32); 19 listings have no GitHub project and are
+unsupported. That needs about 30 reads an hour, and conditional reads of
+unchanged repositories return `304`. Initial backfill takes about 17 admitted
+runs. A delivered count is current for seven days after its last success, which
+covers the observed multi-hour delays of hosted schedules. Each report carries
+complete accounting (`enrolled_projects`, `enrolled_listings`, `observed`,
+`fresh`, `stale_retained`, `unavailable_without_count`, `held_identity`,
+`never_attempted`, `zero_stars` and reasons); unknown or failed entries are
+never counted as enriched. Webhooks are not used; maintainers install nothing.
+
+Delivery adds `project_popularity` to compact listings only at listing format 22.
+`listing-observation-delivery.mts --activate-project-popularity` raises the
+carrier after the released-reader probe confirms a reader of format 22; its
+declared floor is `0.1.0-preview.24` because preview.23 shipped without it. The
+`catalog-publish` workflow exposes this as an owner-only dispatch input, like
+other format activations. Before activation, publication is unchanged. An
+unavailable or invalid observer checkpoint retains each listing's previously
+delivered fact unchanged. If the checkpoint is lost and the first new read fails,
+the delivered count of the same repository ID is kept with its original clocks
+and the newer failed attempt; a changed project URL never inherits a prior count.
+Hosted reports sum lane attempts and requests across batches; star work never
+extends a run, and lane progress is committed after README facts.
+Clients read the signed listing only: no personal credential, per-card request
+or browsing telemetry is involved. Trends need retained history and are not
+provided.
+
 ## Release content scan
 
 The [`release-content-scan.yml`](../.github/workflows/release-content-scan.yml)
@@ -2042,11 +2105,14 @@ complete public game index and the profile page of each candidate section. A
 candidate has a port-style name, a `Recompiled` name or a listing's exact name.
 The read uses GameBanana's own retry clock and none of the GitHub request
 allowance, and it is skipped in offline-only batches. It starts only with at
-least two minutes left in the opportunity and stops itself after 90 seconds. A
-shifted index (`index-changed`), more than 256 candidates
-(`candidate-capacity`), a rate limit (honoured for at most a week) or a failed
-profile read keeps the previous complete observation, which expires after 28
-days.
+least two minutes left in the opportunity and stops itself after 90 seconds.
+Up to six requests are in flight at once; read one at a time, the roughly 140
+requests take longer than 90 seconds. Every failure keeps the previous complete
+observation, which expires after 28 days, and records its cause: a shifted
+index (`index-changed`), more than 256 candidates (`candidate-capacity`), a rate
+limit (`rate-limit`, honoured for at most a week), a refused request
+(`blocked`), the lane's own time running out (`deadline`) or any other failed
+read (`unavailable`).
 
 A section is associated with a listing by one of two rules:
 
@@ -2057,6 +2123,12 @@ A section is associated with a listing by one of two rules:
 
 Name similarity alone only makes a candidate. Two accepted sections for one
 listing establish neither.
+
+The same read keeps, without further requests, every index entry whose exact
+title is the original game of some listing. Only listings that declare an
+[emulator mod format](CATALOG.md#emulator-mod-formats) use them, and only when
+the title matches exactly one entry. An older snapshot without these entries is
+read again once.
 
 The signed publisher adds an accepted section as a descriptive GameBanana
 website with source ID `obs-gb-<game ID>`, which released clients browse
