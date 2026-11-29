@@ -842,10 +842,14 @@ export async function reconcilePreviousWakes(
 /** Separately ratified routing only. No candidate, semantic, signing or release
  * policy is accepted from the default-branch wake-up. */
 export function inspectControllerWakeConfiguration(value: unknown) {
+  // Schema 5 dispatched the retired application-release workflow (#9530). Its
+  // only destination and qualification source no longer exist, so it refuses.
+  if (isRecord(value) && value.schema_version === 5)
+    throw new Error("native wake retired with the application-release workflow family");
   if (
     !isRecord(value) ||
     typeof value.schema_version !== "number" ||
-    ![2, 3, 4, 5].includes(value.schema_version) ||
+    ![2, 3, 4].includes(value.schema_version) ||
     Object.keys(value)
       .filter(
         (key) =>

@@ -117,11 +117,8 @@ Example:
   const isRulesetDetail = (pathname: string) =>
     pathname.startsWith(`${rulesetPath}/`) &&
     /^[1-9][0-9]*$/u.test(pathname.slice(rulesetPath.length + 1));
-  const releaseWorkflows = [
-    "application-update-production.yml",
-    "application-update-wake.yml",
-    "application-release.yml",
-  ];
+  // application-release.yml was retired (#9530) and can no longer start runs.
+  const releaseWorkflows = ["application-update-production.yml", "application-update-wake.yml"];
   const pagesPolicies = "/environments/github-pages/deployment-branch-policies";
   const pauseRef = "/git/ref/heads/portcove-release-pause";
   const pauseDocument = "/contents/publication.json";

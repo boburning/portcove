@@ -249,9 +249,6 @@ void test("locked source transport bounds immutable blob JSON separately from me
 void test("every release reader of declaration blobs uses the shared derived bound", async () => {
   // Each reader resolves declaration blobs through its own dedicated reader.
   const sites = {
-    "application-release-native-execution.mts":
-      "declarationBlobs??=metadata(declarationDeadline,nativeSourceBlobReadByteLimit,)",
-    "application-release-private.mts": "declarationBlobs??=reader(nativeSourceBlobReadByteLimit)",
     "release-hosted-native-candidate.mts": "blobs??=scoped(nativeSourceBlobReadByteLimit)",
     "release-native-candidate.mts": "blobs??=metadata(deadline,nativeSourceBlobReadByteLimit)",
   };
@@ -275,15 +272,5 @@ void test("every release reader of declaration blobs uses the shared derived bou
       name,
     );
     assert.ok(compact.includes(use), `${name} must read declaration blobs through ${use}`);
-  }
-  // Where one provider serves other reads, declaration blobs never reuse it.
-  for (const name of [
-    "application-release-native-execution.mts",
-    "application-release-private.mts",
-  ]) {
-    const compact = (await readFile(new URL(name, directory)))
-      .toString("utf8")
-      .replace(/\s+/gu, "");
-    assert.doesNotMatch(compact, /=>provider\.blob\(/u, name);
   }
 });
