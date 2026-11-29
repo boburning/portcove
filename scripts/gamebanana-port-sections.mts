@@ -296,6 +296,11 @@ export async function observeGameBananaSections(
       homepage: typeof homepage === "string" && homepage.length <= 512 ? homepage.trim() : "",
     });
   }
+  const originalGames = games
+    .filter(({ name }) => options.originalTitles?.has(comparableTitle(name)))
+    .sort((a, b) => a.id - b.id);
+  // Dropping entries could make an ambiguous title look unique; fail visibly.
+  if (originalGames.length > maximumOriginalGames) return failure("candidate-capacity");
   const now = options.now();
   return {
     requests,
@@ -306,10 +311,7 @@ export async function observeGameBananaSections(
         expires_at: new Date(now + options.staleAfterMs).toISOString(),
         indexed: games.length,
         sections: sections.sort((a, b) => a.id - b.id),
-        original_games: games
-          .filter(({ name }) => options.originalTitles?.has(comparableTitle(name)))
-          .slice(0, maximumOriginalGames)
-          .sort((a, b) => a.id - b.id),
+        original_games: originalGames,
       },
       next_due_at: new Date(now + options.cadenceMs).toISOString(),
       exception: null,

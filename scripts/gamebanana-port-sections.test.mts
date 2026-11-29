@@ -516,6 +516,22 @@ void test("declared emulator formats reach the original game's section, and noth
     ],
   };
   assert.deepEqual(project(own, state), []);
+  // A repository-exact Quiver curation outranks the original-title match.
+  const curatedState = {
+    ...state,
+    quiver_mod_sources: {
+      last_complete: {
+        policy: "quiver-curated-mod-sources/1",
+        observed_at: new Date(now).toISOString(),
+        expires_at: new Date(now + 86_400_000).toISOString(),
+        catalog_apps: 1,
+        apps: [{ app: "a", repository: "o/melee-port", thunderstore: [], gamebanana: [77] }],
+      },
+      next_due_at: new Date(now + 86_400_000).toISOString(),
+      exception: null,
+    },
+  };
+  assert.deepEqual(project(melee, curatedState), [gameBananaPortal(77)]);
   // Without a readable checkpoint only the identical signed link survives.
   assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: linked }), linked);
   assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: [gameBananaPortal(5706)] }), [

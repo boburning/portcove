@@ -52,11 +52,5 @@
       ]
     },
     "original_game_title": "The Legend of Zelda: The Wind Waker"
-  },
-  "mod_ecosystem_v1": {
-    "formats": ["cemu-graphic-pack"],
-    "evidence_urls": [
-      "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/blob/f662672ca450aebccb9b68f327902c2c6eefa1b4/README.md#L65"
-    ]
   }
 }

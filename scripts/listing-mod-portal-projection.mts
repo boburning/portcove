@@ -733,6 +733,17 @@ export function firstPartyListingModDefaults(
   // game's section, where that emulator community publishes those mods.
   const formatSectionPortal = (listing: Record<string, unknown>): Portal | undefined => {
     if (typeof listing.id !== "string") return undefined;
+    // A repository-exact Quiver curation outranks a match by original title.
+    let repository: string | undefined;
+    try {
+      repository =
+        typeof listing.project_url === "string"
+          ? githubRepository(listing.project_url)?.toLowerCase()
+          : undefined;
+    } catch {
+      repository = undefined;
+    }
+    if (repository && curated.get(repository)?.gamebanana) return undefined;
     const format = (modFormats?.declarations.get(listing.id) ?? [])
       .map((id) => formatsById.get(id))
       .find((entry) => entry !== undefined);

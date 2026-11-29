@@ -33,7 +33,7 @@
     }
   },
   "mod_ecosystem_v1": {
-    "formats": ["switch-layeredfs"],
+    "formats": ["citra-texture-pack"],
     "evidence_urls": [
       "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md#L205"
     ]
