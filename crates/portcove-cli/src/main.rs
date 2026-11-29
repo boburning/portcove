@@ -1169,18 +1169,27 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 InstallationCommand::ReclaimAbandon {
                     port_id,
                     expected_plan,
+                    release_unrestored,
                     yes,
                 },
         } => {
             require_confirmation(
-                "Cancel the interrupted cleanup and move its folders back? Nothing is deleted.",
+                if release_unrestored {
+                    "Cancel the interrupted cleanup and stop tracking versions that cannot be moved back? Nothing is deleted; their files stay where they are listed."
+                } else {
+                    "Cancel the interrupted cleanup and move its folders back? Nothing is deleted."
+                },
                 yes,
                 cli.non_interactive,
             )?;
             render_read_success(
                 mode,
                 "installation.reclaim-abandon",
-                service.abandon_installation_reclamation(&port_id, expected_plan.as_deref())?,
+                service.abandon_installation_reclamation(
+                    &port_id,
+                    expected_plan.as_deref(),
+                    release_unrestored,
+                )?,
                 |value| installation_reclamation_human::abandoned(value, service.catalog()),
             )?;
         }

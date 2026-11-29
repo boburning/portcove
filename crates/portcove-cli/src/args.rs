@@ -580,6 +580,9 @@ pub(crate) enum InstallationCommand {
         /// Pending plan SHA-256 from `installation generations`; omit only when its record is unreadable.
         #[arg(long)]
         expected_plan: Option<String>,
+        /// Drop the cleanup record even if some versions cannot be moved back; deletes nothing and lists where their files are. Needs `--expected-plan`.
+        #[arg(long)]
+        release_unrestored: bool,
         /// Confirm the cancellation without a prompt.
         #[arg(long)]
         yes: bool,

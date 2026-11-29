@@ -804,11 +804,11 @@ fn a_missing_folder_strands_the_resume_until_the_cleanup_is_cancelled() {
     // A cancel for another plan is refused; the pending plan cancels.
     assert!(
         service
-            .abandon_installation_reclamation(PORT, Some("other"))
+            .abandon_installation_reclamation(PORT, Some("other"), false)
             .is_err()
     );
     let abandoned = service
-        .abandon_installation_reclamation(PORT, Some(&plan))
+        .abandon_installation_reclamation(PORT, Some(&plan), false)
         .unwrap();
     assert_eq!(abandoned.restored, ["first"]);
     assert_eq!(abandoned.unrestored.len(), 1);
@@ -837,7 +837,7 @@ fn cancelling_after_quarantine_restores_every_folder_and_deletes_nothing() {
     let (temporary, service, [first, second, ..]) = four_generations();
     let (service, plan) = interrupted_after_first_move(&temporary, service);
     let abandoned = service
-        .abandon_installation_reclamation(PORT, None)
+        .abandon_installation_reclamation(PORT, None, false)
         .unwrap();
     assert_eq!(abandoned.plan_sha256.as_deref(), Some(plan.as_str()));
     assert_eq!(abandoned.restored, ["first", "second"]);
@@ -845,7 +845,7 @@ fn cancelling_after_quarantine_restores_every_folder_and_deletes_nothing() {
     assert!(first.path.is_dir() && second.path.is_dir());
     assert!(
         service
-            .abandon_installation_reclamation(PORT, None)
+            .abandon_installation_reclamation(PORT, None, false)
             .is_err(),
         "nothing left to cancel"
     );
@@ -903,7 +903,7 @@ fn an_unreadable_record_holds_only_its_port_and_can_be_cancelled() {
             .is_err()
     );
     let abandoned = service
-        .abandon_installation_reclamation(PORT, None)
+        .abandon_installation_reclamation(PORT, None, false)
         .unwrap();
     let preserved = abandoned.preserved_record.unwrap();
     assert_eq!(fs::read(&preserved).unwrap(), b"{ not a record");
@@ -986,7 +986,7 @@ fn cancelling_keeps_the_record_while_a_registered_version_cannot_move_back() {
     // Something now occupies the original location, so the move back fails.
     fs::create_dir_all(&first.path).unwrap();
     let error = service
-        .abandon_installation_reclamation(PORT, Some(&plan))
+        .abandon_installation_reclamation(PORT, Some(&plan), false)
         .unwrap_err();
     assert_eq!(
         error.failure.mutation_state,
@@ -997,7 +997,7 @@ fn cancelling_keeps_the_record_while_a_registered_version_cannot_move_back() {
     // Once the location is free, cancelling again restores the version.
     fs::remove_dir(&first.path).unwrap();
     let abandoned = service
-        .abandon_installation_reclamation(PORT, Some(&plan))
+        .abandon_installation_reclamation(PORT, Some(&plan), false)
         .unwrap();
     assert!(abandoned.restored.contains(&"first".to_owned()));
     assert!(first.path.is_dir() && row_exists(&service, &first.id));
@@ -1025,7 +1025,7 @@ fn a_cleanup_whose_rows_are_already_removed_finishes_instead_of_cancelling() {
         PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
     assert!(!row_exists(&service, &first.id));
     let error = service
-        .abandon_installation_reclamation(PORT, None)
+        .abandon_installation_reclamation(PORT, None, false)
         .unwrap_err();
     assert_eq!(error.code, crate::ErrorCode::Conflict);
     assert!(error.details["next_step"].contains("installation reclaim starship"));
@@ -1067,7 +1067,7 @@ fn a_record_with_a_non_uuid_operation_is_unreadable_and_never_drives_deletion() 
         assert!(consent.is_err(), "{operation:?}");
     }
     let abandoned = service
-        .abandon_installation_reclamation(PORT, None)
+        .abandon_installation_reclamation(PORT, None, false)
         .unwrap();
     assert!(abandoned.preserved_record.is_some());
     // The moved-aside folder is untouched; nothing was deleted.
@@ -1076,5 +1076,82 @@ fn a_record_with_a_non_uuid_operation_is_unreadable_and_never_drives_deletion() 
         fs::read_dir(service.library().recovery_dir())
             .unwrap()
             .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY)
+    );
+}
+
+#[test]
+fn a_folder_at_both_locations_can_be_released_without_deleting_either_copy() {
+    let (temporary, service, [first, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    fs::create_dir_all(&first.path).unwrap();
+    fs::write(first.path.join("new.txt"), b"placed later").unwrap();
+    let refused = service
+        .abandon_installation_reclamation(PORT, Some(&plan), false)
+        .unwrap_err();
+    assert!(refused.details["unrestored"].contains("both"));
+    assert!(refused.details["next_step"].contains("--release-unrestored"));
+    // Releasing needs the exact plan.
+    assert!(
+        service
+            .abandon_installation_reclamation(PORT, None, true)
+            .is_err()
+    );
+    assert!(read_record(service.library(), PORT).unwrap().is_some());
+    let released = service
+        .abandon_installation_reclamation(PORT, Some(&plan), true)
+        .unwrap();
+    let kept = released
+        .unrestored
+        .iter()
+        .find(|generation| generation.install_id == first.id)
+        .unwrap();
+    let moved = kept.path.clone().unwrap();
+    assert!(moved.is_dir(), "the moved copy is kept and reported");
+    assert_eq!(
+        fs::read(first.path.join("new.txt")).unwrap(),
+        b"placed later"
+    );
+    assert!(row_exists(&service, &first.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    // The port works again.
+    service.library().rollback(PORT).unwrap();
+}
+
+#[test]
+fn an_unavailable_location_holds_the_cleanup_until_it_is_released() {
+    let (temporary, service, [first, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    let path = record_path(service.library(), PORT);
+    let mut record: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let unavailable = temporary.path().join("unmounted-drive/first");
+    for generation in record["generations"].as_array_mut().unwrap() {
+        if generation["install"]["id"] == first.id.as_str() {
+            generation["path"] = serde_json::Value::from(unavailable.display().to_string());
+        }
+    }
+    fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+    let refused = service
+        .abandon_installation_reclamation(PORT, Some(&plan), false)
+        .unwrap_err();
+    assert_eq!(
+        refused.failure.mutation_state,
+        crate::MutationState::RecoveryRequired
+    );
+    assert!(read_record(service.library(), PORT).unwrap().is_some());
+    let released = service
+        .abandon_installation_reclamation(PORT, Some(&plan), true)
+        .unwrap();
+    assert!(
+        released
+            .unrestored
+            .iter()
+            .any(|generation| generation.install_id == first.id && generation.path.is_none())
+    );
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    assert!(
+        fs::read_dir(service.library().recovery_dir())
+            .unwrap()
+            .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY),
+        "the moved folder is never deleted"
     );
 }

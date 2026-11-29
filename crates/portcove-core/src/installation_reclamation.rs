@@ -541,10 +541,18 @@ impl PortcoveService {
     /// installation is still registered back, report what cannot be put back,
     /// and clear the record. Never deletes files. An unreadable record is moved
     /// aside for review.
+    ///
+    /// When a still-registered version cannot be moved back and its files may
+    /// remain, the record is kept so cancelling can be retried. With
+    /// `release_unrestored` and the exact pending plan, the record is dropped
+    /// anyway: nothing is deleted and every unrestored version is reported with
+    /// where its files are, so a permanently unavailable location or a folder
+    /// at both locations cannot hold the game forever.
     pub fn abandon_installation_reclamation(
         &self,
         port_id: &str,
         expected_plan_sha256: Option<&str>,
+        release_unrestored: bool,
     ) -> Result<InstallationReclamationAbandonment> {
         crate::retained_build::validate_identifier(port_id, "port ID")?;
         let _lock = self
@@ -582,11 +590,19 @@ impl PortcoveService {
                 {
                     return Err(pending_refusal(port_id, &record));
                 }
+                if release_unrestored && expected_plan_sha256 != Some(record.plan_sha256.as_str()) {
+                    return Err(PortcoveError::conflict(
+                        "Releasing an interrupted cleanup needs its exact plan, so nothing was changed.",
+                    )
+                    .with_mutation_state(crate::MutationState::NoChanges)
+                    .detail("pending_plan_sha256", &record.plan_sha256)
+                    .detail("next_step", next_steps(port_id, Some(&record.plan_sha256))));
+                }
                 if self.every_planned_row_removed(&record)? {
                     return Err(already_committed(port_id, &record));
                 }
                 let (restored, unrestored) = self.restore_generations(&record, true)?;
-                if self.any_registered(&unrestored)? {
+                if !release_unrestored && self.any_registered(&unrestored)? {
                     return Err(not_restored(port_id, &record, &unrestored));
                 }
                 drop_record(&self.library, port_id)?;
@@ -1320,7 +1336,7 @@ fn nothing_to_reclaim() -> PortcoveError {
 fn next_steps(port_id: &str, plan: Option<&str>) -> String {
     let plan = plan.unwrap_or("PLAN_SHA256");
     format!(
-        "finish: portcove installation reclaim {port_id} --expected-plan {plan}; cancel: portcove installation reclaim-abandon {port_id}"
+        "finish: portcove installation reclaim {port_id} --expected-plan {plan}; cancel: portcove installation reclaim-abandon {port_id} --expected-plan {plan}; release without moving back: portcove installation reclaim-abandon {port_id} --expected-plan {plan} --release-unrestored"
     )
 }
 
@@ -1368,7 +1384,7 @@ fn not_restored(
     unrestored: &[UnrestoredGeneration],
 ) -> PortcoveError {
     PortcoveError::conflict(
-        "Some old versions could not be moved back, so the cleanup stays recorded. Make sure their drive is connected and no program is using them, then cancel again.",
+        "Some old versions could not be moved back, so the cleanup stays recorded. Fix the problem listed for each version and cancel again, or release the cleanup to leave their files where they are.",
     )
     .with_mutation_state(crate::MutationState::RecoveryRequired)
     .detail(

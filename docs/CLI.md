@@ -3503,6 +3503,7 @@ portcove --library PATH --json installation generations PORT_ID
 portcove --library PATH --json installation reclaim-plan PORT_ID
 portcove --library PATH --json installation reclaim PORT_ID --expected-plan SHA256 --yes
 portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --release-unrestored --yes
 ```
 
 `installation.generations` returns `InstallationGenerationInventory`: every
@@ -3583,9 +3584,13 @@ location. Cancelling refuses with a conflict, and keeps the record, in two cases
 - When every planned record is already removed, the remaining step only deletes
   the moved folders, so finish with `installation reclaim`.
 - When a still-registered version could not be moved back and its files may
-  remain (for example on an offline drive), the refusal is `recovery_required`,
-  with an `unrestored` detail. Run the cancel again once the location is
-  available.
+  remain, the refusal is `recovery_required`, with an `unrestored` detail giving
+  the cause for each version. Examples are an offline drive or a folder that
+  exists at both the original and the moved location. Run the cancel again once
+  the cause is fixed. If the cause cannot be fixed, `--release-unrestored` with
+  the exact `--expected-plan` drops the record anyway. It deletes nothing: each
+  unrestored version is reported with where its files are, or with no path when
+  the location cannot be resolved.
 
 A folder missing from both locations does not hold the record. The record's
 `operation_id` must be the canonical UUID Core wrote; any other value makes the
