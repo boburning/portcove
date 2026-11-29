@@ -249,9 +249,10 @@ pub(crate) const ARTWORK_DOWNLOADS_OFF: &str = "artwork_downloads_off";
 /// Every artwork download Desktop starts passes this host-preference check.
 /// A preference that cannot be read keeps downloads off rather than guessing.
 async fn artwork_downloads_allowed(state: &DesktopState) -> bool {
-    let Ok(preferences) = state.preferences.as_ref().map(Clone::clone) else {
+    let Ok(preferences) = &state.preferences else {
         return false;
     };
+    let preferences = preferences.clone();
     blocking_worker(move || Ok(preferences.artwork_downloads()?))
         .await
         .unwrap_or(false)
