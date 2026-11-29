@@ -394,26 +394,7 @@ function DownloadChoicesView({
         )}
       </ActionRow>
       <ActionReviewFailure error={model.error} />
-      {model.choiceWarning && (
-        <p role="status" className="text-sm">
-          {model.choiceWarning}
-        </p>
-      )}
-      {model.result?.download_hold ? (
-        // Core's typed hold leads; its authored note stays in Technical details.
-        <DownloadHoldNotice
-          hold={model.result.download_hold}
-          route={downloadHoldRoute(model.entry)}
-        />
-      ) : null}
-      {model.result &&
-        !model.result.download_hold?.offer_withheld &&
-        (model.result.reason || !model.result.allowed || !model.candidates.length) && (
-          <p role="status">
-            {model.result.reason ||
-              "No downloadable package is currently offered here. Check the upstream project for setup instructions."}
-          </p>
-        )}
+      <DownloadAvailabilityFeedback model={model} />
       {model.result?.allowed && (
         <AvailableDownloadChoices model={model} result={model.result} reviewButton={reviewButton} />
       )}
@@ -431,6 +412,32 @@ function DownloadChoicesView({
         />
       )}
     </section>
+  );
+}
+
+function DownloadAvailabilityFeedback({
+  model: { choiceWarning, result, entry, candidates },
+}: {
+  model: Pick<DownloadChoiceModel, "choiceWarning" | "result" | "entry" | "candidates">;
+}) {
+  const hold = result?.download_hold;
+  return (
+    <>
+      {choiceWarning && (
+        <p role="status" className="text-sm">
+          {choiceWarning}
+        </p>
+      )}
+      {hold && <DownloadHoldNotice hold={hold} route={downloadHoldRoute(entry)} />}
+      {result &&
+        !hold?.offer_withheld &&
+        (result.reason || !result.allowed || !candidates.length) && (
+          <p role="status">
+            {result.reason ||
+              "No downloadable package is currently offered here. Check the upstream project for setup instructions."}
+          </p>
+        )}
+    </>
   );
 }
 
