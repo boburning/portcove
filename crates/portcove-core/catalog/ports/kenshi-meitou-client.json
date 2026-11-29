@@ -60,5 +60,12 @@
       "game_slug": "kenshi",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["kenshi"],
+    "evidence_urls": [
+      "https://github.com/VlcekM/MeitouClient/blob/908089a51282350698631d29767c67715a02db2c/README.md#L15",
+      "https://github.com/VlcekM/MeitouClient/blob/908089a51282350698631d29767c67715a02db2c/README.md#L17"
+    ]
   }
 }

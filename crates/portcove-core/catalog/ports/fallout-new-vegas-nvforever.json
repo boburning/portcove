@@ -22,5 +22,12 @@
       "game_slug": "fallout-new-vegas",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["fallout-new-vegas"],
+    "evidence_urls": [
+      "https://github.com/LootJunkieAzza/NVForever/blob/f4979395fba169961d1de2709ad207ceb08e40b9/README.md#L26",
+      "https://github.com/LootJunkieAzza/NVForever/blob/f4979395fba169961d1de2709ad207ceb08e40b9/README.md#L30"
+    ]
   }
 }

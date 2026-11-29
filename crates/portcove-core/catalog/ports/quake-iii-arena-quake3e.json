@@ -22,5 +22,11 @@
       "game_slug": "quake-iii-arena",
       "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quake-iii-arena"],
+    "evidence_urls": [
+      "https://github.com/ec-/Quake3e/blob/9fa8b4271ec2aa0748844550020e39e5f07a6790/README.md#L5"
+    ]
   }
 }

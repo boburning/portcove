@@ -61,5 +61,12 @@
       "source_editions": []
     },
     "original_game_title": "Star Trek: Voyager – Elite Force"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["elite-force"],
+    "evidence_urls": [
+      "https://github.com/clover-moe/lilium-voyager/blob/51fccb9b01faa8694b00be36a6262ff73b876d5a/README.md#L14",
+      "https://github.com/clover-moe/lilium-voyager/blob/51fccb9b01faa8694b00be36a6262ff73b876d5a/README.md#L27"
+    ]
   }
 }
