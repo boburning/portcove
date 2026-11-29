@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "resident-evil",
-      "evidence_urls": ["https://github.com/jmingardi/REcomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/jmingardi/REcomp",
+        "https://github.com/jmingardi/REcomp/blob/ccf9a8c7a37a382629c7aec9fe3e75d1d03022a6/README.md#L7-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "resident-evil-playstation-usa-slus00170",
+          "title": "Resident Evil (PlayStation USA, SLUS-00170)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/jmingardi/REcomp/blob/ccf9a8c7a37a382629c7aec9fe3e75d1d03022a6/README.md#L7-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Resident Evil"
   }

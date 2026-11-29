@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "digimon-story-sunburst",
-      "evidence_urls": ["https://github.com/aoxzh/digimon-story-sunburst-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/aoxzh/digimon-story-sunburst-recomp",
+        "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/fd0a84865c81bef6bd56df729ff4abe26f16d922/README.md#L51-L63"
+      ],
+      "source_editions": [
+        {
+          "id": "digimon-story-sunburst-nintendo-ds-japan-rev1",
+          "title": "Digimon Story: Sunburst (Nintendo DS Japan, Rev 1)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/fd0a84865c81bef6bd56df729ff4abe26f16d922/README.md#L51-L63"
+          ]
+        }
+      ]
     },
     "original_game_title": "Digimon Story: Sunburst"
   }

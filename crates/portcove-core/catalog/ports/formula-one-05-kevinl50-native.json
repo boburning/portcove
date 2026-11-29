@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "formula-one-05",
-      "evidence_urls": ["https://github.com/KevinL50-sysadmin/F1-05-PC"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/KevinL50-sysadmin/F1-05-PC",
+        "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "formula-one-05-ps2-europe-pal-sces53033",
+          "title": "Formula One 05 (PlayStation 2 Europe, PAL, SCES-53033)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Formula One 05"
   }

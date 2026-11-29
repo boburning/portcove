@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "prince-of-persia-the-sands-of-time",
-      "evidence_urls": ["https://github.com/FulGerNet/rePOP"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/FulGerNet/rePOP",
+        "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "prince-of-persia-the-sands-of-time-xbox-ntsc-retail-5553001d",
+          "title": "Prince of Persia: The Sands of Time (Xbox NTSC retail, 5553001D)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+          ]
+        },
+        {
+          "id": "prince-of-persia-the-sands-of-time-xbox-e3-2003-demo",
+          "title": "Prince of Persia: The Sands of Time (Xbox E3 2003 demo)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+          ]
+        }
+      ]
     },
     "original_game_title": "Prince of Persia: The Sands of Time"
   }
