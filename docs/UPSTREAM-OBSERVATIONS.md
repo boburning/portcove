@@ -554,15 +554,21 @@ artifact publication. Accepted page, validation or Core progress can automatical
 start another operation within that opportunity; each operation keeps its existing
 three-minute admission budget. Request counts and refreshed clocks alone cannot
 authorize another batch. A hosted opportunity's observation step spends at most 1,800 GitHub API
-requests, about a third of the observed hourly allowance, so upstream-health and
-other workflows sharing the token keep capacity. The ceiling is a hard total of
-provider-charged requests. Each batch receives only the remaining allowance, and
-release and registry requests count against it. An authorized `304 Not Modified`
-revalidation that carries GitHub's `x-ratelimit-resource: core` header does not
-consume the primary rate limit, so it is reported as
-`uncharged_conditional_requests` and not charged; every other attempt, including
-a 304 without that header, stays charged. The report's `requests` still counts
-every transport attempt. When the cap is reached after accepted progress, one
+charged requests, about a third of the observed hourly allowance, so
+upstream-health and other workflows sharing the token keep capacity. The ceiling
+is a hard total of provider-charged requests, not of transport attempts. Each
+batch receives only the remaining allowance, and release and registry requests
+count against it. On the release, asset and checksum observation path, a
+token-authorized `304 Not Modified` revalidation that carries GitHub's
+`x-ratelimit-resource: core` header does not consume the primary rate limit, so
+it is reported as `uncharged_conditional_requests` and not charged. Every other
+attempt stays charged, including anonymous 304s, 304s without that header and the
+conditional reads of the identity, mod and popularity lanes; the mod and
+popularity allowances also count attempts. The report's `requests` counts every transport
+attempt, so an opportunity of mostly unchanged sources may make more attempts
+than the ceiling; the deadline, the per-source budget, the fair-source turn and
+the 5% provider reserve still bound it, and GitHub's secondary limits still
+count 304s through the existing deferral. When the cap is reached after accepted progress, one
 final operation may reproject still-fresh, complete GitHub facts for managed
 ports under the current Core policy. It receives zero provider requests and
 uses the existing deadline and handoff limits. It retains the original freshness

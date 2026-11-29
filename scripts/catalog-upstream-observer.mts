@@ -977,8 +977,10 @@ export async function advanceCatalogObservations(
   let unknownSizeResponses = 0;
   // An authorized GitHub REST 304 does not consume the primary rate limit, so
   // it consumes no share of the hosted ceiling either. Admission still counts
-  // every transport attempt; only GitHub's own `core` resource header proves the
-  // response belongs to the shared allowance the ceiling protects.
+  // every transport attempt. Only a token-bearing collector earns the credit
+  // (anonymous 304s are charged), and only GitHub's own `core` resource header
+  // proves the response belongs to the shared allowance the ceiling protects.
+  const authorizedProvider = typeof options.token === "string" && options.token.length > 0;
   let unchargedConditional = 0;
   const chargedRequests = () => requests - unchargedConditional;
   let notifyException = false;
@@ -1030,7 +1032,11 @@ export async function advanceCatalogObservations(
   };
   const observeResponse = (response: Response) => {
     sampleRequestLatency();
-    if (response.status === 304 && response.headers.get("x-ratelimit-resource") === "core")
+    if (
+      authorizedProvider &&
+      response.status === 304 &&
+      response.headers.get("x-ratelimit-resource") === "core"
+    )
       unchargedConditional++;
     const integer = (name: string) => {
       const raw = response.headers.get(name);

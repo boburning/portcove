@@ -8363,7 +8363,7 @@ void test("the stars lane stops enrolling at its bound while existing projects k
 });
 
 void test("authorized GitHub 304 revalidations do not consume the hosted request ceiling", async () => {
-  const run = async (resourceHeader: string | null) => {
+  const run = async (resourceHeader: string | null, authorized = true) => {
     const h = harness(400);
     const ids = new Map<string, number>();
     for (let index = 0; index < 12; index++) {
@@ -8379,6 +8379,7 @@ void test("authorized GitHub 304 revalidations do not consume the hosted request
     let conditional = 0;
     const options = {
       ...h.options,
+      token: authorized ? "fixture-token" : undefined,
       repositoryId: async (source: { repository: string }, transport: { admitRequest(): void }) => {
         transport.admitRequest();
         return ids.get(source.repository)!;
@@ -8436,6 +8437,12 @@ void test("authorized GitHub 304 revalidations do not consume the hosted request
     unproven.second.report.completed_source_keys.length <
       core.second.report.completed_source_keys.length,
   );
+
+  // GitHub charges anonymous conditional requests, so an anonymous 304 stays charged.
+  const anonymous = await run("core", false);
+  assert.ok(anonymous.conditional > 0);
+  assert.equal(anonymous.second.report.uncharged_conditional_requests, 0);
+  assert.ok(anonymous.second.report.requests <= anonymous.limit);
 });
 
 void test("bounded batches charge only provider-charged requests against the opportunity ceiling", async () => {
