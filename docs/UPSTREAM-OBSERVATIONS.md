@@ -1556,9 +1556,12 @@ redirect and held-identity rules. A batched success records the count without a
 validator. A GraphQL quota or availability failure, or a query error that answers
 no project, stops batching for that run and leaves every remaining project to
 REST reads. Each batch request is limited to five seconds so a slow query cannot
-consume the release lanes' time. With batching, the whole
-cohort fits in one opportunity (about 26 requests); without it, initial backfill
-takes about 17 admitted runs. A delivered count is current for seven days after its last success, which
+consume the release lanes' time. At full batches the initial cohort can fit in
+about 26 requests. Partial batches and REST fallback can extend it across
+opportunities. The report counts GraphQL and REST transport admissions
+separately, with submitted and verified project counts and a stop reason when
+GraphQL gives way to REST. A delivered count is current for seven days after
+its last success, which
 covers the observed multi-hour delays of hosted schedules. Each report carries
 complete accounting (`enrolled_projects`, `enrolled_listings`, `observed`,
 `fresh`, `stale_retained`, `unavailable_without_count`, `held_identity`,

@@ -729,6 +729,8 @@ export function validateCatalogObserverCheckpoint(
 }
 
 type SourceResult = Awaited<ReturnType<typeof advanceObservation>>;
+type RepositoryPopularityBatchRead = { reads: Map<string, unknown> } | { unavailable: string };
+
 export interface CatalogObservationOptions extends Pick<
   ObserveOptions,
   "fetch" | "signal" | "sleep" | "token" | "githubScope"
@@ -790,8 +792,8 @@ export interface CatalogObservationOptions extends Pick<
   /**
    * Optional verified GraphQL read of many projects in one admitted request.
    * Returns REST-shaped bodies only for exactly verified projects; omitted
-   * projects stay due for `observeRepositoryPopularity`. `undefined` means
-   * the batch path is unavailable for this run.
+   * projects stay due for `observeRepositoryPopularity`. An unavailable batch
+   * reports a bounded reason and leaves the rest of the lane to REST.
    */
   observeRepositoryPopularityBatch?: (
     subjects: RepositoryPopularityBatchSubject[],
@@ -799,7 +801,7 @@ export interface CatalogObservationOptions extends Pick<
       admitRequest: () => void;
       consumeResponseBytes: (bytes: number | null) => void;
     },
-  ) => Promise<Map<string, unknown> | undefined>;
+  ) => Promise<RepositoryPopularityBatchRead>;
   repositoryPopularityRequestLimit?: number;
   readmeProjectId?: (
     slug: string,
@@ -2031,6 +2033,13 @@ export async function advanceCatalogObservations(
         requests: number;
         due: number;
         capacity_blocked: boolean;
+        rest_requests: number;
+        graphql: {
+          requests: number;
+          submitted_projects: number;
+          verified_projects: number;
+          stopped: string | null;
+        };
       })
     | undefined;
   let stagedPopularity:
@@ -2066,6 +2075,7 @@ export async function advanceCatalogObservations(
     };
     const admissible = due;
     const batched = new Set<string>();
+    const graphql = { requests: 0, submitted_projects: 0, stopped: null as string | null };
     if (options.observeRepositoryPopularityBatch) {
       // Leave room for at least one REST read and its ID-bound follow-up.
       for (
@@ -2081,25 +2091,36 @@ export async function advanceCatalogObservations(
           .slice(offset, offset + repositoryPopularityBatchSize)
           .filter((subject) => withinBound(subject.key));
         if (chunk.length === 0) continue;
-        let reads: Map<string, unknown> | undefined;
+        let batch: RepositoryPopularityBatchRead;
         try {
-          reads = await options.observeRepositoryPopularityBatch(
+          batch = await options.observeRepositoryPopularityBatch(
             chunk.map(({ key, slug }) => ({
               key,
               slug,
               pinnedId: progress[key]?.repository_id ?? null,
             })),
-            { admitRequest: () => admitRequest("graphql"), consumeResponseBytes },
+            {
+              admitRequest: () => {
+                admitRequest("graphql");
+                graphql.requests++;
+                graphql.submitted_projects += chunk.length;
+              },
+              consumeResponseBytes,
+            },
           );
         } catch (cause) {
           if (!(cause instanceof ObservationFailure)) throw cause;
           if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+          graphql.stopped = cause.rule;
           // The REST path below still runs within its own allowance.
           break;
         }
-        if (!reads) break;
+        if ("unavailable" in batch) {
+          graphql.stopped = batch.unavailable;
+          break;
+        }
         for (const subject of chunk) {
-          const body = reads.get(subject.key);
+          const body = batch.reads.get(subject.key);
           if (body === undefined || !withinBound(subject.key)) continue;
           const previous = progress[subject.key];
           progress[subject.key] = recordRepositoryPopularityAttempt(
@@ -2157,6 +2178,8 @@ export async function advanceCatalogObservations(
       requests: requests - before,
       due: due.length - attempts.length,
       capacity_blocked: popularityCapacityBlocked,
+      rest_requests: requests - before - graphql.requests,
+      graphql: { ...graphql, verified_projects: batched.size },
     };
   }
   const projectBound = async (

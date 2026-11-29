@@ -811,15 +811,16 @@ export async function runCatalogUpstreams(
               ? {
                   observeRepositoryPopularityBatch: async (subjects, account) => {
                     const quota = launcherRootAvailability.rate;
+                    if (launcherRootAvailability.unavailable)
+                      return { unavailable: "shared-provider-unavailable" };
                     if (
-                      launcherRootAvailability.unavailable ||
                       (githubScope.deferral.primary.get("graphql") ?? 0) > Date.now() ||
                       (quota?.limit != null &&
                         quota.remaining != null &&
                         quota.remaining <= Math.max(1, Math.ceil(quota.limit * 0.05)) &&
                         Date.parse(quota.resetAt ?? "") > now())
                     )
-                      return undefined;
+                      return { unavailable: "shared-quota-reserve" };
                     const client = await createGitHubClient({
                       credential: { kind: "explicit", token: observationToken },
                       // A slow batch must not consume the release lanes' time;
@@ -867,10 +868,12 @@ export async function runCatalogUpstreams(
                       // Partial GraphQL errors (for example one missing
                       // repository) still verify every answered alias; an
                       // error that answered nothing stops batching this run.
-                      if (response.status !== 200 || !isRecord(envelope)) return undefined;
+                      if (response.status !== 200 || !isRecord(envelope))
+                        return { unavailable: "invalid-response" };
                       const reads = verifiedRepositoryPopularityReads(subjects, envelope.data);
-                      if (envelope.errors !== undefined && reads.size === 0) return undefined;
-                      return reads;
+                      if (envelope.errors !== undefined && reads.size === 0)
+                        return { unavailable: "no-verified-aliases" };
+                      return { reads };
                     } catch (error) {
                       if (accountingFailure) throw accountingFailure;
                       if (!(error instanceof GitHubApiError)) throw error;
@@ -890,7 +893,7 @@ export async function runCatalogUpstreams(
                       }
                       if (error.status === 401 || error.status === 403)
                         launcherRootAvailability.unavailable = true;
-                      return undefined;
+                      return { unavailable: error.code };
                     }
                   },
                 }
