@@ -280,8 +280,8 @@ it("describes a platform hold as this device, not every device", async () => {
 it.each([
   [
     "releases",
-    "Portcove can’t download some releases of this game.",
-    "This doesn’t apply to the game’s other releases.",
+    "Portcove can’t download some versions of this game.",
+    "This doesn’t apply to other versions.",
   ],
   [
     "packages",
@@ -341,7 +341,7 @@ it("renders an unheld listing exactly as before", async () => {
 });
 
 it.each([
-  [undefined, "Check the project’s website for other ways to get the game."],
+  [undefined, "See the project’s website for setup."],
   ["https://example.com/abuse/setup", "Follow the project’s setup guide to get the game."],
 ] as const)(
   "names only a route that exists when Core refuses an existing installation (guide %s)",

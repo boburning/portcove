@@ -73,7 +73,7 @@ it("names the scope Core reported and the route that still works", () => {
     "Follow the project’s setup guide to get the game.",
   );
   expect(downloadHoldCopy(t, hold(), "project-website").next).toBe(
-    "Check the project’s website for other ways to get the game.",
+    "See the project’s website for setup.",
   );
   // A registered player is never sent elsewhere for the game they have.
   for (const extent of ["listing", "platform", "releases"] as const)
@@ -88,8 +88,8 @@ it("names the scope Core reported and the route that still works", () => {
   const scoped = [
     [
       "releases",
-      "Portcove can’t download some releases of this game.",
-      "This doesn’t apply to the game’s other releases.",
+      "Portcove can’t download some versions of this game.",
+      "This doesn’t apply to other versions.",
     ],
     [
       "packages",

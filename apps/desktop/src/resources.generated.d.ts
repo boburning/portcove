@@ -1947,14 +1947,14 @@ export default interface Resources {
         "listing": "Portcove can’t download this game.",
         "packages": "Portcove can’t download some packages for this game.",
         "platform": "Portcove can’t download this game on this device.",
-        "releases": "Portcove can’t download some releases of this game.",
+        "releases": "Portcove can’t download some versions of this game.",
         "reviewedPackagesOnly": "Portcove can download only reviewed packages for this game."
       },
       "next": {
         "existing": "If you already have the game, choose Use an existing installation.",
         "otherPackages": "This doesn’t apply to the game’s other packages.",
-        "otherReleases": "This doesn’t apply to the game’s other releases.",
-        "projectWebsite": "Check the project’s website for other ways to get the game.",
+        "otherReleases": "This doesn’t apply to other versions.",
+        "projectWebsite": "See the project’s website for setup.",
         "registered": "Your current installation stays as it is.",
         "reviewedPackages": "This doesn’t apply to packages Portcove has reviewed.",
         "setupGuide": "Follow the project’s setup guide to get the game."

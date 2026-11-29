@@ -1178,9 +1178,9 @@ names the listing's setup guide or the project's website, whichever exists. A
 registered installation keeps its own header; its download check says the
 current installation stays as it is. The header explanation and **Download from
 upstream** use the same reason-coded copy, and the authored explanation and
-tracking issue stay in a closed **Technical details** disclosure. A release or
+tracking issue stay in a closed **Technical details** disclosure. A version or
 package hold keeps **Set up game** and the download offer, and states only which
-part the hold covers, because Core does not know whether another release or
+part the hold covers, because Core does not know whether another version or
 package is available (#9503).
 Creating a Portcove-managed copy retains the exact installed version
 in workspace feedback. If Portcove cannot refresh the library, the player can
