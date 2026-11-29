@@ -6,6 +6,8 @@ import { providerThumbnailUrl } from "../artwork-cache";
 export const maximumProviderThumbnails = 240;
 const shown = new Map<string, string>();
 const pending = new Map<string, Promise<string | undefined>>();
+/** Images that could not be shown this session, so scrolling does not request them again. */
+const failed = new Set<string>();
 
 function remember(key: string, image: string) {
   shown.delete(key);
@@ -31,7 +33,18 @@ function load(provider: string, url: string, generation: number) {
         remember(key, image);
         return image;
       },
-      () => undefined,
+      (error: unknown) => {
+        // Turning downloads back on should load the image on its next view.
+        const off =
+          typeof error === "object" &&
+          error !== null &&
+          "details" in error &&
+          typeof error.details === "object" &&
+          error.details !== null &&
+          "artwork_downloads_off" in error.details;
+        if (!off) failed.add(key);
+        return undefined;
+      },
     )
     .finally(() => pending.delete(key));
   pending.set(key, request);
@@ -42,6 +55,7 @@ function load(provider: string, url: string, generation: number) {
 export function resetProviderArtwork() {
   shown.clear();
   pending.clear();
+  failed.clear();
 }
 
 /**
@@ -75,7 +89,7 @@ export function useProviderArtwork(
   }, [active, key, observable]);
 
   useEffect(() => {
-    if (!url || !key || !visible || shown.has(key)) return;
+    if (!url || !key || !visible || shown.has(key) || failed.has(key)) return;
     let current = true;
     void load(provider, url, generation).then((next) => {
       if (current && next) setLoaded({ key, image: next });

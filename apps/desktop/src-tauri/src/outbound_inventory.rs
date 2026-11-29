@@ -4,15 +4,14 @@
 
 use std::path::{Path, PathBuf};
 
-/// Code that starts an outbound HTTP or socket client.
-const NETWORK_CLIENT_MARKERS: [&str; 12] = [
-    "reqwest::Client::builder",
-    "reqwest::Client::new",
-    "reqwest::blocking::Client::builder",
-    "reqwest::blocking::Client::new",
+/// Code that starts an outbound HTTP or socket client, including a client
+/// type imported by name (`use reqwest::blocking::Client; Client::builder()`).
+const NETWORK_CLIENT_MARKERS: [&str; 10] = [
+    "Client::builder(",
+    "Client::new(",
+    "ClientBuilder::new(",
     "reqwest::get(",
     "reqwest::blocking::get(",
-    "ClientBuilder::new(",
     "ureq::",
     "hyper::client",
     "TcpStream::connect",
@@ -20,8 +19,8 @@ const NETWORK_CLIENT_MARKERS: [&str; 12] = [
     "updater_builder(",
 ];
 
-/// Code that hands a URL to the system browser or another program.
-const HANDOFF_MARKERS: [&str; 1] = ["open_host_target("];
+/// Code that hands a URL or path to the system browser or file manager.
+const HANDOFF_MARKERS: [&str; 3] = ["open_host_target(", "\"xdg-open\"", "\"explorer.exe\""];
 
 /// HTTP client crates; a shipped crate that depends on one is a network owner.
 const HTTP_CLIENT_CRATES: [&str; 8] = [
@@ -107,7 +106,9 @@ fn rust_sources(root: &Path, found: &mut Vec<PathBuf>) {
 
 /// Production text only: everything before the first `#[cfg(test)]` module.
 fn production_text(path: &Path) -> String {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     match text.find("#[cfg(test)]\nmod tests") {
         Some(end) => text[..end].to_owned(),
         None => text,
@@ -136,15 +137,9 @@ fn uncited(markers: &[&str], inventory: &str) -> Vec<String> {
             markers.iter().any(|marker| text.contains(marker))
         })
         .map(|path| relative(path, &root))
-        .filter(|path| {
-            let short = path
-                .split_once("/src/")
-                .map_or(path.as_str(), |(_, rest)| rest);
-            let file = path.rsplit('/').next().unwrap_or(path);
-            !(inventory.contains(path.as_str())
-                || inventory.contains(&format!("`{short}`"))
-                || inventory.contains(&format!("`{file}`")))
-        })
+        // Only the full repository path counts, so a common name such as
+        // `lib.rs` cited for one crate never covers another.
+        .filter(|path| !inventory.contains(path.as_str()))
         .collect::<Vec<_>>();
     missing.sort();
     missing

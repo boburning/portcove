@@ -201,6 +201,32 @@ fn evict(root: &Path, incoming: u64) -> Result<()> {
     Ok(())
 }
 
+/// Removes every cached mod thumbnail; returns the files and bytes removed.
+pub(crate) fn clear_cache(library: &Library) -> Result<(u64, u64)> {
+    let root = cache_root(library)?;
+    let Ok(entries) = fs::read_dir(&root) else {
+        return Ok((0, 0));
+    };
+    let (mut files, mut bytes) = (0, 0_u64);
+    for entry in entries {
+        let entry = entry?;
+        let metadata = fs::symlink_metadata(entry.path())?;
+        let name = entry.file_name();
+        let ours = name.to_str().is_some_and(|name| {
+            name.starts_with("pending-")
+                || name.strip_suffix(".png").is_some_and(|stem| {
+                    stem.len() == 64 && stem.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })
+        });
+        if ours && metadata.is_file() {
+            fs::remove_file(entry.path())?;
+            files += 1;
+            bytes = bytes.saturating_add(metadata.len());
+        }
+    }
+    Ok((files, bytes))
+}
+
 fn fetch_original(url: &reqwest::Url) -> Result<Vec<u8>> {
     // The shared artwork client sends no credentials, keeps no cookies and
     // refuses redirects, so a provider cannot move the request elsewhere.
@@ -341,6 +367,17 @@ mod tests {
             cache_key("thunderstore", &url),
             cache_key("gamebanana", &url)
         );
+    }
+
+    #[test]
+    fn clearing_the_cache_removes_only_cached_thumbnails() {
+        let (_directory, library) = library();
+        let root = cache_root(&library).unwrap();
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join(format!("{:064x}.png", 1)), vec![0; 8]).unwrap();
+        fs::write(root.join("unrelated.txt"), b"kept").unwrap();
+        assert_eq!(clear_cache(&library).unwrap(), (1, 8));
+        assert!(root.join("unrelated.txt").exists());
     }
 
     #[test]

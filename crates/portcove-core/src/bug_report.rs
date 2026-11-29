@@ -272,10 +272,14 @@ fn ends_folder_name(character: char) -> bool {
 /// unterminated `/home/alice and more` takes only `alice`).
 fn folder_name_length(rest: &str) -> usize {
     let line = rest.split(['\n', '\r']).next().unwrap_or_default();
-    if let Some(separator) = line.find(['/', '\\'])
-        && !line[..separator].contains(ends_folder_name)
-    {
-        return separator;
+    if let Some(separator) = line.find(['/', '\\']) {
+        let name = &line[..separator];
+        // `Alice Smith\x` is one folder; `alice, then /tmp` is prose.
+        let prose =
+            name.contains(char::is_whitespace) && name.contains([',', ';', '(', ')', '[', ']']);
+        if !name.contains(ends_folder_name) && !prose {
+            return separator;
+        }
     }
     line.find(|character: char| {
         character.is_whitespace()
@@ -287,8 +291,9 @@ fn folder_name_length(rest: &str) -> usize {
 }
 
 /// Replaces the account folder in `X:\Users\<name>`, `/home/<name>` and
-/// `/Users/<name>` with `<user>`, whoever's profile it is. The player's own home
-/// directory has already become `<home>` by this point.
+/// `/Users/<name>` with `<user>`, whoever's profile it is, including Windows
+/// paths written with escaped separators (`C:\\Users\\<name>`, as in JSON or
+/// debug output). The player's own home directory is already `<home>` here.
 fn redact_profile_names(text: &str) -> String {
     let canonical = text.replace('\\', "/").to_ascii_lowercase();
     let bytes = canonical.as_bytes();
@@ -296,52 +301,60 @@ fn redact_profile_names(text: &str) -> String {
     let mut cursor = 0;
     while cursor < canonical.len() {
         let rest = &canonical[cursor..];
-        let Some(offset) = rest
-            .find("/users/")
+        let Some((offset, word)) = [("users/", 5), ("home/", 4)]
             .into_iter()
-            .chain(rest.find("/home/"))
+            .filter_map(|(pattern, length)| rest.find(pattern).map(|offset| (offset, length)))
             .min()
         else {
             break;
         };
         let start = cursor + offset;
-        let prefix_end = start
-            + if canonical[start..].starts_with("/users/") {
-                7
-            } else {
-                6
-            };
+        cursor = start + 1;
+        // One separator before the folder, or two for an escaped Windows path.
+        let separators = match (start.checked_sub(1), start.checked_sub(2)) {
+            (Some(one), Some(two)) if bytes[one] == b'/' && bytes[two] == b'/' => 2,
+            (Some(one), _) if bytes[one] == b'/' => 1,
+            _ => continue,
+        };
+        let after = start + word;
+        let separator_run = bytes[after..]
+            .iter()
+            .take_while(|byte| **byte == b'/')
+            .count();
+        if separator_run != separators {
+            continue;
+        }
+        let root = start - separators;
+        let drive = root >= 2
+            && bytes[root - 1] == b':'
+            && bytes[root - 2].is_ascii_alphabetic()
+            && (root == 2 || !is_word(char::from(bytes[root - 3])));
         // `C:/Users/…` (any drive, also after `\\?\`) or a root-level `/home/…`
         // or `/Users/…`; `/srv/home/…` and `Documents/Users/…` are not profiles.
-        let rooted = match start {
-            0 => true,
-            _ if bytes[start - 1] == b':' => {
-                start >= 2
-                    && bytes[start - 2].is_ascii_alphabetic()
-                    && (start == 2 || !is_word(char::from(bytes[start - 3])))
-            }
-            _ => {
-                let before = char::from(bytes[start - 1]);
-                !is_word(before) && !matches!(before, '/' | '.' | '-' | '~')
-            }
-        };
-        cursor = start + 1;
+        let rooted = drive
+            || (separators == 1
+                && (root == 0 || {
+                    let before = char::from(bytes[root - 1]);
+                    !is_word(before) && !matches!(before, '/' | '.' | '-' | '~' | ':')
+                }));
         if !rooted {
             continue;
         }
-        let length = folder_name_length(&text[prefix_end..]);
-        let name = canonical[prefix_end..prefix_end + length].trim_end_matches('.');
+        let name_start = after + separators;
+        let length = folder_name_length(&text[name_start..]);
+        let name = canonical[name_start..name_start + length].trim_end_matches('.');
         if name.is_empty() || name.starts_with('<') || SHARED_PROFILE_FOLDERS.contains(&name) {
             continue;
         }
-        ranges.push((prefix_end, prefix_end + name.len()));
-        cursor = prefix_end + name.len();
+        ranges.push((name_start, name_start + name.len()));
+        cursor = name_start + name.len();
     }
     splice(text, &ranges, "<user>")
 }
 
 /// Replaces the server and share of a Windows network path, `\\server\share`
-/// or `\\?\UNC\server\share`, which can name a home network or workplace.
+/// or `\\?\UNC\server\share`, which can name a home network or workplace. The
+/// escaped form `\\\\server\\share` is recognized too.
 fn redact_network_locations(text: &str) -> String {
     let mut output = String::with_capacity(text.len());
     let mut remaining = text;
@@ -353,16 +366,19 @@ fn redact_network_locations(text: &str) -> String {
             .chars()
             .next_back()
             .is_none_or(|previous| !(is_word(previous) || matches!(previous, ':' | '\\' | '/')));
-        if !starts_path {
-            output.push_str(&candidate[..2]);
-            remaining = &candidate[2..];
+        let run = candidate.bytes().take_while(|byte| *byte == b'\\').count();
+        if !starts_path || !matches!(run, 2 | 4) {
+            output.push_str(&candidate[..run]);
+            remaining = &candidate[run..];
             continue;
         }
-        let mut prefix = &candidate[..2];
-        let mut rest = &candidate[2..];
-        if rest
-            .get(..6)
-            .is_some_and(|device| device.eq_ignore_ascii_case(r"?\UNC\"))
+        let separator = &candidate[..run / 2];
+        let mut prefix = &candidate[..run];
+        let mut rest = &candidate[run..];
+        if run == 2
+            && rest
+                .get(..6)
+                .is_some_and(|device| device.eq_ignore_ascii_case(r"?\UNC\"))
         {
             prefix = &candidate[..8];
             rest = &candidate[8..];
@@ -372,15 +388,16 @@ fn redact_network_locations(text: &str) -> String {
                 !(character.is_alphanumeric() || matches!(character, '.' | '-' | '_' | '$'))
             })
             .unwrap_or(rest.len());
-        if host == 0 || !rest[host..].starts_with('\\') {
-            output.push_str(&candidate[..2]);
-            remaining = &candidate[2..];
+        if host == 0 || !rest[host..].starts_with(separator) {
+            output.push_str(&candidate[..run]);
+            remaining = &candidate[run..];
             continue;
         }
-        let share_rest = &rest[host + 1..];
+        let share_rest = &rest[host + separator.len()..];
         let share = folder_name_length(share_rest);
         output.push_str(prefix);
-        output.push_str("<host>\\");
+        output.push_str("<host>");
+        output.push_str(separator);
         if share > 0 {
             output.push_str("<share>");
         }
@@ -955,7 +972,6 @@ mod tests {
             "https://github.com/users/alice and //cdn.example/x",
             "/srv/home/alice/x and Documents/Users/bob",
             r"C:\Users\Public\Desktop and /Users/Shared/x",
-            r"an escaped C:\\Users\\x path",
             "tabs\\nnewline",
         ] {
             assert_eq!(redact_report_text(unchanged, &none), unchanged);
@@ -963,6 +979,15 @@ mod tests {
         assert_eq!(
             redact_report_text("in /home/alice and more", &none),
             "in /home/<user> and more"
+        );
+        assert_eq!(
+            redact_report_text("see /home/alice, then /tmp/x", &none),
+            "see /home/<user>, then /tmp/x"
+        );
+        // Escaped separators, as in JSON or debug output.
+        assert_eq!(
+            redact_report_text(r#"{"path":"C:\\Users\\Alice\\x"} \\\\nas\\games\\a"#, &none),
+            r#"{"path":"C:\\Users\\<user>\\x"} \\\\<host>\\<share>\\a"#
         );
         assert_eq!(
             redact_report_text(r"see C:\Users\Alice Smith\x.", &none),

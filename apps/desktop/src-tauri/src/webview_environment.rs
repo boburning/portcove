@@ -241,6 +241,12 @@ mod tests {
             assert!(window.additional_browser_args.is_none(), "{}", window.label);
             assert!(window.proxy_url.is_none(), "{}", window.label);
             assert!(!window.browser_extensions_enabled, "{}", window.label);
+            assert_eq!(
+                window.scroll_bar_style,
+                tauri::utils::config::ScrollBarStyle::Default,
+                "{}",
+                window.label
+            );
         }
     }
 
