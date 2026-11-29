@@ -5049,3 +5049,20 @@ void test("a listing-only port reuses exact edition evidence for its own mod sou
   assert.equal(ambiguous.has(conflictingId), true);
   assert.equal(ambiguous.has(recipient.id), false);
 });
+
+void test("the scheduled game media receipt honours the shared due-identity bound", async () => {
+  const { readScheduledGameMediaProposal } = await import("./listing-scheduled-game-media.mts");
+  const { scheduledGameMediaDueLimit } = await import("./scheduled-game-media-bound.mts");
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `subject-${index}`);
+  const receipt = (count: number) => ({
+    format_version: 1,
+    selected_ids: ids(count),
+    additions: [],
+  });
+  assert.equal(scheduledGameMediaDueLimit, 80);
+  assert.deepEqual(
+    readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit)).selected_ids,
+    ids(scheduledGameMediaDueLimit),
+  );
+  assert.throws(() => readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit + 1)));
+});
