@@ -182,10 +182,10 @@ mod tests {
     fn only_reviewed_shipped_crates_depend_on_an_http_client() {
         let root = repository();
         let mut owners = Vec::new();
-        for manifest in SHIPPED_SOURCE_ROOTS
-            .iter()
-            .map(|source| source.trim_end_matches("/src").to_owned() + "/Cargo.toml")
-        {
+        for manifest in SHIPPED_SOURCE_ROOTS.iter().map(|source| {
+            let (krate, _) = source.rsplit_once('/').expect("source roots end in src");
+            format!("{krate}/Cargo.toml")
+        }) {
             let text = std::fs::read_to_string(root.join(&manifest)).unwrap();
             // Only build and runtime dependencies are shipped.
             let shipped = text
