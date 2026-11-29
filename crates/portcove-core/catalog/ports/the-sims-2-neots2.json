@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Asli-s/NeoTS2"],
       "source_editions": []
     },
-    "original_game_title": "The Sims 2"
+    "original_game_title": "The Sims 2",
+    "artwork": {
+      "game_id": 224,
+      "cover_id": 157613,
+      "image_id": "co3dm5",
+      "image_sha256": "e7bca918ef52f67bfb0195d11dc63784b0fed743520c8bcf01eb812538dfbb48",
+      "game_slug": "the-sims-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

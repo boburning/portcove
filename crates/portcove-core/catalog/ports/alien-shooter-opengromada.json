@@ -23,6 +23,14 @@
         }
       ]
     },
-    "original_game_title": "Alien Shooter"
+    "original_game_title": "Alien Shooter",
+    "artwork": {
+      "game_id": 8634,
+      "cover_id": 161806,
+      "image_id": "co3gum",
+      "image_sha256": "cee8e66f9d94c06df08e22f1dfa0940cb38860d97e1e5cdf9aaa821843e7e45a",
+      "game_slug": "alien-shooter",
+      "match_kind": "underlying-game"
+    }
   }
 }

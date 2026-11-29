@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/opentestdriveunlimited/OpenTestDriveUnlimited"],
       "source_editions": []
     },
-    "original_game_title": "Test Drive Unlimited"
+    "original_game_title": "Test Drive Unlimited",
+    "artwork": {
+      "game_id": 7215,
+      "cover_id": 100409,
+      "image_id": "co25h5",
+      "image_sha256": "282cf4f0a05698389089951aff651933f238468a09bc55c9ca02b1082742749d",
+      "game_slug": "test-drive-unlimited",
+      "match_kind": "underlying-game"
+    }
   }
 }

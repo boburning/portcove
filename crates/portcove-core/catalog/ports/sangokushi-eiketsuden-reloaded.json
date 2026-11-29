@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jeiel85/eiketsuden-reloaded"],
       "source_editions": []
     },
-    "original_game_title": "Sangokushi Eiketsuden"
+    "original_game_title": "Sangokushi Eiketsuden",
+    "artwork": {
+      "game_id": 55809,
+      "cover_id": 432484,
+      "image_id": "co99pg",
+      "image_sha256": "14ff808c4a7cf31fb8549b89ceaf471d99a3193c2addb559772949298b25bca7",
+      "game_slug": "sangokushi-eiketsuden",
+      "match_kind": "underlying-game"
+    }
   }
 }

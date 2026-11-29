@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/retrogameworld/Forgotten-Sands-Recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Prince of Persia: The Forgotten Sands"
+    "original_game_title": "Prince of Persia: The Forgotten Sands",
+    "artwork": {
+      "game_id": 2468,
+      "cover_id": 116666,
+      "image_id": "co2i0q",
+      "image_sha256": "29c56745ba99e81b8d845676da20109dde7cbb4ddc89d93e07006564d9e111a1",
+      "game_slug": "prince-of-persia-the-forgotten-sands",
+      "match_kind": "underlying-game"
+    }
   }
 }

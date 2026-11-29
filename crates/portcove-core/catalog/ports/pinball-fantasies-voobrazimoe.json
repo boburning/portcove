@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Pinball Fantasies"
+    "original_game_title": "Pinball Fantasies",
+    "artwork": {
+      "game_id": 6023,
+      "cover_id": 114644,
+      "image_id": "co2ggk",
+      "image_sha256": "0a716d697158385be34e88628821029c4ee373fbb39ba156aed2409ac2ad9eb7",
+      "game_slug": "pinball-fantasies",
+      "match_kind": "underlying-game"
+    }
   }
 }

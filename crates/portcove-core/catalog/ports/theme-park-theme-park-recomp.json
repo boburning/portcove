@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Theme Park"
+    "original_game_title": "Theme Park",
+    "artwork": {
+      "game_id": 283,
+      "cover_id": 440412,
+      "image_id": "co9fto",
+      "image_sha256": "daaa4948f00aa46be21dce41db681bb14650ac169992db66aea5c06de7793833",
+      "game_slug": "theme-park",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Rampage 2: Universal Tour"
+    "original_game_title": "Rampage 2: Universal Tour",
+    "artwork": {
+      "game_id": 3583,
+      "cover_id": 154520,
+      "image_id": "co3b88",
+      "image_sha256": "ef69d773d71ff2e96e1f7dfd1cd0bc47f84a0caeb599231cbbe2b206be3c878c",
+      "game_slug": "rampage-2-universal-tour",
+      "match_kind": "underlying-game"
+    }
   }
 }

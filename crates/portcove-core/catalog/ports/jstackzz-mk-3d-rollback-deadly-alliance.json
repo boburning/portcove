@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
       "source_editions": []
     },
-    "original_game_title": "Mortal Kombat: Deadly Alliance"
+    "original_game_title": "Mortal Kombat: Deadly Alliance",
+    "artwork": {
+      "game_id": 1612,
+      "cover_id": 94047,
+      "image_id": "co20kf",
+      "image_sha256": "9e0cd0984da92957410e036e7322009c1897230376c33e46e4ad36c16195e3af",
+      "game_slug": "mortal-kombat-deadly-alliance",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/adrbn/bo2-mac"],
       "source_editions": []
     },
-    "original_game_title": "Call of Duty: Black Ops II"
+    "original_game_title": "Call of Duty: Black Ops II",
+    "artwork": {
+      "game_id": 1122,
+      "cover_id": 88879,
+      "image_id": "co1wkv",
+      "image_sha256": "9ebc6c93c2a53f9c744799fb600ae7769f80f888f02ab131505b477b7c21b574",
+      "game_slug": "call-of-duty-black-ops-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

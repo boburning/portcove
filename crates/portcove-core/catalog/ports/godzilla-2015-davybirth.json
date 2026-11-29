@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "GODZILLA"
+    "original_game_title": "GODZILLA",
+    "artwork": {
+      "game_id": 8731,
+      "cover_id": 134606,
+      "image_id": "co2vv2",
+      "image_sha256": "34f87fb136addc2e2d908f87acd4dc45f41cc910df1939ef0a480c3cd49abead",
+      "game_slug": "godzilla-the-game--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

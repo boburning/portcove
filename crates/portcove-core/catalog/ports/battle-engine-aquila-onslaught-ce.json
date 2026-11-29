@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/dlprentice/onslaught-ce"],
       "source_editions": []
     },
-    "original_game_title": "Battle Engine Aquila"
+    "original_game_title": "Battle Engine Aquila",
+    "artwork": {
+      "game_id": 5741,
+      "cover_id": 181497,
+      "image_id": "co3w1l",
+      "image_sha256": "6dec3ffa02cec6b77e8439f9518eb630020f895a01b3b0298b5545e869167eb1",
+      "game_slug": "battle-engine-aquila",
+      "match_kind": "underlying-game"
+    }
   }
 }

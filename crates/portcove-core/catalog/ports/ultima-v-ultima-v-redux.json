@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Ultima V"
+    "original_game_title": "Ultima V",
+    "artwork": {
+      "game_id": 428453,
+      "cover_id": 621362,
+      "image_id": "codbg2",
+      "image_sha256": "fc513aeadb528c5bf46e46af3d09621d68744ee3e57899ac49bcb618da0a7620",
+      "game_slug": "ultima-v-warriors-of-destiny--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

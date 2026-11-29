@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Senjin Aleste"
+    "original_game_title": "Senjin Aleste",
+    "artwork": {
+      "game_id": 165428,
+      "cover_id": 173242,
+      "image_id": "co3poa",
+      "image_sha256": "1184c3b87f7ed36504010eaff5603acb1da2dea57acb4d8bbd1398dff3e39ef4",
+      "game_slug": "senjin-aleste",
+      "match_kind": "underlying-game"
+    }
   }
 }

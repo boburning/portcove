@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Drakengard"
+    "original_game_title": "Drakengard",
+    "artwork": {
+      "game_id": 11635,
+      "cover_id": 200193,
+      "image_id": "co4agx",
+      "image_sha256": "d00597cc082e76a67df129f4f38f1dda8e0fb3f9c914692bea9572b36ce78eee",
+      "game_slug": "drakengard",
+      "match_kind": "underlying-game"
+    }
   }
 }

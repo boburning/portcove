@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Crash Bandicoot 2: Cortex Strikes Back"
+    "original_game_title": "Crash Bandicoot 2: Cortex Strikes Back",
+    "artwork": {
+      "game_id": 1186,
+      "cover_id": 376985,
+      "image_id": "co82vt",
+      "image_sha256": "b28aec1d921e30d7321767e5cdd69be46340bb0df5ab1cd1e0dd8b6ba7e82692",
+      "game_slug": "crash-bandicoot-2-cortex-strikes-back",
+      "match_kind": "underlying-game"
+    }
   }
 }

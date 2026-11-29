@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Ihor-Ihorevych/r3paro"],
       "source_editions": []
     },
-    "original_game_title": "Harry Potter and the Prisoner of Azkaban"
+    "original_game_title": "Harry Potter and the Prisoner of Azkaban",
+    "artwork": {
+      "game_id": 3943,
+      "cover_id": 93805,
+      "image_id": "co20dp",
+      "image_sha256": "877ca41f3b588fb330d132e9859fd9838b3ed4c74aceca6c07dfeed4610b35da",
+      "game_slug": "harry-potter-and-the-prisoner-of-azkaban",
+      "match_kind": "underlying-game"
+    }
   }
 }

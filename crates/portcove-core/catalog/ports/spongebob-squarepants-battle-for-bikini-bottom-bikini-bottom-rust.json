@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Ray-m-w/Bikini-Bottom-Rust"],
       "source_editions": []
     },
-    "original_game_title": "SpongeBob SquarePants: Battle for Bikini Bottom"
+    "original_game_title": "SpongeBob SquarePants: Battle for Bikini Bottom",
+    "artwork": {
+      "game_id": 2765,
+      "cover_id": 164545,
+      "image_id": "co3iyp",
+      "image_sha256": "d260f6cca88e73ff5f4adda98d4f363586071f59bf3874820d82ccb9db946b8e",
+      "game_slug": "spongebob-squarepants-battle-for-bikini-bottom",
+      "match_kind": "underlying-game"
+    }
   }
 }

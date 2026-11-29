@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Tony Hawk's Pro Skater 2"
+    "original_game_title": "Tony Hawk's Pro Skater 2",
+    "artwork": {
+      "game_id": 259743,
+      "cover_id": 320872,
+      "image_id": "co6vl4",
+      "image_sha256": "d9c3616fb8887d0d99ea35471e2895db7698d8d3333b87637935440b942d3b6a",
+      "game_slug": "tony-hawks-pro-skater-2--4",
+      "match_kind": "underlying-game"
+    }
   }
 }

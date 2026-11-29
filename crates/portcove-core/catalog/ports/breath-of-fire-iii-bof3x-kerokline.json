@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/kerokline/BreathOfFire3PCPort"],
       "source_editions": []
     },
-    "original_game_title": "Breath of Fire III"
+    "original_game_title": "Breath of Fire III",
+    "artwork": {
+      "game_id": 18055,
+      "cover_id": 445732,
+      "image_id": "co9jxg",
+      "image_sha256": "ffe95e11b1d3571c34518e559f0ae14e6ed6ace92fa885fa94239cb3b4f45d78",
+      "game_slug": "breath-of-fire-iii",
+      "match_kind": "underlying-game"
+    }
   }
 }

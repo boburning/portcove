@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Dave Mirra Freestyle BMX"
+    "original_game_title": "Dave Mirra Freestyle BMX",
+    "artwork": {
+      "game_id": 26012,
+      "cover_id": 343115,
+      "image_id": "co7cqz",
+      "image_sha256": "8ddf87ad170cec3ba09ac6d675c18f0903ed9b791d1a75a6f524d57168084a84",
+      "game_slug": "dave-mirra-freestyle-bmx",
+      "match_kind": "underlying-game"
+    }
   }
 }

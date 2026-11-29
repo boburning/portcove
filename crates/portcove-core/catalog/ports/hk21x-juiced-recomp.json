@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/hk21x/juiced-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Juiced"
+    "original_game_title": "Juiced",
+    "artwork": {
+      "game_id": 5870,
+      "cover_id": 78913,
+      "image_id": "co1ow1",
+      "image_sha256": "65a787e560b8c2d1fecfb44dc9871a5efe351ab7e5469cc83536a08aafff0ae1",
+      "game_slug": "juiced",
+      "match_kind": "underlying-game"
+    }
   }
 }

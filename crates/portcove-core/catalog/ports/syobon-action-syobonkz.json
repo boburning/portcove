@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/M0REKZ/SyobonKZ"],
       "source_editions": []
     },
-    "original_game_title": "Syobon Action"
+    "original_game_title": "Syobon Action",
+    "artwork": {
+      "game_id": 78662,
+      "cover_id": 111367,
+      "image_id": "co2dxj",
+      "image_sha256": "c64b9e20ca9dc646a8e0932c8102a08e4c42ef2b0ba5be306161334a2db0949a",
+      "game_slug": "shobon-no-action",
+      "match_kind": "underlying-game"
+    }
   }
 }
