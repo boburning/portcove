@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Army Men: Sarge's Heroes"
+    "original_game_title": "Army Men: Sarge's Heroes",
+    "artwork": {
+      "game_id": 3440,
+      "cover_id": 126301,
+      "image_id": "co2pgd",
+      "image_sha256": "1b15148e4d10078a5446a3706d3d86a30638c7d9e19e127c99a53bdad5b21ecc",
+      "game_slug": "army-men-sarge-s-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

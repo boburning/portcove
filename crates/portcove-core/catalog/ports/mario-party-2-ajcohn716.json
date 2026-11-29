@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ajcohn716/mp2Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Mario Party 2"
+    "original_game_title": "Mario Party 2",
+    "artwork": {
+      "game_id": 2328,
+      "cover_id": 95861,
+      "image_id": "co21yt",
+      "image_sha256": "fa47d803c1c15de007ff5e9ee5dbb07cc3aec2ec63afe7f89d069e0c752e376b",
+      "game_slug": "mario-party-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

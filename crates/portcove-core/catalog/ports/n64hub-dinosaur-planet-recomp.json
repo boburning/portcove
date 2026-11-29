@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/n64hub/dinosaur-planet-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Dinosaur Planet"
+    "original_game_title": "Dinosaur Planet",
+    "artwork": {
+      "game_id": 134251,
+      "cover_id": 169510,
+      "image_id": "co3msm",
+      "image_sha256": "ce469f5ae542611b7815705f0aebce66142219e846c3cf295f16841f3be70ecb",
+      "game_slug": "dinosaur-planet",
+      "match_kind": "underlying-game"
+    }
   }
 }

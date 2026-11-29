@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/thefixinhixon/emergency-call-ambulance-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Emergency Call Ambulance"
+    "original_game_title": "Emergency Call Ambulance",
+    "artwork": {
+      "game_id": 39446,
+      "cover_id": 197603,
+      "image_id": "co48gz",
+      "image_sha256": "19cb79baa2ed653bc53c3591658e0227e18128185c478911fd58fed049c325df",
+      "game_slug": "emergency-call-ambulance",
+      "match_kind": "underlying-game"
+    }
   }
 }

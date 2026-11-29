@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/phobos665/gladius-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Gladius"
+    "original_game_title": "Gladius",
+    "artwork": {
+      "game_id": 3932,
+      "cover_id": 127325,
+      "image_id": "co2q8t",
+      "image_sha256": "ad055e01c8d4c40b77d1a6f42b8a7021c00979f4a5b9cbb81ad67a00872d9874",
+      "game_slug": "gladius",
+      "match_kind": "underlying-game"
+    }
   }
 }

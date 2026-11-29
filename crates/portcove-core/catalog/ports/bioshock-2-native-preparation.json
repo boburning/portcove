@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DuckyNerdball/BioShock2360ProductRelease"],
       "source_editions": []
     },
-    "original_game_title": "BioShock 2"
+    "original_game_title": "BioShock 2",
+    "artwork": {
+      "game_id": 21,
+      "cover_id": 122599,
+      "image_id": "co2mlj",
+      "image_sha256": "e855164cd02fc9b7f5cd6b3f05d83843141c6e7eda7e85d1bf9f6d34abd96eaa",
+      "game_slug": "bioshock-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

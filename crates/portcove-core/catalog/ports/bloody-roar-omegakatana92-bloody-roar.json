@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/omegakatana92/Bloody-Roar"],
       "source_editions": []
     },
-    "original_game_title": "Bloody Roar"
+    "original_game_title": "Bloody Roar",
+    "artwork": {
+      "game_id": 2749,
+      "cover_id": 453847,
+      "image_id": "co9q6v",
+      "image_sha256": "465804f0336be770ec82a6bc879e2404e3abb434508730549cafd4b408296124",
+      "game_slug": "bloody-roar",
+      "match_kind": "underlying-game"
+    }
   }
 }

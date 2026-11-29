@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/goodshepherd23/Baroque-PS1-Recompiled"],
       "source_editions": []
     },
-    "original_game_title": "Baroque: Yuganda Mousou"
+    "original_game_title": "Baroque: Yuganda Mousou",
+    "artwork": {
+      "game_id": 147807,
+      "cover_id": 140511,
+      "image_id": "co30f3",
+      "image_sha256": "f24b0b59b93083ab8c382872bb1bc834fcd5cac73d5b2d669447d45c2185192a",
+      "game_slug": "baroque--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

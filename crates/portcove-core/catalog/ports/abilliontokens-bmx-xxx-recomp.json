@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "BMX XXX"
+    "original_game_title": "BMX XXX",
+    "artwork": {
+      "game_id": 3826,
+      "cover_id": 78814,
+      "image_id": "co1ota",
+      "image_sha256": "194046ad0add3289553f74bce684c04ac9b0a72ba367719662845404031faac4",
+      "game_slug": "bmx-xxx",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/hk21x/50cent-recomp"],
       "source_editions": []
     },
-    "original_game_title": "50 Cent: Bulletproof"
+    "original_game_title": "50 Cent: Bulletproof",
+    "artwork": {
+      "game_id": 4011,
+      "cover_id": 162420,
+      "image_id": "co3hbo",
+      "image_sha256": "e680c1770824b78af7077fec89eb00ae3f52323146c92baf7b4feb1ff4011cc2",
+      "game_slug": "50-cent-bulletproof",
+      "match_kind": "underlying-game"
+    }
   }
 }

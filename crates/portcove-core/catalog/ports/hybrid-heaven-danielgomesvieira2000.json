@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/danielgomesvieira2000/hybrid-heaven-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Hybrid Heaven"
+    "original_game_title": "Hybrid Heaven",
+    "artwork": {
+      "game_id": 3513,
+      "cover_id": 152879,
+      "image_id": "co39yn",
+      "image_sha256": "bf0007c9b9a4ef9b1d297695a5dcfce8154960e72d9860e15da72cdb89bcf3f5",
+      "game_slug": "hybrid-heaven",
+      "match_kind": "underlying-game"
+    }
   }
 }

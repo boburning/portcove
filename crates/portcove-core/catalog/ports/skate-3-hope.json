@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/jaypolanco96/HOPE"],
       "source_editions": []
     },
-    "original_game_title": "Skate 3"
+    "original_game_title": "Skate 3",
+    "artwork": {
+      "game_id": 2587,
+      "cover_id": 77925,
+      "image_id": "co1o4l",
+      "image_sha256": "e84385a528e45088c81dca74d06e182e7db89bba0453d0de94eddda37c439bca",
+      "game_slug": "skate-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

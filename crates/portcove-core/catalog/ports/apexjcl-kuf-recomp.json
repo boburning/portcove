@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Kingdom Under Fire: Heroes"
+    "original_game_title": "Kingdom Under Fire: Heroes",
+    "artwork": {
+      "game_id": 5882,
+      "cover_id": 192462,
+      "image_id": "co44i6",
+      "image_sha256": "cef144c48f7d92d01b93dbdf3887c12ece131d8987f4642e5b8fa546d069da3c",
+      "game_slug": "kingdom-under-fire-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

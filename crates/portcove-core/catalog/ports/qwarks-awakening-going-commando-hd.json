@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
-    "original_game_title": "Ratchet & Clank: Going Commando HD"
+    "original_game_title": "Ratchet & Clank: Going Commando HD",
+    "artwork": {
+      "game_id": 253138,
+      "cover_id": 311785,
+      "image_id": "co6okp",
+      "image_sha256": "8f5ca76a22b2d3fb496c633191d3af4c53f400600d7fa0a2277a8c4b15d6baf2",
+      "game_slug": "ratchet-and-clank-going-commando",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -7190,6 +7190,14 @@
         "source_editions": []
       },
       "original_game_title": "3D Dot Game Heroes",
+      "artwork": {
+        "game_id": 7265,
+        "cover_id": 86634,
+        "image_id": "co1uui",
+        "image_sha256": "3fd8af4d3905cace5735714fce10ee1a11146b874ecb9956c82426e17379ed24",
+        "game_slug": "3d-dot-game-heroes",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -7492,6 +7500,14 @@
         ]
       },
       "original_game_title": "BMX XXX",
+      "artwork": {
+        "game_id": 3826,
+        "cover_id": 78814,
+        "image_id": "co1ota",
+        "image_sha256": "194046ad0add3289553f74bce684c04ac9b0a72ba367719662845404031faac4",
+        "game_slug": "bmx-xxx",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -8374,6 +8390,14 @@
         ]
       },
       "original_game_title": "Ace Combat 6: Fires of Liberation",
+      "artwork": {
+        "game_id": 5476,
+        "cover_id": 129981,
+        "image_id": "co2sal",
+        "image_sha256": "4c96dc0b2df555f04889240e43fcc2a6b1d9a39efddb2c11c0900c487f04ba70",
+        "game_slug": "ace-combat-6-fires-of-liberation",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -8761,6 +8785,14 @@
         ]
       },
       "original_game_title": "Aliens versus Predator: Extinction",
+      "artwork": {
+        "game_id": 5720,
+        "cover_id": 440231,
+        "image_id": "co9fon",
+        "image_sha256": "951c7b00cdf178405286a2f71b1488a040dd55cf06afe6ab59b093906c3317cc",
+        "game_slug": "aliens-versus-predator-extinction",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -19395,6 +19427,14 @@
         ]
       },
       "original_game_title": "Amped 2",
+      "artwork": {
+        "game_id": 5725,
+        "cover_id": 236585,
+        "image_id": "co52jt",
+        "image_sha256": "8f0ddc5c1c782eebdd912a65f629ce18ceb1aa6200c25d15dca697ef8acf438b",
+        "game_slug": "amped-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20057,6 +20097,14 @@
         ]
       },
       "original_game_title": "The Suffering",
+      "artwork": {
+        "game_id": 6180,
+        "cover_id": 200171,
+        "image_id": "co4agb",
+        "image_sha256": "a9285cbdd9c1c4c3837fdfb387a4e937567fc4dc7a0bd745f583fc8a388e8ab4",
+        "game_slug": "the-suffering",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20141,6 +20189,14 @@
         ]
       },
       "original_game_title": "Auto Modellista",
+      "artwork": {
+        "game_id": 3791,
+        "cover_id": 467441,
+        "image_id": "coa0oh",
+        "image_sha256": "d59198106d3a6bf66f5855be6c1ad9657040f9fe2ebc18ce4578976da7b2915d",
+        "game_slug": "auto-modellista",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20170,6 +20226,14 @@
         ]
       },
       "original_game_title": "Blinx: The Time Sweeper",
+      "artwork": {
+        "game_id": 5751,
+        "cover_id": 90378,
+        "image_id": "co1xqi",
+        "image_sha256": "6b255d9d97e014d4c8ace3c76c659d5cc22bdbcbca6167ed893806bdb15e2521",
+        "game_slug": "blinx-the-time-sweeper",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20232,6 +20296,14 @@
         ]
       },
       "original_game_title": "Jet Set Radio Future",
+      "artwork": {
+        "game_id": 1570,
+        "cover_id": 382964,
+        "image_id": "co87hw",
+        "image_sha256": "374eb365f6d13c121330b7e11a392fc13b3792108ca314aac088e36ed40c3de7",
+        "game_slug": "jet-set-radio-future",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20261,6 +20333,14 @@
         ]
       },
       "original_game_title": "Kingdom Under Fire: Heroes",
+      "artwork": {
+        "game_id": 5882,
+        "cover_id": 192462,
+        "image_id": "co44i6",
+        "image_sha256": "cef144c48f7d92d01b93dbdf3887c12ece131d8987f4642e5b8fa546d069da3c",
+        "game_slug": "kingdom-under-fire-heroes",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20290,6 +20370,14 @@
         ]
       },
       "original_game_title": "SSX 3",
+      "artwork": {
+        "game_id": 4174,
+        "cover_id": 77926,
+        "image_id": "co1o4m",
+        "image_sha256": "5967440316a59e9279e539e64369ea71840f44e8c2f989751e0b215dfe1bfffa",
+        "game_slug": "ssx-3",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -20816,6 +20904,14 @@
         ]
       },
       "original_game_title": "Army of Two",
+      "artwork": {
+        "game_id": 996,
+        "cover_id": 276344,
+        "image_id": "co5x88",
+        "image_sha256": "c18a22095f16a0cd9efc70383ce92291ff1b70f3aad6b7037630e51501c3c3c8",
+        "game_slug": "army-of-two",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -21522,6 +21618,14 @@
         "source_editions": []
       },
       "original_game_title": "Asura's Wrath",
+      "artwork": {
+        "game_id": 5495,
+        "cover_id": 198505,
+        "image_id": "co4961",
+        "image_sha256": "b79f9b49a93b168efa249e328f9cdf16cbc43e23c07fa4f11ef9e8bd6b0cf48e",
+        "game_slug": "asura-s-wrath",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -23489,6 +23593,14 @@
         "source_editions": []
       },
       "original_game_title": "God of War: Ascension",
+      "artwork": {
+        "game_id": 1291,
+        "cover_id": 157478,
+        "image_id": "co3die",
+        "image_sha256": "34f5ea12174c809172ade265bf4ad1181002180eea97e8067604207be04e6548",
+        "game_slug": "god-of-war-ascension",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -23727,6 +23839,14 @@
         "source_editions": []
       },
       "original_game_title": "Bomberman 64: The Second Attack!",
+      "artwork": {
+        "game_id": 3452,
+        "cover_id": 277948,
+        "image_id": "co5ygs",
+        "image_sha256": "e47bab542dd9f8717a4cef233ee8cd9c651e3a37528119c49f5ea346b8290000",
+        "game_slug": "bomberman-64-the-second-attack",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -23949,6 +24069,14 @@
         "source_editions": []
       },
       "original_game_title": "inFAMOUS 2",
+      "artwork": {
+        "game_id": 515,
+        "cover_id": 236082,
+        "image_id": "co525u",
+        "image_sha256": "5d78ae1550199b8334ee6e6702f26def187d3ea5f60e77cfd703b9ad24e06f11",
+        "game_slug": "infamous-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -24305,6 +24433,14 @@
         "source_editions": []
       },
       "original_game_title": "BioShock 2",
+      "artwork": {
+        "game_id": 21,
+        "cover_id": 122599,
+        "image_id": "co2mlj",
+        "image_sha256": "e855164cd02fc9b7f5cd6b3f05d83843141c6e7eda7e85d1bf9f6d34abd96eaa",
+        "game_slug": "bioshock-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -26072,6 +26208,14 @@
         "source_editions": []
       },
       "original_game_title": "Bloody Roar",
+      "artwork": {
+        "game_id": 2749,
+        "cover_id": 453847,
+        "image_id": "co9q6v",
+        "image_sha256": "465804f0336be770ec82a6bc879e2404e3abb434508730549cafd4b408296124",
+        "game_slug": "bloody-roar",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -30035,6 +30179,14 @@
         "source_editions": []
       },
       "original_game_title": "Castlevania: Harmony of Despair",
+      "artwork": {
+        "game_id": 1147,
+        "cover_id": 126574,
+        "image_id": "co2pny",
+        "image_sha256": "0456313ad5b469b900e4fa900447807ce744aa4d201da56034104d8b587e7bb7",
+        "game_slug": "castlevania-harmony-of-despair",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -30595,6 +30747,14 @@
         ]
       },
       "original_game_title": "Tony Hawk's Underground",
+      "artwork": {
+        "game_id": 2698,
+        "cover_id": 114131,
+        "image_id": "co2g2b",
+        "image_sha256": "739f4d4347d931e478de4ba422fcabd446bf04ebba90516f0bde700993a72ee6",
+        "game_slug": "tony-hawk-s-underground",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -31869,6 +32029,14 @@
         "source_editions": []
       },
       "original_game_title": "ChuChu Rocket!",
+      "artwork": {
+        "game_id": 6347,
+        "cover_id": 95646,
+        "image_id": "co21su",
+        "image_sha256": "7e0ef5ad48fe26616a7d3e7c917e5123c034fc5bb6c38ab2d3092250a885a056",
+        "game_slug": "chuchu-rocket",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -32734,6 +32902,14 @@
         "source_editions": []
       },
       "original_game_title": "Command & Conquer: Generals",
+      "artwork": {
+        "game_id": 649,
+        "cover_id": 77701,
+        "image_id": "co1nyd",
+        "image_sha256": "cb7747c59fa5851d3f4ef5d9dacc2871e3b782a96c9986c55516540566db967c",
+        "game_slug": "command-conquer-generals",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -37552,6 +37728,14 @@
         "source_editions": []
       },
       "original_game_title": "Halo 2",
+      "artwork": {
+        "game_id": 986,
+        "cover_id": 89683,
+        "image_id": "co1x77",
+        "image_sha256": "0f8dc17248ec17180cfd4e8b3274456e671bd9a235012759c8d6070a78a2ae2d",
+        "game_slug": "halo-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -37771,6 +37955,14 @@
         "source_editions": []
       },
       "original_game_title": "Body Harvest",
+      "artwork": {
+        "game_id": 3426,
+        "cover_id": 258206,
+        "image_id": "co5j8e",
+        "image_sha256": "c14ab273e1271bb4fdee7feebc3bc6e9a34e7835e9fc42754f547fbbd853324a",
+        "game_slug": "body-harvest",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -37892,6 +38084,14 @@
         ]
       },
       "original_game_title": "Dead or Alive 3",
+      "artwork": {
+        "game_id": 1389,
+        "cover_id": 107355,
+        "image_id": "co2au3",
+        "image_sha256": "71ac6e59f8d26522f8b48f4382d3a1ff368ddfb38952f82d14a7fe6a5402e5c1",
+        "game_slug": "dead-or-alive-3",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -38010,6 +38210,14 @@
         "source_editions": []
       },
       "original_game_title": "Kagero: Deception II",
+      "artwork": {
+        "game_id": 4124,
+        "cover_id": 481872,
+        "image_id": "coabtc",
+        "image_sha256": "1215bbdafacfa4ffae7e920553189a32ab3f7b4d9a4c14ed15ac1c5f7d3fa823",
+        "game_slug": "kagero-deception-ii",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -39376,6 +39584,14 @@
         "source_editions": []
       },
       "original_game_title": "Day of Defeat",
+      "artwork": {
+        "game_id": 7551,
+        "cover_id": 124759,
+        "image_id": "co2o9j",
+        "image_sha256": "731cc4e42929cb0d0b04b85a9d2f700035fd3ec9461c8a31b43b40a10c8c4f39",
+        "game_slug": "day-of-defeat",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -40035,6 +40251,14 @@
         "source_editions": []
       },
       "original_game_title": "Dead or Alive Xtreme 3: Fortune",
+      "artwork": {
+        "game_id": 24525,
+        "cover_id": 126838,
+        "image_id": "co2pva",
+        "image_sha256": "ba4791d454dd12ddf0ada15d672af9c43eb1757af85cb2079d6987710ae3183e",
+        "game_slug": "dead-or-alive-xtreme-3-fortune",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -40054,6 +40278,14 @@
         "source_editions": []
       },
       "original_game_title": "Dead or Alive Xtreme 3: Scarlet",
+      "artwork": {
+        "game_id": 112407,
+        "cover_id": 134630,
+        "image_id": "co2vvq",
+        "image_sha256": "fa821b1f5bb814acd13abddfcdce650f3801033b90c24955763c74e76ec060e3",
+        "game_slug": "dead-or-alive-xtreme-3-scarlet",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -40358,6 +40590,14 @@
         "source_editions": []
       },
       "original_game_title": "Dead Space: Extraction",
+      "artwork": {
+        "game_id": 985,
+        "cover_id": 88309,
+        "image_id": "co1w51",
+        "image_sha256": "253ffe3dcbda046374ab5fb758bbd30095039b8d6fd57bac12b1787567e3d3c0",
+        "game_slug": "dead-space-extraction",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -42391,6 +42631,14 @@
         "source_editions": []
       },
       "original_game_title": "Diablo III: Reaper of Souls",
+      "artwork": {
+        "game_id": 3182,
+        "cover_id": 161277,
+        "image_id": "co3gfx",
+        "image_sha256": "2f66fb8c7ad8f66641eb6021254e62478d2b96250084ace5f962fa1bd78a3146",
+        "game_slug": "diablo-iii-reaper-of-souls",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -44382,6 +44630,14 @@
         "source_editions": []
       },
       "original_game_title": "DOOM (2016)",
+      "artwork": {
+        "game_id": 7351,
+        "cover_id": 76903,
+        "image_id": "co1nc7",
+        "image_sha256": "ba228965ab00ef6cea50cdb786be9f8dc5296b6c00354e81b55516b252666333",
+        "game_slug": "doom--2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -46167,6 +46423,14 @@
         "source_editions": []
       },
       "original_game_title": "Doritos Crash Course 2",
+      "artwork": {
+        "game_id": 18042,
+        "cover_id": 234070,
+        "image_id": "co50ly",
+        "image_sha256": "d62220d66fe7717477b02c18cc4c03186b2fb5ee4f11a13639e04f833f6a55db",
+        "game_slug": "doritos-crash-course-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -47251,6 +47515,14 @@
         "source_editions": []
       },
       "original_game_title": "Drakan: The Ancients' Gates",
+      "artwork": {
+        "game_id": 7577,
+        "cover_id": 357184,
+        "image_id": "co7nls",
+        "image_sha256": "8a49237529e8834a3834ced3466347ce611d3c713b8c6146f3bf35d10d2f7b4a",
+        "game_slug": "drakan-the-ancients-gates",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -48856,6 +49128,14 @@
         "source_editions": []
       },
       "original_game_title": "Dungeon Siege",
+      "artwork": {
+        "game_id": 329,
+        "cover_id": 97352,
+        "image_id": "co2348",
+        "image_sha256": "916d34141868c80d9c7d178af505e52c6b11dfb42315484ce449310e98c08fd4",
+        "game_slug": "dungeon-siege",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -49538,6 +49818,14 @@
         "source_editions": []
       },
       "original_game_title": "Conker's Bad Fur Day",
+      "artwork": {
+        "game_id": 1286,
+        "cover_id": 86478,
+        "image_id": "co1uq6",
+        "image_sha256": "b069fddecc98b4807eca1682d4c3858eff1cbce95901329777305ee1338ccab7",
+        "game_slug": "conker-s-bad-fur-day",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -50795,6 +51083,14 @@
         "source_editions": []
       },
       "original_game_title": "Emergency Call Ambulance",
+      "artwork": {
+        "game_id": 39446,
+        "cover_id": 197603,
+        "image_id": "co48gz",
+        "image_sha256": "19cb79baa2ed653bc53c3591658e0227e18128185c478911fd58fed049c325df",
+        "game_slug": "emergency-call-ambulance",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -50814,6 +51110,14 @@
         "source_editions": []
       },
       "original_game_title": "Emperor: Rise of the Middle Kingdom",
+      "artwork": {
+        "game_id": 7512,
+        "cover_id": 96897,
+        "image_id": "co22rl",
+        "image_sha256": "c00c3398840383653e0672c64262560242b5fe147f9d290ea8ec342c1c839f33",
+        "game_slug": "emperor-rise-of-the-middle-kingdom",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -52322,6 +52626,14 @@
         "source_editions": []
       },
       "original_game_title": "Fallout 2",
+      "artwork": {
+        "game_id": 14,
+        "cover_id": 386700,
+        "image_id": "co8ado",
+        "image_sha256": "24f56935742b2a7e8457e66fbf77128ec12099556408fc72c8560fe2dce9bb07",
+        "game_slug": "fallout-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -53567,6 +53879,14 @@
         "source_editions": []
       },
       "original_game_title": "Mega Man 64",
+      "artwork": {
+        "game_id": 10614,
+        "cover_id": 267375,
+        "image_id": "co5qb3",
+        "image_sha256": "ff9fd33ba25bf2d613d15db1a418304ca7a5c501ff322666729b5ed9ff5e159d",
+        "game_slug": "mega-man-64",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -54114,6 +54434,14 @@
         ]
       },
       "original_game_title": "Shadow the Hedgehog",
+      "artwork": {
+        "game_id": 4105,
+        "cover_id": 86439,
+        "image_id": "co1up3",
+        "image_sha256": "ff31e693b054ef661c4b7c65799a494e4f70098f4ff7438c26b85d0d835bd803",
+        "game_slug": "shadow-the-hedgehog",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -58095,6 +58423,14 @@
         "source_editions": []
       },
       "original_game_title": "God of War III Remastered",
+      "artwork": {
+        "game_id": 19959,
+        "cover_id": 166769,
+        "image_id": "co3koh",
+        "image_sha256": "b75a236dc303cac768b4d0b561202b0c751611a88232b6a9c80f616d33558d29",
+        "game_slug": "god-of-war-iii-remastered",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -58766,6 +59102,14 @@
         "source_editions": []
       },
       "original_game_title": "Baroque: Yuganda Mousou",
+      "artwork": {
+        "game_id": 147807,
+        "cover_id": 140511,
+        "image_id": "co30f3",
+        "image_sha256": "f24b0b59b93083ab8c382872bb1bc834fcd5cac73d5b2d669447d45c2185192a",
+        "game_slug": "baroque--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -59207,6 +59551,14 @@
         "source_editions": []
       },
       "original_game_title": "Gothic II",
+      "artwork": {
+        "game_id": 2262,
+        "cover_id": 100168,
+        "image_id": "co25ag",
+        "image_sha256": "75582acd3d154c1c7fdf4b5bbecd2f385294451851b0e31591b78c49a2156b68",
+        "game_slug": "gothic-ii",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -59226,6 +59578,14 @@
         "source_editions": []
       },
       "original_game_title": "Gothic",
+      "artwork": {
+        "game_id": 2261,
+        "cover_id": 100766,
+        "image_id": "co25r2",
+        "image_sha256": "26bf3a688eb24539a05171b0f77cc4244522785f680e667786440bae9dd473e9",
+        "game_slug": "gothic",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -60200,6 +60560,14 @@
         "source_editions": []
       },
       "original_game_title": "Gravity Rush",
+      "artwork": {
+        "game_id": 11701,
+        "cover_id": 271474,
+        "image_id": "co5tgy",
+        "image_sha256": "762455a914642109a6cbfeb708a723bd554a5aedf14d72c0a8c8314bb5b6d6eb",
+        "game_slug": "gravity-rush",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -60219,6 +60587,14 @@
         "source_editions": []
       },
       "original_game_title": "Gravity Rush Remastered",
+      "artwork": {
+        "game_id": 12529,
+        "cover_id": 380019,
+        "image_id": "co8583",
+        "image_sha256": "243ece6c8ab605ee2eb8dc104865838a89a7eabb079adc02a816102b1bfacf0b",
+        "game_slug": "gravity-rush-remastered",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -60809,6 +61185,14 @@
         "source_editions": []
       },
       "original_game_title": "Grand Theft Auto IV",
+      "artwork": {
+        "game_id": 731,
+        "cover_id": 120955,
+        "image_id": "co2lbv",
+        "image_sha256": "825900005ccd2fa5425ea4cd5bba013efafe50cc9bce8daf3a9c75b9acb2e7f3",
+        "game_slug": "grand-theft-auto-iv",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -61709,6 +62093,14 @@
         "source_editions": []
       },
       "original_game_title": "Sneak King",
+      "artwork": {
+        "game_id": 2730,
+        "cover_id": 213202,
+        "image_id": "co4kia",
+        "image_sha256": "1e1f3389a904fc87bdfaddd8c844220fe04ec5abe505d164536c5d65f46cbea9",
+        "game_slug": "sneak-king",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -63100,6 +63492,14 @@
         "source_editions": []
       },
       "original_game_title": "Knife Edge: Nose Gunner",
+      "artwork": {
+        "game_id": 3533,
+        "cover_id": 196671,
+        "image_id": "co47r3",
+        "image_sha256": "b6d479c5fa56a0436a5582e78eaded83d42b7be486740e828a48ed5e77629ae9",
+        "game_slug": "knife-edge-nose-gunner",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -64321,6 +64721,14 @@
         "source_editions": []
       },
       "original_game_title": "50 Cent: Bulletproof",
+      "artwork": {
+        "game_id": 4011,
+        "cover_id": 162420,
+        "image_id": "co3hbo",
+        "image_sha256": "e680c1770824b78af7077fec89eb00ae3f52323146c92baf7b4feb1ff4011cc2",
+        "game_slug": "50-cent-bulletproof",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -64789,6 +65197,14 @@
         "source_editions": []
       },
       "original_game_title": "Hybrid Heaven",
+      "artwork": {
+        "game_id": 3513,
+        "cover_id": 152879,
+        "image_id": "co39yn",
+        "image_sha256": "bf0007c9b9a4ef9b1d297695a5dcfce8154960e72d9860e15da72cdb89bcf3f5",
+        "game_slug": "hybrid-heaven",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -65145,6 +65561,14 @@
         "source_editions": []
       },
       "original_game_title": "Hyrule Warriors: Age of Calamity",
+      "artwork": {
+        "game_id": 138343,
+        "cover_id": 515903,
+        "image_id": "cob22n",
+        "image_sha256": "d8b2d414525cc37327b3a6833b9beac779e66e8385490814db05729383fc1c37",
+        "game_slug": "hyrule-warriors-age-of-calamity",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -65164,6 +65588,14 @@
         "source_editions": []
       },
       "original_game_title": "Hyrule Warriors: Age of Imprisonment",
+      "artwork": {
+        "game_id": 338085,
+        "cover_id": 525709,
+        "image_id": "cob9n1",
+        "image_sha256": "d80a900c3135fa4849ce00bcce9173c5c75c4e80428c5407a97b3ec59c6db638",
+        "game_slug": "hyrule-warriors-age-of-imprisonment",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -66853,6 +67285,14 @@
         "source_editions": []
       },
       "original_game_title": "Azurik: Rise of Perathia",
+      "artwork": {
+        "game_id": 5733,
+        "cover_id": 220011,
+        "image_id": "co4prf",
+        "image_sha256": "6356d669bb78174df572d1c4ae1e71b0661c223271c36af9bf266fa60f8feef9",
+        "game_slug": "azurik-rise-of-perathia",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -68074,6 +68514,14 @@
         ]
       },
       "original_game_title": "OutRun 2",
+      "artwork": {
+        "game_id": 2052,
+        "cover_id": 503560,
+        "image_id": "coasjs",
+        "image_sha256": "fe110c06ff544a03f6a44d002cb677f8838d5198f9004a49a552d653aef81d2d",
+        "game_slug": "outrun-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -69355,6 +69803,14 @@
         "source_editions": []
       },
       "original_game_title": "Mortal Kombat: Armageddon",
+      "artwork": {
+        "game_id": 1616,
+        "cover_id": 90739,
+        "image_id": "co1y0j",
+        "image_sha256": "0a2796bd5f05865055813a7f68fa078be059330e399742cc7452f2de9ac1dc63",
+        "game_slug": "mortal-kombat-armageddon",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -69393,6 +69849,14 @@
         "source_editions": []
       },
       "original_game_title": "Mortal Kombat: Deception",
+      "artwork": {
+        "game_id": 1613,
+        "cover_id": 94066,
+        "image_id": "co20ky",
+        "image_sha256": "5fa2df9289a56d92ba938b57fdae7515aee041c954260fa4e093fb215d646876",
+        "game_slug": "mortal-kombat-deception",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -69832,6 +70296,14 @@
         ]
       },
       "original_game_title": "Buffy the Vampire Slayer",
+      "artwork": {
+        "game_id": 5760,
+        "cover_id": 122583,
+        "image_id": "co2ml3",
+        "image_sha256": "3d4a402a097ac960c232b7489d2a7aabb5883e852e3d14ad39ab5bc8f14f3020",
+        "game_slug": "buffy-the-vampire-slayer",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -71558,6 +72030,14 @@
         "source_editions": []
       },
       "original_game_title": "King's Field: The Ancient City",
+      "artwork": {
+        "game_id": 9501,
+        "cover_id": 518209,
+        "image_id": "cob3up",
+        "image_sha256": "3373fe44f2c8be90b49b0bd0f5e41048129aafb28991757d4ec22b2501622152",
+        "game_slug": "kings-field-the-ancient-city",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -71732,6 +72212,14 @@
         "source_editions": []
       },
       "original_game_title": "WildWaters",
+      "artwork": {
+        "game_id": 47735,
+        "cover_id": 133603,
+        "image_id": "co2v37",
+        "image_sha256": "8af8df6d7d74593d6a61ed07d5da874345e965aca8ba4061a6956105dfb9a027",
+        "game_slug": "wildwaters",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -72101,6 +72589,14 @@
         "source_editions": []
       },
       "original_game_title": "Kirby's Epic Yarn",
+      "artwork": {
+        "game_id": 2184,
+        "cover_id": 619181,
+        "image_id": "cod9rh",
+        "image_sha256": "bb05f11521c70917288c65835a37186b8e90438b02d3f8c32c4c1344716e89f2",
+        "game_slug": "kirby-s-epic-yarn",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -72180,6 +72676,14 @@
         "source_editions": []
       },
       "original_game_title": "KKnD",
+      "artwork": {
+        "game_id": 71738,
+        "cover_id": 357153,
+        "image_id": "co7nkx",
+        "image_sha256": "a0f9fb5291d19e127ba6a2326d78ac07a9214f47549e473fdeb4e0bde6812c2e",
+        "game_slug": "kknd-krush-kill-n-destroy",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -72436,6 +72940,14 @@
         "source_editions": []
       },
       "original_game_title": "The King of Fighters 2000",
+      "artwork": {
+        "game_id": 15431,
+        "cover_id": 438823,
+        "image_id": "co9elj",
+        "image_sha256": "729ec654b386b9512acb8d5c1fa0af5f2c00fbb11919e3f586c9449cd5b79442",
+        "game_slug": "the-king-of-fighters-2000",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -74453,6 +74965,14 @@
         ]
       },
       "original_game_title": "Tenchu: Return from Darkness",
+      "artwork": {
+        "game_id": 22257,
+        "cover_id": 224800,
+        "image_id": "co4tgg",
+        "image_sha256": "3533081a6492d88c6d2b83c6a9039832e03311139889608261c5e47b1c1375ed",
+        "game_slug": "tenchu-return-from-darkness",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -74830,6 +75350,14 @@
         "source_editions": []
       },
       "original_game_title": "The Incredible Hulk: Ultimate Destruction",
+      "artwork": {
+        "game_id": 3954,
+        "cover_id": 111437,
+        "image_id": "co2dzh",
+        "image_sha256": "07524fc46820b2ab7329886d940fbf0460d22bb48011d385214cdc27a47f0861",
+        "game_slug": "the-incredible-hulk-ultimate-destruction",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -74952,6 +75480,14 @@
         "source_editions": []
       },
       "original_game_title": "Digimon World 4",
+      "artwork": {
+        "game_id": 3878,
+        "cover_id": 111418,
+        "image_id": "co2dyy",
+        "image_sha256": "b0e71b9a939eceba221fcd664f6e09168a68390e1896588ee00e9012e8da379f",
+        "game_slug": "digimon-world-4",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -77384,6 +77920,14 @@
         "source_editions": []
       },
       "original_game_title": "Mario Party 2",
+      "artwork": {
+        "game_id": 2328,
+        "cover_id": 95861,
+        "image_id": "co21yt",
+        "image_sha256": "fa47d803c1c15de007ff5e9ee5dbb07cc3aec2ec63afe7f89d069e0c752e376b",
+        "game_slug": "mario-party-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -78332,6 +78876,14 @@
         "source_editions": []
       },
       "original_game_title": "Naruto: Rise of a Ninja",
+      "artwork": {
+        "game_id": 7101,
+        "cover_id": 85888,
+        "image_id": "co1u9s",
+        "image_sha256": "063d2845b3d71ef3cd99488243102ccdfc8ac003694201c8b70b1f15083d73dd",
+        "game_slug": "naruto-rise-of-a-ninja",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -80565,6 +81117,14 @@
         "source_editions": []
       },
       "original_game_title": "Metroid: Other M",
+      "artwork": {
+        "game_id": 1113,
+        "cover_id": 528942,
+        "image_id": "cobc4u",
+        "image_sha256": "ae10b5ca7962e1e9b88b168d920bd3e13ad2950600839a1fb6ebad99b2a65d62",
+        "game_slug": "metroid-other-m",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -81679,6 +82239,14 @@
         "source_editions": []
       },
       "original_game_title": "Jet Set Radio Future",
+      "artwork": {
+        "game_id": 1570,
+        "cover_id": 382964,
+        "image_id": "co87hw",
+        "image_sha256": "374eb365f6d13c121330b7e11a392fc13b3792108ca314aac088e36ed40c3de7",
+        "game_slug": "jet-set-radio-future",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -82389,6 +82957,14 @@
         "source_editions": []
       },
       "original_game_title": "Resistance 2",
+      "artwork": {
+        "game_id": 3205,
+        "cover_id": 152761,
+        "image_id": "co39vd",
+        "image_sha256": "60408cc59e7f34d5fbb579b27ce55681407d2d7133d1848cf468a0915872bc0f",
+        "game_slug": "resistance-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -82408,6 +82984,14 @@
         "source_editions": []
       },
       "original_game_title": "Resistance 3",
+      "artwork": {
+        "game_id": 3206,
+        "cover_id": 107710,
+        "image_id": "co2b3y",
+        "image_sha256": "8d45bd674929075792d28d23a93e9bde2c1c097b760f83ed00ad76580de178db",
+        "game_slug": "resistance-3",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -85476,6 +86060,14 @@
         "source_editions": []
       },
       "original_game_title": "Dinosaur Planet",
+      "artwork": {
+        "game_id": 134251,
+        "cover_id": 169510,
+        "image_id": "co3msm",
+        "image_sha256": "ce469f5ae542611b7815705f0aebce66142219e846c3cf295f16841f3be70ecb",
+        "game_slug": "dinosaur-planet",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -85531,6 +86123,14 @@
         "source_editions": []
       },
       "original_game_title": "Excitebike 64",
+      "artwork": {
+        "game_id": 3337,
+        "cover_id": 200416,
+        "image_id": "co4an4",
+        "image_sha256": "b2a0e128f53c82254b35d696ae1d2a3bc58c207163a2796130d52f5f23ec1b9e",
+        "game_slug": "excitebike-64",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -86122,6 +86722,14 @@
         "source_editions": []
       },
       "original_game_title": "Crimson Skies: High Road to Revenge",
+      "artwork": {
+        "game_id": 5793,
+        "cover_id": 114350,
+        "image_id": "co2g8e",
+        "image_sha256": "6aa5a3979828f4ea48d46caf071ecbfcc1c301e97462de673ccc270a953f3af1",
+        "game_slug": "crimson-skies-high-road-to-revenge",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -91805,6 +92413,14 @@
         "source_editions": []
       },
       "original_game_title": "Donkey Kong 64",
+      "artwork": {
+        "game_id": 1096,
+        "cover_id": 104022,
+        "image_id": "co289i",
+        "image_sha256": "1e158cd8901207a6d920b7efba2617194a6e7ac9cee5402ed65c414dfb1346f1",
+        "game_slug": "donkey-kong-64",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -91900,6 +92516,14 @@
         "source_editions": []
       },
       "original_game_title": "Monster High: New Ghoul in School",
+      "artwork": {
+        "game_id": 19318,
+        "cover_id": 296169,
+        "image_id": "co6cix",
+        "image_sha256": "c8c014783f8ccf74537503e808658d3d6e19f921b8909ebffadfd58cd9dbbfa1",
+        "game_slug": "monster-high-new-ghoul-in-school",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -91919,6 +92543,14 @@
         "source_editions": []
       },
       "original_game_title": "Naruto: Ultimate Ninja Storm",
+      "artwork": {
+        "game_id": 19635,
+        "cover_id": 85873,
+        "image_id": "co1u9d",
+        "image_sha256": "31b1d8226bce6f96c7defc5e33d75b754bd7b5193cd7d2fa5e967d5a56632d47",
+        "game_slug": "naruto-ultimate-ninja-storm",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -95232,6 +95864,14 @@
         "source_editions": []
       },
       "original_game_title": "Dead or Alive 2 Ultimate",
+      "artwork": {
+        "game_id": 47302,
+        "cover_id": 508698,
+        "image_id": "coawii",
+        "image_sha256": "26f3bd24d8a43f215858bbd2015f9d5a4a09adcf72b54dd96be18b81a7653bcf",
+        "game_slug": "dead-or-alive-2-ultimate",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -96969,6 +97609,14 @@
         "source_editions": []
       },
       "original_game_title": "Gladius",
+      "artwork": {
+        "game_id": 3932,
+        "cover_id": 127325,
+        "image_id": "co2q8t",
+        "image_sha256": "ad055e01c8d4c40b77d1a6f42b8a7021c00979f4a5b9cbb81ad67a00872d9874",
+        "game_slug": "gladius",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103893,6 +104541,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank Future: A Crack in Time",
+      "artwork": {
+        "game_id": 1795,
+        "cover_id": 300089,
+        "image_id": "co6fjt",
+        "image_sha256": "dee096e30aafd48b0be703fbd5eac3c0c0642112f3aa4faca0d4324121424feb",
+        "game_slug": "ratchet-clank-future-a-crack-in-time",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103912,6 +104568,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: All 4 One",
+      "artwork": {
+        "game_id": 1796,
+        "cover_id": 97228,
+        "image_id": "co230s",
+        "image_sha256": "d16d75c112ec328ba8e47e39edcbd630fbe48abb3ec62ade14dd93b68196c1d0",
+        "game_slug": "ratchet-clank-all-4-one",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103931,6 +104595,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet: Deadlocked HD",
+      "artwork": {
+        "game_id": 254579,
+        "cover_id": 311787,
+        "image_id": "co6okr",
+        "image_sha256": "963fdbef00c8662838625f36566a3e90f34c53b56cca96700efd23733ff67382",
+        "game_slug": "ratchet-deadlocked--1",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103950,6 +104622,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: Full Frontal Assault",
+      "artwork": {
+        "game_id": 1797,
+        "cover_id": 97224,
+        "image_id": "co230o",
+        "image_sha256": "ec438e56788e911f2b385da0b0ba7f4f3c96f76c3c68ba4515866eb17428690d",
+        "game_slug": "ratchet-clank-full-frontal-assault",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103969,6 +104649,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: Going Commando HD",
+      "artwork": {
+        "game_id": 253138,
+        "cover_id": 311785,
+        "image_id": "co6okp",
+        "image_sha256": "8f5ca76a22b2d3fb496c633191d3af4c53f400600d7fa0a2277a8c4b15d6baf2",
+        "game_slug": "ratchet-and-clank-going-commando",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -103988,6 +104676,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: Into the Nexus",
+      "artwork": {
+        "game_id": 2589,
+        "cover_id": 89586,
+        "image_id": "co1x4i",
+        "image_sha256": "a55a6f3b23df7351bcc1436fdfed1f031c76ca62cfcfa2552c8a47710db91825",
+        "game_slug": "ratchet-clank-into-the-nexus",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -104007,6 +104703,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank Future: Quest for Booty",
+      "artwork": {
+        "game_id": 1794,
+        "cover_id": 89585,
+        "image_id": "co1x4h",
+        "image_sha256": "a2a0155850da3e943ae5c831b2659cba8e41178c9d43d39f3bc3a1dd9337cdee",
+        "game_slug": "ratchet-clank-future-quest-for-booty",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -104026,6 +104730,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank HD",
+      "artwork": {
+        "game_id": 253141,
+        "cover_id": 311786,
+        "image_id": "co6okq",
+        "image_sha256": "bf88a5ba52a820c9494d6326c0a089032096bb5c82728c43d1915cd47316ed01",
+        "game_slug": "ratchet-and-clank--2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -104045,6 +104757,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: Up Your Arsenal HD",
+      "artwork": {
+        "game_id": 253148,
+        "cover_id": 311784,
+        "image_id": "co6oko",
+        "image_sha256": "6d77d7d72e4825875cd2c06c65bcfb51208f462cd14c5d53d1794254b15b984f",
+        "game_slug": "ratchet-and-clank-up-your-arsenal",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -104697,6 +105417,14 @@
         "source_editions": []
       },
       "original_game_title": "Army Men: Sarge's Heroes",
+      "artwork": {
+        "game_id": 3440,
+        "cover_id": 126301,
+        "image_id": "co2pgd",
+        "image_sha256": "1b15148e4d10078a5446a3706d3d86a30638c7d9e19e127c99a53bdad5b21ecc",
+        "game_slug": "army-men-sarge-s-heroes",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -106080,6 +106808,14 @@
         "source_editions": []
       },
       "original_game_title": "The Elder Scrolls Adventures: Redguard",
+      "artwork": {
+        "game_id": 55,
+        "cover_id": 238122,
+        "image_id": "co53qi",
+        "image_sha256": "c322a1ea84d3e034bb47622f407070067e2c9fd16dadc80500c231b59beb9253",
+        "game_slug": "the-elder-scrolls-adventures-redguard",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -106577,6 +107313,14 @@
         "source_editions": []
       },
       "original_game_title": "Rescue Shot",
+      "artwork": {
+        "game_id": 13900,
+        "cover_id": 617232,
+        "image_id": "cod89c",
+        "image_sha256": "f4806137fab27d7d1f86a801d0338670242beb07efc72816e98da7115cbd4dd6",
+        "game_slug": "rescue-shot",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -107371,6 +108115,14 @@
         "source_editions": []
       },
       "original_game_title": "Return to Castle Wolfenstein",
+      "artwork": {
+        "game_id": 281,
+        "cover_id": 90711,
+        "image_id": "co1xzr",
+        "image_sha256": "2f90e5db153b35a85ce7d066b1665e4048f8d31243ac2979298a960e9ca387bf",
+        "game_slug": "return-to-castle-wolfenstein",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -107445,6 +108197,14 @@
         "source_editions": []
       },
       "original_game_title": "Crash Bandicoot: The Wrath of Cortex",
+      "artwork": {
+        "game_id": 1188,
+        "cover_id": 240297,
+        "image_id": "co55ex",
+        "image_sha256": "8b2ad3559133ad1542daec2f0606e11e437a65f02d167ee00bad2b45eed80f17",
+        "game_slug": "crash-bandicoot-the-wrath-of-cortex",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -109053,6 +109813,14 @@
         "source_editions": []
       },
       "original_game_title": "True Crime: New York City",
+      "artwork": {
+        "game_id": 4215,
+        "cover_id": 388426,
+        "image_id": "co8bpm",
+        "image_sha256": "ec56915bfa15c2381830c8d80ffb392bcfcaaef1992d89ef12ae75a694bb13da",
+        "game_slug": "true-crime-new-york-city",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -110044,6 +110812,14 @@
         "source_editions": []
       },
       "original_game_title": "Macross 30: Voices across the Galaxy",
+      "artwork": {
+        "game_id": 79292,
+        "cover_id": 473303,
+        "image_id": "coa57b",
+        "image_sha256": "7ecf8c3401feb98e4a25d3e38c997c80b427419217b0dd2bf7ce376af7f9a063",
+        "game_slug": "macross-30-voices-across-the-galaxy",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -113576,6 +114352,14 @@
         "source_editions": []
       },
       "original_game_title": "Sengoku Basara 4 Sumeragi",
+      "artwork": {
+        "game_id": 42976,
+        "cover_id": 592333,
+        "image_id": "cocp1p",
+        "image_sha256": "9ecd4b7430725816c0813bda50112ea02ad0ad3aba65bde2b1575467d8f26dc4",
+        "game_slug": "sengoku-basara-4-sumeragi",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -113840,6 +114624,14 @@
         "source_editions": []
       },
       "original_game_title": "The New Tetris",
+      "artwork": {
+        "game_id": 3339,
+        "cover_id": 153176,
+        "image_id": "co3a6w",
+        "image_sha256": "709fe930c0e4736a1e4229f88092f14372d373751100558afd4f48055b00a6c2",
+        "game_slug": "the-new-tetris",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -115050,6 +115842,14 @@
         "source_editions": []
       },
       "original_game_title": "Silhouette Mirage",
+      "artwork": {
+        "game_id": 1356,
+        "cover_id": 157413,
+        "image_id": "co3dgl",
+        "image_sha256": "593d242c4728cc9fa8ba83de444649302ca1a830003bc4c195297aa076bf47ad",
+        "game_slug": "silhouette-mirage",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -115427,6 +116227,14 @@
         "source_editions": []
       },
       "original_game_title": "Sin & Punishment: Star Successor",
+      "artwork": {
+        "game_id": 1468,
+        "cover_id": 567806,
+        "image_id": "coc64e",
+        "image_sha256": "2e6a3e07d417a24ccee4086e97ccbd68ec89f3a34fd1f73bccd368396ae3b932",
+        "game_slug": "sin-punishment-star-successor",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -115720,6 +116528,14 @@
         "source_editions": []
       },
       "original_game_title": "Skate 3",
+      "artwork": {
+        "game_id": 2587,
+        "cover_id": 77925,
+        "image_id": "co1o4l",
+        "image_sha256": "e84385a528e45088c81dca74d06e182e7db89bba0453d0de94eddda37c439bca",
+        "game_slug": "skate-3",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -119765,6 +120581,14 @@
         "source_editions": []
       },
       "original_game_title": "Aidyn Chronicles: The First Mage",
+      "artwork": {
+        "game_id": 2850,
+        "cover_id": 449969,
+        "image_id": "co9n75",
+        "image_sha256": "672d62ba40f8273db0ff7c5463cf2a2e45b50441ed0ea8b760cc49e589b2b626",
+        "game_slug": "aidyn-chronicles-the-first-mage",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -119784,6 +120608,14 @@
         "source_editions": []
       },
       "original_game_title": "Splatoon Raiders",
+      "artwork": {
+        "game_id": 348977,
+        "cover_id": 557916,
+        "image_id": "cobyho",
+        "image_sha256": "b5737e9e2e8ffe81d6fb38429e0ccc6d2b6a6aff477190780425f962771ac159",
+        "game_slug": "splatoon-raiders",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -121001,6 +121833,14 @@
         "source_editions": []
       },
       "original_game_title": "Star Wars: Battlefront",
+      "artwork": {
+        "game_id": 141,
+        "cover_id": 115415,
+        "image_id": "co2h1z",
+        "image_sha256": "9fe5313af65c801fd3cd7d4e455ebfd8b893a908fb030250554756da0f31cafa",
+        "game_slug": "star-wars-battlefront",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -121378,6 +122218,14 @@
         "source_editions": []
       },
       "original_game_title": "Star Wars: Knights of the Old Republic",
+      "artwork": {
+        "game_id": 116,
+        "cover_id": 85067,
+        "image_id": "co1tmz",
+        "image_sha256": "df59fba0f46f63afbbf4495df07a93f39f2ae36aec851897b49b96080b3da9d5",
+        "game_slug": "star-wars-knights-of-the-old-republic",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -122210,6 +123058,14 @@
         "source_editions": []
       },
       "original_game_title": "Spyro: A Hero's Tail",
+      "artwork": {
+        "game_id": 1580,
+        "cover_id": 197528,
+        "image_id": "co48ew",
+        "image_sha256": "db4061115aae60c72701f7bbfa04913f23897bbf303280979f29931e0218279c",
+        "game_slug": "spyro-a-hero-s-tail",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -124109,6 +124965,14 @@
         "source_editions": []
       },
       "original_game_title": "Stunts",
+      "artwork": {
+        "game_id": 11630,
+        "cover_id": 100218,
+        "image_id": "co25bu",
+        "image_sha256": "40957c6438e7f6979f6ddf943d3be24beea35badb7d88d751236eb2537cc4446",
+        "game_slug": "stunts",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -124949,6 +125813,14 @@
         "source_editions": []
       },
       "original_game_title": "Super Mario Bros. Wonder",
+      "artwork": {
+        "game_id": 254339,
+        "cover_id": 310593,
+        "image_id": "co6nnl",
+        "image_sha256": "705e383706f6007474af88c107b779702a5a1616f20aecd60e8d1efb9bd1e68d",
+        "game_slug": "super-mario-bros-wonder",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -125976,6 +126848,14 @@
         "source_editions": []
       },
       "original_game_title": "Super Smash Bros. Ultimate",
+      "artwork": {
+        "game_id": 90101,
+        "cover_id": 96089,
+        "image_id": "co2255",
+        "image_sha256": "5a97625578f9d37f8c97ed1fd918be12a247b33fd7946b2274f8b6234838acd4",
+        "game_slug": "super-smash-bros-ultimate",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -128593,6 +129473,14 @@
         "source_editions": []
       },
       "original_game_title": "Teenage Mutant Ninja Turtles IV: Turtles in Time",
+      "artwork": {
+        "game_id": 14697,
+        "cover_id": 362699,
+        "image_id": "co7ruz",
+        "image_sha256": "2bbbc43d06b8f72d1acfa6e95ac2d658a9ef76bac4dd35222fbde76100ee3204",
+        "game_slug": "teenage-mutant-ninja-turtles-iv-turtles-in-time",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -134674,6 +135562,14 @@
         "source_editions": []
       },
       "original_game_title": "GT 64: Championship Edition",
+      "artwork": {
+        "game_id": 3375,
+        "cover_id": 196647,
+        "image_id": "co47qf",
+        "image_sha256": "76b8e44a03717e0a3456d48c51e5e37afbe60d9d7d47354e602450368e7affcc",
+        "game_slug": "gt-64-championship-edition",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -135181,6 +136077,14 @@
         "source_editions": []
       },
       "original_game_title": "The New Tetris",
+      "artwork": {
+        "game_id": 3339,
+        "cover_id": 153176,
+        "image_id": "co3a6w",
+        "image_sha256": "709fe930c0e4736a1e4229f88092f14372d373751100558afd4f48055b00a6c2",
+        "game_slug": "the-new-tetris",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -137779,6 +138683,14 @@
         "source_editions": []
       },
       "original_game_title": "Lamborghini",
+      "artwork": {
+        "game_id": 201970,
+        "cover_id": 491036,
+        "image_id": "coaivw",
+        "image_sha256": "b27383e914bd1e2870d904336f7cab035154f6635b6ff668d7223bc8c1fc2be8",
+        "game_slug": "lamborghini",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -138041,6 +138953,14 @@
         "source_editions": []
       },
       "original_game_title": "J-Stars Victory VS+",
+      "artwork": {
+        "game_id": 19958,
+        "cover_id": 167082,
+        "image_id": "co3kx6",
+        "image_sha256": "efaf4f9437e1425eff4b66961af9816eff06bce1447e136976ead76d5f64cf26",
+        "game_slug": "j-stars-victory-vs-plus",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -140144,6 +141064,14 @@
         "source_editions": []
       },
       "original_game_title": "Umineko no Naku Koro ni Saku: Nekobako to Musou no Koukyoukyoku",
+      "artwork": {
+        "game_id": 139987,
+        "cover_id": 338366,
+        "image_id": "co7932",
+        "image_sha256": "e606186f9710290eac307d2a7f2021c8ee5d10300c2435473c7da4fe2e86a6c7",
+        "game_slug": "umineko-no-naku-koro-ni-saku-nekobako-to-musou-no-koukyoukyoku",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -142280,6 +143208,14 @@
         "source_editions": []
       },
       "original_game_title": "Ratchet & Clank: Into the Nexus",
+      "artwork": {
+        "game_id": 2589,
+        "cover_id": 89586,
+        "image_id": "co1x4i",
+        "image_sha256": "a55a6f3b23df7351bcc1436fdfed1f031c76ca62cfcfa2552c8a47710db91825",
+        "game_slug": "ratchet-clank-into-the-nexus",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -144883,6 +145819,14 @@
         "source_editions": []
       },
       "original_game_title": "WarioWare Gold",
+      "artwork": {
+        "game_id": 90108,
+        "cover_id": 88932,
+        "image_id": "co1wmc",
+        "image_sha256": "929f4bd31e3d35913073d7adda72ec9454122d036becae956672db6d6d2ba39e",
+        "game_slug": "warioware-gold",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -145979,6 +146923,14 @@
         "source_editions": []
       },
       "original_game_title": "Wii Sports Resort",
+      "artwork": {
+        "game_id": 2182,
+        "cover_id": 577141,
+        "image_id": "cocdbp",
+        "image_sha256": "c92e885c05ebfc9922153f2767a2cb2b790565718f764679277eb10762fb0d76",
+        "game_slug": "wii-sports-resort",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -146685,6 +147637,14 @@
         "source_editions": []
       },
       "original_game_title": "Wolfenstein: Enemy Territory",
+      "artwork": {
+        "game_id": 2987,
+        "cover_id": 565223,
+        "image_id": "coc44n",
+        "image_sha256": "5452bd197f3a7f1c916a67d7b8ba31425fb9bf20fe548868fcdae3f73ffddc1b",
+        "game_slug": "wolfenstein-enemy-territory",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -148153,6 +149113,14 @@
         "source_editions": []
       },
       "original_game_title": "WWE Legends of WrestleMania",
+      "artwork": {
+        "game_id": 7488,
+        "cover_id": 430591,
+        "image_id": "co988v",
+        "image_sha256": "e4ad9670fcae212bab67afa143e66ad31f442f44f4ab9f00391cef8a4c8c3746",
+        "game_slug": "wwe-legends-of-wrestlemania",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -149166,6 +150134,14 @@
         "source_editions": []
       },
       "original_game_title": "Project Gotham Racing 2",
+      "artwork": {
+        "game_id": 3321,
+        "cover_id": 86420,
+        "image_id": "co1uok",
+        "image_sha256": "727a326bfe41b719324d18580ca6307b75de1d0c0a5adac956fa35e7396506f4",
+        "game_slug": "project-gotham-racing-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -149755,6 +150731,14 @@
         "source_editions": []
       },
       "original_game_title": "Yakuza 2",
+      "artwork": {
+        "game_id": 2060,
+        "cover_id": 112062,
+        "image_id": "co2egu",
+        "image_sha256": "ab4acd8f5cc5f820bb401bbaa4c4f516ac19723f41ad90fb972727d9c4379e93",
+        "game_slug": "yakuza-2",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -149774,6 +150758,14 @@
         "source_editions": []
       },
       "original_game_title": "Yakuza",
+      "artwork": {
+        "game_id": 2059,
+        "cover_id": 106045,
+        "image_id": "co29tp",
+        "image_sha256": "5829aa1e717f76e53a3527fb67d3cb1df4a6e42f2e9e7a25a099a82bc4fe68a2",
+        "game_slug": "yakuza",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },

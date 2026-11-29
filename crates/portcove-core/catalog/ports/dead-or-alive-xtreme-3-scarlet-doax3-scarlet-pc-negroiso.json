@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/negroISO/doax3-scarlet-pc"],
       "source_editions": []
     },
-    "original_game_title": "Dead or Alive Xtreme 3: Scarlet"
+    "original_game_title": "Dead or Alive Xtreme 3: Scarlet",
+    "artwork": {
+      "game_id": 112407,
+      "cover_id": 134630,
+      "image_id": "co2vvq",
+      "image_sha256": "fa821b1f5bb814acd13abddfcdce650f3801033b90c24955763c74e76ec060e3",
+      "game_slug": "dead-or-alive-xtreme-3-scarlet",
+      "match_kind": "underlying-game"
+    }
   }
 }

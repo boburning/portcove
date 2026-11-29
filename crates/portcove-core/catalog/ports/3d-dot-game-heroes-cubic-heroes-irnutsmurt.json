@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/irnutsmurt/Cubic.Heroes"],
       "source_editions": []
     },
-    "original_game_title": "3D Dot Game Heroes"
+    "original_game_title": "3D Dot Game Heroes",
+    "artwork": {
+      "game_id": 7265,
+      "cover_id": 86634,
+      "image_id": "co1uui",
+      "image_sha256": "3fd8af4d3905cace5735714fce10ee1a11146b874ecb9956c82426e17379ed24",
+      "game_slug": "3d-dot-game-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

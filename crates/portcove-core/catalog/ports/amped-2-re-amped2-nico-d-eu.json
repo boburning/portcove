@@ -33,6 +33,14 @@
         }
       ]
     },
-    "original_game_title": "Amped 2"
+    "original_game_title": "Amped 2",
+    "artwork": {
+      "game_id": 5725,
+      "cover_id": 236585,
+      "image_id": "co52jt",
+      "image_sha256": "8f0ddc5c1c782eebdd912a65f629ce18ceb1aa6200c25d15dca697ef8acf438b",
+      "game_slug": "amped-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

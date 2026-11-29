@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/eliasm4r/AgeOfCalamityRecomp"],
       "source_editions": []
     },
-    "original_game_title": "Hyrule Warriors: Age of Calamity"
+    "original_game_title": "Hyrule Warriors: Age of Calamity",
+    "artwork": {
+      "game_id": 138343,
+      "cover_id": 515903,
+      "image_id": "cob22n",
+      "image_sha256": "d8b2d414525cc37327b3a6833b9beac779e66e8385490814db05729383fc1c37",
+      "game_slug": "hyrule-warriors-age-of-calamity",
+      "match_kind": "underlying-game"
+    }
   }
 }

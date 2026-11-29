@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/murphy666/stuntsengine"],
       "source_editions": []
     },
-    "original_game_title": "Stunts"
+    "original_game_title": "Stunts",
+    "artwork": {
+      "game_id": 11630,
+      "cover_id": 100218,
+      "image_id": "co25bu",
+      "image_sha256": "40957c6438e7f6979f6ddf943d3be24beea35badb7d88d751236eb2537cc4446",
+      "game_slug": "stunts",
+      "match_kind": "underlying-game"
+    }
   }
 }

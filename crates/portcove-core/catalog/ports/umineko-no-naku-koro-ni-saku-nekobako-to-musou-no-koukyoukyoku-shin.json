@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/DCNick3/shin"],
       "source_editions": []
     },
-    "original_game_title": "Umineko no Naku Koro ni Saku: Nekobako to Musou no Koukyoukyoku"
+    "original_game_title": "Umineko no Naku Koro ni Saku: Nekobako to Musou no Koukyoukyoku",
+    "artwork": {
+      "game_id": 139987,
+      "cover_id": 338366,
+      "image_id": "co7932",
+      "image_sha256": "e606186f9710290eac307d2a7f2021c8ee5d10300c2435473c7da4fe2e86a6c7",
+      "game_slug": "umineko-no-naku-koro-ni-saku-nekobako-to-musou-no-koukyoukyoku",
+      "match_kind": "underlying-game"
+    }
   }
 }

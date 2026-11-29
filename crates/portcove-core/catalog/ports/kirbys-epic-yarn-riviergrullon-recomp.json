@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/RivierGrullon/kirby-epic-yarn-recomp"],
       "source_editions": []
     },
-    "original_game_title": "Kirby's Epic Yarn"
+    "original_game_title": "Kirby's Epic Yarn",
+    "artwork": {
+      "game_id": 2184,
+      "cover_id": 619181,
+      "image_id": "cod9rh",
+      "image_sha256": "bb05f11521c70917288c65835a37186b8e90438b02d3f8c32c4c1344716e89f2",
+      "game_slug": "kirby-s-epic-yarn",
+      "match_kind": "underlying-game"
+    }
   }
 }

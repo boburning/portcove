@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/FilipeZuca/MegaMan64Recompiled-Definitive"],
       "source_editions": []
     },
-    "original_game_title": "Mega Man 64"
+    "original_game_title": "Mega Man 64",
+    "artwork": {
+      "game_id": 10614,
+      "cover_id": 267375,
+      "image_id": "co5qb3",
+      "image_sha256": "ff9fd33ba25bf2d613d15db1a418304ca7a5c501ff322666729b5ed9ff5e159d",
+      "game_slug": "mega-man-64",
+      "match_kind": "underlying-game"
+    }
   }
 }

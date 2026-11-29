@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/oneup03/Donkey-Kong-64-3D"],
       "source_editions": []
     },
-    "original_game_title": "Donkey Kong 64"
+    "original_game_title": "Donkey Kong 64",
+    "artwork": {
+      "game_id": 1096,
+      "cover_id": 104022,
+      "image_id": "co289i",
+      "image_sha256": "1e158cd8901207a6d920b7efba2617194a6e7ac9cee5402ed65c414dfb1346f1",
+      "game_slug": "donkey-kong-64",
+      "match_kind": "underlying-game"
+    }
   }
 }

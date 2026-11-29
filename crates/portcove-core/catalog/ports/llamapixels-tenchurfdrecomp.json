@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Tenchu: Return from Darkness"
+    "original_game_title": "Tenchu: Return from Darkness",
+    "artwork": {
+      "game_id": 22257,
+      "cover_id": 224800,
+      "image_id": "co4tgg",
+      "image_sha256": "3533081a6492d88c6d2b83c6a9039832e03311139889608261c5e47b1c1375ed",
+      "game_slug": "tenchu-return-from-darkness",
+      "match_kind": "underlying-game"
+    }
   }
 }

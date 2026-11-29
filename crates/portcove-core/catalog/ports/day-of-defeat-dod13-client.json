@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/whamemer/dod13-client"],
       "source_editions": []
     },
-    "original_game_title": "Day of Defeat"
+    "original_game_title": "Day of Defeat",
+    "artwork": {
+      "game_id": 7551,
+      "cover_id": 124759,
+      "image_id": "co2o9j",
+      "image_sha256": "731cc4e42929cb0d0b04b85a9d2f700035fd3ec9461c8a31b43b40a10c8c4f39",
+      "game_slug": "day-of-defeat",
+      "match_kind": "underlying-game"
+    }
   }
 }

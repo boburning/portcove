@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Auto Modellista"
+    "original_game_title": "Auto Modellista",
+    "artwork": {
+      "game_id": 3791,
+      "cover_id": 467441,
+      "image_id": "coa0oh",
+      "image_sha256": "d59198106d3a6bf66f5855be6c1ad9657040f9fe2ebc18ce4578976da7b2915d",
+      "game_slug": "auto-modellista",
+      "match_kind": "underlying-game"
+    }
   }
 }

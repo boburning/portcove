@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/emanuelcnjunior/TMNT-IV-Turtles-in-Time-PC-Recomp"],
       "source_editions": []
     },
-    "original_game_title": "Teenage Mutant Ninja Turtles IV: Turtles in Time"
+    "original_game_title": "Teenage Mutant Ninja Turtles IV: Turtles in Time",
+    "artwork": {
+      "game_id": 14697,
+      "cover_id": 362699,
+      "image_id": "co7ruz",
+      "image_sha256": "2bbbc43d06b8f72d1acfa6e95ac2d658a9ef76bac4dd35222fbde76100ee3204",
+      "game_slug": "teenage-mutant-ninja-turtles-iv-turtles-in-time",
+      "match_kind": "underlying-game"
+    }
   }
 }

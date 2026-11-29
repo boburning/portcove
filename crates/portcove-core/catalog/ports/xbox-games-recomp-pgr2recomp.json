@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/xbox-games-recomp/pgr2recomp"],
       "source_editions": []
     },
-    "original_game_title": "Project Gotham Racing 2"
+    "original_game_title": "Project Gotham Racing 2",
+    "artwork": {
+      "game_id": 3321,
+      "cover_id": 86420,
+      "image_id": "co1uok",
+      "image_sha256": "727a326bfe41b719324d18580ca6307b75de1d0c0a5adac956fa35e7396506f4",
+      "game_slug": "project-gotham-racing-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

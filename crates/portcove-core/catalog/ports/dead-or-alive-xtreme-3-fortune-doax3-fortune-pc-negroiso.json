@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/negroISO/doax3-fortune-pc"],
       "source_editions": []
     },
-    "original_game_title": "Dead or Alive Xtreme 3: Fortune"
+    "original_game_title": "Dead or Alive Xtreme 3: Fortune",
+    "artwork": {
+      "game_id": 24525,
+      "cover_id": 126838,
+      "image_id": "co2pva",
+      "image_sha256": "ba4791d454dd12ddf0ada15d672af9c43eb1757af85cb2079d6987710ae3183e",
+      "game_slug": "dead-or-alive-xtreme-3-fortune",
+      "match_kind": "underlying-game"
+    }
   }
 }
