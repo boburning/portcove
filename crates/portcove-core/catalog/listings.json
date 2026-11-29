@@ -1079,6 +1079,10 @@
         "linux-x86-64": [
           "dkr-r-",
           "-linux-x86_64.appimage"
+        ],
+        "windows-x86-64": [
+          "dkr-r-",
+          "-windows-x64.zip"
         ]
       },
       "manual_setup": {
