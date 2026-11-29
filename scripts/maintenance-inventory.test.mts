@@ -638,7 +638,14 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     (step) => step.name === "Check that collection kept the reconciled intake fence",
   )!;
   assert.ok(collect!.steps.indexOf(fence) < collect!.steps.indexOf(media));
-  assert.match(fence.run ?? "", /receipt_fence == "verified"/u);
+  // A changed queue revision is an expected, recorded deferral; any other
+  // non-verified fence (failed, incomplete or missing) still fails the run.
+  assert.match(fence.run ?? "", /if \[\[ "\$fence" == verified \]\]; then\s+exit 0/u);
+  assert.match(
+    fence.run ?? "",
+    /elif \[\[ "\$fence" == deferred && "\$reason" == revision_mismatch \]\]; then/u,
+  );
+  assert.match(fence.run ?? "", /else\s+echo "::error title=Intake fence failed::[^"]*"\s+exit 1/u);
   assert.match(
     fence.if ?? "",
     /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,

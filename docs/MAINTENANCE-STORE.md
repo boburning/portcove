@@ -1593,7 +1593,14 @@ from that recovery point on a local PostgreSQL server. Core results whose
 [scoped dependencies](#storage-contract) are unchanged are reused; the store
 selects the subjects whose inputs changed or whose clock-dated facts became
 visible. A full Core pass still runs when no complete full pass finished in
-the last seven days. A failed
+the last seven days. Collection is fenced to the hosted intake revision that
+`reconcile-intake-receipts` verified at the start of the run. Intake comments
+arrive continuously, so a newer revision at collection time (`revision_mismatch`)
+is a recorded deferral: the hosted-intake run is recorded as partial with an
+`intake-receipt-fence` gap, so its handoffs are not reassessed and the last
+reconciled ones stay current; the evidence records the reason, the run warns and
+the next run retries. A failed, incomplete or missing
+intake observation still fails the run. A failed
 source preserves its last verified data. The backup checks the committed store
 independently of the collection exit status.
 
