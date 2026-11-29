@@ -2124,18 +2124,32 @@ describe("SteamGridDB picker", () => {
   });
 });
 
-it("moves focus to the Logo tab without starting its read until activation", async () => {
+it("fits all four artwork tabs and reads Logo only after keyboard activation", async () => {
+  await page.viewport(430, 780);
+  document.documentElement.dataset.theme = "light";
   await render();
   await open();
+  const tabList = page.getByRole("tablist", { name: "Artwork slot" }).element();
+  const bounds = tabList.getBoundingClientRect();
+  expect(tabList.scrollWidth).toBeLessThanOrEqual(tabList.clientWidth);
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  expect(tabs.map((tab) => tab.textContent)).toEqual(Object.values(slotLabels));
+  for (const tab of tabs) {
+    const position = tab.getBoundingClientRect();
+    expect(position.left).toBeGreaterThanOrEqual(bounds.left);
+    expect(position.right).toBeLessThanOrEqual(bounds.right);
+  }
+
   const cover = page.getByRole("tab", { name: "Cover image", exact: true });
   const logo = page.getByRole("tab", { name: "Logo", exact: true });
   await cover.click();
   const panelId = logo.element().getAttribute("aria-controls");
   expect(panelId && document.getElementById(panelId)?.getAttribute("role")).toBe("tabpanel");
-  await userEvent.keyboard("{End}");
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
   await expect.element(logo).toHaveFocus();
   await expect.element(cover).toHaveAttribute("aria-selected", "true");
   expect(desktopApi.artwork).not.toHaveBeenCalledWith("sample", "logo", 7);
+  await captureParityState("artwork-roles-reflow-before-logo-activation");
   await userEvent.keyboard("{Enter}");
   await expect.element(logo).toHaveAttribute("aria-selected", "true");
   await expect
