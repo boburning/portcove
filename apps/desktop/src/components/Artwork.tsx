@@ -333,12 +333,12 @@ function ArtworkSheetContents({
         setSelected(next);
         setVisited((current) => (current.includes(next) ? current : [...current, next]));
       }}
-      className="artwork-slots grid min-w-0 gap-5"
+      className="artwork-slots @container/artwork grid min-w-0 gap-5"
     >
       <Tabs.List
         activateOnFocus={false}
         aria-label="Artwork slot"
-        className="flex gap-2 overflow-x-auto px-1 py-1"
+        className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1 p-1 @min-[26rem]/artwork:flex @min-[26rem]/artwork:flex-wrap"
       >
         {artworkSlots.map((slot) => (
           <Tabs.Tab
@@ -346,7 +346,7 @@ function ArtworkSheetContents({
             value={slot}
             type="button"
             data-focusable
-            className={`${controlFocus} hover:bg-pc-subtle shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-semibold whitespace-nowrap text-pc-muted-foreground data-active:border-current data-active:text-pc-selection-foreground`}
+            className={`${controlFocus} hover:bg-pc-subtle min-w-0 border-b-2 border-transparent px-3 py-2 text-sm font-semibold wrap-anywhere text-pc-muted-foreground data-active:border-current data-active:text-pc-selection-foreground`}
           >
             {slotCopy[slot].label}
           </Tabs.Tab>
