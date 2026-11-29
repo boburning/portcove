@@ -945,6 +945,52 @@ function ArtworkSlotActions({
   );
 }
 
+function useArtworkSlotIdentity(
+  cache: ArtworkCache | undefined,
+  portId: string,
+  originalGameId: string | null | undefined,
+  slot: ArtworkSlot,
+  isCurrentOpening: () => boolean,
+) {
+  const mounted = useRef(false);
+  const catalogArtworkKey = useCatalogArtworkKey(portId);
+  // A native picker may outlive a refresh elsewhere in the catalog. An edit to
+  // the selected listing retires that picker even if the old mapping returns.
+  const pickerScope = useMemo(
+    () => ({ catalogArtworkKey, originalGameId }),
+    [catalogArtworkKey, originalGameId],
+  );
+  const currentIdentity = useRef({ cache, portId, originalGameId, slot, pickerScope });
+  useLayoutEffect(() => {
+    currentIdentity.current = { cache, portId, originalGameId, slot, pickerScope };
+  }, [cache, portId, originalGameId, slot, pickerScope]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const stillInView = () =>
+    mounted.current &&
+    isCurrentOpening() &&
+    currentIdentity.current.portId === portId &&
+    currentIdentity.current.slot === slot &&
+    currentIdentity.current.cache?.generation === cache?.generation;
+  const stillCurrent = () => stillInView() && currentIdentity.current.cache === cache;
+  const stillPicking = () => stillInView() && currentIdentity.current.pickerScope === pickerScope;
+  const refreshCurrent = async (committedRevision?: number) => {
+    const current = currentIdentity.current.cache;
+    if (!stillInView() || !current) return;
+    await current.refreshAfterChange(
+      portId,
+      slot,
+      () => stillInView() && currentIdentity.current.cache === current,
+      committedRevision,
+    );
+  };
+  return { mounted, currentIdentity, stillInView, stillCurrent, stillPicking, refreshCurrent };
+}
+
 function ArtworkSlotControl({
   port,
   previewPort,
@@ -979,29 +1025,13 @@ function ArtworkSlotControl({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
-  const mounted = useRef(false);
   const busy = useRef(false);
   const pickerButton = useRef<HTMLButtonElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
   const hideButton = useRef<HTMLButtonElement>(null);
   const originalGameId = port.presentation?.original_game?.id;
-  const catalogArtworkKey = useCatalogArtworkKey(port.id);
-  // A native picker may outlive a refresh elsewhere in the catalog. An edit to
-  // the selected listing retires that picker even if the old mapping returns.
-  const pickerScope = useMemo(
-    () => ({ catalogArtworkKey, originalGameId }),
-    [catalogArtworkKey, originalGameId],
-  );
-  const currentIdentity = useRef({ cache, portId: port.id, originalGameId, slot, pickerScope });
-  useLayoutEffect(() => {
-    currentIdentity.current = { cache, portId: port.id, originalGameId, slot, pickerScope };
-  }, [cache, port.id, originalGameId, slot, pickerScope]);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const { mounted, currentIdentity, stillInView, stillCurrent, stillPicking, refreshCurrent } =
+    useArtworkSlotIdentity(cache, port.id, originalGameId, slot, isCurrentOpening);
   useLayoutEffect(() => {
     if (visibilityReview) visibilityHeading.current?.focus();
   }, [visibilityReview]);
@@ -1020,24 +1050,6 @@ function ArtworkSlotControl({
     visibilityReview,
   });
 
-  const stillInView = () =>
-    mounted.current &&
-    isCurrentOpening() &&
-    currentIdentity.current.portId === port.id &&
-    currentIdentity.current.slot === slot &&
-    currentIdentity.current.cache?.generation === cache?.generation;
-  const stillCurrent = () => stillInView() && currentIdentity.current.cache === cache;
-  const stillPicking = () => stillInView() && currentIdentity.current.pickerScope === pickerScope;
-  const refreshCurrent = async (committedRevision?: number) => {
-    const current = currentIdentity.current.cache;
-    if (!stillInView() || !current) return;
-    await current.refreshAfterChange(
-      port.id,
-      slot,
-      () => stillInView() && currentIdentity.current.cache === current,
-      committedRevision,
-    );
-  };
   const focusDraftTrigger = (
     review: ArtworkImageReview,
     cancelled = false,
