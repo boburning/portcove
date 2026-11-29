@@ -44,7 +44,7 @@ export function projectStars(port: CatalogEntry, now = Date.now()): ProjectStars
 }
 
 /** A sortable count; stale counts still sort by their last known value. */
-export function projectStarCount(port: CatalogEntry, now = Date.now()) {
+function projectStarCount(port: CatalogEntry, now = Date.now()) {
   const stars = projectStars(port, now);
   return stars && "count" in stars ? stars.count : undefined;
 }
