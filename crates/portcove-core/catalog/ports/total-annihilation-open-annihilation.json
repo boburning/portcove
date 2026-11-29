@@ -56,9 +56,19 @@
       "id": "total-annihilation",
       "evidence_urls": [
         "https://github.com/open-annihilation/open-annihilation/blob/5fbdd16fe30758a31a0f4f713fc45093fc0c32ea/README.md",
-        "https://github.com/open-annihilation/open-annihilation"
+        "https://github.com/open-annihilation/open-annihilation",
+        "https://github.com/open-annihilation/open-annihilation/blob/4899cd54d110d0139e7b502f32a72ab10d1f513e/README.md#L36-L50"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "total-annihilation-pc-3-1",
+          "title": "Total Annihilation (PC, 3.1 update)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/open-annihilation/open-annihilation/blob/4899cd54d110d0139e7b502f32a72ab10d1f513e/README.md#L36-L50"
+          ]
+        }
+      ]
     },
     "original_game_title": "Total Annihilation"
   }

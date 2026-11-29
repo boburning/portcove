@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "rocket-knight-adventures",
-      "evidence_urls": ["https://github.com/mstan/RocketKnightAdventuresRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/mstan/RocketKnightAdventuresRecomp",
+        "https://github.com/mstan/RocketKnightAdventuresRecomp/blob/c0421a9d0da2c94c1b2548608489e2060f080b02/README.md#L3-L19"
+      ],
+      "source_editions": [
+        {
+          "id": "rocket-knight-adventures-sega-genesis",
+          "title": "Rocket Knight Adventures (Sega Genesis)",
+          "system": "sega-genesis",
+          "evidence_urls": [
+            "https://github.com/mstan/RocketKnightAdventuresRecomp/blob/c0421a9d0da2c94c1b2548608489e2060f080b02/README.md#L3-L19"
+          ]
+        }
+      ]
     },
     "original_game_title": "Rocket Knight Adventures",
     "artwork": {

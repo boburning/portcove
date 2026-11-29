@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "body-harvest",
-      "evidence_urls": ["https://github.com/danielgomesvieira2000/body-harvest-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/danielgomesvieira2000/body-harvest-recomp",
+        "https://github.com/danielgomesvieira2000/body-harvest-recomp/blob/711a2b6fe2a3843ecbf31941d439be858948d7f4/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "body-harvest-nintendo-64-usa",
+          "title": "Body Harvest (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/danielgomesvieira2000/body-harvest-recomp/blob/711a2b6fe2a3843ecbf31941d439be858948d7f4/README.md#L1-L12"
+          ]
+        }
+      ]
     },
     "original_game_title": "Body Harvest"
   }

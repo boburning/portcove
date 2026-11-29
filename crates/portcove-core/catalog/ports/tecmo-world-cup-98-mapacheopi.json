@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tecmo-world-cup-98",
-      "evidence_urls": ["https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98",
+        "https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98/blob/317383cfd3efc4e1f094748629948fe392bafbf8/README.md#L3-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "tecmo-world-cup-98-arcade",
+          "title": "Tecmo World Cup 98 (arcade, twcup98)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/mapacheopi-blip/tecmo-world-cup-recomp-98/blob/317383cfd3efc4e1f094748629948fe392bafbf8/README.md#L3-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tecmo World Cup '98",
     "artwork": {

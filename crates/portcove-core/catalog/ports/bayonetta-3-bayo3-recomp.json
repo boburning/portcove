@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "bayonetta-3",
-      "evidence_urls": ["https://github.com/aoxzh/bayo3-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/aoxzh/bayo3-recomp",
+        "https://github.com/aoxzh/bayo3-recomp/blob/129ffe6f1a3253bf45c2361fbf7228029f59427f/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "bayonetta-3-nintendo-switch-1-2-0",
+          "title": "Bayonetta 3 (Nintendo Switch, 1.2.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/aoxzh/bayo3-recomp/blob/129ffe6f1a3253bf45c2361fbf7228029f59427f/README.md#L1-L12"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bayonetta 3",
     "artwork": {

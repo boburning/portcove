@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "crimson-skies",
-      "evidence_urls": ["https://github.com/Laeresh/CSVM"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Laeresh/CSVM",
+        "https://github.com/Laeresh/CSVM/blob/bd2ff1004a804be143179740ebcc7157dcf70587/README.md#L32-L44"
+      ],
+      "source_editions": [
+        {
+          "id": "crimson-skies-pc-retail",
+          "title": "Crimson Skies (PC retail)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Laeresh/CSVM/blob/bd2ff1004a804be143179740ebcc7157dcf70587/README.md#L32-L44"
+          ]
+        }
+      ]
     },
     "original_game_title": "Crimson Skies",
     "artwork": {

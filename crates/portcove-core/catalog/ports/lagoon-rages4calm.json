@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "lagoon",
-      "evidence_urls": ["https://github.com/rages4calm/LagoonSNESRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/rages4calm/LagoonSNESRecomp",
+        "https://github.com/rages4calm/LagoonSNESRecomp/blob/8ca30eae50e72baccb2f141f115ca0c4eb510a53/README.md#L18-L28"
+      ],
+      "source_editions": [
+        {
+          "id": "lagoon-snes-usa",
+          "title": "Lagoon (SNES, USA)",
+          "system": "super-nintendo-entertainment-system",
+          "evidence_urls": [
+            "https://github.com/rages4calm/LagoonSNESRecomp/blob/8ca30eae50e72baccb2f141f115ca0c4eb510a53/README.md#L18-L28"
+          ]
+        }
+      ]
     },
     "original_game_title": "Lagoon"
   }

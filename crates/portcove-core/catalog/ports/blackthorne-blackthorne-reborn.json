@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "blackthorne",
-      "evidence_urls": ["https://github.com/Adolanium/blackthorne-reborn"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Adolanium/blackthorne-reborn",
+        "https://github.com/Adolanium/blackthorne-reborn/blob/4147d91059af84ee26ededd2944df07f303c37d4/README.md#L1-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "blackthorne-pc-dos",
+          "title": "Blackthorne (PC DOS, 1994)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Adolanium/blackthorne-reborn/blob/4147d91059af84ee26ededd2944df07f303c37d4/README.md#L1-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Blackthorne",
     "artwork": {

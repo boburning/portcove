@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-metroid-native-c",
-      "evidence_urls": ["https://github.com/MrJackSpade/SuperMetroidDecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/MrJackSpade/SuperMetroidDecomp",
+        "https://github.com/MrJackSpade/SuperMetroidDecomp/blob/e30c8d7123ec494f8bef164aa1e2f4f3db030442/README.md#L30-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "super-metroid-super-nintendo",
+          "title": "Super Metroid (Super Nintendo, Japan/USA NTSC v1.0)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/MrJackSpade/SuperMetroidDecomp/blob/e30c8d7123ec494f8bef164aa1e2f4f3db030442/README.md#L30-L35"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Metroid native C#"
   }
