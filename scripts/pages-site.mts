@@ -2713,6 +2713,28 @@ export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unkno
   }
 }
 
+/** S1: whether a completed producer run did any work, so the reconcile that
+ * its completion starts is worth running. A run whose every job was skipped
+ * (catalog publication after pull-request CI) did none. An unreadable answer,
+ * or more jobs than one page holds, counts as work: the reconcile runs. */
+export async function producerRunDidWork(
+  run: string,
+  read: (pathname: string) => Promise<Record<string, unknown> | null> = apiJson,
+) {
+  if (!/^[1-9]\d*$/u.test(run)) throw new Error("--run must be a workflow run ID");
+  let value: Record<string, unknown> | null;
+  try {
+    value = await read(`/repos/${repository}/actions/runs/${run}/jobs?per_page=100`);
+  } catch (error) {
+    if (error instanceof PagesStateError) throw error;
+    return true;
+  }
+  const jobs = value && Array.isArray(value.jobs) ? value.jobs : null;
+  const total = value?.total_count;
+  if (!jobs || typeof total !== "number" || total > jobs.length) return true;
+  return jobs.some((job) => !isRecord(job) || job.conclusion !== "skipped");
+}
+
 /** Whether a publication whose selected source predates the Pages helpers may
  * push `gh-pages` as before: the tip is absent or a complete pre-switch mirror,
  * and the Pages API reports the branch source or cannot be read. An unreadable
@@ -2876,6 +2898,7 @@ async function main(argv: string[]) {
       "chain-window": { type: "string" },
       base: { type: "string" },
       rehearse: { type: "boolean" },
+      run: { type: "string" },
     },
   });
   const checkout = path.resolve(".");
@@ -2907,6 +2930,16 @@ async function main(argv: string[]) {
       );
     summary(
       `Pages legacy gate: ${gate.build === "legacy" ? "branch source" : "Pages API unreadable, branch source assumed"}, ${gate.era} pages-state tip${values.base ? `, fetched gh-pages head ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
+    );
+    return;
+  }
+  if (command === "producer-run") {
+    const relevant = await producerRunDidWork(values.run ?? "");
+    output({ relevant });
+    summary(
+      relevant
+        ? `Reconcile after producer run ${values.run}.`
+        : `Reconcile skipped: producer run ${values.run} skipped every job.`,
     );
     return;
   }

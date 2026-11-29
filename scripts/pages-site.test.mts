@@ -1545,10 +1545,13 @@ void test("the reconcile follows every producer run, not the clock, within the p
   const mode = deploy.jobs.mode!;
   const producer = mode.steps!.find((step) => step.id === "producer")!;
   assert.equal(producer.if, "github.event_name == 'workflow_run'");
-  assert.match(producer.run!, /\|\| ran=unknown/u);
-  assert.match(producer.run!, /if \[ "\$ran" = 0 \]; then/u);
-  for (const step of mode.steps!.filter((step) => step.id !== "producer"))
-    assert.equal(step.if, "steps.producer.outputs.relevant != 'false'");
+  assert.equal(producer.run, 'node scripts/pages-site.mts producer-run --run "$RUN"');
+  assert.equal(
+    mode.steps!.find((step) => step.id === "mode")!.if,
+    "steps.producer.outputs.relevant != 'false'",
+  );
+  // No GitHub CLI API calls (github-client.test.mts): the read is budgeted.
+  assert.doesNotMatch(readFileSync(".github/workflows/pages-deploy.yml", "utf8"), /\bgh api\b/u);
   assert.match(deploy.jobs["pages-api"]!.if!, /needs\.mode\.outputs\.relevant != 'false'/u);
   // The rehearsal never follows a producer run.
   assert.match(deploy.jobs.rehearsal!.if!, /github\.event_name != 'workflow_run'/u);
@@ -1556,6 +1559,32 @@ void test("the reconcile follows every producer run, not the clock, within the p
   assert.equal(mode["timeout-minutes"], 5);
   assert.equal(deploy.jobs.deploy!["timeout-minutes"], 30);
   assert.equal(deploy.jobs["dry-run"]!["timeout-minutes"], 30);
+});
+
+void test("a producer run that skipped every job did no work; anything unreadable did (S1)", async () => {
+  const { producerRunDidWork } = await import("./pages-site.mts");
+  const jobs =
+    (...conclusions: (string | null)[]) =>
+    () =>
+      Promise.resolve({
+        total_count: conclusions.length,
+        jobs: conclusions.map((conclusion) => ({ conclusion })),
+      });
+  assert.equal(await producerRunDidWork("7", jobs("skipped", "skipped")), false);
+  assert.equal(await producerRunDidWork("7", jobs("skipped", "success")), true);
+  assert.equal(await producerRunDidWork("7", jobs("skipped", "failure")), true);
+  assert.equal(await producerRunDidWork("7", jobs()), false);
+  // More jobs than one page, a missing run, a malformed answer or a failed read.
+  assert.equal(
+    await producerRunDidWork("7", () =>
+      Promise.resolve({ total_count: 101, jobs: [{ conclusion: "skipped" }] }),
+    ),
+    true,
+  );
+  assert.equal(await producerRunDidWork("7", () => Promise.resolve(null)), true);
+  assert.equal(await producerRunDidWork("7", () => Promise.resolve({ jobs: "x" })), true);
+  assert.equal(await producerRunDidWork("7", () => Promise.reject(new Error("502"))), true);
+  await assert.rejects(producerRunDidWork("../x", jobs()), /workflow run ID/u);
 });
 
 void test("the API budget is a validated, capped integer (F3)", () => {

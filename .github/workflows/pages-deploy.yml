@@ -84,36 +84,23 @@ jobs:
       api: ${{ steps.mode.outputs.api }}
       relevant: ${{ steps.producer.outputs.relevant || 'true' }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       # S1: a producer run whose every job was skipped touched nothing. Any
-      # read failure, or more jobs than one page, counts as relevant.
+      # read failure, or more jobs than one page, counts as work.
       - name: Read whether the completed producer run did any work
         id: producer
         if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
-          WORKFLOW: ${{ github.event.workflow_run.name }}
-          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-        run: |
-          ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" \
-            --jq 'if .total_count > (.jobs | length) then -1 else ([.jobs[] | select(.conclusion != "skipped")] | length) end') || ran=unknown
-          if [ "$ran" = 0 ]; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo "Reconcile skipped: $WORKFLOW run $RUN skipped every job." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "Reconcile after $WORKFLOW run $RUN ($CONCLUSION)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.producer.outputs.relevant != 'false'
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.producer.outputs.relevant != 'false'
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+        run: node scripts/pages-site.mts producer-run --run "$RUN"
       - name: Read the live Pages source
         if: steps.producer.outputs.relevant != 'false'
         id: mode
