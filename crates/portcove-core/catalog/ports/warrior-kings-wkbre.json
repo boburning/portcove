@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "warrior-kings",
+    "origin": {
+      "project_url": "https://github.com/AdrienTD/wkbre",
+      "repository": {
+        "host": "github.com",
+        "id": "60420167"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "warrior-kings-wkbre",
     "project_url": "https://github.com/AdrienTD/wkbre",

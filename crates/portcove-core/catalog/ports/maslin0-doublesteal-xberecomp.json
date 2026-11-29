@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "double-s-t-e-a-l-the-second-clash",
+    "origin": {
+      "project_url": "https://github.com/Maslin0/DoubleSteal-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1423886304"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "maslin0-doublesteal-xberecomp",
     "project_url": "https://github.com/Maslin0/DoubleSteal-XBERecomp",

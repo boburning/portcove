@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "maximo-ghosts-to-glory",
+    "origin": {
+      "project_url": "https://github.com/BioRhythmicStudios/Maximo-GTG",
+      "repository": {
+        "host": "github.com",
+        "id": "1446054259"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "maximo-ghosts-to-glory-biorhythmicstudios",
     "project_url": "https://github.com/BioRhythmicStudios/Maximo-GTG",

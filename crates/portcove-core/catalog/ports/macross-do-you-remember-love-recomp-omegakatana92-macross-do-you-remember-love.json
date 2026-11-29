@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "macross-do-you-remember-love",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1358730984"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "macross-do-you-remember-love-recomp-omegakatana92-macross-do-you-remember-love",
     "project_url": "https://github.com/omegakatana92/Macross-Do-You-Remember-Love-Recomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tiger-woods-pga-tour-2004",
+    "origin": {
+      "project_url": "https://github.com/maddog847/Tiger-Woods-PGA-Tour-2004-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1431661260"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "maddog847-tiger-woods-pga-tour-2004-xberecomp",
     "project_url": "https://github.com/maddog847/Tiger-Woods-PGA-Tour-2004-XBERecomp",

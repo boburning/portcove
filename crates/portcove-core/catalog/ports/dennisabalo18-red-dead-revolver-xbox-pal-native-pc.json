@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "red-dead-revolver-original-xbox",
+    "origin": {
+      "project_url": "https://github.com/dennisabalo18-bot/red-dead-revolver-pc",
+      "repository": {
+        "host": "github.com",
+        "id": "1446115094"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "dennisabalo18-red-dead-revolver-xbox-pal-native-pc",
     "project_url": "https://github.com/dennisabalo18-bot/red-dead-revolver-pc",

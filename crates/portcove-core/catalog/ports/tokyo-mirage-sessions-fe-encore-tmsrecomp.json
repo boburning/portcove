@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tokyo-mirage-sessions-fe-encore",
+    "origin": {
+      "project_url": "https://github.com/godofknife/TMSRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1469111261"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "tokyo-mirage-sessions-fe-encore-tmsrecomp",
     "project_url": "https://github.com/godofknife/TMSRecomp",

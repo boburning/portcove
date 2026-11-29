@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fast-fusion",
+    "origin": {
+      "project_url": "https://github.com/STS78721/SlowSeparation",
+      "repository": {
+        "host": "github.com",
+        "id": "1453195654"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "fast-fusion-sts78721-slowseparation",
     "project_url": "https://github.com/STS78721/SlowSeparation",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "wii-play",
+    "origin": {
+      "project_url": "https://github.com/Nikman800/wiiplay-pc",
+      "repository": {
+        "host": "github.com",
+        "id": "1439424737"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "wii-play-nikman800-native-pc",
     "project_url": "https://github.com/Nikman800/wiiplay-pc",

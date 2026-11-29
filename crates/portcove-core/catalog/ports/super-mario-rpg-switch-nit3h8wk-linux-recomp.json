@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "super-mario-rpg-2023",
+    "origin": {
+      "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",
+      "repository": {
+        "host": "github.com",
+        "id": "1470622299"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "super-mario-rpg-switch-nit3h8wk-linux-recomp",
     "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",

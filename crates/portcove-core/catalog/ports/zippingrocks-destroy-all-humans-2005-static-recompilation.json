@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "destroy-all-humans",
+    "origin": {
+      "project_url": "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation",
+      "repository": {
+        "host": "github.com",
+        "id": "1369033074"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "zippingrocks-destroy-all-humans-2005-static-recompilation",
     "project_url": "https://github.com/Zippingrocks/Destroy-All-Humans-2005-Static-Recompilation",

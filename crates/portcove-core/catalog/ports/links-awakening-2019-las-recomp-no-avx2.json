@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-link-s-awakening-2019-switch-lasrecomp",
+    "origin": {
+      "project_url": "https://github.com/guisaifora-lab/LASRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1430083345"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "links-awakening-2019-las-recomp-no-avx2",
     "project_url": "https://github.com/guisaifora-lab/LASRecomp",

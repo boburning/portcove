@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "lufia-the-legend-returns",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1347303153"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "lufia-gbc-recomp-omegakatana92-lufia-the-legend-returns",
     "project_url": "https://github.com/omegakatana92/Lufia-The-Legend-Returns-Recomp",

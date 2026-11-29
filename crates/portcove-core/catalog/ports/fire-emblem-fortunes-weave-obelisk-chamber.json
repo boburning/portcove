@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fire-emblem-fortunes-weave",
+    "origin": {
+      "project_url": "https://github.com/xinthefreefallxai/ObeliskChamber",
+      "repository": {
+        "host": "github.com",
+        "id": "1454620294"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "fire-emblem-fortunes-weave-obelisk-chamber",
     "project_url": "https://github.com/xinthefreefallxai/ObeliskChamber",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pokemon-legends-z-a-pokez-arecomp",
+    "origin": {
+      "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",
+      "repository": {
+        "host": "github.com",
+        "id": "1461217824"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "pokemon-legends-z-a-lumiose-online-linuxopt",
     "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",

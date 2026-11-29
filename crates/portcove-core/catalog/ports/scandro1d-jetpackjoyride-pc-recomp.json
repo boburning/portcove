@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "jetpack-joyride-deluxe",
+    "origin": {
+      "project_url": "https://github.com/scandro1d/JetpackJoyride-PC-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1468303202"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "scandro1d-jetpackjoyride-pc-recomp",
     "project_url": "https://github.com/scandro1d/JetpackJoyride-PC-recomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "sin-and-punishment-n64",
+    "origin": {
+      "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
+      "repository": {
+        "host": "github.com",
+        "id": "1437521703"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "vistalargagames-sin-and-punishment-quest-vr",
     "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",

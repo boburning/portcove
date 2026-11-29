@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "raystorm",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Rayforce-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359543398"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "rayforce-recomp-omegakatana92-raystorm",
     "project_url": "https://github.com/omegakatana92/Rayforce-Recomp",

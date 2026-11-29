@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "scar-squadra-corse-alfa-romeo",
+    "origin": {
+      "project_url": "https://github.com/MertCNOZ/ScarPort",
+      "repository": {
+        "host": "github.com",
+        "id": "1456904430"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "mertcnoz-scarport",
     "project_url": "https://github.com/MertCNOZ/ScarPort",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-link-s-awakening-2019-switch-lasrecomp",
+    "origin": {
+      "project_url": "https://github.com/jacquesdupontd/zelda-inside-the-dream",
+      "repository": {
+        "host": "github.com",
+        "id": "1456721461"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "links-awakening-2019-inside-the-dream",
     "project_url": "https://github.com/jacquesdupontd/zelda-inside-the-dream",

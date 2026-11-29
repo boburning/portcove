@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "dragon-ball-z-sagas",
+    "origin": {
+      "project_url": "https://github.com/ikeenx2007-ui/DBZSagasRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1439670608"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "ikeenx2007-ui-dbzsagasrecomp",
     "project_url": "https://github.com/ikeenx2007-ui/DBZSagasRecomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "xenoblade-chronicles-3",
+    "origin": {
+      "project_url": "https://github.com/jmars125/xc3-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1443424351"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "xenoblade-chronicles-3-jmars125-xc3-recomp",
     "project_url": "https://github.com/jmars125/xc3-recomp",

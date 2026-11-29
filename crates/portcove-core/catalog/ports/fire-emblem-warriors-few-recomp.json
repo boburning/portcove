@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fire-emblem-warriors",
+    "origin": {
+      "project_url": "https://github.com/Azzulin/FEW-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1467867141"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "fire-emblem-warriors-few-recomp",
     "project_url": "https://github.com/Azzulin/FEW-Recomp",

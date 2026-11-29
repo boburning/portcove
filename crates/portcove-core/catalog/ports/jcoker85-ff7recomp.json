@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "final-fantasy-vii",
+    "origin": {
+      "project_url": "https://github.com/jcoker85/FF7Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1435228725"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "jcoker85-ff7recomp",
     "project_url": "https://github.com/jcoker85/FF7Recomp",
