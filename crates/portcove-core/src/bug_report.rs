@@ -1,9 +1,10 @@
 //! Player-reviewed, pre-filled GitHub bug reports and feedback.
 //!
-//! Core builds and redacts the text; nothing is sent. The host opens the link
-//! only after the player has seen the full text, and the link can carry only
-//! the fixed field set of its kind, so a webview cannot open an arbitrary issue
-//! form.
+//! Core builds the text and redacts the values it recognizes; building a draft
+//! or link sends nothing. The host opens the link only after the player has seen
+//! the full text, and the link can carry only the fixed field set of its kind,
+//! so a webview cannot open an arbitrary issue form. The browser sends the link,
+//! including the reviewed text in its query, to GitHub when it opens the page.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -205,18 +206,32 @@ fn platform_label(platform: Platform) -> &'static str {
     }
 }
 
-/// Removes secrets, then replaces the library root, home directory and user
-/// name with neutral placeholders. Path matching ignores ASCII case, treats `/`
-/// and `\` alike, also catches the `%20` form of a path, and only matches whole
-/// path segments (`C:\Users\Al` never rewrites `C:\Users\Alice`). The user name
+/// Replaces the values Portcove can recognize with neutral placeholders:
+/// recognized credentials, the library root, the home directory, the account
+/// folder name in any user-profile path (`C:\Users\<name>`, `/home/<name>`,
+/// `/Users/<name>`), the server and share of a Windows network path, and the
+/// configured user name. Path matching ignores ASCII case, treats `/` and `\`
+/// alike, also catches the `%20` form of a path, and only matches whole path
+/// segments (`C:\Users\Al` never rewrites `C:\Users\Alice`). The user name
 /// matches whole words only, so it cannot rewrite unrelated text.
+///
+/// This is not anonymization. Other folders, file names, game and mod names,
+/// and anything else a player types can remain, so the player reviews the
+/// text before choosing how to send it.
 pub fn redact_report_text(input: &str, redactions: &ReportRedactions) -> String {
     redact_user_name(&redact_paths(input, redactions), redactions)
 }
 
-/// Secrets, then the library root and home directory. Safe for fixed fields: a
-/// path is never a legitimate version or platform value.
+/// Secrets, the library root and home directory, then profile folder names and
+/// network locations. Safe for fixed fields: a path is never a legitimate
+/// version or platform value.
 fn redact_paths(input: &str, redactions: &ReportRedactions) -> String {
+    redact_network_locations(&redact_profile_names(&redact_known_paths(
+        input, redactions,
+    )))
+}
+
+fn redact_known_paths(input: &str, redactions: &ReportRedactions) -> String {
     let mut text = redact_diagnostic_text(input);
     // Most specific first, so a library inside the home directory reads <library>.
     for (path, placeholder) in [
@@ -237,6 +252,142 @@ fn redact_paths(input: &str, redactions: &ReportRedactions) -> String {
         }
     }
     text
+}
+
+/// Profile folders that name no person.
+const SHARED_PROFILE_FOLDERS: [&str; 5] =
+    ["public", "default", "default user", "all users", "shared"];
+
+/// Characters Windows never allows in a folder name; one ends a candidate name.
+fn ends_folder_name(character: char) -> bool {
+    matches!(
+        character,
+        ':' | '*' | '?' | '"' | '<' | '>' | '|' | '\'' | '`'
+    ) || character.is_control()
+}
+
+/// The byte length of the folder name at the start of `rest`: up to the next
+/// separator when the whole name is a plausible folder name, otherwise up to
+/// the first whitespace (`C:\Users\Alice Smith\x` keeps the space; an
+/// unterminated `/home/alice and more` takes only `alice`).
+fn folder_name_length(rest: &str) -> usize {
+    let line = rest.split(['\n', '\r']).next().unwrap_or_default();
+    if let Some(separator) = line.find(['/', '\\'])
+        && !line[..separator].contains(ends_folder_name)
+    {
+        return separator;
+    }
+    line.find(|character: char| {
+        character.is_whitespace()
+            || ends_folder_name(character)
+            || matches!(character, ',' | ';' | ')' | ']' | '}')
+    })
+    .unwrap_or(line.len())
+    .min(line.find(['/', '\\']).unwrap_or(line.len()))
+}
+
+/// Replaces the account folder in `X:\Users\<name>`, `/home/<name>` and
+/// `/Users/<name>` with `<user>`, whoever's profile it is. The player's own home
+/// directory has already become `<home>` by this point.
+fn redact_profile_names(text: &str) -> String {
+    let canonical = text.replace('\\', "/").to_ascii_lowercase();
+    let bytes = canonical.as_bytes();
+    let mut ranges = Vec::new();
+    let mut cursor = 0;
+    while cursor < canonical.len() {
+        let rest = &canonical[cursor..];
+        let Some(offset) = rest
+            .find("/users/")
+            .into_iter()
+            .chain(rest.find("/home/"))
+            .min()
+        else {
+            break;
+        };
+        let start = cursor + offset;
+        let prefix_end = start
+            + if canonical[start..].starts_with("/users/") {
+                7
+            } else {
+                6
+            };
+        // `C:/Users/…` (any drive, also after `\\?\`) or a root-level `/home/…`
+        // or `/Users/…`; `/srv/home/…` and `Documents/Users/…` are not profiles.
+        let rooted = match start {
+            0 => true,
+            _ if bytes[start - 1] == b':' => {
+                start >= 2
+                    && bytes[start - 2].is_ascii_alphabetic()
+                    && (start == 2 || !is_word(char::from(bytes[start - 3])))
+            }
+            _ => {
+                let before = char::from(bytes[start - 1]);
+                !is_word(before) && !matches!(before, '/' | '.' | '-' | '~')
+            }
+        };
+        cursor = start + 1;
+        if !rooted {
+            continue;
+        }
+        let length = folder_name_length(&text[prefix_end..]);
+        let name = canonical[prefix_end..prefix_end + length].trim_end_matches('.');
+        if name.is_empty() || name.starts_with('<') || SHARED_PROFILE_FOLDERS.contains(&name) {
+            continue;
+        }
+        ranges.push((prefix_end, prefix_end + name.len()));
+        cursor = prefix_end + name.len();
+    }
+    splice(text, &ranges, "<user>")
+}
+
+/// Replaces the server and share of a Windows network path, `\\server\share`
+/// or `\\?\UNC\server\share`, which can name a home network or workplace.
+fn redact_network_locations(text: &str) -> String {
+    let mut output = String::with_capacity(text.len());
+    let mut remaining = text;
+    while let Some(start) = remaining.find(r"\\") {
+        let (before, candidate) = remaining.split_at(start);
+        output.push_str(before);
+        // A network path starts a path; `C:\\Users` is an escaped local path.
+        let starts_path = output
+            .chars()
+            .next_back()
+            .is_none_or(|previous| !(is_word(previous) || matches!(previous, ':' | '\\' | '/')));
+        if !starts_path {
+            output.push_str(&candidate[..2]);
+            remaining = &candidate[2..];
+            continue;
+        }
+        let mut prefix = &candidate[..2];
+        let mut rest = &candidate[2..];
+        if rest
+            .get(..6)
+            .is_some_and(|device| device.eq_ignore_ascii_case(r"?\UNC\"))
+        {
+            prefix = &candidate[..8];
+            rest = &candidate[8..];
+        }
+        let host = rest
+            .find(|character: char| {
+                !(character.is_alphanumeric() || matches!(character, '.' | '-' | '_' | '$'))
+            })
+            .unwrap_or(rest.len());
+        if host == 0 || !rest[host..].starts_with('\\') {
+            output.push_str(&candidate[..2]);
+            remaining = &candidate[2..];
+            continue;
+        }
+        let share_rest = &rest[host + 1..];
+        let share = folder_name_length(share_rest);
+        output.push_str(prefix);
+        output.push_str("<host>\\");
+        if share > 0 {
+            output.push_str("<share>");
+        }
+        remaining = &share_rest[share..];
+    }
+    output.push_str(remaining);
+    output
 }
 
 fn redact_user_name(text: &str, redactions: &ReportRedactions) -> String {
@@ -459,8 +610,10 @@ pub fn bug_report_link(fields: &[BugReportField], redactions: &ReportRedactions)
 }
 
 /// Builds the pre-filled link of the given kind from the player's final text.
-/// Field ids outside that kind's form are ignored, the text is redacted again,
-/// so an edit cannot add a path, and the copied headings are Core's own.
+/// Field ids outside that kind's form are ignored, and the final text is redacted
+/// again, so an edit cannot add a value Core recognizes (the configured folders,
+/// profile names, network locations or credentials). Other text the player adds
+/// is sent as written. The copied headings are Core's own.
 pub fn report_link(
     kind: ReportKind,
     fields: &[BugReportField],
@@ -733,6 +886,155 @@ mod tests {
             redact_report_text("/home/bobby/x /home/bob/x", &prefix),
             "/home/bobby/x <home>/x"
         );
+    }
+
+    /// Text a player might paste, with values the dialog promises to redact
+    /// where recognized, and values it says can remain.
+    const CANARY_TEXT: &str = concat!(
+        r"home C:\Users\Alice Smith\AppData\Local\x.log; ",
+        r"library D:\Games\Portcove Library\versions; ",
+        r"other C:\Users\Bob\Desktop\save.dat and /home/carol/.local/share/game; ",
+        r"mac /Users/dave/Library/x and \\NAS-01\games\roms\zelda.z64 and ",
+        r"\\?\UNC\fileserver\private$\x; ",
+        "token=abcd1234efgh Bearer secret-value gho_oauthsecret123 ghp_personalsecret ",
+        r"external E:\Emulation\Roms\mario.z64 owner Alice Smith",
+    );
+
+    fn canary_redactions() -> ReportRedactions {
+        ReportRedactions {
+            home_dir: Some(r"C:\Users\Alice Smith".to_owned()),
+            user_name: Some("Alice Smith".to_owned()),
+            library_root: Some(r"D:\Games\Portcove Library".to_owned()),
+        }
+    }
+
+    const MUST_NOT_REMAIN: [&str; 13] = [
+        "alice",
+        "bob",
+        "carol",
+        "dave",
+        "nas-01",
+        "fileserver",
+        "private$",
+        "abcd1234efgh",
+        "secret-value",
+        "oauthsecret123",
+        "personalsecret",
+        "portcove library",
+        r"users\alice",
+    ];
+
+    fn assert_redacted(text: &str) {
+        let lower = text.to_lowercase();
+        for canary in MUST_NOT_REMAIN {
+            assert!(!lower.contains(canary), "{canary} remained in {text}");
+        }
+        // Stated in the dialog: other paths and file names can remain.
+        assert!(text.contains(r"E:\Emulation\Roms\mario.z64"), "{text}");
+        assert!(text.contains("zelda.z64"), "{text}");
+    }
+
+    #[test]
+    fn recognized_values_are_redacted_and_other_paths_remain_as_disclosed() {
+        let redacted = redact_report_text(CANARY_TEXT, &canary_redactions());
+        assert_redacted(&redacted);
+        assert!(redacted.contains(r"<home>\AppData"), "{redacted}");
+        assert!(redacted.contains(r"<library>\versions"), "{redacted}");
+        assert!(redacted.contains(r"C:\Users\<user>\Desktop"), "{redacted}");
+        assert!(redacted.contains("/home/<user>/.local"), "{redacted}");
+        assert!(redacted.contains("/Users/<user>/Library"), "{redacted}");
+        assert!(redacted.contains(r"\\<host>\<share>\roms"), "{redacted}");
+        assert!(redacted.contains(r"\\?\UNC\<host>\<share>\x"), "{redacted}");
+        assert!(redacted.contains("owner <user>"), "{redacted}");
+    }
+
+    #[test]
+    fn profile_and_network_rules_leave_ordinary_text_and_urls_alone() {
+        let none = ReportRedactions::default();
+        for unchanged in [
+            "https://github.com/users/alice and //cdn.example/x",
+            "/srv/home/alice/x and Documents/Users/bob",
+            r"C:\Users\Public\Desktop and /Users/Shared/x",
+            r"an escaped C:\\Users\\x path",
+            "tabs\\nnewline",
+        ] {
+            assert_eq!(redact_report_text(unchanged, &none), unchanged);
+        }
+        assert_eq!(
+            redact_report_text("in /home/alice and more", &none),
+            "in /home/<user> and more"
+        );
+        assert_eq!(
+            redact_report_text(r"see C:\Users\Alice Smith\x.", &none),
+            r"see C:\Users\<user>\x."
+        );
+    }
+
+    #[test]
+    fn a_short_user_name_is_still_redacted_inside_its_home_path() {
+        let redactions = ReportRedactions {
+            home_dir: Some(r"C:\Users\al".to_owned()),
+            user_name: Some("al".to_owned()),
+            ..ReportRedactions::default()
+        };
+        // The bare two-letter word is not a reliable match and remains, as the
+        // dialog says identifying details can.
+        assert_eq!(
+            redact_report_text(r"C:\Users\al\x by al", &redactions),
+            r"<home>\x by al"
+        );
+        let none = ReportRedactions::default();
+        assert_eq!(redact_report_text("/home/al/x", &none), "/home/<user>/x");
+    }
+
+    fn edited_story(kind: ReportKind) -> Vec<BugReportField> {
+        let mut draft = draft_report(kind, &inputs(), &canary_redactions());
+        let story = kind.story_field();
+        for field in &mut draft.fields {
+            if field.id == story {
+                field.value = CANARY_TEXT.to_owned();
+            }
+        }
+        for choice in &draft.choices {
+            if let Some(field) = draft.fields.iter_mut().find(|field| field.id == choice.id) {
+                field.value = choice.options[0].clone();
+            }
+        }
+        draft.fields
+    }
+
+    #[test]
+    fn browser_prefill_and_direct_submission_carry_only_the_redacted_review() {
+        for kind in [ReportKind::Problem, ReportKind::Feedback] {
+            let fields = edited_story(kind);
+            let link = report_link(kind, &fields, &canary_redactions());
+            assert_redacted(&link.clipboard_text);
+            let url = link.url.expect("the canary report fits in a link");
+            assert!(url.starts_with(NEW_ISSUE_URL), "{url}");
+            let decoded = percent_decode_for_test(&url);
+            assert_redacted(&decoded);
+
+            let issue = report_issue(kind, &fields, &canary_redactions()).unwrap();
+            assert_redacted(&issue.title);
+            assert_redacted(&issue.body);
+            assert_eq!(issue.labels, ["needs-triage"]);
+        }
+    }
+
+    fn percent_decode_for_test(value: &str) -> String {
+        let bytes = value.as_bytes();
+        let mut output = Vec::with_capacity(bytes.len());
+        let mut index = 0;
+        while index < bytes.len() {
+            if bytes[index] == b'%' {
+                output.push(u8::from_str_radix(&value[index + 1..index + 3], 16).unwrap());
+                index += 3;
+            } else {
+                output.push(bytes[index]);
+                index += 1;
+            }
+        }
+        String::from_utf8(output).unwrap()
     }
 
     #[test]

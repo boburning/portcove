@@ -124,6 +124,11 @@ function verifiedThumbnailUrl(
   return `data:image/png;base64,${encoded}`;
 }
 
+/** A natively fetched mod provider thumbnail as a bounded, verified PNG data URL. */
+export function providerThumbnailUrl(thumbnail: DesktopArtworkThumbnail) {
+  return verifiedThumbnailUrl(thumbnail, thumbnail.asset_sha256 || undefined, 0);
+}
+
 /** Disposable display cache for one library generation. Core owns every choice. */
 export class ArtworkCache {
   private entries = new Map<string, ArtworkDisplay>();
@@ -528,6 +533,12 @@ export class ArtworkCache {
           if (cacheOnly && cacheEpoch && artworkErrorDetail(error, "artwork_download_required"))
             return "miss";
           if (!isCurrent()) return "done";
+          if (artworkErrorDetail(error, "artwork_downloads_off")) {
+            // The player turned artwork downloads off; show the placeholder quietly.
+            requested = { ...details, loading: false };
+            this.publishKey(key, requested);
+            return "done";
+          }
           const retry = artworkErrorDetail(error, "artwork_retry_after");
           requested = {
             ...(retry ? requested : details),
@@ -613,6 +624,11 @@ export class ArtworkCache {
           return "miss";
         if (this.read(portId, slot).state !== state) return "done";
         const current = this.read(portId, slot);
+        if (artworkErrorDetail(error, "artwork_downloads_off")) {
+          // The player turned artwork downloads off; show the placeholder quietly.
+          this.publish(portId, slot, { ...current, state, loading: false });
+          return "done";
+        }
         const retry = artworkErrorDetail(error, "artwork_retry_after");
         this.publish(portId, slot, {
           ...current,

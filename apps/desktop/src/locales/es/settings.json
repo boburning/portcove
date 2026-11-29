@@ -1,4 +1,11 @@
 {
+  "artworkDownloads": {
+    "description": "Portcove descarga por sí mismo las portadas de juegos, las imágenes del catálogo y las miniaturas de mods, y guarda copias en este dispositivo. Los servidores de imágenes reciben los datos normales de una solicitud, como tu dirección IP, pero ningún dato de tu cuenta, biblioteca o dispositivo. Si desactivas esta opción, Portcove solo muestra las ilustraciones ya guardadas aquí. Las ilustraciones que buscas con SteamGridDB se obtienen siempre que lo pides.",
+    "label": "Descargar ilustraciones de internet",
+    "readFailed": "No se pudo leer la opción de descarga de ilustraciones. Vuelve a abrir Ajustes para intentarlo de nuevo.",
+    "saveFailed": "Portcove no pudo confirmar que se guardó tu elección. Vuelve a abrir Ajustes para comprobarlo.",
+    "title": "Ilustraciones"
+  },
   "language": {
     "applyFailed": "Portcove no pudo confirmar el idioma de visualización. Vuelve a abrir Ajustes para comprobarlo.",
     "current": "Idioma actual: {{language}}.",

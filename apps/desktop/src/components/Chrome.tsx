@@ -18,6 +18,7 @@ import { AutomaticSnapshotsSetting } from "./AutomaticSnapshotsSetting";
 import { DatReferenceSettings } from "./DatReferences";
 import { ReportProblem } from "./ReportProblem";
 import { SteamGridDbSettings } from "./SteamGridDbSettings";
+import { ArtworkDownloadsSetting } from "./ArtworkDownloadsSetting";
 import { SupportBundleExport } from "./SupportBundleExport";
 import { desktopApi } from "../api";
 import {
@@ -1649,12 +1650,28 @@ function AboutCard({
       </SettingsRow>
       <SettingsRow className="settings-field-row">
         <div className="settings-field-copy">
+          <h3>Privacy</h3>
+          <p>
+            Portcove has no analytics or tracking and never uploads diagnostics on its own. It
+            connects to the internet for catalogs, updates, downloads, artwork, mods and sign-in.
+          </p>
+        </div>
+        <ExternalLink
+          className="settings-field-control min-h-10 text-sm"
+          href="https://github.com/boburning/portcove/blob/main/docs/PRIVACY.md"
+        >
+          Read how Portcove handles your data
+        </ExternalLink>
+      </SettingsRow>
+      <SettingsRow className="settings-field-row">
+        <div className="settings-field-copy">
           <h3>Feedback</h3>
           <p>
             Tell us when something broke, or when something was hard, confusing or missing. You
-            review the pre-filled text, and nothing is sent until you choose how: from your GitHub
-            account when signed in, on GitHub, or as copied text. Folder paths and your user name
-            are replaced. Don't include original game files or saves.
+            review the pre-filled text, and nothing is sent until you choose how: as a public issue
+            from your GitHub account when signed in, on GitHub, or as copied text. Sensitive values
+            Portcove recognizes are replaced, but other paths and details can remain. Don't include
+            original game files or saves.
           </p>
         </div>
         <div className="settings-field-control justify-self-start">
@@ -2138,6 +2155,7 @@ export function SettingsView(props: SettingsViewProps) {
             </Button>
           )}
           <GithubSettings github={github} busy={busy} />
+          <ArtworkDownloadsSetting />
           <SteamGridDbSettings generation={generation} />
         </SettingsSection>
         <SettingsSection

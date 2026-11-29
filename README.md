@@ -70,6 +70,13 @@ For an example, [compare the ports for Majora’s Mask in the live catalog](http
 
 _Harbor Adventure in the same simulated library. Open a tab to find its game files, saves, or available updates._
 
+## Privacy
+
+Portcove has no analytics or tracking and never uploads logs or crash reports
+on its own. It goes online for catalogs, updates, downloads, artwork, mods and
+GitHub sign-in. See [Privacy](docs/PRIVACY.md) for what each request contains
+and how to turn automatic requests off.
+
 ## Manage, check, update and recover
 
 - If Portcove manages the installation, review the available update. Keep the previous version so you can switch back. For other ports, follow the project's update instructions.

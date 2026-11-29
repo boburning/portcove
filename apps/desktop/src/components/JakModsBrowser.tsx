@@ -4,6 +4,7 @@ import { useAppTranslation } from "../localization";
 import type { JakModsCatalog } from "../types";
 import { errorText, platformLabel } from "../view-model";
 import { ExternalLink } from "./ExternalLink";
+import { useProviderArtwork } from "./ProviderArtwork";
 import { Button } from "./ui/button";
 
 const gameLabels = new Map([
@@ -11,6 +12,16 @@ const gameLabels = new Map([
   ["jak2", "Jak II"],
   ["jak3", "Jak 3"],
 ]);
+
+/** Fetched and cached natively under the player's artwork download choice. */
+function JakModsArtwork({ url, generation }: { url: string; generation: number }) {
+  const { image, ref } = useProviderArtwork("jakmods", url, generation);
+  return (
+    <span ref={ref} className="inline-block h-[68px] w-[120px]" aria-hidden="true">
+      {image && <img src={image} alt="" width={120} height={68} />}
+    </span>
+  );
+}
 
 export function JakModsBrowser({
   portId,
@@ -80,14 +91,7 @@ export function JakModsBrowser({
               return (
                 <li key={project.id} className="grid gap-1">
                   {project.artwork_url && (
-                    <img
-                      src={project.artwork_url}
-                      alt=""
-                      width={120}
-                      height={68}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                    />
+                    <JakModsArtwork url={project.artwork_url} generation={generation} />
                   )}
                   <strong>{project.name}</strong>
                   <p>

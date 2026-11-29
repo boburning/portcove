@@ -156,6 +156,7 @@ mod provider_binding;
 mod provider_browse;
 mod provider_client;
 pub use provider_binding::ModProviderBinding;
+mod provider_artwork;
 mod provider_http;
 mod provider_install;
 mod provider_update;

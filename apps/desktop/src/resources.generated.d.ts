@@ -2405,7 +2405,7 @@ export default interface Resources {
     "feedback": {
       "copied": "This feedback is too long for a link, so it was copied instead. Open the feedback form on GitHub and paste it in.",
       "copyFailed": "This feedback is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into the feedback form on GitHub.",
-      "description": "This is everything that will go into a GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it, and folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "title": "Send feedback"
     },
     "problem": {
@@ -2413,7 +2413,7 @@ export default interface Resources {
       "close": "Close",
       "copied": "This report is too long for a link, so it was copied instead. Open a new bug report on GitHub and paste it in.",
       "copyFailed": "This report is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into a new bug report on GitHub.",
-      "description": "This is everything that will go into a GitHub bug report. Nothing is sent until you choose how to send it: from your GitHub account if you're signed in, on GitHub, or as copied text. Folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub bug report. Preparing and editing it sends nothing, and Copy text keeps it on this device. Open on GitHub puts this text in the page address, so your browser sends it to GitHub when the page opens. If you're signed in, Submit creates a public issue from your GitHub account. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "open": "Report a problem",
       "prepareFailed": "The report could not be prepared. Try again.",
       "submit": "Open on GitHub",
@@ -2429,6 +2429,13 @@ export default interface Resources {
     }
   },
   "settings": {
+    "artworkDownloads": {
+      "description": "Portcove downloads game covers, catalog images and mod thumbnails itself and keeps copies on this device. Image hosts receive ordinary request details such as your IP address, but no account, library or device details. When this is off, Portcove shows only artwork already saved here. Artwork you search for with SteamGridDB is always fetched when you ask.",
+      "label": "Download artwork from the internet",
+      "readFailed": "Couldn't read the artwork download choice. Reopen Settings to try again.",
+      "saveFailed": "Portcove couldn't confirm that your choice was saved. Reopen Settings to check.",
+      "title": "Artwork"
+    },
     "language": {
       "applyFailed": "Portcove couldn't confirm the display language. Reopen Settings to check.",
       "current": "Current language: {{language}}.",
