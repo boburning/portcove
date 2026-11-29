@@ -427,26 +427,38 @@ fn legacy_crawl_layout_correction_preserves_historical_and_current_presentation(
         serde_json::to_value(corrected_effective.port(selected).unwrap()).unwrap(),
         serde_json::to_value(expected_port).unwrap()
     );
-    // Current display artwork survives the legacy layout correction even
-    // though the immutable legacy contract predates it.
-    let current_artwork = current_baseline
+    // Legacy display fields never override the embedded subject's current
+    // display artwork, and differing ones do not refuse the correction.
+    let current_presentation = current_baseline
         .port(selected)
         .unwrap()
         .presentation
-        .as_ref()
+        .clone()
+        .unwrap();
+    assert!(current_presentation.artwork.is_some());
+    let mut supplied = corrected.clone();
+    let legacy_presentation = &mut supplied["catalog"]["ports"][0]["presentation"];
+    legacy_presentation["artwork"] = json!({
+        "game_id": 1,
+        "cover_id": 2,
+        "image_id": "colegacy",
+        "image_sha256": "0".repeat(64),
+        "game_slug": "legacy-display",
+        "match_kind": "underlying-game"
+    });
+    legacy_presentation["media"] = json!([]);
+    let supplied_effective = select(&supplied, &current_baseline).unwrap();
+    let effective_presentation = supplied_effective
+        .port(selected)
         .unwrap()
-        .artwork
-        .clone();
-    assert!(current_artwork.is_some());
+        .presentation
+        .clone()
+        .unwrap();
+    assert_eq!(effective_presentation.artwork, current_presentation.artwork);
+    assert_eq!(effective_presentation.media, current_presentation.media);
     assert_eq!(
-        corrected_effective
-            .port(selected)
-            .unwrap()
-            .presentation
-            .as_ref()
-            .unwrap()
-            .artwork,
-        current_artwork
+        serde_json::to_value(supplied_effective.port(selected).unwrap()).unwrap(),
+        serde_json::to_value(corrected_effective.port(selected).unwrap()).unwrap()
     );
     for (before, after) in current_baseline
         .ports()
