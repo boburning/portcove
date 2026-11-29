@@ -73,6 +73,16 @@ filter = 'package(portcove-core) & (test(/^profile::tests::a_port_keeps_creating
 slow-timeout = { period = "5s", terminate-after = 36, grace-period = "0s" }
 success-output = "immediate"
 
+# Qualification 46240089793/1 stopped the 1,024-intent rotation fixture at
+# 120.056s on Intel. It passed in 84.263s on Intel in 46192257157/1 and in
+# 67.038s on ARM in the failing run. Preserve the complete rotation and allow
+# 180s on Intel only.
+[[profile.default.overrides]]
+platform = 'x86_64-apple-darwin'
+filter = 'package(portcove-core) & test(/^service::port_intent::tests::standing_setup_and_readiness_each_visit_both_halves$/)'
+slow-timeout = { period = "5s", terminate-after = 36, grace-period = "0s" }
+success-output = "immediate"
+
 # Qualification 43230875182/1 Intel job 131243259441 cut this same exact-target
 # rollback at the 120s default on its single attempt; Intel passed it in
 # 119.4s in 43090604192/1 and ARM in 56.8s. Give Intel the Windows 180s room.
