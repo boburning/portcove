@@ -39,7 +39,9 @@
       "evidence_urls": [
         "https://github.com/Edwin2929/sma3-recomp-android./blob/Descarga/README.md",
         "https://github.com/Edwin2929/sma3-recomp-android.",
-        "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+        "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3",
+        "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L633-L633",
+        "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L724-L728"
       ],
       "source_editions": [
         {
@@ -47,7 +49,9 @@
           "title": "Yoshi’s Island: Super Mario Advance 3 (Game Boy Advance, USA)",
           "system": "game-boy-advance",
           "evidence_urls": [
-            "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+            "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3",
+            "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L633-L633",
+            "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L724-L728"
           ]
         }
       ]

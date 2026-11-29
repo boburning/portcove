@@ -49954,7 +49954,9 @@
         "evidence_urls": [
           "https://github.com/Edwin2929/sma3-recomp-android./blob/Descarga/README.md",
           "https://github.com/Edwin2929/sma3-recomp-android.",
-          "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+          "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3",
+          "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L633-L633",
+          "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L724-L728"
         ],
         "source_editions": [
           {
@@ -49962,7 +49964,9 @@
             "title": "Yoshi’s Island: Super Mario Advance 3 (Game Boy Advance, USA)",
             "system": "game-boy-advance",
             "evidence_urls": [
-              "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3"
+              "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L3-L3",
+              "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L633-L633",
+              "https://github.com/Edwin2929/sma3-recomp-android./blob/161514a65f71c78c3fd3b6721b1192bafc5d832b/README.md#L724-L728"
             ]
           }
         ]
@@ -57289,15 +57293,19 @@
         "evidence_urls": [
           "https://github.com/segovia-no/GH3-macOS-Recomp/blob/v0.1.0/docs/guides/install.md",
           "https://github.com/segovia-no/GH3-macOS-Recomp",
-          "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
+          "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13",
+          "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/README.md#L25-L27",
+          "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/guides/install.md#L6-L8"
         ],
         "source_editions": [
           {
             "id": "guitar-hero-iii-legends-of-rock-pc-1-3-1",
-            "title": "Guitar Hero III: Legends of Rock (Windows, 1.3.1)",
+            "title": "Guitar Hero III: Legends of Rock (Windows 1.3.1, BetterGH3 executable)",
             "system": "windows",
             "evidence_urls": [
-              "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
+              "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13",
+              "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/README.md#L25-L27",
+              "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/guides/install.md#L6-L8"
             ]
           }
         ]
@@ -72017,15 +72025,17 @@
         "evidence_urls": [
           "https://github.com/kingzmanh/alien-odyssey-pc/blob/v0.1.0/README.md",
           "https://github.com/kingzmanh/alien-odyssey-pc",
-          "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8"
+          "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8",
+          "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L30-L36"
         ],
         "source_editions": [
           {
             "id": "alien-odyssey-pc-dos",
-            "title": "Alien Odyssey (DOS)",
+            "title": "Alien Odyssey (DOS CD-ROM)",
             "system": "dos",
             "evidence_urls": [
-              "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8"
+              "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L3-L8",
+              "https://github.com/kingzmanh/alien-odyssey-pc/blob/d64e7d8a9b435413161d2b541860308d07185381/README.md#L30-L36"
             ]
           }
         ]
@@ -116512,16 +116522,18 @@
           "https://github.com/sp00nznet/skifree/blob/v0.4.0/README.md#download",
           "https://github.com/sp00nznet/skifree",
           "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
-          "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56"
+          "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56",
+          "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L85-L90"
         ],
         "source_editions": [
           {
             "id": "skifree-windows",
-            "title": "SkiFree (Windows, ski32.exe input)",
+            "title": "SkiFree (Windows, 32-bit release)",
             "system": "windows",
             "evidence_urls": [
               "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
-              "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56"
+              "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56",
+              "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L85-L90"
             ]
           }
         ]
@@ -128298,15 +128310,15 @@
         "evidence_urls": [
           "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/releases/tag/v0.2.0",
           "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp",
-          "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/5066d264b50039ee3dd01e38b0fde51d0b91c3eb/README.md#L9-L11"
+          "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/bb588c8b54f910ccc05b10b5cef8a695c75fdfb6/game.toml#L4-L14"
         ],
         "source_editions": [
           {
-            "id": "syphon-filter-2-playstation-usa-scus-94451",
-            "title": "Syphon Filter 2 (PlayStation, USA, SCUS-94451, two discs)",
+            "id": "syphon-filter-2-playstation-usa-scus-94451-94492",
+            "title": "Syphon Filter 2 (PlayStation, USA two-disc set)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/5066d264b50039ee3dd01e38b0fde51d0b91c3eb/README.md#L9-L11"
+              "https://github.com/alexbeavs-ps1-ports/syphon-filter-2-recomp/blob/bb588c8b54f910ccc05b10b5cef8a695c75fdfb6/game.toml#L4-L14"
             ]
           }
         ]

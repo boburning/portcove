@@ -56,15 +56,19 @@
       "evidence_urls": [
         "https://github.com/segovia-no/GH3-macOS-Recomp/blob/v0.1.0/docs/guides/install.md",
         "https://github.com/segovia-no/GH3-macOS-Recomp",
-        "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
+        "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13",
+        "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/README.md#L25-L27",
+        "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/guides/install.md#L6-L8"
       ],
       "source_editions": [
         {
           "id": "guitar-hero-iii-legends-of-rock-pc-1-3-1",
-          "title": "Guitar Hero III: Legends of Rock (Windows, 1.3.1)",
+          "title": "Guitar Hero III: Legends of Rock (Windows 1.3.1, BetterGH3 executable)",
           "system": "windows",
           "evidence_urls": [
-            "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13"
+            "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/README.md#L9-L13",
+            "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/README.md#L25-L27",
+            "https://github.com/segovia-no/GH3-macOS-Recomp/blob/9548cf7b0d0d5b9348a05c59614becca9af65fb3/docs/guides/install.md#L6-L8"
           ]
         }
       ]
