@@ -561,6 +561,9 @@ export async function runCatalogUpstreams(
               error.status === null
                 ? "Primary repository identity transport is unavailable; retry a bounded fresh lookup without changing the retained source."
                 : `Primary repository identity returned HTTP ${error.status}; preserve the declared source and reconcile its current primary-provider availability.`,
+              error.status === 404
+                ? new Date(now() + config.cadence_hours * 3600_000).toISOString()
+                : null,
             );
           throw error;
         }

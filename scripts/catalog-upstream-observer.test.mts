@@ -3251,6 +3251,64 @@ void test("new provider exceptions notify once and failed refresh retains every 
   assert.equal(repeated.notify_exception, false);
 });
 
+void test("a missing GitHub repository retries at cadence and retains its completed observation", async () => {
+  const h = harness();
+  const source = catalogObservationSources(h.input).sources.find(
+    (entry) => entry.repository === "owner/shared",
+  )!;
+  const other = catalogObservationSources(h.input).sources.find(
+    (entry) => entry.repository === "owner/other",
+  )!;
+  const fetch = h.options.fetch!;
+  let missing = false;
+  let rejectedReads = 0;
+  const options = {
+    ...h.options,
+    fetch: async (url: string, init: Parameters<typeof fetch>[1]) => {
+      if (missing && new URL(url).pathname === "/repos/owner/shared") {
+        rejectedReads++;
+        return new Response(JSON.stringify({ message: "Not Found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return fetch(url, init);
+    },
+  };
+  const first = await advanceCatalogObservations(h.input, null, options);
+  const completedAt = first.checkpoint.sources[source.key]!.completed_at;
+  assert.ok(completedAt);
+  const cadence = options.config.cadence_hours * 3600_000;
+  h.advanceClock(cadence);
+  missing = true;
+
+  const failed = await advanceCatalogObservations(h.input, first.checkpoint, options);
+  const retryAt = new Date(options.now!() + cadence).toISOString();
+  assert.equal(rejectedReads, 1);
+  assert.equal(failed.notify_exception, true);
+  assert.equal(failed.checkpoint.provider_retry_at, null);
+  assert.ok(failed.report.completed_source_keys.includes(other.key));
+  assert.equal(failed.checkpoint.sources[source.key]!.completed_at, completedAt);
+  assert.deepEqual(failed.checkpoint.sources[source.key]!.coverage, {
+    kind: "failed",
+    rule: "provider-status",
+    retry_at: retryAt,
+  });
+  assert.equal(failed.checkpoint.sources[source.key]!.retry_at, retryAt);
+
+  h.tick();
+  const waiting = await advanceCatalogObservations(h.input, failed.checkpoint, options);
+  assert.equal(waiting.notify_exception, false);
+  assert.equal(rejectedReads, 1);
+  assert.ok(!waiting.report.attempted_source_keys.includes(source.key));
+  assert.equal(waiting.checkpoint.sources[source.key]!.retry_at, retryAt);
+
+  missing = false;
+  h.advanceClock(Date.parse(retryAt) - options.now!());
+  const recovered = await advanceCatalogObservations(h.input, waiting.checkpoint, options);
+  assert.ok(recovered.report.completed_source_keys.includes(source.key));
+  assert.equal(recovered.checkpoint.sources[source.key]!.retry_at, null);
+});
 void test("listing-only provider exceptions are reported without failing the job", async () => {
   const h = harness();
   const input = {
@@ -3464,7 +3522,9 @@ void test("operational coordinator isolates handoff files, preserves failure not
     release: { repository: "owner/unavailable" },
   });
   await writeFile(catalog, JSON.stringify(h.input));
+  let unavailableLookups = 0;
   runtime.repositoryMetadata = async () => {
+    unavailableLookups++;
     throw new GitHubApiError(
       "command_failed",
       "private transport detail must stay out of proposal evidence",
@@ -3475,6 +3535,18 @@ void test("operational coordinator isolates handoff files, preserves failure not
   assert.equal(unavailable.report.failures[0]!.rule, "repository-unavailable");
   assert.match(unavailable.report.failures[0]!.details, /HTTP 404/);
   assert.doesNotMatch(JSON.stringify(unavailable.report), /private transport detail/);
+  const retryAt = new Date(runtime.now() + h.options.config.cadence_hours * 3600_000).toISOString();
+  const unavailableStatus = unavailable.report.source_statuses.find(
+    (entry) => entry.repository === "owner/unavailable",
+  );
+  assert.equal(unavailableStatus?.retry_at, retryAt);
+  const waiting = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.equal(unavailableLookups, 1);
+  assert.equal(
+    waiting.report.source_statuses.find((entry) => entry.repository === "owner/unavailable")
+      ?.retry_at,
+    retryAt,
+  );
 });
 
 void test("retired cache cleanup preserves live snapshots, contention, foreign files and unknown ownership", async (t) => {
