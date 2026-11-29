@@ -59,13 +59,7 @@
         }
       ],
       "warnings": [],
-      "help_url": "https://github.com/Zorkats/G-Diffuser/releases",
-      "references": [
-        {
-          "title": "Moving from a Portcove-managed copy",
-          "instruction": "If Portcove installed this game for you before, that copy keeps working, and Portcove still launches, backs up and removes it, but no longer updates it. To switch to the official package, back up your saves first, remove the managed copy in Portcove, register the official package as described above, then copy your saves into the new copy’s data location."
-        }
-      ]
+      "help_url": "https://github.com/Zorkats/G-Diffuser/releases"
     }
   },
   "integration": {
@@ -83,7 +77,7 @@
       "installation_method": "user-prepared-runtime",
       "source_requirements": [],
       "saves_and_settings": "external-user-owned",
-      "manual_preparation": "Use Portcove’s download, or get the windows-x64.zip or linux-x64.tar.gz package from the official Zorkats/G-Diffuser releases. Extract the complete package into a folder you manage outside the Portcove library. Select G-Diffuser.exe on Windows, or G-Diffuser on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, G-Diffuser’s own setup asks for your F-Zero X USA (Rev 0) cartridge file in big-endian .z64 byte order, the F-Zero X Expansion Kit disk and the 64DD IPL, then extracts its game data beside the program. Portcove does not check those files. G-Diffuser’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves, ghosts, settings, extracted data, mods, shaders and screenshots stay in the G-Diffuser folder. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration. If Portcove installed this game for you before, that copy keeps working, and Portcove still launches, backs up and removes it, but no longer updates it. To switch to the official package, back up your saves first, remove the managed copy in Portcove, register the official package as described above, then copy your saves into the new copy’s data location."
+      "manual_preparation": "Use Portcove’s download, or get the windows-x64.zip or linux-x64.tar.gz package from the official Zorkats/G-Diffuser releases. Extract the complete package into a folder you manage outside the Portcove library. Select G-Diffuser.exe on Windows, or G-Diffuser on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, G-Diffuser’s own setup asks for your F-Zero X USA (Rev 0) cartridge file in big-endian .z64 byte order, the F-Zero X Expansion Kit disk and the 64DD IPL, then extracts its game data beside the program. Portcove does not check those files. G-Diffuser’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves, ghosts, settings, extracted data, mods, shaders and screenshots stay in the G-Diffuser folder. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
     }
   },
   "external_registration_v1": true

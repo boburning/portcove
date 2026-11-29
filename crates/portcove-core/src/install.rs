@@ -4240,12 +4240,6 @@ fn catalog_for_verified_manifest(
     if let Some(contract) = &manifest.retained_contract {
         return contract.catalog(&install.port_id).map(Some);
     }
-    // Pre-contract installations of ports whose managed route later moved to
-    // registration keep the managed reading they had before the move; today's
-    // registration-only definition never interprets their launch or data.
-    if crate::catalog::MOVED_MANAGED_ROUTE_PORTS.contains(&install.port_id.as_str()) {
-        return Ok(Some(crate::catalog::managed_route_fixture_catalog()));
-    }
     let Some(artifact) = legacy_dkr_artifact(install, manifest)? else {
         return Ok(None);
     };
@@ -4259,117 +4253,6 @@ fn catalog_for_verified_manifest(
             .insert(artifact.platform, vec![artifact.executable.clone()]);
     }
     crate::Catalog::from_json(&serde_json::to_string(&document)?).map(Some)
-}
-
-#[cfg(test)]
-mod moved_managed_route_tests {
-    use super::*;
-
-    fn manifest(port_id: &str, retained: bool) -> InstallManifest {
-        InstallManifest {
-            archive_data_admission: None,
-            reviewed_loader_shipped_persistence: false,
-            shipped_settings_defaults: BTreeMap::new(),
-            shipped_settings_capture_gaps: BTreeMap::new(),
-            schema_version: 5,
-            retained_contract: retained.then(|| {
-                crate::installed_contract::InstalledContract::capture(
-                    &crate::catalog::managed_route_fixture_catalog(),
-                    port_id,
-                )
-                .unwrap()
-            }),
-            shared_preferences: None,
-            platform: Some(Platform::WindowsX86_64),
-            install_id: "legacy".into(),
-            port_id: port_id.into(),
-            version: "v1".into(),
-            artifact: ArtifactIdentity {
-                asset_name: "old.zip".into(),
-                size: 4,
-                sha256: "6".repeat(64),
-            },
-            github_artifact_identity: None,
-            saved_package_variant: None,
-            explicit_package_tag_commit: None,
-            uploader_continuity: None,
-            acquisition_facts_recorded: false,
-            acquired_at: None,
-            runtime: None,
-            runtime_root: None,
-            selected_executable: "game.exe".into(),
-            mutable_paths: vec![],
-            mutable_file_patterns: vec![],
-            files: vec![],
-            package_shape: None,
-        }
-    }
-
-    fn record(port_id: &str) -> InstallRecord {
-        InstallRecord {
-            id: "legacy".into(),
-            port_id: port_id.into(),
-            version: "v1".into(),
-            path: PathBuf::new(),
-            channel: crate::ReleaseChannel::Stable,
-            installed_at: 1,
-            verified: true,
-            staged: false,
-            artifact: ArtifactIdentity {
-                asset_name: "old.zip".into(),
-                size: 4,
-                sha256: "6".repeat(64),
-            },
-            manifest_sha256: String::new(),
-            selected_executable: "game.exe".into(),
-            runtime: None,
-        }
-    }
-
-    #[test]
-    fn pre_contract_installs_of_moved_ports_keep_their_managed_reading() {
-        let current = crate::Catalog::embedded().unwrap();
-        for port_id in crate::catalog::MOVED_MANAGED_ROUTE_PORTS {
-            // Today's catalog offers only registration for these ports.
-            assert_eq!(
-                current.port(port_id).unwrap().release.provider,
-                crate::ReleaseSource::UserPrepared
-            );
-            let catalog =
-                catalog_for_verified_manifest(&record(port_id), &manifest(port_id, false))
-                    .unwrap()
-                    .expect("pre-contract installs of moved ports use the frozen managed reading");
-            let port = catalog.port(port_id).unwrap();
-            assert_ne!(port.release.provider, crate::ReleaseSource::UserPrepared);
-            assert!(!port.executable_hints.is_empty());
-            assert!(!port.persistent_paths.is_empty());
-        }
-        // A pre-contract install of a port that did not move keeps the existing
-        // fallback to the current catalog.
-        assert!(
-            catalog_for_verified_manifest(&record("ghostship"), &manifest("ghostship", false))
-                .unwrap()
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn captured_contracts_keep_precedence_over_the_frozen_reading() {
-        let manifest = manifest("battleship", true);
-        let captured = manifest
-            .retained_contract
-            .as_ref()
-            .unwrap()
-            .catalog("battleship")
-            .unwrap();
-        let read = catalog_for_verified_manifest(&record("battleship"), &manifest)
-            .unwrap()
-            .unwrap();
-        assert_eq!(
-            serde_json::to_value(read.port("battleship").unwrap()).unwrap(),
-            serde_json::to_value(captured.port("battleship").unwrap()).unwrap()
-        );
-    }
 }
 
 #[cfg(test)]

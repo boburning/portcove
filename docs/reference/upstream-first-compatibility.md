@@ -62,17 +62,15 @@ registration:
 - F-Zero X G-Diffuser;
 - Gen2Recomped Gold, Silver and Crystal.
 
-What changes and what stays:
-
-- **New installs:** the official package is downloaded and registered, and upstream's updater owns runtime replacement.
-- **Existing managed installs:**
-  - Installs with a captured installed contract keep it, along with their source contracts.
-  - Pre-contract installs (manifest schema 5 or earlier) are read through the frozen managed definitions in `crates/portcove-core/src/legacy_managed_routes/`, which is the reading they had before the move.
-  - Nothing is converted, moved or forcibly reinstalled.
-  - These installs still launch, back up and remove as managed copies. They are not offered or checked for updates, because the current route offers no managed update.
-  - The listing guide explains how to move to the official package.
-- **Older clients:** the frozen schema-1 reader inputs keep the managed definitions; the exported projection carries the registration route.
-- **Tests:** Core tests that exercise managed mechanisms through these ports use the same frozen definitions.
+This is a **hard cutover**. The owner directed on November 29, 2026 that, before
+any real beta release, route changes do not need compatibility readers or
+transition paths. New installs download the official package and register it,
+and upstream's updater owns runtime replacement. Installs with a captured
+installed contract keep reading it. Older pre-contract installs get no frozen
+reader. Scheduled and check-all update checks skip managed installs whose
+current route offers no managed update. Core tests that exercise managed
+mechanisms through these ports use the former definitions as a dated test
+fixture.
 
 **Open owner decision: Severed Chains.** It meets the same updater rule but is not moved here. Its launcher downloads Java and builds a version-specific classpath, so a registration with literal arguments would not survive its own updates. Until the owner decides on #2926, it remains a managed route that violates the updater rule.
 

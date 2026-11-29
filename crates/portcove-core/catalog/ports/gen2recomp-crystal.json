@@ -48,13 +48,7 @@
         }
       ],
       "warnings": ["Gen2Recomped and Gen1Recomp are separate games with separate save folders."],
-      "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases",
-      "references": [
-        {
-          "title": "Moving from a Portcove-managed copy",
-          "instruction": "If Portcove installed this game for you before, that copy keeps working, and Portcove still launches, backs up and removes it, but no longer updates it. To switch to the official package, back up your saves first, remove the managed copy in Portcove, register the official package as described above, then copy your saves into the new copy’s data location."
-        }
-      ]
+      "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases"
     }
   },
   "integration": {
@@ -72,7 +66,7 @@
       "installation_method": "user-prepared-runtime",
       "source_requirements": [],
       "saves_and_settings": "external-user-owned",
-      "manual_preparation": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library. Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Crystal original game file in Gen2Recomped’s launcher and pick Crystal there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected. Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration. If Portcove installed this game for you before, that copy keeps working, and Portcove still launches, backs up and removes it, but no longer updates it. To switch to the official package, back up your saves first, remove the managed copy in Portcove, register the official package as described above, then copy your saves into the new copy’s data location."
+      "manual_preparation": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library. Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Crystal original game file in Gen2Recomped’s launcher and pick Crystal there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected. Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
     }
   },
   "external_registration_v1": true

@@ -2619,45 +2619,35 @@ fn rom_patch_declaration_is_valid(
             .is_some_and(|digest| is_sha256(digest))
 }
 
-/// Ports whose managed route moved to guided download and registration on
-/// 2026-11-29 (#2926). Their frozen managed definitions live in
-/// `legacy_managed_routes/`.
-pub(crate) const MOVED_MANAGED_ROUTE_PORTS: [&str; 5] = [
-    "battleship",
-    "g-diffuser",
-    "gen2recomp-gold",
-    "gen2recomp-silver",
-    "gen2recomp-crystal",
-];
-
-/// The embedded catalog with the frozen managed definitions of the ports in
-/// [`MOVED_MANAGED_ROUTE_PORTS`]. Pre-contract installations of those ports are
-/// read through it, exactly as they were read from the current catalog before
-/// the move; tests also use it for the managed mechanisms they exercise.
+/// The embedded catalog with the managed definitions of ports that have since
+/// moved to guided download and registration. Tests that exercise managed
+/// mechanisms through those definitions (G-Diffuser's three-input source set,
+/// BattleShip's package inventory, Gen2Recomped's shared importer) keep them.
+#[cfg(test)]
 pub(crate) fn managed_route_fixture_document() -> CatalogDocument {
     #[derive(serde::Deserialize)]
-    struct Frozen {
+    struct Fixture {
         ports: Vec<PortDefinition>,
     }
-    let frozen: Frozen = serde_json::from_str(include_str!(
-        "legacy_managed_routes/definitions-2026-11-29.json"
+    let fixture: Fixture = serde_json::from_str(include_str!(
+        "testdata/managed-route-fixtures-2026-11-29.json"
     ))
-    .expect("frozen managed definitions are valid");
-    let mut document = Catalog::embedded()
-        .expect("embedded catalog is valid")
-        .authoritative_document();
-    for managed in frozen.ports {
-        debug_assert!(MOVED_MANAGED_ROUTE_PORTS.contains(&managed.id.as_str()));
-        if let Some(port) = document.ports.iter_mut().find(|port| port.id == managed.id) {
-            *port = managed;
-        }
+    .unwrap();
+    let mut document = Catalog::embedded().unwrap().authoritative_document();
+    for managed in fixture.ports {
+        let port = document
+            .ports
+            .iter_mut()
+            .find(|port| port.id == managed.id)
+            .unwrap();
+        *port = managed;
     }
     document
 }
 
+#[cfg(test)]
 pub(crate) fn managed_route_fixture_catalog() -> Catalog {
-    Catalog::from_document(managed_route_fixture_document())
-        .expect("frozen managed definitions validate against the embedded catalog")
+    Catalog::from_document(managed_route_fixture_document()).unwrap()
 }
 
 /// Port whose file-set source the ROM patch fixtures rebind.
@@ -5249,9 +5239,8 @@ mod tests {
                 .clone();
         }
         // Self-updating upstreams without a switch that removes every update
-        // path moved to guided download and registration on 2026-11-29 (#2926).
-        // As with DKR, the frozen reader keeps the managed definition and source
-        // profile; retained installations keep their own captured contracts.
+        // path moved to guided download and registration on 2026-11-29 (#2926),
+        // as a hard cutover before any beta release.
         for id in [
             "battleship",
             "g-diffuser",
