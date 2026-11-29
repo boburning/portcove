@@ -735,6 +735,10 @@ digest instead of claiming complete exported coverage. The legacy artifact keeps
 its existing seven-day retention. Unique handoff directories prevent old outputs
 from being uploaded as a later invocation's evidence.
 
+An unclassified GitHub source-loop failure retains the last recorded observer
+operation. A later cleanup failure can follow that operation. The diagnostic
+uses predefined text. Typed failures retain their rules and continuation evidence.
+
 Retired configuration caches are removed only after replacement, under their
 existing exact checkpoint locks and validated configuration identities. Current
 and last-complete fallback configurations, contended locks, foreign metadata and
