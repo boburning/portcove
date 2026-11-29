@@ -427,52 +427,20 @@ jobs:
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: listing-facts-inspections-v1-
       # The repository's Actions cache runs over GitHub's 10 GB limit, so the
-      # cache above is often evicted between runs. The same receipts are also
-      # kept as a 14-day artifact by `combine`; restore the newest one from an
-      # earlier run of this workflow on main. The digest is checked against
-      # the artifact record, and `attach-inspections` validates the content.
+      # cache above is often evicted between runs. `combine` also keeps the
+      # same receipts as a 14-day artifact; restore the newest digest-checked
+      # one from this repository's own main runs. `attach-inspections`
+      # validates the content.
       - name: Restore retained inspections from an earlier run when the cache was evicted
         timeout-minutes: 3
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          target="$WORK/inspection-receipts/facts.json"
-          if [ -s "$target" ]; then exit 0; fi
-          mkdir -p "$WORK/inspection-receipts" "$RUNNER_TEMP/inspections"
-          # A run keeps hundreds of shard artifacts, so look the receipts up by
-          # their exact name, newest attempt first.
-          # Only this repository's own main runs, so no other ref or fork can plant
-          # receipts; this run's own earlier attempts come first after a re-run.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30" \
-            --jq ".workflow_runs[] | select(.head_branch == \"main\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\" and (.event == \"schedule\" or .event == \"workflow_dispatch\")) | select(.id != $GITHUB_RUN_ID or .run_attempt > 1) | \"\\(.id) \\(if .id == $GITHUB_RUN_ID then .run_attempt - 1 else .run_attempt end)\"") || runs=""
-          while read -r run attempts; do
-            [ -n "$run" ] || continue
-            for attempt in $(seq "$attempts" -1 1); do
-              artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=listing-facts-inspections-$run-$attempt" \
-                --jq '[.artifacts[] | select(.expired | not)] | first | select(. != null) | "\(.id) \(.digest)"') || continue
-              [ -n "$artifact" ] || continue
-              read -r id digest <<< "$artifact"
-              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/inspections/a.zip" || continue
-              actual="sha256:$(sha256sum "$RUNNER_TEMP/inspections/a.zip" | cut -d' ' -f1)"
-              if [ "$actual" != "$digest" ]; then
-                echo "::warning::Retained inspections of run $run did not match their recorded digest."
-                continue
-              fi
-              # Extract beside the target and move it in whole, so a failed
-              # extraction never leaves a partial file that skips the recovery.
-              if ! unzip -p "$RUNNER_TEMP/inspections/a.zip" facts.json > "$RUNNER_TEMP/inspections/facts.json" ||
-                [ ! -s "$RUNNER_TEMP/inspections/facts.json" ]; then
-                echo "::warning::Retained inspections of run $run could not be extracted."
-                continue
-              fi
-              mv "$RUNNER_TEMP/inspections/facts.json" "$target"
-              echo "Restored retained inspections from run $run attempt $attempt (artifact $id)."
-              exit 0
-            done
-          done <<< "$runs"
-          echo "No retained inspection artifact was found."
+          node scripts/listing-facts-batch.mts restore-retained-inspections \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --deadline-minutes 2.5 \
+            --output "$WORK/inspection-receipts/facts.json"
       - name: Recover sealed proposal inspections when the cache is missing
         timeout-minutes: 1
         continue-on-error: true

@@ -136,6 +136,8 @@ import {
   stopConditionNames,
   stopIssueBody,
   tableDelta,
+  inspectionsArtifactPrefix,
+  retainedInspectionCandidates,
   type ProviderRelease,
   type RunRecord,
   type WorkerSummary,
@@ -4315,17 +4317,11 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.equal(fromArtifact["continue-on-error"], true);
   assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(fromArtifact));
   assert.ok(prepare.steps.indexOf(fromArtifact) < prepare.steps.indexOf(recovery));
-  const lookup = fromArtifact.run ?? "";
   assert.match(
-    lookup,
-    /^set -euo pipefail\ntarget="\$WORK\/inspection-receipts\/facts\.json"\nif \[ -s "\$target" \]; then exit 0; fi/u,
+    fromArtifact.run ?? "",
+    /listing-facts-batch\.mts restore-retained-inspections[\s\S]*--run-id "\$GITHUB_RUN_ID" --run-attempt "\$GITHUB_RUN_ATTEMPT"[\s\S]*--output "\$WORK\/inspection-receipts\/facts\.json"/u,
   );
-  assert.match(lookup, /runs\?branch=main/u);
-  assert.match(lookup, /\.head_branch == \\"main\\"/u);
-  assert.match(lookup, /\.head_repository\.full_name == \\"\$GITHUB_REPOSITORY\\"/u);
-  assert.match(lookup, /artifacts\?name=listing-facts-inspections-\$run-\$attempt/u);
-  assert.match(lookup, /"\$actual" != "\$digest"/u);
-  assert.match(lookup, /mv "\$RUNNER_TEMP\/inspections\/facts\.json" "\$target"/u);
+  assert.ok(kept.with?.name?.startsWith(inspectionsArtifactPrefix));
   assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",
@@ -4603,4 +4599,40 @@ void test("reproduction transfer reports partial and missing shard measurements 
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+void test("retained inspections come only from this repository's own main runs, newest attempt first", () => {
+  const repo = "boburning/portcove";
+  const run = (id: number, attempt: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    run_attempt: attempt,
+    head_branch: "main",
+    event: "schedule",
+    head_repository: { full_name: repo },
+    ...extra,
+  });
+  const runs = {
+    workflow_runs: [
+      run(50, 3),
+      run(40, 2, { event: "workflow_dispatch" }),
+      run(30, 1, { head_branch: "feature" }),
+      run(20, 1, { head_repository: { full_name: "fork/portcove" } }),
+      run(10, 1, { event: "push" }),
+      run(5, 1),
+    ],
+  };
+  // The current run (50, attempt 3) offers only its own earlier attempts.
+  assert.deepEqual(retainedInspectionCandidates(runs, repo, { runId: "50", attempt: 3 }), [
+    { runId: "50", name: "listing-facts-inspections-50-2" },
+    { runId: "50", name: "listing-facts-inspections-50-1" },
+    { runId: "40", name: "listing-facts-inspections-40-2" },
+    { runId: "40", name: "listing-facts-inspections-40-1" },
+    { runId: "5", name: "listing-facts-inspections-5-1" },
+  ]);
+  // A first attempt offers nothing of its own.
+  assert.deepEqual(
+    retainedInspectionCandidates({ workflow_runs: [run(7, 1)] }, repo, { runId: "7", attempt: 1 }),
+    [],
+  );
+  assert.deepEqual(retainedInspectionCandidates(undefined, repo, { runId: "1", attempt: 1 }), []);
 });
