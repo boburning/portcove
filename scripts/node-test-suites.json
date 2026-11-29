@@ -338,14 +338,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/pages-site.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3513],
-        ["release-check", 4313]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/catalog-readback-depth.test.mts",
       "memberships": [
         ["catalog-full-2", 3509],

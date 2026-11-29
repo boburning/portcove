@@ -64,8 +64,6 @@ jobs:
     needs: plan
     permissions:
       contents: write
-      actions: read # the feed step reads pages-state generation artifacts
-      pages: read # the feed step reads the live Pages source
     uses: ./.github/workflows/app-release-build.yml
     # A called workflow sees its environment's secrets only when the caller passes
     # them; the shared build references only the two signing secrets, in its signing step.

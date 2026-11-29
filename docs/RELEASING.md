@@ -27,11 +27,9 @@ calls the shared jobs in
    inventory when publishing the draft. Recheck the published inventory before
    writing the updater aliases from its signatures. `SHA256SUMS` covers the Desktop packages, updater payloads and
    signatures, and standalone CLI archives.
-4. Write `latest.json` to `updates/<channel>/latest.json` of the served site.
-   Older feeds are never overwritten by a lower version. The live Pages source
-   selects the route ([Pages hosting](#pages-hosting-generations-and-pages-state)):
-   a push to the `gh-pages` branch, or a new generation on `pages-state` that
-   `pages-deploy.yml` deploys.
+4. Write `latest.json` to `updates/<channel>/latest.json` on the `gh-pages`
+   branch, which GitHub Pages serves. Older feeds are never overwritten by a
+   lower version.
 
 | Tag                       | Channel          | Feeds updated         | Approval                   |
 | ------------------------- | ---------------- | --------------------- | -------------------------- |
@@ -162,8 +160,7 @@ they could run a changed copy of the workflow from a branch. The workflow:
 
 1. Requires a published release of that version, tagged `v<version>` or
    `nightly-<version>`.
-2. Adds the version to `updates/withdrawn.json` of the served site (on
-   `gh-pages`, or in a new generation that is deployed before step 4).
+2. Adds the version to `updates/withdrawn.json` on `gh-pages`.
 3. Repoints each feed that serves a withdrawn version to the newest published,
    non-withdrawn release that channel accepts (Preview: any; Beta: any
    non-pre-release, or the newest preview while no Beta or Stable release has
@@ -310,12 +307,9 @@ decided this on 2026-11-15 (#534), and there is no review gate.
     key, it refuses a commit that is not on `main`.
   - `portcove-release-tools` re-verifies every input and refuses a key that is
     not the role's appointed key.
-- **Publishing:** assembly uses no keys. The `publish` job refuses to publish
-  if the prior `catalog/` changed since `prepare` read it. Under the branch
-  Pages source it pushes `gh-pages`; under the GitHub Actions source it
-  advances `pages-state` and the `deploy` job deploys
-  ([Pages hosting](#pages-hosting-generations-and-pages-state)). The
-  `readback` job then reads the timestamp back from Pages.
+- **Publishing:** assembly uses no keys. The `publish` job refuses to push if
+  `gh-pages/catalog/` changed since `prepare` read it, then reads the timestamp
+  back from Pages.
 - **Offline keys:** the root and Targets keys stay offline with the owner. The
   offline Targets (`release/bootstrap-public-inputs/catalog/offline-targets.json`)
   expire on 2027-01-30 and must be re-signed offline before then. Catalog
@@ -362,8 +356,7 @@ the lead (decision L2). The workflow sets `window`:
   805,306,368-byte bound. The commit check prints the Pages tree against its
   900,000,000-byte bound.
 - **Pins.** `release/catalog-publication-pins.json` names at most 8 last-good
-  publications by `gh-pages` commit (`pages_commit`) or Pages generation
-  (`generation`), and policy version. Adding or removing one is
+  publications by `gh-pages` commit and policy version. Adding or removing one is
   an ordinary reviewed PR. Check pins with
   `node scripts/catalog-publication-pins.mts verify --repository <gh-pages clone>`.
 - **Activation.** Run `ledger` first, then switch to `window` after a run
@@ -634,131 +627,6 @@ body.
 - **Root expiry.** The published `catalog/metadata/1.root.json` expires
   2027-10-30T15:29:53Z; the owner re-signs Root before then, independently of
   the window.
-
-### Pages hosting: generations and `pages-state`
-
-[Design](design/PUBLICATION-HOSTING.md) (#1422; owner direction 2026-11-29: one
-big-bang cutover, no shadow period, no probation). `scripts/pages-site.mts` is
-the one composer. The live Pages API `build_type` selects the route; nothing
-else does, so the code is safe before the switch and the switch is the cutover.
-
-| Pages source                    | Producers (catalog publish, feed step, withdrawal)                                                                                                                                                                                                                                                                                                                                                      | Deployer                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deploy from a branch (`legacy`) | Push `gh-pages` exactly as before. Then mirror the pushed tree into a generation on `pages-state` and prove **parity**: the generation composed from the previous one plus this producer's change equals the pushed tree file for file. A parity failure fails the run after the publication and never blocks it. Mirroring starts once the site is within the 256 MiB mirror budget (the body window). | GitHub's branch build. `pages-deploy.yml` only dry-runs: it materializes the verified tip from its artifacts, compares it with `gh-pages` and records a checkpoint.           |
-| GitHub Actions (`workflow`)     | Never write `gh-pages`. Compose from the verified `pages-state` tip, upload this component's artifact and advance the pointer by a plain fast-forward push (compare-and-swap).                                                                                                                                                                                                                          | `pages-deploy.yml` `deploy` job, the only job with `pages: write` and `id-token: write`, in the `github-pages` environment. Producers call it; an hourly schedule reconciles. |
-| Switched back (O-H4r)           | Before their change, sync `gh-pages` to the verified tip in one commit (`sync-legacy`), then push as before. No generation-era publication is lost.                                                                                                                                                                                                                                                     | GitHub's branch build.                                                                                                                                                        |
-
-- **Generation.** A header names the previous generation, each component's
-  inventory (`[path, length, sha256]` of every file) and facts (catalog
-  metadata versions; feed versions and withdrawals; producer run and source
-  commit). Its SHA-256 is the generation ID. `site-generation.json` and
-  `site-manifest.json` are served markers. Components are `catalog`
-  (`catalog/**`, `catalog-history/**`), `updates` (`updates/**`) and the
-  composer's `README.md` and `.nojekyll`. A producer changes only its own
-  component after the switch.
-- **Storage.** Each component is a 90-day artifact
-  (`pages-<component>-<run>-<attempt>-<suffix>`). A generation that changes one
-  component re-uses the other's artifact, so a compare-and-swap lost to another
-  component is recomposed in Git without re-uploading. Producers share no
-  concurrency group (a pending job could cancel another producer's whole
-  publish job): a feed or withdrawal that loses a race within `updates/`
-  re-composes on the new tip, up to three attempts through
-  `.github/actions/pages-generation`, then fails with `PAGES_STATE_CONTENDED`
-  (a re-run is safe).
-- **Artifact volume.** Each catalog publication keeps one catalog component
-  artifact, about 61 MB with the body window today (the measured tree), for 90
-  days: about 50–140 GB retained at 9–25 publications a day. GitHub documents
-  Actions as free for public repositories; whether artifact storage has a cap
-  for them is UNKNOWN, so the owner reads the billing page before the switch
-  (design O-H6). Feed and withdrawal artifacts are kilobytes.
-- **Pages API reads.** Producers read `GET /repos/…/pages` with retries (0, 5
-  and 20 seconds). If it stays unreadable while the `pages-state` tip is not
-  workflow-era (or absent), they continue under the branch source with a
-  `Pages API fallback` warning annotation in the log (the `mode` output is
-  captured through `tee`); a workflow-era tip stops the run. The reconciler's
-  `pages-api` job reports `Pages API read ok, no fallback` or fails on its own,
-  so a fallback never hides behind a green dry run.
-- **API budget.** Evidence reads (artifacts, runs, tags) spend at most 40 GitHub
-  API calls per producer job and 150 per reconciler job, counted across a job's
-  steps with a per-job cache; past it a read stops with
-  `POINTER_EVIDENCE_DEFERRED` (stale checkpoints) instead of an unbounded walk.
-  The worst case is 129 calls per catalog run and 453 per reconcile, against
-  the repository's 1,000 `GITHUB_TOKEN` requests an hour; typical reads with an
-  hourly checkpoint spend 10–20 calls per job (register PH-19). Catching up
-  more than about 70 advances is a lead dispatch with `evidence_budget`.
-- **Verification.** Every reader walks `pages-state` from the newest verified
-  checkpoint (a `checkpoint` record whose `pages-deployed-<commit>` receipt was
-  uploaded by an allowlisted `main` run) or genesis: linkage, monotonic content
-  (metadata versions, feed versions except by withdrawal, withdrawals only
-  grow) and artifact provenance (`head_branch` `main` and an allowlisted event
-  and workflow, or a release tag naming the run commit for `app-release.yml`).
-  A known failure is skipped by an automatic `repair` that alarms
-  (`POINTER_REPAIRED`); missing evidence is UNKNOWN and stalls visibly
-  (`POINTER_EVIDENCE_MISSING`) unless the generation is served, which is then
-  rebuilt over HTTPS. A lead-reviewed `release/pages-skip.json` entry on `main`
-  lets a repair pass a truly lost commit.
-- **Durability.** The reconciler re-uploads component artifacts older than 60
-  days (`refresh`), keeps a weekly rolling pin and every chosen generation pin
-  as `pages-pin-<16 hex>` prereleases (deterministic `generation-<id>.tar.gz`),
-  and checkpoints every verified state so no walk needs an old artifact. Walks
-  read history only back to the newest verifiable checkpoint. If neither
-  deployments nor dry runs can checkpoint for 90 days, receipts and the
-  genesis artifacts expire and walks stay UNKNOWN (a visible stall); recovery
-  is a lead-reviewed `release/pages-skip.json` entry, never an automatic skip.
-  Refresh and pins run only on the schedule or a dispatch (`called` is false),
-  never inside a producer's call, in their own concurrency group.
-- **Restore without commits.** Add a pin-store entry by reviewed PR, then the
-  lead dispatches `pages-deploy.yml` with `operation: restore` and
-  `restore_pin: <name>`. The run copies that pin's listing bodies (from its
-  pin release, or from the frozen `gh-pages` commit of a `pages_commit` pin)
-  forward into one new generation and deploys it; the body window keeps them
-  because the pin is in the store. As before, returning players to last-good
-  content is a source revert published as a new revision.
-- **Readers.** Catalog `prepare` reads the prior catalog from the generation
-  (a deterministic local commit, so the reader gates are unchanged). Catalog
-  admission's released-reader selection reads the served generation's feeds,
-  verified against the `pages-state` commit that names it. The commit-based
-  late readback runs only under the branch source; afterwards the deploy job's
-  served-marker read-back and the reconciler replace it.
-- **Not supported under the workflow source yet.** Checkpointed catalog history
-  (`HISTORY_MODE`), which restores its prior from a `gh-pages` commit; the
-  publish job refuses it. It is inactive and never runs beside the window.
-- **Flip-back.** A producer under the branch source syncs `gh-pages` to the
-  verified tip only when `gh-pages` equals an older generation (it lags). When
-  `gh-pages` follows a sync of the tip with a newer legacy publication whose
-  mirror has not landed (it is ahead), the producer builds on `gh-pages`. Any
-  other tree (diverged) stops the run with `PAGES_GH_PAGES_DIVERGED`; nothing
-  overwrites a live publication. "Older generation" means within the newest
-  4,096 `pages-state` commits (about 80 days, register PH-20); a later
-  flip-back is a reviewed lead sync with `sync-legacy --chain-window <n>`, after
-  which producers find `gh-pages` equal to the tip.
-- **Rehearsal.** Before the switch the hourly reconcile also rehearses the
-  workflow-source producer path in its own `rehearsal` job, after the dry run's
-  receipt and checkpoint: a generation worktree, workflow staging, an artifact
-  upload, and the artifact read back through the Actions API and verified
-  against its inventory. The recomposition is checked against the generation
-  the rehearsal was staged from, not the moving tip; with an unchanged
-  inventory that recomposition is only a consistency check, so the download
-  and verification carry the evidence. If `pages-state` moved between the
-  checkout and staging the rehearsal reports `raced` (a success that does not
-  count); only `clean` counts toward the switch gate. It never advances
-  `pages-state` or deploys.
-- **Cancelled deploys.** The `pages` group keeps one pending deploy, so a newer
-  one cancels a pending producer-called deploy. The catalog `readback` job and
-  the withdrawal `release` job then accept the cancelled deploy only after
-  `pages-site.mts readback --generation` proves the served generation is
-  theirs or a descendant that contains it.
-- **Lead operations.** `genesis` and `restore` run only when the owner's account
-  started and re-ran them, like a withdrawal (a process guard).
-- **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits
-  deep, so a contiguous withdrawal reports `clean` rather than `raced`.
-- **Tag releases.** `app-release.yml` runs from a `v*` tag, which the
-  `github-pages` environment does not admit, so its feed is deployed by the
-  next hourly reconciliation (at most about an hour later).
-
-The [cutover runbook](https://github.com/boburning/portcove/pull/9551) and
-[repository settings](REPOSITORY-SETTINGS.md#pages-publication-cutover) own the
-owner actions.
 
 <a id="release-task-order"></a>
 <a id="preflight"></a>

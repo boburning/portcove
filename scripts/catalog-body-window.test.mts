@@ -498,13 +498,9 @@ void test("the workflow runs the body window and reads gh-pages without its hist
   ) as { env?: Record<string, string>; jobs: Record<string, { steps?: { run?: string }[] }> };
   assert.deepEqual(workflow.env, { CATALOG_RETAIN_BODIES: "window" });
   const prepare = workflow.jobs.prepare!.steps!.map((step) => step.run ?? "").join("\n");
-  // The prior site comes from the composer: a depth-1 gh-pages worktree under
-  // the branch Pages source, the verified generation otherwise (#1422).
-  assert.match(prepare, /node scripts\/pages-site\.mts checkout --site site/u);
-  const composer = readFileSync(path.join(root, "scripts/pages-site.mts"), "utf8");
   assert.match(
-    composer,
-    /"fetch", "--quiet", "--depth=1", "origin", "refs\/heads\/gh-pages:refs\/remotes\/origin\/gh-pages"/u,
+    prepare,
+    /git fetch --quiet --depth=1 origin refs\/heads\/gh-pages:refs\/remotes\/origin\/gh-pages/u,
   );
   assert.match(prepare, /--retain-bodies "\$CATALOG_RETAIN_BODIES"/u);
   const publish = workflow.jobs.publish!.steps!.map((step) => step.run ?? "").join("\n");

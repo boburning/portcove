@@ -2,10 +2,6 @@
 // never prunes a listing body that a pinned publication's signed policy
 // metadata names, and the restore runbook (docs/RELEASING.md) restores from a
 // pin's `gh-pages` commit. Adding or removing a pin is an ordinary reviewed PR.
-// Under Pages generations (#1422, PUBLICATION-HOSTING 5.6) a pin may instead
-// name a generation; pages-deploy.yml copies it into a `pages-pin-<16 hex>`
-// prerelease and a restore copies its listing bodies forward into a new
-// generation. Both kinds keep the same body-window keep-set semantics.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -28,11 +24,10 @@ const listingTargets = [
 
 export type PublicationPin = {
   name: string;
+  pages_commit: string;
   policy_version: number;
   reason: string;
-} & ({ pages_commit: string; generation?: never } | { generation: string; pages_commit?: never });
-
-const generationPattern = /^[0-9a-f]{64}$/u;
+};
 
 export function parsePublicationPins(text: string): PublicationPin[] {
   const document: unknown = JSON.parse(text);
@@ -47,20 +42,13 @@ export function parsePublicationPins(text: string): PublicationPin[] {
   const names = new Set<string>();
   const commits = new Set<string>();
   return document.pins.map((pin: unknown) => {
-    const keys = isRecord(pin) ? Object.keys(pin).sort().join() : "";
-    const identity = isRecord(pin) ? (pin.pages_commit ?? pin.generation) : undefined;
     if (
       !isRecord(pin) ||
-      !(
-        (keys === "name,pages_commit,policy_version,reason" &&
-          typeof pin.pages_commit === "string" &&
-          commitPattern.test(pin.pages_commit)) ||
-        (keys === "generation,name,policy_version,reason" &&
-          typeof pin.generation === "string" &&
-          generationPattern.test(pin.generation))
-      ) ||
+      Object.keys(pin).sort().join() !== "name,pages_commit,policy_version,reason" ||
       typeof pin.name !== "string" ||
       !namePattern.test(pin.name) ||
+      typeof pin.pages_commit !== "string" ||
+      !commitPattern.test(pin.pages_commit) ||
       typeof pin.policy_version !== "number" ||
       !Number.isSafeInteger(pin.policy_version) ||
       pin.policy_version < 1 ||
@@ -68,11 +56,11 @@ export function parsePublicationPins(text: string): PublicationPin[] {
       !pin.reason.trim() ||
       pin.reason.length > 512 ||
       names.has(pin.name) ||
-      commits.has(String(identity))
+      commits.has(pin.pages_commit)
     )
       throw new Error("catalog publication pin is malformed or repeated");
     names.add(pin.name);
-    commits.add(String(identity));
+    commits.add(pin.pages_commit);
     return pin as PublicationPin;
   });
 }
@@ -103,8 +91,6 @@ export type PinEvidence = {
  * at that commit. Needs the pinned commit locally (a full or deepened fetch).
  */
 export function verifyPublicationPin(repository: string, pin: PublicationPin): PinEvidence {
-  if (!pin.pages_commit)
-    throw new Error(`pin ${pin.name} names a generation, not a gh-pages commit`);
   const subject = execFileSync(
     "git",
     ["-C", repository, "log", "-1", "--format=%s", `${pin.pages_commit}^{commit}`],
@@ -171,10 +157,8 @@ async function main(argv: string[]) {
   if (positionals[0] === "check") {
     console.log(`${pins.length} catalog publication pins are well formed.`);
   } else if (positionals[0] === "verify" && values.repository) {
-    // Generation pins are verified from their pin release by pages-site.mts.
     for (const pin of pins)
-      if (pin.pages_commit)
-        console.log(JSON.stringify(verifyPublicationPin(path.resolve(values.repository), pin)));
+      console.log(JSON.stringify(verifyPublicationPin(path.resolve(values.repository), pin)));
   } else {
     throw new Error(
       "usage: catalog-publication-pins.mts check|verify --repository <gh-pages clone> [--pins <file>]",

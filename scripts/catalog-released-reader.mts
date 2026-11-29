@@ -20,13 +20,6 @@ import {
 } from "./portcove-release-download.mts";
 import { unpackFixedLinuxCli } from "./release-compiler-outputs.mts";
 import { isRecord } from "./runtime-values.mts";
-import {
-  type FileEntry,
-  generationId,
-  inventoryDigest,
-  parsePointer,
-  siteUrl,
-} from "./pages-site.mts";
 
 const repository = "boburning/portcove";
 /** Pinned like the application release attestation contract. */
@@ -234,124 +227,6 @@ function releasedReaderSourcesAt(checkout: string, privateRoot: string, pagesRev
   return sources;
 }
 
-/** Under the GitHub Actions Pages source (#1422, PUBLICATION-HOSTING 4.7) the
- * frozen `gh-pages` no longer carries the feeds. The served site names its
- * generation; the feed files are read from the served site and verified, file
- * by file, against the `pages-state` pointer commit that names that generation.
- * Returns null while the branch source serves (no served marker). */
-export async function servedGenerationFeeds(checkout: string, fetcher: typeof fetch = fetch) {
-  const bust = `run=${process.env.GITHUB_RUN_ID ?? "local"}-${Date.now()}`;
-  const read = async (file: string, maximum: number) => {
-    const response = await fetcher(`${siteUrl}/${file}?${bust}`, {
-      signal: AbortSignal.timeout(30000),
-    });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`Pages ${file} returned ${response.status}`);
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > maximum) throw new Error(`Pages ${file} exceeds its bound`);
-    return bytes;
-  };
-  let marker: Buffer | null;
-  try {
-    marker = await read("site-generation.json", metadataMaximum);
-  } catch (error) {
-    // F2: an unreadable marker while the branch source serves (pages-state
-    // absent or not workflow-era) is no marker; afterwards it stops selection.
-    if (!pagesStateWorkflowEra(checkout)) {
-      console.error(`Pages marker unreadable under the branch source: ${String(error)}`);
-      return null;
-    }
-    throw error;
-  }
-  if (marker === null) return null;
-  const served = JSON.parse(marker.toString("utf8")) as { generation?: unknown };
-  if (typeof served.generation !== "string")
-    throw new Error("The served Pages marker is malformed");
-  git(checkout, [
-    "fetch",
-    "--no-tags",
-    "origin",
-    "+refs/heads/pages-state:refs/remotes/origin/pages-state",
-  ]);
-  const commits = git(checkout, ["rev-list", "--max-count=2000", "refs/remotes/origin/pages-state"])
-    .trim()
-    .split("\n")
-    .filter(Boolean);
-  const revision = commits.find((commit) => {
-    try {
-      const pointer = parsePointer(git(checkout, ["show", `${commit}:current.json`]));
-      return (
-        pointer.generation === served.generation &&
-        generationId(pointer.header) === pointer.generation
-      );
-    } catch {
-      return false;
-    }
-  });
-  if (!revision) throw new Error("No pages-state commit names the served Pages generation");
-  const pointer = parsePointer(git(checkout, ["show", `${revision}:current.json`]));
-  const manifestBytes = await read("site-manifest.json", 16 * metadataMaximum);
-  const manifest: unknown = manifestBytes ? JSON.parse(manifestBytes.toString("utf8")) : null;
-  const listed =
-    isRecord(manifest) && manifest.generation === served.generation && isRecord(manifest.components)
-      ? manifest.components.updates
-      : undefined;
-  if (
-    !Array.isArray(listed) ||
-    inventoryDigest(listed as FileEntry[]) !== pointer.header.components.updates.inventory_sha256
-  )
-    throw new Error("The served Pages manifest differs from the pages-state generation");
-  const files = new Map<string, Buffer>();
-  for (const [name, length, sha256] of listed as FileEntry[]) {
-    if (name !== "updates/preview/latest.json" && name !== "updates/withdrawn.json") continue;
-    const bytes = await read(name, metadataMaximum);
-    if (!bytes || bytes.length !== length || digest(bytes) !== sha256)
-      throw new Error(`The served ${name} differs from the pages-state generation`);
-    files.set(name, bytes);
-  }
-  return { revision, pagesFile: (file: string) => files.get(file) ?? null };
-}
-
-/** Whether the anonymous `pages-state` tip names a generation made after the
- * Pages source switch; an unreadable pointer counts as workflow-era (fail closed). */
-export function pagesStateWorkflowEra(checkout: string) {
-  try {
-    const listed = spawnSync(
-      "git",
-      [
-        "-c",
-        "credential.helper=",
-        "-C",
-        checkout,
-        "ls-remote",
-        "--exit-code",
-        "origin",
-        "refs/heads/pages-state",
-      ],
-      {
-        timeout: 30000,
-        env: { ...credentialFree(process.env), GIT_TERMINAL_PROMPT: "0" },
-        encoding: "utf8",
-      },
-    );
-    if (listed.status === 2) return false;
-    if (listed.status !== 0) return true;
-    git(checkout, [
-      "fetch",
-      "--no-tags",
-      "--depth=1",
-      "origin",
-      "+refs/heads/pages-state:refs/remotes/origin/pages-state",
-    ]);
-    return (
-      parsePointer(git(checkout, ["show", "refs/remotes/origin/pages-state:current.json"]))
-        .legacy_commit === null
-    );
-  } catch {
-    return true;
-  }
-}
-
 /** Fetch the release selection only when scheduled preparation has an eligible addition.
  * No Pages checkout or historical source blobs are needed for this proof. */
 export async function acquireScheduledCatalogReader(privateRoot: string) {
@@ -368,12 +243,6 @@ export async function acquireScheduledCatalogReader(privateRoot: string) {
     "origin",
     "refs/heads/main:refs/remotes/origin/main",
   ]);
-  const generation = await servedGenerationFeeds(checkout);
-  if (generation)
-    return acquireCatalogReleasedReader(privateRoot, {
-      ...releasedReaderSourcesAt(checkout, privateRoot, generation.revision),
-      pagesFile: generation.pagesFile,
-    });
   git(checkout, [
     "fetch",
     "--no-tags",
