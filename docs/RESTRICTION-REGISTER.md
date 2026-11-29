@@ -146,7 +146,7 @@ contract.
 ## A. Summary
 
 Section B holds 250 traced rows. Of these, 77 class-4 rows and 26 UNKNOWN rows
-have no open pull request. Appendix F has 425 rows of further named bounds.
+have no open pull request. Appendix F has 426 rows of further named bounds.
 
 | Area                      | Class 1 | Class 2 | Class 3 | Class 4 | UNKNOWN | Rows    |
 | ------------------------- | ------- | ------- | ------- | ------- | ------- | ------- |
@@ -165,7 +165,7 @@ have no open pull request. Appendix F has 425 rows of further named bounds.
 
 Rows by session: unassigned 162, #8634 24, #8633 14, #8637 11, #8641 9, #8640 8, #8638 5, #8632 5, #8619 3, #8661 3, #8630 3, #8635 1, #8631 1, #8626 1.
 
-Appendix F by class: class 1 25, class 2 146, class 3 112, class 4 121, class UNKNOWN 21.
+Appendix F by class: class 1 26, class 2 146, class 3 112, class 4 121, class UNKNOWN 21.
 
 **Resolved by #8633.** SC-16 recorded that incomplete store detection could
 permit a Move out of a store-owned folder. Store ownership now reports
@@ -1134,6 +1134,7 @@ UNKNOWN and it needs tracing.
 | `maxImageBytes`                            | `scripts/maintenance-artwork-health.mts`                                          | 64 MiB images per health pass; catalog pipeline                                                       | 3       | Unit: one pass; rotating window resumes (DM-34)                                                                                          | Remaining images `deferred`                                                         | Retain                                                                             |
 | `mediaImagesPerPass`                       | `scripts/maintenance-artwork-health.mts`                                          | Eight retained catalog-media image variants per UTC-day window                                        | 3       | Rotating health sample within one scheduled opportunity                                                                                  | Unselected variants retain their separate coverage                                  | Measure progress before changing                                                   |
 | `mediaImageBytes`                          | `scripts/maintenance-artwork-health.mts`                                          | 16 MiB of the existing 64 MiB artwork-health validation budget                                        | 3       | A final received chunk beyond the budget is counted in transfer metrics and rejected                                                     | Unreached variants are deferred                                                     | Retain                                                                             |
+| `digestCommentLimit`                       | `scripts/maintenance-digest-delivery.mts`                                         | 60,000 characters of rendered changes-only digest in one issue comment                                | 1       | GitHub issue comments accept at most 65,536 characters; room is kept for the header and digest marker                                    | Digest cut at a line boundary; the run's report artifact keeps the complete digest  | Retain                                                                             |
 | `mediaWallMs`                              | `scripts/maintenance-artwork-health.mts`                                          | 30 seconds of the existing 150-second artwork-health opportunity                                      | 3       | Preserves time for both phases without lengthening the hosted job envelope                                                               | Unreached variants are deferred                                                     | Retain                                                                             |
 | `maxReportBytes`                           | `scripts/maintenance-artwork-health.mts`                                          | 256 KiB cover health report; catalog pipeline                                                         | 2       | Bounded read/write of self-produced report (64 images)                                                                                   | "report exceeds its bound"                                                          | Retain                                                                             |
 | `executorLimit`                            | `scripts/maintenance-handoffs.mts`                                                | 200 chars fence generations and lease holder; repository tooling (maintenance)                        | 2       | Containment of handoff record fields                                                                                                     | Field validation error                                                              | Retain                                                                             |
