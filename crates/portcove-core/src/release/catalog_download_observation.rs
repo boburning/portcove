@@ -24,7 +24,9 @@ impl GithubReleaseProvider {
         let (observation, _) = fresh_github_observation(listing, now)?;
         let releases = observed_github_releases(observation)?;
         let chosen = match selected {
-            Some(id) => releases.iter().find(|release| release.id == id.github_id()),
+            Some(id) => releases.iter().find(|release| {
+                release.id == id.github_id() && scope.matches_listing_namespace(&release.tag_name)
+            }),
             None => scope.select(&releases, channel, rolling_tag, |release| {
                 observation.releases.iter().any(|observed| {
                     observed.id.github_id() == release.id && observed.assets_complete
@@ -51,6 +53,7 @@ impl GithubReleaseProvider {
         let summaries = releases
             .iter()
             .zip(&observation.releases)
+            .filter(|(release, _)| scope.matches_listing_namespace(&release.tag_name))
             .map(|(release, observed)| CatalogDownloadRelease {
                 id: observed.id.clone(),
                 tag: release.tag_name.clone(),
