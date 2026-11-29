@@ -8,6 +8,7 @@ import {
   receiptTagNamespaces,
   hasOnlyRules,
   matchesControllerTagPattern,
+  receiptNestedNamePatternList,
   receiptTagPatternList,
   releaseOwner,
   releaseReceiptWriter,
@@ -579,6 +580,16 @@ const releaseRulesets = {
     ["creation"],
     [releaseReceiptWriter],
   ),
+  // Owner decision on #1422 (2026-11-24): names nested below a receipt name are
+  // receipt-shaped but outside the one-component receipt patterns. Nobody, the
+  // writer App and owner included, may create one; readers would otherwise
+  // refuse the namespace. Release consumers do not require this policy.
+  receiptNestedDenial: releaseRuleset(
+    "Portcove release receipt nested name denial",
+    "tag",
+    receiptNestedNamePatternList,
+    ["creation"],
+  ),
 };
 
 function releaseRulesetContract(value: unknown) {
@@ -665,6 +676,7 @@ export function planReleaseRulesets(
     nightlyImmutable,
     receiptImmutable,
     receiptCreator,
+    receiptNestedDenial,
   } = releaseRulesets;
   // The 2026-11-13 policy excluded preview tags; it is widened in place to every v* tag.
   const versionRows = rows.filter((row) => row.name === versionCreator.name);
@@ -686,6 +698,7 @@ export function planReleaseRulesets(
     nightlyImmutable: find(nightlyImmutable),
     receiptImmutable: find(receiptImmutable),
     receiptCreator: find(receiptCreator),
+    receiptNestedDenial: find(receiptNestedDenial),
   };
   const main = details.filter((row) => row.name === "Protect main");
   const versionTags = find(
@@ -810,6 +823,7 @@ export function planReleaseRulesets(
   // Immutability is established and read back before creation is restricted.
   if (!stable.receiptImmutable) next ??= { action: "create", payload: receiptImmutable };
   else if (!stable.receiptCreator) next ??= { action: "create", payload: receiptCreator };
+  else if (!stable.receiptNestedDenial) next ??= { action: "create", payload: receiptNestedDenial };
   if (next?.action === "create" && rows.length >= 75)
     throw new Error("No ruleset slot available after branch consolidation");
   return {

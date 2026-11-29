@@ -44,6 +44,31 @@ export function matchesReceiptTagPattern(pattern: string, ref: string) {
   );
 }
 
+/** Owner decision on #1422 (2026-11-24): nothing nested below a receipt name
+ * may be created by anyone. Each pattern's `*` takes exactly one path
+ * component and `**` crosses `/`, so it needs at least one more component after
+ * a receipt-shaped one and never matches a real one-component receipt.
+ * Release consumers do not require this policy: readers already refuse a
+ * namespace containing a nested name, and this denial only removes that
+ * denial of service. */
+export function receiptNestedNamePatterns(namespace: string) {
+  return receiptTagPatterns(namespace).map((pattern) => `${pattern}/**`);
+}
+
+export const receiptNestedNamePatternList: readonly string[] =
+  receiptTagNamespaces.flatMap(receiptNestedNamePatterns);
+
+/** GitHub fnmatch with FNM_PATHNAME for `<prefix>/*` + `/**`: one component,
+ * then a `/`, then anything (including further `/`). Real receipt names have
+ * no `/` after the namespace prefix and never match. */
+export function matchesReceiptNestedNamePattern(pattern: string, ref: string) {
+  const prefix = pattern.slice(0, -"*/**".length);
+  const rest = ref.slice(prefix.length);
+  return (
+    receiptNestedNamePatternList.includes(pattern) && ref.startsWith(prefix) && rest.includes("/")
+  );
+}
+
 export const releaseOwner = {
   actor_type: "User",
   actor_id: 43177418,

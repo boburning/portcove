@@ -105,17 +105,18 @@ separate Protect main and Protect release tags policies. GitHub's
 match the three flat tag prefixes `portcove-production-controller-*`,
 `portcove-upstream-rehearsal-*`, and `portcove-controller-canary-*`.
 
-| Policy                                    | Effective permission                                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Portcove controller tag immutability      | Deny updates and deletion across the three tag prefixes, with no bypass.                                                   |
-| Portcove controller tag creation          | Allow creation across those prefixes only to the existing repository owner, user ID `43177418`.                            |
-| Portcove release state writer             | Allow updates to `portcove-release-inputs` and `portcove-production-coordinator-state` only to App `5632044`.              |
-| Portcove release branch retention         | Deny creation, deletion and non-fast-forward updates on both state branches and `portcove-release-pause`, with no bypass.  |
-| Portcove publication pause owner update   | Allow updates to `portcove-release-pause` only to the existing repository owner.                                           |
-| Portcove release tag creation             | Allow creation of every `v*` tag, previews included, only to the repository owner.                                         |
-| Portcove nightly tag immutability         | Deny updates and deletion of `nightly-*` tags to everyone except the repository owner. Creation stays open.                |
-| Portcove release receipt tag immutability | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
-| Portcove release receipt tag creation     | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
+| Policy                                      | Effective permission                                                                                                       |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Portcove controller tag immutability        | Deny updates and deletion across the three tag prefixes, with no bypass.                                                   |
+| Portcove controller tag creation            | Allow creation across those prefixes only to the existing repository owner, user ID `43177418`.                            |
+| Portcove release state writer               | Allow updates to `portcove-release-inputs` and `portcove-production-coordinator-state` only to App `5632044`.              |
+| Portcove release branch retention           | Deny creation, deletion and non-fast-forward updates on both state branches and `portcove-release-pause`, with no bypass.  |
+| Portcove publication pause owner update     | Allow updates to `portcove-release-pause` only to the existing repository owner.                                           |
+| Portcove release tag creation               | Allow creation of every `v*` tag, previews included, only to the repository owner.                                         |
+| Portcove nightly tag immutability           | Deny updates and deletion of `nightly-*` tags to everyone except the repository owner. Creation stays open.                |
+| Portcove release receipt tag immutability   | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
+| Portcove release receipt tag creation       | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
+| Portcove release receipt nested name denial | Deny creation of any name nested below a receipt name (`<receipt namespace>/*/**`), with no bypass.                        |
 
 Protect main and Protect release tags continue as separate repository policies.
 Protect release tags still denies updating or deleting any `v*` tag, with no
@@ -158,11 +159,23 @@ for a tag under the no-bypass "Portcove controller tag immutability" ruleset
 the ref. The probe used the owner account's token rather than App `5632044`;
 the ruleset has no bypass actor, so the rule applied to that caller the same
 way. It did not re-test that a real move or deletion is refused.
-Receipt-shaped names nested one level deeper, such as
+Receipt-shaped names nested one or more levels deeper, such as
 `portcove-production-prepared/v1.0.0/x`, are outside the one-component
-patterns: any writer could create one, and readers then refuse the namespace
-(fail closed, but a denial of service). Covering them needs an additional `**`
-creation pattern, which is an owner decision.
+patterns, and readers refuse a namespace that contains one (fail closed). The
+owner decision on #1422 (2026-11-24) closes that denial of service: the
+separate "Portcove release receipt nested name denial" policy denies creation
+of `portcove-production-prepared/*/**` and
+`portcove-production-prepared-source/*/**` to everyone, the writer App and
+owner included. Each `*` takes one path component and `**` crosses `/`, so the
+patterns need a further component after a receipt-shaped one and never match
+a real receipt. `--check-release-rulesets` fails when this policy is missing or
+weaker (another enforcement, any bypass actor, a missing pattern, an exclusion
+or a rule other than creation). Release consumers do not require it through
+`requireReceiptTagProtectionPolicy`: readers already fail closed on a nested
+name, and the two receipt policies keep their exact form, so controllers pinned
+before this policy ignore it. Adding it changes the complete ruleset inventory
+digest, so render held configuration again as for any ruleset change. Settings
+tooling older than this policy reports it as an unrecognized release ruleset.
 `node scripts/release-receipt-validation.mts` is the read-only cutover check:
 it verifies every existing pair against its source commit, prepared commit and
 preparation intent and prints the covered inventory, its digest and every
