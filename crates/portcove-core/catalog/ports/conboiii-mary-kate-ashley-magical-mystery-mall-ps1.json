@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "conboiii-mary-kate-ashley-magical-mystery-mall-ps1",
+    "project_url": "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp",
+    "name": "Mary-Kate and Ashley: Magical Mystery Mall (PS1 USA) / conboiii PSXRecomp",
+    "summary": "A recompilation of the first PS1 Mary-Kate and Ashley game for windows PCs (MAKE SURE YOU INCLUDE YOUR OWN COPY OF THIS GAME!, as it isnt included, Specifically the US version)",
+    "issue_number": 4336,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mary-kate-and-ashley-magical-mystery-mall",
+      "evidence_urls": [
+        "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp"
+      ],
+      "source_editions": []
+    },
+    "original_game_title": "Mary-Kate and Ashley: Magical Mystery Mall"
+  }
+}

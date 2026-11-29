@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "boodyandmustafa-create-moh-europeanassault-pc-port",
+    "project_url": "https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port",
+    "name": "Medal of Honor: European Assault (original Xbox) / MOH-EuropeanAssault-PC-Port (boodyandmustafa-create)",
+    "summary": "An experimental PC port / recompilation project for Medal of Honor: European Assault Xbox",
+    "issue_number": 8945,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "medal-of-honor-european-assault",
+      "evidence_urls": ["https://github.com/boodyandmustafa-create/MOH-EuropeanAssault-PC-Port"],
+      "source_editions": []
+    },
+    "original_game_title": "Medal of Honor: European Assault"
+  }
+}

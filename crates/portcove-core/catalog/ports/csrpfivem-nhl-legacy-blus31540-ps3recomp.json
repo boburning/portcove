@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "csrpfivem-nhl-legacy-blus31540-ps3recomp",
+    "project_url": "https://github.com/csrpfivem/PS3NHLLegacyRecomp",
+    "name": "NHL Legacy Edition (PS3 BLUS31540 update 1.01) / csrpfivem PS3Recomp",
+    "summary": "Native PC port of NHL Legacy Edition via PS3 static recompliation",
+    "issue_number": 4218,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "nhl-legacy-edition",
+      "evidence_urls": ["https://github.com/csrpfivem/PS3NHLLegacyRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "NHL Legacy Edition"
+  }
+}

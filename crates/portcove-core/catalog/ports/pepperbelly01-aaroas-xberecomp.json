@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pepperbelly01-aaroas-xberecomp",
+    "project_url": "https://github.com/PepperBelly01/AARoaS-XBERecomp",
+    "name": "America's Army: Rise of a Soldier (original Xbox) / AARoaS-XBERecomp (PepperBelly01)",
+    "summary": "Unofficial native PC port of America's Army: Rise of a Soldier (Xbox), made with Xbox XBE Recomp. No game assets included.",
+    "issue_number": 8963,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "americas-army-rise-of-a-soldier",
+      "evidence_urls": ["https://github.com/PepperBelly01/AARoaS-XBERecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "America's Army: Rise of a Soldier"
+  }
+}

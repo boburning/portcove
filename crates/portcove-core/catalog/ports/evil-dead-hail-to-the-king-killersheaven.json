@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "evil-dead-hail-to-the-king-killersheaven",
+    "project_url": "https://github.com/killersheaven/hail-to-the-king-pc",
+    "name": "Evil Dead: Hail to the King / killersheaven Dreamcast recomp",
+    "summary": "A highly WIP static recompilation of the Dreamcast version of Hail to the King",
+    "issue_number": 5530,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "evil-dead-hail-to-the-king",
+      "evidence_urls": ["https://github.com/killersheaven/hail-to-the-king-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Evil Dead: Hail to the King"
+  }
+}
