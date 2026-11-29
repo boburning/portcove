@@ -6195,7 +6195,16 @@ Each run, in one concurrency group (`listing-facts-batch`):
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
 
-If the independent inspection cache expires, the next deriving run can recover
+The combining job also keeps its inspection receipts as a 14-day
+`listing-facts-inspections-<run id>-<attempt>` artifact. The repository's
+Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
+entries. When the cache misses, the next deriving run restores the newest
+unexpired receipts artifact from one of this workflow's ten most recent `main`
+runs. It checks the archive against the digest GitHub records for the
+artifact. `attach-inspections` then validates the receipts under the same
+rules as cached ones.
+
+If both are missing, the next deriving run can recover
 inspection receipts from the newest verified proposal in its five most recent
 worker history records. It verifies the appointed App, repository, source workflow and
 facts-table digest from the retained outputs. The current worker uses the
