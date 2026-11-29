@@ -532,6 +532,15 @@ void test("declared emulator formats reach the original game's section, and noth
     },
   };
   assert.deepEqual(project(melee, curatedState), [gameBananaPortal(77)]);
+  // A shared repository gets no Quiver link, so it keeps the format link.
+  const sibling = { ...port("sibling-port", "Other"), project_url: melee.project_url };
+  assert.deepEqual(
+    firstPartyListingModDefaults({ ports: [] }, [melee, sibling], curatedState, new Set(), now, {
+      declarations: new Map([["melee-port", ["dolphin-texture-pack"]]]),
+      formats: [format],
+    })(melee, undefined),
+    linked,
+  );
   // Without a readable checkpoint only the identical signed link survives.
   assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: linked }), linked);
   assert.deepEqual(project(melee, undefined, { ...melee, mod_portals: [gameBananaPortal(5706)] }), [

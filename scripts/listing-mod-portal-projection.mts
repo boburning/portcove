@@ -743,7 +743,9 @@ export function firstPartyListingModDefaults(
     } catch {
       repository = undefined;
     }
-    if (repository && curated.get(repository)?.gamebanana) return undefined;
+    // Only where the Quiver layer applies it: a repository that one listing owns.
+    if (repository && repositoryOwners.get(repository) === 1 && curated.get(repository)?.gamebanana)
+      return undefined;
     const format = (modFormats?.declarations.get(listing.id) ?? [])
       .map((id) => formatsById.get(id))
       .find((entry) => entry !== undefined);
