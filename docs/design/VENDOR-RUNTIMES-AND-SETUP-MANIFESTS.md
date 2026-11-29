@@ -1,6 +1,6 @@
 # Vendor-hosted runtime installation and release-shipped setup manifests (design, November 29, 2026)
 
-> **Status: PROPOSED design, revision 2.** Nothing here is implemented or
+> **Status: PROPOSED design, revision 3.** Nothing here is implemented or
 > activated. The [architecture](../ARCHITECTURE.md), the
 > [catalog contract](../CATALOG.md), the [CLI contract](../CLI.md) and the
 > [content design contract](../CONTENT-DESIGN.md) stay the current contracts
@@ -37,6 +37,12 @@
   risk is stated; pins and revocation are specified; Core's missing
   Authenticode capability and Arm64 host facts become slices; the #965
   counts are relabelled; limits are reclassified; every slice names an owner.
+- **Revision 3** repairs the re-review: a manifest choosing the program in
+  the pipeline without human review is now an explicit owner decision
+  ([B5](#b5-may-a-manifest-choose-the-program-without-a-person)), "candidate
+  set" and "selection" are defined, overclaims of a review that does not
+  exist for generated identities are removed, and the redirect scope,
+  timestamp, migration, argument and folder-reuse details are made precise.
 
 ## Contents
 
@@ -84,8 +90,10 @@ protection. It can never change identity, checksums, tier, rights holds or
 trust decisions, and it never runs code. A program it names that disagrees
 with another authorizing fact, or that Portcove cannot classify, is withheld;
 today's precedence rule would let it win silently, so this design adds a
-member-level contradiction rule. A program change reaches players only
-through the reviewed catalog, never from a manifest read at the client. When
+member-level contradiction rule. A manifest never changes the program from
+the client side. In the pipeline, whether a manifest may pick among the
+package's detected players without a person is an owner decision
+([B5](#b5-may-a-manifest-choose-the-program-without-a-person)). When
 the manifest is absent, invalid or from a newer schema, Portcove uses the
 catalog exactly as today. A developer "prepare" step that runs code is a
 separate owner decision ([B4](#b4-may-a-manifest-name-a-step-that-runs-code)).
@@ -108,18 +116,18 @@ The owner goal is to offer as many ports as possible with as little setup
 friction as possible. Work is automatic by default. Exceptions appear in
 grouped queues with a reason. Mechanisms are preferred over per-game work.
 
-| Invariant                                           | How this design keeps it                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core owns durable library and installation behavior | Core owns detection, the vendor table, download, verification, execution, exit mapping, Recheck and the install receipt (A). Core owns the manifest parser and its use at install time (B). CLI and Desktop present Core's offer and pass the player's choice back.                                                                                                                                                                             |
-| CLI and Tauri stay thin                             | Neither adapter downloads, verifies, starts an installer or reads a manifest. Desktop never shells out to the CLI. The UAC prompt comes from Windows when Core starts the installer; the adapter only passes the window handle Core asks for.                                                                                                                                                                                                   |
-| No second durable authority                         | Runtime presence stays a live host read, never stored. The new receipt table records what Core ran, not whether a runtime is present. A manifest's facts enter the existing `FactSource` precedence and the signed catalog; there is no separate manifest store.                                                                                                                                                                                |
-| Identity and checksum checks never weakened         | A: every vendor file is checked against a pinned SHA-256, or a key-pinned Microsoft root, product and floor, before it runs or is revealed. B: the manifest is only read from package bytes that already matched the catalog's or facts table's SHA-256. A manifest cannot name, change or excuse a package checksum. Its input hashes never admit an original by themselves ([B3](#b3-may-a-manifests-input-hashes-admit-a-players-original)). |
-| Executable trust preserved                          | A: Portcove runs or reveals only the Microsoft installer it verified, with fixed arguments; the remaining DLL-planting risk is stated in [5.5](#55-what-portcove-executes-and-with-which-arguments). B: a manifest never adds an executable step; a program it names is withheld unless it is a classified player that no authorizing source contradicts, and a change of program goes through the existing reviewed catalog path.              |
-| Player data never moved or modified                 | A changes only host-wide Microsoft runtimes, never a game folder, save or original. B: manifest data locations can only add preservation, cannot overlap package members, need a per-game folder under an external base, and cannot remove protection or assign a role that allows deletion.                                                                                                                                                    |
-| No AI service in the release or delivery pipeline   | Detection is a PE import read. Verification is SHA-256 and Authenticode. Manifest handling is a deterministic, versioned JSON parser in Core. The facts worker and catalog generation stay pure over committed inputs.                                                                                                                                                                                                                          |
-| No arbitrary limits                                 | Every bound is classified in [section 9](#9-limits-and-their-classes). This design adds no class 4 limit. Values not yet measured are UNKNOWN with the slice that settles them.                                                                                                                                                                                                                                                                 |
-| Heuristics nominate or withhold only                | PE import names nominate an offer. The host check decides presence. A recheck after the installer exits decides success. Manifest-like file names (slice M0) only nominate a family extractor review. No heuristic supplies a URL, a hash, a program, a data location or an input identity.                                                                                                                                                     |
-| One runtime-replacement owner per installation      | Mechanism A installs host-wide vendor components. They are not the game's runtime, and Windows servicing owns their updates and removal. The game's runtime-replacement owner is unchanged ([5.9](#59-why-this-is-not-a-second-runtime-replacement-owner)).                                                                                                                                                                                     |
+| Invariant                                           | How this design keeps it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core owns durable library and installation behavior | Core owns detection, the vendor table, download, verification, execution, exit mapping, Recheck and the install receipt (A). Core owns the manifest parser and its use at install time (B). CLI and Desktop present Core's offer and pass the player's choice back.                                                                                                                                                                                                                                                                                                                                               |
+| CLI and Tauri stay thin                             | Neither adapter downloads, verifies, starts an installer or reads a manifest. Desktop never shells out to the CLI. The UAC prompt comes from Windows when Core starts the installer; the adapter only passes the window handle Core asks for.                                                                                                                                                                                                                                                                                                                                                                     |
+| No second durable authority                         | Runtime presence stays a live host read, never stored. The new receipt table records what Core ran, not whether a runtime is present. A manifest's facts enter the existing `FactSource` precedence and the signed catalog; there is no separate manifest store.                                                                                                                                                                                                                                                                                                                                                  |
+| Identity and checksum checks never weakened         | A: every vendor file is checked against a pinned SHA-256, or a key-pinned Microsoft root, product and floor, before it runs or is revealed. B: the manifest is only read from package bytes that already matched the catalog's or facts table's SHA-256. A manifest cannot name, change or excuse a package checksum. Its input hashes never admit an original by themselves ([B3](#b3-may-a-manifests-input-hashes-admit-a-players-original)).                                                                                                                                                                   |
+| Executable trust preserved                          | A: Portcove runs or reveals only the Microsoft installer it verified, with fixed arguments; the remaining DLL-planting risk is stated in [5.5](#55-what-portcove-executes-and-with-which-arguments). B: a manifest never adds an executable step; a program it names is withheld unless it is a structured player candidate that no authorizing selection contradicts. Whether the pipeline may adopt it without human review is decision [B5](#b5-may-a-manifest-choose-the-program-without-a-person); today `ambiguous-player` needs a reviewed enrollment. At the client a manifest never changes the program. |
+| Player data never moved or modified                 | A changes only host-wide Microsoft runtimes, never a game folder, save or original. B: manifest data locations can only add preservation, cannot overlap package members, need a per-game folder under an external base, and cannot remove protection or assign a role that allows deletion.                                                                                                                                                                                                                                                                                                                      |
+| No AI service in the release or delivery pipeline   | Detection is a PE import read. Verification is SHA-256 and Authenticode. Manifest handling is a deterministic, versioned JSON parser in Core. The facts worker and catalog generation stay pure over committed inputs.                                                                                                                                                                                                                                                                                                                                                                                            |
+| No arbitrary limits                                 | Every bound is classified in [section 9](#9-limits-and-their-classes). This design adds no class 4 limit. Values not yet measured are UNKNOWN with the slice that settles them.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Heuristics nominate or withhold only                | PE import names nominate an offer. The host check decides presence. A recheck after the installer exits decides success. Manifest-like file names (slice M0) only nominate a family extractor review. No heuristic supplies a URL, a hash, a program, a data location or an input identity.                                                                                                                                                                                                                                                                                                                       |
+| One runtime-replacement owner per installation      | Mechanism A installs host-wide vendor components. They are not the game's runtime, and Windows servicing owns their updates and removal. The game's runtime-replacement owner is unchanged ([5.9](#59-why-this-is-not-a-second-runtime-replacement-owner)).                                                                                                                                                                                                                                                                                                                                                       |
 
 ## 2. Where Portcove is today
 
@@ -235,9 +243,12 @@ runs the same `assess_program_with` over the extracted, verified package, with
 the package root as the installation root. On a non-Windows host every
 presence is `unknown`, but the requirement list is still produced; presence
 and listing are separate in `windows_runtime.rs`. R0 then re-inspects the 40
-package-shape digests locally and publishes a dated count record. Recording
-the result in the facts table is the facts-job owner's work (slice M2's
-coordination). A `partial` inspection is reported as partial, never as "no
+package-shape digests locally and publishes a dated count record. The new
+field changes the `inspect-listing-artifact` JSON that another lead's facts
+worker reads. That reader (`scripts/listing-package-facts.mts`, near line 2304)
+checks only the fields it uses and ignores others, so an added field does not
+break it; R0 still follows the CLI schema contract and tells the facts-job
+owner. Recording the result in the facts table is that owner's work (M2). A `partial` inspection is reported as partial, never as "no
 requirement".
 
 ### 3.2 Item 6: releases that already ship a manifest-like file
@@ -258,7 +269,9 @@ or matches the case-insensitive pattern in the
 `*manifest*.toml`, `build-info.json`, `release-profile.json`,
 `*.execution.json`, `game.toml`), with its path, size and SHA-256. Names only
 nominate; nothing is decided from them. M0 re-inspects the 40 shape digests
-locally and publishes the dated count. Facts-table fields wait for M2.
+locally and publishes the dated count. Like R0, it adds fields the facts
+worker ignores today, and it tells the facts-job owner. Facts-table fields wait
+for M2.
 
 ### 3.3 Item 4: context for #965
 
@@ -278,21 +291,21 @@ patterns used here are exact in the appendix, so the figures are reproducible.
 
 ## 4. Ownership
 
-| Piece                                                                      | Owner                                                                                                  | Notes                                                                                                                                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime detection and the report                                           | Core `windows_runtime` (existing)                                                                      | Unchanged meaning. Gains a run over staged package bytes before activation (R1), in listing inspection (R0) and Arm64 host facts (R6).                      |
-| Vendor runtime table (hosts, identities, pin modes, arguments, exit codes) | Core, compiled in (recommended, [A5](#a5-where-the-vendor-table-lives))                                | Same place as today's `is_official_download_page` allowlist. A signed catalog section is the alternative.                                                   |
-| Authenticode verification                                                  | Core, new Windows-only module                                                                          | New `unsafe` Win32 code and new `windows-sys` features ([5.2](#52-vendor-hosts-and-how-a-download-is-authenticated)).                                       |
-| Download, verification, private cache                                      | Core                                                                                                   | Reuses Core's HTTP client and `definition_acquisition.rs` redirect policy with a vendor host allowlist. No GitHub credential is ever sent to a vendor host. |
-| Consent record, execution, exit mapping, Recheck, receipt                  | Core                                                                                                   | One Core operation, `install_windows_runtime`, under a host-wide lock.                                                                                      |
-| Elevation prompt                                                           | Windows (UAC)                                                                                          | Core starts the verified file with the `runas` verb. Portcove itself never runs elevated and installs no service.                                           |
-| Install button, progress and result                                        | Desktop and CLI present Core's offer and result                                                        | React holds only the ephemeral selection.                                                                                                                   |
-| Host-wide runtime after installation                                       | Microsoft and Windows servicing                                                                        | Portcove never updates, repairs or removes it.                                                                                                              |
-| Manifest format and its published schema                                   | Core (parser, schema constant), documented in `docs/CATALOG.md` and `docs/INTEGRATION-AUTHOR.md`       | One versioned schema. The JSON Schema is generated from Core's types, like the CLI schemas.                                                                 |
-| Member-level contradiction rule                                            | Core `route_facts`                                                                                     | New ([6.6](#66-precedence-and-conflicts)).                                                                                                                  |
-| Manifest facts in the pipeline                                             | Facts worker (`scripts/listing-package-facts.mts`) and its table, reproduced by CI; catalog generation | Owned by the facts lead today. This design only specifies the fields it would need ([6.9](#69-generated-registration-and-the-facts-job)).                   |
-| Manifest facts at installation                                             | Core, from the verified staged package                                                                 | Only the facts and directions in [6.4](#64-what-a-manifest-may-and-may-never-supply).                                                                       |
-| Player-copy index and readiness                                            | #965                                                                                                   | Consumes manifest-described inputs as candidate descriptions only ([13](#13-what-passes-to-965)).                                                           |
+| Piece                                                                      | Owner                                                                                                  | Notes                                                                                                                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime detection and the report                                           | Core `windows_runtime` (existing)                                                                      | Unchanged meaning. Gains a run over staged package bytes before activation (R1), in listing inspection (R0) and Arm64 host facts (R6).                                       |
+| Vendor runtime table (hosts, identities, pin modes, arguments, exit codes) | Core, compiled in (recommended, [A5](#a5-where-the-vendor-table-lives))                                | Same place as today's `is_official_download_page` allowlist. A signed catalog section is the alternative.                                                                    |
+| Authenticode verification                                                  | Core, new Windows-only module                                                                          | New `unsafe` Win32 code and new `windows-sys` features ([5.2](#52-vendor-hosts-and-how-a-download-is-authenticated)).                                                        |
+| Download, verification, private cache                                      | Core                                                                                                   | Reuses Core's HTTP client and the custom redirect-policy pattern of `definition_acquisition.rs` with a new vendor scope. No GitHub credential is ever sent to a vendor host. |
+| Consent record, execution, exit mapping, Recheck, receipt                  | Core                                                                                                   | One Core operation, `install_windows_runtime`, under a host-wide lock.                                                                                                       |
+| Elevation prompt                                                           | Windows (UAC)                                                                                          | Core starts the verified file with the `runas` verb. Portcove itself never runs elevated and installs no service.                                                            |
+| Install button, progress and result                                        | Desktop and CLI present Core's offer and result                                                        | React holds only the ephemeral selection.                                                                                                                                    |
+| Host-wide runtime after installation                                       | Microsoft and Windows servicing                                                                        | Portcove never updates, repairs or removes it.                                                                                                                               |
+| Manifest format and its published schema                                   | Core (parser, schema constant), documented in `docs/CATALOG.md` and `docs/INTEGRATION-AUTHOR.md`       | One versioned schema. The JSON Schema is generated from Core's types, like the CLI schemas.                                                                                  |
+| Member-level contradiction rule                                            | Core `route_facts`                                                                                     | New ([6.6](#66-precedence-and-conflicts)).                                                                                                                                   |
+| Manifest facts in the pipeline                                             | Facts worker (`scripts/listing-package-facts.mts`) and its table, reproduced by CI; catalog generation | Owned by the facts lead today. This design only specifies the fields it would need ([6.9](#69-generated-registration-and-the-facts-job)).                                    |
+| Manifest facts at installation                                             | Core, from the verified staged package                                                                 | Only the facts and directions in [6.4](#64-what-a-manifest-may-and-may-never-supply).                                                                                        |
+| Player-copy index and readiness                                            | #965                                                                                                   | Consumes manifest-described inputs as candidate descriptions only ([13](#13-what-passes-to-965)).                                                                            |
 
 ## 5. Mechanism A: vendor-hosted runtime installation
 
@@ -325,10 +338,14 @@ Out of scope:
 
 ### 5.2 Vendor hosts and how a download is authenticated
 
-**Hosts.** Core reuses `definition_acquisition.rs`'s custom redirect policy
-(`redirect_policy`, line 256; at most 5 redirects, validated near line 148)
-with a vendor host allowlist. Every hop is HTTPS. A hop to any other host stops
-the download as `vendor-redirect-refused`.
+**Hosts.** `definition_acquisition.rs` `redirect_policy` (line 256) is a
+method on a GitHub artifact scope: it requires a non-zero repository id and a
+current scope, and takes its hop limit from the scope's `max_redirects`, which
+validation caps at 5 (line 148). It cannot be reused as is. R2 adds a new
+vendor scope with the same custom-policy pattern: the allowlisted hosts below,
+HTTPS on every hop, and a hop bound of 5, the same cap ([9](#9-limits-and-their-classes)).
+A hop to any other host, or past the bound, stops the download as
+`vendor-redirect-refused`.
 
 | Host                                  | Role                                       | Observed 2026-11-29                                                                                                                                                                |
 | ------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -353,7 +370,13 @@ broken on that rotation.
    the authority: other bytes are refused. Core also checks that the file
    carries a valid Authenticode signature whose leaf is
    `O=Microsoft Corporation`, chaining to a pinned root key, evaluated at the
-   signature's timestamp. That catches a row recorded from the wrong file. For
+   signature's timestamp. That catches a row recorded from the wrong file.
+   Whether the DirectX June 2010 file carries a timestamp countersignature is
+   UNKNOWN until R2 reads it; its leaf expired on 2021-03-03. If a hash-pinned
+   file has no timestamp, an expired chain does not block: Core checks the
+   signer identity and the Authenticode digest only, records
+   `signature_time: none` in the receipt, and the SHA-256 pin remains the
+   authority. For
    these rows **revocation is not checked and its absence never blocks**:
    the exact bytes were reviewed when the row was written, and the observed
    DirectX intermediate (PCA 2011) expired on 2026-07-08, so its revocation
@@ -461,7 +484,7 @@ installer. The result says so.
 The table row fixes every argument. No upstream, manifest or player input
 reaches the command line.
 
-| Family                    | Started program                                                                             | Arguments                                    | Elevated                                        |
+| Family                    | Started program                                                                             | Proposed arguments (R2 confirms)             | Elevated                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
 | Visual C++ v14            | The verified `VC_redist.{arch}.exe`                                                         | `/install /passive /norestart`               | Yes                                             |
 | Visual C++ 2010–2013      | The verified legacy redistributable                                                         | **UNKNOWN** until R2 observes each installer | Yes                                             |
@@ -469,10 +492,12 @@ reaches the command line.
 | DirectX June 2010, step 1 | The verified `directx_Jun2010_redist.exe`                                                   | `/Q /T:{folder}`                             | **UNKNOWN**: whether it requests elevation (R4) |
 | DirectX June 2010, step 2 | `DXSETUP.exe` in that folder, after the exact extracted set matched its pins                | `/silent`                                    | Yes                                             |
 
-`/passive` shows Microsoft's own progress without questions. `/quiet` is the
-alternative if the owner prefers no vendor window. Slices R2 to R5 confirm every
-argument and exit code on a native Windows host and record the observation
-separately from fixtures.
+Nothing was executed for this design, so every argument above is a proposal
+from the installers' documented conventions. `/passive` is meant to show
+Microsoft's own progress without questions; `/quiet` is the alternative if the
+owner prefers no vendor window. Slices R2 to R5 confirm every argument and exit
+code on a native Windows host and record the observation separately from
+fixtures.
 
 **Exit codes.** Standard Windows Installer and Burn codes map to typed outcomes.
 Any other code is `installer-failed` with the code kept.
@@ -492,8 +517,9 @@ folder the player's own account can write is a folder another program running
 as the player can plant a DLL in. Without an elevated component of its own,
 Portcove cannot create a folder the player's account cannot write. So:
 
-- Core downloads into a new, randomly named, empty folder for each run under
-  Portcove's cache. It opens the installer with sharing that denies write and
+- Each run uses a new, randomly named, empty folder under Portcove's cache.
+  A file downloaded earlier is reused only by copying it into the new run
+  folder and verifying it again there through a held handle. It opens the installer with sharing that denies write and
   delete, verifies through that handle and keeps it open until exit.
 - Immediately before the start, Core checks that the folder holds exactly the
   expected set: the installer alone, or for DirectX step 2 exactly the pinned
@@ -525,9 +551,11 @@ The cached files are deleted after a `present` Recheck.
 - **Restart.** `restart-required` asks the player to restart Windows. Recheck
   runs again at the next start and on demand.
 - **Offline.** With no network, the offer becomes the existing browser link
-  plus "Portcove couldn't reach Microsoft's download." A verified cached file
-  of a hash-pinned row may be used offline; its revocation is never checked
-  (5.2). A cached file of a signer-pinned row is re-verified at start; if
+  plus "Portcove couldn't reach Microsoft's download." A file downloaded
+  earlier may be used offline: it is copied into a fresh run folder and
+  verified again through a held handle (5.5). For a hash-pinned row that needs
+  no network, because revocation is never checked (5.2). A signer-pinned file
+  is re-verified the same way; if
   revocation cannot be checked, the outcome is `signature-revocation-unknown`
   and the browser link stays available.
 - **Partial download.** Resumes with the existing temporary-failure rule. The
@@ -540,7 +568,7 @@ The cached files are deleted after a `present` Recheck.
 
 ### 5.7 What is recorded durably, and where
 
-Core adds one library table, `windows_runtime_installs`, in a schema migration.
+Core adds one library table, `windows_runtime_installs`, in a schema migration that slice R2 owns, because R2 already writes receipts.
 It is provenance, not authority: presence is always the live host read.
 
 | Field                                                  | Meaning                                                               |
@@ -704,13 +732,13 @@ catalog documentation. The schema is the developer-facing contract.
 
 **May describe, narrow or add protection:**
 
-| Fact                            | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Program entry per platform      | A `release-metadata` claim that one named member is the player for that platform. It is used only if the member is a regular file, its header machine is platform-true, and an `exact-release-structured` source lists it as a player candidate (outside tool, installer and server locations). A member no structured source classified is **withheld**, never treated as safe. Disagreement follows [6.6](#66-precedence-and-conflicts). |
-| Working directory               | Inside the package root only.                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Windows runtimes                | Adds the family to the report with `declared_by_release: true`. Presence is still the host's answer. It never adds a URL, an installer or a download.                                                                                                                                                                                                                                                                                      |
-| Required inputs and hashes      | Description for the player and for #965's matching. A nomination for a reviewed source contract ([B3](#b3-may-a-manifests-input-hashes-admit-a-players-original)). Never admission by itself.                                                                                                                                                                                                                                              |
-| Saves, settings, generated data | Adds preservation: an `install`-based location is preserved across update and removal like a `persistent_paths` entry. An external location is never deleted by Portcove. Inclusion of an external location in backup or export needs the reviewed catalog ([9](#9-limits-and-their-classes)). A path already protected stays protected whatever the manifest says.                                                                        |
+| Fact                            | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Program entry per platform      | A `release-metadata` claim that one named member is the player for that platform. It is used only if the member is a regular file, its header machine is platform-true, and an `exact-release-structured` source lists it as a player candidate (outside tool, installer and server locations). A member no structured source classified is **withheld**, never treated as safe. Disagreement and adoption without a person follow [6.6](#66-precedence-and-conflicts) and [B5](#b5-may-a-manifest-choose-the-program-without-a-person). |
+| Working directory               | Inside the package root only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Windows runtimes                | Adds the family to the report with `declared_by_release: true`. Presence is still the host's answer. It never adds a URL, an installer or a download.                                                                                                                                                                                                                                                                                                                                                                                    |
+| Required inputs and hashes      | Description for the player and for #965's matching. A nomination for a reviewed source contract ([B3](#b3-may-a-manifests-input-hashes-admit-a-players-original)). Never admission by itself.                                                                                                                                                                                                                                                                                                                                            |
+| Saves, settings, generated data | Adds preservation: an `install`-based location is preserved across update and removal like a `persistent_paths` entry. An external location is never deleted by Portcove. Inclusion of an external location in backup or export needs the reviewed catalog ([9](#9-limits-and-their-classes)). A path already protected stays protected whatever the manifest says.                                                                                                                                                                      |
 
 **May never supply or override:**
 
@@ -727,7 +755,7 @@ catalog documentation. The schema is the developer-facing contract.
   location overlapping package members, or a whole external base.
 - Paths outside the package (for programs) or outside the allowed bases (for
   data).
-- At the client, a program different from the one the reviewed catalog or the
+- At the client, a program different from the one the signed catalog or the
   current installation already selected ([6.6](#66-precedence-and-conflicts)).
 
 ### 6.5 Verification and the trust boundary
@@ -746,34 +774,52 @@ checks independently:
 
 ### 6.6 Precedence and conflicts
 
+**Candidate set and selection.** Two kinds of program facts exist and must
+not be confused:
+
+- A **candidate set** is the list of players an `exact-release-structured`
+  claim found in the package, outside tool, installer and server locations.
+  It says which members could be the player. It does not choose one.
+- A **selection** names exactly one member as the player for a platform. Today
+  a selection comes from a reviewed `stable-declaration` (a reviewed selector
+  or curated pin), a reviewed `route_facts_v1` enrollment, or a candidate set
+  with exactly one program. A manifest program claim is a selection.
+
 **New member-level contradiction rule (slice M1, Core `route_facts`).** Today
 `assign_role` compares only whole-asset roles (2.3). M1 adds:
 
-- For one asset and platform, if two authorizing claims both name a player and
-  name different members, the player is unknown and the asset carries a new
-  hold `contradictory-player`. No rank wins.
-- A `release-metadata` program claim for a member that no
-  `exact-release-structured` source lists as a player candidate is withheld:
-  it adds no player and supplies no hold by itself.
+- A manifest member inside the candidate set is agreement with the set.
+- A manifest member equal to another authorizing selection is agreement.
+- A manifest member that differs from another authorizing selection (for
+  example a `stable-declaration`) makes the player unknown and adds a new hold,
+  `contradictory-player`. No rank wins.
+- A manifest member outside the candidate set, or with no candidate set at
+  all, is withheld: it adds no player and supplies no hold by itself.
 - `FilenameSuggestion` and other non-authorizing claims never contradict and
   never win.
 
-**Fills unknowns.** Among several structured player candidates with no other
-authorizing choice (`ambiguous-player` today), a manifest naming one of them
-selects it in the pipeline. That selection reaches players only through
-catalog generation and signed delivery.
+**A manifest choosing among several candidates.** When the candidate set has
+several programs and no other selection exists, the identity is
+`ambiguous-player` today. [CATALOG](../CATALOG.md#generated-user-selected-registration)
+allows only a reviewed `route_facts_v1` enrollment to offer such a release,
+because a second program can be a launcher or a second title. A manifest
+naming one candidate could resolve this in catalog generation **without any
+person reviewing it**. Whether it may is owner decision
+[B5](#b5-may-a-manifest-choose-the-program-without-a-person). Under B5's
+"reviewed enrollment" option, the manifest's choice is a nomination in the
+review queue and generation keeps `ambiguous-player` until a person enrolls
+it.
 
-**Agreement.** The manifest and another authorizing source name the same
-member: the fact stands, recorded with `release-metadata` as its source.
-
-**Program change between releases.** A manifest in a new release that names a
-different program from the current reviewed selection is a program change.
-Program changes go through the existing reviewed path: facts, generation and
-the signed catalog, with executable-trust review. At the client, Core accepts a
-manifest program claim only when it equals the program the catalog or the
-current installation already selected; otherwise the client ignores it and
-records `manifest-program-unreviewed`. So the client read never changes what
-runs.
+**Program change between releases.** For a definition with a reviewed
+selection, a later manifest naming a different program is
+`contradictory-player` in generation and waits for a person. For a generated
+identity with no reviewed selection, the outcome follows B5: under the
+reviewed-enrollment option the change needs a person; under the automatic
+option the pipeline adopts the new candidate without one. At the client, Core
+accepts a manifest program claim only when it equals the program the signed
+catalog or the current installation already selected; otherwise the client
+ignores it and records `manifest-program-unreviewed`. So the client read never
+changes what runs.
 
 **Data locations.** Union, never replace, under the overlap and per-game
 folder rules of 6.3. A manifest location that the rules refuse is recorded as
@@ -826,10 +872,11 @@ stop at Core inspection and local re-inspection.
 - Each archive entry would gain `release_metadata` (as in 6.8),
   `manifest_like` (M0's nominated names) and `runtime_requirements` (R0).
 - Catalog generation would read `release_metadata` program claims beside the
-  existing `exact-release-structured` players, under 6.6. A manifest naming
-  one of several candidate programs resolves `ambiguous-player` for that
-  platform. A manifest naming a different program from another authorizing
-  source blocks with the new `contradictory-player` reason, which M1 adds to
+  existing `exact-release-structured` players, under 6.6. Whether a manifest
+  naming one of several candidates resolves `ambiguous-player` without a
+  person is [B5](#b5-may-a-manifest-choose-the-program-without-a-person). A
+  manifest naming a different program from another authorizing selection
+  blocks with the new `contradictory-player` reason, which M1 adds to
   Core and M2 adds to `scripts/catalog-generated-registration.mts`.
 - Generated registration stays registration-only. A manifest never turns it
   into a managed route; that stays the work of
@@ -893,7 +940,7 @@ applies. None changes game files or player data.
 | `manifest-invalid`, `manifest-unreadable`, `manifest-too-large`, `manifest-ambiguous` | Both               | Bad JSON, unknown field, link or special file, over the bound, two case variants              | Nothing at the client; recorded in inspection and facts; catalog applies         | A later release with a valid manifest.                                            |
 | `manifest-unsupported`                                                                | Both               | Unknown major or required feature                                                             | Same                                                                             | An application update.                                                            |
 | `manifest-location-refused`                                                           | Both               | A data location or `place` broke a path rule                                                  | Same; other facts apply                                                          | A later release.                                                                  |
-| `manifest-program-unreviewed`                                                         | Client             | Manifest names a program other than the reviewed selection                                    | Nothing; reviewed program runs                                                   | Catalog review of the new program.                                                |
+| `manifest-program-unreviewed`                                                         | Client             | Manifest names a program other than the signed catalog's or installation's selection          | Nothing; the selected program runs                                               | A signed catalog change.                                                          |
 | `contradictory-role`, `contradictory-player`                                          | Generation, client | Authorizing sources disagree on role or on the player member                                  | Existing hold wording                                                            | A person's review or a later release.                                             |
 | `manifest-input-unreviewed`                                                           | Generation         | Declared input hash not in the enforced contract                                              | Nothing at the client                                                            | A reviewed contract change.                                                       |
 
@@ -906,7 +953,7 @@ Classes follow the [restriction register](../RESTRICTION-REGISTER.md#how-to-read
 | Vendor host allowlist                                               | 2           | Identity: only Microsoft's hosts serve vendor bytes. Adding a host is a reviewed table change.                                                                                                                                                                                                                                               |
 | Exact size for hash-pinned files                                    | 2           | Integrity: part of the pin.                                                                                                                                                                                                                                                                                                                  |
 | Size bound per signer-pinned row                                    | 2           | Containment: a redirect must not stream unbounded bytes into the cache. Each row's value is set by R2 from observed vendor sizes; the value is UNKNOWN until then. Over the bound is `vendor-oversize` and the link remains, so no game is lost.                                                                                             |
-| Redirects per download                                              | 2           | Containment against loops: `definition_acquisition.rs` `redirect_policy` (custom policy, at most 5, validated near line 148), with the vendor host allowlist.                                                                                                                                                                                |
+| Redirects per download, 5                                           | 2           | Containment against redirect loops, in a new vendor scope using the custom-policy pattern of `definition_acquisition.rs` `redirect_policy`. The value equals that scope's validated cap (line 148); every observed chain used 2 hops. Past the bound is `vendor-redirect-refused` and the link remains.                                      |
 | One vendor installer at a time per host                             | 1           | Windows Installer runs one installation at a time (exit 1618).                                                                                                                                                                                                                                                                               |
 | No automatic re-offer of an identical failed file                   | Not a limit | No count: one failure of a file stops only automatic re-offers of that same file. The player's manual **Install** and the link are always available.                                                                                                                                                                                         |
 | `windows_runtime_installs` growth                                   | Not a limit | One row per player-approved run or reveal; nothing is refused at any size. Rows are small and reported in support bundles.                                                                                                                                                                                                                   |
@@ -915,20 +962,20 @@ Classes follow the [restriction register](../RESTRICTION-REGISTER.md#how-to-read
 | Manifest locations: root or the single top folder                   | 2           | Identity: one unambiguous document per package.                                                                                                                                                                                                                                                                                              |
 | Closed vocabularies (platforms, runtime families, data bases)       | 2           | Containment: a manifest cannot name a capability Core lacks. They grow with Core.                                                                                                                                                                                                                                                            |
 | External data locations need a per-game folder; backup needs review | 2           | Containment of backup and export scope: a manifest cannot put a whole known folder (for example all of AppData) into Portcove's preservation or backups. Inclusion in backup follows the reviewed catalog, so there is no numeric bound.                                                                                                     |
-| Cached installer kept until a `present` Recheck                     | 3           | Bounded unit: one run folder per family and architecture. Deleted on success; replaced by the next run.                                                                                                                                                                                                                                      |
+| Downloaded installer kept until a `present` Recheck                 | 3           | Bounded unit: the latest verified file per family and architecture. Each run copies it into a new run folder and verifies it again through a held handle (5.5). Deleted on success; replaced by the next download.                                                                                                                           |
 
 No class 4 limit is added.
 
 ## 10. Security analysis
 
-| Attacker controls                                        | Can                                                                                                                                                                                                                                                                            | Cannot                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **An upstream release** (account or CI compromise)       | Ship a manifest naming a structured player candidate in its own package (used only in the pipeline, under review rules). Declare unneeded runtimes, which only add a `declared_by_release` mark. Declare per-game data folders to preserve. Declare wrong input hashes.        | Change an already-pinned package: the bytes would not match the pin. Supply a URL, file or argument Portcove runs elevated. Start a download. Select an unclassified member, or override another authorizing source, without a hold. Change the program at the client. Remove protection, overlap package files, claim a whole known folder, or write outside allowed roots. Admit an original by hash. Change tier, rights or holds. Run a prepare step. |
-| **A network path** (proxy, DNS, Wi-Fi)                   | Block or delay downloads: `vendor-unreachable`, link remains.                                                                                                                                                                                                                  | Substitute bytes: TLS to allowlisted hosts, then hash or signature checks. Inject a manifest: manifests are only read from pinned package bytes, never fetched.                                                                                                                                                                                                                                                                                           |
-| **A vendor URL or origin** (`aka.ms` redirect, CDN path) | Serve a different Microsoft-signed file, or deny service. For .NET, serve a matching `releases.json` hash for whatever it serves.                                                                                                                                              | Run a different Microsoft program: product name and original file name must match. Downgrade: the version floor. Redirect off Microsoft's hosts. Serve unsigned or third-party-signed bytes: the root is pinned by key. Change a hash-pinned file.                                                                                                                                                                                                        |
-| **Microsoft's code-signing itself**                      | Everything Windows Update would also allow.                                                                                                                                                                                                                                    | Out of scope. Hash-pinned frozen rows still refuse new bytes.                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Another program running as the player**                | Delete the cache folder: the download repeats. Try to plant a DLL in the run folder after Core's exact-set check, which an elevated installer may load ([5.5](#55-what-portcove-executes-and-with-which-arguments)). Already read and change the player's own files and games. | Replace a held-open installer or extracted file. Add an entry before Core's check without `vendor-folder-changed`. Make Portcove start an installer without the player's click and UAC.                                                                                                                                                                                                                                                                   |
-| **The facts pipeline inputs**                            | Nothing beyond today. A manifest is read by Core's parser inside the reproduced inspection.                                                                                                                                                                                    | Make generation accept a manifest fact that CI reproduction does not reproduce.                                                                                                                                                                                                                                                                                                                                                                           |
+| Attacker controls                                        | Can                                                                                                                                                                                                                                                                                                                                                    | Cannot                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **An upstream release** (account or CI compromise)       | Ship a manifest naming a structured player candidate in its own package. In the pipeline, if the owner chooses B5's automatic option, that choice is adopted among several candidates without a person. Declare unneeded runtimes, which only add a `declared_by_release` mark. Declare per-game data folders to preserve. Declare wrong input hashes. | Change an already-pinned package: the bytes would not match the pin. Supply a URL, file or argument Portcove runs elevated. Start a download. Select an unclassified member, or override another authorizing selection, without a hold. Change the program from the client side. Remove protection, overlap package files, claim a whole known folder, or write outside allowed roots. Admit an original by hash. Change tier, rights or holds. Run a prepare step. |
+| **A network path** (proxy, DNS, Wi-Fi)                   | Block or delay downloads: `vendor-unreachable`, link remains.                                                                                                                                                                                                                                                                                          | Substitute bytes: TLS to allowlisted hosts, then hash or signature checks. Inject a manifest: manifests are only read from pinned package bytes, never fetched.                                                                                                                                                                                                                                                                                                     |
+| **A vendor URL or origin** (`aka.ms` redirect, CDN path) | Serve a different Microsoft-signed file, or deny service. For .NET, serve a matching `releases.json` hash for whatever it serves.                                                                                                                                                                                                                      | Run a different Microsoft program: product name and original file name must match. Downgrade: the version floor. Redirect off Microsoft's hosts. Serve unsigned or third-party-signed bytes: the root is pinned by key. Change a hash-pinned file.                                                                                                                                                                                                                  |
+| **Microsoft's code-signing itself**                      | Everything Windows Update would also allow.                                                                                                                                                                                                                                                                                                            | Out of scope. Hash-pinned frozen rows still refuse new bytes.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Another program running as the player**                | Delete the cache folder: the download repeats. Try to plant a DLL in the run folder after Core's exact-set check, which an elevated installer may load ([5.5](#55-what-portcove-executes-and-with-which-arguments)). Already read and change the player's own files and games.                                                                         | Replace a held-open installer or extracted file. Add an entry before Core's check without `vendor-folder-changed`. Make Portcove start an installer without the player's click and UAC.                                                                                                                                                                                                                                                                             |
+| **The facts pipeline inputs**                            | Nothing beyond today. A manifest is read by Core's parser inside the reproduced inspection.                                                                                                                                                                                                                                                            | Make generation accept a manifest fact that CI reproduction does not reproduce.                                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Residual risks.**
 
@@ -988,8 +1035,11 @@ No class 4 limit is added.
   which original files are needed, where saves and settings are, and which
   Microsoft runtimes are needed.
 - Portcove will **never** let it change fingerprints, identity, rights, holds
-  or trust, run anything, accept a player's original by itself, or change
-  which program runs on a player's PC without catalog review.
+  or trust, run anything, or accept a player's original by itself. Read on a
+  player's PC, it never changes which program runs.
+- **Open choice:** when a package has several possible game programs, a
+  manifest could pick one during catalog generation without anyone reviewing
+  it. Today that needs a person. Decision B5 asks whether to allow it.
 - When the file disagrees with Portcove's reviewed facts, the game waits for
   review instead of Portcove picking a side.
 
@@ -1006,12 +1056,13 @@ This revisits parts of #6374's non-goals and the architecture sentence
 - **Option 2: download and verify, then reveal the file for the player to
   run.** Revisits "background transfer" only. Portcove never starts the
   installer, so Portcove never initiates an administrator prompt. Cost: the
-  verification work of R2, one extra player step, and no exit code, so the
+  verification work and receipts table (library migration) of R2, one extra
+  player step, and no exit code, so the
   player chooses Recheck afterwards. DLL planting remains possible when the
   player runs it, as with a browser download.
 - **Option 3: download, verify, start with fixed arguments after a click and
   UAC, then Recheck.** Revisits "background transfer" and "automatic process
-  execution". Cost: R2 and R3, a library migration, native Windows testing,
+  execution". Cost: R2 (including its library migration) and R3, native Windows testing,
   and Portcove now asks Windows to run Microsoft code with administrator
   rights, with the residual risks in [10](#10-security-analysis).
 - **Recommendation: option 3**, because it removes the most setup steps while
@@ -1076,7 +1127,8 @@ This revisits parts of #6374's non-goals and the architecture sentence
   the manifest from the verified staged package, but only to add data
   preservation, mark declared runtimes and describe inputs. It never changes
   the program: a program claim is used at the client only when it equals the
-  reviewed selection. So a new program always waits for catalog review.
+  signed catalog's selection. A new program reaches players only through the
+  signed catalog, under B5's rule for the pipeline.
 - **Client only.** Not recommended: facts would not be reproduced or reviewed.
 
 #### B3. May a manifest's input hashes admit a player's original?
@@ -1101,30 +1153,53 @@ This revisits parts of #6374's non-goals and the architecture sentence
 - **Yes, for every generated route.** Not recommended: release content alone
   would decide what Portcove runs.
 
+#### B5. May a manifest choose the program without a person?
+
+When a package holds several possible game programs, Portcove today offers it
+only after a person writes a reviewed enrollment, because one of them may be a
+launcher or a second game. A manifest could name one, and catalog generation
+could adopt that choice with no person involved.
+
+- **Require a reviewed enrollment (recommended).** The manifest's choice goes
+  to the review queue as a nomination, grouped with its package. A person
+  confirms it once per identity; later releases that keep the same program
+  need nothing new. Cost: a person's time per affected identity; the benefit
+  of manifests for these identities arrives only after review.
+- **Adopt it automatically.** Generation adopts a manifest's choice when it is
+  inside the detected candidate set and no other selection exists. Cost: the
+  upstream alone decides which of its programs Portcove registers or offers,
+  including after a change in a later release. A wrong or hostile choice can
+  only pick a program the package already contains and Core already found as a
+  player, but that can be a launcher or another title.
+- **Adopt it automatically only for registration-only routes.** The player
+  keeps choosing to run what they registered, and nothing is managed. Cost: the
+  same upstream choice, limited to routes where the player already owns the
+  setup; managed routes still need review.
+
 ## 12. Mergeable slices
 
 "Owner review" marks slices that change what Portcove downloads, verifies,
 executes or trusts. Those are shown to the owner in plain language before
 merge. Every slice runs the required hosted baseline and records native
 observations separately from fixtures. Each slice gets its own issue under
-#9504; the "Owner" column names the owning boundary and who should own that
-issue.
+#9504. The "Owning boundary" column names the subsystem that owns the change
+and, where it is not this design's lead, who should own the issue.
 
-| Slice | Content                                                                                                                                                                                                                                                         | Owner (boundary; issue owner)                                                             | Needs decision  | Owner review                | Acceptance evidence                                                                                                                                                                                                                                                                                                                                                        |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R0    | Core inspection reports `runtime_requirements` per Windows player. Local re-inspection of the 40 package-shape digests and a dated count record. No facts-table change.                                                                                         | Core `windows_runtime` and listing inspection; #9504 slice issue                          | None            | No                          | Synthetic PE fixtures per family through `inspect-listing-artifact`; partial inspection stays partial; the dated count record.                                                                                                                                                                                                                                             |
-| R1    | Install and update review show the runtime report for the staged package before activation. Link only.                                                                                                                                                          | Core install plan; Desktop and CLI presentation; #9504 slice issue                        | None            | No                          | Core plan tests with synthetic packages; CLI and Desktop parity; content design review. Coordinate with open desktop PRs #9521 and #9523, which change adjacent setup and notice views.                                                                                                                                                                                    |
-| R6    | Arm64 host facts: system folders and .NET roots for Arm64, x64 emulation and x86 on Windows on Arm.                                                                                                                                                             | Core `windows_runtime` host seam; #9504 slice issue                                       | None            | No                          | Fake-host tests; a native Windows on Arm observation recorded separately.                                                                                                                                                                                                                                                                                                  |
-| R2    | Authenticode module (new `windows-sys` features, `unsafe` Win32), compiled vendor table, download over the allowlist, hash and signer verification, per-run folder with exact-set check and held handles, receipts. With A1 option 2: reveal the verified file. | Core, new vendor-runtime module; #9504 slice issue; security review                       | A1, A3, A4, A5  | Yes                         | Tests: off-allowlist redirect refused; wrong digest; wrong product; below floor; root key mismatch with matching name; expired-but-timestamped hash-pinned file accepted offline; signer-pinned revocation unknown refused; extra folder entry refused. Native observation of current Microsoft files, re-release rate, and whether a directory handle blocks added files. |
-| R3    | Consent, `runas` start, exit mapping, automatic Recheck, failure suppression, CLI and Desktop **Install**.                                                                                                                                                      | Core lifecycle operation; library schema; Desktop and CLI presentation; #9504 slice issue | A1 option 3, A2 | Yes                         | Fake-host tests for every exit code; native Windows observation of a real Visual C++ v14 install with UAC accept and decline; library migration test.                                                                                                                                                                                                                      |
-| R4    | DirectX June 2010 two-step install with an exact, pinned extracted set.                                                                                                                                                                                         | Core vendor-runtime module; #9504 slice issue                                             | A1, A3          | Yes                         | Pinned extracted-file list; extra or tampered extracted file refused; observation of step 1's elevation request; native observation.                                                                                                                                                                                                                                       |
-| R5    | .NET runtime install with signer pin and `releases.json` consistency check.                                                                                                                                                                                     | Core vendor-runtime module; #9504 slice issue                                             | A1, A3, A4      | Yes                         | `releases.json` fixtures with mismatched hash; channel selection from `.runtimeconfig.json`; native observation.                                                                                                                                                                                                                                                           |
-| M0    | Core inspection reports manifest-like member names, sizes and SHA-256 (nomination only). Local re-inspection of the 40 shape digests and a dated count record. No facts-table change.                                                                           | Core listing inspection; #9504 slice issue                                                | None            | No                          | Fixtures for each listed name, case variants and excluded `mods/` paths; the dated count record including sizes.                                                                                                                                                                                                                                                           |
-| M1    | `portcove-setup.json` version 1 parser, generated JSON Schema, inspection `release_metadata`, `ReleaseMetadata` claims, the member-level contradiction rule and `contradictory-player`. Docs in `CATALOG.md` and `INTEGRATION-AUTHOR.md`.                       | Core `route_facts` and inspection; #9504 slice issue                                      | B1              | Yes (trust)                 | Parser tests for every rule in 6.3; withheld unclassified member; two authorizing sources naming different members hold; overlap, external-base and case-variant refusals; size bound with typed outcome.                                                                                                                                                                  |
-| M2    | Facts table fields and generation use of program claims and declared inputs.                                                                                                                                                                                    | Facts worker and catalog generation; the facts-job owner's issue                          | B1, B2          | Yes (trust)                 | Generation tests: `ambiguous-player` resolved; `contradictory-player` blocked; CI reproduction of `release_metadata`.                                                                                                                                                                                                                                                      |
-| M3    | Client reads the manifest from the staged package for managed install and update, under 6.6's narrow client rule.                                                                                                                                               | Core install transaction; #9504 slice issue                                               | B2              | Yes                         | Tests that a manifest cannot change the program, remove protection, overlap package files, claim a whole known folder, or change checksums; update with a changed manifest.                                                                                                                                                                                                |
-| M4    | Review queue for declared input hashes, grouped by original game.                                                                                                                                                                                               | Catalog review tooling; #9504 slice issue                                                 | B3              | Only if B3 allows admission | Queue tests; no enforced contract created automatically.                                                                                                                                                                                                                                                                                                                   |
-| M5    | Manifest prepare step, only if B4 chooses an option other than "no".                                                                                                                                                                                            | Core child-process boundary plus a new write-confinement design; its own issue            | B4              | Yes                         | Specified by its own issue.                                                                                                                                                                                                                                                                                                                                                |
+| Slice | Content                                                                                                                                                                                                                                                                                      | Owning boundary                                                                                                                | Needs decision  | Owner review                | Acceptance evidence                                                                                                                                                                                                                                                                                                                                                        |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R0    | Core inspection reports `runtime_requirements` per Windows player. Local re-inspection of the 40 package-shape digests and a dated count record. No facts-table change.                                                                                                                      | Core `windows_runtime` (`assess_program_with`) and `catalog inspect-listing-artifact`; CLI JSON contract                       | None            | No                          | Synthetic PE fixtures per family through `inspect-listing-artifact`; partial inspection stays partial; the dated count record.                                                                                                                                                                                                                                             |
+| R1    | Install and update review show the runtime report for the staged package before activation. Link only.                                                                                                                                                                                       | Core install transaction (install plan); Desktop and CLI presentation                                                          | None            | No                          | Core plan tests with synthetic packages; CLI and Desktop parity; content design review. Coordinate with open desktop PRs #9521 and #9523, which change adjacent setup and notice views.                                                                                                                                                                                    |
+| R6    | Arm64 host facts: system folders and .NET roots for Arm64, x64 emulation and x86 on Windows on Arm.                                                                                                                                                                                          | Core `windows_runtime` host-facts seam (`SystemRuntimeHost`)                                                                   | None            | No                          | Fake-host tests; a native Windows on Arm observation recorded separately.                                                                                                                                                                                                                                                                                                  |
+| R2    | Authenticode module (new `windows-sys` features, `unsafe` Win32), compiled vendor table, download over the allowlist, hash and signer verification, per-run folder with exact-set check and held handles, receipts with their library migration. With A1 option 2: reveal the verified file. | New Core vendor-runtime module (Windows-only Authenticode, vendor scope, cache); library schema and migration; critical review | A1, A3, A4, A5  | Yes                         | Tests: off-allowlist redirect refused; wrong digest; wrong product; below floor; root key mismatch with matching name; expired-but-timestamped hash-pinned file accepted offline; signer-pinned revocation unknown refused; extra folder entry refused. Native observation of current Microsoft files, re-release rate, and whether a directory handle blocks added files. |
+| R3    | Consent, `runas` start, exit mapping, automatic Recheck, failure suppression, CLI and Desktop **Install**. Uses R2's receipts table.                                                                                                                                                         | Core lifecycle operation `install_windows_runtime`; Desktop and CLI presentation                                               | A1 option 3, A2 | Yes                         | Fake-host tests for every exit code; native Windows observation of a real Visual C++ v14 install with UAC accept and decline.                                                                                                                                                                                                                                              |
+| R4    | DirectX June 2010 two-step install with an exact, pinned extracted set.                                                                                                                                                                                                                      | Core vendor-runtime module (DirectX row and extracted-set pins)                                                                | A1, A3          | Yes                         | Pinned extracted-file list; extra or tampered extracted file refused; observation of step 1's elevation request; native observation.                                                                                                                                                                                                                                       |
+| R5    | .NET runtime install with signer pin and `releases.json` consistency check.                                                                                                                                                                                                                  | Core vendor-runtime module (.NET rows, `releases.json` reader)                                                                 | A1, A3, A4      | Yes                         | `releases.json` fixtures with mismatched hash; channel selection from `.runtimeconfig.json`; native observation.                                                                                                                                                                                                                                                           |
+| M0    | Core inspection reports manifest-like member names, sizes and SHA-256 (nomination only). Local re-inspection of the 40 shape digests and a dated count record. No facts-table change.                                                                                                        | Core `catalog inspect-listing-artifact`; CLI JSON contract                                                                     | None            | No                          | Fixtures for each listed name, case variants and excluded `mods/` paths; the dated count record including sizes.                                                                                                                                                                                                                                                           |
+| M1    | `portcove-setup.json` version 1 parser, generated JSON Schema, inspection `release_metadata`, `ReleaseMetadata` claims, the member-level contradiction rule and `contradictory-player`. Docs in `CATALOG.md` and `INTEGRATION-AUTHOR.md`.                                                    | Core `route_facts` (`assign_role`, `RouteHold`) and a new Core manifest parser                                                 | B1              | Yes (trust)                 | Parser tests for every rule in 6.3; withheld unclassified member; two authorizing sources naming different members hold; overlap, external-base and case-variant refusals; size bound with typed outcome.                                                                                                                                                                  |
+| M2    | Facts table fields and generation use of program claims (under B5) and declared inputs.                                                                                                                                                                                                      | `scripts/listing-package-facts.mts` and `scripts/catalog-generated-registration.mts`; issue owned by the facts-job lead        | B1, B2, B5      | Yes (trust)                 | Generation tests: `ambiguous-player` handled per B5; `contradictory-player` blocked; CI reproduction of `release_metadata`.                                                                                                                                                                                                                                                |
+| M3    | Client reads the manifest from the staged package for managed install and update, under 6.6's narrow client rule.                                                                                                                                                                            | Core install transaction (staged-package read, persistent paths)                                                               | B2              | Yes                         | Tests that a manifest cannot change the program, remove protection, overlap package files, claim a whole known folder, or change checksums; update with a changed manifest.                                                                                                                                                                                                |
+| M4    | Review queue for declared input hashes, grouped by original game.                                                                                                                                                                                                                            | Catalog source-contract review tooling (`catalog-shared` contracts)                                                            | B3              | Only if B3 allows admission | Queue tests; no enforced contract created automatically.                                                                                                                                                                                                                                                                                                                   |
+| M5    | Manifest prepare step, only if B4 chooses an option other than "no".                                                                                                                                                                                                                         | Core child-process boundary plus a new write-confinement design; its own issue                                                 | B4              | Yes                         | Specified by its own issue.                                                                                                                                                                                                                                                                                                                                                |
 
 **Can start now, without an owner decision:** R0, R1, R6 and M0. They read and
 report only. R0 and M0 also produce the counts this design reports as UNKNOWN.
