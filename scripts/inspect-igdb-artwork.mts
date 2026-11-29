@@ -436,7 +436,7 @@ function websiteKey(value: unknown) {
   }
 }
 
-function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
+function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity, portGuard = true) {
   if (declared.game_id != null && game.id !== declared.game_id) return false;
   if (declared.slug != null && game.slug !== declared.slug) return false;
   const names = [
@@ -468,6 +468,7 @@ function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
     // An IGDB port entry is a separate system release; it never represents a
     // reviewed source edition on a different system.
     if (
+      portGuard &&
       declared.platform_hint_ids?.length &&
       game.game_type?.type === "Port" &&
       !declared.platform_hint_ids.some(
@@ -577,7 +578,17 @@ function identifiedGame(
         )
       : [];
   const eligible = hinted.length === 1 ? hinted : roots.length === 1 ? roots : exact;
-  const game = eligible.length === 1 ? eligible[0] : undefined;
+  let game = eligible.length === 1 ? eligible[0] : undefined;
+  // The Port guard only narrows. When it leaves one game that was not
+  // released on any reviewed system, the other system releases remain
+  // unexplained, so the identity stays ambiguous.
+  if (
+    game &&
+    declared.platform_hint_ids?.length &&
+    !declared.platform_hint_ids.some((id) => game.platforms?.includes(id)) &&
+    values.filter((candidate) => matchesIdentity(candidate, declared, false)).length > 1
+  )
+    return { reason: "identity-not-unique" };
   return game
     ? { game }
     : { reason: eligible.length > 1 ? "identity-not-unique" : "identity-mismatch" };

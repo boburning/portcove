@@ -2189,7 +2189,9 @@ only when exactly one game remains; it never admits a game that the exact
 identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
 hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
 systems, an IGDB entry typed as a Port whose platforms include none of them is
-refused, because it describes a separate system release. Without reviewed
+refused, because it describes a separate system release. If that leaves only a
+game not released on any reviewed system while other exact-title releases were
+refused, the identity stays ambiguous. Without reviewed
 systems, several exact-title games may still resolve through IGDB's own
 relationships: an entry typed as a Mod is dropped, and a Port whose parent game
 is another candidate folds into that parent. One remaining game is accepted;

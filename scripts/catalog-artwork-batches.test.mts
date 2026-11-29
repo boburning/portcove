@@ -2392,3 +2392,57 @@ void test("IGDB family relationships separate one original without reviewed syst
     );
   }
 });
+
+void test("the Port guard never leaves an off-system game as the only match", async () => {
+  const { prepareCatalogArtwork } = await import("./inspect-igdb-artwork.mts");
+  const port = (id: string, hints: number[]) => ({
+    id,
+    name: `${id} port`,
+    project_url: `https://github.com/example/${id}`,
+    underlying_game: {
+      names: ["Wizard Stone"],
+      project_url: "https://github.com/example/wizard-stone",
+      evidence_url: "https://github.com/example/wizard-stone",
+    },
+    original_platform_hint_ids: hints,
+  });
+  const result = await prepareCatalogArtwork(
+    { ports: [port("xbox", [11]), port("playstation", [7])] },
+    {
+      acceptedCatalog: { ports: [] },
+      // The only main game is a PlayStation release; other systems are Ports.
+      inspectGame: async () => [
+        {
+          id: 1,
+          name: "Wizard Stone",
+          slug: "wizard-stone",
+          platforms: [7],
+          game_type: { type: "Main Game" },
+          cover: { id: 1, image_id: "co1" },
+        },
+        {
+          id: 2,
+          name: "Wizard Stone",
+          slug: "wizard-stone-2",
+          platforms: [6],
+          game_type: { type: "Port" },
+          parent_game: 1,
+          cover: { id: 2, image_id: "co2" },
+        },
+      ],
+      inspectImage: async () => ({
+        sha256: "c".repeat(64),
+        bytes: 100,
+        width: 264,
+        height: 374,
+        format: "jpeg",
+        validator: "portcove-core",
+      }),
+    },
+  );
+  const xbox = requiredFixture(result.records[0]);
+  assert.equal(xbox.reason, "generated-fallback");
+  assert.ok(xbox.exceptions.some(({ reason }) => reason === "identity-not-unique"));
+  // A reviewed PlayStation edition still resolves to the PlayStation original.
+  assert.equal(requiredFixture(result.catalog.ports[1]).presentation?.artwork?.game_id, 1);
+});
