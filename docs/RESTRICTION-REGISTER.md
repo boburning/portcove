@@ -146,7 +146,7 @@ contract.
 ## A. Summary
 
 Section B holds 250 traced rows. Of these, 77 class-4 rows and 26 UNKNOWN rows
-have no open pull request. Appendix F has 473 rows of further named bounds.
+have no open pull request. Appendix F has 474 rows of further named bounds.
 
 | Area                      | Class 1 | Class 2 | Class 3 | Class 4 | UNKNOWN | Rows    |
 | ------------------------- | ------- | ------- | ------- | ------- | ------- | ------- |
@@ -165,7 +165,7 @@ have no open pull request. Appendix F has 473 rows of further named bounds.
 
 Rows by session: unassigned 162, #8634 24, #8633 14, #8637 11, #8641 9, #8640 8, #8638 5, #8632 5, #8619 3, #8661 3, #8630 3, #8635 1, #8631 1, #8626 1.
 
-Appendix F by class: class 1 28, class 2 166, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
+Appendix F by class: class 1 28, class 2 167, class 3 130, class 4 126, class 5 2, class UNKNOWN 21.
 
 **Resolved by #8633.** SC-16 recorded that incomplete store detection could
 permit a Move out of a store-owned folder. Store ownership now reports
