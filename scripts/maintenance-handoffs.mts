@@ -225,12 +225,12 @@ export const handoffRegistry: readonly HandoffEntry[] = [
       "The next scheduled main release-content scan report no longer reports the finding or the not-scannable package; a held listing leaves the scan targets.",
     dispatch: "disabled",
     disabled_reason:
-      "Store-driven dispatch stays disabled. Confirming game data needs a person; the daily agent executor prepares the reviewed hold or accounting PR, and it merges only after that confirmation. Only a scheduled main report counts as the receipt.",
+      "Store-driven dispatch stays disabled. Confirming game data needs a person; the daily agent executor prepares the reviewed hold PR, and it merges only after that confirmation. Only a scheduled main report counts as the receipt.",
     resume_condition:
       "A person confirms the finding on the prepared PR; the next scheduled main scan report then no longer reports it.",
     agent_route: {
       scope: "prepare",
-      description: `${agentExecutor} prepares the hold or accounting PR; a person confirms the finding before it merges`,
+      description: `${agentExecutor} prepares the hold PR; a person confirms the finding before it merges`,
     },
   },
 ];

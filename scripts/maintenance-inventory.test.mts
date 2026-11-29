@@ -299,10 +299,19 @@ void test("digest handoff entries name the agent route or the owner action", () 
     entries: [
       entry("handoff:release-health-condition:release-health"),
       entry("handoff:hosted-intake-holds:hosted-intake"),
+      entry("handoff:release-content-finding:port:2ship2harkinian"),
     ],
   });
   assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
   assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*confirmed false positive gets a reviewed \.github\/release-content-accounting\.json entry instead/u,
+  );
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*\(agent route: prepare — [^\n]*prepares the hold PR; a person confirms the finding before it merges\)/u,
+  );
 });
 
 void test("a hosted acknowledgement never shares the run's migration admission key", () => {

@@ -4908,9 +4908,13 @@ export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
   const line = (entry: DigestEntry) => {
     const handoff = parseHandoffSubject(entry.subject_key);
     const registered = handoff && handoffEntry(handoff.kind);
+    const route = registered ? registered.agent_route : undefined;
+    const routeLabel = route
+      ? `agent route: ${route.scope}${route.scope === "prepare" ? ` — ${route.description}` : ""}`
+      : "owner action; dispatch disabled";
     const action =
       handoff && entry.state === "needs-attention"
-        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${registered?.agent_route ? `agent route: ${registered.agent_route.scope}` : "owner action; dispatch disabled"})`
+        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${routeLabel})`
         : "";
     return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}`;
   };

@@ -841,7 +841,14 @@ void test("owner-authorized agent routes stay within each kind's authority", () 
   // agent executor's authority, not a dispatch path in the store.
   for (const entry of handoffRegistry) assert.equal(entry.dispatch, "disabled", entry.kind);
   const content = handoffRegistry.find(({ kind }) => kind === "release-content-finding")!;
-  assert.match(content.agent_route!.description, /a person confirms the finding before it merges/u);
+  assert.match(
+    content.agent_route!.description,
+    /prepares the hold PR; a person confirms the finding before it merges/u,
+  );
+  assert.match(
+    content.disabled_reason,
+    /prepares the reviewed hold PR, and it merges only after that confirmation/u,
+  );
 });
 
 void test("every handoff class has a valid executor contract and dispatch stays disabled", () => {
