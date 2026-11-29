@@ -642,11 +642,11 @@ big-bang cutover, no shadow period, no probation). `scripts/pages-site.mts` is
 the one composer. The live Pages API `build_type` selects the route; nothing
 else does, so the code is safe before the switch and the switch is the cutover.
 
-| Pages source                    | Producers (catalog publish, feed step, withdrawal)                                                                                                                                                                                                                                                                                                                                                      | Deployer                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deploy from a branch (`legacy`) | Push `gh-pages` exactly as before. Then mirror the pushed tree into a generation on `pages-state` and prove **parity**: the generation composed from the previous one plus this producer's change equals the pushed tree file for file. A parity failure fails the run after the publication and never blocks it. Mirroring starts once the site is within the 256 MiB mirror budget (the body window). | GitHub's branch build. `pages-deploy.yml` only dry-runs: it materializes the verified tip from its artifacts, compares it with `gh-pages` and records a checkpoint.           |
-| GitHub Actions (`workflow`)     | Never write `gh-pages`. Compose from the verified `pages-state` tip, upload this component's artifact and advance the pointer by a plain fast-forward push (compare-and-swap).                                                                                                                                                                                                                          | `pages-deploy.yml` `deploy` job, the only job with `pages: write` and `id-token: write`, in the `github-pages` environment. Producers call it; an hourly schedule reconciles. |
-| Switched back (O-H4r)           | Before their change, sync `gh-pages` to the verified tip in one commit (`sync-legacy`), then push as before. No generation-era publication is lost.                                                                                                                                                                                                                                                     | GitHub's branch build.                                                                                                                                                        |
+| Pages source                    | Producers (catalog publish, feed step, withdrawal)                                                                                                                                                                                                                                                                                                                                                      | Deployer                                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy from a branch (`legacy`) | Push `gh-pages` exactly as before. Then mirror the pushed tree into a generation on `pages-state` and prove **parity**: the generation composed from the previous one plus this producer's change equals the pushed tree file for file. A parity failure fails the run after the publication and never blocks it. Mirroring starts once the site is within the 256 MiB mirror budget (the body window). | GitHub's branch build. `pages-deploy.yml` only dry-runs: it materializes the verified tip from its artifacts, compares it with `gh-pages` and records a checkpoint.                                                     |
+| GitHub Actions (`workflow`)     | Never write `gh-pages`. Compose from the verified `pages-state` tip, upload this component's artifact and advance the pointer by a plain fast-forward push (compare-and-swap).                                                                                                                                                                                                                          | `pages-deploy.yml` `deploy` job, the only job with `pages: write` and `id-token: write`, in the `github-pages` environment. Producers call it; a reconcile follows every producer run, with the schedule as a backstop. |
+| Switched back (O-H4r)           | Before their change, sync `gh-pages` to the verified tip in one commit (`sync-legacy`), then push as before. No generation-era publication is lost.                                                                                                                                                                                                                                                     | GitHub's branch build.                                                                                                                                                                                                  |
 
 - **Generation.** A header names the previous generation, each component's
   inventory (`[path, length, sha256]` of every file) and facts (catalog
@@ -685,12 +685,14 @@ else does, so the code is safe before the switch and the switch is the cutover.
   refused. Past the budget a call stops with `POINTER_EVIDENCE_DEFERRED` (stale
   checkpoints) instead of an unbounded walk. Each step prints
   `Pages API calls: N in this step, M of B in this job`. The enforced worst case
-  is 189 calls per catalog run, 126 per nightly feed, 186 per withdrawal and 453
-  per reconcile, against the repository's shared 1,000 `GITHUB_TOKEN` requests
-  an hour (register PH-19).
+  is 189 calls per catalog run, 126 per nightly feed and 186 per withdrawal.
+  The reconcile that follows each of them costs at most 304 (no rehearsal),
+  and a dispatched or scheduled reconcile at most 453. That is against the
+  repository's shared 1,000 `GITHUB_TOKEN` requests an hour (register PH-19).
   - **Recovery.** Before the switch a deferred mirror is red after the
-    publication (parity `deferred`); the next hourly dry run checkpoints the
-    verified tip even while it trails `gh-pages`, and producers resume. If the
+    publication (parity `deferred`). The reconcile that starts when that
+    producer run completes checkpoints the verified tip with the reconciler
+    budget, even while it trails `gh-pages`, and producers resume. If the
     reconciler itself defers, the lead dispatches `pages-deploy.yml` with
     `evidence_budget` (an integer up to 900; anything else fails the run).
   - **Local runs.** A lead's local `pages-site.mts` run has no `RUNNER_TEMP`,
@@ -747,7 +749,23 @@ else does, so the code is safe before the switch and the switch is the cutover.
   `PORTCOVE_PAGES_EVIDENCE_BUDGET` set, then dispatch a reconcile with
   `evidence_budget` so its dry run (now equal) checkpoints before producers
   resume.
-- **Rehearsal.** Before the switch the hourly reconcile also rehearses the
+- **Reconcile driver.** Scheduled events in this repository arrive hours late
+  or not at all: the 05:13 catalog run started at 14:13, and `pages-deploy.yml`
+  had no scheduled run in its first four hours. So `pages-deploy.yml` also runs
+  on `workflow_run` when any producer run completes, whatever its conclusion:
+  `Catalog publish`, `Nightly preview`, `App release` and `Withdraw release`.
+  The schedule remains only as a backstop.
+  - **Skipped runs.** A producer run whose jobs were all skipped, such as a
+    catalog run after pull-request CI, is ignored. One read of its jobs decides
+    this, and a failed read reconciles anyway.
+  - **Chain depth.** The chain CI → `Catalog publish` → `Pages deploy` is
+    within GitHub's three-level `workflow_run` limit.
+  - **Source.** The workflow and scripts come from `main` at job start, as for
+    the schedule.
+  - **Effect.** A checkpoint follows every producer advance. A deferral
+    therefore needs about 18 consecutive producer advances whose reconciles
+    all failed or never ran, not 18 hours.
+- **Rehearsal.** A dispatched (or scheduled) reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact
   upload, and the artifact read back through the Actions API and verified
@@ -757,15 +775,29 @@ else does, so the code is safe before the switch and the switch is the cutover.
   and verification carry the evidence. If `pages-state` moved between the
   checkout and staging the rehearsal reports `raced` (a success that does not
   count); only `clean` counts toward the switch gate. It never advances
-  `pages-state` or deploys.
+  `pages-state` or deploys. The reconcile after a producer run never
+  rehearses. The gate's read-back is
+  `gh run view <id> --log | grep -E "Pages API read ok|Dry run:|Rehearsal: (clean|raced)|Pages API calls"`.
+  The `Pages API calls` lines show how much of each job's budget the dry run
+  and rehearsal used before the switch.
 - **Cancelled deploys.** The `pages` group keeps one pending deploy, so a newer
   one cancels a pending producer-called deploy. The catalog `readback` job and
   the withdrawal `release` job then accept the cancelled deploy only after
   `pages-site.mts readback --generation` proves the served generation is
   theirs or a descendant that contains it. Containment follows each header's
   `previous` from the served generation, so a generation a repair skipped is
-  never contained. The proof waits up to 75 minutes, one hourly reconcile plus
-  its deployment.
+  never contained. The proof waits up to 105 minutes, which does not depend on
+  the clock:
+  - the deploy then running (30);
+  - the superseding deploy (30);
+  - if that one fails, the reconcile that its producer run's completion
+    starts: its mode read (5) and deploy (30);
+  - 10 for event latency.
+
+  A failing reconcile deploy has no automatic successor, so the proof fails
+  closed. Catalog `readback` turns red and the withdrawal mark is skipped, and
+  the lead dispatches `pages-deploy.yml`.
+
 - **Source skew.** A workflow runs from its own revision, but some jobs run
   scripts from another checkout, so every job's source is fixed and checked:
 
@@ -783,11 +815,18 @@ else does, so the code is safe before the switch and the switch is the cutover.
   source with a pre-switch pointer. `prepare` decides this from the catalog
   read. `publish` then checks out the workflow's own revision (`GITHUB_SHA`)
   as the controller and runs its `legacy-gate` before the first and every
-  later push attempt. The gate requires the Pages API itself to report the
-  branch source, and the `pages-state` tip to be absent or a complete,
-  digest-verified mirror pointer. A malformed or unknown tip, a workflow-era
-  tip or the Actions source stops the attempt before it writes; the push is
-  a plain fast-forward of the base the attempt fetched. Under the Actions
+  later push attempt. The gate requires the `pages-state` tip to be absent
+  or a complete, digest-verified mirror pointer, and the Pages API itself to
+  report the branch source. Unlike `mode`, it never assumes the branch
+  source when the API is unreadable: a mirror-era tip persists right after
+  the source switch, until the first workflow-era update, so it is no
+  evidence. An API outage therefore holds such a publication, and the next
+  run retries. A malformed or unknown tip, a workflow-era tip, the Actions
+  source or an unreadable API stops the attempt before it writes.
+  The gate does not check the fetched `gh-pages` head (`--base` only records
+  it in the summary). What protects that head is the push itself: a plain,
+  non-forced fast-forward, so a `gh-pages` that moved fails the push and the
+  next attempt fetches again and re-runs the gate. Under the Actions
   source, or with a workflow-era pointer after a flip-back, the run stops in
   `prepare`, before signing. An older workflow re-run against newer source
   is safe because no subcommand an earlier workflow calls has been removed.
@@ -803,9 +842,10 @@ else does, so the code is safe before the switch and the switch is the cutover.
 - **Tag releases.** `app-release.yml` runs from a `v*` tag, which the
   `github-pages` environment does not admit (it admits `main` and the
   controller tags), so it intentionally has no deploy call. Under the workflow
-  source its feed advances `pages-state` and is served by the next hourly
-  reconciliation, at most about an hour later. A deploy job in that run would
-  be refused by the environment.
+  source its feed advances `pages-state` and is served by the reconcile that
+  starts when that `App release` run completes (`workflow_run`, on `main`),
+  minutes later. A deploy job in that run would be refused by the
+  environment.
 - **Cancelled called deploys.** Whether GitHub reports a pending called deploy
   cancelled by the `pages` group as `needs.deploy.result == 'cancelled'`
   without cancelling the caller's run is UNKNOWN until observed. If the

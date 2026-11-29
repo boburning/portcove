@@ -146,8 +146,8 @@ jobs:
       !cancelled() && needs.withdraw.result == 'success' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'cancelled')
     runs-on: ubuntu-24.04
-    # 75 for a superseded-deploy proof, 15 for the release mark.
-    timeout-minutes: 90
+    # 105 for a superseded-deploy proof (see catalog-publish.yml readback), 15 for the release mark.
+    timeout-minutes: 120
     permissions:
       contents: write # release notes and Latest only
       actions: read
@@ -174,7 +174,7 @@ jobs:
         if: needs.deploy.result == 'cancelled'
         env:
           GENERATION: ${{ needs.withdraw.outputs.generation || 'tip' }}
-        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 4500
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 6300
       - name: Mark the withdrawn release
         run: |
           set -euo pipefail

@@ -47,7 +47,8 @@ export const minimumComposerSchema = 1;
  * reviewed one-line change after O-H2b; until then receipts and genesis count. */
 export const servedMarkerCheckpoint = false;
 /** Pointer commits a walk may read after the newest verifiable checkpoint.
- * Checkpoints follow every verified deployment and hourly dry run, so walks
+ * Checkpoints follow every verified deployment and every reconcile (one after
+ * each producer run; the schedule is only a backstop), so walks
  * stay a few commits long; the bound is per walk, not over the chain's life. */
 export const walkBound = 100_000;
 /** The existing complete Pages tree check (catalog-publish.yml). */
@@ -94,7 +95,12 @@ export const producerWorkflows: Readonly<
   },
   ".github/workflows/app-release.yml": { events: ["push"], ref: "release-tag" },
   ".github/workflows/withdraw-release.yml": { events: ["workflow_dispatch"], ref: "main" },
-  ".github/workflows/pages-deploy.yml": { events: ["schedule", "workflow_dispatch"], ref: "main" },
+  // `workflow_run`: the reconcile that follows each producer run (S1); like the
+  // schedule it runs the default branch's workflow, so `head_branch` is `main`.
+  ".github/workflows/pages-deploy.yml": {
+    events: ["schedule", "workflow_dispatch", "workflow_run"],
+    ref: "main",
+  },
 };
 
 const sha256Pattern = /^[0-9a-f]{64}$/u;
@@ -2712,17 +2718,45 @@ export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unkno
   }
 }
 
+/** S1: whether a completed producer run did any work, so the reconcile that
+ * its completion starts is worth running. A run whose every job was skipped
+ * (catalog publication after pull-request CI) did none. An unreadable answer,
+ * or more jobs than one page holds, counts as work: the reconcile runs. */
+export async function producerRunDidWork(
+  run: string,
+  read: (pathname: string) => Promise<Record<string, unknown> | null> = apiJson,
+) {
+  if (!/^[1-9]\d*$/u.test(run)) throw new Error("--run must be a workflow run ID");
+  let value: Record<string, unknown> | null;
+  try {
+    value = await read(`/repos/${repository}/actions/runs/${run}/jobs?per_page=100`);
+  } catch (error) {
+    if (error instanceof PagesStateError) throw error;
+    return true;
+  }
+  const jobs = value && Array.isArray(value.jobs) ? value.jobs : null;
+  const total = value?.total_count;
+  if (!jobs || typeof total !== "number" || total > jobs.length) return true;
+  return jobs.some((job) => !isRecord(job) || job.conclusion !== "skipped");
+}
+
 /** Whether a publication whose selected source predates the Pages helpers may
  * push `gh-pages` as before: the Pages API itself reports the branch source,
- * and the tip is absent or a complete pre-switch mirror. Checked by the
- * workflow revision's own controller before every push attempt. */
+ * and the tip is absent or a complete pre-switch mirror. An unreadable API
+ * refuses. Unlike `mode`, this gate never infers the branch source from a
+ * mirror-era tip: that tip persists right after the source switch, until the
+ * first workflow-era update, so only a positive read is authoritative (an API
+ * outage holds a helperless publication; the next run retries). Checked by
+ * the workflow revision's own controller before every push attempt. */
 export async function legacyGate(
   git: PagesGit,
   read: () => Promise<"legacy" | "workflow"> = pagesBuildType,
   delays: readonly number[] = [0, 5_000, 20_000],
 ) {
-  const source = await liveModeResult(git, read, delays);
-  const build = source.api === "ok" ? source.mode : "unreadable";
+  // `mode` refuses to fall back over a workflow-era tip (it throws); here that
+  // is simply an unreadable source, which the era check below refuses.
+  const source = await liveModeResult(git, read, delays).catch(() => null);
+  const build = source?.api === "ok" ? source.mode : "unreadable";
   const era = tipEra(git);
   const allowed = build === "legacy" && (era === "absent" || era === "mirror");
   return { allowed, build, era };
@@ -2869,6 +2903,7 @@ async function main(argv: string[]) {
       "chain-window": { type: "string" },
       base: { type: "string" },
       rehearse: { type: "boolean" },
+      run: { type: "string" },
     },
   });
   const checkout = path.resolve(".");
@@ -2895,7 +2930,17 @@ async function main(argv: string[]) {
         `the selected source predates the Pages helpers, and the Pages source is ${gate.build} with a ${gate.era} pages-state tip; wait for a CI-green main commit that has them`,
       );
     summary(
-      `Pages legacy gate: branch source, ${gate.era} pages-state tip${values.base ? `, gh-pages base ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
+      `Pages legacy gate: branch source, ${gate.era} pages-state tip${values.base ? `, fetched gh-pages head ${values.base}` : ""}. Pages parity: unavailable (the selected source predates the Pages helpers).`,
+    );
+    return;
+  }
+  if (command === "producer-run") {
+    const relevant = await producerRunDidWork(values.run ?? "");
+    output({ relevant });
+    summary(
+      relevant
+        ? `Reconcile after producer run ${values.run}.`
+        : `Reconcile skipped: producer run ${values.run} skipped every job.`,
     );
     return;
   }

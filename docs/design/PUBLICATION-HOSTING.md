@@ -23,7 +23,7 @@ safe before the switch and the switch itself is the cutover.
   still pushes `gh-pages` and then mirrors the pushed tree into a generation,
   proving parity on every publication: the generation composed from the
   previous one plus the producer's change equals the pushed tree, file for
-  file. The hourly `pages-deploy.yml` dry run materializes the verified tip
+  file. The `pages-deploy.yml` dry run after each producer run materializes the verified tip
   from its artifacts exactly as the deploy job would, compares it with
   `gh-pages` and uploads the exact Pages artifact without deploying it. The
   cutover gate is coverage, not time: at least one parity-clean, contiguous
@@ -68,8 +68,14 @@ safe before the switch and the switch itself is the cutover.
   - Restore copies a pin's listing bodies forward into one new generation (the
     existing runbook's scope) rather than composing a renewal; returning to
     last-good content remains a source revert published at higher versions.
-  - A tagged release's feed is deployed by the next hourly reconciliation,
-    because the `github-pages` environment admits `main`, not `v*` tags.
+  - The reconciler runs when any producer run completes (`workflow_run`), not
+    on the hour. Scheduled events in this repository arrive hours late or not
+    at all, so the schedule is only a backstop. That reconcile never rehearses,
+    and the superseded-deploy proof waits 105 minutes, derived from job limits
+    rather than the clock (RELEASING, Cancelled deploys).
+  - A tagged release's feed is deployed by the reconcile that follows its
+    `App release` run, because the `github-pages` environment admits `main`,
+    not `v*` tags.
   - The commit-based late readback runs only before the switch; the deploy
     job's served-marker read-back and the reconciler replace it afterwards.
   - Checkpointed catalog history is refused under the workflow source until it
@@ -185,17 +191,17 @@ history about 160–200 MB smaller.
 
 ## 1. Constraints and how the recommendation meets each
 
-| Constraint                                                           | Recommendation                                                                                                                                                                           |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| $0; GitHub only; no new infrastructure or paid service               | Pages, Actions artifacts and releases in this public repository. Standard runners are free for public repositories. The repository already keeps about 2.5 GB of 90-day artifacts (2.2). |
-| Trust model unchanged                                                | Nothing signed changes. The composer moves bytes the signers already produced. TUF verification, floors, expiry and withdrawals work as today.                                           |
-| Signing roles, keys, bootstrap and root rotation untouched           | Untouched. The signing jobs and their environments do not change.                                                                                                                        |
-| Fixed client base URLs under `https://boburning.github.io/portcove/` | Same origin and paths. Only the mechanism that puts bytes there changes.                                                                                                                 |
-| Unattended publisher                                                 | Producers compose, advance the pointer and deploy without human steps. An hourly reconciler redeploys the verified pointer tip when a deployment was lost.                               |
-| Restore from a pinned last-good publication                          | Generation pins in prerelease assets, a rolling weekly pin, and existing `gh-pages` commit pins from the frozen branch. Restore copies files forward into a new generation (5.6).        |
-| Audit and replay evidence for the supported window                   | Every generation's exact files for 90 days (the public-repository maximum), the pointer chain for all time, and pins indefinitely.                                                       |
-| Playing an installed game never depends on this                      | Unchanged: launch reads only retained local contracts.                                                                                                                                   |
-| No recurring manual repair                                           | No branch accumulates served bytes. The only Git growth is the pointer chain, about 3 MiB a year.                                                                                        |
+| Constraint                                                           | Recommendation                                                                                                                                                                                           |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| $0; GitHub only; no new infrastructure or paid service               | Pages, Actions artifacts and releases in this public repository. Standard runners are free for public repositories. The repository already keeps about 2.5 GB of 90-day artifacts (2.2).                 |
+| Trust model unchanged                                                | Nothing signed changes. The composer moves bytes the signers already produced. TUF verification, floors, expiry and withdrawals work as today.                                                           |
+| Signing roles, keys, bootstrap and root rotation untouched           | Untouched. The signing jobs and their environments do not change.                                                                                                                                        |
+| Fixed client base URLs under `https://boburning.github.io/portcove/` | Same origin and paths. Only the mechanism that puts bytes there changes.                                                                                                                                 |
+| Unattended publisher                                                 | Producers compose, advance the pointer and deploy without human steps. A reconciler after every producer run (the schedule is a backstop) redeploys the verified pointer tip when a deployment was lost. |
+| Restore from a pinned last-good publication                          | Generation pins in prerelease assets, a rolling weekly pin, and existing `gh-pages` commit pins from the frozen branch. Restore copies files forward into a new generation (5.6).                        |
+| Audit and replay evidence for the supported window                   | Every generation's exact files for 90 days (the public-repository maximum), the pointer chain for all time, and pins indefinitely.                                                                       |
+| Playing an installed game never depends on this                      | Unchanged: launch reads only retained local contracts.                                                                                                                                                   |
+| No recurring manual repair                                           | No branch accumulates served bytes. The only Git growth is the pointer chain, about 3 MiB a year.                                                                                                        |
 
 ## 2. Current state and measurements
 
@@ -813,7 +819,8 @@ readback job (if: always() && needs.producer succeeded)
     own and carries its component inventory.
   - If no such generation is served within 15 minutes, the scheduled late
     readback observes it later, as today.
-- **Hourly reconciler.** `pages-deploy.yml` also runs on a schedule. If the
+- **Reconciler.** `pages-deploy.yml` also runs when a producer run completes,
+  with a schedule as a backstop (revision 7 deviation). If the
   served `site-generation.json` differs from the verified tip on two
   consecutive cache-busted reads, it deploys the tip. A lost deployment heals
   without a person.
@@ -824,7 +831,7 @@ readback job (if: always() && needs.producer succeeded)
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before step 5                            | Nothing durable                                                                                                                             | The next run starts clean                                                                                                                                                                                            |
 | Artifact uploaded, pointer push lost     | An orphan artifact                                                                                                                          | Expires after 90 days; never deployed, because no verified pointer names it                                                                                                                                          |
-| Pointer pushed, deploy failed or dropped | Pointer ahead of the served site                                                                                                            | The next deploy job or the hourly reconciler deploys the tip; the report flags the lag                                                                                                                               |
+| Pointer pushed, deploy failed or dropped | Pointer ahead of the served site                                                                                                            | The next deploy job or the reconcile after that producer run deploys the tip; the report flags the lag                                                                                                               |
 | Deploy timed out (10 min)                | Previous deployment serving (UNKNOWN; T-INTERRUPT)                                                                                          | Same as above                                                                                                                                                                                                        |
 | Deployed, readback failed                | As today                                                                                                                                    | Late readback on the next schedule; the existing warning                                                                                                                                                             |
 | A pushed tip fails verification          | **Known failure:** repaired automatically and publication continues, with a `POINTER_REPAIRED` alarm. **UNKNOWN evidence:** a visible stall | Known failure: the next producer or reconciler writes a `repair` commit (4.3). UNKNOWN: rebuild from the served site if it is that generation; otherwise retry, or the lead makes a reviewed `pages-skip.json` entry |
