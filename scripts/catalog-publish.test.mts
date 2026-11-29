@@ -2057,7 +2057,10 @@ void test("descriptive edition enrollment preserves independent release observat
     ["https://example.com/game/readme", "https://example.com/game"],
     ["https://example.com/game", "https://example.com/game"],
   ]) {
-    const changed = { ...after, original_game: { ...after.original_game, evidence_urls: evidence } };
+    const changed = {
+      ...after,
+      original_game: { ...after.original_game, evidence_urls: evidence },
+    };
     assert.deepEqual(
       view(projectListingDelivery(directory(changed), [], fromSigned.bytes, { now }).bytes),
       changed,
