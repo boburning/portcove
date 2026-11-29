@@ -7186,15 +7186,15 @@
         "id": "3d-dot-game-heroes",
         "evidence_urls": [
           "https://github.com/irnutsmurt/Cubic.Heroes",
-          "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md"
+          "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
         ],
         "source_editions": [
           {
-            "id": "3d-dot-game-heroes-ps3-usa",
-            "title": "3D Dot Game Heroes (PlayStation 3 USA)",
+            "id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100",
+            "title": "3D Dot Game Heroes (PlayStation 3 USA, BLUS-30490, v01.00)",
             "system": "playstation-3",
             "evidence_urls": [
-              "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md"
+              "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
             ]
           }
         ]
@@ -20118,7 +20118,7 @@
         "id": "digimon-story-sunburst",
         "evidence_urls": [
           "https://github.com/aoxzh/digimon-story-sunburst-recomp",
-          "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/fd0a84865c81bef6bd56df729ff4abe26f16d922/README.md#L51-L63"
+          "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
         ],
         "source_editions": [
           {
@@ -20126,7 +20126,7 @@
             "title": "Digimon Story: Sunburst (Nintendo DS Japan, Rev 1)",
             "system": "nintendo-ds",
             "evidence_urls": [
-              "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/fd0a84865c81bef6bd56df729ff4abe26f16d922/README.md#L51-L63"
+              "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
             ]
           }
         ]
@@ -26106,7 +26106,7 @@
         "id": "bloody-roar",
         "evidence_urls": [
           "https://github.com/omegakatana92/Bloody-Roar",
-          "https://github.com/omegakatana92/Bloody-Roar/blob/943f6d23e79216fee5f282699727195f92dca80d/README.md#L24-L27"
+          "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
         ],
         "source_editions": [
           {
@@ -26114,7 +26114,7 @@
             "title": "Bloody Roar (PlayStation USA, SCUS-94199)",
             "system": "playstation",
             "evidence_urls": [
-              "https://github.com/omegakatana92/Bloody-Roar/blob/943f6d23e79216fee5f282699727195f92dca80d/README.md#L24-L27"
+              "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
             ]
           }
         ]
@@ -54494,15 +54494,15 @@
         "id": "formula-one-05",
         "evidence_urls": [
           "https://github.com/KevinL50-sysadmin/F1-05-PC",
-          "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+          "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
         ],
         "source_editions": [
           {
-            "id": "formula-one-05-ps2-europe-pal-sces53033",
-            "title": "Formula One 05 (PlayStation 2 Europe, PAL, SCES-53033)",
+            "id": "formula-one-05-ps2-europe-australia-pal-sces53033-v102",
+            "title": "Formula One 05 (PlayStation 2 Europe/Australia, PAL, SCES-53033, v1.02)",
             "system": "playstation-2",
             "evidence_urls": [
-              "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+              "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
             ]
           }
         ]
@@ -78454,7 +78454,7 @@
         "id": "naruto-rise-of-a-ninja",
         "evidence_urls": [
           "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
-          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/412b041fc0f394906c92d2e1a70cbe13295e12ea/README.md#L75-L89"
+          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
         ],
         "source_editions": [
           {
@@ -78462,7 +78462,7 @@
             "title": "Naruto: Rise of a Ninja (Xbox 360 North America)",
             "system": "xbox-360",
             "evidence_urls": [
-              "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/412b041fc0f394906c92d2e1a70cbe13295e12ea/README.md#L75-L89"
+              "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
             ]
           }
         ]
@@ -101144,7 +101144,7 @@
         "id": "prince-of-persia-the-sands-of-time",
         "evidence_urls": [
           "https://github.com/FulGerNet/rePOP",
-          "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+          "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
         ],
         "source_editions": [
           {
@@ -101152,7 +101152,7 @@
             "title": "Prince of Persia: The Sands of Time (Xbox NTSC retail, 5553001D)",
             "system": "xbox",
             "evidence_urls": [
-              "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+              "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
             ]
           },
           {
@@ -101160,7 +101160,7 @@
             "title": "Prince of Persia: The Sands of Time (Xbox E3 2003 demo)",
             "system": "xbox",
             "evidence_urls": [
-              "https://github.com/FulGerNet/rePOP/blob/a105b370a560b9b64ac067b279adea754baa1ab6/README.md#L30-L35"
+              "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
             ]
           }
         ]
@@ -136572,7 +136572,7 @@
         "id": "tony-hawks-project-8",
         "evidence_urls": [
           "https://github.com/MaxLeiter/project-8-plus",
-          "https://github.com/MaxLeiter/project-8-plus/blob/47afee4f29f8d4403a7893807b321da960bfad80/README.md#L23-L24"
+          "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
         ],
         "source_editions": [
           {
@@ -136580,7 +136580,7 @@
             "title": "Tony Hawk's Project 8 (PlayStation 3 USA, BLUS30011, v01.02)",
             "system": "playstation-3",
             "evidence_urls": [
-              "https://github.com/MaxLeiter/project-8-plus/blob/47afee4f29f8d4403a7893807b321da960bfad80/README.md#L23-L24"
+              "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
             ]
           }
         ]

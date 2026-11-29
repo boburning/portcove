@@ -12,15 +12,15 @@
       "id": "formula-one-05",
       "evidence_urls": [
         "https://github.com/KevinL50-sysadmin/F1-05-PC",
-        "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+        "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
       ],
       "source_editions": [
         {
-          "id": "formula-one-05-ps2-europe-pal-sces53033",
-          "title": "Formula One 05 (PlayStation 2 Europe, PAL, SCES-53033)",
+          "id": "formula-one-05-ps2-europe-australia-pal-sces53033-v102",
+          "title": "Formula One 05 (PlayStation 2 Europe/Australia, PAL, SCES-53033, v1.02)",
           "system": "playstation-2",
           "evidence_urls": [
-            "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md"
+            "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
           ]
         }
       ]
