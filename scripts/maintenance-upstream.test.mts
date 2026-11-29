@@ -1080,6 +1080,37 @@ void test("a temporary active lookup outage leaves the completed producer availa
   assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
 });
 
+void test("an active producer whose source is unavailable leaves a verified completed checkpoint", async () => {
+  const fixture = observerRuns();
+  const { id } = fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+  fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  const input = await fixture.read((revision, file) => {
+    if (revision === active.head_sha) throw new Error("commit is not present in the checkout");
+    return fixture.committed(revision, file);
+  });
+  assert.match(input.revision, /^upstream-observer-run:300-1@/u);
+  assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+});
+
+void test("a mismatched active producer configuration still fails", async () => {
+  const fixture = observerRuns();
+  fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+  fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  await assert.rejects(
+    fixture.read((revision, file) =>
+      revision === active.head_sha && file === "release/upstream-observer.json"
+        ? Buffer.from("{}")
+        : fixture.committed(revision, file),
+    ),
+    { message: "The observer snapshot configuration differs from its producer source" },
+  );
+  assert.deepEqual(fixture.downloads, []);
+});
+
 void test("committed source read failures are distinct from malformed producer JSON", async () => {
   const fixture = observerRuns();
   const run = fixture.run(101, "schedule", 90);
