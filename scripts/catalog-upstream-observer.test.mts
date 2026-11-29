@@ -8018,3 +8018,42 @@ void test("the hosted coordinator wires GitHub stars through conditional reposit
   assert.equal(moved?.last_success?.full_name, "new-owner/shared");
   assert.equal(moved?.last_success?.stargazers_count, 2);
 });
+
+void test("a failed stars read cannot exhaust the release identity read of the same repository", async (t) => {
+  const { repositoryMetadataReader } = await import("./observe-catalog-upstreams.mts");
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = "synthetic-stars-policy";
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
+    const href = typeof request === "object" && "url" in request ? request.url : String(request);
+    calls.push(new URL(href).pathname);
+    // The repository is unavailable for the stars read, then available.
+    return calls.length === 1
+      ? new Response(JSON.stringify({ message: "Not Found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        })
+      : new Response(JSON.stringify({ id: 9, full_name: "owner/project", private: false }), {
+          headers: { "content-type": "application/json" },
+        });
+  });
+  const scope = {
+    deadline: performance.now() + 60_000,
+    failedReads: new Map(),
+    deferral: { primary: new Map<string, number>(), secondary: 0 },
+  };
+  const stars = repositoryMetadataReader(1024 * 1024, scope, "synthetic-stars-policy");
+  const identity = repositoryMetadataReader(1024 * 1024, scope, "synthetic-stars-policy");
+  await assert.rejects(stars("owner/project"), (error: unknown) => {
+    assert.ok(isRecord(error));
+    assert.equal(error.status, 404);
+    return true;
+  });
+  const response = await identity("owner/project");
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["/repos/owner/project", "/repos/owner/project"]);
+});

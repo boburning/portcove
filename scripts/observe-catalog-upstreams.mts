@@ -97,7 +97,7 @@ function launcherModMetadataUrl(url: URL) {
 }
 
 /** One eligible command selects credentials lazily, once, for fresh repository identity reads. */
-function repositoryMetadataReader(
+export function repositoryMetadataReader(
   maxBytes: number,
   scope: NonNullable<ObserveOptions["githubScope"]>,
   token: string | undefined,
@@ -355,9 +355,18 @@ export async function runCatalogUpstreams(
     runtime.observer?.signal,
   );
   const repositoryMetadata = runtime.repositoryMetadata ?? githubMetadata;
+  // Stars keep their own reader: a failed read's retained request policy must
+  // never be inherited by the release identity lookup of the same repository.
   const popularityMetadata =
     runtime.repositoryPopularityMetadata ??
-    (runtime.repositoryMetadata ? undefined : githubMetadata);
+    (runtime.repositoryMetadata
+      ? undefined
+      : repositoryMetadataReader(
+          config.budget.response_bytes,
+          githubScope,
+          observationToken,
+          runtime.observer?.signal,
+        ));
   const launcherModMetadata = repositoryMetadataReader(
     Math.min(256 * 1024, config.budget.response_bytes),
     githubScope,
@@ -1160,9 +1169,17 @@ export async function runCatalogOpportunity(
     );
   // Fixtures that stub repository metadata must also stub stars explicitly;
   // the live reader is used only with live repository metadata.
+  // Separate request-policy state from the release identity reader above.
   const repositoryPopularityMetadata =
     runtime.repositoryPopularityMetadata ??
-    (runtime.repositoryMetadata ? undefined : repositoryMetadata);
+    (runtime.repositoryMetadata
+      ? undefined
+      : repositoryMetadataReader(
+          config.budget.response_bytes,
+          githubScope,
+          observationToken,
+          runtime.observer?.signal,
+        ));
   const handoff = {
     directory: path.join(root, "work/upstream-observer-handoff", randomUUID()),
     sizes: new Map<string, number>(),
