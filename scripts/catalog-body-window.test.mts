@@ -492,11 +492,11 @@ void test("signers never see the ledger, and retention stays off beside history"
   assert.match(retentionPlan(site, "window", "segmented").notice ?? "", /stays off/u);
 });
 
-void test("the workflow serves the ledger without pruning and reads gh-pages without its history", () => {
+void test("the workflow runs the body window and reads gh-pages without its history", () => {
   const workflow = parse(
     readFileSync(path.join(root, ".github/workflows/catalog-publish.yml"), "utf8"),
   ) as { env?: Record<string, string>; jobs: Record<string, { steps?: { run?: string }[] }> };
-  assert.deepEqual(workflow.env, { CATALOG_RETAIN_BODIES: "ledger" });
+  assert.deepEqual(workflow.env, { CATALOG_RETAIN_BODIES: "window" });
   const prepare = workflow.jobs.prepare!.steps!.map((step) => step.run ?? "").join("\n");
   assert.match(
     prepare,
