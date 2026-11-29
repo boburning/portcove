@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "snowboard-kids",
-      "evidence_urls": ["https://github.com/boricuapab/snowboardkids-recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/boricuapab/snowboardkids-recompiled",
+        "https://github.com/boricuapab/snowboardkids-recompiled/blob/0945c36bba4cd38b9920e4835203dd5cc4b2bfa4/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "snowboard-kids-nintendo-64-usa",
+          "title": "Snowboard Kids (Nintendo 64 USA, unmodified ROM)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/boricuapab/snowboardkids-recompiled/blob/0945c36bba4cd38b9920e4835203dd5cc4b2bfa4/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Snowboard Kids",
     "artwork": {

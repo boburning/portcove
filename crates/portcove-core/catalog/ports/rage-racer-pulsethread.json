@@ -10,8 +10,37 @@
     "original_game": {
       "format_version": 1,
       "id": "rage-racer",
-      "evidence_urls": ["https://github.com/pulsethread/rrpc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/pulsethread/rrpc",
+        "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "rage-racer-playstation-sces-00650",
+          "title": "Rage Racer (PlayStation Europe, SCES-00650)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md",
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        },
+        {
+          "id": "rage-racer-playstation-slus-00403",
+          "title": "Rage Racer (PlayStation USA, SLUS-00403)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        },
+        {
+          "id": "rage-racer-playstation-slps-00600-v11",
+          "title": "Rage Racer (PlayStation Japan v1.1, SLPS-00600)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Rage Racer",
     "artwork": {

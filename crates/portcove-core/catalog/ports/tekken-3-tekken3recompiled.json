@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tekken-3",
-      "evidence_urls": ["https://github.com/FishB0nes98/Tekken3Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/FishB0nes98/Tekken3Recompiled",
+        "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tekken-3-playstation-usa-slus-00402",
+          "title": "Tekken 3 (PlayStation USA, SLUS-00402, original disc)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tekken 3"
   }

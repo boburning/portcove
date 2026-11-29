@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "yu-gi-oh-the-duelists-of-the-roses",
-      "evidence_urls": ["https://github.com/oldrusty-gg/rust-yugi-dotr"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/oldrusty-gg/rust-yugi-dotr",
+        "https://github.com/oldrusty-gg/rust-yugi-dotr/blob/118d2684a19f5b95f29d3a0701205c047410153d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "yu-gi-oh-the-duelists-of-the-roses-playstation-2-eu-sles-51579",
+          "title": "Yu-Gi-Oh! The Duelists of the Roses (PlayStation 2 Europe PAL, SLES-51579)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/oldrusty-gg/rust-yugi-dotr/blob/118d2684a19f5b95f29d3a0701205c047410153d/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Yu-Gi-Oh! The Duelists of the Roses",
     "artwork": {

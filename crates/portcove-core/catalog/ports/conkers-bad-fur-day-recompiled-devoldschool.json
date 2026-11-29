@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "conker-s-bad-fur-day",
-      "evidence_urls": ["https://github.com/DevOldSchool/conkers-bfd-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DevOldSchool/conkers-bfd-recomp",
+        "https://github.com/DevOldSchool/conkers-bfd-recomp/blob/63e29915b8b2d6d3aa9609b9ad9f67c6a4934559/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "conker-s-bad-fur-day-nintendo-64-usa",
+          "title": "Conker’s Bad Fur Day (Nintendo 64 USA ROM)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/DevOldSchool/conkers-bfd-recomp/blob/63e29915b8b2d6d3aa9609b9ad9f67c6a4934559/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Conker's Bad Fur Day",
     "artwork": {

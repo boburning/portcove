@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "godzilla",
-      "evidence_urls": ["https://github.com/DavyBirth/godzilla-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DavyBirth/godzilla-pc",
+        "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "godzilla-playstation-4-cusa02046-update0101",
+          "title": "Godzilla (PlayStation 4, CUSA02046, update 01.01)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "GODZILLA"
   }

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-legend-of-zelda-the-wind-waker",
-      "evidence_urls": ["https://github.com/AgitationSkeleton/boat_of_daphnes"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/AgitationSkeleton/boat_of_daphnes",
+        "https://github.com/AgitationSkeleton/boat_of_daphnes/blob/86020a3f0dbffa9e99cf568ac9357f07913990fd/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "the-legend-of-zelda-the-wind-waker-nintendo-gamecube-usa-gzle01-rev0",
+          "title": "The Legend of Zelda: The Wind Waker (GameCube USA, GZLE01, revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/AgitationSkeleton/boat_of_daphnes/blob/86020a3f0dbffa9e99cf568ac9357f07913990fd/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Legend of Zelda: The Wind Waker",
     "artwork": {

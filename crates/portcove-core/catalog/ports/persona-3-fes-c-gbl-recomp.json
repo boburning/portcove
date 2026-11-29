@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "persona-3-fes",
-      "evidence_urls": ["https://github.com/C-GBL/P3FES-Decompilation"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/C-GBL/P3FES-Decompilation",
+        "https://github.com/C-GBL/P3FES-Decompilation/blob/78bb5776f701caebdcf802488effb385208a1442/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "persona-3-fes-playstation-2-usa-slus-21621",
+          "title": "Persona 3 FES (PlayStation 2 USA, SLUS-21621)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/C-GBL/P3FES-Decompilation/blob/78bb5776f701caebdcf802488effb385208a1442/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Persona 3 FES",
     "artwork": {
