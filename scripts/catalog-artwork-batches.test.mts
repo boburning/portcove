@@ -2495,6 +2495,21 @@ void test("IGDB family folding keeps the entry that carries the title and refuse
     ],
     // A single off-system game with no other releases is still accepted.
     Single: [game(12, "Single", "Main Game", { platforms: [7] })],
+    // Every entry matches only by alias: the Ports fold into the main game.
+    "Short Name": [
+      game(13, "Short Name: Subtitle", "Main Game", {
+        alternative_names: [{ name: "Short Name" }],
+      }),
+      game(14, "Short Name: Subtitle", "Port", {
+        parent_game: 13,
+        alternative_names: [{ name: "Short Name" }],
+      }),
+    ],
+    // A lone Mod of an unmatched game is not the original.
+    "Lone Root Mod": [
+      game(15, "Lone Root Mod", "Mod", { parent_game: 999 }),
+      game(16, "Lone Root Mod", "Port", { parent_game: 15 }),
+    ],
   };
   const result = await prepareCatalogArtwork(
     {
@@ -2505,6 +2520,8 @@ void test("IGDB family folding keeps the entry that carries the title and refuse
         port("chain", "Chain"),
         port("hinted", "Hinted", [11]),
         port("single", "Single", [11]),
+        port("short", "Short Name"),
+        port("lone-mod", "Lone Root Mod"),
       ],
     },
     {
@@ -2533,4 +2550,6 @@ void test("IGDB family folding keeps the entry that carries the title and refuse
   assert.equal(selected(3), 7);
   assert.equal(selected(4), 10);
   assert.equal(selected(5), 12);
+  assert.equal(selected(6), 13);
+  assert.equal(selected(7), undefined);
 });

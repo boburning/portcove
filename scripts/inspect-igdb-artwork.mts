@@ -560,8 +560,9 @@ function identifiedGame(
         )
       : [];
   // Without reviewed systems, IGDB's own relationships separate one game
-  // family: a Mod is never the original, and a Port of another candidate is
-  // that candidate's system release. Remakes and other games stay distinct.
+  // family: a Mod or Port folds only into a candidate parent, never away from
+  // the one entry that carries the declared title. Remakes and other games
+  // stay distinct.
   const primary = (game: ObservedGame) =>
     declared.names.some((name) => nameKey(name) === nameKey(game.name));
   // A Mod or Port folds into another exact candidate that IGDB names as its
@@ -578,11 +579,11 @@ function identifiedGame(
     declared.game_id == null
       ? exact.filter((game) => !folded(game))
       : [];
-  // A lone Port whose parent is not a candidate is a system release of an
+  // A lone Mod or Port whose parent is not a candidate belongs to an
   // unmatched game, not the identified original.
   const roots =
     familyRoots.length === 1 &&
-    familyRoots[0]!.game_type?.type === "Port" &&
+    (familyRoots[0]!.game_type?.type === "Port" || familyRoots[0]!.game_type?.type === "Mod") &&
     !exact.some(({ id }) => id === familyRoots[0]!.parent_game)
       ? []
       : familyRoots;
