@@ -389,9 +389,42 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "reconcile-intake-receipts",
     "collect",
     "discover",
+    "deliver-digest",
     "resume-intake-audits",
     "restore-proof",
   ]);
+  // Digest delivery is the only job that writes an issue comment. It holds no
+  // Project or intake credential, posts only a non-empty report-backed digest,
+  // reuses a comment whose content marker already exists, and acknowledges with
+  // the comment URL as the executor receipt.
+  const delivery = workflow.jobs["deliver-digest"]!;
+  assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
+  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
+  assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
+  assert.match(
+    collect!.steps.find((step) => step.name === "Render the report and digest on local PostgreSQL")!
+      .run!,
+    /digest_entries=\$\(jq -e '\.entries \| length'/u,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(delivery),
+    /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_DISCOVERY_DATABASE_URL|PORTCOVE_IGDB/u,
+  );
+  const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
+  assert.match(post.run!, /portcove-maintenance-digest sha256:\$sha/u);
+  assert.match(
+    post.run!,
+    /--paginate "repos\/\$GITHUB_REPOSITORY\/issues\/\$DIGEST_ISSUE\/comments"/u,
+  );
+  assert.match(post.run!, /if \[\[ -z "\$url" \]\]; then/u);
+  const acknowledge = delivery.steps.find(
+    (step) => step.name === "Acknowledge the delivered notifications",
+  )!;
+  assert.match(acknowledge.run!, /acknowledge --digest "\$DIGEST_DIR\/digest\.json"/u);
+  assert.match(acknowledge.run!, /--receipt "\$RECEIPT"/u);
+  assert.equal(acknowledge.env?.RECEIPT, "${{ steps.post.outputs.receipt }}");
+  assert.match(acknowledge.run!, /if \[\[ "\$rc" == 75 \]\]; then/u);
   // Discovery collection is read-only toward GitHub, isolated on its own runner and
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;

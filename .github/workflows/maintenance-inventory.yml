@@ -92,6 +92,7 @@ jobs:
     outputs:
       postgres_major: ${{ steps.postgres.outputs.major }}
       backup_artifact: ${{ steps.backup.outputs.artifact }}
+      digest_entries: ${{ steps.report.outputs.digest_entries }}
     env:
       PORTCOVE_STEP_TIMES: ${{ github.workspace }}/work/maintenance-evidence/step-times.tsv
       PORTCOVE_MAINTENANCE_RUNNER: github-actions-ubuntu-latest
@@ -328,6 +329,7 @@ jobs:
             --output work/maintenance-report/report
           node scripts/maintenance-inventory.mts digest --database-env PORTCOVE_MAINTENANCE_LOCAL_URL \
             --output work/maintenance-report/digest
+          echo "digest_entries=$(jq -e '.entries | length' work/maintenance-report/digest/digest.json)" >> "$GITHUB_OUTPUT"
           printf 'report\t%s\t%s\n' "$started" "$EPOCHSECONDS" >> "$PORTCOVE_STEP_TIMES"
       # The sample reads only the GitHub Actions API. It runs on every schedule,
       # including runs whose store work, backup or report deferred, and records
@@ -862,6 +864,96 @@ jobs:
             work/discovery-worker/listing-preview/discovery-listing-admission-*.patch
           if-no-files-found: warn
           retention-days: 30
+
+  # Delivers the changes-only digest to the maintenance issue and records that
+  # comment as the delivery receipt (#4129, audit A48). An unchanged run has no
+  # pending entries and posts nothing. A retry finds the comment by the digest's
+  # content marker instead of posting again, and acknowledgement changes only
+  # notifications that are still pending. Executor dispatch stays disabled.
+  deliver-digest:
+    needs: collect
+    if: >-
+      !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      needs.collect.outputs.digest_entries != '' &&
+      needs.collect.outputs.digest_entries != '0'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: portcove-maintenance-digest-delivery
+      cancel-in-progress: false
+    env:
+      DIGEST_ISSUE: "4129"
+      DIGEST_DIR: work/maintenance-delivery/digest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies before credentials
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Ensure the maintenance PostgreSQL client is available
+        run: command -v psql || sudo apt-get install -y --no-install-recommends postgresql-client
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maintenance-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: work/maintenance-delivery
+      - name: Post the digest once
+        id: post
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          digest="$DIGEST_DIR/digest.json"
+          jq -e '.format == "portcove-maintenance-digest" and .format_version == 1 and (.entries | length) > 0' \
+            "$digest" > /dev/null
+          sha=$(sha256sum "$digest" | cut -d' ' -f1)
+          marker="<!-- portcove-maintenance-digest sha256:$sha -->"
+          url=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$DIGEST_ISSUE/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .html_url" \
+            | head -n 1)
+          if [[ -z "$url" ]]; then
+            python3 - "$DIGEST_DIR/digest.md" "$digest" "$marker" "$RUN_URL" > work/maintenance-delivery/comment.md <<'PY'
+          import json, sys
+          markdown, digest, marker, run = sys.argv[1:]
+          entries = len(json.load(open(digest, encoding="utf-8"))["entries"])
+          text = open(markdown, encoding="utf-8").read()
+          limit = 60000
+          if len(text) > limit:
+              text = text[: text.rfind("\n", 0, limit) + 1]
+              text += f"\n_Truncated. The complete digest is in the run's maintenance report artifact._\n"
+          print(f"### Maintenance changes: {entries}\n\nScheduled run: {run}\n\n{text}\n{marker}")
+          PY
+            url=$(jq -n --rawfile body work/maintenance-delivery/comment.md '{body: $body}' \
+              | gh api "repos/$GITHUB_REPOSITORY/issues/$DIGEST_ISSUE/comments" --input - --jq .html_url)
+          fi
+          [[ "$url" =~ ^https://github\.com/[^[:space:]]+#issuecomment-[0-9]+$ ]]
+          echo "receipt=$url" >> "$GITHUB_OUTPUT"
+      - name: Acknowledge the delivered notifications
+        timeout-minutes: 5
+        env:
+          PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DATABASE_URL }}
+          PORTCOVE_NEON_METER_TOKEN: ${{ secrets.PORTCOVE_NEON_METER_TOKEN }}
+          PORTCOVE_MAINTENANCE_PURPOSE: schedule
+          RECEIPT: ${{ steps.post.outputs.receipt }}
+        run: |
+          rc=0
+          node scripts/maintenance-inventory.mts acknowledge --digest "$DIGEST_DIR/digest.json" \
+            --receipt "$RECEIPT" > work/maintenance-delivery/acknowledge.json || rc=$?
+          if [[ "$rc" == 75 ]]; then
+            echo "Digest delivered at $RECEIPT; acknowledgement deferred. Its notifications stay pending for the next digest." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$rc" == 0 ]]
+          echo "Digest delivered at $RECEIPT; acknowledged $(jq -r .delivered work/maintenance-delivery/acknowledge.json) notifications." >> "$GITHUB_STEP_SUMMARY"
 
   resume-intake-audits:
     needs: [collect, reconcile-intake-receipts]
