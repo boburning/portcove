@@ -217,49 +217,13 @@ function workspaceSnapshotView(snapshot: WorkspaceSnapshot | undefined) {
   };
 }
 
-export function usePortcoveData(libraryGeneration = 0) {
-  const view = useWorkspaceViewState();
-  const {
-    activityFeed,
-    doctor,
-    recoveryFailure,
-    diagnosticFailure,
-    diagnosticRefreshing,
-    diagnosticsStale,
-    diagnosticRevision,
-    subscriptionFailure,
-    setActivityFeed,
-    setDiagnosticFailure,
-    setDiagnosticRefreshing,
-    setDiagnosticsStale,
-    setDiagnosticRevision,
-    setDoctor,
-    setRecoveryFailure,
-    setSubscriptionFailure,
-  } = view;
+function useWorkspaceQuery(
+  libraryGeneration: number,
+  readyGeneration: number | undefined,
+  hasRunningActivity: boolean,
+) {
   const activityGeneration = useRef(new LatestRequestGeneration());
-  const diagnosticGeneration = useRef(new LatestRequestGeneration());
-  const recoveryGeneration = useRef(new LatestRequestGeneration());
-  const diagnosticInvalidationRevision = useRef(0);
-  const activityIdentity = useRef(activitySnapshotIdentity(emptyActivityFeed()));
-  const acceptActivities = useCallback(
-    (next: ActivityFeed) => {
-      const identity = activitySnapshotIdentity(next);
-      if (identity === activityIdentity.current) return;
-      activityIdentity.current = identity;
-      setActivityFeed(next);
-    },
-    [setActivityFeed],
-  );
-  const invalidateDiagnostics = useCallback(() => {
-    diagnosticInvalidationRevision.current += 1;
-    diagnosticGeneration.current.begin();
-    setDiagnosticRevision((revision) => revision + 1);
-    setDiagnosticRefreshing(false);
-    setDiagnosticsStale(true);
-  }, [setDiagnosticRefreshing, setDiagnosticsStale, setDiagnosticRevision]);
   const [queryClient] = useState(() => new QueryClient());
-  const [readyGeneration, setReadyGeneration] = useState<number>();
   const queryKey = useMemo(() => ["workspace-snapshot", libraryGeneration], [libraryGeneration]);
   const fullReadRequested = useRef(false);
   const fullReadRequest = useRef(0);
@@ -364,7 +328,6 @@ export function usePortcoveData(libraryGeneration = 0) {
     }),
     [queryKey, readWorkspace],
   );
-  const hasRunningActivity = activityFeed.current_activity_ids.length > 0;
   const workspace = useQuery(
     {
       ...options,
@@ -384,21 +347,6 @@ export function usePortcoveData(libraryGeneration = 0) {
     },
     queryClient,
   );
-  const refreshFailure = workspace.isError ? { error: workspace.error } : undefined;
-  const refreshing = workspace.isFetching;
-  const previousSnapshot = useRef<WorkspaceSnapshot | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (!workspace.data) return;
-    const next = workspace.data.snapshot;
-    const previous = previousSnapshot.current;
-    if (previous && workspaceDiagnosticInputsChanged(previous, next)) invalidateDiagnostics();
-    previousSnapshot.current = next;
-    if (
-      workspace.data.activityRequest !== null &&
-      activityGeneration.current.isCurrent(workspace.data.activityRequest)
-    )
-      acceptActivities(workspace.data.activities);
-  }, [workspace.data, workspace.dataUpdatedAt, acceptActivities, invalidateDiagnostics]);
   const refresh = useCallback(async () => {
     // A known mutation may have arrived after the current read began. Joining that
     // promise is not enough: invalidate after it settles, without cancelling IPC.
@@ -420,6 +368,92 @@ export function usePortcoveData(libraryGeneration = 0) {
       if (!isCancelledError(error)) throw error;
     }
   }, [options, queryClient, queryKey]);
+  return {
+    activityGeneration,
+    queryClient,
+    queryKey,
+    workspace,
+    refresh,
+    noteLocalWrite,
+    startedWorkspaceReadRevision,
+  };
+}
+
+export function usePortcoveData(libraryGeneration = 0) {
+  const view = useWorkspaceViewState();
+  const {
+    activityFeed,
+    doctor,
+    recoveryFailure,
+    diagnosticFailure,
+    diagnosticRefreshing,
+    diagnosticsStale,
+    diagnosticRevision,
+    subscriptionFailure,
+    setActivityFeed,
+    setDiagnosticFailure,
+    setDiagnosticRefreshing,
+    setDiagnosticsStale,
+    setDiagnosticRevision,
+    setDoctor,
+    setRecoveryFailure,
+    setSubscriptionFailure,
+  } = view;
+  const diagnosticGeneration = useRef(new LatestRequestGeneration());
+  const recoveryGeneration = useRef(new LatestRequestGeneration());
+  const diagnosticInvalidationRevision = useRef(0);
+  const activityIdentity = useRef(activitySnapshotIdentity(emptyActivityFeed()));
+  const acceptActivities = useCallback(
+    (next: ActivityFeed) => {
+      const identity = activitySnapshotIdentity(next);
+      if (identity === activityIdentity.current) return;
+      activityIdentity.current = identity;
+      setActivityFeed(next);
+    },
+    [setActivityFeed],
+  );
+  const invalidateDiagnostics = useCallback(() => {
+    diagnosticInvalidationRevision.current += 1;
+    diagnosticGeneration.current.begin();
+    setDiagnosticRevision((revision) => revision + 1);
+    setDiagnosticRefreshing(false);
+    setDiagnosticsStale(true);
+  }, [setDiagnosticRefreshing, setDiagnosticsStale, setDiagnosticRevision]);
+  const [readyGeneration, setReadyGeneration] = useState<number>();
+  const {
+    activityGeneration,
+    queryClient,
+    queryKey,
+    workspace,
+    refresh,
+    noteLocalWrite,
+    startedWorkspaceReadRevision,
+  } = useWorkspaceQuery(
+    libraryGeneration,
+    readyGeneration,
+    activityFeed.current_activity_ids.length > 0,
+  );
+  const refreshFailure = workspace.isError ? { error: workspace.error } : undefined;
+  const refreshing = workspace.isFetching;
+  const previousSnapshot = useRef<WorkspaceSnapshot | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!workspace.data) return;
+    const next = workspace.data.snapshot;
+    const previous = previousSnapshot.current;
+    if (previous && workspaceDiagnosticInputsChanged(previous, next)) invalidateDiagnostics();
+    previousSnapshot.current = next;
+    if (
+      workspace.data.activityRequest !== null &&
+      activityGeneration.current.isCurrent(workspace.data.activityRequest)
+    )
+      acceptActivities(workspace.data.activities);
+  }, [
+    workspace.data,
+    workspace.dataUpdatedAt,
+    acceptActivities,
+    activityGeneration,
+    invalidateDiagnostics,
+  ]);
   const coordinators = useRef<
     | {
         diagnostics: CoalescedRequest;
@@ -487,7 +521,7 @@ export function usePortcoveData(libraryGeneration = 0) {
     } catch {
       /* Essential refresh remains the actionable IPC failure surface. */
     }
-  }, [acceptActivities]);
+  }, [acceptActivities, activityGeneration]);
   const refreshActivities = useCallback(
     (priority: "progress" | "prompt" = "prompt") => {
       // Only this window's operation lifecycle requests activity refreshes.
@@ -589,6 +623,7 @@ export function usePortcoveData(libraryGeneration = 0) {
       queryClient.removeQueries({ queryKey, exact: true });
     };
   }, [
+    activityGeneration,
     invalidateDiagnostics,
     retryRecovery,
     libraryGeneration,
