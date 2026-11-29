@@ -168,6 +168,18 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
             ) : suggested ? (
               <>
                 <strong>Suggested starting point</strong> · <bdi>{suggested.name}</bdi>
+                {(assessment?.recommended_conditions?.length ?? 0) > 0 && (
+                  <>
+                    {" "}
+                    · Suggested for this platform and edition; requires these original files:{" "}
+                    <bdi>
+                      {assessment?.recommended_conditions
+                        ?.map((condition) => condition.source_profile_id)
+                        .join(", ")}
+                    </bdi>
+                    . Setup still checks your files before anything is installed.
+                  </>
+                )}
               </>
             ) : assessment && assessment.status !== "recommended-starting-point" ? (
               statuses[assessment.status]
