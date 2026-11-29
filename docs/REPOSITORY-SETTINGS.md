@@ -319,6 +319,8 @@ node scripts/pages-publishing-pause.mts resume --record pause.json [--accept-tip
 # after any abort, once the branch source serves again
 node scripts/pages-publishing-pause.mts resume --record pause.json --abort [--accept-tip <tip>]
 # then run exactly the "Catch-up:" lines resume printed
+# read-only tag follow-up after restoration completed (pending or unread tags)
+node scripts/pages-publishing-pause.mts tags --record pause.json
 ```
 
 If `pause` stops partway (for example on a lost response), the lead runs
@@ -372,7 +374,12 @@ before O-H4 and before O-H2b.
   expected tip before O-H2b.
 
 `resume` does the following, and stops at the first failure before it
-enables anything:
+enables anything. Each completed enable is journaled. A retry after an
+interrupted `resume` skips the publishers already restored, even if an operator
+has placed a separate hold on one since. It also skips the gate and the epoch,
+because the transition was already committed. Once restoration completes,
+`resume` refuses, and only the read-only `tags` command follows up. That
+command never enables a workflow or repeats a catch-up line.
 
 1. It validates the journal: every publisher and held writer has an initial
    state, and the pause owns only publishers that were `active` when it
@@ -385,16 +392,21 @@ enables anything:
    inconclusive gate is a warning, and the pre-switch gate is repeated before
    the next attempt.
 4. It drains `pages-deploy.yml` and verifies the tip as above.
-5. It re-enables only the publishers in the journal and reads each one back,
-   then re-verifies the held writer.
-6. After the re-enable, it reads the set of `v*` tags created or moved since
-   the snapshot. A tag pushed just before `app-release.yml` was enabled again
-   is captured, and a tag pushed after that has its own run, which the
-   reconciliation waits for. It reconciles each tag in that set:
+5. It re-enables only the publishers in the journal that are not yet
+   restored, reads each one back and journals it, then re-verifies the held
+   writer. The `v*` tags are read just before and just after the exact
+   `app-release.yml` enable:
+   - A tag created or moved since the pause snapshot and already present
+     before the enable belongs to the disabled window. Its push event was
+     dropped.
+   - A tag present only after the enable is ambiguous. It may have been pushed
+     after the workflow resumed.
+6. It saves that tag delta and the catch-up lines as the completed
+   restoration, prints the catch-up lines once, and reconciles each tag:
    1. It peels an annotated tag to its commit.
    2. It waits until that exact commit's `app-release.yml` push run reaches a
-      terminal state. If no run exists yet, it waits up to two minutes for
-      one to appear.
+      terminal state. For an ambiguous tag with no run yet, it waits up to two
+      minutes for one to appear.
    3. Whatever the run says, it reads back the release and the feed of the
       tag's own channel
       (`https://boburning.github.io/portcove/updates/<channel>/latest.json`).
@@ -404,21 +416,23 @@ enables anything:
    - `published`: the run succeeded, the release has assets, and the feed
      names the version.
    - `pending`: the run was still going at the deadline. Read it again later.
-   - `check`: the lead reads it before deciding anything. This covers four
+   - `check`: the lead reads it before deciding anything. This covers five
      cases:
      - the release and the feed are published but the run is red or absent;
      - only one of the release and the feed shows the version;
      - the run succeeded but nothing is published;
+     - an ambiguous tag has no visible run;
      - the feed or another answer was unreadable.
    - `recover`: the feed was read, neither the release nor the feed shows the
-     version, and the run is absent (its push event was dropped while
-     `app-release.yml` was disabled) or concluded unsuccessfully. For a failed
+     version, and either the run concluded unsuccessfully or the tag belongs
+     to the disabled window and has no run. For a failed
      run, read its log and re-run it. For a missing run, take owner recovery:
      re-push the tag where the version-tag rulesets allow it, or tag the next
      version.
 
-   Every verdict except `published` prints `::error`, and `resume` exits with
-   status 2.
+   Every verdict except `published` prints `::error`, and `resume` (or
+   `tags`) exits with status 2. Run `tags` again for `pending` or ambiguous
+   tags.
 
 7. It prints a `Catch-up:` dispatch only for a catalog or nightly publisher it
    re-enabled. A publisher held before the pause gets none.

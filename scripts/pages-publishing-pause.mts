@@ -7,13 +7,16 @@
 //   pause  --record <file> --rehearsal-commit <sha> [--wait-minutes 30]
 //   check  --record <file> [--after-switch] [--accept-tip <sha>]
 //   resume --record <file> [--abort] [--accept-tip <sha>] [--wait-minutes 30]
+//   tags   --record <file> [--wait-minutes 30]   (read-only tag follow-up)
 //
 // The record is a journal, saved atomically before every mutation. It keeps
 // each workflow's initial state, read at execution time; the publishers this
 // operation disables (each recorded before its disable request, so a lost
 // response never loses ownership); the rehearsal commit the pre-switch gate ran
-// on; the release-tag snapshot; and one epoch (Pages source and `pages-state`
-// tip) per verified transition.
+// on; the release-tag snapshot; one epoch (Pages source and `pages-state` tip)
+// per verified transition; each completed restore; the tag snapshots bracketing
+// the `app-release.yml` enable; and, once restoration completes, the tag delta
+// and catch-up lines, after which only the read-only `tags` follow-up runs.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,14 +82,26 @@ export const catchUp: Partial<Record<(typeof publishers)[number], string>> = {
     "gh workflow run nightly-preview.yml --ref main   # only if the pause covered 05:37 UTC",
 };
 
+export type TagWindow = "disabled" | "ambiguous";
+
 export type PauseRecord = {
-  schema_version: 2;
+  schema_version: 3;
   started_at: string;
   rehearsal_commit: string;
   initial: Record<string, string>;
   disabled_by_pause: string[];
   tags: Record<string, string>;
   epochs: PauseEpoch[];
+  /** Publishers whose enable completed and was read back; never replayed. */
+  restored: string[];
+  /** Tag snapshots just before and just after the `app-release.yml` enable. */
+  release_bracket?: { before: Record<string, string>; after?: Record<string, string> };
+  /** Set once restoration completes; resume then refuses and `tags` follows up. */
+  restoration?: {
+    completed_at: string;
+    tag_delta: Record<string, { object: string; window: TagWindow }>;
+    dispatches: string[];
+  };
 };
 
 /** The Pages source and `pages-state` tip verified at one transition. */
@@ -306,7 +321,7 @@ export function readRecord(file: string): PauseRecord {
   }
   const invalid = (reason: string) =>
     new PauseError(`${file} is not a valid pause record: ${reason}`);
-  if (!isRecord(value) || value.schema_version !== 2) throw invalid("schema");
+  if (!isRecord(value) || value.schema_version !== 3) throw invalid("schema");
   const record = value as PauseRecord;
   if (!isCommit(record.rehearsal_commit)) throw invalid("rehearsal commit");
   if (!isRecord(record.initial) || !isRecord(record.tags) || !Array.isArray(record.epochs))
@@ -324,6 +339,27 @@ export function readRecord(file: string): PauseRecord {
   for (const entry of record.disabled_by_pause)
     if (!(publishers as readonly string[]).includes(entry) || record.initial[entry] !== "active")
       throw invalid(`${String(entry)} is not a publisher this pause could own`);
+  if (
+    !Array.isArray(record.restored) ||
+    new Set(record.restored).size !== record.restored.length ||
+    record.restored.some((entry) => !record.disabled_by_pause.includes(entry))
+  )
+    throw invalid("restored");
+  if (
+    record.release_bracket !== undefined &&
+    (!isRecord(record.release_bracket) ||
+      !isRecord(record.release_bracket.before) ||
+      (record.release_bracket.after !== undefined && !isRecord(record.release_bracket.after)))
+  )
+    throw invalid("release_bracket");
+  if (
+    record.restoration !== undefined &&
+    (!isRecord(record.restoration) ||
+      !isRecord(record.restoration.tag_delta) ||
+      !Array.isArray(record.restoration.dispatches) ||
+      record.restored.length !== record.disabled_by_pause.length)
+  )
+    throw invalid("restoration");
   return record;
 }
 
@@ -416,13 +452,14 @@ export async function pause(
   }
   for (const publisher of publishers) initial[publisher] = await workflowState(api, publisher);
   const record: PauseRecord = {
-    schema_version: 2,
+    schema_version: 3,
     started_at: (options.now?.() ?? new Date()).toISOString(),
     rehearsal_commit: rehearsal,
     initial,
     disabled_by_pause: [],
     tags: await releaseTags(api),
     epochs: [],
+    restored: [],
   };
   await verifyHolds(api, record);
   saveRecord(file, record);
@@ -474,13 +511,16 @@ export async function reconcileTag(
   api: Api,
   ref: string,
   object: string,
+  window: TagWindow,
   options: { feed: Feed; waitMinutes: number; sleep: (ms: number) => Promise<void> },
 ): Promise<TagReport> {
   const tag = ref.replace(/^refs\/tags\//u, "");
   const commit = await peelTag(api, object);
   const deadline = Date.now() + options.waitMinutes * 60_000;
   let run: Record<string, unknown> | undefined;
-  let appearPolls = Math.min(8, Math.floor(options.waitMinutes * 4));
+  // Only a tag that appeared around the app-release.yml enable can still get a
+  // run: give it two minutes (bounded by the wait) to become visible.
+  let appearPolls = window === "ambiguous" ? Math.min(8, Math.floor(options.waitMinutes * 4)) : 0;
   for (;;) {
     const runs = await api(
       "GET",
@@ -492,8 +532,6 @@ export async function reconcileTag(
       (entry): entry is Record<string, unknown> => isRecord(entry) && entry.head_sha === commit,
     );
     run = exact.find((entry) => entry.status !== "completed") ?? exact[0];
-    // A tag pushed right after app-release.yml was enabled again may not have
-    // its run yet: give it two minutes (bounded by the wait) to appear.
     if (!run && appearPolls > 0) {
       appearPolls -= 1;
       await options.sleep(15_000);
@@ -550,9 +588,17 @@ export async function reconcileTag(
           verdict: "check",
           detail: `the release and the ${channel} feed are published, but ${runText}; read it before anything else`,
         };
-  // Recovery only when nothing was published and the feed was read.
+  // Recovery only when nothing was published, the feed was read, and the run's
+  // absence is attributable to the disabled window.
   if (released || fed || feedError || run?.conclusion === "success")
     return { tag, commit, verdict: "check", detail: `${runText}; ${releaseText}; ${feedText}` };
+  if (!run && window === "ambiguous")
+    return {
+      tag,
+      commit,
+      verdict: "check",
+      detail: `pushed around the app-release.yml enable, and no run is visible yet; nothing is published (${feedText}); read it again with the tags command`,
+    };
   return {
     tag,
     commit,
@@ -576,11 +622,20 @@ export async function resume(
   } = {},
 ) {
   const log = options.log ?? console.log;
-  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const record = readRecord(file);
-  // Before the first enable: exact holds, recorded states and empty queues.
+  if (record.restoration)
+    throw new PauseError(
+      `restoration completed at ${record.restoration.completed_at}; use the read-only tags command to follow up`,
+    );
+  const pending = record.disabled_by_pause.filter((entry) => !record.restored.includes(entry));
+  // Before any enable: exact holds, recorded states and empty queues. A
+  // publisher already restored is the operator's again and is not touched.
   await verifyHolds(api, record);
   for (const publisher of publishers) {
+    if (record.restored.includes(publisher)) {
+      log(`${publisher}: restored by an earlier resume; left as it is.`);
+      continue;
+    }
     const state = await workflowState(api, publisher);
     if (record.disabled_by_pause.includes(publisher)) {
       if (state === "active")
@@ -590,43 +645,59 @@ export async function resume(
     const running = await activeRuns(api, publisher);
     if (running) throw new PauseError(`${publisher} has ${running} run(s) not completed`);
   }
-  // Forward resume needs a clean gate under the Actions source. An abort needs
-  // the branch source; there an invalidated or inconclusive gate is reported,
-  // and the pre-switch gate is repeated before the next attempt.
-  const source = await pagesSource(api);
-  if (options.abort) {
-    if (source !== "legacy")
-      throw new PauseError("the Actions source serves; flip back before resume --abort");
-    try {
+  if (record.restored.length) {
+    // The transition was committed by the earlier resume; restored publishers
+    // may already have moved the tip, so only the remaining restores follow.
+    log(`Continuing an interrupted restoration: ${record.restored.join(", ")} already restored.`);
+  } else {
+    // Forward resume needs a clean gate under the Actions source. An abort needs
+    // the branch source; there an invalidated or inconclusive gate is reported,
+    // and the pre-switch gate is repeated before the next attempt.
+    const source = await pagesSource(api);
+    if (options.abort) {
+      if (source !== "legacy")
+        throw new PauseError("the Actions source serves; flip back before resume --abort");
+      try {
+        const gate = await rehearsalGate(api, record.rehearsal_commit);
+        if (gate.changed.length)
+          log(
+            `::warning title=Pages gate::${gate.changed.join(", ")} changed since the rehearsal; repeat the pre-switch gate before the next attempt.`,
+          );
+      } catch (error) {
+        log(
+          `::warning title=Pages gate::the gate is inconclusive (${errorMessage(error)}); repeat the pre-switch gate before the next attempt.`,
+        );
+      }
+    } else {
+      if (source !== "workflow")
+        throw new PauseError("the branch source serves; use resume --abort for an aborted switch");
       const gate = await rehearsalGate(api, record.rehearsal_commit);
       if (gate.changed.length)
-        log(
-          `::warning title=Pages gate::${gate.changed.join(", ")} changed since the rehearsal; repeat the pre-switch gate before the next attempt.`,
+        throw new PauseError(
+          `the rehearsal is invalidated (${gate.changed.join(", ")}); flip back, then resume --abort`,
         );
-    } catch (error) {
-      log(
-        `::warning title=Pages gate::the gate is inconclusive (${errorMessage(error)}); repeat the pre-switch gate before the next attempt.`,
-      );
     }
-  } else {
-    if (source !== "workflow")
-      throw new PauseError("the branch source serves; use resume --abort for an aborted switch");
-    const gate = await rehearsalGate(api, record.rehearsal_commit);
-    if (gate.changed.length)
-      throw new PauseError(
-        `the rehearsal is invalidated (${gate.changed.join(", ")}); flip back, then resume --abort`,
-      );
+    const { tip } = await verifyEpoch(api, record, options.abort ? "resume --abort" : "resume", {
+      source: options.abort ? "legacy" : "workflow",
+      accept: options.accept,
+    });
+    saveRecord(file, record);
+    log(`Pages source: ${source}; pages-state tip ${tip}.`);
   }
-  const { tip } = await verifyEpoch(api, record, options.abort ? "resume --abort" : "resume", {
-    source: options.abort ? "legacy" : "workflow",
-    accept: options.accept,
-  });
-  saveRecord(file, record);
-  log(`Pages source: ${source}; pages-state tip ${tip}.`);
-  for (const publisher of record.disabled_by_pause) {
+  for (const publisher of pending) {
+    // Bracket the exact app-release.yml enable: a tag absent before it but
+    // present after it may have been pushed after the workflow resumed.
+    if (publisher === "app-release.yml" && !record.release_bracket) {
+      record.release_bracket = { before: await releaseTags(api) };
+      saveRecord(file, record);
+    }
     await api("PUT", `${workflowPath(publisher)}/enable`);
     const state = await workflowState(api, publisher);
     if (state !== "active") throw new PauseError(`${publisher} reads ${state} after enable`);
+    record.restored.push(publisher);
+    if (publisher === "app-release.yml" && record.release_bracket)
+      record.release_bracket.after = await releaseTags(api);
+    saveRecord(file, record);
     log(`${publisher}: enabled.`);
   }
   for (const publisher of publishers)
@@ -634,16 +705,52 @@ export async function resume(
       log(`${publisher}: left ${record.initial[publisher]}, as it was before the pause.`);
   await verifyHolds(api, record);
   for (const writer of heldWriters) log(`${writer}: still held (${record.initial[writer]}).`);
-  // The tags created or moved since the snapshot, read after app-release.yml is
-  // enabled again: a tag pushed just before its enable is captured, and one
-  // pushed after it has an exact run, which reconciliation waits for.
-  const now = await releaseTags(api);
-  const delta = Object.entries(now).filter(([ref, object]) => record.tags[ref] !== object);
+  // Without an app-release.yml enable (it was held before the pause), it stayed
+  // disabled throughout, so every tag delta belongs to the disabled window.
+  const before = record.release_bracket?.before ?? (await releaseTags(api));
+  const after = record.release_bracket?.after ?? before;
+  const tagDelta: Record<string, { object: string; window: TagWindow }> = {};
+  for (const [ref, object] of Object.entries(after))
+    if (record.tags[ref] !== object)
+      tagDelta[ref] = { object, window: before[ref] === object ? "disabled" : "ambiguous" };
+  const dispatches = record.disabled_by_pause.flatMap((publisher) => {
+    const command = catchUp[publisher as (typeof publishers)[number]];
+    return command ? [command] : [];
+  });
+  record.restoration = {
+    completed_at: new Date().toISOString(),
+    tag_delta: tagDelta,
+    dispatches,
+  };
+  saveRecord(file, record);
+  for (const command of dispatches) log(`Catch-up: ${command}`);
+  if (!dispatches.length)
+    log("Catch-up: none; the pause re-enabled no catalog or nightly publisher.");
+  const reports = await followTags(api, record, options);
+  return { reports, dispatches };
+}
+
+/** Read-only tag follow-up against the delta saved when restoration completed:
+ * no enable, no catch-up, no other write. */
+export async function followTags(
+  api: Api,
+  record: PauseRecord,
+  options: {
+    feed?: Feed;
+    waitMinutes?: number;
+    sleep?: (ms: number) => Promise<void>;
+    log?: (line: string) => void;
+  } = {},
+) {
+  const log = options.log ?? console.log;
+  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  if (!record.restoration) throw new PauseError("restoration has not completed; run resume first");
   const reports: TagReport[] = [];
-  for (const [ref, object] of delta) {
+  const delta = Object.entries(record.restoration.tag_delta);
+  for (const [ref, { object, window }] of delta) {
     let report: TagReport;
     try {
-      report = await reconcileTag(api, ref, object, {
+      report = await reconcileTag(api, ref, object, window, {
         feed: options.feed ?? liveFeed,
         waitMinutes: options.waitMinutes ?? 30,
         sleep,
@@ -662,14 +769,7 @@ export async function resume(
     );
   }
   if (!delta.length) log("No release tag was created or moved during the pause.");
-  const dispatches = record.disabled_by_pause.flatMap((publisher) => {
-    const command = catchUp[publisher as (typeof publishers)[number]];
-    return command ? [command] : [];
-  });
-  for (const command of dispatches) log(`Catch-up: ${command}`);
-  if (!dispatches.length)
-    log("Catch-up: none; the pause re-enabled no catalog or nightly publisher.");
-  return { reports, dispatches };
+  return reports;
 }
 
 async function main(argv: string[]) {
@@ -708,9 +808,12 @@ async function main(argv: string[]) {
       waitMinutes,
     });
     if (reports.some((report) => report.verdict !== "published")) process.exitCode = 2;
+  } else if (command === "tags") {
+    const reports = await followTags(api, readRecord(file), { waitMinutes });
+    if (reports.some((report) => report.verdict !== "published")) process.exitCode = 2;
   } else
     throw new PauseError(
-      "usage: pages-publishing-pause.mts pause|check|resume --record <file> [options]",
+      "usage: pages-publishing-pause.mts pause|check|resume|tags --record <file> [options]",
     );
 }
 

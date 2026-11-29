@@ -8,6 +8,7 @@ import {
   type PauseRecord,
   checkPause,
   controllers,
+  followTags,
   heldWriters,
   pause,
   PauseError,
@@ -152,7 +153,7 @@ void test("pause records intent before each disable, reads it back, waits for ru
   });
   assert.equal(polls, 1, "waited for the in-progress run");
   const record = readRecord(file);
-  assert.equal(record.schema_version, 2);
+  assert.equal(record.schema_version, 3);
   assert.deepEqual(record.disabled_by_pause, [
     "catalog-publish.yml",
     "catalog-publish-after-observation.yml",
@@ -452,12 +453,11 @@ void test("resume reconciles each tag delta read through re-enablement: peeled, 
     { id: 9, head_sha: commit("9"), status: "completed", conclusion: "failure" },
   ];
   gh.releases["v0.9.0-preview.1"] = { draft: false, assets: [{ name: "x" }] };
-  // v0.6.0: pushed just before app-release.yml was enabled again; it is still captured.
+  // v0.6.0: pushed around the app-release.yml enable, with no run visible. It is
+  // captured, but its missing run is not attributed to the disabled window.
   gh.onEnable((file) => {
     if (file === "app-release.yml") gh.tags["refs/tags/v0.6.0"] = commit("6");
   });
-  // v0.6.1-preview.1: pushed after the enable; its run appears a poll later and succeeds.
-  gh.tags["refs/tags/v0.6.1-preview.1"] = commit("e");
   const feeds: Record<string, string> = { beta: "0.2.0", preview: "0.9.0-preview.1" };
   let polls = 0;
   const { reports } = await resume(gh.api, file, {
@@ -468,13 +468,10 @@ void test("resume reconciles each tag delta read through re-enablement: peeled, 
       polls += 1;
       v2.status = "completed";
       v2.conclusion = "success";
-      gh.tagRuns["v0.6.1-preview.1"] = [
-        { id: 61, head_sha: commit("e"), status: "completed", conclusion: "success" },
-      ];
       return Promise.resolve();
     },
   });
-  assert.ok(polls >= 2, "waited for v0.2.0's run, and for v0.6.1-preview.1's run to appear");
+  assert.ok(polls >= 2, "waited for v0.2.0's run, and for v0.6.0's run to appear");
   assert.deepEqual(
     reports.map(({ tag, commit: sha, verdict }) => [tag, sha, verdict]),
     [
@@ -483,8 +480,7 @@ void test("resume reconciles each tag delta read through re-enablement: peeled, 
       ["v0.4.0", commit("4"), "check"],
       ["v0.5.0", commit("5"), "recover"],
       ["v0.9.0-preview.1", commit("9"), "check"],
-      ["v0.6.1-preview.1", commit("e"), "check"],
-      ["v0.6.0", commit("6"), "recover"],
+      ["v0.6.0", commit("6"), "check"],
     ],
   );
   // An unreadable feed never yields recovery.
@@ -507,6 +503,72 @@ void test("resume reconciles each tag delta read through re-enablement: peeled, 
   slow.tagRuns["v0.7.0"] = [{ id: 8, head_sha: commit("8"), status: "queued", conclusion: null }];
   const pending = await resume(slow.api, slowFile, { abort: true, log: quiet, waitMinutes: 0 });
   assert.equal(pending.reports[0]?.verdict, "pending");
+});
+
+void test("an ambiguous tag whose run appears after the enable is reconciled from that run", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  const late = "e".repeat(40);
+  gh.onEnable((workflow) => {
+    if (workflow === "app-release.yml") gh.tags["refs/tags/v0.6.1-preview.1"] = late;
+  });
+  gh.releases["v0.6.1-preview.1"] = { draft: false, assets: [{ name: "x" }] };
+  let polls = 0;
+  const { reports } = await resume(gh.api, file, {
+    abort: true,
+    log: quiet,
+    feed: () => Promise.resolve("0.6.1-preview.1"),
+    sleep: () => {
+      polls += 1;
+      if (polls === 2)
+        gh.tagRuns["v0.6.1-preview.1"] = [
+          { id: 61, head_sha: late, status: "completed", conclusion: "success" },
+        ];
+      return Promise.resolve();
+    },
+  });
+  assert.equal(polls, 2, "waited for the run to appear");
+  assert.deepEqual(
+    reports.map(({ tag, verdict }) => [tag, verdict]),
+    [["v0.6.1-preview.1", "published"]],
+  );
+  assert.deepEqual(readRecord(file).restoration?.tag_delta, {
+    "refs/tags/v0.6.1-preview.1": { object: late, window: "ambiguous" },
+  });
+});
+
+void test("completed restores survive a retry, and follow-up after restoration is read-only", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { log: quiet });
+  // The third enable fails: the first two are restored and journaled.
+  gh.failing.add(`${repo}/actions/workflows/nightly-preview.yml/enable`);
+  await assert.rejects(resume(gh.api, file, { abort: true, log: quiet }), /returned 502/u);
+  assert.deepEqual(readRecord(file).restored, [
+    "catalog-publish.yml",
+    "catalog-publish-after-observation.yml",
+  ]);
+  // An operator places a separate hold on a restored publisher before the retry.
+  gh.state["catalog-publish.yml"] = "disabled_manually";
+  gh.failing.clear();
+  gh.calls.length = 0;
+  const { dispatches } = await resume(gh.api, file, { abort: true, log: quiet });
+  assert.equal(gh.state["catalog-publish.yml"], "disabled_manually", "the separate hold stands");
+  assert.deepEqual(enables(gh.calls), [
+    `PUT ${repo}/actions/workflows/nightly-preview.yml/enable`,
+    `PUT ${repo}/actions/workflows/app-release.yml/enable`,
+    `PUT ${repo}/actions/workflows/withdraw-release.yml/enable`,
+  ]);
+  assert.equal(dispatches.length, 2);
+  // Restoration is complete: resume refuses, and tag follow-up writes nothing.
+  await assert.rejects(
+    resume(gh.api, file, { abort: true, log: quiet }),
+    /restoration completed at .*use the read-only tags command/u,
+  );
+  gh.calls.length = 0;
+  await followTags(gh.api, readRecord(file), { log: quiet });
+  assert.ok(gh.calls.every((call) => call.startsWith("GET ")));
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
