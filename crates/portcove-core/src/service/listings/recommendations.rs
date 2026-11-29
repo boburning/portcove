@@ -154,7 +154,7 @@ impl PortcoveService {
                     |status| status.channel,
                 );
                 let key = ReleaseObservation::key(&port.id, platform, channel)?;
-                slot_key_by_port.insert(port.id.clone(), key.clone());
+                slot_key_by_port.insert(port.id.clone(), (key.clone(), channel));
                 slot_keys.push(key);
             }
         }
@@ -196,15 +196,21 @@ impl PortcoveService {
                     presentation.remove("recommendation");
                 }
                 let definition = fingerprint(&definition)?;
-                let channel = status.as_ref().map_or_else(
-                    || super::super::default_channel(port),
-                    |status| status.channel,
-                );
-                // The slot read for this comparison; a concurrent channel change
-                // is picked up by the next comparison rather than mixed in.
-                let key = match slot_key_by_port.get(&port.id) {
-                    Some(key) => key.clone(),
-                    None => ReleaseObservation::key(&port.id, platform, channel)?,
+                // The channel and slot read for this comparison; a concurrent
+                // channel change is picked up by the next comparison, never
+                // mixed into this one's key, pin or stored observation.
+                let (key, channel) = match slot_key_by_port.get(&port.id) {
+                    Some((key, channel)) => (key.clone(), *channel),
+                    None => {
+                        let channel = status.as_ref().map_or_else(
+                            || super::super::default_channel(port),
+                            |status| status.channel,
+                        );
+                        (
+                            ReleaseObservation::key(&port.id, platform, channel)?,
+                            channel,
+                        )
+                    }
                 };
                 let prior = history.releases.get(&key);
                 // A stored update is an invalidation signal, not an artifact fact:
