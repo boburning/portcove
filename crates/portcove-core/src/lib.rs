@@ -156,6 +156,7 @@ mod provider_binding;
 mod provider_browse;
 mod provider_client;
 pub use provider_binding::ModProviderBinding;
+mod installation_reclamation;
 mod provider_http;
 mod provider_install;
 mod provider_update;
@@ -379,6 +380,11 @@ pub use host_tools::{
 };
 pub use import_execution::LibraryImportResult;
 pub use install::{InstallQualification, InstallRequest, Installer, VerificationReport};
+pub use installation_reclamation::{
+    InstallationGeneration, InstallationGenerationHold, InstallationGenerationHoldReason,
+    InstallationGenerationInventory, InstallationReclamationPlan, InstallationReclamationResult,
+    ReclaimableGeneration,
+};
 pub use jakmods::{
     JAKMODS_SETUP_URL, JakModsBuild, JakModsBuildStatus, JakModsCatalog, JakModsProject,
     JakModsProjectKind, JakModsRelease, jakmods_game,

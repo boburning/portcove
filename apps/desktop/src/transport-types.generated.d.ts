@@ -946,6 +946,28 @@ export type HostToolProbeState =
   | "incompatible_version"
   | "cancelled"
   | "success";
+/**
+ * Why one installation generation is kept. Generations without holds are
+ * superseded, unreferenced, Portcove-owned folders with no player files.
+ */
+export type InstallationGenerationHold =
+  | "active"
+  | "previous"
+  | "staged"
+  | "setup_reference"
+  | "recovery_offer"
+  | "selected_setup"
+  | "carry_pending"
+  | "lifecycle_work_pending"
+  | "launch_session"
+  | "setup_switch_pending"
+  | "file_preservation_pending"
+  | "reclamation_pending"
+  | "not_portcove_owned"
+  | "player_files_present"
+  | "recovery_data_present"
+  | "unclassified_contents"
+  | "missing";
 export type JakModsBuildStatus = "available" | "unavailable" | "unknown" | "external";
 export type JakModsProjectKind = "open_goal_build" | "external";
 export type OutputLaunchRequest = LaunchSessionView | null;
@@ -1659,6 +1681,9 @@ export interface TransportOutputs {
   host_tool_probe_result: OutputHostToolProbeResult;
   host_tool_status: HostToolStatus;
   install_plan: InstallPlan;
+  installation_generation_inventory: InstallationGenerationInventory;
+  installation_reclamation_plan: OutputInstallationReclamationPlan;
+  installation_reclamation_result: OutputInstallationReclamationResult;
   jakmods_catalog: OutputJakmodsCatalog;
   launch_request: OutputLaunchRequest;
   launcher_library_inventory: OutputLauncherLibraryInventory;
@@ -5417,6 +5442,99 @@ export interface OutputHostToolProbeResult {
   sha256: string | null;
   state: HostToolProbeState;
   tool_id: string;
+  [k: string]: unknown;
+}
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory {
+  generations: InstallationGeneration[];
+  /**
+   * Plan of an interrupted reclamation. Apply it again to finish.
+   */
+  pending_plan_sha256?: string | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One registered installation generation and what keeps it.
+ */
+export interface InstallationGeneration {
+  /**
+   * Bytes of regular files in the folder; absent when it cannot be measured.
+   */
+  bytes_on_disk: number | null;
+  file_count: number | null;
+  holds: InstallationGenerationHoldReason[];
+  install: InstallRecord;
+  reclaimable: boolean;
+  [k: string]: unknown;
+}
+export interface InstallationGenerationHoldReason {
+  /**
+   * Supporting evidence, such as setup IDs or a journal ID.
+   */
+  detail?: string | null;
+  hold: InstallationGenerationHold;
+  [k: string]: unknown;
+}
+/**
+ * Reviewed reclamation. `plan_sha256` binds the exact generations, their
+ * folders and byte counts, and the protecting state they were derived from.
+ */
+export interface OutputInstallationReclamationPlan {
+  inventory: InstallationGenerationInventory1;
+  plan_sha256: string;
+  port_id: string;
+  reclaim: ReclaimableGeneration[];
+  reclaim_bytes: number;
+  /**
+   * True when this plan finishes an interrupted reclamation.
+   */
+  resumes_interrupted: boolean;
+  [k: string]: unknown;
+}
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory1 {
+  generations: InstallationGeneration[];
+  /**
+   * Plan of an interrupted reclamation. Apply it again to finish.
+   */
+  pending_plan_sha256?: string | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One exact generation a plan reclaims.
+ */
+export interface ReclaimableGeneration {
+  bytes: number;
+  file_count: number;
+  install: InstallRecord;
+  /**
+   * The exact folder that is removed.
+   */
+  path: string;
+  [k: string]: unknown;
+}
+export interface OutputInstallationReclamationResult {
+  completed_at: number;
+  plan_sha256: string;
+  port_id: string;
+  reclaimed: ReclaimableGeneration[];
+  reclaimed_bytes: number;
+  /**
+   * True when this plan was already applied and nothing else changed.
+   */
+  replayed: boolean;
+  /**
+   * True when this call finished an interrupted reclamation.
+   */
+  resumed: boolean;
   [k: string]: unknown;
 }
 export interface OutputJakmodsCatalog {

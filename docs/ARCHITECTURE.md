@@ -623,6 +623,30 @@ Recovery retains the post-lock journal read and unstarted legacy-intent handling
 Checked forward transitions preserve quarantine, metadata and cleanup ordering;
 interrupted operations retain their journal and recover under the existing locks.
 
+## Superseded installation reclamation
+
+`installation_reclamation` in Core inventories a port's registered managed
+installations and plans removing only superseded ones that nothing protects. It
+reads the existing authorities: `port_settings` active and previous, `staged`,
+retained-build references (setups, profiles and their recovery offers), the
+selected profile revision, `lifecycle_operations`, open `launch_sessions`,
+pending `carried_files`, the setup-switch journal and mod-file preservation.
+Folder ownership comes from the same `output_root::removal_paths` check port
+removal uses; folders with unknown files (the removal classification that
+port removal backs up first), TFE recovery data, ReGaiden graphics exports,
+links or special files are kept rather than backed up. It adds no retention
+authority, table or library schema change.
+
+The plan digest binds the exact generations, folders and byte counts and the
+database facts above. Apply consumes one-use consent, holds the port lock and
+recomputes the plan. A per-port JSON record under the library recovery folder,
+written before any folder moves, is the crash authority: quarantine via
+`removal_paths`, delete the rows in one immediate transaction that rechecks
+every protection (moving folders back if one appeared), delete the quarantine,
+then mark the record completed. The same plan resumes an interrupted record or
+replays a completed one; port removal refuses while a record is pending. It is
+not a lifecycle journal kind, so older clients neither recover nor misread it.
+
 ## Privileged webview boundary
 
 The Tauri host permits application navigation only within its bundled

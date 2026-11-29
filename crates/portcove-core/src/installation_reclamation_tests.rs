@@ -1,0 +1,522 @@
+use super::*;
+use crate::{
+    AdapterKind, Catalog, LaunchOwnerKind, LaunchSessionPhase, LaunchSessionRecord, Platform,
+    operation::{
+        LifecycleFaultInjector, LifecycleOperation, LifecycleOperationKind, OperationStore,
+    },
+    retained_build::tests::{install, install_fixture_port},
+};
+use std::sync::Arc;
+
+const PORT: &str = "starship";
+
+/// Three activations: `first` is superseded, `second` is the rollback target
+/// and `third` is active. A save in the port's player folder must survive.
+fn three_generations() -> (
+    tempfile::TempDir,
+    PortcoveService,
+    [InstallRecord; 3],
+    PathBuf,
+) {
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let first = install(&library, "first", b"first superseded runtime", true);
+    let second = install(&library, "second", b"second rollback runtime", true);
+    let third = install(&library, "third", b"third active runtime", true);
+    let save = library.user_dir(PORT).join("saves/slot1.sav");
+    fs::create_dir_all(save.parent().unwrap()).unwrap();
+    fs::write(&save, b"player progress").unwrap();
+    let service = PortcoveService::new_read_only(library).unwrap();
+    (temporary, service, [first, second, third], save)
+}
+
+fn holds_of(
+    inventory: &InstallationGenerationInventory,
+    id: &str,
+) -> Vec<InstallationGenerationHold> {
+    inventory
+        .generations
+        .iter()
+        .find(|generation| generation.install.id == id)
+        .unwrap()
+        .holds
+        .iter()
+        .map(|reason| reason.hold)
+        .collect()
+}
+
+fn apply(service: &PortcoveService, plan: &str) -> Result<InstallationReclamationResult> {
+    let consent = service.authorize_installation_reclamation(PORT, plan)?;
+    service.reclaim_installations(PORT, plan, &consent.token)
+}
+
+fn row_exists(service: &PortcoveService, id: &str) -> bool {
+    Library::install_by_id(&service.library().connection().unwrap(), Some(id))
+        .unwrap()
+        .is_some()
+}
+
+struct FailAt(LifecycleFaultPoint);
+impl LifecycleFaultInjector for FailAt {
+    fn check(&self, point: LifecycleFaultPoint) -> Result<()> {
+        if point == self.0 {
+            Err(PortcoveError::state("fixture interrupted reclamation"))
+        } else {
+            Ok(())
+        }
+    }
+}
+
+#[test]
+fn plan_reclaims_only_the_superseded_unreferenced_generation_and_keeps_player_data() {
+    let (_temporary, service, [first, second, third], save) = three_generations();
+    let inventory = service.installation_generations(PORT).unwrap();
+    assert_eq!(inventory.generations.len(), 3);
+    assert!(holds_of(&inventory, &first.id).is_empty());
+    assert_eq!(
+        holds_of(&inventory, &second.id),
+        [InstallationGenerationHold::Previous]
+    );
+    assert_eq!(
+        holds_of(&inventory, &third.id),
+        [InstallationGenerationHold::Active]
+    );
+    let first_bytes = b"first superseded runtime".len() as u64;
+    assert!(inventory.reclaimable_bytes >= first_bytes);
+
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    assert!(!plan.resumes_interrupted);
+    assert_eq!(plan.reclaim.len(), 1);
+    assert_eq!(plan.reclaim[0].install.id, first.id);
+    assert_eq!(plan.reclaim[0].path, first.path.canonicalize().unwrap());
+    assert_eq!(plan.reclaim_bytes, plan.reclaim[0].bytes);
+    // Review is read-only and deterministic.
+    assert_eq!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .plan_sha256,
+        plan.plan_sha256
+    );
+
+    let result = apply(&service, &plan.plan_sha256).unwrap();
+    assert!(!result.resumed && !result.replayed);
+    assert_eq!(result.reclaimed.len(), 1);
+    assert!(!first.path.exists());
+    assert!(!row_exists(&service, &first.id));
+    assert!(second.path.is_dir() && third.path.is_dir());
+    assert!(row_exists(&service, &second.id) && row_exists(&service, &third.id));
+    assert_eq!(fs::read(save).unwrap(), b"player progress");
+    // The quarantine is gone; only the small receipt stays.
+    let recovery = service.library().recovery_dir();
+    let leftovers = fs::read_dir(&recovery)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect::<Vec<_>>();
+    assert_eq!(leftovers, [std::ffi::OsString::from(RECORD_DIRECTORY)]);
+    // Rollback still has its target.
+    assert!(
+        service
+            .installation_generations(PORT)
+            .unwrap()
+            .generations
+            .iter()
+            .any(|generation| generation.install.id == second.id)
+    );
+}
+
+#[test]
+fn replaying_an_applied_plan_is_idempotent_and_an_old_plan_cannot_delete_more() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let applied = apply(&service, &plan.plan_sha256).unwrap();
+    let replayed = apply(&service, &plan.plan_sha256).unwrap();
+    assert!(replayed.replayed && !replayed.resumed);
+    assert_eq!(replayed.plan_sha256, applied.plan_sha256);
+    assert_eq!(replayed.reclaimed[0].install.id, first.id);
+    assert_eq!(replayed.completed_at, applied.completed_at);
+    // Nothing else is reclaimable now: an empty plan is refused.
+    let empty = service.preview_installation_reclamation(PORT).unwrap();
+    assert!(empty.reclaim.is_empty());
+    assert!(
+        service
+            .authorize_installation_reclamation(PORT, &empty.plan_sha256)
+            .is_err()
+    );
+}
+
+#[test]
+fn a_concurrent_activation_makes_the_plan_stale_and_nothing_is_removed() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let consent = service
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    // An install and activation lands between consent and apply.
+    install(service.library(), "fourth", b"fourth runtime", true);
+    let error = service
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::Conflict);
+    assert!(first.path.is_dir() && row_exists(&service, &first.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    // Reviewing the old fingerprint again is refused too.
+    assert!(
+        service
+            .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+            .is_err()
+    );
+    // A fresh review now also offers the former rollback target.
+    let fresh = service.preview_installation_reclamation(PORT).unwrap();
+    assert_eq!(
+        fresh
+            .reclaim
+            .iter()
+            .map(|generation| generation.install.id.as_str())
+            .collect::<Vec<_>>(),
+        ["first", "second"]
+    );
+}
+
+#[test]
+fn a_staged_install_makes_the_plan_stale() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let consent = service
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    let staged = install(service.library(), "staged", b"staged runtime", false);
+    assert!(
+        service
+            .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+            .is_err()
+    );
+    assert!(first.path.is_dir());
+    let inventory = service.installation_generations(PORT).unwrap();
+    assert_eq!(
+        holds_of(&inventory, &staged.id),
+        [InstallationGenerationHold::Staged]
+    );
+}
+
+#[test]
+fn interrupted_apply_resumes_from_its_record_at_every_checkpoint() {
+    for point in [
+        LifecycleFaultPoint::ReclamationJournaled,
+        LifecycleFaultPoint::ReclamationQuarantined,
+        LifecycleFaultPoint::ReclamationMetadataCommitted,
+    ] {
+        let (temporary, service, [first, second, third], save) = three_generations();
+        let plan = service.preview_installation_reclamation(PORT).unwrap();
+        let faulty =
+            PortcoveService::with_faults(service.library().clone(), Arc::new(FailAt(point)))
+                .unwrap();
+        let consent = faulty
+            .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+            .unwrap();
+        faulty
+            .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+            .unwrap_err();
+        drop(faulty);
+        drop(service);
+        let service =
+            PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+        if point == LifecycleFaultPoint::ReclamationJournaled {
+            assert!(first.path.is_dir());
+        } else {
+            assert!(!first.path.exists(), "{point:?} quarantined the folder");
+        }
+        assert_eq!(
+            row_exists(&service, &first.id),
+            point != LifecycleFaultPoint::ReclamationMetadataCommitted
+        );
+
+        // The interrupted plan is reported and blocks other cleanup.
+        let inventory = service.installation_generations(PORT).unwrap();
+        assert_eq!(
+            inventory.pending_plan_sha256.as_deref(),
+            Some(plan.plan_sha256.as_str())
+        );
+        assert!(service.preview_removal(PORT).is_err());
+        let pending = service.preview_installation_reclamation(PORT).unwrap();
+        assert!(pending.resumes_interrupted);
+        assert_eq!(pending.plan_sha256, plan.plan_sha256);
+        assert_eq!(pending.reclaim[0].install.id, first.id);
+
+        let resumed = apply(&service, &plan.plan_sha256).unwrap();
+        assert!(resumed.resumed, "{point:?}");
+        assert!(!first.path.exists() && !row_exists(&service, &first.id));
+        assert!(second.path.is_dir() && third.path.is_dir());
+        assert_eq!(fs::read(&save).unwrap(), b"player progress");
+        assert!(
+            service
+                .installation_generations(PORT)
+                .unwrap()
+                .pending_plan_sha256
+                .is_none()
+        );
+        // Replaying after resume is still idempotent.
+        assert!(apply(&service, &plan.plan_sha256).unwrap().replayed);
+    }
+}
+
+#[test]
+fn resume_restores_the_folder_when_a_protection_appeared_after_interruption() {
+    let (temporary, service, [first, ..], _) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let faulty = PortcoveService::with_faults(
+        service.library().clone(),
+        Arc::new(FailAt(LifecycleFaultPoint::ReclamationJournaled)),
+    )
+    .unwrap();
+    let consent = faulty
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    faulty
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    drop(faulty);
+    // A setup starts protecting the generation before the cleanup resumes.
+    let preview = service
+        .preview_retained_build_binding(PORT, "custom", &first.id)
+        .unwrap();
+    let bind = service
+        .authorize_retained_build_binding(PORT, "custom", &first.id, &preview.preview_sha256)
+        .unwrap();
+    service
+        .bind_retained_build(PORT, "custom", &first.id, &bind.token)
+        .unwrap();
+    let service =
+        PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    let error = apply(&service, &plan.plan_sha256).unwrap_err();
+    assert_eq!(error.code, crate::ErrorCode::Conflict);
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::NoChanges
+    );
+    assert!(first.path.is_dir() && row_exists(&service, &first.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::SetupReference]
+    );
+}
+
+#[test]
+fn setup_references_recovery_offers_and_profiles_keep_their_generations() {
+    let (_temporary, service, [first, second, _third], _) = three_generations();
+    // A setup's current build and a setup's recovery offer.
+    for (setup, build) in [("pinned", &first), ("custom", &first), ("custom", &second)] {
+        let preview = service
+            .preview_retained_build_binding(PORT, setup, &build.id)
+            .unwrap();
+        let consent = service
+            .authorize_retained_build_binding(PORT, setup, &build.id, &preview.preview_sha256)
+            .unwrap();
+        service
+            .bind_retained_build(PORT, setup, &build.id, &consent.token)
+            .unwrap();
+    }
+    let inventory = service.installation_generations(PORT).unwrap();
+    let first_holds = &inventory
+        .generations
+        .iter()
+        .find(|generation| generation.install.id == first.id)
+        .unwrap()
+        .holds;
+    assert!(first_holds.contains(&InstallationGenerationHoldReason {
+        hold: InstallationGenerationHold::SetupReference,
+        detail: Some("pinned".into()),
+    }));
+    assert!(first_holds.contains(&InstallationGenerationHoldReason {
+        hold: InstallationGenerationHold::RecoveryOffer,
+        detail: Some("custom".into()),
+    }));
+    assert!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .reclaim
+            .is_empty()
+    );
+}
+
+#[test]
+fn the_default_profile_keeps_superseded_runtimes_it_offers_for_recovery() {
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let first = install(&library, "first", b"first runtime", true);
+    let service = PortcoveService::new_read_only(library).unwrap();
+    let default = service.ensure_default_profile(PORT).unwrap();
+    install(service.library(), "second", b"second runtime", true);
+    install(service.library(), "third", b"third runtime", true);
+    let inventory = service.installation_generations(PORT).unwrap();
+    let holds = holds_of(&inventory, &first.id);
+    assert_eq!(holds, [InstallationGenerationHold::RecoveryOffer]);
+    assert!(
+        inventory
+            .generations
+            .iter()
+            .flat_map(|generation| &generation.holds)
+            .any(|reason| reason.detail.as_deref() == Some(default.id.as_str()))
+    );
+    assert!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .reclaim
+            .is_empty()
+    );
+}
+
+#[test]
+fn unfinished_lifecycle_work_and_running_games_keep_every_generation() {
+    let (_temporary, service, [first, ..], _) = three_generations();
+    let session = LaunchSessionRecord {
+        id: uuid::Uuid::new_v4().to_string(),
+        port_id: PORT.into(),
+        install_id: "third".into(),
+        install_root: first.path.clone(),
+        owner_kind: LaunchOwnerKind::Managed,
+        supervisor_pid: std::process::id(),
+        supervisor_identity: None,
+        child_pid: None,
+        child_identity: None,
+        phase: LaunchSessionPhase::Running,
+        outcome: None,
+        exit_code: None,
+        message: None,
+        started_at: Library::now(),
+        updated_at: Library::now(),
+        finished_at: None,
+    };
+    service.library().create_launch_session(&session).unwrap();
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::LaunchSession]
+    );
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute("DELETE FROM launch_sessions", [])
+        .unwrap();
+
+    let store = OperationStore::new(service.library().clone());
+    let mut operation =
+        LifecycleOperation::new("pending-install", LifecycleOperationKind::Install, PORT);
+    store.put(&mut operation).unwrap();
+    let inventory = service.installation_generations(PORT).unwrap();
+    assert_eq!(
+        holds_of(&inventory, &first.id),
+        [InstallationGenerationHold::LifecycleWorkPending]
+    );
+    assert!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .reclaim
+            .is_empty()
+    );
+}
+
+#[test]
+fn folders_outside_managed_ownership_are_never_reclaimed() {
+    let (temporary, service, [first, ..], _) = three_generations();
+    // A registered record whose folder is outside the versions folder and any
+    // owned game output folder, such as an external copy.
+    let outside = temporary.path().join("player-folder");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("starship"), b"external runtime").unwrap();
+    let mut external = first.clone();
+    external.id = "outside".into();
+    external.path = outside.clone();
+    service
+        .library()
+        .register_install(&external, false)
+        .unwrap();
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute("UPDATE installs SET staged=0 WHERE id='outside'", [])
+        .unwrap();
+    // A second record sharing the superseded folder.
+    let mut shared = first.clone();
+    shared.id = "shared".into();
+    service.library().register_install(&shared, false).unwrap();
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute("UPDATE installs SET staged=0 WHERE id='shared'", [])
+        .unwrap();
+
+    let inventory = service.installation_generations(PORT).unwrap();
+    for id in ["outside", "shared", "first"] {
+        assert_eq!(
+            holds_of(&inventory, id),
+            [InstallationGenerationHold::NotPortcoveOwned],
+            "{id}"
+        );
+    }
+    assert!(
+        service
+            .preview_installation_reclamation(PORT)
+            .unwrap()
+            .reclaim
+            .is_empty()
+    );
+    assert!(outside.join("starship").is_file() && first.path.is_dir());
+}
+
+#[cfg(unix)]
+#[test]
+fn links_inside_a_generation_keep_it() {
+    let (temporary, service, [first, ..], _) = three_generations();
+    let target = temporary.path().join("elsewhere");
+    fs::create_dir_all(&target).unwrap();
+    std::os::unix::fs::symlink(&target, first.path.join("link")).unwrap();
+    assert_eq!(
+        holds_of(&service.installation_generations(PORT).unwrap(), &first.id),
+        [InstallationGenerationHold::UnclassifiedContents]
+    );
+    assert!(target.is_dir());
+}
+
+#[test]
+fn player_files_inside_a_portable_generation_keep_it() {
+    let catalog = Catalog::embedded().unwrap();
+    let platform = Platform::current().unwrap();
+    let Some(port) = catalog.ports().iter().find(|port| {
+        port.adapter == AdapterKind::NativePortable
+            && port
+                .executable_hints
+                .get(&platform)
+                .is_some_and(|hints| !hints.is_empty())
+            && crate::InstallQualification::from_catalog(&catalog, &port.id, platform).is_ok()
+    }) else {
+        return;
+    };
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let first = install_fixture_port(&library, &catalog, &port.id, "first", "v1", b"one", true);
+    install_fixture_port(&library, &catalog, &port.id, "second", "v2", b"two", true);
+    install_fixture_port(&library, &catalog, &port.id, "third", "v3", b"three", true);
+    let service = PortcoveService::new_read_only(library).unwrap();
+    let saved = first.path.join("player-save.dat");
+    fs::write(&saved, b"portable progress").unwrap();
+    let inventory = service.installation_generations(&port.id).unwrap();
+    let generation = inventory
+        .generations
+        .iter()
+        .find(|generation| generation.install.id == first.id)
+        .unwrap();
+    assert!(!generation.reclaimable, "{:?}", generation.holds);
+    assert!(generation.holds.iter().any(|reason| matches!(
+        reason.hold,
+        InstallationGenerationHold::PlayerFilesPresent
+            | InstallationGenerationHold::UnclassifiedContents
+    )));
+    assert_eq!(fs::read(saved).unwrap(), b"portable progress");
+}

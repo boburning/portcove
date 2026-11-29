@@ -24941,6 +24941,924 @@
     "title": "InstallPlan",
     "type": "object"
   },
+  "installation_generation_inventory": {
+    "$defs": {
+      "ArtifactIdentity": {
+        "properties": {
+          "asset_name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_name",
+          "sha256",
+          "size"
+        ],
+        "type": "object"
+      },
+      "InstallRecord": {
+        "properties": {
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity",
+            "default": {
+              "asset_name": "",
+              "sha256": "",
+              "size": 0
+            }
+          },
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "id": {
+            "type": "string"
+          },
+          "installed_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "manifest_sha256": {
+            "default": "",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "selected_executable": {
+            "default": "",
+            "type": "string"
+          },
+          "staged": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "port_id",
+          "version",
+          "path",
+          "channel",
+          "installed_at",
+          "verified",
+          "staged",
+          "artifact",
+          "runtime",
+          "manifest_sha256",
+          "selected_executable"
+        ],
+        "type": "object"
+      },
+      "InstallationGeneration": {
+        "description": "One registered installation generation and what keeps it.",
+        "properties": {
+          "bytes_on_disk": {
+            "description": "Bytes of regular files in the folder; absent when it cannot be measured.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file_count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/$defs/InstallationGenerationHoldReason"
+            },
+            "type": "array"
+          },
+          "install": {
+            "$ref": "#/$defs/InstallRecord"
+          },
+          "reclaimable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "install",
+          "bytes_on_disk",
+          "file_count",
+          "reclaimable",
+          "holds"
+        ],
+        "type": "object"
+      },
+      "InstallationGenerationHold": {
+        "description": "Why one installation generation is kept. Generations without holds are\nsuperseded, unreferenced, Portcove-owned folders with no player files.",
+        "oneOf": [
+          {
+            "const": "active",
+            "description": "The port's active installation.",
+            "type": "string"
+          },
+          {
+            "const": "previous",
+            "description": "The rollback target that game rollback offers.",
+            "type": "string"
+          },
+          {
+            "const": "staged",
+            "description": "A staged installation that has not been activated yet.",
+            "type": "string"
+          },
+          {
+            "const": "setup_reference",
+            "description": "A setup or profile currently uses this exact build.",
+            "type": "string"
+          },
+          {
+            "const": "recovery_offer",
+            "description": "A setup still offers this build as a recovery revision.",
+            "type": "string"
+          },
+          {
+            "const": "selected_setup",
+            "description": "The selected setup's materialized revision names this build.",
+            "type": "string"
+          },
+          {
+            "const": "carry_pending",
+            "description": "A carry of saved files from this build has not finished.",
+            "type": "string"
+          },
+          {
+            "const": "lifecycle_work_pending",
+            "description": "Unfinished lifecycle work (install, update, activation, removal and\nsimilar journals) must recover first.",
+            "type": "string"
+          },
+          {
+            "const": "launch_session",
+            "description": "A game session for this port is still running or collecting.",
+            "type": "string"
+          },
+          {
+            "const": "setup_switch_pending",
+            "description": "An interrupted setup switch must finish first.",
+            "type": "string"
+          },
+          {
+            "const": "file_preservation_pending",
+            "description": "A mod-file preservation is pending for this port.",
+            "type": "string"
+          },
+          {
+            "const": "reclamation_pending",
+            "description": "An interrupted reclamation must finish before another plan.",
+            "type": "string"
+          },
+          {
+            "const": "not_portcove_owned",
+            "description": "The folder is not inside Portcove's managed versions folder or an\nowned game output folder, or it overlaps another registered folder.",
+            "type": "string"
+          },
+          {
+            "const": "player_files_present",
+            "description": "The folder holds files the installation did not ship, which may be\nplayer data or saves. Portcove keeps the folder.",
+            "type": "string"
+          },
+          {
+            "const": "recovery_data_present",
+            "description": "The folder holds preparation recovery data that must be preserved.",
+            "type": "string"
+          },
+          {
+            "const": "unclassified_contents",
+            "description": "The folder contains links or special files, or cannot be classified.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "The registered folder is missing; nothing on disk can be reclaimed.",
+            "type": "string"
+          }
+        ]
+      },
+      "InstallationGenerationHoldReason": {
+        "properties": {
+          "detail": {
+            "description": "Supporting evidence, such as setup IDs or a journal ID.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hold": {
+            "$ref": "#/$defs/InstallationGenerationHold"
+          }
+        },
+        "required": [
+          "hold"
+        ],
+        "type": "object"
+      },
+      "ReleaseChannel": {
+        "enum": [
+          "stable",
+          "beta",
+          "rolling"
+        ],
+        "type": "string"
+      },
+      "RuntimeIdentity": {
+        "properties": {
+          "archive_root": {
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity"
+          },
+          "executable": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/RuntimeOrigin"
+          },
+          "target_directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "artifact",
+          "archive_root",
+          "target_directory",
+          "executable"
+        ],
+        "type": "object"
+      },
+      "RuntimeOrigin": {
+        "enum": [
+          "verified_download",
+          "adopted_tree"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Read-only inventory of a port's managed installation generations.",
+    "properties": {
+      "generations": {
+        "items": {
+          "$ref": "#/$defs/InstallationGeneration"
+        },
+        "type": "array"
+      },
+      "pending_plan_sha256": {
+        "description": "Plan of an interrupted reclamation. Apply it again to finish.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "port_id": {
+        "type": "string"
+      },
+      "reclaimable_bytes": {
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "port_id",
+      "generations",
+      "reclaimable_bytes"
+    ],
+    "title": "InstallationGenerationInventory",
+    "type": "object"
+  },
+  "installation_reclamation_plan": {
+    "$defs": {
+      "ArtifactIdentity": {
+        "properties": {
+          "asset_name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_name",
+          "sha256",
+          "size"
+        ],
+        "type": "object"
+      },
+      "InstallRecord": {
+        "properties": {
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity",
+            "default": {
+              "asset_name": "",
+              "sha256": "",
+              "size": 0
+            }
+          },
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "id": {
+            "type": "string"
+          },
+          "installed_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "manifest_sha256": {
+            "default": "",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "selected_executable": {
+            "default": "",
+            "type": "string"
+          },
+          "staged": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "port_id",
+          "version",
+          "path",
+          "channel",
+          "installed_at",
+          "verified",
+          "staged",
+          "artifact",
+          "runtime",
+          "manifest_sha256",
+          "selected_executable"
+        ],
+        "type": "object"
+      },
+      "InstallationGeneration": {
+        "description": "One registered installation generation and what keeps it.",
+        "properties": {
+          "bytes_on_disk": {
+            "description": "Bytes of regular files in the folder; absent when it cannot be measured.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file_count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/$defs/InstallationGenerationHoldReason"
+            },
+            "type": "array"
+          },
+          "install": {
+            "$ref": "#/$defs/InstallRecord"
+          },
+          "reclaimable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "install",
+          "bytes_on_disk",
+          "file_count",
+          "reclaimable",
+          "holds"
+        ],
+        "type": "object"
+      },
+      "InstallationGenerationHold": {
+        "description": "Why one installation generation is kept. Generations without holds are\nsuperseded, unreferenced, Portcove-owned folders with no player files.",
+        "oneOf": [
+          {
+            "const": "active",
+            "description": "The port's active installation.",
+            "type": "string"
+          },
+          {
+            "const": "previous",
+            "description": "The rollback target that game rollback offers.",
+            "type": "string"
+          },
+          {
+            "const": "staged",
+            "description": "A staged installation that has not been activated yet.",
+            "type": "string"
+          },
+          {
+            "const": "setup_reference",
+            "description": "A setup or profile currently uses this exact build.",
+            "type": "string"
+          },
+          {
+            "const": "recovery_offer",
+            "description": "A setup still offers this build as a recovery revision.",
+            "type": "string"
+          },
+          {
+            "const": "selected_setup",
+            "description": "The selected setup's materialized revision names this build.",
+            "type": "string"
+          },
+          {
+            "const": "carry_pending",
+            "description": "A carry of saved files from this build has not finished.",
+            "type": "string"
+          },
+          {
+            "const": "lifecycle_work_pending",
+            "description": "Unfinished lifecycle work (install, update, activation, removal and\nsimilar journals) must recover first.",
+            "type": "string"
+          },
+          {
+            "const": "launch_session",
+            "description": "A game session for this port is still running or collecting.",
+            "type": "string"
+          },
+          {
+            "const": "setup_switch_pending",
+            "description": "An interrupted setup switch must finish first.",
+            "type": "string"
+          },
+          {
+            "const": "file_preservation_pending",
+            "description": "A mod-file preservation is pending for this port.",
+            "type": "string"
+          },
+          {
+            "const": "reclamation_pending",
+            "description": "An interrupted reclamation must finish before another plan.",
+            "type": "string"
+          },
+          {
+            "const": "not_portcove_owned",
+            "description": "The folder is not inside Portcove's managed versions folder or an\nowned game output folder, or it overlaps another registered folder.",
+            "type": "string"
+          },
+          {
+            "const": "player_files_present",
+            "description": "The folder holds files the installation did not ship, which may be\nplayer data or saves. Portcove keeps the folder.",
+            "type": "string"
+          },
+          {
+            "const": "recovery_data_present",
+            "description": "The folder holds preparation recovery data that must be preserved.",
+            "type": "string"
+          },
+          {
+            "const": "unclassified_contents",
+            "description": "The folder contains links or special files, or cannot be classified.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "The registered folder is missing; nothing on disk can be reclaimed.",
+            "type": "string"
+          }
+        ]
+      },
+      "InstallationGenerationHoldReason": {
+        "properties": {
+          "detail": {
+            "description": "Supporting evidence, such as setup IDs or a journal ID.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hold": {
+            "$ref": "#/$defs/InstallationGenerationHold"
+          }
+        },
+        "required": [
+          "hold"
+        ],
+        "type": "object"
+      },
+      "InstallationGenerationInventory": {
+        "description": "Read-only inventory of a port's managed installation generations.",
+        "properties": {
+          "generations": {
+            "items": {
+              "$ref": "#/$defs/InstallationGeneration"
+            },
+            "type": "array"
+          },
+          "pending_plan_sha256": {
+            "description": "Plan of an interrupted reclamation. Apply it again to finish.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "reclaimable_bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "port_id",
+          "generations",
+          "reclaimable_bytes"
+        ],
+        "type": "object"
+      },
+      "ReclaimableGeneration": {
+        "description": "One exact generation a plan reclaims.",
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "install": {
+            "$ref": "#/$defs/InstallRecord"
+          },
+          "path": {
+            "description": "The exact folder that is removed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "install",
+          "path",
+          "bytes",
+          "file_count"
+        ],
+        "type": "object"
+      },
+      "ReleaseChannel": {
+        "enum": [
+          "stable",
+          "beta",
+          "rolling"
+        ],
+        "type": "string"
+      },
+      "RuntimeIdentity": {
+        "properties": {
+          "archive_root": {
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity"
+          },
+          "executable": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/RuntimeOrigin"
+          },
+          "target_directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "artifact",
+          "archive_root",
+          "target_directory",
+          "executable"
+        ],
+        "type": "object"
+      },
+      "RuntimeOrigin": {
+        "enum": [
+          "verified_download",
+          "adopted_tree"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Reviewed reclamation. `plan_sha256` binds the exact generations, their\nfolders and byte counts, and the protecting state they were derived from.",
+    "properties": {
+      "inventory": {
+        "$ref": "#/$defs/InstallationGenerationInventory",
+        "description": "Every generation, including the kept ones and why."
+      },
+      "plan_sha256": {
+        "type": "string"
+      },
+      "port_id": {
+        "type": "string"
+      },
+      "reclaim": {
+        "items": {
+          "$ref": "#/$defs/ReclaimableGeneration"
+        },
+        "type": "array"
+      },
+      "reclaim_bytes": {
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "resumes_interrupted": {
+        "description": "True when this plan finishes an interrupted reclamation.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "port_id",
+      "reclaim",
+      "reclaim_bytes",
+      "inventory",
+      "resumes_interrupted",
+      "plan_sha256"
+    ],
+    "title": "InstallationReclamationPlan",
+    "type": "object"
+  },
+  "installation_reclamation_result": {
+    "$defs": {
+      "ArtifactIdentity": {
+        "properties": {
+          "asset_name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_name",
+          "sha256",
+          "size"
+        ],
+        "type": "object"
+      },
+      "InstallRecord": {
+        "properties": {
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity",
+            "default": {
+              "asset_name": "",
+              "sha256": "",
+              "size": 0
+            }
+          },
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "id": {
+            "type": "string"
+          },
+          "installed_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "manifest_sha256": {
+            "default": "",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "selected_executable": {
+            "default": "",
+            "type": "string"
+          },
+          "staged": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "port_id",
+          "version",
+          "path",
+          "channel",
+          "installed_at",
+          "verified",
+          "staged",
+          "artifact",
+          "runtime",
+          "manifest_sha256",
+          "selected_executable"
+        ],
+        "type": "object"
+      },
+      "ReclaimableGeneration": {
+        "description": "One exact generation a plan reclaims.",
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_count": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "install": {
+            "$ref": "#/$defs/InstallRecord"
+          },
+          "path": {
+            "description": "The exact folder that is removed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "install",
+          "path",
+          "bytes",
+          "file_count"
+        ],
+        "type": "object"
+      },
+      "ReleaseChannel": {
+        "enum": [
+          "stable",
+          "beta",
+          "rolling"
+        ],
+        "type": "string"
+      },
+      "RuntimeIdentity": {
+        "properties": {
+          "archive_root": {
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity"
+          },
+          "executable": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/RuntimeOrigin"
+          },
+          "target_directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "artifact",
+          "archive_root",
+          "target_directory",
+          "executable"
+        ],
+        "type": "object"
+      },
+      "RuntimeOrigin": {
+        "enum": [
+          "verified_download",
+          "adopted_tree"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "completed_at": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "plan_sha256": {
+        "type": "string"
+      },
+      "port_id": {
+        "type": "string"
+      },
+      "reclaimed": {
+        "items": {
+          "$ref": "#/$defs/ReclaimableGeneration"
+        },
+        "type": "array"
+      },
+      "reclaimed_bytes": {
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "replayed": {
+        "description": "True when this plan was already applied and nothing else changed.",
+        "type": "boolean"
+      },
+      "resumed": {
+        "description": "True when this call finished an interrupted reclamation.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "port_id",
+      "plan_sha256",
+      "reclaimed",
+      "reclaimed_bytes",
+      "resumed",
+      "replayed",
+      "completed_at"
+    ],
+    "title": "InstallationReclamationResult",
+    "type": "object"
+  },
   "jakmods_catalog": {
     "$defs": {
       "JakModsBuild": {

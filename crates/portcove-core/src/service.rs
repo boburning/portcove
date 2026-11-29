@@ -5899,6 +5899,7 @@ impl PortcoveService {
         self.catalog.port(port_id)?;
         self.preflight_dfu_runtime_ownership(port_id)?;
         crate::retained_build::require_no_references(&self.library.connection()?, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         let mut installs = self
             .library
             .all_installs()?

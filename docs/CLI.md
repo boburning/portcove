@@ -2748,10 +2748,11 @@ progress, and library schema 78 records it under `retired` in
 with their setup reference or with the port, and library export and import do
 not carry them (the exported setup revisions still name every build they used).
 Retirement only ends the offer: the installation stays
-on disk and can be bound again. Portcove has no command yet that removes one
-superseded installation on its own; removing the whole port is the only
-cleanup route, so superseded installations accumulate on disk. A player can also
-retire a chosen offer earlier with `installation reference-retire`.
+on disk and can be bound again. Once no setup offers it and it is neither
+active nor the rollback target, `installation reclaim-plan` and
+`installation reclaim` remove it on its own (see
+[Reclaim superseded installed versions](#reclaim-superseded-installed-versions)).
+A player can also retire a chosen offer earlier with `installation reference-retire`.
 Stale `--expected-revision` values fail as `conflict`.
 
 Clients can offer `profile create-clean` when `capabilities.commands` includes
@@ -3493,6 +3494,65 @@ input and output directions. The retirement result has the same shape as the
 preview's `revision` member. Check the
 selected CLI's capabilities and schemas before using this maintained-source
 contract with a released binary.
+
+### Reclaim superseded installed versions
+
+```text
+portcove --library PATH --json installation generations PORT_ID
+portcove --library PATH --json installation reclaim-plan PORT_ID
+portcove --library PATH --json installation reclaim PORT_ID --expected-plan SHA256 --yes
+```
+
+`installation.generations` returns `InstallationGenerationInventory`: every
+registered managed installation of the port, its regular-file bytes and file
+count on disk, whether it is reclaimable, and each `holds[]` reason that keeps
+it. `installation.reclaim-plan` returns `InstallationReclamationPlan`: the exact
+generations `reclaim` would remove (install record, resolved folder, bytes and
+file count), the full inventory and `plan_sha256`. Both only read.
+
+Core reuses the existing protections and adds no retention authority. A
+generation is kept (`hold`) when it is `active`, `previous` (the rollback
+target), `staged`, a setup's current build (`setup_reference`), a setup's
+offered recovery build (`recovery_offer`, which includes Default's offers), the
+selected setup's build (`selected_setup`), or the source of a pending carry
+(`carry_pending`). Every generation is kept while the port has unfinished
+lifecycle journals (`lifecycle_work_pending`), a running or collecting game
+(`launch_session`), an interrupted setup switch (`setup_switch_pending`), a
+pending mod-file preservation (`file_preservation_pending`) or an interrupted
+cleanup (`reclamation_pending`). A folder is also kept when it is outside the
+managed versions folder and every owned game output folder or overlaps another
+registered folder (`not_portcove_owned`), holds files the build did not ship,
+such as portable saves (`player_files_present`), holds preparation recovery data
+(`recovery_data_present`), contains links or special files or cannot be checked
+(`unclassified_contents`), or is already `missing`. Player data under the
+library's user folder, saves, backups, original game files and external
+registrations are never part of a plan. Retired history entries do not protect a
+build: retire an offer first when you want to reclaim it.
+
+`installation reclaim` issues Core's one-use consent for the reviewed
+`--expected-plan`, then applies exactly that plan under the port lock. Core
+recomputes the plan there and refuses with `conflict`, changing nothing, when
+any installation, selection, reference, journal, session or measured folder
+changed. `--yes` confirms without a prompt; `--non-interactive` refuses an
+unconfirmed cleanup. An empty plan is refused.
+
+Apply first records the plan in the library's recovery folder, moves each
+folder into the same quarantine area port removal uses, deletes the reviewed
+installation records in one transaction that rechecks every protection, then
+deletes the quarantine. If a protection appeared, it moves every folder back and
+drops the record. After an interruption, `installation.generations` reports
+`pending_plan_sha256` and `reclaim-plan` returns that same plan with
+`resumes_interrupted: true`; port removal waits for it. Applying it again
+finishes the cleanup (`resumed: true`). Applying a plan that already completed
+returns its recorded `InstallationReclamationResult` with `replayed: true` and
+removes nothing else. The record keeps only the latest plan per port.
+
+JSON command names are `installation.generations`, `installation.reclaim-plan`
+and `installation.reclaim`. `schema export` includes
+`installation_generation_inventory`, `installation_reclamation_plan` and
+`installation_reclamation_result`. Desktop does not offer this cleanup yet, and
+Portcove applies no automatic retention policy to installed versions; both are
+follow-ups.
 
 ## Move from another launcher
 
