@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "cadence-of-hyrule-silviodiaz-recomp",
+    "project_url": "https://github.com/SilvioDiaz/cadence-pc-recomp",
+    "name": "Cadence of Hyrule (Switch) / Cadence of Hyrule Recomp",
+    "summary": "Recompilação estática de Cadence of Hyrule para PC (feito por IA, baseado no totk-pc-recomp, em desenvolvimento)",
+    "issue_number": 8719,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "cadence-of-hyrule",
+      "evidence_urls": ["https://github.com/SilvioDiaz/cadence-pc-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Cadence of Hyrule"
+  }
+}

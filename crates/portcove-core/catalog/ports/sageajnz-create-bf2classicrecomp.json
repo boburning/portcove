@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sageajnz-create-bf2classicrecomp",
+    "project_url": "https://github.com/sageajnz-create/BF2classicRecomp",
+    "name": "Star Wars: Battlefront II (2005) (original Xbox) / BF2classicRecomp (sageajnz-create)",
+    "summary": "Star Wars: Battlefront II (2005) Xbox recompilation for Windows and native Linux x86-64.",
+    "issue_number": 8932,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-battlefront-ii-2005",
+      "evidence_urls": ["https://github.com/sageajnz-create/BF2classicRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Star Wars: Battlefront II (2005)"
+  }
+}

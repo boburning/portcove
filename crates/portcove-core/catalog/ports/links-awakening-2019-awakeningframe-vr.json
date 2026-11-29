@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "links-awakening-2019-awakeningframe-vr",
+    "project_url": "https://github.com/simplysanatori/AwakeningFrame",
+    "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / AwakeningFrame VR",
+    "summary": "Link's Awakening as a VR tabletop diorama on the Steam Frame, built on LAS Recomp",
+    "issue_number": 8710,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-links-awakening-2019",
+      "evidence_urls": ["https://github.com/simplysanatori/AwakeningFrame"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Link's Awakening (2019)"
+  }
+}

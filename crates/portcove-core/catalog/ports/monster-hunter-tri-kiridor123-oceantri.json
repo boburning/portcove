@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "monster-hunter-tri-kiridor123-oceantri",
+    "project_url": "https://github.com/Kiridor123/OceanTriRecomp-Android",
+    "name": "Monster Hunter Tri (Wii) / OceanTriRecomp Android & Linux",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8745,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "monster-hunter-tri",
+      "evidence_urls": ["https://github.com/Kiridor123/OceanTriRecomp-Android"],
+      "source_editions": []
+    },
+    "original_game_title": "Monster Hunter Tri"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "yugioh-capsule-monster-coliseum-jonaslouras",
+    "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
+    "name": "Yu-Gi-Oh! Capsule Monster Coliseum (PS2) / jonaslouras Recomp",
+    "summary": "WIP PC port of Yu-Gi-Oh! Capsule Monster Coliseum (PS2, PAL) via PS2Recomp static recompilation. Boots + menus work, ~47/60 fps. Help wanted: speed (GPU backend/VU1), play-testing, audio, widescreen. No game data included.",
+    "issue_number": 8811,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "yu-gi-oh-capsule-monster-coliseum",
+      "evidence_urls": ["https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum"],
+      "source_editions": []
+    },
+    "original_game_title": "Yu-Gi-Oh! Capsule Monster Coliseum"
+  }
+}

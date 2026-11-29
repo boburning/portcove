@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-legends-z-a-lumiose-online-linuxopt",
+    "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",
+    "name": "Pokémon Legends: Z-A (Switch) / Lumiose Online Linux (linuxopt)",
+    "summary": "This is my own fork of the recomp to be used with Lumiose Online.",
+    "issue_number": 8714,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-legends-z-a",
+      "evidence_urls": ["https://github.com/linuxopt/PokeZ-ARecomp-Online"],
+      "source_editions": []
+    },
+    "original_game_title": "Pokémon Legends: Z-A"
+  }
+}

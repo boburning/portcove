@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-legends-z-a-monzamac-lucabravi",
+    "project_url": "https://github.com/lucabravi/MonZaMac",
+    "name": "Pokémon Legends: Z-A (Switch) / MonZaMac",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8713,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-legends-z-a",
+      "evidence_urls": ["https://github.com/lucabravi/MonZaMac"],
+      "source_editions": []
+    },
+    "original_game_title": "Pokémon Legends: Z-A"
+  }
+}

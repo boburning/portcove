@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "links-awakening-2019-las-recomp-no-avx2",
+    "project_url": "https://github.com/guisaifora-lab/LASRecomp",
+    "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / LAS Recomp No-AVX2 Edition",
+    "summary": "Static recompilation of Link's Awakening (Switch) to native macOS, Windows and Linux. Without the need for AVX2",
+    "issue_number": 8716,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-links-awakening-2019",
+      "evidence_urls": ["https://github.com/guisaifora-lab/LASRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Link's Awakening (2019)"
+  }
+}
