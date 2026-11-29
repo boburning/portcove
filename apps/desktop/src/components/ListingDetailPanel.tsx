@@ -10,6 +10,11 @@ import {
   FavoritePreferenceFailure,
 } from "../features/organization/OrganizationControls";
 import { ListingMaintenanceFacts } from "../features/browsing/ListingMaintenanceFacts";
+import {
+  DownloadHoldDetails,
+  downloadHoldCopy,
+  downloadHoldStatus,
+} from "../features/browsing/DownloadHoldNotice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
 import {
   listingActionAssessment,
@@ -191,11 +196,24 @@ export function ListingDetailPanel({
   const readinessUnknown =
     registered && !launch.allowed && typeof status?.readiness?.launchable !== "boolean";
   const needsFiles = !registered || !launch.allowed;
+  // Core's hold applies only to a fresh download; registration and pending
+  // setup keep their own routes and copy.
+  const hold = !registered && !entry.pendingSetup ? entry.listingStatus?.download_hold : undefined;
+  const existingInstallation = listingActionAssessment(
+    entry.listingStatus,
+    "attach-existing",
+  ).allowed;
+  const holdCopy = hold && downloadHoldCopy(t, hold, existingInstallation);
+  const holdStatus = hold && downloadHoldStatus(t, hold);
   const setupActionLabel = registered
     ? "Review launch details"
     : entry.pendingSetup
       ? "Continue setup"
-      : "Set up game";
+      : holdStatus
+        ? existingInstallation
+          ? t("selfService.useExisting")
+          : "Open Game files"
+        : "Set up game";
 
   const links = listing && (
     <div className="flex flex-wrap gap-4 text-sm">
@@ -307,9 +325,11 @@ export function ListingDetailPanel({
                     : "Launch needs attention"
                 : entry.pendingSetup
                   ? "Downloaded · finish setup"
-                  : listing
-                    ? listingAvailabilityLabel(listing)
-                    : "Setup needed"}
+                  : holdStatus
+                    ? holdStatus
+                    : listing
+                      ? listingAvailabilityLabel(listing)
+                      : "Setup needed"}
             </span>
           }
           installation={
@@ -325,7 +345,11 @@ export function ListingDetailPanel({
                 data-focusable
                 variant="primary"
                 size="lg"
-                onClick={() => reveal("files", "detail-self-service-setup")}
+                onClick={() =>
+                  holdStatus && existingInstallation
+                    ? reveal("files", "detail-self-service-setup", "[data-self-service-continue]")
+                    : reveal("files", "detail-self-service-setup")
+                }
               >
                 {setupActionLabel}
                 <Icon glyph={ArrowRight} />
@@ -334,18 +358,29 @@ export function ListingDetailPanel({
           }
           attention={
             needsFiles
-              ? (reveal) => (
-                  <p>
-                    {registered
-                      ? launch.reason
-                      : entry.pendingSetup
-                        ? "Confirm the game or launcher in Game files to finish setup."
-                        : "Review available downloads and setup instructions."}{" "}
-                    <Button variant="link" onClick={() => reveal("files")}>
-                      Open Game files
-                    </Button>
-                  </p>
-                )
+              ? (reveal) =>
+                  holdCopy && hold ? (
+                    <div className="grid gap-2" data-download-hold={hold.extent}>
+                      <p>
+                        <strong>{holdCopy.lead}</strong> {holdCopy.reason} {holdCopy.next}{" "}
+                        <Button variant="link" onClick={() => reveal("files")}>
+                          Open Game files
+                        </Button>
+                      </p>
+                      <DownloadHoldDetails hold={hold} />
+                    </div>
+                  ) : (
+                    <p>
+                      {registered
+                        ? launch.reason
+                        : entry.pendingSetup
+                          ? "Confirm the game or launcher in Game files to finish setup."
+                          : "Review available downloads and setup instructions."}{" "}
+                      <Button variant="link" onClick={() => reveal("files")}>
+                        Open Game files
+                      </Button>
+                    </p>
+                  )
               : undefined
           }
         >

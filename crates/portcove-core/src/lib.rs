@@ -227,9 +227,9 @@ mod windows_user_access;
 mod zip_read;
 
 pub use acquisition_restriction::{
-    AcquisitionRestriction, ReconsiderCondition, RestrictedArtifact, RestrictedComponent,
-    RestrictedOperation, RestrictionCarrier, RestrictionEffect, RestrictionReason,
-    RestrictionScope,
+    AcquisitionRestriction, DownloadHoldExtent, DownloadHoldSummary, ReconsiderCondition,
+    RestrictedArtifact, RestrictedComponent, RestrictedOperation, RestrictionCarrier,
+    RestrictionEffect, RestrictionReason, RestrictionScope,
 };
 pub use activity_diagnostics::{ActivityDiagnostic, DiagnosticStream};
 pub use adapter::{Adapter, AdapterRegistry, LaunchSpecRequest};

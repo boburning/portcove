@@ -123,6 +123,43 @@
     "volumeUnknown_many": "تحتاج <games/> إلى {{required}} من المساحة المؤقتة على القرص نفسه. مساحته الحرة غير معروفة؛ تُفحص كل لعبة قبل تشغيلها.",
     "volumeUnknown_other": "تحتاج <games/> إلى {{required}} من المساحة المؤقتة على القرص نفسه. مساحته الحرة غير معروفة؛ تُفحص كل لعبة قبل تشغيلها."
   },
+  "downloadHold": {
+    "details": {
+      "summary": "التفاصيل التقنية",
+      "tracking": "مشكلة المتابعة #{{issue}}"
+    },
+    "lead": {
+      "listing": "لا يستطيع Portcove تنزيل هذه اللعبة.",
+      "packages": "لا يستطيع Portcove تنزيل بعض ملفات هذه اللعبة.",
+      "platform": "لا يستطيع Portcove تنزيل هذه اللعبة على هذا الجهاز.",
+      "releases": "لا يستطيع Portcove تنزيل بعض إصدارات هذه اللعبة.",
+      "reviewedPackagesOnly": "يستطيع Portcove تنزيل الملفات التي تمت مراجعتها فقط لهذه اللعبة."
+    },
+    "next": {
+      "existing": "إذا كانت اللعبة لديك بالفعل، فاختر استخدام تثبيت موجود.",
+      "otherPackages": "لا يزال بإمكانك اختيار ملف آخر.",
+      "otherReleases": "لا يزال بإمكانك اختيار إصدار آخر.",
+      "project": "اتبع تعليمات الإعداد الخاصة بالمشروع للحصول على اللعبة.",
+      "reviewedPackages": "اختر أحد الملفات التي تمت مراجعتها."
+    },
+    "reason": {
+      "bundledGameData": "تتضمن الحزم بيانات اللعبة، ولم يتم تأكيد إذن تنزيلها.",
+      "knownDefectiveArtifact": "توجد مشكلة معروفة تؤثر في هذه الحزم.",
+      "legacyRightsReview": "لا يزال إذن تنزيل هذه الحزم قيد المراجعة.",
+      "legacyUnclassified": "التنزيلات متوقفة مؤقتًا بينما يراجعها Portcove.",
+      "noUsefulRoute": "لا توفر هذه الحزم نسخة قابلة للاستخدام من هذه اللعبة.",
+      "packageFactsUnresolved": "لم يؤكد Portcove بعد الحزمة الصحيحة وشروطها.",
+      "safetyEvidenceMismatch": "فحص الأمان الذي نشره المشروع لا يطابق هذه الحزم.",
+      "thirdPartyComponentTerms": "تتضمن الحزم أجزاء من منشئين آخرين، ولم يتم تأكيد شروطهم.",
+      "upstreamOwnedRoute": "يوفر المشروع تنزيلاته وإعداده الخاص.",
+      "upstreamProhibition": "تقيّد شروط المشروع طريقة مشاركة هذه الحزم.",
+      "upstreamTransitionUnreviewed": "غيّر المشروع طريقة نشر حزمه، ولم يراجع Portcove هذا التغيير بعد."
+    },
+    "status": {
+      "listing": "لا يستطيع Portcove تنزيل هذه اللعبة",
+      "platform": "لا يستطيع Portcove تنزيل هذه اللعبة على هذا الجهاز"
+    }
+  },
   "managedRoute": {
     "cancel": "إلغاء",
     "checkAgain": "الفحص مرة أخرى",
