@@ -2040,9 +2040,11 @@ Many READMEs say the port loads mods but name no site where players find them.
 `crates/portcove-core/catalog/mod-support-statements.json` holds one reviewed
 statement per listing. Each entry gives the README blob and line where the
 statement was reviewed, and the SHA-256 of the line after Unicode
-normalization (NFKC) and whitespace collapsing. The first 734 entries come from
+normalization (NFKC) and whitespace collapsing. The first 726 entries come from
 the [2026-11-28 README mod survey](evidence/mod-ecosystem-survey-2026-11-28.md).
-New entries need the same review. The observer never decides by itself that a
+A statement must be a line of at least four words; a bare heading such as
+`## Mods` could outlive the text it introduced. New entries need the same
+review. The observer never decides by itself that a
 README states mod support.
 
 Each time the lane reads a repository that has reviewed statements, it records

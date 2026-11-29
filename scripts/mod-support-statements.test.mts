@@ -34,6 +34,11 @@ void test("a statement is found by its normalized text wherever it moves", () =>
   // NFKC folds compatibility forms such as full-width letters.
   assert.equal(modSupportStatementDigest("Ｍods can replace files under `game/data`."), digest);
   assert.notEqual(modSupportStatementDigest("Mods can replace files under `game/`."), digest);
+  // Pinned: the committed registry was computed with this exact normalization.
+  assert.equal(
+    modSupportStatementDigest("  Mods\tload from the `mods` folder. "),
+    "848629217708a92cff018be24994ed74411c07ac1ac4fb6e5b8218041ae2e5bc",
+  );
   const other = modSupportStatementDigest("Other");
   assert.deepEqual(
     findModSupportStatements(`# Port\n\nIntro\n${statement}\r\n`, [digest, other]),
@@ -65,6 +70,14 @@ void test("the registry refuses unsafe, duplicate or unsorted entries", () => {
     checkModSupportStatementRegistry(registry([{ ...entry, listing: "z" }, entry])),
   );
   assert.throws(() => checkModSupportStatementRegistry({ ...registry([entry]), extra: 1 }));
+  // One README carries at most 16 distinct statements.
+  const crowded = Array.from({ length: 17 }, (_, index) => ({
+    ...entry,
+    listing: `port-${String(index).padStart(2, "0")}`,
+    statement_sha256: modSupportStatementDigest(`Statement ${index}`),
+  }));
+  assert.throws(() => checkModSupportStatementRegistry(registry(crowded)), /Too many/u);
+  assert.equal(checkModSupportStatementRegistry(registry(crowded.slice(1))).statements.length, 16);
   assert.deepEqual(
     statementDigestsByRepository(
       checkModSupportStatementRegistry(
@@ -132,6 +145,17 @@ void test("the README lane records each reviewed statement and withdraws a dropp
   const now = Date.parse("2026-11-29T00:00:00Z");
   const progress = { "42": recordReadmeModAttempt(subject, present, undefined, now, 6) };
   validateReadmeModProgress(progress, now);
+  // A legacy-shaped proof without ambiguities may still carry statements.
+  const { ambiguities: _, ...withoutAmbiguities } = progress["42"].last_success!.proof;
+  validateReadmeModProgress(
+    {
+      "42": {
+        ...progress["42"],
+        last_success: { ...progress["42"].last_success!, proof: withoutAmbiguities },
+      },
+    },
+    now,
+  );
   const proof = progress["42"].last_success!.proof;
   for (const statements of [
     [],

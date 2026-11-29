@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "method": "Seeded from the 2026-11-28 README mod survey (docs/evidence/mod-ecosystem-survey-2026-11-28.json): each listing's README statement that the port supports mods was found by research scouts, then verified deterministically (the cited line exists in the pinned README blob and mentions mods). The first cited line that mentions mods is the statement. New entries need the same review.",
+  "method": "Seeded from the 2026-11-28 README mod survey (docs/evidence/mod-ecosystem-survey-2026-11-28.json): each listing's README statement that the port supports mods was found by research scouts, then verified deterministically (the cited line exists in the pinned README blob and mentions mods). The statement is the first cited line of at least four words that mentions mods, else the first cited line of at least four words; listings with only terse cited lines are left out. New entries need the same review.",
   "statements": [
     {
       "listing": "1080-snowboarding-thebradshaw-native-recomp",
@@ -287,8 +287,8 @@
       "repository": "masterspike52/reNut",
       "readme_path": "README.md",
       "readme_blob_sha": "ebb2757243b5b02d38174cfe91082d8f2064ac14",
-      "line": 100,
-      "statement_sha256": "6e58b577a084052ac2058008257470e28940f45a39cc501cad82003160138bb2"
+      "line": 102,
+      "statement_sha256": "75c807de7c5f16054c9e51306e2e9994529b04010a44e0dd7de42b0fbc7abd41"
     },
     {
       "listing": "banjo-recomp",
@@ -311,8 +311,8 @@
       "repository": "dlprentice/onslaught-ce",
       "readme_path": "README.md",
       "readme_blob_sha": "410d6c554b9ee50c427774f520200ff68504c26e",
-      "line": 35,
-      "statement_sha256": "e87be2793e3d831783f1f942cd85efdf2bf2756b00556b2c76be8d5cfa88387c"
+      "line": 90,
+      "statement_sha256": "05d63f80f9b7a4357a116d930685f7329599add87fdb9164ec58cba5f25173c5"
     },
     {
       "listing": "battleship",
@@ -595,22 +595,6 @@
       "statement_sha256": "79661b3ca308e6635e8854255dbeb5be5c6f700fd8aa34968210f12475d42756"
     },
     {
-      "listing": "cannon-fodder-2-open-fodder",
-      "repository": "OpenFodder/openfodder",
-      "readme_path": "README.md",
-      "readme_blob_sha": "613a9fa4ff71ea2b1c186a8f1a5be0a5196f27f4",
-      "line": 140,
-      "statement_sha256": "5b8730a4205e5d9993310979bfee3be98ea5d044cb40219edb0a70c159b74acd"
-    },
-    {
-      "listing": "cannon-fodder-open-fodder",
-      "repository": "OpenFodder/openfodder",
-      "readme_path": "README.md",
-      "readme_blob_sha": "613a9fa4ff71ea2b1c186a8f1a5be0a5196f27f4",
-      "line": 140,
-      "statement_sha256": "5b8730a4205e5d9993310979bfee3be98ea5d044cb40219edb0a70c159b74acd"
-    },
-    {
       "listing": "castle-of-illusion-saphiron86",
       "repository": "saphiron86/castle-of-illusion-port",
       "readme_path": "README.md",
@@ -759,8 +743,8 @@
       "repository": "cortex-command-community/Cortex-Command-Community-Project",
       "readme_path": "README.md",
       "readme_blob_sha": "c00187ea3686a3b34455ec7b24604e3999595211",
-      "line": 14,
-      "statement_sha256": "25469f039091dfbbef34557c12139fcf13dc6784dd0342aa764cb77821335961"
+      "line": 15,
+      "statement_sha256": "f167a1ff53f2d3c9d9eb038b3b03f1ba81e6ee089b10795814fa3950f979ac81"
     },
     {
       "listing": "counter-strike-xbox-dalves408",
@@ -1031,8 +1015,8 @@
       "repository": "jcsix694/def-jam-vendetta-recomp",
       "readme_path": "README.md",
       "readme_blob_sha": "89ea2fe5b5583ad4ec05c27b837c022c0dac1b5f",
-      "line": 74,
-      "statement_sha256": "cd572d2dbb43ffe32a93d48b7f9e0371c4780a908992cfb661ed89948c58f9e0"
+      "line": 81,
+      "statement_sha256": "75e73a2ef83ad9992102988781ded775264e4a0b0d64dd4948e45ce1f77be76e"
     },
     {
       "listing": "defjam-gamecube-recomp-nakamizake-nakamizake-def-jam-fight-for-ny",
@@ -1167,8 +1151,8 @@
       "repository": "RobertBeckebans/RBDOOM-3-BFG",
       "readme_path": "README.md",
       "readme_blob_sha": "96a103a8d5927658cd27ffe6111b6f03ee11f635",
-      "line": 83,
-      "statement_sha256": "fbf064697c3e8764d66a55975027c2fe626e460e8f3e5375559ad55580334be1"
+      "line": 84,
+      "statement_sha256": "4116efde406678222ae706f5804a3e646ec2d1e8625bc4d9dcb984f3ff7a055a"
     },
     {
       "listing": "doom-3-classic-dhewm3",
@@ -1331,20 +1315,12 @@
       "statement_sha256": "eecc4bd0c40f4654a726275e3a5cecf641e3ff717aa7faa82fa02e5ac7eb90c1"
     },
     {
-      "listing": "dune-ii-dune-dynasty",
-      "repository": "gameflorist/dunedynasty",
-      "readme_path": "README.md",
-      "readme_blob_sha": "0bd2ff500718d95d3bd5a40502550b8bc52f5c7b",
-      "line": 184,
-      "statement_sha256": "5a4673792fbf9a69fdfcf3eacf50fa68a907ac2feeccc9a473b506bd652337bc"
-    },
-    {
       "listing": "dungeon-rampage-dungeon-rampage-haxe",
       "repository": "Tutez64/Dungeon-Rampage-Haxe",
       "readme_path": "README.md",
       "readme_blob_sha": "91ee6b45fff77ae06336f236f62418def7f2c5d1",
-      "line": 8,
-      "statement_sha256": "78376759f3b18ee1d0bc9f61179bbfbacc2b43780283f08b7795c01b0407855f"
+      "line": 38,
+      "statement_sha256": "d087bf0c435b814bb96c024f0d87c3f6b64b2bff8ac67b5c90a2e9df4a0d3ae9"
     },
     {
       "listing": "dungeon-siege-joshspeakman-macos",
@@ -1463,8 +1439,8 @@
       "repository": "birabittoh/EternalSonataReprise",
       "readme_path": "README.md",
       "readme_blob_sha": "2cebb900c9946031c1e27cbb0189665ee0f2e8d7",
-      "line": 15,
-      "statement_sha256": "3afb980b81aecde97f34d2303b6e8e5c74690fdcff7bb000179a4fa7c8c93758"
+      "line": 49,
+      "statement_sha256": "9908a0eb399af3d3bec118d58c42666d0cae3c32286c328a496dd428fdf320bd"
     },
     {
       "listing": "f-zero-snes-recomp",
@@ -1707,14 +1683,6 @@
       "statement_sha256": "eb9b295c6fc5b3071acfaf63fa95662aa2e42c9d621238ee33d8faaf0479a867"
     },
     {
-      "listing": "gex-icebaron-pc-recompiled",
-      "repository": "IceBaronTwinAcc/gex-pc-recompiled",
-      "readme_path": "README.md",
-      "readme_blob_sha": "94fa57ff3a64965fc9a455eecd02ecd05b81a7ac",
-      "line": 68,
-      "statement_sha256": "5499bca940a187d38a93c86e9af161951f054b574aa0600fca971cf11b5e9f9a"
-    },
-    {
       "listing": "ghostship",
       "repository": "HarbourMasters/Ghostship",
       "readme_path": "README.md",
@@ -1855,8 +1823,8 @@
       "repository": "matt-pulsipher/gt3-revisited",
       "readme_path": "README.md",
       "readme_blob_sha": "2324eaed3e00b3e2a15c7dee71edc74afc8174b7",
-      "line": 61,
-      "statement_sha256": "27228384cb930648c2b24b68ed81b160ab2182404d4341052fd4c51f158dc1f9"
+      "line": 63,
+      "statement_sha256": "2fbc484fa82ab4543474b061a308c6785815781b292b447f12e09310ce766c9d"
     },
     {
       "listing": "grandia-iii-granassabre",
@@ -2271,8 +2239,8 @@
       "repository": "joseflores-dev/dot-hack-versus-port",
       "readme_path": "README.md",
       "readme_blob_sha": "59c8ff6f614eea6417ca78087690617992d5e45f",
-      "line": 117,
-      "statement_sha256": "7d21c176f5a2ae063e53eeaeac29e9d1b832ed260b50172a63ec1a8fb197a2e7"
+      "line": 127,
+      "statement_sha256": "e2721993a1e80974e5e891cde25c318bd329786504698a10d0284e414d6c81b7"
     },
     {
       "listing": "josiahg2502-glitch-newsuperpaperbros",
@@ -2361,14 +2329,6 @@
       "readme_blob_sha": "c84985c046510b0f6391f80ceafc0f2c7c9e87f4",
       "line": 137,
       "statement_sha256": "871a53e645e6b759b9291761bcc537a0acfa80c3b57f750aab6ba12d1c06d11c"
-    },
-    {
-      "listing": "kings-field-verdite1",
-      "repository": "Voicedrew11/verdite1",
-      "readme_path": "README.md",
-      "readme_blob_sha": "ee95d4f00b41d2396015aeab8785b13318e50947",
-      "line": 24,
-      "statement_sha256": "8e75d6effade6e1b99df6d14b1affad323b274fa7579e44b870cea4cbf4fb136"
     },
     {
       "listing": "kirby-and-the-forgotten-land-nxport",
@@ -3359,8 +3319,8 @@
       "repository": "SMCGames/Paper-Mario-ReCut-Deprecated",
       "readme_path": "README.md",
       "readme_blob_sha": "c7fb28ce8615064426050439c5125b5fe8ee1577",
-      "line": 115,
-      "statement_sha256": "3cf5e3af4d00829c04ba22755dcb557c31c9addcff527f0cc76eff3c58e390a2"
+      "line": 144,
+      "statement_sha256": "b5fd1d4dd5b8757c95066c8b3cc21de9c5b3a56dbfd6d175a8e2e9acaeec3f1f"
     },
     {
       "listing": "paperboat",
@@ -3407,16 +3367,16 @@
       "repository": "KD-lab-Open-Source/Perimeter",
       "readme_path": "README.md",
       "readme_blob_sha": "eb638664babcce222fea1b7536d13f880c537c26",
-      "line": 56,
-      "statement_sha256": "c5f21c5b643577974811eb2eeb714456cc214aa6ce1802db8693d8ae98e0409e"
+      "line": 57,
+      "statement_sha256": "30df8bc1eb5dc27b2dd016b4e7f63743ea8672464f82aa81caae63f955a9bd81"
     },
     {
       "listing": "perimeter-perimeter-community-engine",
       "repository": "KD-lab-Open-Source/Perimeter",
       "readme_path": "README.md",
       "readme_blob_sha": "eb638664babcce222fea1b7536d13f880c537c26",
-      "line": 56,
-      "statement_sha256": "c5f21c5b643577974811eb2eeb714456cc214aa6ce1802db8693d8ae98e0409e"
+      "line": 57,
+      "statement_sha256": "30df8bc1eb5dc27b2dd016b4e7f63743ea8672464f82aa81caae63f955a9bd81"
     },
     {
       "listing": "persona-2-innocent-sin-psp-flmoraes01",
@@ -4175,8 +4135,8 @@
       "repository": "GenissonEmilio/ShadowOfTheColossusPC",
       "readme_path": "README.md",
       "readme_blob_sha": "af9e220df1c2bb5e2662839bd09559cd25c1b715",
-      "line": 257,
-      "statement_sha256": "709297ff53bd20ea929c39a210d389d6b847e2c629e631a80f5128f0318548a8"
+      "line": 259,
+      "statement_sha256": "a44ea550189be479631f99b04c4bac2d2be1c23f4cd476e8b30273cc17b40b3e"
     },
     {
       "listing": "shadow-the-hedgehog-foxworkshop",
@@ -4657,14 +4617,6 @@
       "readme_blob_sha": "ef3d4ca4595f4ba4e0f2e26316be0395ae3e017a",
       "line": 19,
       "statement_sha256": "f7fb6e813d936345f46d1f4882b7ed69372596263b43a8b197e783475a1e3304"
-    },
-    {
-      "listing": "street-fighter-x-tekken-xbox-360-recomp-danny199012-street-fighter-x-tekken-xbox-360",
-      "repository": "danny199012/StreetFighter-X-Tekken-Recomp",
-      "readme_path": "README.md",
-      "readme_blob_sha": "ea94993feccea05d4e1c318c93aacfeb830015e7",
-      "line": 37,
-      "statement_sha256": "967d9cba2c88cf2d52e95b8ed46397eaa1f1e5390ddc8d302f30c0c75a70c674"
     },
     {
       "listing": "street-recomp-v3-recomp-code-nba-street-v3",
@@ -5291,14 +5243,6 @@
       "statement_sha256": "575a82500eab0d13ad79cce76459773f6f59926111951a41c6ed504dacb815c7"
     },
     {
-      "listing": "uzdoom-uzdoom",
-      "repository": "UZDoom/UZDoom",
-      "readme_path": "README.md",
-      "readme_blob_sha": "637c5cfa0b897e1b027e5bac783122ebe05747e3",
-      "line": 20,
-      "statement_sha256": "a9dcc6d9e20847d3b837d8b080b8915455f746d64b77713b1edcfadd7e3f429e"
-    },
-    {
       "listing": "v64recomp-1080-us-polaco1782-1080-snowboarding",
       "repository": "polaco1782/v64recomp",
       "readme_path": "README.md",
@@ -5487,16 +5431,8 @@
       "repository": "Voicedrew11/verdite2",
       "readme_path": "README.md",
       "readme_blob_sha": "8b2c2509e0e3421730ca6fc478258a4e11b360a7",
-      "line": 29,
-      "statement_sha256": "8e75d6effade6e1b99df6d14b1affad323b274fa7579e44b870cea4cbf4fb136"
-    },
-    {
-      "listing": "voicedrew11-verdite3",
-      "repository": "Voicedrew11/verdite3",
-      "readme_path": "README.md",
-      "readme_blob_sha": "b79e24fc6e12db033987a5e0a8f8e3c8d27446bd",
-      "line": 31,
-      "statement_sha256": "8e75d6effade6e1b99df6d14b1affad323b274fa7579e44b870cea4cbf4fb136"
+      "line": 41,
+      "statement_sha256": "26ba702327bd0c820923acb290a40d5422dc14b578e55f945115e7851ceea15a"
     },
     {
       "listing": "voodatari-dogs-of-war-atari-st-recomp",

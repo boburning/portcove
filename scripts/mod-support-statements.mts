@@ -12,6 +12,8 @@ import { isRecord } from "./runtime-values.mts";
 
 export const modSupportStatementRegistryName = "mod-support-statements.json";
 const maximumStatements = 4096;
+/** Distinct statements one README may carry; the README lane records each. */
+export const maximumRepositoryStatements = 16;
 const listingId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const repository = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/u;
 const documentPath = /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u;
@@ -100,6 +102,11 @@ export function checkModSupportStatementRegistry(value: unknown): ModSupportStat
     listings.add(entry.listing);
     previous = entry.listing;
   }
+  for (const digests of statementDigestsByRepository(
+    value as unknown as ModSupportStatementRegistry,
+  ).values())
+    if (digests.length > maximumRepositoryStatements)
+      throw new Error("Too many mod support statements for one repository.");
   return value as unknown as ModSupportStatementRegistry;
 }
 

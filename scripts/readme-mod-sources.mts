@@ -11,6 +11,7 @@ import { readmeModPortalPrefix } from "./catalog-authoring.mts";
 import {
   committedModSupportStatements,
   findModSupportStatements,
+  maximumRepositoryStatements,
   statementDigestsByRepository,
 } from "./mod-support-statements.mts";
 import { usesScummvmEngine } from "./catalog-route-holds.mts";
@@ -100,7 +101,6 @@ export function readmeStatementDigests(slug: string, provider?: "gitlab") {
   return committedDigests.get(slug.toLowerCase()) ?? [];
 }
 
-const maximumStatements = 16;
 type Proof = Extract<ReadmeModObservation, { state: "observed" }>;
 
 export interface ReadmeModProgress {
@@ -857,7 +857,8 @@ export function validateReadmeModProgress(
 }
 
 function validStatements(value: unknown, withoutDocument: boolean) {
-  if (!Array.isArray(value) || value.length < 1 || value.length > maximumStatements) return false;
+  if (!Array.isArray(value) || value.length < 1 || value.length > maximumRepositoryStatements)
+    return false;
   let previous = "";
   for (const statement of value as unknown[]) {
     if (
