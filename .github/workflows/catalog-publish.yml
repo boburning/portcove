@@ -125,6 +125,7 @@ jobs:
       history_mode: ${{ steps.prepare.outputs.history_mode }}
       reader_activation: ${{ steps.observe.outputs.reader_activation }}
       retain_bodies: ${{ steps.prepare.outputs.retain_bodies }}
+      pages_helpers: ${{ steps.source.outputs.pages_helpers }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -229,20 +230,48 @@ jobs:
             echo "HISTORY_BOOTSTRAP=requested" >> "$GITHUB_ENV"
           fi
       - name: Require a compatible CI-green source
+        id: source
         if: steps.decide.outputs.publish == 'true'
+        env:
+          SITE_MODE: ${{ steps.site.outputs.mode }}
+          SITE_SOURCE: ${{ steps.site.outputs.source }}
+          SITE_RELATION: ${{ steps.site.outputs.relation }}
         run: |
           if [ ! -f scripts/catalog-pages-overlay.mts ] || [ ! -f scripts/catalog-definition-reader-gate.mts ] || [ ! -f scripts/listing-cover-reader-proof.mts ]; then
             echo "::error::Wait for a CI-green main commit that supports guarded catalog publication"
             exit 1
           fi
-          # The publish job runs the selected source's Pages helper and composite
-          # action (#1422, #9551); an older CI-green source stops here, before
-          # signing, instead of failing at publish with MODULE_NOT_FOUND.
-          if [ ! -f scripts/pages-site.mts ] || [ ! -f .github/actions/pages-generation/action.yml ] ||
-            ! node --input-type=module -e 'const s = await import("./scripts/pages-site.mts"); if (typeof s.syncLegacy !== "function" || typeof s.advanceOrReport !== "function") process.exit(1)'; then
-            echo "::error::Wait for a CI-green main commit that supports Pages generations (scripts/pages-site.mts and .github/actions/pages-generation)"
-            exit 1
+          # Source skew (#1422): this workflow runs from main's head, but the
+          # publish and readback jobs run the selected CI-green source's Pages
+          # helper and composite action, which may predate them. Every
+          # subcommand this workflow calls must be in the selected source.
+          pages_helpers=true
+          for file in scripts/pages-site.mts .github/actions/pages-generation/action.yml; do
+            [ -f "$file" ] || pages_helpers=false
+          done
+          if [ "$pages_helpers" = true ]; then
+            for marker in 'command === "mode"' 'case "checkout":' 'case "sync-legacy":' 'case "readback":' 'generation === "tip"'; do
+              grep -qF "$marker" scripts/pages-site.mts || pages_helpers=false
+            done
           fi
+          if [ "$pages_helpers" = true ] &&
+            ! node --input-type=module -e 'const s = await import("./scripts/pages-site.mts"); if (typeof s.syncLegacy !== "function" || typeof s.advanceOrReport !== "function") process.exit(1)'; then
+            pages_helpers=false
+          fi
+          if [ "$pages_helpers" = false ]; then
+            # Under the branch source with a pre-switch (mirror) pointer the
+            # publication needs no helper: it pushes gh-pages exactly as before
+            # and the Pages mirror is reported unavailable. Anything else (the
+            # Actions source, or a workflow-era pointer after a flip-back)
+            # needs the helpers, so it stops here, before signing.
+            if [ "$SITE_MODE" = legacy ] && [ "$SITE_SOURCE" != generation ] && [ -z "$SITE_RELATION" ]; then
+              echo "::warning title=Pages helpers::The selected source predates the Pages helpers; publishing to gh-pages as before, with the Pages mirror unavailable for this run."
+            else
+              echo "::error::Wait for a CI-green main commit that supports Pages generations (scripts/pages-site.mts and .github/actions/pages-generation): the Pages source is ${SITE_MODE:-unknown} (${SITE_SOURCE:-unknown}${SITE_RELATION:+, $SITE_RELATION})"
+              exit 1
+            fi
+          fi
+          echo "pages_helpers=$pages_helpers" >> "$GITHUB_OUTPUT"
           # History support is required only once history is requested or published.
           if [ "${HISTORY_BOOTSTRAP:-}" = requested ] || [ -e site/catalog-history ]; then
             if ! node --input-type=module -e 'const plan = await import("./scripts/catalog-publish.mts"); if (typeof plan.limitSignerHistory !== "function") process.exit(1)'; then
@@ -451,6 +480,7 @@ jobs:
       HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
       CATALOG_READER_ACTIVATION: ${{ needs.prepare.outputs.reader_activation }}
       RETAIN_BODIES: ${{ needs.prepare.outputs.retain_bodies || 'all' }}
+      PAGES_HELPERS: ${{ needs.prepare.outputs.pages_helpers || 'true' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       # Credentials stay for the gh-pages and pages-state pushes.
@@ -502,8 +532,48 @@ jobs:
             --revision "$COMMIT" --observed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --prior "$RUNNER_TEMP/catalog-work/prior-browse" \
             --output "$RUNNER_TEMP/catalog-work/repository/browse"
+      # Source skew (#1422): prepare proved the selected source either has the
+      # Pages helpers or may publish to gh-pages without them (branch source,
+      # pre-switch pointer). Without them, this re-checks both facts without
+      # the helper and fails closed if either changed since prepare.
+      - name: Choose the Pages route
+        id: route
+        run: |
+          set -euo pipefail
+          if [ "${PAGES_HELPERS:-true}" != false ]; then
+            # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+            node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+            mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          else
+            read_stdin='let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const v = JSON.parse(s); process.stdout.write('
+            build=$(curl -fsS --retry 3 --max-time 60 -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" |
+              node -e "$read_stdin"'String(v.build_type ?? "")); });')
+            if [ "$build" != legacy ]; then
+              echo "::error::The selected source predates the Pages helpers, and the Pages source is now '$build'; wait for a CI-green main commit that has them"
+              exit 1
+            fi
+            set +e; git ls-remote --exit-code origin refs/heads/pages-state > /dev/null; listed=$?; set -e
+            if [ "$listed" = 0 ]; then
+              git fetch --quiet --depth=1 origin refs/heads/pages-state
+              era=$(git show FETCH_HEAD:current.json |
+                node -e "$read_stdin"'v.legacy_commit === null ? "workflow" : typeof v.legacy_commit === "string" ? "mirror" : "unknown"); });')
+              if [ "$era" != mirror ]; then
+                echo "::error::The selected source predates the Pages helpers, and pages-state is $era-era; wait for a CI-green main commit that has them"
+                exit 1
+              fi
+            elif [ "$listed" != 2 ]; then
+              echo "::error::pages-state is unreadable"; exit 1
+            fi
+            mode=legacy
+            echo "::warning title=Pages helpers::Pages parity: unavailable. The selected source predates the Pages helpers; gh-pages is published as before."
+          fi
+          [ "$mode" = legacy ] || [ "$mode" = workflow ] || { echo "::error::unknown Pages mode '$mode'"; exit 1; }
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - name: Publish the repository to the Pages branch or compose it from the verified generation
         id: publish
+        env:
+          PAGES_MODE: ${{ steps.route.outputs.mode }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -534,9 +604,7 @@ jobs:
             node scripts/catalog-definition-reader-gate.mts recheck "$RUNNER_TEMP/catalog-work" site
             node scripts/listing-cover-reader-proof.mts "$RUNNER_TEMP/catalog-work" site
           }
-          # tee keeps a Pages API fallback annotation in the log (Step 0.5).
-          node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
-          mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          mode="$PAGES_MODE"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" = workflow ]; then
             # Segmented history restores PRIOR_COMMIT from gh-pages; it has no
@@ -551,8 +619,11 @@ jobs:
             # The new commit needs only the current head as its parent.
             git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
             rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
-            # After a flip-back, gh-pages first takes the verified generation.
-            node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            # After a flip-back, gh-pages first takes the verified generation
+            # (a source without the helpers only reaches here pre-switch).
+            if [ "$PAGES_HELPERS" != false ]; then
+              node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            fi
             stage_catalog
             git -C site commit --quiet -m "Publish the official catalog from $COMMIT"
             # Bound the actual complete Pages tree, including the application and
@@ -572,6 +643,8 @@ jobs:
       # publication, so they never block it; the readback job fails the run on a
       # parity failure. Workflow source: they are the publication.
       - id: generation
+        # A source without the helpers has no mirror (parity unavailable).
+        if: env.PAGES_HELPERS != 'false'
         continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
         # A hung mirror must not skip the work upload and readback below: the
         # job limit adds this cap and the upload to the publication's 30 (F4).

@@ -766,12 +766,26 @@ else does, so the code is safe before the switch and the switch is the cutover.
   `previous` from the served generation, so a generation a repair skipped is
   never contained. The proof waits up to 75 minutes, one hourly reconcile plus
   its deployment.
-- **Selected-source compatibility.** Catalog publication and the nightly feed
-  run the selected CI-green source's `scripts/pages-site.mts` and
-  `.github/actions/pages-generation`. Catalog `prepare` stops a source without
-  them (or without the reviewed helper interface) before signing, and the
-  nightly skips such a candidate before tagging, so a source older than
-  #9551 never fails at publish after signing or releasing.
+- **Source skew.** A workflow runs from its own revision, but some jobs run
+  scripts from another checkout, so every job's source is fixed and checked:
+
+  | Job                                    | Scripts come from                                   | Older source           |
+  | -------------------------------------- | --------------------------------------------------- | ---------------------- |
+  | Catalog `prepare` (catalog read)       | `main` at job start                                 | —                      |
+  | Catalog `publish`, `readback`          | the selected CI-green commit                        | see below              |
+  | Nightly feed (`app-release-build.yml`) | the selected nightly commit                         | skipped before tagging |
+  | Tag release feed                       | the `v*` tag (workflow and source agree)            | —                      |
+  | Withdrawal, `pages-deploy.yml`         | `main` at job start (never older than the workflow) | —                      |
+
+  When the selected catalog source predates the Pages helpers (or a
+  subcommand this workflow calls), the publication still pushes `gh-pages`
+  exactly as before, with parity `unavailable`, but only under the branch
+  source with a pre-switch pointer. `prepare` decides this from the catalog
+  read and `publish` re-checks it without the helper. Under the Actions
+  source, or with a workflow-era pointer after a flip-back, it stops in
+  `prepare`, before signing. An older workflow re-run against newer source
+  is safe because no subcommand an earlier workflow calls has been removed.
+
 - **Lead operations.** `genesis` and `restore` run only when the owner's account
   started and re-ran them, like a withdrawal (a process guard).
 - **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits
