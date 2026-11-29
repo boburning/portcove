@@ -72,7 +72,13 @@ current route offers no managed update. Core tests that exercise managed
 mechanisms through these ports use the former definitions as a dated test
 fixture.
 
-**Open owner decision: Severed Chains.** It meets the same updater rule but is not moved here. Its launcher downloads Java and builds a version-specific classpath, so a registration with literal arguments would not survive its own updates. Until the owner decides on #2926, it remains a managed route that violates the updater rule.
+**Recorded exception: Severed Chains.** It meets the same updater rule but is not
+moved. Its launcher downloads Java and builds a version-specific classpath, so a
+registration with literal arguments would not survive its own updates. The
+[owner decided](https://github.com/boburning/portcove/issues/2926#issuecomment-7249816226)
+that it stays a managed route as the recorded exception to the updater rule.
+Reopen it when upstream ships a switch that covers every update path, or when a
+reviewed script-registration route exists.
 
 The removed creation responsibilities include NES cycle patches, GBA/SNES
 generation/build graphs, Render96 extraction/resource/audio/compiler/linker

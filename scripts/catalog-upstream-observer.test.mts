@@ -8361,3 +8361,115 @@ void test("the stars lane stops enrolling at its bound while existing projects k
   );
   validateCatalogObserverCheckpoint(result.checkpoint, h.options.now!());
 });
+
+void test("authorized GitHub 304 revalidations do not consume the hosted request ceiling", async () => {
+  const run = async (resourceHeader: string | null, authorized = true) => {
+    const h = harness(400);
+    const ids = new Map<string, number>();
+    for (let index = 0; index < 12; index++) {
+      const repository = `owner/unchanged-${index}`;
+      ids.set(repository, 100 + index);
+      h.input.ports.push({
+        id: `unchanged-${index}`,
+        channels: ["stable"],
+        release: { repository },
+      });
+    }
+    h.input.ports = h.input.ports.filter((port) => port.id.startsWith("unchanged-"));
+    let conditional = 0;
+    const options = {
+      ...h.options,
+      token: authorized ? "fixture-token" : undefined,
+      repositoryId: async (source: { repository: string }, transport: { admitRequest(): void }) => {
+        transport.admitRequest();
+        return ids.get(source.repository)!;
+      },
+      fetch: async (url: string, init?: RequestInit) => {
+        h.network.push(url);
+        if (new Headers(init?.headers).get("if-none-match") === '"same"') {
+          conditional++;
+          const headers: Record<string, string> = { etag: '"same"' };
+          if (resourceHeader !== null) headers["x-ratelimit-resource"] = resourceHeader;
+          return new Response(null, { status: 304, headers });
+        }
+        const pathname = new URL(url).pathname;
+        const repository = pathname.split("/").slice(2, 4).join("/");
+        const body = pathname.endsWith(repository)
+          ? { id: ids.get(repository), full_name: repository, archived: false }
+          : pathname.endsWith("/releases")
+            ? [release(1, { tag_name: "v1.0.0" })]
+            : [];
+        return new Response(JSON.stringify(body), {
+          headers: { "content-type": "application/json", etag: '"same"' },
+        });
+      },
+    } as typeof h.options;
+    let first = await advanceCatalogObservations(h.input, null, options);
+    for (let pass = 0; first.report.pending_source_keys.length > 0 && pass < 8; pass++) {
+      h.tick();
+      first = await advanceCatalogObservations(h.input, structuredClone(first.checkpoint), options);
+    }
+    assert.deepEqual(first.report.failures, []);
+    assert.equal(first.report.pending_source_keys.length, 0);
+    // Validation already revalidates collected pages within one observation.
+    conditional = 0;
+    h.advanceClock(7 * 24 * 3_600_000);
+    const limit = 12;
+    const second = await advanceCatalogObservations(h.input, structuredClone(first.checkpoint), {
+      ...options,
+      requestLimit: limit,
+    });
+    return { second, conditional, limit };
+  };
+
+  const core = await run("core");
+  assert.ok(core.conditional > 0, "unchanged sources revalidate conditionally");
+  assert.equal(core.second.report.uncharged_conditional_requests, core.conditional);
+  // Attempts may exceed the ceiling only by provider-uncharged revalidations.
+  assert.ok(core.second.report.requests > core.limit, String(core.second.report.requests));
+  assert.ok(core.second.report.requests - core.conditional <= core.limit);
+
+  // Without GitHub's own core-resource evidence every attempt stays charged.
+  const unproven = await run(null);
+  assert.equal(unproven.second.report.uncharged_conditional_requests, 0);
+  assert.ok(unproven.second.report.requests <= unproven.limit);
+  assert.ok(
+    unproven.second.report.completed_source_keys.length <
+      core.second.report.completed_source_keys.length,
+  );
+
+  // GitHub charges anonymous conditional requests, so an anonymous 304 stays charged.
+  const anonymous = await run("core", false);
+  assert.ok(anonymous.conditional > 0);
+  assert.equal(anonymous.second.report.uncharged_conditional_requests, 0);
+  assert.ok(anonymous.second.report.requests <= anonymous.limit);
+});
+
+void test("bounded batches charge only provider-charged requests against the opportunity ceiling", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const limits: number[] = [];
+  const result = await continueCatalogBatches(
+    async (_, requestLimit) => {
+      limits.push(requestLimit);
+      const charged = Math.min(300, requestLimit);
+      return {
+        report: {
+          pending_source_keys: ["large"],
+          attempted_source_keys: ["large"],
+          completed_source_keys: [],
+          failures: [],
+          requests: charged + 200,
+          uncharged_conditional_requests: 200,
+          response_bytes_charged: 10,
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 1000 },
+  );
+  assert.deepEqual(limits, [1000, 700, 400, 100]);
+  assert.equal(result.report.requests, 1800);
+  assert.equal(result.report.uncharged_conditional_requests, 800);
+});

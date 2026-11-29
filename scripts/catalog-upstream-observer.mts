@@ -975,6 +975,14 @@ export async function advanceCatalogObservations(
   let responseBytes = 0;
   let operationBytes = 0;
   let unknownSizeResponses = 0;
+  // An authorized GitHub REST 304 does not consume the primary rate limit, so
+  // it consumes no share of the hosted ceiling either. Admission still counts
+  // every transport attempt. Only a token-bearing collector earns the credit
+  // (anonymous 304s are charged), and only GitHub's own `core` resource header
+  // proves the response belongs to the shared allowance the ceiling protects.
+  const authorizedProvider = typeof options.token === "string" && options.token.length > 0;
+  let unchargedConditional = 0;
+  const chargedRequests = () => requests - unchargedConditional;
   let notifyException = false;
   // Only exceptions that can affect what players install, or the configured and
   // scheduled acceptance scopes that feed definition delivery, fail the job. A
@@ -1024,6 +1032,12 @@ export async function advanceCatalogObservations(
   };
   const observeResponse = (response: Response) => {
     sampleRequestLatency();
+    if (
+      authorizedProvider &&
+      response.status === 304 &&
+      response.headers.get("x-ratelimit-resource") === "core"
+    )
+      unchargedConditional++;
     const integer = (name: string) => {
       const raw = response.headers.get(name);
       return raw !== null && /^\d+$/u.test(raw) && Number.isSafeInteger(Number(raw))
@@ -1123,7 +1137,7 @@ export async function advanceCatalogObservations(
             remaining === null
               ? template.budget.requests - requests
               : remaining - Math.max(1, Math.ceil((providerLimit ?? remaining) * 0.05)),
-            requestCeiling - requests,
+            requestCeiling - chargedRequests(),
             Math.floor((deadline - now()) / forecastRequestMs()),
           ),
         );
@@ -1352,7 +1366,7 @@ export async function advanceCatalogObservations(
     options.modProviderRegistryFetch &&
     !options.signal?.aborted &&
     deadline - now() >= 1000 &&
-    Math.min(template.budget.requests, requestCeiling) - requests > 1 &&
+    Math.min(template.budget.requests - requests, requestCeiling - chargedRequests()) > 1 &&
     modProviderRegistryDue(state.mod_provider_registry, now())
   ) {
     const retainedRegistry = state.mod_provider_registry;
@@ -1687,7 +1701,7 @@ export async function advanceCatalogObservations(
               0,
               Math.min(
                 template.budget.requests - requests,
-                requestCeiling - requests,
+                requestCeiling - chargedRequests(),
                 Math.floor((deadline - now()) / forecastRequestMs()),
               ),
             );
@@ -2250,7 +2264,7 @@ export async function advanceCatalogObservations(
             maximumRequests: Math.min(
               64,
               template.budget.requests,
-              Math.max(0, requestCeiling - requests),
+              Math.max(0, requestCeiling - chargedRequests()),
             ),
             maximumBytes: template.budget.total_bytes,
             ...(options.signal ? { signal: options.signal } : {}),
@@ -2278,7 +2292,7 @@ export async function advanceCatalogObservations(
                 }
               : {}),
             admit: () => {
-              if (requests >= requestCeiling)
+              if (chargedRequests() >= requestCeiling)
                 throw new ObservationFailure("budget", "Shared provider request budget exhausted");
               requests++;
             },
@@ -3403,6 +3417,7 @@ export async function advanceCatalogObservations(
       held,
       failures,
       requests,
+      uncharged_conditional_requests: unchargedConditional,
       request_accounting:
         "admitted transport attempts; internal GitHub CLI requests and actual provider charges may differ",
       provider_capacity: state.provider_retry_at
