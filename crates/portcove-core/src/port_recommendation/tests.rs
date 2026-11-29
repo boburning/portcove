@@ -636,11 +636,78 @@ fn platform_and_selected_source_change_suitability_without_changing_quality() {
             after.ranking_score_basis_points
         );
     }
+    // Unregistered originals condition the advice instead of erasing it.
     input.context.available_source_profiles.remove("source-b");
+    let conditional = assessment(&input);
     assert_eq!(
-        assessment(&input).status,
-        PortRecommendationStatus::NoSuitableCandidate
+        conditional.status,
+        PortRecommendationStatus::RecommendedStartingPoint
     );
+    assert_eq!(conditional.recommended.unwrap().port_id, "linux");
+    assert_eq!(
+        conditional.recommended_conditions,
+        vec![RecommendationCondition::RequiresOriginalFiles {
+            source_profile_id: "source-b".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn awaiting_original_files_conditions_advice_without_relaxing_holds_or_evidence() {
+    let mut awaiting = fixture_candidate("awaiting", 4);
+    awaiting.operation_eligibility = RecommendationOperationEligibility::AwaitingOriginalFiles {
+        reason: "Required original game files are missing.".to_owned(),
+        source_profile_ids: vec!["fixture-source".to_owned(), "fixture-bios".to_owned()],
+    };
+    let single = assessment(&fixture_input(vec![awaiting.clone()]));
+    let candidate = &single.candidates[0];
+    assert!(candidate.recommendation_eligible);
+    assert_eq!(
+        candidate.conditions,
+        vec![
+            RecommendationCondition::RequiresOriginalFiles {
+                source_profile_id: "fixture-bios".to_owned()
+            },
+            RecommendationCondition::RequiresOriginalFiles {
+                source_profile_id: "fixture-source".to_owned()
+            },
+        ]
+    );
+    // Advice is still about readiness only through its stated eligibility.
+    assert!(matches!(
+        candidate.operation_eligibility,
+        RecommendationOperationEligibility::AwaitingOriginalFiles { .. }
+    ));
+
+    // A real hold or an unknown operation still disqualifies the default.
+    for eligibility in [
+        RecommendationOperationEligibility::Held {
+            reason: "Held.".to_owned(),
+        },
+        RecommendationOperationEligibility::Unknown {
+            reason: "Unknown.".to_owned(),
+        },
+        RecommendationOperationEligibility::AwaitingOriginalFiles {
+            reason: "No declared source.".to_owned(),
+            source_profile_ids: Vec::new(),
+        },
+    ] {
+        let mut held = awaiting.clone();
+        held.operation_eligibility = eligibility;
+        assert!(!assessment(&fixture_input(vec![held])).candidates[0].recommendation_eligible);
+    }
+
+    // The condition never stands in for evidence.
+    let mut unobserved = awaiting;
+    unobserved.evidence.clear();
+    let sparse = assessment(&fixture_input(vec![unobserved]));
+    assert!(!sparse.candidates[0].recommendation_eligible);
+    assert!(
+        sparse.candidates[0]
+            .reasons
+            .contains(&RecommendationReason::GameplayUnobserved)
+    );
+    assert!(sparse.recommended_conditions.is_empty());
 }
 
 #[test]
