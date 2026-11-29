@@ -243,18 +243,27 @@ function releaseObservationListingHash(listing: Record<string, unknown>) {
   return listingDeclarationHash(withoutArtwork(listing));
 }
 
-/** An added descriptive edition does not change recurring release collection.
- * Keep all other listing facts and every previously accepted edition in scope. */
+/** Appended original-game evidence URLs and added descriptive editions do not
+ * change recurring release collection. Keep all other listing facts, every
+ * previously recorded evidence URL in order and every previously accepted
+ * edition in scope. Without an added edition the editions stay in their exact
+ * order. Appending to a missing prior evidence list never qualifies. When both
+ * lists are missing, only added editions can qualify, as before; Core requires
+ * the list, so a valid signed listing always has one. */
 function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
   if (!isRecord(prior) || !isRecord(current)) return false;
-  const { source_editions: priorEditions, ...priorGame } = prior;
-  const { source_editions: currentEditions, ...currentGame } = current;
+  const { source_editions: priorEditions, evidence_urls: priorUrls, ...priorGame } = prior;
+  const { source_editions: currentEditions, evidence_urls: currentUrls, ...currentGame } = current;
   if (
     prior.format_version !== 1 ||
     typeof prior.id !== "string" ||
     !Array.isArray(priorEditions) ||
     !Array.isArray(currentEditions) ||
-    currentEditions.length <= priorEditions.length ||
+    currentEditions.length < priorEditions.length ||
+    !appendsEvidenceUrls(priorUrls, currentUrls) ||
+    (currentEditions.length === priorEditions.length &&
+      (isDeepStrictEqual(priorUrls, currentUrls) ||
+        !isDeepStrictEqual(priorEditions, currentEditions))) ||
     !isDeepStrictEqual(priorGame, currentGame)
   )
     return false;
@@ -287,6 +296,18 @@ function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
       return false;
   }
   return existing.size === 0;
+}
+
+/** The current evidence URLs keep every prior URL, in order, and only append strings. */
+function appendsEvidenceUrls(prior: unknown, current: unknown) {
+  if (prior === undefined && current === undefined) return true;
+  if (!Array.isArray(prior) || !Array.isArray(current) || current.length < prior.length)
+    return false;
+  return (
+    prior.every((url, index) => typeof url === "string" && current[index] === url) &&
+    current.every((url) => typeof url === "string") &&
+    new Set(current).size === current.length
+  );
 }
 
 function matchesReleaseObservationListing(
