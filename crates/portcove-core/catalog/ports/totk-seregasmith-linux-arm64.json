@@ -4,7 +4,7 @@
     "id": "totk-seregasmith-linux-arm64",
     "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
     "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Linux ARM64",
-    "summary": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Linux ARM, with a Vulkan renderer. Game files not included.",
+    "summary": "Linux build of a Tears of the Kingdom recompilation, with ARM64 and x86-64 AppImages. You supply your own game dump.",
     "issue_number": 8726,
     "listed_at": "2026-11-29",
     "original_game": {

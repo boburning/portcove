@@ -4,7 +4,7 @@
     "id": "pokemon-legends-z-a-monzamac-lucabravi",
     "project_url": "https://github.com/lucabravi/MonZaMac",
     "name": "Pokémon Legends: Z-A (Switch) / MonZaMac",
-    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "summary": "Native macOS (Apple Silicon) port of Pokémon Legends: Z-A built from PokeZ-ARecomp. You supply your own game dump.",
     "issue_number": 8713,
     "listed_at": "2026-11-29",
     "original_game": {

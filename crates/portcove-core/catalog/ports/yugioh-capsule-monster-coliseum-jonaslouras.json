@@ -4,7 +4,7 @@
     "id": "yugioh-capsule-monster-coliseum-jonaslouras",
     "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
     "name": "Yu-Gi-Oh! Capsule Monster Coliseum (PS2) / jonaslouras Recomp",
-    "summary": "WIP PC port of Yu-Gi-Oh! Capsule Monster Coliseum (PS2, PAL) via PS2Recomp static recompilation. Boots + menus work, ~47/60 fps. Help wanted: speed (GPU backend/VU1), play-testing, audio, widescreen. No game data included.",
+    "summary": "PS2Recomp-based source route for Yu-Gi-Oh! Capsule Monster Coliseum (PS2) on Windows: you export a function map and build it yourself from your own disc. The small release executable is not the documented build.",
     "issue_number": 8811,
     "listed_at": "2026-11-29",
     "original_game": {

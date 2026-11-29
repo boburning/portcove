@@ -4,7 +4,7 @@
     "id": "fire-emblem-warriors-few-recomp",
     "project_url": "https://github.com/Azzulin/FEW-Recomp",
     "name": "Fire Emblem Warriors (Nintendo Switch) / FEW-Recomp",
-    "summary": "Fire Emblem Warriors Recomp",
+    "summary": "Static recompilation of Fire Emblem Warriors (Switch) for Windows x64 and Linux x64. You supply your own game dump.",
     "issue_number": 9131,
     "listed_at": "2026-11-29",
     "original_game": {

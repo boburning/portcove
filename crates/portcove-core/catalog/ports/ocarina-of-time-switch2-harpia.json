@@ -4,7 +4,7 @@
     "id": "ocarina-of-time-switch2-harpia",
     "project_url": "https://github.com/leandromedeirosfelix/HarpiaBr",
     "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Harpia",
-    "summary": "Harpia: recompilação estática nativa para Windows (Vulkan), a partir do seu próprio arquivo do jogo. Baseado no Hookshot (GPL-3.0). / Native static recompilation for Windows, from your own game file.",
+    "summary": "Recompilation of the Nintendo Switch 2 edition of The Legend of Zelda: Ocarina of Time for Windows. You supply your own game dump.",
     "issue_number": 8733,
     "listed_at": "2026-11-29",
     "original_game": {

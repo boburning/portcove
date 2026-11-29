@@ -4,7 +4,7 @@
     "id": "akshardp-xc2-recomp-switch-301",
     "project_url": "https://github.com/AksharDP/xc2-recomp",
     "name": "Xenoblade Chronicles 2 (Switch 3.0.1) / AksharDP XC2 Recomp",
-    "summary": "Static recompilation of Xenoblade Chronicles 2 to native Windows x86-64, with a Vulkan renderer. Game files not included.",
+    "summary": "Static recompilation of Xenoblade Chronicles 2 (Switch 3.0.1) with a setup tool for Windows and a Linux AppImage. You supply your own game dump.",
     "issue_number": 4333,
     "listed_at": "2026-11-29",
     "original_game": {

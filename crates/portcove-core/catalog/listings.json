@@ -9732,7 +9732,7 @@
       "id": "akshardp-xc2-recomp-switch-301",
       "project_url": "https://github.com/AksharDP/xc2-recomp",
       "name": "Xenoblade Chronicles 2 (Switch 3.0.1) / AksharDP XC2 Recomp",
-      "summary": "Static recompilation of Xenoblade Chronicles 2 to native Windows x86-64, with a Vulkan renderer. Game files not included.",
+      "summary": "Static recompilation of Xenoblade Chronicles 2 (Switch 3.0.1) with a setup tool for Windows and a Linux AppImage. You supply your own game dump.",
       "issue_number": 4333,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -29405,7 +29405,7 @@
       "id": "cadence-of-hyrule-silviodiaz-recomp",
       "project_url": "https://github.com/SilvioDiaz/cadence-pc-recomp",
       "name": "Cadence of Hyrule (Switch) / Cadence of Hyrule Recomp",
-      "summary": "Recompilação estática de Cadence of Hyrule para PC (feito por IA, baseado no totk-pc-recomp, em desenvolvimento)",
+      "summary": "AI-assisted static recompilation of Cadence of Hyrule (Switch) for Windows x64. You supply your own game dump.",
       "issue_number": 8719,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -54349,7 +54349,7 @@
       "id": "fast-fusion-sts78721-slowseparation",
       "project_url": "https://github.com/STS78721/SlowSeparation",
       "name": "Fast Fusion (Switch 2) / SlowSeparation",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Setup wizard that builds a native Windows recompilation of Fast Fusion (Switch 2) locally from your own game dump.",
       "issue_number": 8722,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -55866,7 +55866,7 @@
       "id": "fire-emblem-warriors-few-recomp",
       "project_url": "https://github.com/Azzulin/FEW-Recomp",
       "name": "Fire Emblem Warriors (Nintendo Switch) / FEW-Recomp",
-      "summary": "Fire Emblem Warriors Recomp",
+      "summary": "Static recompilation of Fire Emblem Warriors (Switch) for Windows x64 and Linux x64. You supply your own game dump.",
       "issue_number": 9131,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -76765,18 +76765,18 @@
       "id": "links-awakening-2019-awakeningframe-vr",
       "project_url": "https://github.com/simplysanatori/AwakeningFrame",
       "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / AwakeningFrame VR",
-      "summary": "Link's Awakening as a VR tabletop diorama on the Steam Frame, built on LAS Recomp",
+      "summary": "VR port of The Legend of Zelda: Link's Awakening (2019), based on LAS Recomp, for PC VR (SteamVR) on Windows and Linux or the Steam Frame. Requires a VR headset and your own game dump.",
       "issue_number": 8710,
       "listed_at": "2026-11-29",
       "original_game": {
         "format_version": 1,
-        "id": "the-legend-of-zelda-links-awakening-2019",
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
         "evidence_urls": [
           "https://github.com/simplysanatori/AwakeningFrame"
         ],
         "source_editions": []
       },
-      "original_game_title": "The Legend of Zelda: Link's Awakening (2019)",
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -76784,18 +76784,18 @@
       "id": "links-awakening-2019-inside-the-dream",
       "project_url": "https://github.com/jacquesdupontd/zelda-inside-the-dream",
       "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / Inside The Dream",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Recompilation of The Legend of Zelda: Link's Awakening (2019) for Windows, Linux and macOS, based on LAS Recomp, with optional VR. You supply your own game dump.",
       "issue_number": 8711,
       "listed_at": "2026-11-29",
       "original_game": {
         "format_version": 1,
-        "id": "the-legend-of-zelda-links-awakening-2019",
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
         "evidence_urls": [
           "https://github.com/jacquesdupontd/zelda-inside-the-dream"
         ],
         "source_editions": []
       },
-      "original_game_title": "The Legend of Zelda: Link's Awakening (2019)",
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -76803,18 +76803,18 @@
       "id": "links-awakening-2019-las-recomp-no-avx2",
       "project_url": "https://github.com/guisaifora-lab/LASRecomp",
       "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / LAS Recomp No-AVX2 Edition",
-      "summary": "Static recompilation of Link's Awakening (Switch) to native macOS, Windows and Linux. Without the need for AVX2",
+      "summary": "Fork of LAS Recomp (Link's Awakening, 2019) built for x86-64 CPUs without AVX2. You supply your own game dump.",
       "issue_number": 8716,
       "listed_at": "2026-11-29",
       "original_game": {
         "format_version": 1,
-        "id": "the-legend-of-zelda-links-awakening-2019",
+        "id": "the-legend-of-zelda-links-awakening-2019-switch",
         "evidence_urls": [
           "https://github.com/guisaifora-lab/LASRecomp"
         ],
         "source_editions": []
       },
-      "original_game_title": "The Legend of Zelda: Link's Awakening (2019)",
+      "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)",
       "platforms": [],
       "availability": "unknown"
     },
@@ -80863,7 +80863,7 @@
       "id": "mario-tennis-fever-rafael-fj-mtf-recomp",
       "project_url": "https://github.com/rafael-fj/mtf-recompiled",
       "name": "Mario Tennis Fever (Switch 2) / MTF Recomp",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Static recompilation of Mario Tennis Fever (Switch 2) for Windows, with experimental Linux support. You supply your own game dump.",
       "issue_number": 8721,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -81318,7 +81318,7 @@
       "id": "marvel-ultimate-alliance-3-silviodiaz-recomp",
       "project_url": "https://github.com/SilvioDiaz/mua3-pc-recomp",
       "name": "Marvel Ultimate Alliance 3: The Black Order (Switch) / MUA3 Recomp (SilvioDiaz)",
-      "summary": "Recompilação estática de Marvel Ultimate Alliance 3 para PC (feito por IA, baseado no totk-pc-recomp, em desenvolvimento)",
+      "summary": "AI-assisted static recompilation of Marvel Ultimate Alliance 3: The Black Order (Switch) for Windows. The upstream says the game is not playable yet.",
       "issue_number": 8723,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -86801,8 +86801,8 @@
     {
       "id": "monster-hunter-tri-kiridor123-oceantri",
       "project_url": "https://github.com/Kiridor123/OceanTriRecomp-Android",
-      "name": "Monster Hunter Tri (Wii) / OceanTriRecomp Android & Linux",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "name": "Monster Hunter Tri / Project Moga (Kiridor123)",
+      "summary": "Project Moga: a fork of OceanTriRecomp for Monster Hunter Tri (Wii), with Windows x64, Linux AppImage and Android builds. You supply your own disc.",
       "issue_number": 8745,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -94567,7 +94567,7 @@
       "id": "ocarina-of-time-switch2-harpia",
       "project_url": "https://github.com/leandromedeirosfelix/HarpiaBr",
       "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Harpia",
-      "summary": "Harpia: recompilação estática nativa para Windows (Vulkan), a partir do seu próprio arquivo do jogo. Baseado no Hookshot (GPL-3.0). / Native static recompilation for Windows, from your own game file.",
+      "summary": "Recompilation of the Nintendo Switch 2 edition of The Legend of Zelda: Ocarina of Time for Windows. You supply your own game dump.",
       "issue_number": 8733,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -103189,7 +103189,7 @@
       "id": "pokemon-legends-z-a-lumiose-online-linuxopt",
       "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",
       "name": "Pokémon Legends: Z-A (Switch) / Lumiose Online Linux (linuxopt)",
-      "summary": "This is my own fork of the recomp to be used with Lumiose Online.",
+      "summary": "Linux x86-64 AppImage build of PokeZ-ARecomp for the Lumiose Online multiplayer mod. You supply your own game dump.",
       "issue_number": 8714,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -103208,7 +103208,7 @@
       "id": "pokemon-legends-z-a-monzamac-lucabravi",
       "project_url": "https://github.com/lucabravi/MonZaMac",
       "name": "Pokémon Legends: Z-A (Switch) / MonZaMac",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Native macOS (Apple Silicon) port of Pokémon Legends: Z-A built from PokeZ-ARecomp. You supply your own game dump.",
       "issue_number": 8713,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -131455,7 +131455,7 @@
       "id": "super-mario-rpg-switch-nit3h8wk-linux-recomp",
       "project_url": "https://github.com/Nit3H8wk/smrpg-recompiled-linux",
       "name": "Super Mario RPG (2023 Switch) / SMRPG Recomp Linux (Nit3H8wk)",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "Linux AppImage recompilation of Super Mario RPG (2023, Switch). You supply your own game dump.",
       "issue_number": 8708,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -143854,7 +143854,7 @@
       "id": "totk-seregasmith-linux-arm64",
       "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
       "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Linux ARM64",
-      "summary": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Linux ARM, with a Vulkan renderer. Game files not included.",
+      "summary": "Linux build of a Tears of the Kingdom recompilation, with ARM64 and x86-64 AppImages. You supply your own game dump.",
       "issue_number": 8726,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -157678,7 +157678,7 @@
       "id": "yugioh-capsule-monster-coliseum-jonaslouras",
       "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
       "name": "Yu-Gi-Oh! Capsule Monster Coliseum (PS2) / jonaslouras Recomp",
-      "summary": "WIP PC port of Yu-Gi-Oh! Capsule Monster Coliseum (PS2, PAL) via PS2Recomp static recompilation. Boots + menus work, ~47/60 fps. Help wanted: speed (GPU backend/VU1), play-testing, audio, widescreen. No game data included.",
+      "summary": "PS2Recomp-based source route for Yu-Gi-Oh! Capsule Monster Coliseum (PS2) on Windows: you export a function map and build it yourself from your own disc. The small release executable is not the documented build.",
       "issue_number": 8811,
       "listed_at": "2026-11-29",
       "original_game": {
