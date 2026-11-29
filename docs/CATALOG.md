@@ -6199,8 +6199,8 @@ The combining job also keeps its inspection receipts as a 14-day
 `listing-facts-inspections-<run id>-<attempt>` artifact. The repository's
 Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
 entries. When the cache misses, the next deriving run restores the newest
-unexpired receipts artifact from one of this workflow's ten most recent `main`
-runs. It checks the archive against the digest GitHub records for the
+unexpired receipts artifact from one of this workflow's 30 most recent
+scheduled or dispatched runs of this repository's `main`. It checks the archive against the digest GitHub records for the
 artifact. `attach-inspections` then validates the receipts under the same
 rules as cached ones.
 
@@ -6641,12 +6641,12 @@ records a time ahead of the clock, the job files
 the job, whose next batch is the remedy. Every job and every step has a
 finite timeout, and each job's timeout is at least the sum of its steps', so
 a slow step fails inside the job and the stop assessment still runs. These
-are harness budgets, not limits on what lands: the plan job 130 minutes (the
+are harness budgets, not limits on what lands: the plan job 135 minutes (the
 CLI build 30, the plan 30); each `inspect` shard the hosted job's 360-minute
 limit, with the worker's deadline set to that limit less the shard's other
 steps (330 minutes); each `reproduce` shard 125 minutes, the sum of its
 steps, whose reproduction step (90) outlasts the shared
-`reproductionDeadlineMinutes` (85); `combine` 80; `decide` 120; the deliver
+`reproductionDeadlineMinutes` (85); `combine` 82; `decide` 120; the deliver
 job 45; `merge` 45; `gate` 20; `notify` 30.
 
 When a stop issue cannot be filed (a spent quota, the step's deadline),

@@ -4257,7 +4257,9 @@ void test("the workflow retains inspections independently and binds reuse to the
           name?: string;
           if?: string;
           run?: string;
-          with?: { path?: string; key?: string };
+          uses?: string;
+          "continue-on-error"?: boolean;
+          with?: { path?: string; key?: string; name?: string; "retention-days"?: number };
         }[];
       }
     >;
@@ -4291,6 +4293,39 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.match(saved?.if ?? "", /env\.DRY_RUN != 'true'/u);
   const generate = combine!.steps.findIndex((step) => step.id === "generate");
   assert.ok(saved && combine!.steps.indexOf(saved) < generate);
+  // The cache can be evicted; the same receipts are kept as a run artifact and
+  // restored by exact name, only from this repository's own main runs, before
+  // the sealed-proposal recovery, and moved into place only when complete.
+  const kept = combine!.steps.find(
+    (step) => step.name === "Keep completed inspections where cache eviction cannot reach them",
+  );
+  const fromArtifact = prepare.steps.find(
+    (step) =>
+      step.name === "Restore retained inspections from an earlier run when the cache was evicted",
+  );
+  assert.ok(kept && fromArtifact);
+  assert.match(kept.uses ?? "", /^actions\/upload-artifact@[0-9a-f]{40}$/u);
+  assert.match(kept.if ?? "", /env\.DRY_RUN != 'true'/u);
+  assert.equal(kept.with?.path, restored?.with?.path);
+  assert.equal(
+    kept.with?.name,
+    "listing-facts-inspections-${{ github.run_id }}-${{ github.run_attempt }}",
+  );
+  assert.ok(combine!.steps.indexOf(kept) < generate);
+  assert.equal(fromArtifact["continue-on-error"], true);
+  assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(fromArtifact));
+  assert.ok(prepare.steps.indexOf(fromArtifact) < prepare.steps.indexOf(recovery));
+  const lookup = fromArtifact.run ?? "";
+  assert.match(
+    lookup,
+    /^set -euo pipefail\ntarget="\$WORK\/inspection-receipts\/facts\.json"\nif \[ -s "\$target" \]; then exit 0; fi/u,
+  );
+  assert.match(lookup, /runs\?branch=main/u);
+  assert.match(lookup, /\.head_branch == \\"main\\"/u);
+  assert.match(lookup, /\.head_repository\.full_name == \\"\$GITHUB_REPOSITORY\\"/u);
+  assert.match(lookup, /artifacts\?name=listing-facts-inspections-\$run-\$attempt/u);
+  assert.match(lookup, /"\$actual" != "\$digest"/u);
+  assert.match(lookup, /mv "\$RUNNER_TEMP\/inspections\/facts\.json" "\$target"/u);
   assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",

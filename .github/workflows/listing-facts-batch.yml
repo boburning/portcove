@@ -443,22 +443,31 @@ jobs:
           mkdir -p "$WORK/inspection-receipts" "$RUNNER_TEMP/inspections"
           # A run keeps hundreds of shard artifacts, so look the receipts up by
           # their exact name, newest attempt first.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=10" \
-            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .head_branch == \"main\") | \"\\(.id) \\(.run_attempt)\"")
+          # Only this repository's own main runs, so no other ref or fork can plant
+          # receipts; this run's own earlier attempts come first after a re-run.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30" \
+            --jq ".workflow_runs[] | select(.head_branch == \"main\" and .head_repository.full_name == \"$GITHUB_REPOSITORY\" and (.event == \"schedule\" or .event == \"workflow_dispatch\")) | select(.id != $GITHUB_RUN_ID or .run_attempt > 1) | \"\\(.id) \\(if .id == $GITHUB_RUN_ID then .run_attempt - 1 else .run_attempt end)\"") || runs=""
           while read -r run attempts; do
             [ -n "$run" ] || continue
             for attempt in $(seq "$attempts" -1 1); do
               artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=listing-facts-inspections-$run-$attempt" \
-                --jq '[.artifacts[] | select(.expired | not)] | first | select(. != null) | "\(.id) \(.digest)"')
+                --jq '[.artifacts[] | select(.expired | not)] | first | select(. != null) | "\(.id) \(.digest)"') || continue
               [ -n "$artifact" ] || continue
               read -r id digest <<< "$artifact"
-              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/inspections/a.zip"
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/inspections/a.zip" || continue
               actual="sha256:$(sha256sum "$RUNNER_TEMP/inspections/a.zip" | cut -d' ' -f1)"
               if [ "$actual" != "$digest" ]; then
                 echo "::warning::Retained inspections of run $run did not match their recorded digest."
                 continue
               fi
-              unzip -p "$RUNNER_TEMP/inspections/a.zip" facts.json > "$target"
+              # Extract beside the target and move it in whole, so a failed
+              # extraction never leaves a partial file that skips the recovery.
+              if ! unzip -p "$RUNNER_TEMP/inspections/a.zip" facts.json > "$RUNNER_TEMP/inspections/facts.json" ||
+                [ ! -s "$RUNNER_TEMP/inspections/facts.json" ]; then
+                echo "::warning::Retained inspections of run $run could not be extracted."
+                continue
+              fi
+              mv "$RUNNER_TEMP/inspections/facts.json" "$target"
               echo "Restored retained inspections from run $run attempt $attempt (artifact $id)."
               exit 0
             done
