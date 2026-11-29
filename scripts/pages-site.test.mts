@@ -2311,3 +2311,102 @@ void test("every curl attempt is charged, so retries cannot exceed the budget (f
   });
   rmSync(base, { recursive: true, force: true });
 });
+
+void test("a pin reserves its whole publication before opening a draft and never leaves one behind (finding 7)", async () => {
+  const { createServer } = await import("node:http");
+  const calls: string[] = [];
+  let failUpload = false;
+  const server = createServer((request, response) => {
+    const route = `${request.method} ${(request.url ?? "").split("?")[0]}`;
+    calls.push(route);
+    request.resume();
+    request.on("end", () => {
+      if (route === "POST /repos/boburning/portcove/releases") {
+        const { port } = server.address() as { port: number };
+        response.writeHead(201, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            id: 7,
+            upload_url: `http://127.0.0.1:${port}/uploads/7/assets{?name,label}`,
+          }),
+        );
+      } else if (route === "POST /uploads/7/assets") {
+        response.writeHead(failUpload ? 500 : 201, { "content-type": "application/json" });
+        response.end("{}");
+      } else if (route === "PATCH /repos/boburning/portcove/releases/7") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end("{}");
+      } else if (route === "DELETE /repos/boburning/portcove/releases/7") {
+        response.writeHead(204);
+        response.end();
+      } else {
+        response.writeHead(404);
+        response.end("{}");
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  const module = path.resolve(import.meta.dirname, "pages-site.mts");
+  const base = mkdtempSync(path.join(os.tmpdir(), "pages-pin-budget-"));
+  const archive = path.join(base, "generation.tar.gz");
+  writeFileSync(archive, "archive");
+  const publish = async (limit: number, spent: number) => {
+    calls.length = 0;
+    const temp = mkdtempSync(path.join(base, "job-"));
+    writeFileSync(path.join(temp, "pages-api-budget.json"), JSON.stringify({ calls: spent }));
+    return runAsync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { publishPin } = await import(${JSON.stringify(module)}); await publishPin(${JSON.stringify("a".repeat(64))}, ${JSON.stringify(archive)}, "<!-- m -->", "note");`,
+      ],
+      {
+        cwd: base,
+        env: {
+          ...process.env,
+          GITHUB_API_URL: `http://127.0.0.1:${port}`,
+          GH_TOKEN: "x",
+          RUNNER_TEMP: temp,
+          PORTCOVE_PAGES_EVIDENCE_BUDGET: String(limit),
+        },
+      },
+    );
+  };
+  try {
+    // Near the limit: three calls left of the four a pin may need. No draft.
+    const near = await publish(10, 7);
+    assert.notEqual(near.status, 0);
+    assert.match(
+      near.output,
+      /POINTER_EVIDENCE_DEFERRED: the pin of a{64} needs 4 GitHub API calls and this job has 3 of 10 left/u,
+    );
+    assert.deepEqual(calls, []);
+    // Exactly enough: draft, asset, publish.
+    const done = await publish(10, 6);
+    assert.equal(done.status, 0, done.output);
+    assert.deepEqual(calls, [
+      "POST /repos/boburning/portcove/releases",
+      "POST /uploads/7/assets",
+      "PATCH /repos/boburning/portcove/releases/7",
+    ]);
+    // A failed upload deletes its draft with the reserved fourth call.
+    failUpload = true;
+    const failed = await publish(10, 6);
+    assert.notEqual(failed.status, 0);
+    assert.deepEqual(calls, [
+      "POST /repos/boburning/portcove/releases",
+      "POST /uploads/7/assets",
+      "DELETE /repos/boburning/portcove/releases/7",
+    ]);
+  } finally {
+    server.close();
+    rmSync(base, { recursive: true, force: true });
+  }
+  // pin-sync propagates a deferral instead of reducing it to a warning.
+  assert.match(
+    readFileSync(module, "utf8"),
+    /if \(error instanceof PagesStateError && error\.code === "POINTER_EVIDENCE_DEFERRED"\)\s+throw error;\s+\/\/ A chosen pin older/u,
+  );
+});

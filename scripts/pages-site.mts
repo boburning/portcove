@@ -1489,6 +1489,16 @@ export class ApiBudget {
   get local() {
     return this.charged;
   }
+  /** Refuses up front when `count` more calls would exceed the limit, so a
+   * multi-call mutation never starts without the calls to finish it. */
+  reserve(count: number, label: string) {
+    const remaining = this.limit - this.spent;
+    if (count > remaining)
+      throw new PagesStateError(
+        "POINTER_EVIDENCE_DEFERRED",
+        `${label} needs ${count} GitHub API calls and this job has ${Math.max(0, remaining)} of ${this.limit} left`,
+      );
+  }
   charge(label: string, enforce = true) {
     const spent = this.spent;
     if (enforce && spent >= this.limit)
@@ -2443,8 +2453,20 @@ async function pinReleases() {
   return releases;
 }
 
-/** Publishes a pin release: draft, asset, then publish (immutable releases). */
-async function publishPin(generation: string, archive: string, marker: string, note: string) {
+/** Calls one pin publication may make: create the draft, upload the asset,
+ * publish, and delete the draft if either of the last two fails. */
+export const pinPublicationCalls = 4;
+
+/** Publishes a pin release: draft, asset, then publish (immutable releases).
+ * Every call is reserved before the draft exists, and a draft whose upload or
+ * publication fails is deleted, so no unresumable draft is left behind. */
+export async function publishPin(
+  generation: string,
+  archive: string,
+  marker: string,
+  note: string,
+) {
+  apiBudget().reserve(pinPublicationCalls, `the pin of ${generation}`);
   const release = (await releaseApi("POST", `/repos/${repository}/releases`, {
     tag_name: pinTag(generation),
     target_commitish: "main",
@@ -2455,13 +2477,20 @@ async function publishPin(generation: string, archive: string, marker: string, n
     make_latest: "false",
   }))!;
   const id = Number(release.id);
-  await releaseApi(
-    "POST",
-    `https://uploads.github.com/repos/${repository}/releases/${id}/assets?name=${pinAsset(generation)}`,
-    readFileSync(archive),
-    { "content-type": "application/gzip" },
-  );
-  await releaseApi("PATCH", `/repos/${repository}/releases/${id}`, { draft: false });
+  // GitHub names the upload endpoint in the release (an RFC 6570 template).
+  const upload =
+    typeof release.upload_url === "string"
+      ? release.upload_url.replace(/\{[^}]*\}$/u, "")
+      : `https://uploads.github.com/repos/${repository}/releases/${id}/assets`;
+  try {
+    await releaseApi("POST", `${upload}?name=${pinAsset(generation)}`, readFileSync(archive), {
+      "content-type": "application/gzip",
+    });
+    await releaseApi("PATCH", `/repos/${repository}/releases/${id}`, { draft: false });
+  } catch (error) {
+    await releaseApi("DELETE", `/repos/${repository}/releases/${id}`).catch(() => undefined);
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -3249,6 +3278,9 @@ async function main(argv: string[]) {
           );
           created.push(pinTag(pin.generation));
         } catch (error) {
+          // A budget deferral stays typed and fails the job (PH-19).
+          if (error instanceof PagesStateError && error.code === "POINTER_EVIDENCE_DEFERRED")
+            throw error;
           // A chosen pin older than its artifacts' 90 days cannot be created.
           summary(`::warning::Pin for ${pin.generation} was not created: ${errorMessage(error)}`);
         } finally {
