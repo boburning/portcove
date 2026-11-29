@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "hotel-mario",
-      "evidence_urls": ["https://github.com/antonretro/HotelMario-Decomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/antonretro/HotelMario-Decomp",
+        "https://github.com/antonretro/HotelMario-Decomp/blob/643b1ec1117f9f42fa279f640f4566b5fa0e410b/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "hotel-mario-philips-cdi-europe-bin-sha1-8d671f7b",
+          "title": "Hotel Mario (Philips CD-i Europe, BIN SHA-1 8d671f7bc729ed8d6a07d1d40ba48cbc9530bd30)",
+          "system": "philips-cd-i",
+          "evidence_urls": [
+            "https://github.com/antonretro/HotelMario-Decomp/blob/643b1ec1117f9f42fa279f640f4566b5fa0e410b/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hotel Mario",
     "artwork": {

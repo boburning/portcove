@@ -39,14 +39,19 @@
     "original_game": {
       "format_version": 1,
       "id": "fist-of-the-north-star-lost-paradise",
-      "evidence_urls": ["https://github.com/ItalianKuze/port-ga-gotoku"],
+      "evidence_urls": [
+        "https://github.com/ItalianKuze/port-ga-gotoku",
+        "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md",
+        "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+      ],
       "source_editions": [
         {
           "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12781-v0100",
-          "title": "Fist of the North Star: Lost Paradise (PlayStation 4, USA, CUSA12781 v01.00)",
+          "title": "Fist of the North Star: Lost Paradise (PlayStation 4 Europe, CUSA12781 v01.00)",
           "system": "playstation-4",
           "evidence_urls": [
-            "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md"
+            "https://github.com/ItalianKuze/port-ga-gotoku/blob/7cae201a4d4dd65a93db60be8dd3f7b8f7fcba05/README.md",
+            "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
           ]
         }
       ]

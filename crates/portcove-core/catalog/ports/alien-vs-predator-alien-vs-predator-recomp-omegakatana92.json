@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "alien-vs-predator",
-      "evidence_urls": ["https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-",
+        "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "alien-vs-predator-cps2-avsp",
+          "title": "Alien vs. Predator (CPS-2 Europe 940520, avsp)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Alien vs. Predator"
   }

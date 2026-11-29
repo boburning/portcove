@@ -31,8 +31,24 @@
     "original_game": {
       "format_version": 1,
       "id": "r4-ridge-racer-type-4",
-      "evidence_urls": ["https://github.com/tetrisgm/RidgeRacerType4Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tetrisgm/RidgeRacerType4Recomp",
+        "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/README.md",
+        "https://api.github.com/repositories/1388401672",
+        "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/DISC.md"
+      ],
+      "source_editions": [
+        {
+          "id": "r4-ridge-racer-type-4-playstation-usa-slus-00797",
+          "title": "R4: Ridge Racer Type 4 (PlayStation USA, SLUS-00797)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/README.md",
+            "https://api.github.com/repositories/1388401672",
+            "https://github.com/RidgeRacerForever/RidgeRacerType4Modernized/blob/8e4e218d32294335951cc589a44096bd6935b931/DISC.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
