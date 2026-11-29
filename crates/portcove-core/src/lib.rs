@@ -157,6 +157,7 @@ mod provider_browse;
 mod provider_client;
 pub use provider_binding::ModProviderBinding;
 mod installation_reclamation;
+mod provider_artwork;
 mod provider_http;
 mod provider_install;
 mod provider_update;
@@ -228,9 +229,9 @@ mod windows_user_access;
 mod zip_read;
 
 pub use acquisition_restriction::{
-    AcquisitionRestriction, ReconsiderCondition, RestrictedArtifact, RestrictedComponent,
-    RestrictedOperation, RestrictionCarrier, RestrictionEffect, RestrictionReason,
-    RestrictionScope,
+    AcquisitionRestriction, DownloadHoldExtent, DownloadHoldSummary, ReconsiderCondition,
+    RestrictedArtifact, RestrictedComponent, RestrictedOperation, RestrictionCarrier,
+    RestrictionEffect, RestrictionReason, RestrictionScope,
 };
 pub use activity_diagnostics::{ActivityDiagnostic, DiagnosticStream};
 pub use adapter::{Adapter, AdapterRegistry, LaunchSpecRequest};

@@ -33,6 +33,8 @@ mod mod_file_commands;
 mod mod_original_commands;
 mod mod_setup_commands;
 mod organization_commands;
+#[cfg(test)]
+mod outbound_inventory;
 mod output_location;
 mod portable_saves_commands;
 mod preparation;
@@ -51,6 +53,7 @@ mod transport;
 mod webview_boundary;
 #[cfg(feature = "native-compatibility-qualification")]
 mod webview_boundary_qualification;
+mod webview_environment;
 mod windows_installation;
 
 use transport::{
@@ -2798,12 +2801,16 @@ fn resolve_source_evidence_url(
         .map_err(Into::into)
 }
 
+/// The player-facing privacy explanation linked from Settings.
+const PRIVACY_URL: &str = "https://github.com/boburning/portcove/blob/main/docs/PRIVACY.md";
+
 fn validate_external_url(service: &PortcoveService, url: &str) -> DesktopResult<()> {
     let known = matches!(
         url,
         "https://github.com/boburning/portcove"
             | "https://github.com/login/device"
             | "https://github.com/boburning/portcove/blob/main/docs/UPGRADING.md#upgrade-portcove"
+            | PRIVACY_URL
     ) || service.is_reviewed_resource_url(url)?;
     if !known {
         return Err(PortcoveError::usage(
@@ -3057,7 +3064,12 @@ pub fn run() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let context = startup_context::new();
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut context = startup_context::new();
+    // Windows creates the main window in setup with Portcove's WebView2
+    // environment, which disables WebView2 crash uploads (see webview_environment).
+    #[cfg(windows)]
+    let deferred_main_window = webview_environment::defer_main_window(context.config_mut());
     #[cfg(any(windows, target_os = "linux"))]
     if let Err(message) = runtime_support::check(
         context
@@ -3279,6 +3291,9 @@ pub fn run() -> std::process::ExitCode {
             artwork::get_companion_cover_thumbnail,
             artwork::get_collection_cover_thumbnail,
             artwork::get_catalog_media_thumbnail,
+            artwork::get_provider_artwork_thumbnail,
+            artwork::get_artwork_downloads,
+            artwork::set_artwork_downloads,
             artwork::import_artwork,
             artwork::preview_local_artwork,
             artwork::set_background_artwork_framing,
@@ -3432,6 +3447,10 @@ pub fn run() -> std::process::ExitCode {
         .setup(move |app| {
             #[cfg(feature = "native-compatibility-qualification")]
             webview_boundary_qualification::validate_fixture()?;
+            #[cfg(windows)]
+            if let Some(config) = &deferred_main_window {
+                webview_environment::create_main_window(app.handle(), config)?;
+            }
             if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
                 window.set_focus()?;
             }

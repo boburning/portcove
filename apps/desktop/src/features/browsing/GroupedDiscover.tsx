@@ -1,4 +1,5 @@
 import { focusableControls } from "../../focus";
+import { ProjectStarsBadge } from "./ProjectStars";
 import { VirtualCollectionRows } from "./VirtualCollectionRows";
 import { ImplementationFacts } from "./ImplementationFacts";
 import { useGameComparison } from "../recommendations/use-game-comparison";
@@ -1202,6 +1203,8 @@ function DiscoverGameObservation({
               />
             </p>
           )}
+          {/* One attributed implementation; a game never shows a summed count. */}
+          <ProjectStarsBadge port={first} />
           <BrowsePortObservationsContent
             t={t}
             port={first}

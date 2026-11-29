@@ -242,6 +242,7 @@ export function ReadOnlyModProviderBrowser({
       }
       providerLabel={providerName}
       active={active}
+      generation={generation}
     />
   );
 }
@@ -683,6 +684,7 @@ export function ModProviderBrowser({
             action={rowAction}
             providerLabel={providerName}
             active={active && browsing && !review && !project}
+            generation={generation}
           />
         )}
       </div>
@@ -696,7 +698,7 @@ export function ModProviderBrowser({
           <h4 ref={detailHeading} tabIndex={-1} className="font-semibold">
             <bdi>{project.name}</bdi>
           </h4>
-          <ModArtwork project={project} />
+          <ModArtwork project={project} generation={generation} active={active} />
           {project.submitter && (
             <p>
               <Trans
