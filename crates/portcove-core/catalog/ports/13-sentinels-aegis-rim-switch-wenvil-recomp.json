@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "13-sentinels-aegis-rim-switch-wenvil-recomp",
+    "project_url": "https://github.com/WenVil/13SentinelsRecomp",
+    "name": "13 Sentinels: Aegis Rim (Switch) / 13SentinelsRecomp",
+    "summary": "13 Sentinels: Aegis Rim (Switch) static recompilation for PC",
+    "issue_number": 8706,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "13-sentinels-aegis-rim",
+      "evidence_urls": ["https://github.com/WenVil/13SentinelsRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "13 Sentinels: Aegis Rim"
+  }
+}

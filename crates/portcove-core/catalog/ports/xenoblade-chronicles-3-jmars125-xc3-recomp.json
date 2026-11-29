@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "xenoblade-chronicles-3-jmars125-xc3-recomp",
+    "project_url": "https://github.com/jmars125/xc3-recomp",
+    "name": "Xenoblade Chronicles 3 (Switch) / XC3 Recomp (jmars125)",
+    "summary": "Static recompilation of Xenoblade Chronicles 3 to PC",
+    "issue_number": 8717,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "xenoblade-chronicles-3",
+      "evidence_urls": ["https://github.com/jmars125/xc3-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Xenoblade Chronicles 3"
+  }
+}

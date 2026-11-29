@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "links-awakening-2019-inside-the-dream",
+    "project_url": "https://github.com/jacquesdupontd/zelda-inside-the-dream",
+    "name": "The Legend of Zelda: Link's Awakening (2019 Switch) / Inside The Dream",
+    "summary": "Recompilation of The Legend of Zelda: Link's Awakening (2019) for Windows, Linux and macOS, based on LAS Recomp, with optional VR. You supply your own game dump.",
+    "issue_number": 8711,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-links-awakening-2019-switch",
+      "evidence_urls": ["https://github.com/jacquesdupontd/zelda-inside-the-dream"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Link's Awakening (2019 Switch)"
+  }
+}

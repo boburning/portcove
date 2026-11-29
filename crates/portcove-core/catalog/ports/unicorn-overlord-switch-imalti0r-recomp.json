@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "unicorn-overlord-switch-imalti0r-recomp",
+    "project_url": "https://github.com/imalti0r/uo-pc-recomp",
+    "name": "Unicorn Overlord (Switch) / Unicorn Overlord PC Recomp (imalti0r)",
+    "summary": "Unicorn Overlord 1.05 on Windows: static recompilation with a Vulkan renderer, DLSS/FSR output scaling and a setup that builds the game from your own files. Game files not included.",
+    "issue_number": 8720,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "unicorn-overlord",
+      "evidence_urls": ["https://github.com/imalti0r/uo-pc-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Unicorn Overlord"
+  }
+}
