@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ace-combat-6-fires-of-liberation",
-      "evidence_urls": ["https://github.com/Dipshet/GracemeriaRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Dipshet/GracemeriaRecomp",
+        "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "ace-combat-6-fires-of-liberation-xbox-360-north-america",
+          "title": "Ace Combat 6: Fires of Liberation (Xbox 360 North America, 4E4D07D1)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ace Combat 6: Fires of Liberation"
   }

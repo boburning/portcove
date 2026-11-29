@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "aliens-versus-predator-extinction",
-      "evidence_urls": ["https://github.com/Adolini1715/AVP-Extinction-Port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Adolini1715/AVP-Extinction-Port",
+        "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "aliens-versus-predator-extinction-xbox-usa",
+          "title": "Aliens versus Predator: Extinction (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Aliens versus Predator: Extinction"
   }

@@ -7477,9 +7477,19 @@
         "format_version": 1,
         "id": "bmx-xxx",
         "evidence_urls": [
-          "https://github.com/abilliontokens/bmx-xxx-recomp"
+          "https://github.com/abilliontokens/bmx-xxx-recomp",
+          "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "bmx-xxx-xbox-usa",
+            "title": "BMX XXX (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "BMX XXX",
       "platforms": [],
@@ -8349,9 +8359,19 @@
         "format_version": 1,
         "id": "ace-combat-6-fires-of-liberation",
         "evidence_urls": [
-          "https://github.com/Dipshet/GracemeriaRecomp"
+          "https://github.com/Dipshet/GracemeriaRecomp",
+          "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ace-combat-6-fires-of-liberation-xbox-360-north-america",
+            "title": "Ace Combat 6: Fires of Liberation (Xbox 360 North America, 4E4D07D1)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Ace Combat 6: Fires of Liberation",
       "platforms": [],
@@ -8726,9 +8746,19 @@
         "format_version": 1,
         "id": "aliens-versus-predator-extinction",
         "evidence_urls": [
-          "https://github.com/Adolini1715/AVP-Extinction-Port"
+          "https://github.com/Adolini1715/AVP-Extinction-Port",
+          "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "aliens-versus-predator-extinction-xbox-usa",
+            "title": "Aliens versus Predator: Extinction (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Aliens versus Predator: Extinction",
       "platforms": [],
@@ -19342,9 +19372,27 @@
         "format_version": 1,
         "id": "amped-2",
         "evidence_urls": [
-          "https://github.com/Nico-D-eu/RE-Amped2"
+          "https://github.com/Nico-D-eu/RE-Amped2",
+          "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "amped-2-xbox-usa",
+            "title": "Amped 2 (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
+            ]
+          },
+          {
+            "id": "amped-2-xbox-europe-australia",
+            "title": "Amped 2 (Xbox Europe/Australia)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Nico-D-eu/RE-Amped2/blob/14631247c716e50bc2102942a99ee6b3a56bb6b3/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Amped 2",
       "platforms": [],
@@ -19994,9 +20042,19 @@
         "format_version": 1,
         "id": "the-suffering",
         "evidence_urls": [
-          "https://github.com/Anthonyp85/TheSuffering-Recomp"
+          "https://github.com/Anthonyp85/TheSuffering-Recomp",
+          "https://github.com/Anthonyp85/TheSuffering-Recomp/blob/a420434d2f445c79a4336ff47686e61eb078e271/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-suffering-xbox-usa-4d570015",
+            "title": "The Suffering (Xbox USA, 4D570015)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Anthonyp85/TheSuffering-Recomp/blob/a420434d2f445c79a4336ff47686e61eb078e271/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Suffering",
       "platforms": [],
@@ -20068,9 +20126,19 @@
         "format_version": 1,
         "id": "auto-modellista",
         "evidence_urls": [
-          "https://github.com/apexJCL/automodellista-recomp"
+          "https://github.com/apexJCL/automodellista-recomp",
+          "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "auto-modellista-xbox-region-free-v2",
+            "title": "Auto Modellista (Xbox region-free, version 2)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Auto Modellista",
       "platforms": [],
@@ -20087,9 +20155,19 @@
         "format_version": 1,
         "id": "blinx-the-time-sweeper",
         "evidence_urls": [
-          "https://github.com/apexJCL/blinx1-recomp"
+          "https://github.com/apexJCL/blinx1-recomp",
+          "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "blinx-the-time-sweeper-xbox-ntsc-u-v6",
+            "title": "Blinx: The Time Sweeper (Xbox NTSC-U, version 6)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Blinx: The Time Sweeper",
       "platforms": [],
@@ -20106,9 +20184,19 @@
         "format_version": 1,
         "id": "blinx-2-masters-of-time-and-space",
         "evidence_urls": [
-          "https://github.com/apexJCL/blinx2-recomp"
+          "https://github.com/apexJCL/blinx2-recomp",
+          "https://github.com/apexJCL/blinx2-recomp/blob/93154468e0f6386e2df0410a9203e279f5c087e2/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "blinx-2-masters-of-time-and-space-xbox-region-free-v1",
+            "title": "Blinx 2: Masters of Time & Space (Xbox region-free, version 1)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/blinx2-recomp/blob/93154468e0f6386e2df0410a9203e279f5c087e2/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Blinx 2: Masters of Time & Space",
       "platforms": [],
@@ -20125,9 +20213,23 @@
         "format_version": 1,
         "id": "jet-set-radio-future",
         "evidence_urls": [
-          "https://github.com/apexJCL/jsrf-recomp"
+          "https://github.com/apexJCL/jsrf-recomp",
+          "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/README.md",
+          "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/game.toml",
+          "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/native-title-usa.toml"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jet-set-radio-future-xbox-usa-standalone",
+            "title": "Jet Set Radio Future (Xbox USA standalone)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/README.md",
+              "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/game.toml",
+              "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/native-title-usa.toml"
+            ]
+          }
+        ]
       },
       "original_game_title": "Jet Set Radio Future",
       "platforms": [],
@@ -20144,9 +20246,19 @@
         "format_version": 1,
         "id": "kingdom-under-fire-heroes",
         "evidence_urls": [
-          "https://github.com/apexJCL/kuf-recomp"
+          "https://github.com/apexJCL/kuf-recomp",
+          "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kingdom-under-fire-heroes-xbox-region-free-v1",
+            "title": "Kingdom Under Fire: Heroes (Xbox region-free, version 1)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Kingdom Under Fire: Heroes",
       "platforms": [],
@@ -20163,9 +20275,19 @@
         "format_version": 1,
         "id": "ssx-3",
         "evidence_urls": [
-          "https://github.com/apexJCL/ssx3-recomp"
+          "https://github.com/apexJCL/ssx3-recomp",
+          "https://github.com/apexJCL/ssx3-recomp/blob/41556de11be3d75ec25642f1ff9500114282e7e1/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ssx-3-xbox-ntsc-u-v1",
+            "title": "SSX 3 (Xbox NTSC-U, version 1)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/apexJCL/ssx3-recomp/blob/41556de11be3d75ec25642f1ff9500114282e7e1/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "SSX 3",
       "platforms": [],
@@ -20679,9 +20801,19 @@
         "format_version": 1,
         "id": "army-of-two",
         "evidence_urls": [
-          "https://github.com/Genesis5500/ArmyOfTwo-Recomp"
+          "https://github.com/Genesis5500/ArmyOfTwo-Recomp",
+          "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "army-of-two-xbox-360",
+            "title": "Army of Two (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Army of Two",
       "platforms": [],
@@ -30448,9 +30580,19 @@
         "format_version": 1,
         "id": "tony-hawks-underground",
         "evidence_urls": [
-          "https://github.com/cdleveille/thug-pc-port"
+          "https://github.com/cdleveille/thug-pc-port",
+          "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tony-hawks-underground-xbox-usa",
+            "title": "Tony Hawk’s Underground (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tony Hawk's Underground",
       "platforms": [],
@@ -37424,9 +37566,19 @@
         "format_version": 1,
         "id": "marvel-vs-capcom-2",
         "evidence_urls": [
-          "https://github.com/dalves408/mvsc2-recomp"
+          "https://github.com/dalves408/mvsc2-recomp",
+          "https://github.com/dalves408/mvsc2-recomp/blob/7f7d4130914d8cd02b260ebb763e660b70c4c62d/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marvel-vs-capcom-2-xbox-ntsc-u-cc-007",
+            "title": "Marvel vs. Capcom 2 (Xbox NTSC-U, CC-007)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dalves408/mvsc2-recomp/blob/7f7d4130914d8cd02b260ebb763e660b70c4c62d/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Marvel vs. Capcom 2",
       "platforms": [],
@@ -37709,9 +37861,35 @@
         "format_version": 1,
         "id": "dead-or-alive-3",
         "evidence_urls": [
-          "https://github.com/DanimanX/ProjectTenshin"
+          "https://github.com/DanimanX/ProjectTenshin",
+          "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dead-or-alive-3-xbox-japan-3-1",
+            "title": "Dead or Alive 3 (Xbox Japan, 3.1)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+            ]
+          },
+          {
+            "id": "dead-or-alive-3-xbox-usa-3-0",
+            "title": "Dead or Alive 3 (Xbox USA, 3.0)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+            ]
+          },
+          {
+            "id": "dead-or-alive-3-xbox-europe-3-2",
+            "title": "Dead or Alive 3 (Xbox Europe, 3.2)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dead or Alive 3",
       "platforms": [],
@@ -44143,9 +44321,19 @@
         "format_version": 1,
         "id": "donkey-kong-game-boy-1994",
         "evidence_urls": [
-          "https://github.com/gnome41/DK94-SGB"
+          "https://github.com/gnome41/DK94-SGB",
+          "https://github.com/gnome41/DK94-SGB/blob/fbf375587216da8e6739134304b544c01acf98d5/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "donkey-kong-1994-game-boy-world-rev-1",
+            "title": "Donkey Kong (Game Boy World, Rev 1)",
+            "system": "game-boy",
+            "evidence_urls": [
+              "https://github.com/gnome41/DK94-SGB/blob/fbf375587216da8e6739134304b544c01acf98d5/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Donkey Kong (Game Boy, 1994)",
       "platforms": [],
@@ -53911,9 +54099,19 @@
         "format_version": 1,
         "id": "shadow-the-hedgehog",
         "evidence_urls": [
-          "https://github.com/FlyinRabit205/STH-Recompiled"
+          "https://github.com/FlyinRabit205/STH-Recompiled",
+          "https://github.com/FlyinRabit205/STH-Recompiled/blob/d2369d5f31c9b980fa4bb4fbd2c8f4c079b932af/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "shadow-the-hedgehog-xbox-usa",
+            "title": "Shadow the Hedgehog (Xbox USA)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/FlyinRabit205/STH-Recompiled/blob/d2369d5f31c9b980fa4bb4fbd2c8f4c079b932af/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Shadow the Hedgehog",
       "platforms": [],
@@ -67861,9 +68059,19 @@
         "format_version": 1,
         "id": "outrun-2",
         "evidence_urls": [
-          "https://github.com/jcchikikomori/outrun2-xbe-revival"
+          "https://github.com/jcchikikomori/outrun2-xbe-revival",
+          "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "outrun-2-xbox-europe-se-054",
+            "title": "OutRun 2 (Xbox Europe, SE-054)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "OutRun 2",
       "platforms": [],
@@ -69609,9 +69817,19 @@
         "format_version": 1,
         "id": "buffy-the-vampire-slayer",
         "evidence_urls": [
-          "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc"
+          "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc",
+          "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "buffy-the-vampire-slayer-xbox-europe-pal",
+            "title": "Buffy the Vampire Slayer (Xbox Europe PAL)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Buffy the Vampire Slayer",
       "platforms": [],
@@ -74220,9 +74438,19 @@
         "format_version": 1,
         "id": "tenchu-return-from-darkness",
         "evidence_urls": [
-          "https://github.com/Llamapixels/TenchuRFDRecomp"
+          "https://github.com/Llamapixels/TenchuRFDRecomp",
+          "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tenchu-return-from-darkness-xbox-usa-asia",
+            "title": "Tenchu: Return from Darkness (Xbox USA/Asia)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tenchu: Return from Darkness",
       "platforms": [],
@@ -81001,9 +81229,21 @@
         "format_version": 1,
         "id": "midnight-club-los-angeles-complete-edition",
         "evidence_urls": [
-          "https://github.com/KoreanSeats1/MCLA-4iOS"
+          "https://github.com/KoreanSeats1/MCLA-4iOS",
+          "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+          "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "midnight-club-los-angeles-complete-edition-xbox-360-usa",
+            "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360 USA)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+              "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Midnight Club: Los Angeles - Complete Edition",
       "platforms": [],
@@ -81114,9 +81354,19 @@
         "format_version": 1,
         "id": "midnight-club-los-angeles-complete-edition",
         "evidence_urls": [
-          "https://github.com/holdmysocks/rusty-mcla"
+          "https://github.com/holdmysocks/rusty-mcla",
+          "https://github.com/holdmysocks/rusty-mcla/blob/3ed54a19488466b94a0b05ece72df01f2fa1a829/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "midnight-club-los-angeles-complete-edition-xbox-360-usa-europe",
+            "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360 USA/Europe)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/holdmysocks/rusty-mcla/blob/3ed54a19488466b94a0b05ece72df01f2fa1a829/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Midnight Club: Los Angeles Complete Edition",
       "platforms": [],
@@ -88993,9 +89243,19 @@
         "format_version": 1,
         "id": "jurassic-park-the-game-2011-original-mac-steam-edition",
         "evidence_urls": [
-          "https://github.com/NightSightProductions/JPTG-Recomp"
+          "https://github.com/NightSightProductions/JPTG-Recomp",
+          "https://github.com/NightSightProductions/JPTG-Recomp/blob/7d913c41b537c4715cf869708249a979192f11c5/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "jurassic-park-the-game-2011-mac-steam",
+            "title": "Jurassic Park: The Game (2011 Mac Steam release)",
+            "system": "macos",
+            "evidence_urls": [
+              "https://github.com/NightSightProductions/JPTG-Recomp/blob/7d913c41b537c4715cf869708249a979192f11c5/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Jurassic Park: The Game (2011 original Mac Steam edition)",
       "platforms": [],
@@ -89896,9 +90156,19 @@
         "format_version": 1,
         "id": "pokemon-pinball-game-boy-color",
         "evidence_urls": [
-          "https://github.com/nvd123-YT/PokemonPinballRecompiled"
+          "https://github.com/nvd123-YT/PokemonPinballRecompiled",
+          "https://github.com/nvd123-YT/PokemonPinballRecompiled/blob/78165c90e18cf26203f315c2d5d4a0d034f885dc/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "pokemon-pinball-game-boy-color",
+            "title": "Pokémon Pinball (Game Boy Color)",
+            "system": "game-boy-color",
+            "evidence_urls": [
+              "https://github.com/nvd123-YT/PokemonPinballRecompiled/blob/78165c90e18cf26203f315c2d5d4a0d034f885dc/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Pokémon Pinball (Game Boy Color)",
       "platforms": [],
@@ -127938,9 +128208,19 @@
         "format_version": 1,
         "id": "virtual-pro-wrestling-2-deluxe-fan-edition",
         "evidence_urls": [
-          "https://github.com/TanookiStudios/VPW64DeluxeRecomp"
+          "https://github.com/TanookiStudios/VPW64DeluxeRecomp",
+          "https://github.com/TanookiStudios/VPW64DeluxeRecomp/blob/584d4281394a0957cb21131c6fe0294ed3e1b9ef/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "virtual-pro-wrestling-2-deluxe-fan-edition-nintendo-64",
+            "title": "Virtual Pro Wrestling 64 Deluxe (Nintendo 64 fan edition)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/TanookiStudios/VPW64DeluxeRecomp/blob/584d4281394a0957cb21131c6fe0294ed3e1b9ef/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Virtual Pro Wrestling 2 (Deluxe fan edition)",
       "platforms": [],
@@ -128814,9 +129094,19 @@
         "format_version": 1,
         "id": "the-incredible-hulk-2008-xbox-360",
         "evidence_urls": [
-          "https://github.com/TekRantGaming/incredible-hulk-recompiled"
+          "https://github.com/TekRantGaming/incredible-hulk-recompiled",
+          "https://github.com/TekRantGaming/incredible-hulk-recompiled/blob/0460e4b5195ce96fd8149857a3169b9152762364/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-incredible-hulk-2008-xbox-360-usa-534507f1",
+            "title": "The Incredible Hulk (Xbox 360 USA, 534507F1)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/TekRantGaming/incredible-hulk-recompiled/blob/0460e4b5195ce96fd8149857a3169b9152762364/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Incredible Hulk (2008 Xbox 360)",
       "platforms": [],
@@ -132931,9 +133221,19 @@
         "format_version": 1,
         "id": "the-sims-2-playstation-2",
         "evidence_urls": [
-          "https://github.com/OddTrie/S2Recomp"
+          "https://github.com/OddTrie/S2Recomp",
+          "https://github.com/OddTrie/S2Recomp/blob/ce7aab1159244e48b3bd75386cae6eae0378203e/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-sims-2-playstation-2-pal-sles-53718",
+            "title": "The Sims 2 (PlayStation 2 PAL, SLES-53718)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/OddTrie/S2Recomp/blob/ce7aab1159244e48b3bd75386cae6eae0378203e/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Sims 2 (PlayStation 2)",
       "platforms": [],
