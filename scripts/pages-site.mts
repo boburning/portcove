@@ -1155,10 +1155,24 @@ export function gitPort(checkout: string, remote = "origin"): PagesGit {
       throw new Error(`git ${args[0]} failed: ${String(result.stderr).trim().slice(0, 400)}`);
     return result.stdout.trim();
   };
+  // A walk asks the same ancestry questions for every link (one run commit
+  // per producer run); answers are cached for this process.
+  let shallowFlag: boolean | undefined;
   const shallow = () =>
-    spawn("git", ["-C", checkout, "rev-parse", "--is-shallow-repository"]).stdout.trim() !==
-    "false";
+    (shallowFlag ??=
+      spawn("git", ["-C", checkout, "rev-parse", "--is-shallow-repository"]).stdout.trim() !==
+      "false");
+  const ancestry = new Map<string, boolean>();
   const isAncestor = (older: string, newer: string) => {
+    const key = `${older} ${newer}`;
+    const known = ancestry.get(key);
+    if (known !== undefined) return known;
+    const answer = readAncestry(older, newer);
+    // Remote-tracking refs move with fetches; cache only commit-to-commit answers.
+    if (gitOid.test(newer)) ancestry.set(key, answer);
+    return answer;
+  };
+  const readAncestry = (older: string, newer: string) => {
     if (older === newer) return true;
     // A shallow producer checkout (depth-1 `gh-pages`, depth-1 source) asks the
     // compare API instead of fetching hundreds of MiB of `gh-pages` history.

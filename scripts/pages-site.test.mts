@@ -214,7 +214,8 @@ function harness() {
     });
     const artifact = nextArtifact++;
     const files = path.join(base, `artifact-${artifact}`);
-    cpSync(out, files, { recursive: true });
+    // An empty `out` registers evidence only (never downloaded).
+    if (out) cpSync(out, files, { recursive: true });
     const digest = `sha256:${String(artifact).padStart(64, "a")}`;
     artifacts.set(artifact, {
       id: artifact,
@@ -844,6 +845,9 @@ void test("T-STALL: 1,000 publications with every deployment failing keep a fast
   let base = g.pointer;
   let tip = h.port.tip()!;
   const site = path.join(h.base, "start");
+  // One fast-import builds the 1,000 pointer commits (process spawns per
+  // commit would measure the runner, not the walk).
+  let stream = `reset refs/heads/stall\nfrom ${tip}\n\n`;
   for (let i = 0; i < 1000; i++) {
     const facts = {
       ...base.header.components.updates,
@@ -851,7 +855,7 @@ void test("T-STALL: 1,000 publications with every deployment failing keep a fast
       feed_versions: { preview: `0.2.${i}` },
     };
     const id = 20_000 + i;
-    const { ref } = h.upload(site, { id }, `pages-updates-${id}`);
+    const { ref } = h.upload("", { id }, `pages-updates-${id}`);
     const pointer = composeNext(base, {
       kind: "advance",
       component: "updates",
@@ -866,9 +870,13 @@ void test("T-STALL: 1,000 publications with every deployment failing keep a fast
       artifact: ref,
       legacy_commit: null,
     });
-    tip = h.port.commit(tip, pointerText(pointer), `p${i}`);
+    const text = Buffer.from(pointerText(pointer));
+    stream += `commit refs/heads/stall\ncommitter t <t@t> 0 +0000\ndata 2\np${i % 10}\n`;
+    stream += `deleteall\nM 100644 inline current.json\ndata ${text.length}\n${text.toString()}\n`;
     base = pointer;
   }
+  execFileSync("git", ["-C", h.checkout, "fast-import", "--quiet"], { input: stream });
+  tip = git(h.checkout, "rev-parse", "refs/heads/stall");
   assert.ok(h.port.push(tip));
   const started = performance.now();
   const state = (await h.read())!;
