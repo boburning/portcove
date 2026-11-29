@@ -1055,6 +1055,41 @@ export function isWithdrawn(version: string, listText: string | null) {
   return parseWithdrawnList(listText).includes(version);
 }
 
+/**
+ * Writes `latest` to each channel feed of `site/updates` that accepts `version`
+ * (see feedAccepts). A withdrawn version writes nothing. Any unreadable feed
+ * or withdrawal list throws, so the publish step fails closed (#1422).
+ */
+export function writeFeeds(options: {
+  site: string;
+  version: string;
+  channels: readonly string[];
+  latest: string;
+  betaReleased: boolean;
+}): "withdrawn" | "changed" | "unchanged" {
+  const updates = path.join(options.site, "updates");
+  if (isWithdrawn(options.version, readOptional(path.join(updates, "withdrawn.json"))))
+    return "withdrawn";
+  let changed = false;
+  for (const channel of options.channels) {
+    if (!(channels as readonly string[]).includes(channel))
+      throw new Error(`unknown channel ${channel}`);
+    const target = path.join(updates, channel, "latest.json");
+    const text = readOptional(target);
+    let current: string | null = null;
+    if (text !== null) {
+      const parsed = (JSON.parse(text) as { version?: unknown }).version;
+      if (typeof parsed !== "string") throw new Error(`${channel} feed has no version`);
+      current = parsed;
+    }
+    if (!feedAccepts(channel as Channel, options.version, current, options.betaReleased)) continue;
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, options.latest);
+    changed = true;
+  }
+  return changed ? "changed" : "unchanged";
+}
+
 export type PublishedRelease = {
   id: number;
   tag: string;
@@ -1459,6 +1494,17 @@ async function main(argv: string[]) {
       flag("dir"),
       rest.includes("--exact-profile"),
     );
+  else if (command === "feed-write")
+    // Prints changed, unchanged or withdrawn; any error exits non-zero.
+    console.log(
+      writeFeeds({
+        site: flag("site"),
+        version: flag("version"),
+        channels: flag("feeds").split(/\s+/u).filter(Boolean),
+        latest: readFileSync(flag("latest"), "utf8"),
+        betaReleased: betaReleased(listVersionTags()),
+      }),
+    );
   else if (command === "withdrawn")
     // Prints true or false; an unreadable list fails instead of reading as "not withdrawn".
     console.log(String(isWithdrawn(flag("version"), readOptional(flag("file")))));
@@ -1514,7 +1560,7 @@ async function main(argv: string[]) {
     console.log(`tagged ${result.tag} (${result.channel}) at ${result.commit}`);
   } else
     throw new Error(
-      "usage: app-release.mts build-matrix|collect-bundles|plan|stamp|feed|compare|feed-accepts|ci-status|publish|download-signatures|withdrawn|next-preview|nightly-preview|verify-inputs|version-unclaimed|withdraw|tag",
+      "usage: app-release.mts build-matrix|collect-bundles|plan|stamp|feed|compare|feed-accepts|feed-write|ci-status|publish|download-signatures|withdrawn|next-preview|nightly-preview|verify-inputs|version-unclaimed|withdraw|tag",
     );
 }
 

@@ -656,12 +656,27 @@ else does, so the code is safe before the switch and the switch is the cutover.
   (`catalog/**`, `catalog-history/**`), `updates` (`updates/**`) and the
   composer's `README.md` and `.nojekyll`. A producer changes only its own
   component after the switch.
-- **Storage.** Each component is a 90-day artifact (`pages-<component>-<run>`).
-  A generation that changes one component re-uses the other's artifact, so a
-  compare-and-swap lost to another component is recomposed in Git without
-  re-uploading. Feed producers serialize in the `pages-updates` concurrency
-  group; a lost race within one component fails with `PAGES_STATE_CONTENDED`
-  and a re-run of the job is safe.
+- **Storage.** Each component is a 90-day artifact
+  (`pages-<component>-<run>-<attempt>-<suffix>`). A generation that changes one
+  component re-uses the other's artifact, so a compare-and-swap lost to another
+  component is recomposed in Git without re-uploading. Producers share no
+  concurrency group (a pending job could cancel another producer's whole
+  publish job): a feed or withdrawal that loses a race within `updates/`
+  re-composes on the new tip, up to three attempts through
+  `.github/actions/pages-generation`, then fails with `PAGES_STATE_CONTENDED`
+  (a re-run is safe).
+- **Artifact volume.** Each catalog publication keeps one catalog component
+  artifact, about 61 MB with the body window today (the measured tree), for 90
+  days: about 50–140 GB retained at 9–25 publications a day. GitHub documents
+  Actions as free for public repositories; whether artifact storage has a cap
+  for them is UNKNOWN, so the owner reads the billing page before the switch
+  (design O-H6). Feed and withdrawal artifacts are kilobytes.
+- **Pages API reads.** Producers read `GET /repos/…/pages` with retries (0, 5
+  and 20 seconds). If it stays unreadable while the `pages-state` tip is not
+  workflow-era (or absent), they continue under the branch source; a
+  workflow-era tip stops the run. A catalog run makes about 75 GitHub API calls
+  and a reconciliation about 50, against the job token's 1,000 an hour per
+  repository.
 - **Verification.** Every reader walks `pages-state` from the newest verified
   checkpoint (a `checkpoint` record whose `pages-deployed-<commit>` receipt was
   uploaded by an allowlisted `main` run) or genesis: linkage, monotonic content
@@ -676,7 +691,13 @@ else does, so the code is safe before the switch and the switch is the cutover.
 - **Durability.** The reconciler re-uploads component artifacts older than 60
   days (`refresh`), keeps a weekly rolling pin and every chosen generation pin
   as `pages-pin-<16 hex>` prereleases (deterministic `generation-<id>.tar.gz`),
-  and checkpoints every verified state so no walk needs an old artifact.
+  and checkpoints every verified state so no walk needs an old artifact. Walks
+  read history only back to the newest verifiable checkpoint. If neither
+  deployments nor dry runs can checkpoint for 90 days, receipts and the
+  genesis artifacts expire and walks stay UNKNOWN (a visible stall); recovery
+  is a lead-reviewed `release/pages-skip.json` entry, never an automatic skip.
+  Refresh and pins run only on the schedule or a dispatch (`called` is false),
+  never inside a producer's call, in their own concurrency group.
 - **Restore without commits.** Add a pin-store entry by reviewed PR, then the
   lead dispatches `pages-deploy.yml` with `operation: restore` and
   `restore_pin: <name>`. The run copies that pin's listing bodies (from its
@@ -693,6 +714,21 @@ else does, so the code is safe before the switch and the switch is the cutover.
 - **Not supported under the workflow source yet.** Checkpointed catalog history
   (`HISTORY_MODE`), which restores its prior from a `gh-pages` commit; the
   publish job refuses it. It is inactive and never runs beside the window.
+- **Flip-back.** A producer under the branch source syncs `gh-pages` to the
+  verified tip only when `gh-pages` equals an older generation (it lags). When
+  `gh-pages` follows a sync of the tip with a newer legacy publication whose
+  mirror has not landed (it is ahead), the producer builds on `gh-pages`. Any
+  other tree (diverged) stops the run with `PAGES_GH_PAGES_DIVERGED`; nothing
+  overwrites a live publication.
+- **Rehearsal.** Before the switch the hourly dry run also rehearses the
+  workflow-source producer path: a generation worktree, workflow staging, an
+  artifact upload, the artifact read back through the Actions API, and
+  recomposition of the tip's files. It never advances `pages-state` or
+  deploys.
+- **Lead operations.** `genesis` and `restore` run only when the owner's account
+  started and re-ran them, like a withdrawal (a process guard).
+- **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits
+  deep, so a contiguous withdrawal reports `clean` rather than `raced`.
 - **Tag releases.** `app-release.yml` runs from a `v*` tag, which the
   `github-pages` environment does not admit, so its feed is deployed by the
   next hourly reconciliation (at most about an hour later).

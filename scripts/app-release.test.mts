@@ -25,6 +25,7 @@ import {
   betaReleased,
   compareVersions,
   feedAccepts,
+  writeFeeds,
   isWithdrawn,
   nextPreviewVersion,
   newestConclusions,
@@ -1781,7 +1782,7 @@ void test("nightly reporter isolates issue permissions and replays the triggerin
   assert.equal(comments.length, 1);
 });
 
-void test("the feed publish step writes on 0, keeps on 1 and fails on any other feed-accepts exit", async (t) => {
+void test("the feed publish step writes changed feeds, keeps unchanged ones and fails closed on any feed-write failure", async (t) => {
   const workflow = await readWorkflow("app-release-build.yml");
   const step = workflow.jobs.publish!.steps!.find(
     (candidate) =>
@@ -1791,9 +1792,9 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
   assert.ok(step?.run);
   const repo = await pagesRepository(t);
   // Under the branch Pages source the step behaves exactly as before; the
-  // stub reports that source and an already synced gh-pages (#1422).
-
-  // The stub stands in for the release script, so only the step's own shell is tested.
+  // stub reports that source and an already synced gh-pages (#1422). The
+  // stubs stand in for the release scripts, so only the step's own shell is
+  // tested; writeFeeds itself is tested below.
   await mkdir(path.join(repo.clone, "scripts"));
   await writeFile(
     path.join(repo.clone, "scripts", "pages-site.mts"),
@@ -1802,10 +1803,13 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
   await writeFile(
     path.join(repo.clone, "scripts", "app-release.mts"),
     [
+      'import { mkdirSync, copyFileSync } from "node:fs";',
       "const command = process.argv[2];",
-      'if (command === "withdrawn") console.log("false");',
-      'else if (command === "feed-accepts") process.exitCode = Number(process.env.STUB_FEED_ACCEPTS);',
-      "else process.exitCode = 99;",
+      "const mode = process.env.STUB_FEED_WRITE;",
+      'if (command !== "feed-write") process.exitCode = 99;',
+      'else if (mode === "fail") { console.error("withdrawn.json must be a JSON array of versions"); process.exitCode = 1; }',
+      'else if (mode === "changed") { for (const c of ["preview", "beta"]) { mkdirSync(`site/updates/${c}`, { recursive: true }); copyFileSync("latest.json", `site/updates/${c}/latest.json`); } console.log("changed"); }',
+      "else console.log(mode);",
       "",
     ].join("\n"),
   );
@@ -1814,15 +1818,16 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
     path.join(repo.clone, "latest.json"),
     `${JSON.stringify({ version, platforms: {} })}\n`,
   );
-  const publish = (exit: number) => {
+  // GitHub runs `run` steps with `bash -e {0}` plus pipefail via the script.
+  const publish = (mode: string) => {
     try {
-      const output = execFileSync("bash", ["-c", step.run!], {
+      const output = execFileSync("bash", ["-e", "-c", step.run!], {
         cwd: repo.clone,
         env: {
           ...process.env,
           VERSION: version,
           FEEDS: "preview beta",
-          STUB_FEED_ACCEPTS: String(exit),
+          STUB_FEED_WRITE: mode,
           GITHUB_OUTPUT: path.join(repo.clone, ".github-output"),
         },
         encoding: "utf8",
@@ -1830,7 +1835,6 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
       });
       return { status: 0, output };
     } catch (error) {
-      // Feed decisions report on stderr, because their stdout is the result.
       const failure = error as { status: number; stdout: string; stderr: string };
       return { status: failure.status, output: `${failure.stdout}${failure.stderr}` };
     }
@@ -1840,22 +1844,73 @@ void test("the feed publish step writes on 0, keeps on 1 and fails on any other 
     (JSON.parse(repo.show(`updates/${channel}/latest.json`)!) as { version: string }).version;
   const before = head();
 
-  const failed = publish(2);
-  assert.equal(failed.status, 1);
-  assert.match(
-    failed.output,
-    /::error::Could not decide whether to publish 0\.1\.2-preview\.1 to preview/u,
-  );
+  // An unreadable withdrawal list (or any other feed-write failure) stops the
+  // step before anything is pushed: the withdrawn guard fails closed.
+  const failed = publish("fail");
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.output, /withdrawn\.json must be a JSON array of versions/u);
   assert.equal(head(), before);
 
-  const kept = publish(1);
+  const withdrawn = publish("withdrawn");
+  assert.equal(withdrawn.status, 0);
+  assert.match(withdrawn.output, /0\.1\.2-preview\.1 is withdrawn; no feed is written/u);
+  assert.equal(head(), before);
+
+  const kept = publish("unchanged");
   assert.equal(kept.status, 0);
   assert.match(kept.output, /No feed is older than 0\.1\.2-preview\.1/u);
   assert.equal(head(), before);
 
-  const written = publish(0);
+  const written = publish("changed");
   assert.equal(written.status, 0);
   assert.notEqual(head(), before);
   assert.equal(feedVersion("preview"), version);
   assert.equal(feedVersion("beta"), version);
+});
+
+void test("writeFeeds writes only accepted channels and fails closed on unreadable feeds or withdrawals", async () => {
+  const site = await mkdtemp(path.join(os.tmpdir(), "portcove-feed-write-"));
+  const latest = `${JSON.stringify({ version: "0.1.3-preview.1" })}\n`;
+  const write = (overrides: Partial<Parameters<typeof writeFeeds>[0]> = {}) =>
+    writeFeeds({
+      site,
+      version: "0.1.3-preview.1",
+      channels: ["preview", "beta"],
+      latest,
+      betaReleased: false,
+      ...overrides,
+    });
+  assert.equal(write(), "changed");
+  const preview = JSON.parse(
+    await readFile(path.join(site, "updates/preview/latest.json"), "utf8"),
+  ) as { version: string };
+  assert.equal(preview.version, "0.1.3-preview.1");
+  // Equal or lower versions keep the feed.
+  assert.equal(write(), "unchanged");
+  assert.equal(write({ version: "0.1.2-preview.9" }), "unchanged");
+  // A withdrawn version writes nothing.
+  await writeFile(path.join(site, "updates/withdrawn.json"), '["0.1.4-preview.1"]\n');
+  assert.equal(write({ version: "0.1.4-preview.1" }), "withdrawn");
+  // Unreadable inputs throw instead of reading as "not withdrawn".
+  await writeFile(path.join(site, "updates/withdrawn.json"), "{}");
+  assert.throws(() => write({ version: "0.1.5-preview.1" }), /withdrawn\.json/u);
+  await writeFile(path.join(site, "updates/withdrawn.json"), "[]");
+  await writeFile(path.join(site, "updates/preview/latest.json"), "{}");
+  assert.throws(() => write({ version: "0.1.5-preview.1" }), /preview feed has no version/u);
+  assert.throws(() => write({ channels: ["nightly"] }), /unknown channel/u);
+});
+
+void test("feed producers rely on the pages-state compare-and-swap, not a shared concurrency group", async () => {
+  const build = await readWorkflow("app-release-build.yml");
+  const withdraw = await readWorkflow("withdraw-release.yml");
+  for (const job of [build.jobs.publish!, withdraw.jobs.withdraw!])
+    assert.equal((job as { concurrency?: unknown }).concurrency, undefined);
+  for (const workflow of [build, withdraw]) {
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
+    const attempts = steps.filter((step) => step.uses === "./.github/actions/pages-generation");
+    assert.equal(attempts.length, 3);
+    assert.equal(attempts[1]!.with?.contention, "report");
+    assert.equal(attempts[2]!.with?.contention, "fail");
+    assert.match(String(attempts[1]!.if), /contended == 'true'/u);
+  }
 });

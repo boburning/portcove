@@ -1,0 +1,95 @@
+name: Stage and advance a Pages generation
+description: >-
+  One compare-and-swap attempt of a Pages producer (#1422, scripts/pages-site.mts):
+  optionally compose the change, stage this run's component, upload it as an
+  artifact and fast-forward pages-state. Under the branch Pages source it
+  mirrors the tree a producer already pushed to gh-pages and proves parity.
+inputs:
+  mode:
+    description: The live Pages source, `legacy` or `workflow`.
+    required: true
+  component:
+    description: The producer component, `catalog` or `updates`.
+    required: true
+  compose:
+    description: >-
+      Bash run first (with `set -euo pipefail`) to rebuild `site` from the
+      verified tip and apply this producer's change; it writes `result=` to
+      GITHUB_OUTPUT (`unchanged` or `withdrawn` stops the attempt). Empty when
+      the caller already prepared `site`.
+    required: false
+    default: ""
+  restore-pin:
+    description: A pin-store entry name when this generation is a restore.
+    required: false
+    default: ""
+  contention:
+    description: >-
+      `report`: a lost race within this component ends the attempt with
+      `contended=true` so the caller re-stages; `fail`: it fails the step.
+    required: false
+    default: fail
+outputs:
+  result:
+    description: The compose step's result, if any.
+    value: ${{ steps.compose.outputs.result }}
+  parity:
+    description: Parity of a mirrored gh-pages tree before the switch.
+    value: ${{ steps.stage.outputs.parity }}
+  upload:
+    description: Whether this attempt uploaded a component artifact.
+    value: ${{ steps.stage.outputs.upload }}
+  contended:
+    description: Whether another run changed this component first (re-stage).
+    value: ${{ steps.advance.outputs.contended }}
+  generation:
+    description: The generation pages-state names after this attempt.
+    value: ${{ steps.advance.outputs.generation }}
+runs:
+  using: composite
+  steps:
+    - name: Compose the change on the verified generation
+      id: compose
+      if: inputs.compose != ''
+      shell: bash
+      env:
+        COMPOSE: ${{ inputs.compose }}
+      run: bash -euo pipefail -c "shopt -s inherit_errexit; $COMPOSE"
+    - name: Stage the Pages generation
+      id: stage
+      if: steps.compose.outputs.result != 'withdrawn' && steps.compose.outputs.result != 'unchanged'
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        COMPONENT: ${{ inputs.component }}
+        RESTORE_PIN: ${{ inputs.restore-pin }}
+      run: |
+        set -euo pipefail
+        restore=()
+        if [ -n "$RESTORE_PIN" ]; then restore=(--restore-pin "$RESTORE_PIN"); fi
+        node scripts/pages-site.mts stage --mode "$MODE" --component "$COMPONENT" --site site \
+          --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json" "${restore[@]}"
+    - id: upload
+      if: steps.stage.outputs.upload == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ steps.stage.outputs.artifact }}
+        path: ${{ runner.temp }}/pages-stage
+        retention-days: 90
+        if-no-files-found: error
+    - name: Advance pages-state
+      id: advance
+      if: steps.stage.outputs.upload == 'true'
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        CONTENTION: ${{ inputs.contention }}
+        NAME: ${{ steps.stage.outputs.artifact }}
+        ID: ${{ steps.upload.outputs.artifact-id }}
+        DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+      run: |
+        set -euo pipefail
+        report=()
+        if [ "$CONTENTION" = report ]; then report=(--contended-ok); fi
+        node scripts/pages-site.mts advance --mode "$MODE" --staged "$RUNNER_TEMP/pages-stage.json" \
+          --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST" "${report[@]}"

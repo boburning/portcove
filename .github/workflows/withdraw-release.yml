@@ -38,10 +38,6 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Feed producers serialize with the app-release-build feed step (#1422).
-    concurrency:
-      group: pages-updates
-      cancel-in-progress: false
     permissions:
       contents: write # release notes, gh-pages (branch source) and pages-state
       actions: read # verifies and downloads generation artifacts
@@ -53,6 +49,12 @@ jobs:
       # Inputs reach the script only through the environment; it validates the version.
       VERSION: ${{ inputs.version }}
       PORTCOVE_WITHDRAW_NOTE: ${{ inputs.replacement_note }}
+      # Workflow source: rebuild `site` from the verified tip and withdraw there.
+      WITHDRAW_COMPOSE: |
+        rm -rf site && git worktree prune
+        node scripts/pages-site.mts checkout --mode workflow --site site
+        node scripts/app-release.mts withdraw --version "$VERSION" --phase feeds --site site
+        echo "result=changed" >> "$GITHUB_OUTPUT"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,52 +76,43 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mode=$(node scripts/pages-site.mts mode | sed -n 's/^mode=//p')
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          if [ "$mode" = workflow ]; then
-            # Edit the verified generation's feeds; the release is marked only
-            # after the deploy job serves them (job `release`).
-            node scripts/pages-site.mts checkout --mode workflow --site site
-            node scripts/app-release.mts withdraw --version "$VERSION" --phase feeds --site site
-          else
+          # Under the GitHub Actions source the generation steps below withdraw;
+          # the release is marked only after the deploy job serves them (job `release`).
+          if [ "$mode" = legacy ]; then
             node scripts/app-release.mts withdraw --version "$VERSION"
-          fi
-      # Branch source: mirror the pushed withdrawal (parity only, after it is
-      # published). Workflow source: this is the publication.
-      - name: Stage the Pages generation
-        id: stage
-        continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
-        env:
-          MODE: ${{ steps.withdraw.outputs.mode }}
-        run: |
-          set -euo pipefail
-          if [ "$MODE" = legacy ]; then
-            git fetch --quiet --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            # The mirror stages the gh-pages tree the withdrawal pushed.
+            git fetch --quiet --depth=2 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
             rm -rf site && git worktree add --quiet --detach site refs/remotes/origin/gh-pages
           fi
-          node scripts/pages-site.mts stage --mode "$MODE" --component updates --site site \
-            --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
-      - id: upload
-        if: steps.stage.outputs.upload == 'true'
+      # Branch source: mirror the pushed withdrawal (parity only, after it is
+      # published). Workflow source: this is the publication; a lost race within
+      # `updates/` re-composes on the new tip (up to three attempts).
+      - id: generation
         continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/pages-generation
         with:
-          name: ${{ steps.stage.outputs.artifact }}
-          path: ${{ runner.temp }}/pages-stage
-          retention-days: 90
-          if-no-files-found: error
-      - name: Advance pages-state
-        id: advance
-        if: steps.stage.outputs.upload == 'true' && steps.upload.outcome == 'success'
-        continue-on-error: ${{ steps.withdraw.outputs.mode == 'legacy' }}
-        env:
-          MODE: ${{ steps.withdraw.outputs.mode }}
-          NAME: ${{ steps.stage.outputs.artifact }}
-          ID: ${{ steps.upload.outputs.artifact-id }}
-          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
-        run: |
-          node scripts/pages-site.mts advance --mode "$MODE" --staged "$RUNNER_TEMP/pages-stage.json" \
-            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+          mode: ${{ steps.withdraw.outputs.mode }}
+          component: updates
+          compose: ${{ steps.withdraw.outputs.mode == 'workflow' && env.WITHDRAW_COMPOSE || '' }}
+          contention: ${{ steps.withdraw.outputs.mode == 'workflow' && 'report' || 'fail' }}
+      - id: generation-2
+        if: steps.generation.outputs.contended == 'true'
+        uses: ./.github/actions/pages-generation
+        with:
+          mode: workflow
+          component: updates
+          compose: ${{ env.WITHDRAW_COMPOSE }}
+          contention: report
+      - id: generation-3
+        if: steps.generation-2.outputs.contended == 'true'
+        uses: ./.github/actions/pages-generation
+        with:
+          mode: workflow
+          component: updates
+          compose: ${{ env.WITHDRAW_COMPOSE }}
+          contention: fail
       - name: Fail the run when Pages parity failed after the withdrawal was published
-        if: always() && steps.withdraw.outcome == 'success' && steps.withdraw.outputs.mode == 'legacy' && (steps.stage.outputs.parity == 'failed' || steps.stage.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.advance.outcome == 'failure')
+        if: always() && steps.withdraw.outcome == 'success' && steps.withdraw.outputs.mode == 'legacy' && (steps.generation.outputs.parity == 'failed' || steps.generation.outcome == 'failure')
         run: |
           echo "::error title=Pages parity::The withdrawal was published to gh-pages, but the pages-state generation failed; see the Pages steps above."
           exit 1

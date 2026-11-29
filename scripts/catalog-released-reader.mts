@@ -251,7 +251,18 @@ export async function servedGenerationFeeds(checkout: string, fetcher: typeof fe
     if (bytes.length > maximum) throw new Error(`Pages ${file} exceeds its bound`);
     return bytes;
   };
-  const marker = await read("site-generation.json", metadataMaximum);
+  let marker: Buffer | null;
+  try {
+    marker = await read("site-generation.json", metadataMaximum);
+  } catch (error) {
+    // F2: an unreadable marker while the branch source serves (pages-state
+    // absent or not workflow-era) is no marker; afterwards it stops selection.
+    if (!pagesStateWorkflowEra(checkout)) {
+      console.error(`Pages marker unreadable under the branch source: ${String(error)}`);
+      return null;
+    }
+    throw error;
+  }
   if (marker === null) return null;
   const served = JSON.parse(marker.toString("utf8")) as { generation?: unknown };
   if (typeof served.generation !== "string")
@@ -299,6 +310,46 @@ export async function servedGenerationFeeds(checkout: string, fetcher: typeof fe
     files.set(name, bytes);
   }
   return { revision, pagesFile: (file: string) => files.get(file) ?? null };
+}
+
+/** Whether the anonymous `pages-state` tip names a generation made after the
+ * Pages source switch; an unreadable pointer counts as workflow-era (fail closed). */
+export function pagesStateWorkflowEra(checkout: string) {
+  try {
+    const listed = spawnSync(
+      "git",
+      [
+        "-c",
+        "credential.helper=",
+        "-C",
+        checkout,
+        "ls-remote",
+        "--exit-code",
+        "origin",
+        "refs/heads/pages-state",
+      ],
+      {
+        timeout: 30000,
+        env: { ...credentialFree(process.env), GIT_TERMINAL_PROMPT: "0" },
+        encoding: "utf8",
+      },
+    );
+    if (listed.status === 2) return false;
+    if (listed.status !== 0) return true;
+    git(checkout, [
+      "fetch",
+      "--no-tags",
+      "--depth=1",
+      "origin",
+      "+refs/heads/pages-state:refs/remotes/origin/pages-state",
+    ]);
+    return (
+      parsePointer(git(checkout, ["show", "refs/remotes/origin/pages-state:current.json"]))
+        .legacy_commit === null
+    );
+  } catch {
+    return true;
+  }
 }
 
 /** Fetch the release selection only when scheduled preparation has an eligible addition.

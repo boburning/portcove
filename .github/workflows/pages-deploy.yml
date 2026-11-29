@@ -35,7 +35,14 @@ on:
         description: restore only - the pin-store entry name (release/catalog-publication-pins.json on main)
         type: string
         default: ""
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      called:
+        # Inside a called workflow `github.event_name` is the caller's event, so
+        # producer calls are told apart by this input (S2).
+        description: Set by producers; skips reconciler maintenance
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -67,7 +74,11 @@ jobs:
 
   restore:
     needs: mode
-    if: needs.mode.outputs.mode == 'workflow' && github.event_name == 'workflow_dispatch' && inputs.operation == 'restore'
+    # A process guard like withdraw-release.yml: the owner's account (which
+    # agents acting as the owner use) starts and re-runs a restore (F8).
+    if: >-
+      needs.mode.outputs.mode == 'workflow' && github.event_name == 'workflow_dispatch' &&
+      inputs.operation == 'restore' && github.actor_id == '43177418' && github.triggering_actor == 'boburning'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
@@ -96,28 +107,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/pages-site.mts checkout --mode workflow --site site
           node scripts/pages-site.mts restore --mode workflow --site site --restore-pin "$RESTORE_PIN"
-      - name: Stage the restored generation
-        id: stage
-        run: |
-          node scripts/pages-site.mts stage --mode workflow --component catalog --site site \
-            --restore-pin "$RESTORE_PIN" --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
-      - id: upload
-        if: steps.stage.outputs.upload == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: ./.github/actions/pages-generation
         with:
-          name: ${{ steps.stage.outputs.artifact }}
-          path: ${{ runner.temp }}/pages-stage
-          retention-days: 90
-          if-no-files-found: error
-      - name: Advance pages-state
-        if: steps.stage.outputs.upload == 'true'
-        env:
-          NAME: ${{ steps.stage.outputs.artifact }}
-          ID: ${{ steps.upload.outputs.artifact-id }}
-          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
-        run: |
-          node scripts/pages-site.mts advance --mode workflow --staged "$RUNNER_TEMP/pages-stage.json" \
-            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+          mode: workflow
+          component: catalog
+          restore-pin: ${{ inputs.restore_pin }}
 
   deploy:
     needs: [mode, restore]
@@ -238,6 +232,34 @@ jobs:
           path: ${{ runner.temp }}/site
           name: pages-dry-run
           retention-days: 1
+      # F9: rehearse the workflow-source producer path (generation worktree,
+      # workflow staging, upload, artifact round trip, recomposition) without
+      # advancing pages-state or deploying.
+      - name: Rehearse the workflow-source producer path
+        id: rehearse
+        if: steps.plan.outputs.dryrun == 'true'
+        run: |
+          set -euo pipefail
+          node scripts/pages-site.mts checkout --mode workflow --site rehearsal
+          node scripts/pages-site.mts stage --mode workflow --component catalog --site rehearsal --rehearse \
+            --out "$RUNNER_TEMP/rehearsal-stage" --staged "$RUNNER_TEMP/rehearsal-stage.json"
+      - id: rehearsal-upload
+        if: steps.rehearse.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.rehearse.outputs.artifact }}
+          path: ${{ runner.temp }}/rehearsal-stage
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify the rehearsal round trip
+        if: steps.rehearse.outputs.upload == 'true'
+        env:
+          NAME: ${{ steps.rehearse.outputs.artifact }}
+          ID: ${{ steps.rehearsal-upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.rehearsal-upload.outputs.artifact-digest }}
+        run: |
+          node scripts/pages-site.mts rehearse-verify --mode workflow --staged "$RUNNER_TEMP/rehearsal-stage.json" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
       - name: Write the verification receipt
         if: steps.plan.outputs.dryrun == 'true'
         env:
@@ -275,13 +297,14 @@ jobs:
   refresh:
     needs: [mode, deploy, dry-run]
     if: >-
-      always() && github.event_name != 'workflow_call' && needs.mode.result == 'success' &&
+      always() && inputs.called != true && needs.mode.result == 'success' &&
       inputs.operation != 'genesis' &&
       (needs.deploy.result == 'success' || needs.dry-run.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Its own group: a pending maintenance run never replaces a pending deploy.
     concurrency:
-      group: pages
+      group: pages-maintenance
       cancel-in-progress: false
     permissions:
       contents: write # pages-state refresh records and pages-pin-* prereleases only
@@ -329,7 +352,9 @@ jobs:
 
   genesis:
     needs: mode
-    if: needs.mode.outputs.mode == 'legacy' && github.event_name == 'workflow_dispatch' && inputs.operation == 'genesis'
+    if: >-
+      needs.mode.outputs.mode == 'legacy' && github.event_name == 'workflow_dispatch' && inputs.operation == 'genesis' &&
+      github.actor_id == '43177418' && github.triggering_actor == 'boburning'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

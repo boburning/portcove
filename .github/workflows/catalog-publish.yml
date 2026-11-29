@@ -432,8 +432,8 @@ jobs:
       pages: read # reads the live Pages source
     outputs:
       mode: ${{ steps.publish.outputs.mode }}
-      parity: ${{ steps.stage.outputs.parity }}
-      generation_failed: ${{ steps.generation.outputs.failed }}
+      parity: ${{ steps.generation.outputs.parity }}
+      generation_failed: ${{ steps.generation-outcome.outputs.failed }}
     env:
       COMMIT: ${{ needs.prepare.outputs.commit }}
       PRIOR_DIGEST: ${{ needs.prepare.outputs.prior_digest }}
@@ -560,42 +560,19 @@ jobs:
       # Branch source: these mirror the pushed tree and prove parity after the
       # publication, so they never block it; the readback job fails the run on a
       # parity failure. Workflow source: they are the publication.
-      - name: Stage the Pages generation
-        id: stage
+      - id: generation
         continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
-        env:
-          MODE: ${{ steps.publish.outputs.mode }}
-        run: |
-          node scripts/pages-site.mts stage --mode "$MODE" --component catalog --site site \
-            --out "$RUNNER_TEMP/pages-stage" --staged "$RUNNER_TEMP/pages-stage.json"
-      - id: upload
-        if: steps.stage.outputs.upload == 'true'
-        continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/pages-generation
         with:
-          name: ${{ steps.stage.outputs.artifact }}
-          path: ${{ runner.temp }}/pages-stage
-          retention-days: 90
-          if-no-files-found: error
-      - name: Advance pages-state
-        id: advance
-        if: steps.stage.outputs.upload == 'true' && steps.upload.outcome == 'success'
-        continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
-        env:
-          MODE: ${{ steps.publish.outputs.mode }}
-          NAME: ${{ steps.stage.outputs.artifact }}
-          ID: ${{ steps.upload.outputs.artifact-id }}
-          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
-        run: |
-          node scripts/pages-site.mts advance --mode "$MODE" --staged "$RUNNER_TEMP/pages-stage.json" \
-            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+          mode: ${{ steps.publish.outputs.mode }}
+          component: catalog
       - name: Record whether the Pages generation steps completed
-        id: generation
+        id: generation-outcome
         if: always()
         env:
-          OUTCOMES: ${{ steps.stage.outcome }} ${{ steps.upload.outcome }} ${{ steps.advance.outcome }}
+          OUTCOME: ${{ steps.generation.outcome }}
         run: |
-          case " $OUTCOMES " in *" failure "*) echo "failed=true" >> "$GITHUB_OUTPUT" ;; *) echo "failed=false" >> "$GITHUB_OUTPUT" ;; esac
+          if [ "$OUTCOME" = failure ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
       # The readback job needs the assembled files after this job ends.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
