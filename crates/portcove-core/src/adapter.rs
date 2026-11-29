@@ -7057,7 +7057,7 @@ mod tests {
         std::fs::write(install.join("Gen2Recomped.exe"), b"test").unwrap();
         let source = temporary.path().join("pokemon-crystal.gbc");
         std::fs::write(&source, b"source").unwrap();
-        let catalog = Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("gen2recomp-crystal").unwrap();
 
         let spec = AdapterRegistry

@@ -2527,7 +2527,7 @@
     {
       "id": "gen2recomp-gold",
       "name": "Gen2Recomped: Pokémon Gold",
-      "summary": "Native Lua/LÖVE recreation of Pokémon Gold.",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Gold. Download the official package and register it; Gen2Recomped’s own updater keeps it current.",
       "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
       "listed_at": "2026-10-23",
       "original_game_title": "Pokémon Gold",
@@ -2557,6 +2557,26 @@
           }
         ]
       },
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Get the official package",
+            "instruction": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library."
+          },
+          {
+            "title": "Register the copy and choose Play",
+            "instruction": "Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Gold original game file in Gen2Recomped’s launcher and pick Gold there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected."
+          },
+          {
+            "title": "Updates and your data",
+            "instruction": "Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+          }
+        ],
+        "warnings": [
+          "Gen2Recomped and Gen1Recomp are separate games with separate save folders."
+        ],
+        "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases"
+      },
       "platforms": [
         "windows-x86-64"
       ],
@@ -2565,7 +2585,7 @@
     {
       "id": "gen2recomp-silver",
       "name": "Gen2Recomped: Pokémon Silver",
-      "summary": "Native Lua/LÖVE recreation of Pokémon Silver.",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Silver. Download the official package and register it; Gen2Recomped’s own updater keeps it current.",
       "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
       "listed_at": "2026-10-23",
       "original_game_title": "Pokémon Silver",
@@ -2595,6 +2615,26 @@
           }
         ]
       },
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Get the official package",
+            "instruction": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library."
+          },
+          {
+            "title": "Register the copy and choose Play",
+            "instruction": "Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Silver original game file in Gen2Recomped’s launcher and pick Silver there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected."
+          },
+          {
+            "title": "Updates and your data",
+            "instruction": "Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+          }
+        ],
+        "warnings": [
+          "Gen2Recomped and Gen1Recomp are separate games with separate save folders."
+        ],
+        "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases"
+      },
       "platforms": [
         "windows-x86-64"
       ],
@@ -2603,7 +2643,7 @@
     {
       "id": "gen2recomp-crystal",
       "name": "Gen2Recomped: Pokémon Crystal",
-      "summary": "Native Lua/LÖVE recreation of Pokémon Crystal.",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Crystal. Download the official package and register it; Gen2Recomped’s own updater keeps it current.",
       "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
       "listed_at": "2026-10-23",
       "original_game_title": "Pokémon Crystal",
@@ -2632,6 +2672,26 @@
             ]
           }
         ]
+      },
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Get the official package",
+            "instruction": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library."
+          },
+          {
+            "title": "Register the copy and choose Play",
+            "instruction": "Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Crystal original game file in Gen2Recomped’s launcher and pick Crystal there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected."
+          },
+          {
+            "title": "Updates and your data",
+            "instruction": "Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+          }
+        ],
+        "warnings": [
+          "Gen2Recomped and Gen1Recomp are separate games with separate save folders."
+        ],
+        "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases"
       },
       "platforms": [
         "windows-x86-64"
@@ -3161,7 +3221,7 @@
     {
       "id": "battleship",
       "name": "BattleShip",
-      "summary": "Native Super Smash Bros. 64 port.",
+      "summary": "Native Super Smash Bros. 64 port. Download the official package and register it; BattleShip’s own updater keeps it current.",
       "project_url": "https://github.com/JRickey/BattleShip",
       "original_game_title": "Super Smash Bros.",
       "artwork": {
@@ -3176,17 +3236,24 @@
       "listed_at": "2026-10-23",
       "availability": "packages",
       "release_url": "https://github.com/JRickey/BattleShip/releases",
-      "platforms": [
-        "windows-x86-64",
-        "linux-x86-64",
-        "macos-aarch64"
-      ],
       "setup_url": "https://github.com/JRickey/BattleShip/blob/78069c1fdac54351612ccf1c99778b51f2db1256/scripts/package-macos.sh",
       "manual_setup": {
         "steps": [
           {
+            "title": "Windows and Linux: get the official package",
+            "instruction": "Use Portcove’s download, or get BattleShip-windows.zip or BattleShip-x86_64.AppImage from the official JRickey/BattleShip releases. On Windows, extract the complete ZIP into a folder you manage outside the Portcove library. On Linux, make the AppImage executable."
+          },
+          {
+            "title": "Windows and Linux: register the copy and choose Play",
+            "instruction": "Select BattleShip.exe on Windows, or the AppImage on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, BattleShip’s own wizard asks for your Super Smash Bros. USA 1.0 original game file and extracts its game assets. Portcove does not check that file."
+          },
+          {
+            "title": "Updates and your data",
+            "instruction": "BattleShip’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. On Windows, saves, settings, extracted assets, mods and screenshots stay in the BattleShip folder. On Linux, the AppImage keeps them in ~/.local/share/BattleShip (or $XDG_DATA_HOME/BattleShip). Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+          },
+          {
             "title": "macOS Apple Silicon: get the upstream application",
-            "instruction": "Windows and Linux use Portcove’s managed Install route. On macOS Apple Silicon, get the non-JP BattleShip.dmg from upstream Releases for the USA source route. Portcove cannot extract or manage replacement of this disk image. Mount it yourself and copy the complete BattleShip.app to your chosen location; keep its bundled libraries, resources and Torch companion intact."
+            "instruction": "On macOS Apple Silicon, get the non-JP BattleShip.dmg from upstream Releases for the USA source route. Portcove cannot extract or manage replacement of this disk image. Mount it yourself and copy the complete BattleShip.app to your chosen location; keep its bundled libraries, resources and Torch companion intact."
           },
           {
             "title": "macOS: register the copy and choose Play",
@@ -3217,12 +3284,17 @@
             ]
           }
         ]
-      }
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64",
+        "macos-aarch64"
+      ]
     },
     {
       "id": "g-diffuser",
       "name": "F-Zero X G-Diffuser",
-      "summary": "Native F-Zero X and Expansion Kit port.",
+      "summary": "Native F-Zero X and Expansion Kit port. Download the official package and register it; G-Diffuser’s own updater keeps it current.",
       "project_url": "https://github.com/Zorkats/G-Diffuser",
       "original_game_title": "F-Zero X",
       "variant_label": "Expansion Kit",
@@ -3260,6 +3332,24 @@
             ]
           }
         ]
+      },
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Get the official package",
+            "instruction": "Use Portcove’s download, or get the windows-x64.zip or linux-x64.tar.gz package from the official Zorkats/G-Diffuser releases. Extract the complete package into a folder you manage outside the Portcove library."
+          },
+          {
+            "title": "Register the copy and choose Play",
+            "instruction": "Select G-Diffuser.exe on Windows, or G-Diffuser on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, G-Diffuser’s own setup asks for your F-Zero X USA (Rev 0) cartridge file in big-endian .z64 byte order, the F-Zero X Expansion Kit disk and the 64DD IPL, then extracts its game data beside the program. Portcove does not check those files."
+          },
+          {
+            "title": "Updates and your data",
+            "instruction": "G-Diffuser’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves, ghosts, settings, extracted data, mods, shaders and screenshots stay in the G-Diffuser folder. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+          }
+        ],
+        "warnings": [],
+        "help_url": "https://github.com/Zorkats/G-Diffuser/releases"
       },
       "platforms": [
         "windows-x86-64",

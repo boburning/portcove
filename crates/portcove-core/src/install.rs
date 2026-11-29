@@ -8907,7 +8907,7 @@ mod tests {
         let working = root.join("G-Diffuser");
         fs::create_dir_all(&working).unwrap();
         fs::write(working.join("G-Diffuser.exe"), b"trusted executable").unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("g-diffuser").unwrap();
         let qualification =
             crate::test_fixture::retained_qualification(port, Platform::WindowsX86_64).unwrap();
@@ -8974,7 +8974,7 @@ mod tests {
         fs::write(root.join("game.exe"), b"trusted executable").unwrap();
         let source = root.join("baserom.us.rev0.z64");
         fs::write(&source, b"trusted source").unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("g-diffuser").unwrap();
         let mut qualification =
             crate::test_fixture::retained_qualification(port, Platform::WindowsX86_64).unwrap();

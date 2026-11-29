@@ -4,7 +4,7 @@
   "listing": {
     "id": "g-diffuser",
     "name": "F-Zero X G-Diffuser",
-    "summary": "Native F-Zero X and Expansion Kit port.",
+    "summary": "Native F-Zero X and Expansion Kit port. Download the official package and register it; G-Diffuser’s own updater keeps it current.",
     "project_url": "https://github.com/Zorkats/G-Diffuser",
     "original_game_title": "F-Zero X",
     "variant_label": "Expansion Kit",
@@ -42,66 +42,43 @@
           ]
         }
       ]
+    },
+    "manual_setup": {
+      "steps": [
+        {
+          "title": "Get the official package",
+          "instruction": "Use Portcove’s download, or get the windows-x64.zip or linux-x64.tar.gz package from the official Zorkats/G-Diffuser releases. Extract the complete package into a folder you manage outside the Portcove library."
+        },
+        {
+          "title": "Register the copy and choose Play",
+          "instruction": "Select G-Diffuser.exe on Windows, or G-Diffuser on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, G-Diffuser’s own setup asks for your F-Zero X USA (Rev 0) cartridge file in big-endian .z64 byte order, the F-Zero X Expansion Kit disk and the 64DD IPL, then extracts its game data beside the program. Portcove does not check those files."
+        },
+        {
+          "title": "Updates and your data",
+          "instruction": "G-Diffuser’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves, ghosts, settings, extracted data, mods, shaders and screenshots stay in the G-Diffuser folder. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+        }
+      ],
+      "warnings": [],
+      "help_url": "https://github.com/Zorkats/G-Diffuser/releases"
     }
   },
   "integration": {
-    "support_tier": "stable",
-    "channels": ["stable", "beta"],
+    "support_tier": "beta",
+    "channels": ["stable"],
     "platforms": ["windows-x86-64", "linux-x86-64"],
     "adapter": "staged-source-portable",
+    "automated_tested_platforms": [],
+    "manually_validated_platforms": [],
     "release": {
-      "repository": "Zorkats/G-Diffuser",
-      "asset_hints": {
-        "windows-x86-64": ["windows-x64.zip"],
-        "linux-x86-64": ["linux-x64.tar.gz"]
-      }
+      "provider": "user-prepared",
+      "repository": "Zorkats/G-Diffuser"
     },
-    "source_profile": "g-diffuser-source-set",
-    "runtime_source_set": [
-      {
-        "source_filenames": ["baserom.us.rev0.z64"],
-        "destination": "baserom.us.rev0.z64",
-        "materialization": "n64-big-endian"
-      },
-      {
-        "source_filenames": ["baserom.translated.ek.ndd"],
-        "destination": "baserom.translated.ek.ndd",
-        "materialization": "copy"
-      },
-      {
-        "source_filenames": ["N64DDIPLROM.n64", "64DD_IPL_US_MJR.n64"],
-        "destination": "N64DDIPLROM.n64",
-        "materialization": "copy"
-      }
-    ],
-    "executable_hints": {
-      "windows-x86-64": ["G-Diffuser.exe"],
-      "linux-x86-64": ["G-Diffuser"]
-    },
-    "persistent_paths": [
-      "fzerox.o2r",
-      "fzerox-disk.o2r",
-      "n64ddipl.o2r",
-      "gdiffuser.cfg.json",
-      "gdx_firstboot.cfg",
-      "gdx_extract_state.cfg",
-      "saves",
-      "ghosts",
-      "mods",
-      "shaders",
-      "screenshots"
-    ],
     "presentation": {
-      "installation_method": "staged-game-files",
-      "source_requirements": [
-        {
-          "role": "game",
-          "profile_id": "g-diffuser-source-set",
-          "label": "F-Zero X G-Diffuser cartridge, Expansion Kit, and 64DD IPL set",
-          "verification": "catalog-identity"
-        }
-      ],
-      "saves_and_settings": "portcove-managed"
+      "installation_method": "user-prepared-runtime",
+      "source_requirements": [],
+      "saves_and_settings": "external-user-owned",
+      "manual_preparation": "Use Portcove’s download, or get the windows-x64.zip or linux-x64.tar.gz package from the official Zorkats/G-Diffuser releases. Extract the complete package into a folder you manage outside the Portcove library. Select G-Diffuser.exe on Windows, or G-Diffuser on Linux, with its containing folder as the working directory and no arguments. Choose Play. On first run, G-Diffuser’s own setup asks for your F-Zero X USA (Rev 0) cartridge file in big-endian .z64 byte order, the F-Zero X Expansion Kit disk and the 64DD IPL, then extracts its game data beside the program. Portcove does not check those files. G-Diffuser’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves, ghosts, settings, extracted data, mods, shaders and screenshots stay in the G-Diffuser folder. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
     }
-  }
+  },
+  "external_registration_v1": true
 }

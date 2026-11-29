@@ -171,15 +171,26 @@ fn now() -> i64 {
 
 impl PortcoveService {
     /// Installed games Portcove manages and would check: those with an active
-    /// managed installation. Externally registered and user-prepared games have no
-    /// Portcove replacement owner and are never checked here.
+    /// managed installation whose current definition still offers a managed
+    /// update. Externally registered and user-prepared games have no Portcove
+    /// replacement owner and are never checked here; neither is a retained managed
+    /// installation whose route has since moved to registration, which status
+    /// already reports as an update route that is not offered.
     fn installed_update_check_targets(&self) -> Result<Vec<String>> {
         Ok(self
             .statuses()?
             .into_iter()
-            .filter(|status| status.active.is_some())
+            .filter(|status| status.active.is_some() && self.offers_managed_update(status))
             .map(|status| status.port_id)
             .collect())
+    }
+
+    /// Whether the current definition still offers a managed update for this
+    /// installation. An unknown port stays checkable so its check reports why.
+    fn offers_managed_update(&self, status: &crate::PortStatus) -> bool {
+        self.catalog().port(&status.port_id).map_or(true, |port| {
+            port.release.provider != crate::ReleaseSource::UserPrepared
+        })
     }
 
     /// The player's own check of every installed game. It waits for a scheduled
@@ -235,6 +246,7 @@ impl PortcoveService {
             .filter(|status| {
                 status.active.is_some()
                     && status.external_runtime.is_none()
+                    && self.offers_managed_update(status)
                     && self.require_no_pending_setup(&status.port_id).is_ok()
             })
             .collect::<Vec<_>>();
@@ -456,6 +468,53 @@ mod tests {
             deferred_until: deferred,
             observed_change_at: None,
         }
+    }
+
+    #[test]
+    fn a_managed_install_whose_route_moved_to_registration_is_not_checked() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = crate::Library::open(temporary.path().join("library")).unwrap();
+        let service = PortcoveService::new(library.clone()).unwrap();
+        let install = |port_id: &str| crate::InstallRecord {
+            id: format!("{port_id}-install"),
+            port_id: port_id.into(),
+            version: "v1".into(),
+            path: library.versions_dir().join(port_id).join("install"),
+            channel: crate::ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: crate::ArtifactIdentity {
+                asset_name: "old.zip".into(),
+                sha256: "5".repeat(64),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: std::path::PathBuf::new(),
+            runtime: None,
+        };
+        // BattleShip moved to guided download and registration; Ghostship stays
+        // managed. Both have an active managed installation.
+        for port_id in ["battleship", "ghostship"] {
+            assert!(service.catalog().port(port_id).is_ok());
+            library.register_install(&install(port_id), true).unwrap();
+        }
+        assert_eq!(
+            service
+                .catalog()
+                .port("battleship")
+                .unwrap()
+                .release
+                .provider,
+            crate::ReleaseSource::UserPrepared
+        );
+        let targets = service.installed_update_check_targets().unwrap();
+        assert!(targets.iter().any(|id| id == "ghostship"));
+        assert!(!targets.iter().any(|id| id == "battleship"));
+        let battleship = service.status("battleship").unwrap();
+        assert!(battleship.active.is_some());
+        assert!(!service.offers_managed_update(&battleship));
+        assert!(service.offers_managed_update(&service.status("ghostship").unwrap()));
     }
 
     #[test]

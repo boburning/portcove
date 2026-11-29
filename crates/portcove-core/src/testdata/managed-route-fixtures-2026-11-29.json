@@ -1,0 +1,439 @@
+{
+  "note": "Managed definitions published at main b61ab6ba6 before these ports moved to guided download and registration on 2026-11-29 (#2926). Test fixture only: Core tests use them for the managed mechanisms they exercise.",
+  "ports": [
+    {
+      "id": "gen2recomp-gold",
+      "name": "Gen2Recomped: Pokémon Gold",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Gold.",
+      "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
+      "support_tier": "beta",
+      "channels": ["stable"],
+      "platforms": ["windows-x86-64"],
+      "adapter": "generated-cache",
+      "automated_tested_platforms": ["windows-x86-64"],
+      "manually_validated_platforms": ["windows-x86-64"],
+      "release": {
+        "repository": "UNDERdecoded/Gen2Recomped",
+        "asset_hints": {
+          "windows-x86-64": ["windows.zip"]
+        }
+      },
+      "source_profile": "pokemon-gold",
+      "executable_hints": {
+        "windows-x86-64": ["Gen2Recomped.exe"]
+      },
+      "portable_marker": true,
+      "source_environment": "POKEPORT_IMPORT_ROM",
+      "launch_environment": {
+        "POKEPORT_NOTIFY_ONLY_UPDATES": "1",
+        "POKEPORT_VERSION": "gold"
+      },
+      "runtime_source_filename": "portcove-import.gbc",
+      "runtime_source_materialization": "copy",
+      "runtime_mutable_paths": ["portcove-import.gbc"],
+      "persistent_paths": [
+        "gold",
+        "mods",
+        "imports",
+        "exports",
+        "screenshots",
+        "saves",
+        "editor",
+        "prints",
+        "save_gold.lua",
+        "save_gold.lua.bak",
+        "save_gold.lua.tmp",
+        "options.lua",
+        "boot_trace.txt",
+        "crash.txt"
+      ],
+      "presentation": {
+        "installation_method": "generated-game-data",
+        "source_requirements": [
+          {
+            "role": "game",
+            "profile_id": "pokemon-gold",
+            "label": "Pokémon Gold (US) source",
+            "verification": "catalog-identity"
+          }
+        ],
+        "saves_and_settings": "portcove-managed",
+        "manual_preparation": "Portcove replaces this runtime and, from its next Portcove update or install, turns off its built-in update downloads; the game still checks for and announces new releases. A newer update that another copy downloaded into the shared Gen2Recomp updates folder (%APPDATA%/Gen2Recomp/updates on Windows) still loads when this copy starts, so remove that folder if you want the version Portcove installed.",
+        "original_game_title": "Pokémon Gold",
+        "original_game": {
+          "format_version": 1,
+          "id": "pokemon-gold",
+          "evidence_urls": ["https://github.com/UNDERdecoded/Gen2Recomped"],
+          "source_editions": [
+            {
+              "id": "pokemon-gold-game-boy-color",
+              "title": "Pokémon Gold (Game Boy Color)",
+              "system": "game-boy-color",
+              "evidence_urls": [
+                "https://github.com/UNDERdecoded/Gen2Recomped/blob/42aa3b81312252b472cf9bf5ead4894b931cec2f/README.md#L62-L78"
+              ]
+            }
+          ]
+        },
+        "artwork": {
+          "game_id": 1558,
+          "cover_id": 266338,
+          "image_id": "co5pia",
+          "image_sha256": "c4eaf36f94396d584a5f372c6668f4330a8b076645964650279f7acd10a4381f",
+          "game_slug": "pokemon-gold-version",
+          "match_kind": "underlying-game"
+        }
+      }
+    },
+    {
+      "id": "gen2recomp-silver",
+      "name": "Gen2Recomped: Pokémon Silver",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Silver.",
+      "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
+      "support_tier": "beta",
+      "channels": ["stable"],
+      "platforms": ["windows-x86-64"],
+      "adapter": "generated-cache",
+      "automated_tested_platforms": ["windows-x86-64"],
+      "manually_validated_platforms": ["windows-x86-64"],
+      "release": {
+        "repository": "UNDERdecoded/Gen2Recomped",
+        "asset_hints": {
+          "windows-x86-64": ["windows.zip"]
+        }
+      },
+      "source_profile": "pokemon-silver",
+      "executable_hints": {
+        "windows-x86-64": ["Gen2Recomped.exe"]
+      },
+      "portable_marker": true,
+      "source_environment": "POKEPORT_IMPORT_ROM",
+      "launch_environment": {
+        "POKEPORT_NOTIFY_ONLY_UPDATES": "1",
+        "POKEPORT_VERSION": "silver"
+      },
+      "runtime_source_filename": "portcove-import.gbc",
+      "runtime_source_materialization": "copy",
+      "runtime_mutable_paths": ["portcove-import.gbc"],
+      "persistent_paths": [
+        "silver",
+        "mods",
+        "imports",
+        "exports",
+        "screenshots",
+        "saves",
+        "editor",
+        "prints",
+        "save_silver.lua",
+        "save_silver.lua.bak",
+        "save_silver.lua.tmp",
+        "options.lua",
+        "boot_trace.txt",
+        "crash.txt"
+      ],
+      "presentation": {
+        "installation_method": "generated-game-data",
+        "source_requirements": [
+          {
+            "role": "game",
+            "profile_id": "pokemon-silver",
+            "label": "Pokémon Silver (US) source",
+            "verification": "catalog-identity"
+          }
+        ],
+        "saves_and_settings": "portcove-managed",
+        "manual_preparation": "Portcove replaces this runtime and, from its next Portcove update or install, turns off its built-in update downloads; the game still checks for and announces new releases. A newer update that another copy downloaded into the shared Gen2Recomp updates folder (%APPDATA%/Gen2Recomp/updates on Windows) still loads when this copy starts, so remove that folder if you want the version Portcove installed.",
+        "original_game_title": "Pokémon Silver",
+        "original_game": {
+          "format_version": 1,
+          "id": "pokemon-silver",
+          "evidence_urls": ["https://github.com/UNDERdecoded/Gen2Recomped"],
+          "source_editions": [
+            {
+              "id": "pokemon-silver-game-boy-color",
+              "title": "Pokémon Silver (Game Boy Color)",
+              "system": "game-boy-color",
+              "evidence_urls": [
+                "https://github.com/UNDERdecoded/Gen2Recomped/blob/42aa3b81312252b472cf9bf5ead4894b931cec2f/README.md#L62-L78"
+              ]
+            }
+          ]
+        },
+        "artwork": {
+          "game_id": 1513,
+          "cover_id": 266341,
+          "image_id": "co5pid",
+          "image_sha256": "3912aeb009ea0e9fce19375978837d69982ee4ed3f1ad96deefc2314351dc0bb",
+          "game_slug": "pokemon-silver-version",
+          "match_kind": "underlying-game"
+        }
+      }
+    },
+    {
+      "id": "gen2recomp-crystal",
+      "name": "Gen2Recomped: Pokémon Crystal",
+      "summary": "Native Lua/LÖVE recreation of Pokémon Crystal.",
+      "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
+      "support_tier": "beta",
+      "channels": ["stable"],
+      "platforms": ["windows-x86-64"],
+      "adapter": "generated-cache",
+      "automated_tested_platforms": ["windows-x86-64"],
+      "manually_validated_platforms": ["windows-x86-64"],
+      "release": {
+        "repository": "UNDERdecoded/Gen2Recomped",
+        "asset_hints": {
+          "windows-x86-64": ["windows.zip"]
+        }
+      },
+      "source_profile": "pokemon-crystal",
+      "executable_hints": {
+        "windows-x86-64": ["Gen2Recomped.exe"]
+      },
+      "portable_marker": true,
+      "source_environment": "POKEPORT_IMPORT_ROM",
+      "launch_environment": {
+        "POKEPORT_NOTIFY_ONLY_UPDATES": "1",
+        "POKEPORT_VERSION": "crystal"
+      },
+      "runtime_source_filename": "portcove-import.gbc",
+      "runtime_source_materialization": "copy",
+      "runtime_mutable_paths": ["portcove-import.gbc"],
+      "persistent_paths": [
+        "crystal",
+        "mods",
+        "imports",
+        "exports",
+        "screenshots",
+        "saves",
+        "editor",
+        "prints",
+        "save_crystal.lua",
+        "save_crystal.lua.bak",
+        "save_crystal.lua.tmp",
+        "options.lua",
+        "boot_trace.txt",
+        "crash.txt"
+      ],
+      "presentation": {
+        "installation_method": "generated-game-data",
+        "source_requirements": [
+          {
+            "role": "game",
+            "profile_id": "pokemon-crystal",
+            "label": "Pokémon Crystal (US) source",
+            "verification": "catalog-identity"
+          }
+        ],
+        "saves_and_settings": "portcove-managed",
+        "manual_preparation": "Portcove replaces this runtime and, from its next Portcove update or install, turns off its built-in update downloads; the game still checks for and announces new releases. A newer update that another copy downloaded into the shared Gen2Recomp updates folder (%APPDATA%/Gen2Recomp/updates on Windows) still loads when this copy starts, so remove that folder if you want the version Portcove installed.",
+        "original_game_title": "Pokémon Crystal",
+        "original_game": {
+          "format_version": 1,
+          "id": "pokemon-crystal",
+          "evidence_urls": ["https://github.com/UNDERdecoded/Gen2Recomped"],
+          "source_editions": [
+            {
+              "id": "pokemon-crystal-game-boy-color",
+              "title": "Pokémon Crystal (Game Boy Color)",
+              "system": "game-boy-color",
+              "evidence_urls": [
+                "https://github.com/UNDERdecoded/Gen2Recomped/blob/42aa3b81312252b472cf9bf5ead4894b931cec2f/README.md#L62-L78"
+              ]
+            }
+          ]
+        },
+        "artwork": {
+          "game_id": 1514,
+          "cover_id": 266349,
+          "image_id": "co5pil",
+          "image_sha256": "f5bb92cc496efd7ad1c64b57a96480255c568ae2bf2fde17a19765f0591923d4",
+          "game_slug": "pokemon-crystal-version",
+          "match_kind": "underlying-game"
+        }
+      }
+    },
+    {
+      "id": "battleship",
+      "name": "BattleShip",
+      "summary": "Native Super Smash Bros. 64 port.",
+      "project_url": "https://github.com/JRickey/BattleShip",
+      "support_tier": "stable",
+      "channels": ["stable"],
+      "platforms": ["windows-x86-64", "linux-x86-64"],
+      "adapter": "libultraship-portable",
+      "automated_tested_platforms": ["windows-x86-64"],
+      "manually_validated_platforms": ["windows-x86-64"],
+      "release": {
+        "repository": "JRickey/BattleShip",
+        "asset_hints": {
+          "windows-x86-64": ["BattleShip-windows.zip"],
+          "linux-x86-64": ["BattleShip-x86_64.AppImage"]
+        }
+      },
+      "source_profile": "super-smash-bros-64",
+      "runtime_source_filename": "baserom.us.z64",
+      "executable_hints": {
+        "windows-x86-64": ["BattleShip.exe"],
+        "linux-x86-64": ["BattleShip-x86_64.AppImage", "BattleShip"]
+      },
+      "persistent_paths": [
+        "baserom.us.z64",
+        "BattleShip.o2r",
+        "BattleShip.o2r.recipe",
+        "BattleShip.cfg.json",
+        "ssb64_save.bin",
+        "logs",
+        "mods",
+        "screenshots"
+      ],
+      "presentation": {
+        "installation_method": "portable-package",
+        "source_requirements": [
+          {
+            "role": "game",
+            "profile_id": "super-smash-bros-64",
+            "label": "Super Smash Bros. 64 (USA 1.0) source",
+            "verification": "catalog-identity"
+          }
+        ],
+        "saves_and_settings": "portcove-managed",
+        "original_game_title": "Super Smash Bros.",
+        "original_game": {
+          "format_version": 1,
+          "id": "super-smash-bros",
+          "evidence_urls": [
+            "https://github.com/JRickey/BattleShip/releases",
+            "https://github.com/JRickey/BattleShip"
+          ],
+          "source_editions": [
+            {
+              "id": "super-smash-bros-nintendo-64",
+              "title": "Super Smash Bros. (Nintendo 64)",
+              "system": "nintendo-64",
+              "evidence_urls": [
+                "https://github.com/boburning/portcove/blob/9d16cf7085ad34b995bbdc2a5763beb67c7e1190/crates/portcove-core/catalog/catalog.json"
+              ]
+            }
+          ]
+        },
+        "manual_setup": {
+          "warnings": [],
+          "steps": [
+            {
+              "title": "Set up the managed copy",
+              "instruction": "Select your own Super Smash Bros. 64 USA 1.0 cartridge dump. Portcove checks the original and installs the managed BattleShip package."
+            }
+          ]
+        },
+        "artwork": {
+          "game_id": 1626,
+          "cover_id": 131928,
+          "image_id": "co2tso",
+          "image_sha256": "b8c0edf9685259b4e1cfb879e8d5275dd1c1aa124f98c9612ee4cd03f6ed0d9e",
+          "game_slug": "super-smash-bros",
+          "match_kind": "underlying-game"
+        }
+      }
+    },
+    {
+      "id": "g-diffuser",
+      "name": "F-Zero X G-Diffuser",
+      "summary": "Native F-Zero X and Expansion Kit port.",
+      "project_url": "https://github.com/Zorkats/G-Diffuser",
+      "support_tier": "stable",
+      "channels": ["stable", "beta"],
+      "platforms": ["windows-x86-64", "linux-x86-64"],
+      "adapter": "staged-source-portable",
+      "release": {
+        "repository": "Zorkats/G-Diffuser",
+        "asset_hints": {
+          "windows-x86-64": ["windows-x64.zip"],
+          "linux-x86-64": ["linux-x64.tar.gz"]
+        }
+      },
+      "source_profile": "g-diffuser-source-set",
+      "runtime_source_set": [
+        {
+          "source_filenames": ["baserom.us.rev0.z64"],
+          "destination": "baserom.us.rev0.z64",
+          "materialization": "n64-big-endian"
+        },
+        {
+          "source_filenames": ["baserom.translated.ek.ndd"],
+          "destination": "baserom.translated.ek.ndd",
+          "materialization": "copy"
+        },
+        {
+          "source_filenames": ["N64DDIPLROM.n64", "64DD_IPL_US_MJR.n64"],
+          "destination": "N64DDIPLROM.n64",
+          "materialization": "copy"
+        }
+      ],
+      "executable_hints": {
+        "windows-x86-64": ["G-Diffuser.exe"],
+        "linux-x86-64": ["G-Diffuser"]
+      },
+      "persistent_paths": [
+        "fzerox.o2r",
+        "fzerox-disk.o2r",
+        "n64ddipl.o2r",
+        "gdiffuser.cfg.json",
+        "gdx_firstboot.cfg",
+        "gdx_extract_state.cfg",
+        "saves",
+        "ghosts",
+        "mods",
+        "shaders",
+        "screenshots"
+      ],
+      "presentation": {
+        "installation_method": "staged-game-files",
+        "source_requirements": [
+          {
+            "role": "game",
+            "profile_id": "g-diffuser-source-set",
+            "label": "F-Zero X G-Diffuser cartridge, Expansion Kit, and 64DD IPL set",
+            "verification": "catalog-identity"
+          }
+        ],
+        "saves_and_settings": "portcove-managed",
+        "original_game_title": "F-Zero X",
+        "original_game": {
+          "format_version": 1,
+          "id": "f-zero-x",
+          "evidence_urls": [
+            "https://github.com/Zorkats/G-Diffuser/blob/37e4daa95afb44e5e3a36050dd5a0dc30d85f034/README.md"
+          ],
+          "source_editions": [
+            {
+              "id": "f-zero-x-n64-us-rev0",
+              "title": "F-Zero X (Nintendo 64, US revision 0)",
+              "system": "nintendo-64",
+              "evidence_urls": [
+                "https://github.com/Zorkats/G-Diffuser/blob/37e4daa95afb44e5e3a36050dd5a0dc30d85f034/README.md"
+              ]
+            },
+            {
+              "id": "f-zero-x-64dd-expansion-kit",
+              "title": "F-Zero X Expansion Kit (Nintendo 64DD, translated disk)",
+              "system": "nintendo-64dd",
+              "evidence_urls": [
+                "https://github.com/Zorkats/G-Diffuser/blob/37e4daa95afb44e5e3a36050dd5a0dc30d85f034/README.md"
+              ]
+            }
+          ]
+        },
+        "variant_label": "Expansion Kit",
+        "artwork": {
+          "game_id": 413108,
+          "cover_id": 604537,
+          "image_id": "cocygp",
+          "image_sha256": "7c961141c0855131b197e8ba37f361230d99e6cc243cd63f332562ba94322406",
+          "game_slug": "g-diffuser",
+          "match_kind": "port"
+        }
+      }
+    }
+  ]
+}

@@ -1688,17 +1688,17 @@ describe("desktop components", () => {
   it("explains folder and ZIP choices for an exact game-file set", () => {
     const html = renderToStaticMarkup(
       <DetailPanel
-        port={currentCatalogPort("g-diffuser")}
+        port={currentCatalogPort("diablo-hellfire-devilutionx")}
         sourceProfile={{
           ...sourceProfile(),
-          id: "g-diffuser-source-set",
-          label: "F-Zero X G-Diffuser cartridge, Expansion Kit, and 64DD IPL set",
+          id: "diablo-hellfire-devilutionx-originals",
+          label: "Exact three-file game set",
           kind: "file-set",
           accepted_extensions: [],
           members: [
             {
               id: "cartridge",
-              label: "F-Zero X (USA Rev 0) cartridge",
+              label: "First game file",
               accepted_filenames: ["baserom.us.rev0.z64"],
               accepted_sha1: ["5f658e88ffa9de23cba6986a8fd3d3a90d7b4340"],
               accepted_sha256: ["2be0f861c30752bbdfa727753a454108bc973c27ad814744f191b1278c1f482d"],
@@ -1706,7 +1706,7 @@ describe("desktop components", () => {
             },
             {
               id: "expansion-kit",
-              label: "English translated F-Zero X Expansion Kit disk",
+              label: "Second game file",
               accepted_filenames: ["baserom.translated.ek.ndd"],
               accepted_sha1: ["fde9fa6f29a52be0144bda74caf8583c036c20ce"],
               accepted_sha256: [],
@@ -1714,7 +1714,7 @@ describe("desktop components", () => {
             },
             {
               id: "ipl",
-              label: "Nintendo 64DD IPL",
+              label: "Third game file",
               accepted_filenames: ["N64DDIPLROM.n64", "64DD_IPL_US_MJR.n64"],
               accepted_sha1: [
                 "bf861922dcb78c316360e3e742f4f70ff63c9bc3",
