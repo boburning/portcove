@@ -25,6 +25,7 @@ import {
 } from "./maintenance-artwork-health.mts";
 import { readCompleteRunArtifactInventoryAsync } from "./release-run-artifact-inventory.mts";
 import { isRecord } from "./runtime-values.mts";
+import { scheduledGameMediaDueLimit } from "./scheduled-game-media-bound.mts";
 
 const repository = "boburning/portcove";
 const repositoryId = 1354613114;
@@ -369,7 +370,7 @@ export async function readHostedScheduledGameMedia(
     (status.state !== "attempted" && status.state !== "partial") ||
     !positive(status.attempted) ||
     !positive(status.selected) ||
-    status.selected > 48 ||
+    status.selected > scheduledGameMediaDueLimit ||
     status.attempted > status.selected
   )
     throw new Error("Scheduled media proposal has no completed artwork assessment");
