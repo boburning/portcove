@@ -569,6 +569,11 @@ export function projectListingDelivery(
      * listing keeps only its own still-fresh signed statement.
      */
     upstreamSupportDefaults?: (listing: Record<string, unknown>) => UpstreamModSupport | undefined;
+    /**
+     * Listings opted out with `no_observed_mod_portals`. Without it, a signed
+     * statement is not retained, because the opt-out cannot be checked.
+     */
+    upstreamSupportExcluded?: ReadonlySet<string>;
   } = {},
 ) {
   const {
@@ -587,6 +592,7 @@ export function projectListingDelivery(
     listingFormatFloor,
     popularityDefaults,
     upstreamSupportDefaults,
+    upstreamSupportExcluded,
   } = options;
   const raw = directory(canonical);
   const previousDocument = previous
@@ -787,7 +793,9 @@ export function projectListingDelivery(
       ) {
         const support = upstreamSupportDefaults
           ? upstreamSupportDefaults(result)
-          : retainedUpstreamModSupport(result, old, now);
+          : upstreamSupportExcluded && !upstreamSupportExcluded.has(String(result.id))
+            ? retainedUpstreamModSupport(result, old, now)
+            : undefined;
         if (
           support !== undefined &&
           Buffer.byteLength(JSON.stringify({ ...result, upstream_mod_support: support })) <=
@@ -1697,6 +1705,7 @@ export async function prepareObservationBundle(options: {
   let upstreamSupportDefaults:
     | ((listing: Record<string, unknown>) => UpstreamModSupport | undefined)
     | undefined;
+  let upstreamSupportExcluded: ReadonlySet<string> | undefined;
   let firstPartyModDefaults: ReturnType<typeof firstPartyListingModDefaults> | undefined;
   if (automatic && format >= 16 && !renewal) {
     try {
@@ -1722,6 +1731,7 @@ export async function prepareObservationBundle(options: {
         ),
         formats: source.mod_ecosystems?.formats ?? [],
       };
+      upstreamSupportExcluded = excluded;
       if (format >= upstreamModSupportListingFormat)
         try {
           const defaults = upstreamModSupportDefaults(
@@ -2128,6 +2138,7 @@ export async function prepareObservationBundle(options: {
         withdrawals,
         ...(popularityDefaults ? { popularityDefaults } : {}),
         ...(upstreamSupportDefaults ? { upstreamSupportDefaults } : {}),
+        ...(upstreamSupportExcluded ? { upstreamSupportExcluded } : {}),
         ...(coverCheckpoint ? { coverCheckpoint } : {}),
         ...(coverApprovals.approvals.length ? { coverApprovals } : {}),
         ...(sharedCoverDefaults ? { sharedCoverDefaults } : {}),

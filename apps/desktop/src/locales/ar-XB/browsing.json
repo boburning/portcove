@@ -225,7 +225,7 @@
     "unknown": "تمت مراجعة GitHub في {{checked}}. تاريخ آخر تغيير غير معروف."
   },
   "upstreamModSupport": {
-    "evidence": "من السطر {{line}} في {{path}}، تم التحقق في {{checked}}، في",
+    "evidence": "السطر {{line}} من README في {{path}}، تم التحقق في {{checked}}. المستودع:",
     "label": "تعديلات حسب المشروع",
     "statement": "يذكر ملف README الخاص بالمشروع أن هذا المنفذ يدعم التعديلات. لا يعرف Portcove بعد أين يجد تعديلات له."
   }

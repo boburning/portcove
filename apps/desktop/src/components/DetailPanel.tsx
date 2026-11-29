@@ -913,9 +913,12 @@ function detailModsSection(
   return {
     mods: (
       <>
-        {upstreamSupport && !githubSource?.external_mod_portals?.length && (
-          <UpstreamModSupportNote support={upstreamSupport} />
-        )}
+        {upstreamSupport &&
+          !githubSource?.external_mod_portals?.length &&
+          !githubSource?.github_release_url &&
+          !providerSources.length &&
+          !communitySourceUrl &&
+          !modsAvailable && <UpstreamModSupportNote support={upstreamSupport} />}
         <ExternalModPortals
           view={githubSource}
           port={model.port.id}

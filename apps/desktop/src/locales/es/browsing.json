@@ -198,7 +198,7 @@
     "unknown": "Se consultó GitHub el {{checked}}. Se desconoce la fecha del último cambio."
   },
   "upstreamModSupport": {
-    "evidence": "De la línea {{line}} de {{path}}, comprobado el {{checked}}, en",
+    "evidence": "Línea {{line}} del README en {{path}}, comprobado el {{checked}}. Repositorio:",
     "label": "Mods según el proyecto",
     "statement": "El README del proyecto dice que este port admite mods. Portcove aún no sabe dónde encontrar mods para él."
   }

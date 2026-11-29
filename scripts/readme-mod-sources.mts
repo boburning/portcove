@@ -1036,7 +1036,16 @@ export function upstreamModSupportDefaults(
     const success =
       isRecord(entry) && isRecord(entry.last_success) ? entry.last_success : undefined;
     const proof = success?.proof;
-    if (!repository || !success || !proof?.statements || proof.blob === "") return undefined;
+    // Core's path rule, applied per listing: one odd proof drops only its own fact.
+    if (
+      !repository ||
+      !success ||
+      !proof?.statements ||
+      proof.blob === "" ||
+      proof.path.length > 256 ||
+      !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(proof.path)
+    )
+      return undefined;
     const checked = proof.statements.map(({ sha256 }) => sha256).join();
     if (checked !== (reviewed.get(project) ?? []).join()) return undefined;
     const line = proof.statements.find(({ sha256 }) => sha256 === statement.statement_sha256)?.line;

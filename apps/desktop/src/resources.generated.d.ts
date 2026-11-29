@@ -452,7 +452,7 @@ export default interface Resources {
       "unknown": "GitHub was checked on {{checked}}. The latest change date is unknown."
     },
     "upstreamModSupport": {
-      "evidence": "From line {{line}} of {{path}}, checked {{checked}}, in",
+      "evidence": "README line {{line}} in {{path}}, checked {{checked}}. Repository:",
       "label": "Mods from the project",
       "statement": "The project’s README says this port supports mods. Portcove doesn’t know where to find mods for it yet."
     }

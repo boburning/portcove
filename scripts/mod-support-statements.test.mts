@@ -267,6 +267,10 @@ void test("the listing fact follows the README lane's current proof", async () =
     ],
   ] as const)
     assert.equal(upstreamModSupportDefaults(state, registry, now)?.(subject), undefined);
+  // A proof path Core would refuse drops only this listing's fact.
+  const hidden = checkpoint([{ sha256: digest, line: 7 }]);
+  hidden.readme_mod_sources["42"].last_success.proof.path = ".github/README.md";
+  assert.equal(upstreamModSupportDefaults(hidden, registry, now)?.(listing), undefined);
   // Past its freshness the statement is withdrawn even before the next read.
   assert.equal(
     upstreamModSupportDefaults(

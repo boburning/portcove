@@ -160,7 +160,7 @@ function listingModsSection(
   return (
     <>
       {/* Core admits this explanation only for a listing without mod websites. */}
-      {upstreamSupport && !view?.external_mod_portals?.length && (
+      {upstreamSupport && !view?.external_mod_portals?.length && !sources.length && (
         <UpstreamModSupportNote support={upstreamSupport} />
       )}
       <ExternalModPortals view={view} port={portId} generation={generation} />

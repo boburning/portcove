@@ -1092,6 +1092,12 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
         type: "boolean",
         default: false,
       },
+      activate_upstream_mod_support: {
+        description:
+          "Owner activation only - enable reviewed upstream mod support statements after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
       cover_replacement_packet: {
         description: "Exact independently reviewed cover replacement packet JSON",
         type: "string",
@@ -1298,6 +1304,8 @@ void test("compact listing activation selects the released reader and rechecks i
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}",
     ACTIVATE_PROJECT_POPULARITY:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}",
+    ACTIVATE_UPSTREAM_MOD_SUPPORT:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_upstream_mod_support == true }}",
     PORTCOVE_COVER_REVIEW_PACKET:
       "${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}",
     PORTCOVE_COVER_REVIEW_SHA256:
@@ -3491,11 +3499,11 @@ void test("format 15 restrictions require the released reader and never reach ol
   assert.deepEqual(decoded.directory.listings[0]!.restrictions, restrictions);
 
   // The first format beyond the newest one the publisher can project.
-  const { projectPopularityListingFormat } = await import("./repository-popularity.mts");
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
   assert.throws(
     () =>
       projectListingDelivery(
-        { format_version: projectPopularityListingFormat + 1, listings: [current] },
+        { format_version: upstreamModSupportListingFormat + 1, listings: [current] },
         [],
         null,
         { now: 0 },

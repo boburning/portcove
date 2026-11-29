@@ -2144,7 +2144,8 @@ listing's statement still present; a registry edit therefore waits for the
 next README read. The fact stays fresh for 28 days after the read that
 confirmed it. Without a readable checkpoint, a listing keeps only its own
 previously signed statement for the same project, until that statement's
-freshness ends. `listing-observation-delivery.mts
+freshness ends, and only when the catalog's opt-outs can be read; otherwise the
+statement is left out until the next complete run. `listing-observation-delivery.mts
 --activate-upstream-mod-support`, an owner-only `catalog-publish` dispatch
 input like other format activations, raises the carrier after the
 released-reader probe confirms a reader of format 23. Before activation,
