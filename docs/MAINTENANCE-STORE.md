@@ -1883,8 +1883,13 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   observation creates no repeated notification. A digest longer than 60,000
   characters is truncated at a line boundary; the run's report artifact holds
   the complete digest. If acknowledgement is resource-deferred, its
-  notifications stay pending and appear in the next digest. Executor dispatch
-  stays disabled.
+  notifications stay pending and appear in the next digest. Acknowledgement
+  uses the executor login (`PORTCOVE_DISCOVERY_DATABASE_URL`) and its own
+  admission request, `github:<run>:acknowledge:<revision>:<attempt>`, so the
+  run's earlier migration never makes it look like an equivalent completed
+  request. The job downloads the collect attempt's own report artifact, so
+  rerunning only the delivery job reuses the marked comment. Executor
+  dispatch stays disabled.
 - `acknowledge` runs with the executor role. It records the delivering
   executor's own receipt reference against exactly that digest's still-pending
   notifications, and a replay changes nothing. The collector and report roles
