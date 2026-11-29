@@ -1697,6 +1697,13 @@
       ]
     },
     {
+      "file": "scripts/maintenance-digest-delivery.test.mts",
+      "memberships": [
+        ["catalog-full", 60],
+        ["repository-tools", 60]
+      ]
+    },
+    {
       "file": "scripts/maintenance-inventory.test.mts",
       "memberships": [
         ["catalog-full", 1271],

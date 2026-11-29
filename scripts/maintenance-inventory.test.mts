@@ -46,6 +46,7 @@ import {
   assessmentSubject,
   readAssessmentPlatform,
   acknowledgeDigest,
+  acknowledgeRequest,
   buildDigest,
   renderDigestMarkdown,
   buildReport,
@@ -281,6 +282,14 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
+void test("a hosted acknowledgement never shares the run's migration admission key", () => {
+  const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
+  assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
+  // The resource policy's default key for the same run's migrate (an inspect operation).
+  assert.notEqual(acknowledgeRequest(environment), "github:42:inspect:abc");
+  assert.equal(acknowledgeRequest({}), undefined);
+});
+
 void test("the hosted workflow runs daily on main with least privilege and a read-only Project credential", (context) => {
   const source = readFileSync(
     new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
@@ -389,9 +398,54 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "reconcile-intake-receipts",
     "collect",
     "discover",
+    "deliver-digest",
     "resume-intake-audits",
     "restore-proof",
   ]);
+  // Digest delivery is the only job that writes an issue comment. It holds no
+  // Project or intake credential, posts only a non-empty report-backed digest,
+  // reuses a comment whose content marker already exists, and acknowledges with
+  // the comment URL as the executor receipt.
+  const delivery = workflow.jobs["deliver-digest"]!;
+  assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
+  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
+  assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
+  assert.match(
+    collect!.steps.find((step) => step.name === "Render the report and digest on local PostgreSQL")!
+      .run!,
+    /digest_entries=\$\(jq -e '\.entries \| length'/u,
+  );
+  assert.doesNotMatch(JSON.stringify(delivery), /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_IGDB/u);
+  const download = delivery.steps.find((step) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  )!;
+  assert.equal(download.with?.name, "${{ needs.collect.outputs.report_artifact }}");
+  const upload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.match(String(upload.with?.name), /'maintenance-report'/u);
+  assert.match(
+    collect!.outputs.report_artifact!,
+    /steps\.report\.outcome == 'success' && inputs\.purpose != 'verify-recovery' && format\('maintenance-report-\{0\}-\{1\}', github\.run_id, github\.run_attempt\)/u,
+  );
+  const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
+  assert.match(
+    post.run!,
+    /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
+  );
+  assert.match(post.run!, /^receipt=\$\(jq -er \.receipt/mu);
+  const acknowledge = delivery.steps.find(
+    (step) => step.name === "Acknowledge the delivered notifications",
+  )!;
+  assert.match(acknowledge.run!, /acknowledge --digest "\$DIGEST_DIR\/digest\.json"/u);
+  assert.match(acknowledge.run!, /--receipt "\$RECEIPT"/u);
+  assert.equal(acknowledge.env?.RECEIPT, "${{ steps.post.outputs.receipt }}");
+  assert.equal(
+    acknowledge.env?.PORTCOVE_MAINTENANCE_DATABASE_URL,
+    "${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}",
+  );
+  assert.match(acknowledge.run!, /if \[\[ "\$rc" == 75 \]\]; then/u);
   // Discovery collection is read-only toward GitHub, isolated on its own runner and
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;

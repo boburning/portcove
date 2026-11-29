@@ -218,7 +218,6 @@ export const withoutHandoff = [
 /** Explicitly disabled capabilities of this checkpoint. */
 export const disabledCapabilities = [
   "executor dispatch from the handoff registry",
-  "digest posting",
   "separate handoff schedules",
   "publication",
 ] as const;
