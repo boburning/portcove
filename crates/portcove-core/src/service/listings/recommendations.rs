@@ -143,11 +143,26 @@ impl PortcoveService {
         }
         source_profile_ids.insert("no-original-files".into());
         let library_id = self.library.identity()?;
-        let (mut history, mut history_available) =
-            match preferences.recommendation_history(&library_id) {
-                Ok(history) => (history, true),
-                Err(_) => (RecommendationHistory::default(), false),
-            };
+        // Only this comparison's release slots and this game's accepted
+        // history are read; other games' rows cannot withhold this guidance.
+        let mut slot_keys = Vec::new();
+        for listing in listings.iter().take(MAX_ASSESSED_PORTS) {
+            if let Ok(port) = self.catalog.port(&listing.id) {
+                let channel = self.status(&listing.id).ok().map_or_else(
+                    || super::super::default_channel(port),
+                    |status| status.channel,
+                );
+                slot_keys.push(ReleaseObservation::key(&port.id, platform, channel)?);
+            }
+        }
+        let (mut history, mut history_available) = match preferences.recommendation_history_for(
+            &library_id,
+            &slot_keys,
+            game_id.as_deref(),
+        ) {
+            Ok(history) => (history, true),
+            Err(_) => (RecommendationHistory::default(), false),
+        };
         let organization = preferences.library_organization(&library_id).ok();
         let mut prepared = Vec::new();
         let mut patches = Vec::new();
@@ -321,13 +336,15 @@ impl PortcoveService {
                 patches,
                 &regressions,
                 &corrections,
+                &slot_keys,
+                game_id.as_deref(),
             ) {
                 Ok(current) => history = current,
                 Err(_) => history_available = false,
             }
         }
         if !history_available {
-            limitations.push("Retained recommendation history is unavailable or full. Recommendations are withheld; ordinary operations are unchanged.".into());
+            limitations.push("Retained recommendation history is unavailable. Recommendations are withheld; ordinary operations are unchanged.".into());
         }
         let mut rows = Vec::new();
         let mut candidates = Vec::new();
