@@ -2115,6 +2115,27 @@ GameBanana and Thunderstore destinations enable the existing read-only browser
 in released clients. Other destinations open in the browser. Package and
 profile actions still require the existing operational contracts.
 
+#### Reviewed mod support statements
+
+Many READMEs say the port loads mods but name no site where players find them.
+`crates/portcove-core/catalog/mod-support-statements.json` holds one reviewed
+statement per listing. Each entry gives the README blob and line where the
+statement was reviewed, and the SHA-256 of the line after Unicode
+normalization (NFKC) and whitespace collapsing. The first 726 entries come from
+the [2026-11-28 README mod survey](evidence/mod-ecosystem-survey-2026-11-28.md).
+A statement must be a line of at least four words; a bare heading such as
+`## Mods` could outlive the text it introduced. New entries need the same
+review. The observer never decides by itself that a
+README states mod support.
+
+Each time the lane reads a repository that has reviewed statements, it records
+every statement digest with the line where it now appears. If the line no
+longer appears, it records `null`. A statement can move within the README; only
+its text identifies it. A README the provider no longer serves withdraws every
+statement. A statement is an explanation, not a destination: it grants no
+website, browsing, installation or folder action. A listing that has any mod
+website does not need one.
+
 ### GameBanana port sections
 
 GameBanana runs separate mod sections for many native ports, named for example
