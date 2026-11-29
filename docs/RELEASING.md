@@ -766,6 +766,12 @@ else does, so the code is safe before the switch and the switch is the cutover.
   `previous` from the served generation, so a generation a repair skipped is
   never contained. The proof waits up to 75 minutes, one hourly reconcile plus
   its deployment.
+- **Selected-source compatibility.** Catalog publication and the nightly feed
+  run the selected CI-green source's `scripts/pages-site.mts` and
+  `.github/actions/pages-generation`. Catalog `prepare` stops a source without
+  them (or without the reviewed helper interface) before signing, and the
+  nightly skips such a candidate before tagging, so a source older than
+  #9551 never fails at publish after signing or releasing.
 - **Lead operations.** `genesis` and `restore` run only when the owner's account
   started and re-ran them, like a withdrawal (a process guard).
 - **Withdrawal parity.** The withdrawal mirror reads `gh-pages` two commits

@@ -5100,3 +5100,55 @@ void test("a listing-only port reuses exact edition evidence for its own mod sou
   assert.equal(ambiguous.has(conflictingId), true);
   assert.equal(ambiguous.has(recipient.id), false);
 });
+
+void test("prepare stops an older CI-green source without the Pages helpers before signing", () => {
+  // The publish job runs the selected source's scripts/pages-site.mts and
+  // composite action; run 46287980969 failed there with MODULE_NOT_FOUND after
+  // signing when the newest CI-green source predated #9551.
+  const workflow = read("catalog-publish.yml");
+  const steps = workflow.jobs.prepare!.steps!;
+  const guard = steps.find(({ name }) => name === "Require a compatible CI-green source")!;
+  const selected = steps.findIndex(({ id }) => id === "commit");
+  assert.ok(selected >= 0 && steps.indexOf(guard) > selected);
+  const run = (cwd: string) => {
+    try {
+      execFileSync("bash", ["-e", "-c", guard.run!], {
+        cwd,
+        env: { ...process.env, HISTORY_BOOTSTRAP: "" },
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+      return { status: 0, output: "" };
+    } catch (error) {
+      const failure = error as { status: number; stdout: string };
+      return { status: failure.status, output: failure.stdout };
+    }
+  };
+  // An older source: the earlier catalog helpers, no Pages helpers.
+  const older = mkdtempSync(path.join(os.tmpdir(), "catalog-older-source-"));
+  try {
+    for (const file of [
+      "scripts/catalog-pages-overlay.mts",
+      "scripts/catalog-definition-reader-gate.mts",
+      "scripts/listing-cover-reader-proof.mts",
+    ]) {
+      mkdirSync(path.dirname(path.join(older, file)), { recursive: true });
+      writeFileSync(path.join(older, file), "");
+    }
+    const refused = run(older);
+    assert.equal(refused.status, 1);
+    assert.match(refused.output, /supports Pages generations/u);
+    // A helper without the reviewed interface is refused as well.
+    mkdirSync(path.join(older, ".github/actions/pages-generation"), { recursive: true });
+    writeFileSync(path.join(older, ".github/actions/pages-generation/action.yml"), "");
+    writeFileSync(path.join(older, "scripts/pages-site.mts"), "export const unrelated = 1;\n");
+    assert.equal(run(older).status, 1);
+  } finally {
+    rmSync(older, { recursive: true, force: true });
+  }
+  // This source has both helpers with the reviewed interface.
+  assert.equal(run(path.resolve(import.meta.dirname, "..")).status, 0);
+  // Signing jobs depend on prepare, so the guard runs before any signing.
+  for (const [name, job] of Object.entries(workflow.jobs))
+    if (/sign/u.test(name)) assert.ok(([job.needs].flat() as string[]).includes("prepare"), name);
+});

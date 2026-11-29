@@ -235,6 +235,14 @@ jobs:
             echo "::error::Wait for a CI-green main commit that supports guarded catalog publication"
             exit 1
           fi
+          # The publish job runs the selected source's Pages helper and composite
+          # action (#1422, #9551); an older CI-green source stops here, before
+          # signing, instead of failing at publish with MODULE_NOT_FOUND.
+          if [ ! -f scripts/pages-site.mts ] || [ ! -f .github/actions/pages-generation/action.yml ] ||
+            ! node --input-type=module -e 'const s = await import("./scripts/pages-site.mts"); if (typeof s.syncLegacy !== "function" || typeof s.advanceOrReport !== "function") process.exit(1)'; then
+            echo "::error::Wait for a CI-green main commit that supports Pages generations (scripts/pages-site.mts and .github/actions/pages-generation)"
+            exit 1
+          fi
           # History support is required only once history is requested or published.
           if [ "${HISTORY_BOOTSTRAP:-}" = requested ] || [ -e site/catalog-history ]; then
             if ! node --input-type=module -e 'const plan = await import("./scripts/catalog-publish.mts"); if (typeof plan.limitSignerHistory !== "function") process.exit(1)'; then

@@ -431,6 +431,23 @@ export function quietMentions(text: string) {
   return text.replaceAll("@", "＠");
 }
 
+/** Files the feed step of `app-release-build.yml` runs from the selected source. */
+export const pagesGenerationFiles = [
+  "scripts/pages-site.mts",
+  ".github/actions/pages-generation/action.yml",
+] as const;
+
+function hasPagesGenerations(git: (args: string[]) => string, sha: string) {
+  return pagesGenerationFiles.every((file) => {
+    try {
+      git(["cat-file", "-e", `${sha}:${file}`]);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** How many first-parent `main` commits a nightly looks back for a CI-green one. */
 export const nightlyLookback = 100;
 
@@ -486,6 +503,12 @@ export async function nightlyPreview(
       // from before the interim Beta alias (#1422) would fail after tagging.
       if (!script.includes('command === "feed-accepts"')) {
         seen.push(`${sha.slice(0, 9)} predates the Beta feed alias`);
+        continue;
+      }
+      // The feed step runs the candidate's own Pages helpers (#1422, #9551);
+      // without them it fails after the release is already published.
+      if (!script.includes('command === "feed-write"') || !hasPagesGenerations(git, sha)) {
+        seen.push(`${sha.slice(0, 9)} predates Pages generations`);
         continue;
       }
       commit = sha;
