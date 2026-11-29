@@ -96,7 +96,7 @@ pub(crate) fn create_main_window<R: Runtime>(
 /// Windows unit test can read them back through the COM option interfaces.
 #[cfg(windows)]
 pub(crate) mod webview2 {
-    use std::{path::Path, sync::mpsc};
+    use std::{marker::PhantomData, path::Path, rc::Rc, sync::mpsc};
 
     use webview2_com::{
         CoreWebView2EnvironmentOptions, CreateCoreWebView2EnvironmentCompletedHandler,
@@ -112,11 +112,30 @@ pub(crate) mod webview2 {
                 GetUserDefaultUILanguage, LCIDToLocaleName, LOCALE_ALLOW_NEUTRAL_NAMES,
                 MAX_LOCALE_NAME,
             },
+            System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
         },
         core::{HSTRING, PCWSTR},
     };
 
     use super::WRY_DEFAULT_BROWSER_ARGUMENTS;
+
+    /// Owns a COM initialization on the thread that creates and uses WebView2.
+    pub(crate) struct UiThreadApartment(PhantomData<Rc<()>>);
+
+    impl UiThreadApartment {
+        pub(crate) fn enter() -> windows::core::Result<Self> {
+            // Both S_OK and S_FALSE acquire one initialization to release.
+            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok()?;
+            Ok(Self(PhantomData))
+        }
+    }
+
+    impl Drop for UiThreadApartment {
+        fn drop(&mut self) {
+            // The guard cannot move to another thread.
+            unsafe { CoUninitialize() };
+        }
+    }
 
     fn user_language() -> String {
         // Same lookup as Wry's default environment.
@@ -184,7 +203,39 @@ pub(crate) mod webview2 {
         use webview2_com::Microsoft::Web::WebView2::Win32::{
             ICoreWebView2EnvironmentOptions3, ICoreWebView2EnvironmentOptions6,
         };
+        use windows::Win32::{
+            Foundation::CO_E_NOTINITIALIZED,
+            System::Com::{
+                APTTYPE, APTTYPE_MAINSTA, APTTYPE_STA, APTTYPEQUALIFIER, CoGetApartmentType,
+            },
+        };
         use windows::core::{BOOL, Interface, PWSTR};
+
+        #[test]
+        fn ui_apartment_initializes_a_fresh_thread_and_balances_nested_entries() {
+            std::thread::spawn(|| {
+                let apartment_type = || {
+                    let mut apartment = APTTYPE::default();
+                    let mut qualifier = APTTYPEQUALIFIER::default();
+                    unsafe { CoGetApartmentType(&mut apartment, &mut qualifier) }?;
+                    Ok::<_, windows::core::Error>(apartment)
+                };
+                assert_eq!(apartment_type().unwrap_err().code(), CO_E_NOTINITIALIZED);
+
+                let apartment = UiThreadApartment::enter().unwrap();
+                let nested_apartment = UiThreadApartment::enter().unwrap();
+                drop(nested_apartment);
+                assert!(matches!(
+                    apartment_type().unwrap(),
+                    APTTYPE_STA | APTTYPE_MAINSTA
+                ));
+
+                drop(apartment);
+                assert_eq!(apartment_type().unwrap_err().code(), CO_E_NOTINITIALIZED);
+            })
+            .join()
+            .unwrap();
+        }
 
         #[test]
         fn the_options_reaching_environment_creation_disable_webview2_crash_uploads() {
