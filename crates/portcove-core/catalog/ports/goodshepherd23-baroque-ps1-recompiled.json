@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "baroque-yuganda-mousou",
-      "evidence_urls": ["https://github.com/goodshepherd23/Baroque-PS1-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/goodshepherd23/Baroque-PS1-Recompiled",
+        "https://github.com/goodshepherd23/Baroque-PS1-Recompiled/blob/cf28228da0a4e36bdd7ac103a805ffdcc98343f9/README.md#L12-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "baroque-playstation-japan-slpm86328-english-v102",
+          "title": "Baroque (PlayStation Japan, SLPM-86328, English fan translation v1.02)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/goodshepherd23/Baroque-PS1-Recompiled/blob/cf28228da0a4e36bdd7ac103a805ffdcc98343f9/README.md#L12-L18"
+          ]
+        }
+      ]
     },
     "original_game_title": "Baroque: Yuganda Mousou"
   }

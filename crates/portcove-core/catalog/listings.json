@@ -7216,9 +7216,19 @@
         "format_version": 1,
         "id": "3d-dot-game-heroes",
         "evidence_urls": [
-          "https://github.com/irnutsmurt/Cubic.Heroes"
+          "https://github.com/irnutsmurt/Cubic.Heroes",
+          "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100",
+            "title": "3D Dot Game Heroes (PlayStation 3 USA, BLUS-30490, v01.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
+            ]
+          }
+        ]
       },
       "original_game_title": "3D Dot Game Heroes",
       "platforms": [],
@@ -20138,9 +20148,19 @@
         "format_version": 1,
         "id": "digimon-story-sunburst",
         "evidence_urls": [
-          "https://github.com/aoxzh/digimon-story-sunburst-recomp"
+          "https://github.com/aoxzh/digimon-story-sunburst-recomp",
+          "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "digimon-story-sunburst-nintendo-ds-japan-rev1",
+            "title": "Digimon Story: Sunburst (Nintendo DS Japan, Rev 1)",
+            "system": "nintendo-ds",
+            "evidence_urls": [
+              "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
+            ]
+          }
+        ]
       },
       "original_game_title": "Digimon Story: Sunburst",
       "platforms": [],
@@ -21548,9 +21568,27 @@
         "format_version": 1,
         "id": "asuras-wrath",
         "evidence_urls": [
-          "https://github.com/RecompPort/asura-wrath-pc"
+          "https://github.com/RecompPort/asura-wrath-pc",
+          "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "asuras-wrath-ps3-europe-bles01227",
+            "title": "Asura's Wrath (PlayStation 3 Europe, BLES01227)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
+            ]
+          },
+          {
+            "id": "asuras-wrath-ps3-usa-blus30721",
+            "title": "Asura's Wrath (PlayStation 3 USA, BLUS30721)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
+            ]
+          }
+        ]
       },
       "original_game_title": "Asura's Wrath",
       "platforms": [],
@@ -26098,9 +26136,19 @@
         "format_version": 1,
         "id": "bloody-roar",
         "evidence_urls": [
-          "https://github.com/omegakatana92/Bloody-Roar"
+          "https://github.com/omegakatana92/Bloody-Roar",
+          "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "bloody-roar-playstation-usa-scus-94199",
+            "title": "Bloody Roar (PlayStation USA, SCUS-94199)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/omegakatana92/Bloody-Roar/blob/2a5dd75d9af653fc72429ea46a9c9d4ba33a90c8/README.md#L1-L13"
+            ]
+          }
+        ]
       },
       "original_game_title": "Bloody Roar",
       "platforms": [],
@@ -37587,9 +37635,27 @@
         "format_version": 1,
         "id": "halo-2",
         "evidence_urls": [
-          "https://github.com/dalves408/halo2-recomp"
+          "https://github.com/dalves408/halo2-recomp",
+          "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "halo-2-xbox-usa",
+            "title": "Halo 2 (Xbox USA retail)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
+            ]
+          },
+          {
+            "id": "halo-2-xbox-europe",
+            "title": "Halo 2 (Xbox Europe retail)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/dalves408/halo2-recomp/blob/86d83b3a80038f181736f6b7055cb539096642f0/README.md#L12-L25"
+            ]
+          }
+        ]
       },
       "original_game_title": "Halo 2",
       "platforms": [],
@@ -38045,9 +38111,19 @@
         "format_version": 1,
         "id": "kagero-deception-ii",
         "evidence_urls": [
-          "https://github.com/dannyowelch/deception2-recomp"
+          "https://github.com/dannyowelch/deception2-recomp",
+          "https://github.com/dannyowelch/deception2-recomp/blob/f0f4c15b495fd7c9d210248096521541b082254e/README.md#L21-L26"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kagero-deception-ii-playstation-usa-slus00677",
+            "title": "Kagero: Deception II (PlayStation North America, SLUS-00677)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/dannyowelch/deception2-recomp/blob/f0f4c15b495fd7c9d210248096521541b082254e/README.md#L21-L26"
+            ]
+          }
+        ]
       },
       "original_game_title": "Kagero: Deception II",
       "platforms": [],
@@ -40070,9 +40146,19 @@
         "format_version": 1,
         "id": "dead-or-alive-xtreme-3-fortune",
         "evidence_urls": [
-          "https://github.com/negroISO/doax3-fortune-pc"
+          "https://github.com/negroISO/doax3-fortune-pc",
+          "https://github.com/negroISO/doax3-fortune-pc/blob/821c03584cd3ac88c09be309bd73f3e1ea1ddaed/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dead-or-alive-xtreme-3-fortune-ps4-cusa04555-v0119",
+            "title": "Dead or Alive Xtreme 3 Fortune (PlayStation 4, CUSA04555, v01.19)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/negroISO/doax3-fortune-pc/blob/821c03584cd3ac88c09be309bd73f3e1ea1ddaed/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dead or Alive Xtreme 3: Fortune",
       "platforms": [],
@@ -40089,9 +40175,19 @@
         "format_version": 1,
         "id": "dead-or-alive-xtreme-3-scarlet",
         "evidence_urls": [
-          "https://github.com/negroISO/doax3-scarlet-pc"
+          "https://github.com/negroISO/doax3-scarlet-pc",
+          "https://github.com/negroISO/doax3-scarlet-pc/blob/b3796822ab65f7f147537f9eb8efbed1e290a5e4/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "dead-or-alive-xtreme-3-scarlet-ps4-cusa14173-v0108",
+            "title": "Dead or Alive Xtreme 3 Scarlet (PlayStation 4, CUSA14173, v01.08)",
+            "system": "playstation-4",
+            "evidence_urls": [
+              "https://github.com/negroISO/doax3-scarlet-pc/blob/b3796822ab65f7f147537f9eb8efbed1e290a5e4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Dead or Alive Xtreme 3: Scarlet",
       "platforms": [],
@@ -47305,9 +47401,19 @@
         "format_version": 1,
         "id": "drakengard",
         "evidence_urls": [
-          "https://github.com/Berry-Wilson/Drakengard-PC"
+          "https://github.com/Berry-Wilson/Drakengard-PC",
+          "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "drakengard-ps2-usa-slus20732",
+            "title": "Drakengard (PlayStation 2 USA, SLUS-20732)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Berry-Wilson/Drakengard-PC/blob/18cf7b4569e2771faa0767581913ae6ed1b60767/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Drakengard",
       "platforms": [],
@@ -54427,9 +54533,19 @@
         "format_version": 1,
         "id": "formula-one-05",
         "evidence_urls": [
-          "https://github.com/KevinL50-sysadmin/F1-05-PC"
+          "https://github.com/KevinL50-sysadmin/F1-05-PC",
+          "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "formula-one-05-ps2-europe-australia-pal-sces53033-v102",
+            "title": "Formula One 05 (PlayStation 2 Europe/Australia, PAL, SCES-53033, v1.02)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/KevinL50-sysadmin/F1-05-PC/blob/177c451ce3e36b5a062eee1d475ba7dd486bc104/README.md#L57-L61"
+            ]
+          }
+        ]
       },
       "original_game_title": "Formula One 05",
       "platforms": [],
@@ -58801,9 +58917,19 @@
         "format_version": 1,
         "id": "baroque-yuganda-mousou",
         "evidence_urls": [
-          "https://github.com/goodshepherd23/Baroque-PS1-Recompiled"
+          "https://github.com/goodshepherd23/Baroque-PS1-Recompiled",
+          "https://github.com/goodshepherd23/Baroque-PS1-Recompiled/blob/cf28228da0a4e36bdd7ac103a805ffdcc98343f9/README.md#L12-L18"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "baroque-playstation-japan-slpm86328-english-v102",
+            "title": "Baroque (PlayStation Japan, SLPM-86328, English fan translation v1.02)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/goodshepherd23/Baroque-PS1-Recompiled/blob/cf28228da0a4e36bdd7ac103a805ffdcc98343f9/README.md#L12-L18"
+            ]
+          }
+        ]
       },
       "original_game_title": "Baroque: Yuganda Mousou",
       "platforms": [],
@@ -78376,9 +78502,19 @@
         "format_version": 1,
         "id": "naruto-rise-of-a-ninja",
         "evidence_urls": [
-          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo"
+          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo",
+          "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "naruto-rise-of-a-ninja-xbox-360-north-america",
+            "title": "Naruto: Rise of a Ninja (Xbox 360 North America)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/Masterllgod/naruto-rise-of-a-ninja-port-nativo/blob/fd4427af5b94bd6fb84440101f1100d89f9b4934/README.md#L75-L89"
+            ]
+          }
+        ]
       },
       "original_game_title": "Naruto: Rise of a Ninja",
       "platforms": [],
@@ -82141,6 +82277,26 @@
         "source_editions": []
       },
       "original_game_title": "Minecraft Beta 1.7.3",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "minecraft-classic-crosscraft-client",
+      "project_url": "https://github.com/CrossCraft/CrossCraft",
+      "release_url": "https://github.com/CrossCraft/CrossCraft/releases/tag/classic-client%2Fv1.1",
+      "name": "CrossCraft Classic",
+      "original_game": {
+        "format_version": 1,
+        "id": "minecraft-classic",
+        "source_editions": [],
+        "evidence_urls": [
+          "https://github.com/CrossCraft/CrossCraft/blob/4078ac38c4b344e5a8e572a86c35a32786108ec9/README.md#classic-client--server"
+        ]
+      },
+      "summary": "Build and explore in a clean-room recreation of Minecraft Classic 0.30, with single-player and multiplayer.",
+      "listed_at": "2026-11-29",
+      "issue_number": 6720,
+      "original_game_title": "Minecraft Classic",
       "platforms": [],
       "availability": "unknown"
     },
@@ -101045,9 +101201,27 @@
         "format_version": 1,
         "id": "prince-of-persia-the-sands-of-time",
         "evidence_urls": [
-          "https://github.com/FulGerNet/rePOP"
+          "https://github.com/FulGerNet/rePOP",
+          "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "prince-of-persia-the-sands-of-time-xbox-ntsc-retail-5553001d",
+            "title": "Prince of Persia: The Sands of Time (Xbox NTSC retail, 5553001D)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
+            ]
+          },
+          {
+            "id": "prince-of-persia-the-sands-of-time-xbox-e3-2003-demo",
+            "title": "Prince of Persia: The Sands of Time (Xbox E3 2003 demo)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
+            ]
+          }
+        ]
       },
       "original_game_title": "Prince of Persia: The Sands of Time",
       "platforms": [],
@@ -104750,9 +104924,19 @@
         "format_version": 1,
         "id": "army-men-sarges-heroes",
         "evidence_urls": [
-          "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled"
+          "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled",
+          "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled/blob/c7e54a48f74f22602e12ca9e81809fb41e04ccd4/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "army-men-sarges-heroes-nintendo-64-north-america",
+            "title": "Army Men: Sarge's Heroes (Nintendo 64 North America)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled/blob/c7e54a48f74f22602e12ca9e81809fb41e04ccd4/README.md"
+            ]
+          }
+        ]
       },
       "original_game_title": "Army Men: Sarge's Heroes",
       "platforms": [],
@@ -106926,9 +107110,19 @@
         "format_version": 1,
         "id": "resident-evil",
         "evidence_urls": [
-          "https://github.com/jmingardi/REcomp"
+          "https://github.com/jmingardi/REcomp",
+          "https://github.com/jmingardi/REcomp/blob/ccf9a8c7a37a382629c7aec9fe3e75d1d03022a6/README.md#L7-L10"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "resident-evil-playstation-usa-slus00170",
+            "title": "Resident Evil (PlayStation USA, SLUS-00170)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/jmingardi/REcomp/blob/ccf9a8c7a37a382629c7aec9fe3e75d1d03022a6/README.md#L7-L10"
+            ]
+          }
+        ]
       },
       "original_game_title": "Resident Evil",
       "platforms": [],
@@ -136496,9 +136690,19 @@
         "format_version": 1,
         "id": "tony-hawks-project-8",
         "evidence_urls": [
-          "https://github.com/MaxLeiter/project-8-plus"
+          "https://github.com/MaxLeiter/project-8-plus",
+          "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tony-hawks-project-8-ps3-usa-blus30011-v0102",
+            "title": "Tony Hawk's Project 8 (PlayStation 3 USA, BLUS30011, v01.02)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tony Hawk's Project 8",
       "platforms": [],
@@ -149282,16 +149486,28 @@
       "id": "xbox-games-recomp-pgr2recomp",
       "project_url": "https://github.com/xbox-games-recomp/pgr2recomp",
       "name": "Project Gotham Racing 2 (original Xbox) / pgr2recomp (xbox-games-recomp)",
-      "summary": "Recompilation of Xbox title Project Gotham Racing 4 to work in Windows 10/11",
+      "summary": "Race through city streets in a recompilation of the original Xbox game.",
       "issue_number": 8907,
       "listed_at": "2026-11-28",
       "original_game": {
         "format_version": 1,
         "id": "project-gotham-racing-2",
         "evidence_urls": [
-          "https://github.com/xbox-games-recomp/pgr2recomp"
+          "https://github.com/xbox-games-recomp/pgr2recomp",
+          "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L1-L10",
+          "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L36-L46"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "project-gotham-racing-2-xbox-xbe-na-jp-4d53004b",
+            "title": "Project Gotham Racing 2 (Xbox retail, XBE region NA/JP, 4D53004B)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L1-L10",
+              "https://github.com/xbox-games-recomp/pgr2recomp/blob/d0de8537069c43d4727e91adf0fe00ea3cc2ec19/README.md#L36-L46"
+            ]
+          }
+        ]
       },
       "original_game_title": "Project Gotham Racing 2",
       "platforms": [],

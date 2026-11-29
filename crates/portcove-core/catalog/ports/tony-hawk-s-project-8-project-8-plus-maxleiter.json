@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawks-project-8",
-      "evidence_urls": ["https://github.com/MaxLeiter/project-8-plus"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/MaxLeiter/project-8-plus",
+        "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-project-8-ps3-usa-blus30011-v0102",
+          "title": "Tony Hawk's Project 8 (PlayStation 3 USA, BLUS30011, v01.02)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/MaxLeiter/project-8-plus/blob/1130644256846b38117bec6588ea0c883a0f4d10/README.md#L23-L24"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tony Hawk's Project 8"
   }
