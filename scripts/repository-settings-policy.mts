@@ -8,6 +8,7 @@ import {
   receiptTagNamespaces,
   hasOnlyRules,
   matchesControllerTagPattern,
+  receiptBareNameRefList,
   receiptNestedNamePatternList,
   receiptTagPatternList,
   releaseOwner,
@@ -594,6 +595,16 @@ const releaseRulesets = {
     receiptNestedNamePatternList,
     ["creation"],
   ),
+  // Owner decision on #1422 (2026-11-29): a tag named exactly a receipt prefix
+  // would block, through Git's directory/file ref conflict, the creation of
+  // every receipt below it. Nobody, the writer App and owner included, may
+  // create one. Exact refs only. Release consumers do not require this policy.
+  receiptBareDenial: releaseRuleset(
+    "Portcove release receipt bare name denial",
+    "tag",
+    receiptBareNameRefList,
+    ["creation"],
+  ),
   // Publication hosting (docs/design/PUBLICATION-HOSTING.md, O-H3): the Pages
   // pointer branch can be advanced with ordinary pushes by GITHUB_TOKEN, so
   // creation and updates stay open, but nobody may rewrite or delete it.
@@ -761,6 +772,7 @@ export function planReleaseRulesets(
     receiptImmutable,
     receiptCreator,
     receiptNestedDenial,
+    receiptBareDenial,
     pagesState,
     mainTagDenial,
     legacyPagesFreeze,
@@ -786,6 +798,7 @@ export function planReleaseRulesets(
     receiptImmutable: find(receiptImmutable),
     receiptCreator: find(receiptCreator),
     receiptNestedDenial: find(receiptNestedDenial),
+    receiptBareDenial: find(receiptBareDenial),
     pagesState: find(pagesState),
     mainTagDenial: find(mainTagDenial),
     legacyPagesFreeze: find(legacyPagesFreeze),
@@ -917,6 +930,9 @@ export function planReleaseRulesets(
   if (!stable.receiptImmutable) next ??= { action: "create", payload: receiptImmutable };
   else if (!stable.receiptCreator) next ??= { action: "create", payload: receiptCreator };
   else if (!stable.receiptNestedDenial) next ??= { action: "create", payload: receiptNestedDenial };
+  // Release receipt stages, this one included, precede the publication-hosting
+  // stages, so the receipt protection never waits behind a pending Pages stage.
+  else if (!stable.receiptBareDenial) next ??= { action: "create", payload: receiptBareDenial };
   // Publication hosting stages follow every release stage, one per apply.
   if (!stable.pagesState) next ??= { action: "create", payload: pagesState };
   else if (!stable.mainTagDenial) next ??= { action: "create", payload: mainTagDenial };

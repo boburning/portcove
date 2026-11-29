@@ -577,7 +577,7 @@ void test("release ruleset migration expands live coverage before retiring equiv
   assert.notEqual(planReleaseRulesets(revised, refs, ruleset).observation, original.observation);
   assert.equal(original.count, 75);
   const actions: string[] = [];
-  for (let stage = 0; stage < 14; stage++) {
+  for (let stage = 0; stage < 15; stage++) {
     const { next } = planReleaseRulesets(inventory, refs, ruleset);
     assert.ok(next);
     actions.push(next.action);
@@ -606,12 +606,14 @@ void test("release ruleset migration expands live coverage before retiring equiv
     "create",
     "create",
     "create",
+    // Receipt bare name denial (2026-11-29), before every publication-hosting stage.
+    "create",
     // Publication hosting (O-H3): Pages pointer retention, then main tag denial.
     "create",
     "create",
   ]);
   const final = planReleaseRulesets(inventory, refs, ruleset);
-  assert.equal(final.count, 14);
+  assert.equal(final.count, 15);
   assert.deepEqual(final.pending, ["Portcove legacy Pages freeze"]);
   // Release receipts: immutable for everyone, created only by the state writer.
   assert.deepEqual(final.stable.receiptImmutable?.bypass_actors, []);
@@ -814,6 +816,129 @@ void test("release ruleset migration expands live coverage before retiring equiv
       JSON.stringify(change),
     );
   }
+  // Owner decision on #1422 (2026-11-29): nobody may create a tag named
+  // exactly a receipt prefix. Exact refs, no wildcard, no bypass actor at all.
+  const bareName = "Portcove release receipt bare name denial";
+  const bareConditions = {
+    ref_name: {
+      include: [
+        "refs/tags/portcove-production-prepared",
+        "refs/tags/portcove-production-prepared-source",
+      ],
+      exclude: [],
+    },
+  };
+  assert.deepEqual(
+    { ...final.stable.receiptBareDenial, id: undefined },
+    {
+      id: undefined,
+      name: bareName,
+      target: "tag",
+      enforcement: "active",
+      conditions: bareConditions,
+      rules: [{ type: "creation" }],
+      bypass_actors: [],
+    },
+  );
+  const withoutBare = inventory.filter((row) => row.name !== bareName);
+  const bareStage = planReleaseRulesets(withoutBare, refs, ruleset).next;
+  assert.equal(bareStage?.action, "create");
+  assert.deepEqual(bareStage.action === "create" && bareStage.payload, {
+    name: bareName,
+    target: "tag",
+    enforcement: "active",
+    bypass_actors: [],
+    conditions: bareConditions,
+    rules: [{ type: "creation" }],
+  });
+  // Consumers do not require the bare-name denial; the receipt policy holds without it.
+  assert.doesNotThrow(() => requireReceiptTagProtection(withoutBare));
+  // The nested-name denial is staged first when both are absent.
+  const bothAbsent = withoutBare.filter((row) => row.name !== nestedName);
+  const firstReceiptDenial = planReleaseRulesets(bothAbsent, refs, ruleset).next;
+  assert.equal(
+    firstReceiptDenial?.action === "create" && firstReceiptDenial.payload.name,
+    nestedName,
+  );
+  // Applying the proposed payload converges to the stable, idempotent plan.
+  const bareApplied = [...withoutBare, { ...source, id: 201, ...bareStage.payload }];
+  const bareConverged = planReleaseRulesets(bareApplied, refs, ruleset);
+  assert.equal(bareConverged.next, null);
+  assert.equal(bareConverged.stable.receiptBareDenial?.id, 201);
+  assert.equal(
+    planReleaseRulesets(bareApplied, refs, ruleset).observation,
+    bareConverged.observation,
+  );
+  // A weaker or different live bare-name policy is drift.
+  for (const change of [
+    { enforcement: "evaluate" },
+    { enforcement: "disabled" },
+    { bypass_actors: [writer] },
+    { bypass_actors: [owner] },
+    { target: "branch" },
+    { rules: [{ type: "update" }] },
+    { rules: [{ type: "creation" }, { type: "update" }] },
+    { rules: [{ type: "creation" }, { type: "deletion" }] },
+    // A missing name.
+    {
+      conditions: {
+        ref_name: { include: ["refs/tags/portcove-production-prepared"], exclude: [] },
+      },
+    },
+    {
+      conditions: {
+        ref_name: { include: ["refs/tags/portcove-production-prepared-source"], exclude: [] },
+      },
+    },
+    // An extra include, a wildcard in place of an exact name, or an exclusion.
+    {
+      conditions: {
+        ref_name: {
+          include: [...bareConditions.ref_name.include, "refs/tags/portcove-production-prepared/*"],
+          exclude: [],
+        },
+      },
+    },
+    {
+      conditions: {
+        ref_name: {
+          include: [
+            "refs/tags/portcove-production-prepared*",
+            "refs/tags/portcove-production-prepared-source",
+          ],
+          exclude: [],
+        },
+      },
+    },
+    {
+      conditions: {
+        ref_name: {
+          include: bareConditions.ref_name.include,
+          exclude: ["refs/tags/portcove-production-prepared-source"],
+        },
+      },
+    },
+  ]) {
+    const drifted = structuredClone(inventory);
+    Object.assign(
+      drifted.find((row) => row.name === bareName)!,
+      change,
+    );
+    assert.throws(
+      () => planReleaseRulesets(drifted, refs, ruleset),
+      /Unexpected drift in Portcove release receipt bare name denial/u,
+      JSON.stringify(change),
+    );
+  }
+  assert.throws(
+    () =>
+      planReleaseRulesets(
+        [...inventory, { ...source, id: 202, ...bareStage.payload }],
+        refs,
+        ruleset,
+      ),
+    /Unexpected drift in Portcove release receipt bare name denial/u,
+  );
   // A weaker live receipt policy is drift, never a satisfied contract.
   for (const [name, change] of [
     ["Portcove release receipt tag immutability", { bypass_actors: [owner] }],
@@ -957,9 +1082,12 @@ void test("publication hosting rulesets are staged after release stages and reco
   const pagesState = "Portcove Pages pointer retention";
   const mainTag = "Portcove main tag denial";
   const freeze = "Portcove legacy Pages freeze";
-  // Every existing stage first, then the pointer, then the main tag denial.
-  assert.deepEqual(created.slice(-3), [
+  const bareName = "Portcove release receipt bare name denial";
+  // Every existing stage first, the receipt denials included, then the
+  // pointer, then the main tag denial.
+  assert.deepEqual(created.slice(-4), [
     "Portcove release receipt nested name denial",
+    bareName,
     pagesState,
     mainTag,
   ]);
@@ -1007,6 +1135,10 @@ void test("publication hosting rulesets are staged after release stages and reco
     nextName(without("Portcove release receipt nested name denial", pagesState, mainTag)),
     "Portcove release receipt nested name denial",
   );
+  // The bare-name denial never waits behind a pending publication-hosting stage.
+  assert.equal(nextName(without(bareName, pagesState, mainTag)), bareName);
+  assert.equal(nextName(without(bareName, mainTag)), bareName);
+  assert.equal(nextName(without(bareName)), bareName);
   // The check passes with the staged policies absent, but not with a release stage pending.
   for (const rows of [without(pagesState, mainTag), without(mainTag), without(pagesState)]) {
     const plan = planReleaseRulesets(rows, refs, ruleset);
@@ -1027,6 +1159,12 @@ void test("publication hosting rulesets are staged after release stages and reco
       ),
     ),
   );
+  // A missing bare-name denial is a pending release stage, not a staged policy.
+  for (const rows of [without(bareName, pagesState, mainTag), without(bareName)]) {
+    const plan = planReleaseRulesets(rows, refs, ruleset);
+    assert.ok(!releaseRulesetCheckPasses(plan));
+    assert.ok(!plan.pending.includes(bareName));
+  }
   // A present but drifted policy is refused, as for every release policy.
   for (const [name, change] of [
     [pagesState, { bypass_actors: [owner] }],
@@ -1120,7 +1258,9 @@ void test("publication hosting rulesets are staged after release stages and reco
     );
   }
   // The catalog admission fence stays preserved; the count covers every live
-  // ruleset: 13 before O-H3, 15 after it and 16 after O-H5.
+  // ruleset. The 2026-11-29 live state has 13 with the bare-name denial
+  // absent (the check fails until it is applied), 14 once it is applied,
+  // 16 after O-H3 and 17 after O-H5.
   const admission = {
     ...source,
     id: 28295974,
@@ -1135,16 +1275,24 @@ void test("publication hosting rulesets are staged after release stages and reco
   };
   assert.deepEqual(
     [
+      [...without(bareName, pagesState, mainTag), admission],
       [...without(pagesState, mainTag), admission],
       [...inventory, admission],
       [...frozen, admission],
     ]
       .map((rows) => planReleaseRulesets(rows, refs, ruleset))
-      .map((plan) => [plan.count, releaseRulesetCheckPasses(plan), plan.preserved]),
+      .map((plan) => [
+        plan.count,
+        releaseRulesetCheckPasses(plan),
+        plan.next?.action === "create" ? plan.next.payload.name : plan.next,
+        plan.pending,
+        plan.preserved,
+      ]),
     [
-      [13, true, { catalogAdmission: [28295974] }],
-      [15, true, { catalogAdmission: [28295974] }],
-      [16, true, { catalogAdmission: [28295974] }],
+      [13, false, bareName, [pagesState, mainTag, freeze], { catalogAdmission: [28295974] }],
+      [14, true, pagesState, [pagesState, mainTag, freeze], { catalogAdmission: [28295974] }],
+      [16, true, null, [freeze], { catalogAdmission: [28295974] }],
+      [17, true, null, [], { catalogAdmission: [28295974] }],
     ],
   );
   requireReceiptTagProtection(frozen);
@@ -1416,6 +1564,141 @@ void test("an added nested-name denial leaves existing receipt and controller ch
   // The denial cannot stand in for either existing receipt policy.
   assert.equal(hasReceiptTagProtection([before[0]!, denial], "portcove-production"), false);
   assert.equal(hasReceiptTagProtection([before[1]!, denial], "portcove-production"), false);
+});
+
+void test("receipt bare-name refs are exact and match no receipt, nested name or sibling", async () => {
+  const {
+    matchesReceiptBareName,
+    matchesReceiptNestedNamePattern,
+    matchesReceiptTagPattern,
+    receiptBareNameRefList,
+    receiptNestedNamePatternList,
+    receiptTagPatternList,
+  } = await import("./release-ref-rulesets.mts");
+  const prepared = "refs/tags/portcove-production-prepared";
+  const prepSource = "refs/tags/portcove-production-prepared-source";
+  assert.deepEqual(receiptBareNameRefList, [prepared, prepSource]);
+  // Exact refs: no fnmatch metacharacter, so GitHub compares the whole name.
+  for (const ref of receiptBareNameRefList) assert.doesNotMatch(ref, /[*?[\]\\{}]/u);
+  const source = "27328c8a1b30bf92868bcf3cde313f2720c8fd1e";
+  for (const [pattern, ref, expected] of [
+    [prepared, prepared, true],
+    [prepSource, prepSource, true],
+    // Never a real receipt, a nested name or the sibling namespace by prefix.
+    [prepared, `${prepared}/v1.0.0`, false],
+    [prepared, `${prepared}/v1.0.0/x`, false],
+    [prepared, prepSource, false],
+    [prepared, `${prepSource}/${source}`, false],
+    [prepSource, `${prepSource}/${source}`, false],
+    [prepSource, `${prepSource}/${source}/x`, false],
+    [prepSource, prepared, false],
+    // Near misses and other namespaces.
+    [prepared, `${prepared}/`, false],
+    [prepared, `${prepared}x`, false],
+    [prepared, "refs/tags/portcove-production-prepare", false],
+    [prepared, "refs/tags/portcove-public-prepared", false],
+    [prepared, "refs/heads/portcove-production-prepared", false],
+    // Only the ratified names are interpreted.
+    ["refs/tags/portcove-production-prepared*", prepared, false],
+    ["refs/tags/main", "refs/tags/main", false],
+  ] as const)
+    assert.equal(matchesReceiptBareName(pattern, ref), expected, `${pattern} ${ref}`);
+  // No receipt or nested-name pattern covers a bare name: the gap this closes.
+  for (const ref of receiptBareNameRefList) {
+    for (const pattern of receiptTagPatternList)
+      assert.equal(matchesReceiptTagPattern(pattern, ref), false, `${pattern} ${ref}`);
+    for (const pattern of receiptNestedNamePatternList)
+      assert.equal(matchesReceiptNestedNamePattern(pattern, ref), false, `${pattern} ${ref}`);
+  }
+});
+
+void test("an added bare-name denial leaves existing receipt and controller checks unchanged", async () => {
+  const { hasControllerTagProtection, hasReceiptTagProtection, activeRefRuleset } =
+    await import("./release-ref-rulesets.mts");
+  const writer = {
+    actor_id: 5632044,
+    actor_type: "Integration",
+    bypass_mode: "always",
+  };
+  const owner = {
+    actor_id: 43177418,
+    actor_type: "User",
+    bypass_mode: "always",
+  };
+  const row = (id: number, name: string, include: string[], rules: string[], actors: object[]) => ({
+    id,
+    name,
+    source: "boburning/portcove",
+    source_type: "Repository",
+    target: "tag",
+    enforcement: "active",
+    conditions: { ref_name: { include, exclude: [] } },
+    rules: rules.map((type) => ({ type })),
+    bypass_actors: actors,
+  });
+  const receipts = [
+    "refs/tags/portcove-production-prepared/*",
+    "refs/tags/portcove-production-prepared-source/*",
+  ];
+  const controllers = [
+    "refs/tags/portcove-production-controller-*",
+    "refs/tags/portcove-upstream-rehearsal-*",
+    "refs/tags/portcove-controller-canary-*",
+  ];
+  const before = [
+    row(
+      27947790,
+      "Portcove release receipt tag immutability",
+      receipts,
+      ["update", "deletion"],
+      [],
+    ),
+    row(27947819, "Portcove release receipt tag creation", receipts, ["creation"], [writer]),
+    row(
+      28319576,
+      "Portcove release receipt nested name denial",
+      receipts.map((pattern) => `${pattern}/**/*`),
+      ["creation"],
+      [],
+    ),
+    row(1, "Portcove controller tag immutability", controllers, ["update", "deletion"], []),
+    row(2, "Portcove controller tag creation", controllers, ["creation"], [owner]),
+  ];
+  const bare = receipts.map((pattern) => pattern.slice(0, -"/*".length));
+  const denial = row(3, "Portcove release receipt bare name denial", bare, ["creation"], []);
+  const after = [...before, denial];
+  assert.equal(hasReceiptTagProtection(before, "portcove-production"), true);
+  assert.equal(hasReceiptTagProtection(after, "portcove-production"), true);
+  assert.doesNotThrow(() => requireReceiptTagProtection(after));
+  const controller = "refs/tags/portcove-production-controller-windows-20261113r87";
+  assert.equal(hasControllerTagProtection(after, controller), true);
+  // Exact includes are readable by `activeRefRuleset`, as for every exact tag
+  // policy, but they apply only to the bare names themselves. A controller
+  // pinned before this policy runs the same unchanged reader and sees the
+  // denial for no receipt, nested name or controller ref, so it can neither
+  // satisfy nor weaken any existing requirement.
+  for (const ref of [
+    "refs/tags/portcove-production-prepared/v1.0.0",
+    "refs/tags/portcove-production-prepared/v0.1.0-alpha.3",
+    "refs/tags/portcove-production-prepared/v1.0.0/x",
+    `refs/tags/portcove-production-prepared-source/${"0".repeat(40)}`,
+    controller,
+  ])
+    assert.equal(activeRefRuleset(denial, "tag", ref), undefined, ref);
+  for (const ref of bare)
+    assert.deepEqual(activeRefRuleset(denial, "tag", ref)?.includes, bare, ref);
+  // The denial cannot stand in for either existing receipt policy.
+  assert.equal(
+    hasReceiptTagProtection([before[0]!, before[2]!, denial], "portcove-production"),
+    false,
+  );
+  assert.equal(
+    hasReceiptTagProtection([before[1]!, before[2]!, denial], "portcove-production"),
+    false,
+  );
+  // Nor for the controller policies.
+  assert.equal(hasControllerTagProtection([before[3]!, denial], controller), false);
+  assert.equal(hasControllerTagProtection([before[4]!, denial], controller), false);
 });
 
 void test("receipt tag protection fails closed when absent, weaker or narrower", async () => {

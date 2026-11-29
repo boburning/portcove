@@ -117,6 +117,7 @@ match the three flat tag prefixes `portcove-production-controller-*`,
 | Portcove release receipt tag immutability   | Deny updates and deletion of `portcove-production-prepared/*` and `portcove-production-prepared-source/*`, with no bypass. |
 | Portcove release receipt tag creation       | Allow creation of those two receipt namespaces only to App `5632044`, the release state writer.                            |
 | Portcove release receipt nested name denial | Deny creation of any name nested at any depth below a receipt name (`<receipt namespace>/*/**/*`), with no bypass.         |
+| Portcove release receipt bare name denial   | Deny creation of the exact tags `portcove-production-prepared` and `portcove-production-prepared-source`, with no bypass.  |
 | Portcove Pages pointer retention            | Deny deletion and non-fast-forward updates of `pages-state`, with no bypass. Creation and updates stay open.               |
 | Portcove main tag denial                    | Deny creation of the tag `main`, with no bypass.                                                                           |
 | Portcove legacy Pages freeze                | Deny updates, deletion and non-fast-forward updates of `gh-pages`, with no bypass. Created only by the explicit stage.     |
@@ -183,6 +184,27 @@ their exact form, so controllers pinned before this policy ignore it. Adding it
 changes the complete ruleset inventory digest, so render held configuration
 again as for any ruleset change. Settings tooling older than this policy
 reports it as an unrecognized release ruleset.
+A tag named exactly a receipt prefix, `portcove-production-prepared` or
+`portcove-production-prepared-source`, matched none of those patterns, so any
+writer could create one. Git cannot store a ref both as a name and as a
+directory of names, so such a tag would block the creation of every receipt
+below it. The owner decision on #1422 (2026-11-29) closes that gap: the
+separate "Portcove release receipt bare name denial" policy denies creation of
+`refs/tags/portcove-production-prepared` and
+`refs/tags/portcove-production-prepared-source` to everyone, the writer App
+and owner included. Both includes are exact refs: without `*`, `?` or brackets
+`File.fnmatch` compares the whole name, so neither matches a real receipt such
+as `portcove-production-prepared/v1.0.0`, a nested name, or the sibling
+namespace by prefix. No such tag existed on 2026-11-29. Its stage follows the
+nested-name denial and precedes every [Pages publication cutover](#pages-publication-cutover)
+stage. `--check-release-rulesets` fails while it is missing or weaker (another
+enforcement, any bypass actor, a missing or extra include, an exclusion or a
+rule other than creation). Release consumers do not require it, the receipt
+policies keep their exact form, and the unchanged readers apply its exact
+includes only to the two bare names, so controllers pinned before this policy
+are unaffected. Render held configuration again after applying it, as for any
+ruleset change; settings tooling older than this policy reports it as an
+unrecognized release ruleset.
 The release planner also preserves the catalog admission branch fence for
 `refs/heads/automation/catalog-admission-*`, which catalog admission owns
 ([daily port discovery](DAILY-PORT-DISCOVERY.md)). It recognises that ruleset
@@ -262,7 +284,7 @@ command's output. The three rulesets have no bypass actor, so the owner and
 agents acting as the owner are bound too.
 
 **O-H3, pointer and `main` tag rulesets.** These follow every release stage,
-one per apply, and use the same settled boundary as any release ruleset stage
+the receipt bare name denial included, one per apply, and use the same settled boundary as any release ruleset stage
 (closed publication pause, no active release variables or release runs):
 
 ```bash
@@ -273,10 +295,12 @@ node scripts/repository-settings.mts --apply-release-rulesets <observation>
 node scripts/repository-settings.mts --check-release-rulesets
 ```
 
-Before O-H3 the check prints 13 policies and lists all three Pages policies as
-pending. The first apply creates `Portcove Pages pointer retention`, the second
+Before O-H3 the check prints 14 policies and lists all three Pages policies as
+pending. (Until the receipt bare name denial is applied, the check instead
+fails with `Permanent release ruleset migration is pending` and the plan
+proposes creating that policy.) The first O-H3 apply creates `Portcove Pages pointer retention`, the second
 `Portcove main tag denial`; each apply prints the plan read back after the
-write. Afterwards the check prints 15 policies and
+write. Afterwards the check prints 16 policies and
 `Pending staged policies: Portcove legacy Pages freeze.`
 
 **Environment and source steps.** The Pages cutover modes read
@@ -337,7 +361,7 @@ node scripts/repository-settings.mts --check-release-rulesets
 
 The stage reads the Pages API, binds its `build_type` into the observation, and
 refuses unless it is `workflow` or while any earlier stage is pending. The
-check then prints 16 policies and no pending policy.
+check then prints 17 policies and no pending policy.
 
 **O-H4r, flip back.** Nothing removes the freeze automatically. If the freeze
 exists, the lead removes it first, only with the owner's authorization for the
@@ -346,7 +370,7 @@ flip-back, then reads the inventory back:
 ```bash
 gh api repos/boburning/portcove/rulesets --jq '.[] | select(.name == "Portcove legacy Pages freeze") | .id'
 gh api -X DELETE repos/boburning/portcove/rulesets/<id>
-node scripts/repository-settings.mts --check-release-rulesets  # 15 policies; the freeze is pending again
+node scripts/repository-settings.mts --check-release-rulesets  # 16 policies; the freeze is pending again
 ```
 
 Then the lead pushes the one sync commit of the verified tip to `gh-pages`, and
