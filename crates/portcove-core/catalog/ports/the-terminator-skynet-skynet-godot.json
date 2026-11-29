@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-terminator-skynet",
-      "evidence_urls": ["https://github.com/nautilusbits/skynet-godot"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/nautilusbits/skynet-godot",
+        "https://github.com/nautilusbits/skynet-godot/blob/38dafc1ef9051c5975204cbfb9056d025605b10e/README.md#L5-L11"
+      ],
+      "source_editions": [
+        {
+          "id": "the-terminator-skynet-pc-dos",
+          "title": "The Terminator: SkyNET (PC DOS)",
+          "system": "pc-dos",
+          "evidence_urls": [
+            "https://github.com/nautilusbits/skynet-godot/blob/38dafc1ef9051c5975204cbfb9056d025605b10e/README.md#L5-L11"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Terminator: SkyNET",
     "artwork": {

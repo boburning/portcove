@@ -48,9 +48,43 @@
       "id": "sonic-the-hedgehog",
       "evidence_urls": [
         "https://github.com/RSDKModding/RSDKv4-Decompilation#readme",
-        "https://github.com/RSDKModding/RSDKv4-Decompilation"
+        "https://github.com/RSDKModding/RSDKv4-Decompilation",
+        "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sonic-the-hedgehog-2013-android-mobile",
+          "title": "Sonic the Hedgehog (2013 Android mobile edition)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
+        },
+        {
+          "id": "sonic-the-hedgehog-2013-ios-mobile",
+          "title": "Sonic the Hedgehog (2013 iOS mobile edition)",
+          "system": "ios",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
+        },
+        {
+          "id": "sonic-the-hedgehog-sonic-origins-windows",
+          "title": "Sonic the Hedgehog (Sonic Origins, Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
+        },
+        {
+          "id": "sonic-the-hedgehog-sonic-origins-nintendo-switch",
+          "title": "Sonic the Hedgehog (Sonic Origins, Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/af95198f93951cc217b43923196e5750667ec1c7/README.md#L3-L19"
+          ]
+        }
+      ]
     }
   },
   "integration": {

@@ -55,8 +55,20 @@
     "original_game": {
       "format_version": 1,
       "id": "seal-team",
-      "evidence_urls": ["https://github.com/PlasticCog/SealTeam-Source-Port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/PlasticCog/SealTeam-Source-Port",
+        "https://github.com/PlasticCog/SealTeam-Source-Port/blob/7c62732485174500d8bf10fffb7f835ebc966ca6/README.md#L3-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "seal-team-dos",
+          "title": "SEAL Team (DOS, 1993)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/PlasticCog/SealTeam-Source-Port/blob/7c62732485174500d8bf10fffb7f835ebc966ca6/README.md#L3-L12"
+          ]
+        }
+      ]
     }
   }
 }

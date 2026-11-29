@@ -60,8 +60,22 @@
     "original_game": {
       "format_version": 1,
       "id": "prehistorik-2",
-      "evidence_urls": ["https://github.com/missingno7/pre2_port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/missingno7/pre2_port",
+        "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L3-L8",
+        "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L66-L75"
+      ],
+      "source_editions": [
+        {
+          "id": "prehistorik-2-dos-gog",
+          "title": "Prehistorik 2 (DOS, GOG)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L3-L8",
+            "https://github.com/missingno7/pre2_port/blob/b5000dcbeb5fb25896fcc15ac185d99c4b7c02ec/README.md#L66-L75"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

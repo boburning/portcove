@@ -55,9 +55,27 @@
       "id": "daytona-usa-sega-model-2-arcade",
       "evidence_urls": [
         "https://github.com/alphanu1/daytona-arcade-recomp",
-        "https://github.com/alphanu1/daytona-arcade-recomp/blob/f32c48ff9b9bb41ecc7a25d9998c281b9bd0952c/docs/getting-started.md"
+        "https://github.com/alphanu1/daytona-arcade-recomp/blob/f32c48ff9b9bb41ecc7a25d9998c281b9bd0952c/docs/getting-started.md",
+        "https://github.com/alphanu1/daytona-arcade-recomp/blob/f32c48ff9b9bb41ecc7a25d9998c281b9bd0952c/docs/getting-started.md#L9-L20"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "daytona-usa-deluxe-1993-arcade",
+          "title": "Daytona USA Deluxe '93 (Arcade, MAME daytona93 set)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/alphanu1/daytona-arcade-recomp/blob/f32c48ff9b9bb41ecc7a25d9998c281b9bd0952c/docs/getting-started.md#L9-L20"
+          ]
+        },
+        {
+          "id": "daytona-usa-revision-a-1994-arcade",
+          "title": "Daytona USA Revision A (Arcade, MAME daytona set, 1994)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/alphanu1/daytona-arcade-recomp/blob/f32c48ff9b9bb41ecc7a25d9998c281b9bd0952c/docs/getting-started.md#L9-L20"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -74,9 +74,19 @@
       "id": "star-wars-jedi-knight-jedi-academy",
       "evidence_urls": [
         "https://github.com/JACoders/OpenJK/blob/260c59c2907187af555a676fe0cc798893bf7757/README.md",
-        "https://github.com/JACoders/OpenJK"
+        "https://github.com/JACoders/OpenJK",
+        "https://github.com/JACoders/OpenJK/blob/260c59c2907187af555a676fe0cc798893bf7757/README.md#L31-L51"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "star-wars-jedi-knight-jedi-academy-windows",
+          "title": "Star Wars Jedi Knight: Jedi Academy (Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/JACoders/OpenJK/blob/260c59c2907187af555a676fe0cc798893bf7757/README.md#L31-L51"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

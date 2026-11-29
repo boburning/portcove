@@ -2087,6 +2087,58 @@ void test("descriptive edition enrollment preserves independent release observat
     view(projectListingDelivery(directory(added), [], fromSigned.bytes, { now }).bytes),
     { ...added, upstream_observation: observed },
   );
+
+  // Appending original-game evidence, alone or with an added edition, keeps the
+  // signed observation. Removing, replacing or reordering evidence does not.
+  const cited = {
+    ...after,
+    original_game: {
+      ...after.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+    },
+  };
+  const citedWithEdition = {
+    ...cited,
+    original_game: { ...cited.original_game, source_editions: [edition, another] },
+  };
+  for (const enriched of [cited, citedWithEdition])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(enriched), [], fromSigned.bytes, { now }).bytes),
+      { ...enriched, upstream_observation: observed },
+    );
+  // Without an added edition, appended evidence keeps editions in their exact order.
+  const twoEditions = {
+    ...after,
+    original_game: { ...original, source_editions: [edition, another] },
+  };
+  const twoSigned = projectListingDelivery(directory(twoEditions), [], fromSigned.bytes, { now });
+  const reordered = {
+    ...twoEditions,
+    original_game: {
+      ...twoEditions.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+      source_editions: [another, edition],
+    },
+  };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(reordered), [], twoSigned.bytes, { now }).bytes),
+    reordered,
+  );
+  for (const evidence of [
+    [],
+    ["https://example.com/other"],
+    ["https://example.com/game/readme", "https://example.com/game"],
+    ["https://example.com/game", "https://example.com/game"],
+  ]) {
+    const changed = {
+      ...after,
+      original_game: { ...after.original_game, evidence_urls: evidence },
+    };
+    assert.deepEqual(
+      view(projectListingDelivery(directory(changed), [], fromSigned.bytes, { now }).bytes),
+      changed,
+    );
+  }
 });
 
 void test("scheduled media projects the exact edition, retains signed defaults, and respects later exclusions", async () => {
@@ -3746,6 +3798,60 @@ void test("an absent observed digest frees signed capacity without counting a re
   assert.equal(replay.revision, bounded.revision);
   assert.equal(replay.updated, 0);
   assert.deepEqual(replay.bytes, bounded.bytes);
+});
+
+void test("descriptive delivery replaces a mixed historical release window with the bound namespace", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const root = "https://github.com/owner/game/releases";
+  const listing = { ...fixtureListing, release_url: `${root}/tag/client%2Fv1` };
+  const directory = { format_version: 11, listings: [listing] };
+  const observation = fixtureRecord(fixturePolicy().listing_update.upstream_observation);
+  const release = requiredFixture(fixtureRecords(observation.releases)[0]);
+  const scopedRelease = {
+    ...release,
+    version: "client/v1",
+    release_url: `${root}/tag/client%2Fv1`,
+    assets: [],
+  };
+  const scoped = {
+    ...listing,
+    upstream_observation: { ...observation, releases: [scopedRelease] },
+  };
+  const valid = projectListingDelivery(directory, [scoped], null);
+  const retained = fixtureRecord(JSON.parse(valid.bytes.toString()));
+  const rows = fixtureRecords(fixtureRecord(retained.directory).listings);
+  const retainedObservation = fixtureRecord(requiredFixture(rows[0]).upstream_observation);
+  const mixed = [
+    {
+      ...scopedRelease,
+      id: Number(release.id) + 1,
+      version: "server/v2",
+      release_url: `${root}/tag/server%2Fv2`,
+    },
+    scopedRelease,
+  ];
+  retainedObservation.releases = mixed;
+  const old = Buffer.from(JSON.stringify(retained));
+  const rejected = projectListingDelivery(
+    directory,
+    [{ ...listing, upstream_observation: { ...observation, releases: mixed } }],
+    old,
+  );
+  const check = (bytes: Buffer) =>
+    fixtureRecord(
+      requiredFixture(
+        fixtureRecords(
+          fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+        )[0],
+      ),
+    );
+  assert.equal(check(rejected.bytes).upstream_observation, undefined);
+  const replacement = projectListingDelivery(directory, [scoped], old);
+  assert.deepEqual(fixtureRecord(check(replacement.bytes).upstream_observation).releases, [
+    scopedRelease,
+  ]);
 });
 
 void test("descriptive delivery encodes an exact GitHub slash tag from a retained observation", async () => {

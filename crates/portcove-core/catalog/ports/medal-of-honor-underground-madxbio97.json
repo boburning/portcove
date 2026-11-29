@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "medal-of-honor-underground",
-      "evidence_urls": ["https://github.com/madxbio97/mohu-pc-port"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/madxbio97/mohu-pc-port",
+        "https://github.com/madxbio97/mohu-pc-port/blob/b24a0c729d1fa533651ed13aceb1a6591d2d4966/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "medal-of-honor-underground-playstation-usa-slus-01270",
+          "title": "Medal of Honor: Underground (PlayStation, USA/NTSC-U SLUS-01270)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/madxbio97/mohu-pc-port/blob/b24a0c729d1fa533651ed13aceb1a6591d2d4966/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Medal of Honor Underground USA"
   }

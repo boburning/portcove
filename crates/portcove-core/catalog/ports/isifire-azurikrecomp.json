@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "azurik-rise-of-perathia",
-      "evidence_urls": ["https://github.com/isifire/AzurikRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/isifire/AzurikRecomp",
+        "https://github.com/isifire/AzurikRecomp/blob/06998ef9361c3128da91b981c12bb634a67aa875/README.md#L19-L25"
+      ],
+      "source_editions": [
+        {
+          "id": "azurik-rise-of-perathia-xbox-default-xbe-a989c8b0",
+          "title": "Azurik: Rise of Perathia (Xbox, default.xbe SHA-1 a989c8b0a67147856f77518ad3823bb6c31dff0c)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/isifire/AzurikRecomp/blob/06998ef9361c3128da91b981c12bb634a67aa875/README.md#L19-L25"
+          ]
+        }
+      ]
     },
     "original_game_title": "Azurik: Rise of Perathia"
   }

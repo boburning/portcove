@@ -329,7 +329,7 @@ decided this on 2026-11-15 (#534), and there is no review gate.
 activated, only the listing bodies anyone can still need. Superseded bodies stay
 in `gh-pages` Git history. `CATALOG_RETAIN_BODIES` at the top of
 `catalog-publish.yml` selects the mode, and changing it is a reviewed change by
-the lead (decision L2). The workflow sets `ledger`; `window` is not active:
+the lead (decision L2). The workflow sets `window`:
 
 | Mode     | What a publication does                                                                                                                                                                                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -559,6 +559,35 @@ The first attempt at the corrected loop, without `--no-renames`, missed 2
 bodies: Git reported each as a 61% rename to a new body. The whole rehearsal
 took 19 s. Signing was not exercised; the publications were real signed
 history, not new signatures.
+
+**Activation rehearsal, November 29, 2026 (offline, nothing pushed).** A full
+clone of `gh-pages` at `09c61fcd8` (policy 108; 49 legacy bodies of 407,408,759
+bytes and 46 compact bodies of 214,384,558 bytes; retained repository
+622,628,778 of 805,306,368 bytes, Pages tree 641,340,474 of 900,000,000) and
+release tools from `main`. Each replayed run derived the ledger over its prior
+tree, ran `overlayCatalogPages` with the run's mode and the pin store, ran the
+pre-commit `verify-definition-history` on the staged tree and checked that the
+current timestamp, snapshot and roles resolve every named target.
+
+| Step                                          | Result                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Backfill at `09c61fcd8`                       | 95 entries, 43,203 bytes, `a3be3132…`, all from bodies, over legacy and compact formats 15–21; floors equal the no-ledger report.    |
+| `ledger`, publishing `a6c309a53` (policy 105) | Backfill of 91 entries; nothing pruned; pre-commit check served 92 of 92 bodies.                                                     |
+| `ledger`, publishing `c4acfd52b` (policy 106) | Extended the published ledger to 92 entries; nothing pruned.                                                                         |
+| `window`, publishing `41ca9de87` (policy 107) | Pruned 89 bodies (581,646,576 bytes); pre-commit check served 5 of 94, 89 from the ledger.                                           |
+| `window`, publishing `09c61fcd8` (policy 108) | Pruned the superseded compact body (5,004,027 bytes); served 5 of 95; the derived ledger is byte-equal to the backfill above.        |
+| Window plan on `09c61fcd8` (`--apply`)        | Kept 5 bodies (35,142,714 bytes), pruned 46 legacy (382,243,287) and 44 compact (204,407,316); retained repository 35,978,175 bytes. |
+
+The kept bodies are the current and previous compact bodies, legacy revisions 49
+(`9a025755…`, current and latest named) and 48 (`4224a495…`, previous body of the
+still-named legacy target), and pinned revision 47 (`0d20ba97…`). The pin
+`last-good-compact-before-body-window` (policy 108) also keeps `78db9343…`.
+Once `78db9343…` is no longer current, the window serves 6 listing bodies,
+three legacy (25,165,472 bytes) and three compact (about 15 MB). That holds the
+retained repository near 41 MB, growing only by metadata (a few KB a
+publication), and the Pages tree near 60 MB. Publications now arrive about
+hourly, so the 16,384-entry ledger cap below is about 680 days away at 24
+bodies a day.
 
 **Recovery horizon and compaction.** Apart from the activation bundle, pruned
 bodies are recoverable only from

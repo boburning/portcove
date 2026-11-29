@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "chaos-rings-omega",
-      "evidence_urls": ["https://github.com/DuIslingr/CRO-U"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DuIslingr/CRO-U",
+        "https://github.com/DuIslingr/CRO-U/blob/e80ba271fcfc16469dd933307f7a0abb16f7e211/README.md#L31-L37"
+      ],
+      "source_editions": [
+        {
+          "id": "chaos-rings-omega-android-1-1-6",
+          "title": "Chaos Rings Omega (Android 1.1.6)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CRO-U/blob/e80ba271fcfc16469dd933307f7a0abb16f7e211/README.md#L31-L37"
+          ]
+        },
+        {
+          "id": "chaos-rings-omega-playstation-vita-pcsg00499",
+          "title": "Chaos Rings Omega (PlayStation Vita PCSG00499)",
+          "system": "playstation-vita",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CRO-U/blob/e80ba271fcfc16469dd933307f7a0abb16f7e211/README.md#L31-L37"
+          ]
+        }
+      ]
     },
     "original_game_title": "Chaos Rings Omega",
     "artwork": {

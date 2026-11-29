@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "fox-ranger",
-      "evidence_urls": ["https://github.com/ACR-GD/fox-ranger-recomp-translation"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ACR-GD/fox-ranger-recomp-translation",
+        "https://github.com/ACR-GD/fox-ranger-recomp-translation/blob/d22c31e721d636a94b628f93ed6852c2c7477553/README.md#L3-L14"
+      ],
+      "source_editions": [
+        {
+          "id": "fox-ranger-ms-dos-1992",
+          "title": "Fox Ranger (DOS floppy, 1992)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/ACR-GD/fox-ranger-recomp-translation/blob/d22c31e721d636a94b628f93ed6852c2c7477553/README.md#L3-L14"
+          ]
+        }
+      ]
     },
     "original_game_title": "Fox Ranger"
   }

@@ -76,9 +76,19 @@
       "id": "fallout-2",
       "evidence_urls": [
         "https://github.com/alexbatalov/fallout2-ce",
-        "https://github.com/alexbatalov/fallout2-ce/tree/9fb917c357b20d95d597bed4d67904c29cd5c753"
+        "https://github.com/alexbatalov/fallout2-ce/tree/9fb917c357b20d95d597bed4d67904c29cd5c753",
+        "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L9-L20"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "fallout-2-pc",
+          "title": "Fallout 2 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/README.md#L9-L20"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

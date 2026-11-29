@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "asuras-wrath",
-      "evidence_urls": ["https://github.com/RecompPort/asura-wrath-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RecompPort/asura-wrath-pc",
+        "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
+      ],
+      "source_editions": [
+        {
+          "id": "asuras-wrath-ps3-europe-bles01227",
+          "title": "Asura's Wrath (PlayStation 3 Europe, BLES01227)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
+          ]
+        },
+        {
+          "id": "asuras-wrath-ps3-usa-blus30721",
+          "title": "Asura's Wrath (PlayStation 3 USA, BLUS30721)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/RecompPort/asura-wrath-pc/blob/23b91aa9c271ed01e34f2ccec2a1b9b5d7691064/README.md#L25-L36"
+          ]
+        }
+      ]
     },
     "original_game_title": "Asura's Wrath"
   }

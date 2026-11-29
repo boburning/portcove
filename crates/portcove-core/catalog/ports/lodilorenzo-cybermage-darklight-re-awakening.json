@@ -56,9 +56,21 @@
       "id": "cybermage-darklight-awakening",
       "evidence_urls": [
         "https://github.com/lodilorenzo/cybermage-darklight-re-awakening/blob/6c99942342913bb18cf53df7240bc5725d4719a4/README.md",
-        "https://github.com/lodilorenzo/cybermage-darklight-re-awakening"
+        "https://github.com/lodilorenzo/cybermage-darklight-re-awakening",
+        "https://github.com/lodilorenzo/cybermage-darklight-re-awakening/blob/6c99942342913bb18cf53df7240bc5725d4719a4/README.md#L7-L24",
+        "https://github.com/lodilorenzo/cybermage-darklight-re-awakening/blob/6c99942342913bb18cf53df7240bc5725d4719a4/README.md#L52-L62"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "cybermage-darklight-awakening-dos-origin-1995-v1-01f",
+          "title": "CyberMage: Darklight Awakening (DOS, v1.01F)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/lodilorenzo/cybermage-darklight-re-awakening/blob/6c99942342913bb18cf53df7240bc5725d4719a4/README.md#L7-L24",
+            "https://github.com/lodilorenzo/cybermage-darklight-re-awakening/blob/6c99942342913bb18cf53df7240bc5725d4719a4/README.md#L52-L62"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

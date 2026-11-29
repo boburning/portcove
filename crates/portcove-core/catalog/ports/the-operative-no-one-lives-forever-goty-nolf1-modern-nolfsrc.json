@@ -53,9 +53,19 @@
       "id": "the-operative-no-one-lives-forever-goty",
       "evidence_urls": [
         "https://github.com/nolffan/nolfsrc/tree/6f61ddcfe33ff374f984264ff357a74a81291ffe",
-        "https://github.com/nolffan/nolfsrc"
+        "https://github.com/nolffan/nolfsrc",
+        "https://github.com/nolffan/nolfsrc/blob/659f6bd38aac453006e14f294c799ee7f22b8411/README.md#L34-L57"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-operative-no-one-lives-forever-goty-pc-europe",
+          "title": "The Operative: No One Lives Forever (PC Game of the Year Edition, Europe)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/nolffan/nolfsrc/blob/659f6bd38aac453006e14f294c799ee7f22b8411/README.md#L34-L57"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

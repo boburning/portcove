@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "dave-mirra-freestyle-bmx",
-      "evidence_urls": ["https://github.com/DenzoNL/open-freestyle-bmx"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DenzoNL/open-freestyle-bmx",
+        "https://github.com/DenzoNL/open-freestyle-bmx/blob/7fd1c7727ddeb4305556dcedf84a1fc39bc942de/README.md#L20-L21"
+      ],
+      "source_editions": [
+        {
+          "id": "dave-mirra-freestyle-bmx-pc",
+          "title": "Dave Mirra Freestyle BMX (PC version)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/DenzoNL/open-freestyle-bmx/blob/7fd1c7727ddeb4305556dcedf84a1fc39bc942de/README.md#L20-L21"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dave Mirra Freestyle BMX"
   }

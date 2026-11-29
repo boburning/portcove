@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "kagero-deception-ii",
-      "evidence_urls": ["https://github.com/dannyowelch/deception2-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/dannyowelch/deception2-recomp",
+        "https://github.com/dannyowelch/deception2-recomp/blob/f0f4c15b495fd7c9d210248096521541b082254e/README.md#L21-L26"
+      ],
+      "source_editions": [
+        {
+          "id": "kagero-deception-ii-playstation-usa-slus00677",
+          "title": "Kagero: Deception II (PlayStation North America, SLUS-00677)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/dannyowelch/deception2-recomp/blob/f0f4c15b495fd7c9d210248096521541b082254e/README.md#L21-L26"
+          ]
+        }
+      ]
     },
     "original_game_title": "Kagero: Deception II"
   }

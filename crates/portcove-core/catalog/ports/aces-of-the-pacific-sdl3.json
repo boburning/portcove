@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "aces-of-the-pacific",
-      "evidence_urls": ["https://github.com/kylofon/aces-of-the-pacific-sdl3"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/kylofon/aces-of-the-pacific-sdl3",
+        "https://github.com/kylofon/aces-of-the-pacific-sdl3/blob/a8239d7c7c4392eb7c80ce933ae2464fd756e21a/README.md#L10-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "aces-of-the-pacific-pc-dos-cd-rom-v1-2",
+          "title": "Aces of the Pacific (DOS CD-ROM v1.2 with WWII: 1946)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kylofon/aces-of-the-pacific-sdl3/blob/a8239d7c7c4392eb7c80ce933ae2464fd756e21a/README.md#L10-L20"
+          ]
+        }
+      ]
     },
     "original_game_title": "Aces of the Pacific",
     "artwork": {

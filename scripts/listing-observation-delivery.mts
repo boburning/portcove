@@ -78,7 +78,11 @@ import {
 } from "./catalog-cover-approval.mts";
 import { proveReleasedCoverInspection } from "./listing-cover-reader-proof.mts";
 import { readCatalogPublicationBundle } from "./release-catalog-inspection.mts";
-import { listingDeclarationHash } from "./listing-upstream-observation.mts";
+import {
+  listingDeclarationHash,
+  listingPublicationUpdate,
+  matchesListingReleaseScope,
+} from "./listing-upstream-observation.mts";
 import {
   firstPartyListingModDefaults,
   listingModPortalDefaults,
@@ -243,18 +247,27 @@ function releaseObservationListingHash(listing: Record<string, unknown>) {
   return listingDeclarationHash(withoutArtwork(listing));
 }
 
-/** An added descriptive edition does not change recurring release collection.
- * Keep all other listing facts and every previously accepted edition in scope. */
+/** Appended original-game evidence URLs and added descriptive editions do not
+ * change recurring release collection. Keep all other listing facts, every
+ * previously recorded evidence URL in order and every previously accepted
+ * edition in scope. Without an added edition the editions stay in their exact
+ * order. Appending to a missing prior evidence list never qualifies. When both
+ * lists are missing, only added editions can qualify, as before; Core requires
+ * the list, so a valid signed listing always has one. */
 function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
   if (!isRecord(prior) || !isRecord(current)) return false;
-  const { source_editions: priorEditions, ...priorGame } = prior;
-  const { source_editions: currentEditions, ...currentGame } = current;
+  const { source_editions: priorEditions, evidence_urls: priorUrls, ...priorGame } = prior;
+  const { source_editions: currentEditions, evidence_urls: currentUrls, ...currentGame } = current;
   if (
     prior.format_version !== 1 ||
     typeof prior.id !== "string" ||
     !Array.isArray(priorEditions) ||
     !Array.isArray(currentEditions) ||
-    currentEditions.length <= priorEditions.length ||
+    currentEditions.length < priorEditions.length ||
+    !appendsEvidenceUrls(priorUrls, currentUrls) ||
+    (currentEditions.length === priorEditions.length &&
+      (isDeepStrictEqual(priorUrls, currentUrls) ||
+        !isDeepStrictEqual(priorEditions, currentEditions))) ||
     !isDeepStrictEqual(priorGame, currentGame)
   )
     return false;
@@ -287,6 +300,18 @@ function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
       return false;
   }
   return existing.size === 0;
+}
+
+/** The current evidence URLs keep every prior URL, in order, and only append strings. */
+function appendsEvidenceUrls(prior: unknown, current: unknown) {
+  if (prior === undefined && current === undefined) return true;
+  if (!Array.isArray(prior) || !Array.isArray(current) || current.length < prior.length)
+    return false;
+  return (
+    prior.every((url, index) => typeof url === "string" && current[index] === url) &&
+    current.every((url) => typeof url === "string") &&
+    new Set(current).size === current.length
+  );
 }
 
 function matchesReleaseObservationListing(
@@ -385,20 +410,21 @@ export function completedListingCandidates(
         (policy) => policy.port_id === port.id,
       );
       const policy = policies.length === 1 ? policies[0] : undefined;
+      const update = policy && listingPublicationUpdate(policy);
       if (
-        !policy ||
-        !isRecord(policy.listing_update) ||
-        !matchesReleaseObservationListing(policy.listing_update, canonicalListing) ||
-        !isRecord(policy.listing_update.upstream_observation)
+        !update ||
+        !matchesReleaseObservationListing(update, canonicalListing) ||
+        !isRecord(update.upstream_observation) ||
+        !matchesListingReleaseScope(canonicalListing, update.upstream_observation)
       )
         continue;
-      if (!matchesAdmittedRepository(port.id, policy.listing_update.upstream_observation)) {
+      if (!matchesAdmittedRepository(port.id, update.upstream_observation)) {
         gaps.push(`${port.id}: observer result names a different GitHub repository ID`);
         continue;
       }
       // These are the completed observation's original coverage and clocks, not
       // a fresh provider check. Failed later attempts do not re-date this record.
-      candidates.push(policy.listing_update);
+      candidates.push(update);
     }
   }
   return candidates;
@@ -573,6 +599,7 @@ export function projectListingDelivery(
       !current ||
       !matchesReleaseObservationListing(candidate, current) ||
       !isRecord(candidate.upstream_observation) ||
+      !matchesListingReleaseScope(current, candidate.upstream_observation) ||
       !matchesAdmittedRepository(String(current.id), candidate.upstream_observation)
     )
       continue;
@@ -623,12 +650,16 @@ export function projectListingDelivery(
         old &&
         matchesReleaseObservationListing(old, listing) &&
         isRecord(old.upstream_observation) &&
+        matchesListingReleaseScope(listing, old.upstream_observation) &&
         matchesAdmittedRepository(String(listing.id), old.upstream_observation)
           ? old.upstream_observation
           : undefined;
-      const authored = isRecord(result.upstream_observation)
-        ? result.upstream_observation
-        : undefined;
+      const authored =
+        isRecord(result.upstream_observation) &&
+        matchesListingReleaseScope(listing, result.upstream_observation)
+          ? result.upstream_observation
+          : undefined;
+      if (!authored) delete result.upstream_observation;
       if (prior && (!authored || observedAt(prior) > observedAt(authored)))
         result.upstream_observation = prior;
       const held = isRecord(result.upstream_observation) ? result.upstream_observation : undefined;

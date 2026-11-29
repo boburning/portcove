@@ -18,11 +18,17 @@ const RELEASE_LIMIT: usize = 10;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct GithubCatalogDownloadScope<'a> {
     pub(crate) other_stream_prefixes: &'a [String],
+    pub(crate) listing_namespace: Option<&'a str>,
     pub(crate) listing_rules: Option<(&'a EffectiveRestrictions, Platform)>,
     pub(crate) package_hints: &'a [String],
 }
 
 impl GithubCatalogDownloadScope<'_> {
+    pub(crate) fn matches_listing_namespace(&self, tag: &str) -> bool {
+        self.listing_namespace
+            .is_none_or(|namespace| tag_namespace(tag) == Some(namespace))
+    }
+
     pub(super) fn select<'a>(
         &self,
         releases: &'a [GithubRelease],
@@ -32,6 +38,7 @@ impl GithubCatalogDownloadScope<'_> {
     ) -> Option<&'a GithubRelease> {
         let selectable = |release: &GithubRelease| {
             !release.draft
+                && self.matches_listing_namespace(&release.tag_name)
                 && tag_in_stream(&release.tag_name, self.other_stream_prefixes)
                 && self.listing_rules.is_none_or(|(rules, platform)| {
                     let mut subject =
@@ -93,6 +100,46 @@ impl GithubCatalogDownloadScope<'_> {
         }
         ordinary
     }
+}
+
+fn tag_namespace(tag: &str) -> Option<&str> {
+    let (namespace, version) = tag.rsplit_once('/')?;
+    (!namespace.is_empty() && !version.is_empty()).then_some(namespace)
+}
+
+/// The exact slash namespace from a listing's authored GitHub tag URL.
+pub(crate) fn github_listing_release_namespace(value: &str) -> Result<Option<String>> {
+    let Ok(url) = reqwest::Url::parse(value) else {
+        return Ok(None);
+    };
+    if url.query().is_some() || url.fragment().is_some() || repository_from_url(value).is_err() {
+        return Ok(None);
+    }
+    let mut route = url.path().splitn(6, '/').skip(3);
+    if route.next() != Some("releases") || route.next() != Some("tag") {
+        return Ok(None);
+    }
+    let Some(encoded) = route.next() else {
+        return Ok(None);
+    };
+    let invalid_tag = || PortcoveError::verification("listing release URL contains an invalid tag");
+    let mut bytes = encoded.as_bytes().iter();
+    let mut decoded = Vec::with_capacity(encoded.len());
+    while let Some(&byte) = bytes.next() {
+        if byte == b'%' {
+            let hex = [
+                *bytes.next().ok_or_else(invalid_tag)?,
+                *bytes.next().ok_or_else(invalid_tag)?,
+            ];
+            let mut value = [0];
+            hex::decode_to_slice(hex, &mut value).map_err(|_| invalid_tag())?;
+            decoded.push(value[0]);
+        } else {
+            decoded.push(byte);
+        }
+    }
+    let tag = std::str::from_utf8(&decoded).map_err(|_| invalid_tag())?;
+    Ok(tag_namespace(tag).map(str::to_owned))
 }
 /// The largest release window one request lists (ten pages of 100).
 pub(crate) const MAX_RELEASE_WINDOW: usize = 1_000;
@@ -275,6 +322,7 @@ impl GithubReleaseProvider {
             rolling_tag,
             GithubCatalogDownloadScope {
                 other_stream_prefixes,
+                listing_namespace: None,
                 ..Default::default()
             },
             RELEASE_LIMIT,
@@ -364,6 +412,7 @@ impl GithubReleaseProvider {
             releases
                 .iter()
                 .find(|release| !release.draft && release.id == Some(id))
+                .filter(|release| scope.matches_listing_namespace(&release.tag_name))
         } else {
             scope.select(&releases, channel, rolling_tag, |_| true)
         };
@@ -387,6 +436,7 @@ impl GithubReleaseProvider {
         }
         let summaries = releases
             .iter()
+            .filter(|release| scope.matches_listing_namespace(&release.tag_name))
             .enumerate()
             .filter(|(index, release)| {
                 !release.draft && (*index < window || release.id == selected_id)
@@ -910,6 +960,80 @@ mod tests {
             let paths = requests.try_iter().collect::<Vec<_>>();
             assert_eq!(paths.len(), 2);
             assert!(paths[1].contains(&format!("/releases/{expected}/assets?")));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_namespaced_listing_browses_its_own_releases_and_refuses_an_unrelated_id() {
+        let headers = serde_json::json!([
+            {"id":4,"tag_name":"server/v4","draft":false,"prerelease":false,"assets":[]},
+            {"id":3,"tag_name":"client/tools/v3","draft":false,"prerelease":false,"assets":[]},
+            {"id":2,"tag_name":"client/v2","draft":false,"prerelease":false,"assets":[]},
+            {"id":1,"tag_name":"client/v1","draft":false,"prerelease":false,"assets":[]}
+        ]);
+        let namespace = github_listing_release_namespace(
+            "https://github.com/owner/game/releases/tag/client%2Fv1",
+        )
+        .unwrap();
+        let scope = GithubCatalogDownloadScope {
+            listing_namespace: namespace.as_deref(),
+            ..Default::default()
+        };
+        for (requested, expected) in [(None, Some(2)), (Some(4), None), (Some(1), Some(1))] {
+            let mut responses = vec![response(&headers.to_string())];
+            if expected.is_some() {
+                responses.push(response("[]"));
+            }
+            let (root, requests, server) = serve_http(responses);
+            let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+            let (_, _, summaries, selected) = provider
+                .catalog_download_options_window(
+                    ("owner/game", None),
+                    requested,
+                    ReleaseChannel::Stable,
+                    None,
+                    scope,
+                    35,
+                )
+                .await
+                .unwrap();
+            assert_eq!(selected, expected);
+            assert_eq!(
+                summaries
+                    .iter()
+                    .map(|release| release.tag.as_str())
+                    .collect::<Vec<_>>(),
+                ["client/v2", "client/v1"]
+            );
+            server.join().unwrap();
+            let paths = requests.try_iter().collect::<Vec<_>>();
+            assert_eq!(paths.len(), 1 + usize::from(expected.is_some()));
+            if let Some(id) = expected {
+                assert!(paths[1].contains(&format!("/releases/{id}/assets?")));
+            }
+        }
+    }
+
+    #[test]
+    fn authored_github_release_namespaces_decode_once_and_require_an_exact_route() {
+        let root = "https://github.com/owner/game";
+        for (route, expected) in [
+            ("releases/tag/client%2Fv1", Some("client")),
+            ("releases/tag/clie%6Et/platform/v1", Some("client/platform")),
+            ("releases/tag/cl+ient%2fv1", Some("cl+ient")),
+            ("releases/tag/client%252Fv1", None),
+            ("releases/tag/v1", None),
+            ("releases", None),
+            ("tree/releases/tag/client%2Fv1", None),
+        ] {
+            let url = format!("{root}/{route}");
+            assert_eq!(
+                github_listing_release_namespace(&url).unwrap().as_deref(),
+                expected
+            );
+        }
+        for route in ["releases/tag/client%XXv1", "releases/tag/client%FF"] {
+            assert!(github_listing_release_namespace(&format!("{root}/{route}")).is_err());
         }
     }
 

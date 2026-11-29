@@ -5207,7 +5207,7 @@ included) and decide every generated release window alike
 The observer feeds the rule. For a source whose consumers are all
 descriptive listings, its configuration keeps release text
 (`release_text: "listing-window"`), and its facts keep, for each of the
-newest four published releases (`releaseTextWindow`, the listing
+newest four published releases (`releaseTextWindow`, the repository
 observation window), the release name and of the body only the line the rule
 judges (`text: { title, line, line_complete }`), so keeping less never
 changes a statement. A source's kept text is bounded by the checkpoint's
@@ -5237,6 +5237,20 @@ retained before the observer kept text (until its source is next observed)
 leaves those releases' text unobserved. A port with more than one completed
 projection in one source is reported in the read's `gaps`, never chosen
 between. The handoff does not carry the text.
+
+A descriptive listing whose GitHub release URL names a slash-delimited tag
+namespace shows up to four published releases from that same namespace.
+The observer admits their asset reads alongside the repository-wide window
+using the existing provider budget. The publisher rejects a previously
+retained window containing a different namespace and waits for current scoped
+evidence. Package-facts reproduction still uses the repository-wide window
+and its release text to assess other product lines.
+
+The audited namespace change preserves the previous whole-repository scope
+binding for listing-only sources whose listings all use the repository
+window. Mixed and namespaced sources keep the shipped v3 binding. The
+compatibility rule is tied to the exact reviewed projector and platform
+inventory. It preserves the existing observation clocks and freshness rules.
 
 Unobserved text is UNKNOWN optional evidence, never a statement either way,
 and the fit never offers a release on it: an offered release whose text is

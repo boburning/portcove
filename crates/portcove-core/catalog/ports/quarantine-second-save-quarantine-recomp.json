@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "quarantine",
-      "evidence_urls": ["https://github.com/ACR-GD/quarantine-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ACR-GD/quarantine-recomp",
+        "https://github.com/ACR-GD/quarantine-recomp/blob/bed657fca42f7590764ad61c1892a76ffa484159/README.md#L1-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "quarantine-pc-dos",
+          "title": "Quarantine (PC DOS)",
+          "system": "pc-dos",
+          "evidence_urls": [
+            "https://github.com/ACR-GD/quarantine-recomp/blob/bed657fca42f7590764ad61c1892a76ffa484159/README.md#L1-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "Quarantine"
   }

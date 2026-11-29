@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "robox",
-      "evidence_urls": ["https://github.com/Eggscantfly/robox-recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Eggscantfly/robox-recompiled",
+        "https://github.com/Eggscantfly/robox-recompiled/blob/2dfce1d5e8673db8756f4a52f580c51a74a7829a/README.md#L3-L24"
+      ],
+      "source_editions": [
+        {
+          "id": "robox-wii",
+          "title": "Robox (WiiWare)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/Eggscantfly/robox-recompiled/blob/2dfce1d5e8673db8756f4a52f580c51a74a7829a/README.md#L3-L24"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

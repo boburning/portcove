@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "crash-bandicoot-2-cortex-strikes-back",
-      "evidence_urls": ["https://github.com/gabriel-twobits/crash2-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/gabriel-twobits/crash2-pc",
+        "https://github.com/gabriel-twobits/crash2-pc/blob/681ce49849655bc79d5712626f1369b95ae1d49e/README.md#L1-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "crash-bandicoot-2-cortex-strikes-back-playstation-usa-scus-94154",
+          "title": "Crash Bandicoot 2: Cortex Strikes Back (PlayStation, USA SCUS-94154)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/gabriel-twobits/crash2-pc/blob/681ce49849655bc79d5712626f1369b95ae1d49e/README.md#L1-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "Crash Bandicoot 2: Cortex Strikes Back"
   }

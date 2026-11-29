@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "immercenary",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-immercenary"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-immercenary",
+        "https://github.com/vs-sr-dev/pc-immercenary/blob/b96c9699226a8b96d72742aaa9b0907407f707f8/README.md#L1-L15"
+      ],
+      "source_editions": [
+        {
+          "id": "immercenary-3do",
+          "title": "Immercenary (3DO)",
+          "system": "3do",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-immercenary/blob/b96c9699226a8b96d72742aaa9b0907407f707f8/README.md#L1-L15"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-hang-on",
-      "evidence_urls": ["https://github.com/ElFDA/SuperHangOn-MD-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/ElFDA/SuperHangOn-MD-Recomp",
+        "https://github.com/ElFDA/SuperHangOn-MD-Recomp/blob/ab74da9ddbb9c9f9066b0c407ea35d7900214e3e/README.md#L41-L51"
+      ],
+      "source_editions": [
+        {
+          "id": "super-hang-on-sega-genesis",
+          "title": "Super Hang-On (Sega Mega Drive, Japan and USA)",
+          "system": "sega-genesis",
+          "evidence_urls": [
+            "https://github.com/ElFDA/SuperHangOn-MD-Recomp/blob/ab74da9ddbb9c9f9066b0c407ea35d7900214e3e/README.md#L41-L51"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Hang-On"
   }

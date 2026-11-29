@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "hybrid-heaven",
-      "evidence_urls": ["https://github.com/danielgomesvieira2000/hybrid-heaven-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp",
+        "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp/blob/467bd1be98c8759730faf3f96edeca4674c4f2dc/README.md#L8-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "hybrid-heaven-nintendo-64-usa",
+          "title": "Hybrid Heaven (Nintendo 64, USA retail)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp/blob/467bd1be98c8759730faf3f96edeca4674c4f2dc/README.md#L8-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hybrid Heaven"
   }

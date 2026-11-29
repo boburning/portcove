@@ -53,9 +53,19 @@
       "id": "destroy-all-humans-path-of-the-furon",
       "evidence_urls": [
         "https://github.com/masterspike52/reDAHM/blob/da958b288c6f8f42812b9f36b08c29ffdd7e48fd/README.md",
-        "https://github.com/masterspike52/reDAHM"
+        "https://github.com/masterspike52/reDAHM",
+        "https://github.com/masterspike52/reDAHM/blob/da958b288c6f8f42812b9f36b08c29ffdd7e48fd/README.md#L6-L16"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "destroy-all-humans-path-of-the-furon-xbox-360-usa",
+          "title": "Destroy All Humans! Path of the Furon (Xbox 360, USA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/masterspike52/reDAHM/blob/da958b288c6f8f42812b9f36b08c29ffdd7e48fd/README.md#L6-L16"
+          ]
+        }
+      ]
     },
     "original_game_title": "Destroy All Humans! Path of the Furon"
   }

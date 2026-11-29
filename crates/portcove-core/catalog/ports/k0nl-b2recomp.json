@@ -52,9 +52,19 @@
       "id": "bayonetta-2",
       "evidence_urls": [
         "https://github.com/K0NL/B2recomp",
-        "https://github.com/K0NL/B2recomp/blob/26c45d71ee43ce116f82f329be5bb863cfec211e/README.md"
+        "https://github.com/K0NL/B2recomp/blob/26c45d71ee43ce116f82f329be5bb863cfec211e/README.md",
+        "https://github.com/K0NL/B2recomp/blob/26c45d71ee43ce116f82f329be5bb863cfec211e/README.md#L5-L7"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bayonetta-2-nintendo-switch",
+          "title": "Bayonetta 2 (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/K0NL/B2recomp/blob/26c45d71ee43ce116f82f329be5bb863cfec211e/README.md#L5-L7"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

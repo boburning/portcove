@@ -51,9 +51,19 @@
       "id": "initial-d-arcade-stage-3",
       "evidence_urls": [
         "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Native-SH-4-Recompilation-WIP-",
-        "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Native-SH-4-Recompilation-WIP-/blob/682d821f8aef1a3135a46665677ddfdc8ee646f6/README.md"
+        "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Native-SH-4-Recompilation-WIP-/blob/682d821f8aef1a3135a46665677ddfdc8ee646f6/README.md",
+        "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Native-SH-4-Recompilation-WIP-/blob/682d821f8aef1a3135a46665677ddfdc8ee646f6/README.md#L1-L8"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "initial-d-arcade-stage-3-naomi-2-gds-0033",
+          "title": "Initial D Arcade Stage 3 (NAOMI 2, GDS-0033)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Native-SH-4-Recompilation-WIP-/blob/682d821f8aef1a3135a46665677ddfdc8ee646f6/README.md#L1-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "Initial D Arcade Stage 3"
   }

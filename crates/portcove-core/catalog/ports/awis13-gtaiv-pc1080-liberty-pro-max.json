@@ -10,8 +10,22 @@
     "original_game": {
       "format_version": 1,
       "id": "grand-theft-auto-iv",
-      "evidence_urls": ["https://github.com/Awis13/liberty-pro-max"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Awis13/liberty-pro-max",
+        "https://github.com/Awis13/liberty-pro-max/blob/96ed11278f80f405ba62511a43f2480b700ee029/README.md#L1-L8",
+        "https://github.com/Awis13/liberty-pro-max/blob/96ed11278f80f405ba62511a43f2480b700ee029/README.md#L61-L66"
+      ],
+      "source_editions": [
+        {
+          "id": "grand-theft-auto-iv-pc-1-0-8-0",
+          "title": "Grand Theft Auto IV (PC 1.0.8.0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Awis13/liberty-pro-max/blob/96ed11278f80f405ba62511a43f2480b700ee029/README.md#L1-L8",
+            "https://github.com/Awis13/liberty-pro-max/blob/96ed11278f80f405ba62511a43f2480b700ee029/README.md#L61-L66"
+          ]
+        }
+      ]
     },
     "original_game_title": "Grand Theft Auto IV",
     "artwork": {

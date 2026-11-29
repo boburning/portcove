@@ -629,12 +629,14 @@ void test(
     const cleanupReceiptPath = path.join(root, "cleanup.json");
     const startedPath = path.join(root, "started.txt");
     const descendantPath = path.join(root, "descendant.txt");
+    const descendantDraftPath = path.join(root, "descendant.tmp");
     const rootScript = [
       'const { spawn } = require("node:child_process")',
-      'const { writeFileSync } = require("node:fs")',
+      'const { renameSync, writeFileSync } = require("node:fs")',
       `writeFileSync(${JSON.stringify(startedPath)}, "started")`,
       'const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" })',
-      `writeFileSync(${JSON.stringify(descendantPath)}, String(child.pid))`,
+      `writeFileSync(${JSON.stringify(descendantDraftPath)}, String(child.pid))`,
+      `renameSync(${JSON.stringify(descendantDraftPath)}, ${JSON.stringify(descendantPath)})`,
       "child.unref()",
       "setInterval(() => {}, 1000)",
     ].join(";");
@@ -663,7 +665,9 @@ void test(
       await writeFile(gatePath, "registered\n");
       await waitUntil(() => existsSync(descendantPath), 5_000);
       assert.equal(existsSync(statusPath), false, "managed root exited before supervisor loss");
-      descendantPid = Number(await readFile(descendantPath, "utf8"));
+      const pid = Number(await readFile(descendantPath, "utf8"));
+      assert.ok(Number.isSafeInteger(pid) && pid > 1, "fixture must publish a real descendant PID");
+      descendantPid = pid;
       assert.equal(supervisor.kill("SIGKILL"), true);
       const outcome = await exited;
       assert.notEqual(outcome.code, 0, JSON.stringify(outcome));

@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "chaos-rings-ii",
-      "evidence_urls": ["https://github.com/DuIslingr/CR2-U"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DuIslingr/CR2-U",
+        "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "chaos-rings-ii-android-2-1-2",
+          "title": "Chaos Rings II (Android 2.1.2)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+          ]
+        },
+        {
+          "id": "chaos-rings-ii-playstation-vita-pcsg00498",
+          "title": "Chaos Rings II (PlayStation Vita PCSG00498)",
+          "system": "playstation-vita",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+          ]
+        }
+      ]
     },
     "original_game_title": "Chaos Rings II",
     "artwork": {

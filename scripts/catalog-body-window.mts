@@ -7,8 +7,8 @@
 // are verified from the listing-floor ledger that `portcove-release-tools`
 // derives from the bodies before any of them can be pruned.
 //
-// `all` changes nothing. The publisher runs `ledger` (serve the verified
-// ledger, prune nothing) until the lead activates `window` in a reviewed change.
+// `all` changes nothing and `ledger` serves the verified ledger without
+// pruning. The publisher runs `window`, activated by the lead in a reviewed change.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";

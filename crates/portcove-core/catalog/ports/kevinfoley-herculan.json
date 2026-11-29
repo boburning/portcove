@@ -52,9 +52,35 @@
       "id": "earthsiege-2",
       "evidence_urls": [
         "https://github.com/kevinfoley/Herculan",
-        "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD"
+        "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD",
+        "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD#L17-L44"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "earthsiege-2-pc-retail-1-0",
+          "title": "Earthsiege 2 (PC, retail 1.0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD#L17-L44"
+          ]
+        },
+        {
+          "id": "earthsiege-2-pc-hi-rez-1-0",
+          "title": "Earthsiege 2 (PC, Hi-Rez 1.0)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD#L17-L44"
+          ]
+        },
+        {
+          "id": "earthsiege-2-pc-goldgames-1-10",
+          "title": "Earthsiege 2 (PC, GoldGames 1.10)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/kevinfoley/Herculan/blob/e65c0634c741f252fa7a32064698a13caaa45530/README.MD#L17-L44"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -62,9 +62,27 @@
       "id": "civilization-iii",
       "evidence_urls": [
         "https://github.com/C7-Game/OpenCiv3/blob/5a2a868b3411db71528d7b0fd51d80cdbb37aac1/README.md",
-        "https://github.com/C7-Game/OpenCiv3"
+        "https://github.com/C7-Game/OpenCiv3",
+        "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "civilization-iii-complete-pc",
+          "title": "Civilization III Complete (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
+          ]
+        },
+        {
+          "id": "civilization-iii-conquests-pc",
+          "title": "Civilization III: Conquests (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/C7-Game/OpenCiv3/blob/1c4941e0ee3b44adda36cc8670e5cbc5a47ed6ee/README.md#L29-L30"
+          ]
+        }
+      ]
     }
   }
 }

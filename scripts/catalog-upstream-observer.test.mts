@@ -5655,6 +5655,125 @@ void test("descriptive release windows and pin reconsideration are bounded obser
   assert.ok(!listingObservationReleaseIds(invalid).includes(invalid.facts.releases[0]!.id));
 });
 
+void test("only compatible listing-only repositories keep the shipped v2 projection binding", async () => {
+  const { listingDeclarationHash } = await import("./listing-upstream-observation.mts");
+  const whole = { id: "ordinary", project_url: "https://github.com/owner/shared" };
+  const namespaced = {
+    id: "scoped",
+    project_url: whole.project_url,
+    release_url: whole.project_url + "/releases/tag/client%2Fv1",
+  };
+  const managed = { id: "managed", channels: ["stable"], release: { repository: "owner/shared" } };
+  const resolver = (listings: (typeof whole)[], ports: (typeof managed)[] = []) =>
+    catalogObservationSources({ listings, ports }).sources[0]!.scope_sha256;
+  const expectedListing = (listing: typeof whole, projection_policy: string) => ({
+    id: listing.id,
+    definition_sha256: listingDeclarationHash(listing),
+    kind: "listing",
+    listing_sha256: listingDeclarationHash(listing),
+    projection_policy,
+  });
+  const v2 = "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+  const v3 = "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+  assert.equal(resolver([whole]), observationHash([expectedListing(whole, v2)]));
+  assert.equal(resolver([namespaced]), observationHash([expectedListing(namespaced, v3)]));
+  assert.equal(
+    resolver([namespaced, whole]),
+    observationHash([expectedListing(whole, v3), expectedListing(namespaced, v3)]),
+  );
+  assert.equal(
+    resolver([whole], [managed]),
+    observationHash([
+      { id: managed.id, definition_sha256: observationHash(managed) },
+      expectedListing(whole, v3),
+    ]),
+  );
+  const updated = { ...whole, name: "Updated reviewed listing" };
+  assert.notEqual(resolver([updated]), resolver([whole]));
+});
+
+void test("a namespaced listing keeps its own four releases beside repository-wide package evidence", async () => {
+  const {
+    listingAssetReleaseIds,
+    listingObservationReleaseIds,
+    listingPublicationUpdate,
+    projectListingObservation,
+  } = await import("./listing-upstream-observation.mts");
+  const h = harness();
+  await advanceCatalogObservations(h.input, null, h.options);
+  const observed = structuredClone(
+    h.exported.find((entry) => entry[0].repository === "owner/shared")![2].report
+      .observation! as ProviderObservation,
+  );
+  const names = [
+    "client/v1",
+    "client/v2",
+    "client/v3",
+    "client/v4",
+    "client/v5",
+    "server/v1",
+    "server/v2",
+    "client/tools/v6",
+    "client-extra/v9",
+  ];
+  observed.facts.releases = names.map((tag_name, index) => ({
+    ...observed.facts.releases[0]!,
+    id: index + 1,
+    tag_name,
+    draft: false,
+    published_at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    assets: [],
+  }));
+  observed.facts_sha256 = observationHash(observed.facts);
+  const listing = {
+    id: "description",
+    project_url: "https://github.com/owner/shared",
+    release_url: "https://github.com/owner/shared/releases/tag/client%2Fv1",
+  };
+  assert.deepEqual(listingObservationReleaseIds(observed, listing), [5, 4, 3, 2]);
+  assert.deepEqual(listingObservationReleaseIds(observed), [9, 8, 7, 6]);
+  assert.deepEqual(listingAssetReleaseIds(observed, listing), [9, 8, 7, 6, 5, 4, 3, 2]);
+  const covered = {
+    ...observed,
+    format: 2,
+    coverage: {
+      kind: "channel-candidate-assets" as const,
+      complete_release_headers: true as const,
+      asset_release_ids: [2, 3, 4, 5, 6, 7, 8, 9],
+    },
+  };
+  const report = projectListingObservation(listing, covered, 12);
+  const broad = report.listing_update.upstream_observation;
+  assert.equal(broad.status, "complete");
+  assert.deepEqual(
+    (broad.releases as { version: string }[]).map(({ version }) => version),
+    names.slice(5),
+  );
+  const scoped = listingPublicationUpdate(report)?.upstream_observation;
+  assert.ok(isRecord(scoped));
+  assert.equal(scoped.status, "complete");
+  assert.deepEqual(
+    (scoped.releases as { version: string }[]).map(({ version }) => version),
+    names.slice(1, 5),
+  );
+  const broadOnly = {
+    ...covered,
+    coverage: { ...covered.coverage, asset_release_ids: [6, 7, 8, 9] },
+  };
+  const partial = listingPublicationUpdate(
+    projectListingObservation({ ...listing, upstream_observation: broad }, broadOnly, 12),
+  )?.upstream_observation;
+  assert.ok(isRecord(partial));
+  assert.equal(partial.status, "incomplete");
+  assert.deepEqual(
+    partial.releases,
+    (scoped.releases as Record<string, unknown>[]).map((release) => ({
+      ...release,
+      assets_complete: false,
+    })),
+  );
+});
+
 void test("failed refresh invalidates only derived platform labels after authored hint correction", async () => {
   const { listingUpdatesForReport } = await import("./listing-upstream-observation.mts");
   const fact = {

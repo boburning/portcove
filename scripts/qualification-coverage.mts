@@ -104,12 +104,14 @@ function strings(value: unknown): string[] {
   const values: unknown[] = value;
   return values.filter((entry): entry is string => typeof entry === "string");
 }
-function activeSteps(job: Record<string, unknown>) {
+function activeSteps(job: Record<string, unknown>, requiredCondition?: string) {
   const steps: unknown[] = Array.isArray(job.steps) ? job.steps : [];
   return steps.filter(
     (step): step is Record<string, unknown> =>
       isRecord(step) &&
-      (step.if === undefined || step.if === true || expression(step.if) === "!cancelled()") &&
+      (requiredCondition === undefined
+        ? step.if === undefined || step.if === true || expression(step.if) === "!cancelled()"
+        : expression(step.if) === requiredCondition) &&
       (step["continue-on-error"] === undefined || step["continue-on-error"] === false),
   );
 }
@@ -126,6 +128,7 @@ function requireConsumer(
   job: Record<string, unknown>,
   command: string,
   alternatives: readonly string[] = [],
+  requiredCondition?: string,
 ) {
   // Preserve shell token boundaries. Only unquoted spacing is cosmetic;
   // quotes, escapes and operators remain literal parts of the maintained recipe.
@@ -156,40 +159,65 @@ function requireConsumer(
       .filter((line) => line && !line.startsWith("#"))
       .map(spacing);
   const recipes = [command, ...alternatives].map(statements);
-  qualificationAssert(
-    activeSteps(job).some(
-      (step) =>
-        rootRun(job, step) &&
-        typeof step.run === "string" &&
-        recipes.some((recipe) => isDeepStrictEqual(statements(step.run as string), recipe)),
-    ),
-    `consumer missing or disabled: ${command}`,
+  const consumer = activeSteps(job, requiredCondition).find(
+    (step) =>
+      rootRun(job, step) &&
+      typeof step.run === "string" &&
+      recipes.some((recipe) => isDeepStrictEqual(statements(step.run as string), recipe)),
   );
+  qualificationAssert(consumer, `consumer missing or disabled: ${command}`);
+  return consumer;
 }
 function requireRustdocConsumers(job: Record<string, unknown>) {
+  const workspace = requireConsumer(job, "node scripts/qualification-rustdoc.mts workspace");
+  qualificationAssert(
+    workspace.if === undefined || workspace.if === true,
+    "documentation workspace must wait for successful setup",
+  );
+  const desktop = requireConsumer(
+    job,
+    "node scripts/qualification-rustdoc.mts desktop",
+    [],
+    "!cancelled()&&steps.rustdoc_node.outcome=='success'&&(runner.os!='Linux'||steps.rustdoc_linux_prerequisites.outcome=='success')",
+  );
   for (const [mode, expected] of [
     ["workspace", ["test", "--locked", "--workspace", "--exclude", "portcove-desktop", "--doc"]],
     ["desktop", ["test", "--locked", "-p", "portcove-desktop", "--doc"]],
   ] as const) {
-    requireConsumer(job, "node scripts/qualification-rustdoc.mts " + mode);
     qualificationAssert(
       isDeepStrictEqual(qualificationRustdocRecipe(mode), [...expected]),
       "documentation reporter changed original Cargo scope",
     );
   }
+  const node = activeSteps(job).find(
+    (step) =>
+      step.id === "rustdoc_node" &&
+      (step.if === undefined || step.if === true) &&
+      typeof step.uses === "string" &&
+      step.uses.startsWith("actions/setup-node@") &&
+      isRecord(step.with) &&
+      step.with["node-version-file"] === ".node-version",
+  );
+  qualificationAssert(node, "documentation reporter missing pinned Node");
+  const prerequisites = requireConsumer(
+    job,
+    "./scripts/install-linux-desktop-prerequisites.sh --install-timeout-seconds=600",
+    [],
+    "!cancelled()&&runner.os=='Linux'&&steps.rustdoc_node.outcome=='success'",
+  );
   qualificationAssert(
-    activeSteps(job).some(
-      (step) =>
-        typeof step.uses === "string" &&
-        step.uses.startsWith("actions/setup-node@") &&
-        isRecord(step.with) &&
-        step.with["node-version-file"] === ".node-version",
-    ),
-    "documentation reporter missing pinned Node",
+    prerequisites.id === "rustdoc_linux_prerequisites",
+    "documentation Linux prerequisites lack a tracked outcome",
   );
   const steps: unknown[] = Array.isArray(job.steps) ? job.steps : [];
   qualificationAssert(
-    steps.some(
+    steps.indexOf(node) < steps.indexOf(workspace) &&
+      steps.indexOf(workspace) < steps.indexOf(prerequisites) &&
+      steps.indexOf(prerequisites) < steps.indexOf(desktop),
+    "documentation workspace evidence must precede Linux Desktop prerequisites",
+  );
+  qualificationAssert(
+    steps.slice(steps.indexOf(desktop) + 1).some(
       (step) =>
         isRecord(step) &&
         expression(step.if) === "always()" &&

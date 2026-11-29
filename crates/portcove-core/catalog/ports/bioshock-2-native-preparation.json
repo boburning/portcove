@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "bioshock-2",
-      "evidence_urls": ["https://github.com/DuckyNerdball/BioShock2360ProductRelease"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DuckyNerdball/BioShock2360ProductRelease",
+        "https://github.com/DuckyNerdball/BioShock2360ProductRelease/blob/7ba40d82e3e5cc3e568e9c96f54d2e7295d2143e/README.md#L1-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "bioshock-2-xbox-360",
+          "title": "BioShock 2 (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/DuckyNerdball/BioShock2360ProductRelease/blob/7ba40d82e3e5cc3e568e9c96f54d2e7295d2143e/README.md#L1-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "BioShock 2"
   }

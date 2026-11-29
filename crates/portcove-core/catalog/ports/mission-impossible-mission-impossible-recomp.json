@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "mission-impossible",
-      "evidence_urls": ["https://github.com/nickallevato/mi_n64_exe"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/nickallevato/mi_n64_exe",
+        "https://github.com/nickallevato/mi_n64_exe/blob/1ccbcb0b571aa2e702a598d728a1f43081d24c9f/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "mission-impossible-nintendo-64-usa",
+          "title": "Mission: Impossible (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/nickallevato/mi_n64_exe/blob/1ccbcb0b571aa2e702a598d728a1f43081d24c9f/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mission: Impossible"
   }

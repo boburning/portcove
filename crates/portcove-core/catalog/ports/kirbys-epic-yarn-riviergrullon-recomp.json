@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "kirbys-epic-yarn",
-      "evidence_urls": ["https://github.com/RivierGrullon/kirby-epic-yarn-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RivierGrullon/kirby-epic-yarn-recomp",
+        "https://github.com/RivierGrullon/kirby-epic-yarn-recomp/blob/c5080cad93bbde412ca937902aea43745898a5f5/README.md#L39-L63"
+      ],
+      "source_editions": [
+        {
+          "id": "kirbys-epic-yarn-wii-usa-rk5e01-rev0",
+          "title": "Kirby's Epic Yarn (Wii, USA RK5E01 revision 0)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/RivierGrullon/kirby-epic-yarn-recomp/blob/c5080cad93bbde412ca937902aea43745898a5f5/README.md#L39-L63"
+          ]
+        }
+      ]
     },
     "original_game_title": "Kirby's Epic Yarn"
   }
