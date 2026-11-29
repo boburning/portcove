@@ -207,7 +207,20 @@ it.each(scenes)("renders %s edition artwork safely in Continue and Overview", as
         .toEqual(["text", expectedImage, expectedImage ? header.width : undefined]);
     };
     await verifyHero("continue");
-    if (scene === "current") thumbnail.mockRejectedValue(new Error("Fixture went offline"));
+    if (scene === "current") {
+      const hero = document.querySelector<HTMLElement>(".game-hero-continue")!;
+      const surface = getComputedStyle(hero).backgroundColor;
+      const detailsButton = hero.querySelector<HTMLElement>(".continue-details")!;
+      const credits = hero.querySelector<HTMLDetailsElement>(".game-hero-credits")!;
+      const summary = credits.querySelector("summary")!;
+      expect(getComputedStyle(detailsButton).backgroundColor).toBe(surface);
+      expect(getComputedStyle(summary).backgroundColor).toBe(surface);
+      await controlledAct(() => summary.click());
+      expect(credits.open).toBe(true);
+      expect(getComputedStyle(credits).backgroundColor).toBe(surface);
+      await controlledAct(() => summary.click());
+      thumbnail.mockRejectedValue(new Error("Fixture went offline"));
+    }
     await details.click();
     await expect.element(page.getByRole("tab", { name: "Overview", exact: true })).toBeVisible();
     await expect.element(page.getByRole("heading", { name: "Tomba!", exact: true })).toBeVisible();

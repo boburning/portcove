@@ -331,6 +331,24 @@
     padding: 0;
     font-weight: 400;
   }
+  /* Continue puts these controls over the exposed end of the artwork mask. */
+  .game-hero-continue:has(.game-hero-background)
+    :is(.continue-details, .game-hero-credits > summary) {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-elevated);
+    color: var(--color-text);
+  }
+  .game-hero-continue:has(.game-hero-background) .continue-details {
+    transition-property: color, border-color, box-shadow, transform;
+  }
+  .game-hero-continue:has(.game-hero-background)
+    :is(.continue-details, .game-hero-credits > summary):hover {
+    background-color: var(--color-bg-hover);
+  }
+  .game-hero:has(.game-hero-background) .game-hero-credits[open] {
+    background-color: var(--color-bg-elevated);
+  }
   @container library-query (max-width: 25rem) {
     .game-hero-continue .game-hero-body {
       padding: 16px 20px 2rem;
