@@ -587,6 +587,58 @@ function workspaceSourceIntakeReturnFocus(portId: string) {
   );
 }
 
+function checkSourceSetupHandoff(
+  request: SourceIntakeRequest,
+  registered: SourceRecord,
+  model: Pick<ReturnType<typeof useAppModel>, "port" | "status" | "source" | "bios">,
+  selectedId: string | undefined,
+  libraryGeneration: number,
+  refreshFailed: boolean,
+) {
+  const { setup, portId, generation, purpose, profile } = request;
+  const status = model.status;
+  if (
+    !setup ||
+    selectedId !== portId ||
+    model.port?.id !== portId ||
+    generation !== libraryGeneration ||
+    status?.channel !== setup.channel ||
+    status.active ||
+    status.external_runtime ||
+    refreshFailed
+  )
+    return {
+      refusal: "This setup has changed. Close this check and review setup on the game page.",
+    };
+
+  const current = purpose === "bios" ? model.bios : model.source;
+  const other = purpose === "bios" ? model.source : model.bios;
+  if (
+    registered.profile_id !== profile.id ||
+    JSON.stringify(registered) !== JSON.stringify(current) ||
+    JSON.stringify(setup.other) !== JSON.stringify(other)
+  )
+    return {
+      refusal:
+        "The saved files have changed. Close this check and check the current files before continuing.",
+    };
+
+  return {
+    channel: setup.channel,
+    install: status.port_actions?.find((action) => action.action === "install"),
+  };
+}
+
+function nextSourceSetupProfile(
+  install: ReturnType<typeof checkSourceSetupHandoff>["install"],
+  purpose: SourceIntakeRequest["purpose"],
+  model: Pick<ReturnType<typeof useAppModel>, "sourceProfile" | "biosProfile">,
+) {
+  if (install?.availability !== "waiting") return;
+  if (install.reason === "missing_bios" && purpose === "game") return model.biosProfile;
+  if (install.reason === "missing_source" && purpose === "bios") return model.sourceProfile;
+}
+
 function useWorkspace(props: WorkspaceProps) {
   const { bootstrap, returnToSelection, consumeLibrarySelectionReturn } = props;
   const {
@@ -1276,44 +1328,24 @@ function useWorkspace(props: WorkspaceProps) {
       />
     );
   const continueSourceSetup = (request: SourceIntakeRequest, registered: SourceRecord) => {
-    const { setup, portId, generation, purpose, profile } = request;
-    const status = model.status;
-    if (
-      !setup ||
-      ui.selectedId !== portId ||
-      model.port?.id !== portId ||
-      generation !== bootstrap.generation ||
-      status?.channel !== setup.channel ||
-      status.active ||
-      status.external_runtime ||
-      data.refreshFailure
-    )
-      return "This setup has changed. Close this check and review setup on the game page.";
-
-    const current = purpose === "bios" ? model.bios : model.source;
-    const other = purpose === "bios" ? model.source : model.bios;
-    if (
-      registered.profile_id !== profile.id ||
-      JSON.stringify(registered) !== JSON.stringify(current) ||
-      JSON.stringify(setup.other) !== JSON.stringify(other)
-    )
-      return "The saved files have changed. Close this check and check the current files before continuing.";
-
-    const install = status.port_actions?.find((action) => action.action === "install");
-    const next =
-      install?.availability === "waiting"
-        ? install.reason === "missing_bios" && purpose === "game"
-          ? model.biosProfile
-          : install.reason === "missing_source" && purpose === "bios"
-            ? model.sourceProfile
-            : undefined
-        : undefined;
+    const { portId, purpose } = request;
+    const handoff = checkSourceSetupHandoff(
+      request,
+      registered,
+      model,
+      ui.selectedId,
+      bootstrap.generation,
+      Boolean(data.refreshFailure),
+    );
+    if (handoff.refusal !== undefined) return handoff.refusal;
+    const { channel, install } = handoff;
+    const next = nextSourceSetupProfile(install, purpose, model);
     if (next) {
       const draft = purpose === "bios" ? ui.sourcePath : ui.biosPath;
       if (purpose === "bios") ui.setBiosPath("");
       else ui.setSourcePath("");
       openSourceIntake(portId, next.id, draft.trim() ? [draft] : [], {
-        channel: setup.channel,
+        channel,
         other: registered,
       });
       return;
@@ -1328,7 +1360,7 @@ function useWorkspace(props: WorkspaceProps) {
     ui.setSourcePath("");
     ui.setBiosPath("");
     closeSourceIntake();
-    setupReviews.requestReview(portId, setup.channel, undefined, setupInputs);
+    setupReviews.requestReview(portId, channel, undefined, setupInputs);
   };
   const renderSourceIntake = () =>
     sourceIntake && (
