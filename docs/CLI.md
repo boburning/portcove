@@ -3587,10 +3587,13 @@ location. Cancelling refuses with a conflict, and keeps the record, in two cases
   remain, the refusal is `recovery_required`, with an `unrestored` detail giving
   the cause for each version. Examples are an offline drive or a folder that
   exists at both the original and the moved location. Run the cancel again once
-  the cause is fixed. If the cause cannot be fixed, `--release-unrestored` with
-  the exact `--expected-plan` drops the record anyway. It deletes nothing: each
-  unrestored version is reported with where its files are, or with no path when
-  the location cannot be resolved.
+  the cause is fixed. If the cause cannot be fixed, `--release-unrestored` with the exact
+  `--expected-plan` ends the cleanup anyway, including after the database step.
+  It deletes no files. Versions it moved back stay installed. Every other
+  reviewed version stops being listed: its row is removed in one transaction
+  that rechecks every protection, as apply does, and release refuses if one
+  appeared. Each such version is reported with where its files are, or with no
+  path when the location cannot be resolved.
 
 A folder missing from both locations does not hold the record. The record's
 `operation_id` must be the canonical UUID Core wrote; any other value makes the

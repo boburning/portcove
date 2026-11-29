@@ -1111,10 +1111,15 @@ fn a_folder_at_both_locations_can_be_released_without_deleting_either_copy() {
         fs::read(first.path.join("new.txt")).unwrap(),
         b"placed later"
     );
-    assert!(row_exists(&service, &first.id));
+    assert!(
+        !row_exists(&service, &first.id),
+        "the released version is no longer registered to the unrelated folder"
+    );
     assert!(read_record(service.library(), PORT).unwrap().is_none());
-    // The port works again.
+    // The port works again, including removal.
     service.library().rollback(PORT).unwrap();
+    let removal = service.preview_removal(PORT).unwrap();
+    assert!(!removal.managed_paths.contains(&first.path));
 }
 
 #[test]
@@ -1154,4 +1159,51 @@ fn an_unavailable_location_holds_the_cleanup_until_it_is_released() {
             .any(|entry| entry.unwrap().file_name() != RECORD_DIRECTORY),
         "the moved folder is never deleted"
     );
+    assert!(!row_exists(&service, &first.id));
+}
+
+#[test]
+fn a_committed_cleanup_with_an_unavailable_location_can_be_released() {
+    let (temporary, service, [first, ..], save) = three_generations();
+    let plan = service.preview_installation_reclamation(PORT).unwrap();
+    let faulty = PortcoveService::with_faults(
+        service.library().clone(),
+        Arc::new(FailAt(LifecycleFaultPoint::ReclamationMetadataCommitted)),
+    )
+    .unwrap();
+    let consent = faulty
+        .authorize_installation_reclamation(PORT, &plan.plan_sha256)
+        .unwrap();
+    faulty
+        .reclaim_installations(PORT, &plan.plan_sha256, &consent.token)
+        .unwrap_err();
+    drop(faulty);
+    drop(service);
+    let service =
+        PortcoveService::new(Library::open(temporary.path().join("library")).unwrap()).unwrap();
+    let path = record_path(service.library(), PORT);
+    let mut record: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    record["generations"][0]["path"] = serde_json::Value::from(
+        temporary
+            .path()
+            .join("unmounted-drive/first")
+            .display()
+            .to_string(),
+    );
+    fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+    // Finishing cannot resolve the location and plain cancel points to finish.
+    assert!(apply(&service, &plan.plan_sha256).is_err());
+    assert!(
+        service
+            .abandon_installation_reclamation(PORT, Some(&plan.plan_sha256), false)
+            .is_err()
+    );
+    let released = service
+        .abandon_installation_reclamation(PORT, Some(&plan.plan_sha256), true)
+        .unwrap();
+    assert_eq!(released.unrestored[0].install_id, first.id);
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+    assert!(!row_exists(&service, &first.id));
+    assert_eq!(fs::read(&save).unwrap(), b"player progress");
+    service.library().rollback(PORT).unwrap();
 }

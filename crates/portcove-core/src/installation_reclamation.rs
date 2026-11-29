@@ -598,12 +598,15 @@ impl PortcoveService {
                     .detail("pending_plan_sha256", &record.plan_sha256)
                     .detail("next_step", next_steps(port_id, Some(&record.plan_sha256))));
                 }
-                if self.every_planned_row_removed(&record)? {
+                if !release_unrestored && self.every_planned_row_removed(&record)? {
                     return Err(already_committed(port_id, &record));
                 }
-                let (restored, unrestored) = self.restore_generations(&record, true)?;
+                let (restored, mut unrestored) = self.restore_generations(&record, true)?;
                 if !release_unrestored && self.any_registered(&unrestored)? {
                     return Err(not_restored(port_id, &record, &unrestored));
+                }
+                if release_unrestored {
+                    self.forget_unrestored(port_id, &mut unrestored)?;
                 }
                 drop_record(&self.library, port_id)?;
                 Ok(InstallationReclamationAbandonment {
@@ -781,6 +784,56 @@ impl PortcoveService {
         Ok(stale().detail("install_ids", changed.join(", ")))
     }
 
+    /// Release: the reviewed versions that could not be moved back stop being
+    /// registered, so no installation row points at a folder Portcove no
+    /// longer tracks. Their rows are deleted in one immediate transaction that
+    /// rechecks every protection, as apply does; no file is deleted, and each
+    /// version's reported location tells the player where its files are.
+    fn forget_unrestored(
+        &self,
+        port_id: &str,
+        unrestored: &mut [UnrestoredGeneration],
+    ) -> Result<()> {
+        let mut connection = self.library.connection()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let state = ProtectingState::read(&transaction, port_id)?;
+        let port_wide = port_holds(&self.library, port_id)?;
+        let mut forget = Vec::new();
+        for generation in unrestored.iter() {
+            let Some(row) = state
+                .installs
+                .iter()
+                .find(|install| install.id == generation.install_id)
+            else {
+                continue;
+            };
+            if !state.holds(row).is_empty() || !port_wide.is_empty() {
+                return Err(PortcoveError::conflict(
+                    "A version this cleanup could not move back is in use again, so nothing was released. Finish what is using it, then release the cleanup again.",
+                )
+                .with_mutation_state(crate::MutationState::NoChanges)
+                .detail("install_id", &generation.install_id));
+            }
+            forget.push(generation.install_id.clone());
+        }
+        for id in &forget {
+            transaction.execute(
+                "DELETE FROM installs WHERE id=?1 AND port_id=?2",
+                params![id, port_id],
+            )?;
+        }
+        transaction.commit()?;
+        for generation in unrestored.iter_mut() {
+            if forget.contains(&generation.install_id) {
+                generation.reason = format!(
+                    "{}; Portcove no longer lists this version, and its files stay where reported",
+                    generation.reason
+                );
+            }
+        }
+        Ok(())
+    }
+
     /// After the transaction commits, every planned row is gone and finishing
     /// only removes the moved-aside folders, so cancelling would orphan them.
     fn every_planned_row_removed(&self, record: &ReclamationRecord) -> Result<bool> {
@@ -849,12 +902,22 @@ impl PortcoveService {
                 Err(error) => return Err(error),
             };
             cleanup_roots.insert(located.cleanup_root.clone());
-            let registered = Library::install_by_id(&connection, Some(&id))?.is_some();
-            match (
-                registered,
-                located.live.try_exists()?,
-                located.quarantined.try_exists()?,
-            ) {
+            let observed = (|| -> Result<(bool, bool, bool)> {
+                Ok((
+                    Library::install_by_id(&connection, Some(&id))?.is_some(),
+                    located.live.try_exists()?,
+                    located.quarantined.try_exists()?,
+                ))
+            })();
+            let observed = match observed {
+                Ok(observed) => observed,
+                Err(error) if collect => {
+                    unrestorable(Some(located.quarantined), error.message);
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            match observed {
                 (true, true, false) => restored.push(id),
                 (true, false, true) => {
                     match crate::durability::rename_noreplace(&located.quarantined, &located.live)
@@ -881,7 +944,12 @@ impl PortcoveService {
             }
         }
         for root in cleanup_roots {
-            remove_empty_directories(&root)?;
+            // Tidying empty folders is best effort when collecting; a failure
+            // leaves only empty directories behind.
+            match remove_empty_directories(&root) {
+                Err(_) if collect => {}
+                other => other?,
+            }
         }
         Ok((restored, unrestored))
     }
