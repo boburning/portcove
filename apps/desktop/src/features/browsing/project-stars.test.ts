@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { initializeLocalization } from "../../localization";
 import type { CatalogEntry } from "./catalog-entry";
 import { compareProjectStars, projectStars } from "./project-stars";
 
@@ -81,6 +82,16 @@ describe("project stars", () => {
     expect(projectStars(entry("future", observed(5, "2026-12-30T00:00:00Z")), now)).toMatchObject({
       state: "unavailable",
     });
+  });
+
+  it("names one star in the singular", () => {
+    const i18n = initializeLocalization(["en"]);
+    expect(
+      i18n.t("projectStars.badge", { ns: "browsing", count: 1, formatted: "1", repository: "o/r" }),
+    ).toBe("1 GitHub star for o/r");
+    expect(
+      i18n.t("projectStars.badge", { ns: "browsing", count: 2, formatted: "2", repository: "o/r" }),
+    ).toBe("2 GitHub stars for o/r");
   });
 
   it("sorts known counts first, zero before unknown, and keeps ties stable", () => {

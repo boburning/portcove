@@ -2,6 +2,7 @@ import {
   listingUpdatesForReport,
   withoutListingReleaseText,
 } from "./listing-upstream-observation.mts";
+import type { RepositoryPopularityRead } from "./repository-popularity.mts";
 import {
   acceptedObservationPosition,
   acceptedObservationAdvanced,
@@ -119,6 +120,7 @@ function repositoryMetadataReader(
         allowRequest: (method, url) =>
           method === "GET" &&
           (/^\/repos\/[^/]+\/[^/]+$/u.test(url.pathname) ||
+            /^\/repositories\/[1-9]\d{0,15}$/u.test(url.pathname) ||
             isUpstreamBuildMetadataUrl(url) ||
             launcherModMetadataUrl(url) ||
             /^\/repos\/[^/]+\/[^/]+\/git\/(?:ref\/tags\/[^/]+|tags\/[a-f0-9]{40})$/u.test(
@@ -257,6 +259,11 @@ export function hostedReadmeModRequestLimit(total: number) {
 /** GitHub stars take one conditional read per project repository. About
  * 2,500 projects on a 72–95 hour cycle need about 30 reads an hour; a twelfth
  * of the hosted allowance (150) also covers delayed hosted runs and backfill. */
+type PopularityRead = (
+  endpoint: string | undefined,
+  validator: string | undefined,
+) => Promise<RepositoryPopularityRead | "moved">;
+
 export function hostedRepositoryPopularityRequestLimit(total: number) {
   return Math.floor(total / 12);
 }
@@ -282,7 +289,7 @@ export async function runCatalogUpstreams(
     /** Injected stars reader; defaults to the live client only when metadata is live. */
     repositoryPopularityMetadata?: (
       repository: string,
-      sourceEndpoint: undefined,
+      sourceEndpoint: string | undefined,
       etag?: string,
     ) => Promise<GitHubMetadataResponse>;
     inspectCatalog?: typeof inspectCatalogDefinitions;
@@ -777,39 +784,50 @@ export async function runCatalogUpstreams(
         : {}),
       ...(popularityMetadata
         ? {
-            observeRepositoryPopularity: async (subject, etag, account) => {
-              account.admitRequest();
-              try {
-                const response = await popularityMetadata(subject.slug, undefined, etag);
-                account.observeResponse(
-                  new Response(null, { headers: Object.fromEntries(response.headers) }),
-                );
-                account.consumeResponseBytes(response.bodyBytes ?? null);
-                if (response.status === 304) return { status: "not-modified" };
-                if (response.status !== 200)
-                  return { status: "unavailable", reason: "provider-response-unavailable" };
-                const validator = response.headers.get("etag");
-                return {
-                  status: "observed",
-                  etag: typeof validator === "string" ? validator : null,
-                  body: response.body,
-                };
-              } catch (error) {
-                if (!(error instanceof GitHubApiError)) throw error;
-                account.consumeResponseBytes(error.responseBytes);
-                if (error.code === "rate_limited") throw observerGitHubRateLimit(error, now());
-                if (error.code === "cancelled")
-                  throw new ObservationFailure("cancelled", "Repository popularity read cancelled");
-                return {
-                  status: "unavailable",
-                  reason:
-                    error.status === 404
-                      ? "provider-not-found"
-                      : error.status === 301 || error.status === 302
-                        ? "provider-redirect"
-                        : "provider-transport",
-                };
-              }
+            observeRepositoryPopularity: async (subject, etag, pinnedId, account) => {
+              const read: PopularityRead = async (endpoint, validator) => {
+                account.admitRequest();
+                try {
+                  const response = await popularityMetadata(subject.slug, endpoint, validator);
+                  account.observeResponse(
+                    new Response(null, { headers: Object.fromEntries(response.headers) }),
+                  );
+                  account.consumeResponseBytes(response.bodyBytes ?? null);
+                  if (response.status === 304) return { status: "not-modified" };
+                  if (response.status === 301 || response.status === 302) return "moved";
+                  if (response.status !== 200)
+                    return { status: "unavailable", reason: "provider-response-unavailable" };
+                  const header = response.headers.get("etag");
+                  return {
+                    status: "observed",
+                    etag: typeof header === "string" ? header : null,
+                    body: response.body,
+                  };
+                } catch (error) {
+                  if (!(error instanceof GitHubApiError)) throw error;
+                  account.consumeResponseBytes(error.responseBytes);
+                  if (error.code === "rate_limited") throw observerGitHubRateLimit(error, now());
+                  if (error.code === "cancelled")
+                    throw new ObservationFailure(
+                      "cancelled",
+                      "Repository popularity read cancelled",
+                    );
+                  if (error.status === 301 || error.status === 302) return "moved";
+                  return {
+                    status: "unavailable",
+                    reason: error.status === 404 ? "provider-not-found" : "provider-transport",
+                  };
+                }
+              };
+              const first = await read(undefined, etag);
+              if (first !== "moved") return first;
+              // GitHub redirects a renamed or transferred repository. Only the pinned
+              // numeric identity may answer; an unpinned path stays unavailable.
+              if (pinnedId === null) return { status: "unavailable", reason: "provider-redirect" };
+              const moved = await read(`/repositories/${pinnedId}`, etag);
+              return moved === "moved"
+                ? { status: "unavailable", reason: "provider-redirect" }
+                : moved;
             },
           }
         : {}),

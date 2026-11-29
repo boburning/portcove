@@ -7796,7 +7796,7 @@ void test("GitHub stars enroll every project, resume in bounded batches and stay
     ...h.options,
     excludedSources: new Set(sources.map((source) => source.key)),
     repositoryPopularityRequestLimit: limit,
-    observeRepositoryPopularity: async (subject, etag, account) => {
+    observeRepositoryPopularity: async (subject, etag, _pinnedId, account) => {
       account.admitRequest();
       reads.push(subject.key);
       if (fail === subject.key)
@@ -7931,7 +7931,7 @@ void test("the hosted coordinator wires GitHub stars through conditional reposit
     repositoryPopularityRequestLimit: 5,
     repositoryPopularityMetadata: async (
       repository: string,
-      _endpoint: undefined,
+      _endpoint: string | undefined,
       etag?: string,
     ) => {
       reads.push({ repository, etag });
@@ -7976,4 +7976,43 @@ void test("the hosted coordinator wires GitHub stars through conditional reposit
     )?.last_complete_facts_sha256,
     facts,
   );
+  // A renamed repository redirects; only its pinned numeric ID may answer.
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  const renamedRuntime = {
+    ...runtime,
+    repositoryPopularityMetadata: async (
+      repository: string,
+      endpoint: string | undefined,
+      etag?: string,
+    ) => {
+      reads.push({
+        repository: endpoint ?? repository,
+        etag: etag ?? undefined,
+      } as (typeof reads)[number]);
+      if (endpoint === undefined)
+        return {
+          status: 301,
+          headers: new Map<string, string>(),
+          body: null as unknown,
+          bodyBytes: 0,
+        };
+      const body: unknown = { id: 7, full_name: "new-owner/shared", stargazers_count: 2 };
+      return {
+        status: 200,
+        headers: new Map<string, string>([["etag", '"stars-v2"']]),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+  };
+  const third = await runCatalogUpstreams(["--cli", cli], renamedRuntime);
+  assert.deepEqual(reads, [
+    { repository: "owner/shared", etag: '"stars-v1"' },
+    { repository: "/repositories/7", etag: '"stars-v1"' },
+  ]);
+  const moved = third.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(moved?.outcome, "observed");
+  assert.equal(moved?.last_success?.full_name, "new-owner/shared");
+  assert.equal(moved?.last_success?.stargazers_count, 2);
 });

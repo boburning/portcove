@@ -166,7 +166,9 @@ void test("a different repository at the old path is held without history", () =
     6,
   );
   assert.equal(after.last_success, null);
-  validateRepositoryPopularityProgress({ [shared.key]: replaced }, t0 + 3 * hour);
+  // The identity conflict persists through failures until the pinned ID answers.
+  assert.equal(after.outcome, "held");
+  validateRepositoryPopularityProgress({ [shared.key]: after }, t0 + 201 * hour);
 });
 
 void test("malformed or negative counts never become zero", () => {
@@ -243,6 +245,26 @@ void test("delivery attaches each listing's own fact and keeps last-good across 
     ),
     undefined,
   );
+  // Lost checkpoint then a failed first read: the delivered count survives
+  // with its original clocks, under the same repository identity.
+  const failedFirst = projectPopularity(
+    shared,
+    recordRepositoryPopularityAttempt(
+      shared,
+      { status: "unavailable", reason: "provider-transport" },
+      undefined,
+      t0 + 10 * hour,
+      6,
+    ),
+  )!;
+  const carried = deliveredProjectPopularity(listings[0]!, prior, failedFirst) as Record<
+    string,
+    unknown
+  >;
+  assert.equal(carried.stargazers, 12);
+  assert.equal(carried.status, "unavailable");
+  assert.equal(carried.observed_at, prior.project_popularity!.observed_at);
+  assert.equal(carried.attempted_at, failedFirst.attempted_at);
   assert.throws(() =>
     listingPopularityDefaults({ repository_popularity: { "Owner/Engine": entry } }, listings, t0),
   );

@@ -757,6 +757,8 @@ export interface CatalogObservationOptions extends Pick<
   observeRepositoryPopularity?: (
     subject: RepositoryPopularitySubject,
     etag: string | undefined,
+    /** Pinned identity; a moved repository is re-read only by this exact ID. */
+    pinnedId: number | null,
     account: Required<
       Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
     >,
@@ -2011,6 +2013,7 @@ export async function advanceCatalogObservations(
         read = await options.observeRepositoryPopularity(
           subject,
           previous?.etag ?? undefined,
+          previous?.repository_id ?? null,
           account,
         );
       } catch (cause) {
@@ -3133,27 +3136,6 @@ export async function advanceCatalogObservations(
       });
     }
   }
-  // Stars use storage left after required source progress, like README facts.
-  if (stagedPopularity && popularitySummary && !options.signal?.aborted) {
-    const { old, progress, attempts, subjects } = stagedPopularity;
-    let bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
-    while (bytes > catalogCheckpointByteLimit && attempts.length) {
-      const { key, previous } = attempts.pop()!;
-      if (previous) progress[key] = previous;
-      else delete progress[key];
-      bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
-      popularitySummary.capacity_blocked = true;
-    }
-    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
-      validateRepositoryPopularityProgress(progress, now());
-      state.repository_popularity = progress;
-      await commitCheckpoint();
-    }
-    popularitySummary = {
-      ...popularitySummary,
-      ...repositoryPopularityAccounting(subjects, state.repository_popularity ?? {}, now()),
-    };
-  }
   // README requests have their own early allowance, while required source
   // checkpoints and the retained registry get first use of the shared storage.
   if (stagedReadme && readmeModSummary && !options.signal?.aborted) {
@@ -3253,6 +3235,27 @@ export async function advanceCatalogObservations(
         details:
           "README progress was retained up to capacity. Deferred entries remain due after checkpoint space becomes available.",
       });
+  }
+  // Stars use storage left after required source progress and README facts.
+  if (stagedPopularity && popularitySummary && !options.signal?.aborted) {
+    const { old, progress, attempts, subjects } = stagedPopularity;
+    let bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+    while (bytes > catalogCheckpointByteLimit && attempts.length) {
+      const { key, previous } = attempts.pop()!;
+      if (previous) progress[key] = previous;
+      else delete progress[key];
+      bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+      popularitySummary.capacity_blocked = true;
+    }
+    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
+      validateRepositoryPopularityProgress(progress, now());
+      state.repository_popularity = progress;
+      await commitCheckpoint();
+    }
+    popularitySummary = {
+      ...popularitySummary,
+      ...repositoryPopularityAccounting(subjects, state.repository_popularity ?? {}, now()),
+    };
   }
   return {
     checkpoint: state,

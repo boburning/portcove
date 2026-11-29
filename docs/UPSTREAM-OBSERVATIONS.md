@@ -1484,9 +1484,12 @@ Core projections, admission, qualification or recommendation inputs, so a star
 change cannot reopen release or quality work or produce a catalog edit.
 
 Each entry is keyed by the lowercase project path and pins the provider's numeric
-repository ID at its first success. A same-ID rename updates only the displayed
-location. A different ID at the same path is `held`: it carries no count and never
-inherits the earlier history. A fork is its own project with its own count; a
+repository ID at its first success. GitHub answers a renamed or transferred
+repository with a redirect, which the client refuses; the lane then reads only
+`/repositories/{pinned id}`, so a same-ID rename updates only the displayed
+location. An unpinned path that redirects stays unavailable (`provider-redirect`).
+A different ID at the same path is `held`: it carries no count, never inherits
+the earlier history, and stays held through later failed reads. A fork is its own project with its own count; a
 parent, engine or release repository's count is never added to a port, and
 grouped games never sum implementations. The release-provider repository is not
 reused as the popularity subject.
@@ -1521,7 +1524,11 @@ declared floor is `0.1.0-preview.24` because preview.23 shipped without it. The
 `catalog-publish` workflow exposes this as an owner-only dispatch input, like
 other format activations. Before activation, publication is unchanged. An
 unavailable or invalid observer checkpoint retains each listing's previously
-delivered fact unchanged; a changed project URL never inherits a prior count.
+delivered fact unchanged. If the checkpoint is lost and the first new read fails,
+the delivered count of the same repository ID is kept with its original clocks
+and the newer failed attempt; a changed project URL never inherits a prior count.
+Hosted reports sum lane attempts and requests across batches; star work never
+extends a run, and lane progress is committed after README facts.
 Clients read the signed listing only: no personal credential, per-card request
 or browsing telemetry is involved. Trends need retained history and are not
 provided.

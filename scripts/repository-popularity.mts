@@ -120,6 +120,9 @@ function unavailable(
   reason: string,
   next: number,
 ): RepositoryPopularityProgress {
+  // A held identity conflict stays held until a read proves the pinned ID again.
+  if (previous?.outcome === "held")
+    return { ...previous, last_attempt_at: at, next_due_at: new Date(next).toISOString() };
   return {
     repository_id: previous?.repository_id ?? null,
     last_attempt_at: at,
@@ -127,8 +130,8 @@ function unavailable(
     reason,
     next_due_at: new Date(next).toISOString(),
     // Last-good values stay with their own clock and validator.
-    etag: previous?.outcome === "held" ? null : (previous?.etag ?? null),
-    last_success: previous?.outcome === "held" ? null : (previous?.last_success ?? null),
+    etag: previous?.etag ?? null,
+    last_success: previous?.last_success ?? null,
   };
 }
 
@@ -397,5 +400,25 @@ export function deliveredProjectPopularity(
       : undefined;
   if (!generated) return prior;
   if (!prior || typeof prior.attempted_at !== "string") return generated;
-  return Date.parse(prior.attempted_at) > Date.parse(generated.attempted_at) ? prior : generated;
+  if (Date.parse(prior.attempted_at) > Date.parse(generated.attempted_at)) return prior;
+  // A lost checkpoint followed by a failed first read must not erase a count
+  // already delivered for the same repository; it keeps its original clocks.
+  if (
+    generated.status === "unavailable" &&
+    generated.stargazers === null &&
+    typeof prior.stargazers === "number" &&
+    typeof prior.observed_at === "string" &&
+    typeof prior.fresh_until === "string" &&
+    typeof prior.repository_id === "number" &&
+    (generated.repository_id === null || generated.repository_id === prior.repository_id)
+  )
+    return {
+      ...generated,
+      repository_id: prior.repository_id,
+      repository: typeof prior.repository === "string" ? prior.repository : generated.repository,
+      stargazers: prior.stargazers,
+      observed_at: prior.observed_at,
+      fresh_until: prior.fresh_until,
+    };
+  return generated;
 }
