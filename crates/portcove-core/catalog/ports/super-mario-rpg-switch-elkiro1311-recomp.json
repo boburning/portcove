@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-mario-rpg-switch-elkiro1311-recomp",
+    "project_url": "https://github.com/ElKiro1311/smrpg-recompiled",
+    "name": "Super Mario RPG (2023 Switch) / SMRPG Recomp (ElKiro1311)",
+    "summary": "SMRPG Recomp: an unofficial static recompilation of Super Mario RPG (Switch, 2023) for Windows, built on LASRecomp. No game files included.",
+    "issue_number": 8707,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-mario-rpg-2023",
+      "evidence_urls": ["https://github.com/ElKiro1311/smrpg-recompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "Super Mario RPG (2023)"
+  }
+}

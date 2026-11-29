@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "doritos-crash-course-panedivitasei-recomp",
+    "project_url": "https://github.com/panedivitasei/CrashCourseRecomp",
+    "name": "Doritos Crash Course (XBLA) / Crash Course Recompiled (panedivitasei)",
+    "summary": "Static recompilation of Doritos Crash Course for PC.",
+    "issue_number": 8781,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "doritos-crash-course",
+      "evidence_urls": ["https://github.com/panedivitasei/CrashCourseRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Doritos Crash Course"
+  }
+}

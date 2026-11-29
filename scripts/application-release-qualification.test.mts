@@ -354,10 +354,10 @@ for (const historical of [
         fault === "digest"
           ? /historical Windows qualification recipe digest differs/u
           : fault === "ordinary-drift"
-            ? /qualification recipe changed/u
+            ? /retired application-release workflow has no reviewed recipe/u
             : /historical Windows qualification source or attempt differs/u,
       );
-      assert.equal(recipeReads, fault === "digest" || fault === "ordinary-drift" ? 1 : 0);
+      assert.equal(recipeReads, fault === "digest" ? 1 : 0);
     }
   });
 }
