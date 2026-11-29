@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "j-stars-victory-vs",
-      "evidence_urls": [
-        "https://github.com/Tsamiuy/jsp-vs-ex"
-      ],
+      "evidence_urls": ["https://github.com/Tsamiuy/jsp-vs-ex"],
       "source_editions": []
     },
     "original_game_title": "J-Stars Victory VS+"

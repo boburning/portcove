@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "wwe-legends-of-wrestlemania",
-      "evidence_urls": [
-        "https://github.com/NikmanTheEvil/WWE-LoW-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/NikmanTheEvil/WWE-LoW-Recomp"],
       "source_editions": []
     },
     "original_game_title": "WWE Legends of WrestleMania"

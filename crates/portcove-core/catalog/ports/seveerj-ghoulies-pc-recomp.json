@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "grabbed-by-the-ghoulies",
-      "evidence_urls": [
-        "https://github.com/SeveerJ/Ghoulies_PC_Recomp"
-      ],
+      "evidence_urls": ["https://github.com/SeveerJ/Ghoulies_PC_Recomp"],
       "source_editions": []
     },
     "original_game_title": "Grabbed by the Ghoulies"

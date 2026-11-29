@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "army-men-sarges-heroes",
-      "evidence_urls": [
-        "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled"
-      ],
+      "evidence_urls": ["https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled"],
       "source_editions": []
     },
     "original_game_title": "Army Men: Sarge's Heroes"

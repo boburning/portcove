@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "mortal-kombat-deadly-alliance",
-      "evidence_urls": [
-        "https://github.com/Jstackzz/MK-3D-rollback"
-      ],
+      "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
       "source_editions": []
     },
     "original_game_title": "Mortal Kombat: Deadly Alliance"

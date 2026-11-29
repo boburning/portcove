@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "buffy-the-vampire-slayer",
-      "evidence_urls": [
-        "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc"
-      ],
+      "evidence_urls": ["https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc"],
       "source_editions": []
     },
     "original_game_title": "Buffy the Vampire Slayer"

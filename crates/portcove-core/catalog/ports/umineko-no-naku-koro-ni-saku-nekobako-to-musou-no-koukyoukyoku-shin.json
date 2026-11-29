@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "umineko-no-naku-koro-ni-saku-nekobako-to-musou-no-koukyoukyoku",
-      "evidence_urls": [
-        "https://github.com/DCNick3/shin"
-      ],
+      "evidence_urls": ["https://github.com/DCNick3/shin"],
       "source_editions": []
     },
     "original_game_title": "Umineko no Naku Koro ni Saku: Nekobako to Musou no Koukyoukyoku"

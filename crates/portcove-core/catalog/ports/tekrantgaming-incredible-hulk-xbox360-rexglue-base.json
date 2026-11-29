@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "the-incredible-hulk-2008-xbox-360",
-      "evidence_urls": [
-        "https://github.com/TekRantGaming/incredible-hulk-recompiled"
-      ],
+      "evidence_urls": ["https://github.com/TekRantGaming/incredible-hulk-recompiled"],
       "source_editions": []
     },
     "original_game_title": "The Incredible Hulk (2008 Xbox 360)"

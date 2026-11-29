@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "digimon-world-4",
-      "evidence_urls": [
-        "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp"],
       "source_editions": []
     },
     "original_game_title": "Digimon World 4"

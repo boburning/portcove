@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawk-s-pro-skater-3",
-      "evidence_urls": [
-        "https://github.com/THPS64Recomp/THPS3-64Recomp"
-      ],
+      "evidence_urls": ["https://github.com/THPS64Recomp/THPS3-64Recomp"],
       "source_editions": []
     },
     "original_game_title": "Tony Hawk's Pro Skater 3"

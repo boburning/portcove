@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "gravity-rush",
-      "evidence_urls": [
-        "https://github.com/LucaPazienza/gravityrush_pc"
-      ],
+      "evidence_urls": ["https://github.com/LucaPazienza/gravityrush_pc"],
       "source_editions": []
     },
     "original_game_title": "Gravity Rush"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "spyro-a-heros-tail",
-      "evidence_urls": [
-        "https://github.com/Starkka15/spyro-aht-pc"
-      ],
+      "evidence_urls": ["https://github.com/Starkka15/spyro-aht-pc"],
       "source_editions": []
     },
     "original_game_title": "Spyro: A Hero's Tail"

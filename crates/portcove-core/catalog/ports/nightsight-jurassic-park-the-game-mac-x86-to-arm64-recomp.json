@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "jurassic-park-the-game-2011-original-mac-steam-edition",
-      "evidence_urls": [
-        "https://github.com/NightSightProductions/JPTG-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/NightSightProductions/JPTG-Recomp"],
       "source_editions": []
     },
     "original_game_title": "Jurassic Park: The Game (2011 original Mac Steam edition)"

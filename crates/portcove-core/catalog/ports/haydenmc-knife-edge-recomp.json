@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "knife-edge-nose-gunner",
-      "evidence_urls": [
-        "https://github.com/haydenmc/knife-edge-recomp"
-      ],
+      "evidence_urls": ["https://github.com/haydenmc/knife-edge-recomp"],
       "source_editions": []
     },
     "original_game_title": "Knife Edge: Nose Gunner"

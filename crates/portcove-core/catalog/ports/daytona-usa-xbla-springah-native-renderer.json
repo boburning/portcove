@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "daytona-usa",
-      "evidence_urls": [
-        "https://github.com/springah/daytona_recomp"
-      ],
+      "evidence_urls": ["https://github.com/springah/daytona_recomp"],
       "source_editions": []
     },
     "original_game_title": "Daytona USA"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "warioware-gold",
-      "evidence_urls": [
-        "https://github.com/nvd123-YT/WarioWareGoldRecomp"
-      ],
+      "evidence_urls": ["https://github.com/nvd123-YT/WarioWareGoldRecomp"],
       "source_editions": []
     },
     "original_game_title": "WarioWare Gold"

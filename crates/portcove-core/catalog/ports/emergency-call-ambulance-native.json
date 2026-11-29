@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "emergency-call-ambulance",
-      "evidence_urls": [
-        "https://github.com/thefixinhixon/emergency-call-ambulance-recomp"
-      ],
+      "evidence_urls": ["https://github.com/thefixinhixon/emergency-call-ambulance-recomp"],
       "source_editions": []
     },
     "original_game_title": "Emergency Call Ambulance"

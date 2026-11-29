@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "grand-theft-auto-iv",
-      "evidence_urls": [
-        "https://github.com/OZORDI/LibertyRecomp"
-      ],
+      "evidence_urls": ["https://github.com/OZORDI/LibertyRecomp"],
       "source_editions": []
     },
     "original_game_title": "Grand Theft Auto IV"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "luigi-s-mansion",
-      "evidence_urls": [
-        "https://github.com/Recoi1/LmCoop"
-      ],
+      "evidence_urls": ["https://github.com/Recoi1/LmCoop"],
       "source_editions": []
     },
     "original_game_title": "Luigi's Mansion"

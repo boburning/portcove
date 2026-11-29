@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "star-wars-battlefront",
-      "evidence_urls": [
-        "https://github.com/centrevilletech/battlefront-eternal"
-      ],
+      "evidence_urls": ["https://github.com/centrevilletech/battlefront-eternal"],
       "source_editions": []
     },
     "original_game_title": "Star Wars: Battlefront"

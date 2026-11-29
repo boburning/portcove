@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "god-of-war-ii-hd",
-      "evidence_urls": [
-        "https://github.com/sethlikepie/Gow2HD-Windows"
-      ],
+      "evidence_urls": ["https://github.com/sethlikepie/Gow2HD-Windows"],
       "source_editions": []
     },
     "original_game_title": "God of War II HD"

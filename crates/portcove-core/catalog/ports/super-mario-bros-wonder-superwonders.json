@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "super-mario-bros-wonder",
-      "evidence_urls": [
-        "https://github.com/vfjoo888/SuperWonders"
-      ],
+      "evidence_urls": ["https://github.com/vfjoo888/SuperWonders"],
       "source_editions": []
     },
     "original_game_title": "Super Mario Bros. Wonder"

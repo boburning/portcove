@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "baroque-yuganda-mousou",
-      "evidence_urls": [
-        "https://github.com/goodshepherd23/Baroque-PS1-Recompiled"
-      ],
+      "evidence_urls": ["https://github.com/goodshepherd23/Baroque-PS1-Recompiled"],
       "source_editions": []
     },
     "original_game_title": "Baroque: Yuganda Mousou"

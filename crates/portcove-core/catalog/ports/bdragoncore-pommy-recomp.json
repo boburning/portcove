@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "bomberman-64-the-second-attack",
-      "evidence_urls": [
-        "https://github.com/bdragoncore/pommy-recomp"
-      ],
+      "evidence_urls": ["https://github.com/bdragoncore/pommy-recomp"],
       "source_editions": []
     },
     "original_game_title": "Bomberman 64: The Second Attack!"

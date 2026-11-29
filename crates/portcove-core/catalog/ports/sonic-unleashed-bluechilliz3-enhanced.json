@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "sonic-unleashed",
-      "evidence_urls": [
-        "https://github.com/bluechilliz3/Enhanced-UnRecomp"
-      ],
+      "evidence_urls": ["https://github.com/bluechilliz3/Enhanced-UnRecomp"],
       "source_editions": []
     },
     "original_game_title": "Sonic Unleashed"

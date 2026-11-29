@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "bioshock-2",
-      "evidence_urls": [
-        "https://github.com/DuckyNerdball/BioShock2360ProductRelease"
-      ],
+      "evidence_urls": ["https://github.com/DuckyNerdball/BioShock2360ProductRelease"],
       "source_editions": []
     },
     "original_game_title": "BioShock 2"

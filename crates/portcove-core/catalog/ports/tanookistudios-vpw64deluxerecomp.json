@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "virtual-pro-wrestling-2-deluxe-fan-edition",
-      "evidence_urls": [
-        "https://github.com/TanookiStudios/VPW64DeluxeRecomp"
-      ],
+      "evidence_urls": ["https://github.com/TanookiStudios/VPW64DeluxeRecomp"],
       "source_editions": []
     },
     "original_game_title": "Virtual Pro Wrestling 2 (Deluxe fan edition)"

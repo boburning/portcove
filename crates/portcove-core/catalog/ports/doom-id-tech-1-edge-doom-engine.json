@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "framework",
     "reason": "The upstream is the EDGE source-port engine for id Tech 1 games, not one game, so a single original-game identity would misstate its scope.",
-    "evidence_urls": [
-      "https://github.com/3dfxdev/EDGE"
-    ]
+    "evidence_urls": ["https://github.com/3dfxdev/EDGE"]
   }
 }

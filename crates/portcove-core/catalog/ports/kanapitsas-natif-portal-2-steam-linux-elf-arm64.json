@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "portal-2-steam-original",
-      "evidence_urls": [
-        "https://github.com/kanapitsas/portal2-recomp"
-      ],
+      "evidence_urls": ["https://github.com/kanapitsas/portal2-recomp"],
       "source_editions": []
     },
     "original_game_title": "Portal 2 (Steam original)"

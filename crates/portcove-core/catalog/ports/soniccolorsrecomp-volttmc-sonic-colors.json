@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "sonic-colors",
-      "evidence_urls": [
-        "https://github.com/VoltTMC/SonicColorsRecomp"
-      ],
+      "evidence_urls": ["https://github.com/VoltTMC/SonicColorsRecomp"],
       "source_editions": []
     },
     "original_game_title": "Sonic Colors"

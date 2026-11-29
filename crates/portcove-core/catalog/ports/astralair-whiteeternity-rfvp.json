@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "framework",
     "reason": "The upstream is a generic implementation of the FVP engine, not one game, so a single original-game identity would misstate its scope.",
-    "evidence_urls": [
-      "https://github.com/xmoezzz/rfvp"
-    ]
+    "evidence_urls": ["https://github.com/xmoezzz/rfvp"]
   }
 }

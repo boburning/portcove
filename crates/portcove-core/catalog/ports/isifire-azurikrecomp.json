@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "azurik-rise-of-perathia",
-      "evidence_urls": [
-        "https://github.com/isifire/AzurikRecomp"
-      ],
+      "evidence_urls": ["https://github.com/isifire/AzurikRecomp"],
       "source_editions": []
     },
     "original_game_title": "Azurik: Rise of Perathia"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "auto-modellista",
-      "evidence_urls": [
-        "https://github.com/apexJCL/automodellista-recomp"
-      ],
+      "evidence_urls": ["https://github.com/apexJCL/automodellista-recomp"],
       "source_editions": []
     },
     "original_game_title": "Auto Modellista"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "true-crime-new-york-city",
-      "evidence_urls": [
-        "https://github.com/roz1077/true-crime-new-york-city-recomp"
-      ],
+      "evidence_urls": ["https://github.com/roz1077/true-crime-new-york-city-recomp"],
       "source_editions": []
     },
     "original_game_title": "True Crime: New York City"

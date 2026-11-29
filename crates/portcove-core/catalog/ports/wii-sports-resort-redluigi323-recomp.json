@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "wii-sports-resort",
-      "evidence_urls": [
-        "https://github.com/redluigi323/ResortCompiled"
-      ],
+      "evidence_urls": ["https://github.com/redluigi323/ResortCompiled"],
       "source_editions": []
     },
     "original_game_title": "Wii Sports Resort"

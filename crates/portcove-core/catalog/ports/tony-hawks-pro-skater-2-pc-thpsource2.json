@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "tony-hawk-s-pro-skater-2",
-      "evidence_urls": [
-        "https://github.com/afcurtis/THPSource2"
-      ],
+      "evidence_urls": ["https://github.com/afcurtis/THPSource2"],
       "source_editions": []
     },
     "original_game_title": "Tony Hawk's Pro Skater 2"

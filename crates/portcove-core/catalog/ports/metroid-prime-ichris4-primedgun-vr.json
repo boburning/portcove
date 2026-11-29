@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "metroid-prime",
-      "evidence_urls": [
-        "https://github.com/iChris4/MetroidPrimePortVR"
-      ],
+      "evidence_urls": ["https://github.com/iChris4/MetroidPrimePortVR"],
       "source_editions": []
     },
     "original_game_title": "Metroid Prime"

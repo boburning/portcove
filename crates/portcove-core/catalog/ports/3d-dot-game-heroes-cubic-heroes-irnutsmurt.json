@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "3d-dot-game-heroes",
-      "evidence_urls": [
-        "https://github.com/irnutsmurt/Cubic.Heroes"
-      ],
+      "evidence_urls": ["https://github.com/irnutsmurt/Cubic.Heroes"],
       "source_editions": []
     },
     "original_game_title": "3D Dot Game Heroes"

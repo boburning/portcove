@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "espgaluda-ii-black-label",
-      "evidence_urls": [
-        "https://github.com/cerroverb/espgaluda2-recomp"
-      ],
+      "evidence_urls": ["https://github.com/cerroverb/espgaluda2-recomp"],
       "source_editions": []
     },
     "original_game_title": "Espgaluda II Black Label"

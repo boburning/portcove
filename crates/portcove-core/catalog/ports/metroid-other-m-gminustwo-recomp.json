@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "metroid-other-m",
-      "evidence_urls": [
-        "https://github.com/gminustwo/otherm-recomp"
-      ],
+      "evidence_urls": ["https://github.com/gminustwo/otherm-recomp"],
       "source_editions": []
     },
     "original_game_title": "Metroid: Other M"

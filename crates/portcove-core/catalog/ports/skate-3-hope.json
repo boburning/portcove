@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "skate-3",
-      "evidence_urls": [
-        "https://github.com/jaypolanco96/HOPE"
-      ],
+      "evidence_urls": ["https://github.com/jaypolanco96/HOPE"],
       "source_editions": []
     },
     "original_game_title": "Skate 3"

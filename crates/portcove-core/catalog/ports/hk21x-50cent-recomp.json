@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "50-cent-bulletproof",
-      "evidence_urls": [
-        "https://github.com/hk21x/50cent-recomp"
-      ],
+      "evidence_urls": ["https://github.com/hk21x/50cent-recomp"],
       "source_editions": []
     },
     "original_game_title": "50 Cent: Bulletproof"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "turok-evolution",
-      "evidence_urls": [
-        "https://github.com/MarkPremier/EvolutionRecomp"
-      ],
+      "evidence_urls": ["https://github.com/MarkPremier/EvolutionRecomp"],
       "source_editions": []
     },
     "original_game_title": "Turok: Evolution"

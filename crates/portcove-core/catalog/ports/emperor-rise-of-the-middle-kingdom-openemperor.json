@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "emperor-rise-of-the-middle-kingdom",
-      "evidence_urls": [
-        "https://github.com/oliverjessner/OpenEmperor"
-      ],
+      "evidence_urls": ["https://github.com/oliverjessner/OpenEmperor"],
       "source_editions": []
     },
     "original_game_title": "Emperor: Rise of the Middle Kingdom"

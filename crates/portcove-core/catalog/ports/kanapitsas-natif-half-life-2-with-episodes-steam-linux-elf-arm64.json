@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "multi-game",
     "reason": "The upstream route covers more than one distinct original game (Half-Life 2 (including Episode One, Episode Two, Lost Coast) / Natif ARM64 static recomp (kanapitsas)), so a single original-game identity would misstate its scope. Review again if the upstream separates them.",
-    "evidence_urls": [
-      "https://github.com/kanapitsas/portal2-recomp"
-    ]
+    "evidence_urls": ["https://github.com/kanapitsas/portal2-recomp"]
   }
 }

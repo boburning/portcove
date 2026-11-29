@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "segasonic-the-hedgehog",
-      "evidence_urls": [
-        "https://github.com/cheviman/segasonic-port"
-      ],
+      "evidence_urls": ["https://github.com/cheviman/segasonic-port"],
       "source_editions": []
     },
     "original_game_title": "SegaSonic The Hedgehog"

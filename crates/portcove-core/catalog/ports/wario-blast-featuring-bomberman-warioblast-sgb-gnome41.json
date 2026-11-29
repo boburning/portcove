@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "wario-blast-featuring-bomberman",
-      "evidence_urls": [
-        "https://github.com/gnome41/WarioBlast-SGB"
-      ],
+      "evidence_urls": ["https://github.com/gnome41/WarioBlast-SGB"],
       "source_editions": []
     },
     "original_game_title": "Wario Blast Featuring Bomberman!"

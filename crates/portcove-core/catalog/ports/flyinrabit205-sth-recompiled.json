@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "shadow-the-hedgehog",
-      "evidence_urls": [
-        "https://github.com/FlyinRabit205/STH-Recompiled"
-      ],
+      "evidence_urls": ["https://github.com/FlyinRabit205/STH-Recompiled"],
       "source_editions": []
     },
     "original_game_title": "Shadow the Hedgehog"

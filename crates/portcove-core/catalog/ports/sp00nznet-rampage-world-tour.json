@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "rampage-world-tour",
-      "evidence_urls": [
-        "https://github.com/sp00nznet/Rampage"
-      ],
+      "evidence_urls": ["https://github.com/sp00nznet/Rampage"],
       "source_editions": []
     },
     "original_game_title": "Rampage: World Tour"

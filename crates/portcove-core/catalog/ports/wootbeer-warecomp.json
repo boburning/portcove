@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "worms-armageddon",
-      "evidence_urls": [
-        "https://github.com/wootbeer/warecomp"
-      ],
+      "evidence_urls": ["https://github.com/wootbeer/warecomp"],
       "source_editions": []
     },
     "original_game_title": "Worms Armageddon"

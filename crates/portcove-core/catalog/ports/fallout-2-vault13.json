@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "fallout-2",
-      "evidence_urls": [
-        "https://github.com/pingw33n/vault13"
-      ],
+      "evidence_urls": ["https://github.com/pingw33n/vault13"],
       "source_editions": []
     },
     "original_game_title": "Fallout 2"

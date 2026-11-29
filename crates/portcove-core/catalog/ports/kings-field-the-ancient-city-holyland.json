@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "kings-field-the-ancient-city",
-      "evidence_urls": [
-        "https://github.com/Voicedrew11/holyland"
-      ],
+      "evidence_urls": ["https://github.com/Voicedrew11/holyland"],
       "source_editions": []
     },
     "original_game_title": "King's Field: The Ancient City"

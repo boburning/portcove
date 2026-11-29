@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "south-park",
-      "evidence_urls": [
-        "https://github.com/marikkaratist/SouthParkRecomp"
-      ],
+      "evidence_urls": ["https://github.com/marikkaratist/SouthParkRecomp"],
       "source_editions": []
     },
     "original_game_title": "South Park"

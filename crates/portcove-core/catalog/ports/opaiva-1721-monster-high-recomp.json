@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "monster-high-new-ghoul-in-school",
-      "evidence_urls": [
-        "https://github.com/OPaiva-1721/monster-high-recomp"
-      ],
+      "evidence_urls": ["https://github.com/OPaiva-1721/monster-high-recomp"],
       "source_editions": []
     },
     "original_game_title": "Monster High: New Ghoul in School"

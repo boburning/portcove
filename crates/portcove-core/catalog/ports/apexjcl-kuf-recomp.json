@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "kingdom-under-fire-heroes",
-      "evidence_urls": [
-        "https://github.com/apexJCL/kuf-recomp"
-      ],
+      "evidence_urls": ["https://github.com/apexJCL/kuf-recomp"],
       "source_editions": []
     },
     "original_game_title": "Kingdom Under Fire: Heroes"

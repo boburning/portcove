@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "gt-64-championship-edition",
-      "evidence_urls": [
-        "https://github.com/tijayfly/gt64_recomp"
-      ],
+      "evidence_urls": ["https://github.com/tijayfly/gt64_recomp"],
       "source_editions": []
     },
     "original_game_title": "GT 64: Championship Edition"

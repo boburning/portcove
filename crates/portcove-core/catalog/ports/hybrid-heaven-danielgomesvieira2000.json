@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "hybrid-heaven",
-      "evidence_urls": [
-        "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp"
-      ],
+      "evidence_urls": ["https://github.com/danielgomesvieira2000/hybrid-heaven-recomp"],
       "source_editions": []
     },
     "original_game_title": "Hybrid Heaven"

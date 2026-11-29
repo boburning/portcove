@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "yakuza",
-      "evidence_urls": [
-        "https://github.com/IvanBarbosaFilho/Yakuza-Pc-Port"
-      ],
+      "evidence_urls": ["https://github.com/IvanBarbosaFilho/Yakuza-Pc-Port"],
       "source_editions": []
     },
     "original_game_title": "Yakuza"

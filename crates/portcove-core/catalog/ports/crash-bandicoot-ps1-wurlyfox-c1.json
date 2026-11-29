@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "crash-bandicoot",
-      "evidence_urls": [
-        "https://github.com/wurlyfox/c1"
-      ],
+      "evidence_urls": ["https://github.com/wurlyfox/c1"],
       "source_editions": []
     },
     "original_game_title": "Crash Bandicoot"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "dungeon-siege",
-      "evidence_urls": [
-        "https://github.com/codingncaffeine/SiegeFX"
-      ],
+      "evidence_urls": ["https://github.com/codingncaffeine/SiegeFX"],
       "source_editions": []
     },
     "original_game_title": "Dungeon Siege"

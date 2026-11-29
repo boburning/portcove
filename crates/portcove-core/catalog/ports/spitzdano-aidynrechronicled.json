@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "aidyn-chronicles-the-first-mage",
-      "evidence_urls": [
-        "https://github.com/spitzdano/AidynReChronicled"
-      ],
+      "evidence_urls": ["https://github.com/spitzdano/AidynReChronicled"],
       "source_editions": []
     },
     "original_game_title": "Aidyn Chronicles: The First Mage"

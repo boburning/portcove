@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "god-of-war-ascension",
-      "evidence_urls": [
-        "https://github.com/bc160201983/GoW-Ascension-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/bc160201983/GoW-Ascension-Recomp"],
       "source_editions": []
     },
     "original_game_title": "God of War: Ascension"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "marvel-nemesis-rise-of-the-imperfects",
-      "evidence_urls": [
-        "https://github.com/15Cyber/marvel-nemesis-recomp"
-      ],
+      "evidence_urls": ["https://github.com/15Cyber/marvel-nemesis-recomp"],
       "source_editions": []
     },
     "original_game_title": "Marvel Nemesis: Rise of the Imperfects"

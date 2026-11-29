@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "multi-game",
     "reason": "The upstream route covers more than one distinct original game (Pharaoh + Cleopatra / Tutankhamun (dalerank)), so a single original-game identity would misstate its scope. Review again if the upstream separates them.",
-    "evidence_urls": [
-      "https://github.com/dalerank/tutankhamun"
-    ]
+    "evidence_urls": ["https://github.com/dalerank/tutankhamun"]
   }
 }

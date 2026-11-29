@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "castlevania-harmony-of-despair",
-      "evidence_urls": [
-        "https://github.com/Wrexxial/HarmonyRecomp"
-      ],
+      "evidence_urls": ["https://github.com/Wrexxial/HarmonyRecomp"],
       "source_editions": []
     },
     "original_game_title": "Castlevania: Harmony of Despair"

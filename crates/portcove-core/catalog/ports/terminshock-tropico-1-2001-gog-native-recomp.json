@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "multi-game",
     "reason": "The upstream recompilation covers Tropico and Tropico 2: Pirate Cove, so a single original-game identity would misstate its scope.",
-    "evidence_urls": [
-      "https://github.com/GameRecomp/TropicoRecomp"
-    ]
+    "evidence_urls": ["https://github.com/GameRecomp/TropicoRecomp"]
   }
 }

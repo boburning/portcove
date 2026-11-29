@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "amped-2",
-      "evidence_urls": [
-        "https://github.com/Nico-D-eu/RE-Amped2"
-      ],
+      "evidence_urls": ["https://github.com/Nico-D-eu/RE-Amped2"],
       "source_editions": []
     },
     "original_game_title": "Amped 2"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "tank-battles",
-      "evidence_urls": [
-        "https://github.com/leomoon/tank-battles-recomp"
-      ],
+      "evidence_urls": ["https://github.com/leomoon/tank-battles-recomp"],
       "source_editions": []
     },
     "original_game_title": "Tank Battles"

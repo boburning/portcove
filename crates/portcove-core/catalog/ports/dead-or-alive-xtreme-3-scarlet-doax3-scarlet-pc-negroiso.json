@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "dead-or-alive-xtreme-3-scarlet",
-      "evidence_urls": [
-        "https://github.com/negroISO/doax3-scarlet-pc"
-      ],
+      "evidence_urls": ["https://github.com/negroISO/doax3-scarlet-pc"],
       "source_editions": []
     },
     "original_game_title": "Dead or Alive Xtreme 3: Scarlet"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "tenchu-return-from-darkness",
-      "evidence_urls": [
-        "https://github.com/Llamapixels/TenchuRFDRecomp"
-      ],
+      "evidence_urls": ["https://github.com/Llamapixels/TenchuRFDRecomp"],
       "source_editions": []
     },
     "original_game_title": "Tenchu: Return from Darkness"

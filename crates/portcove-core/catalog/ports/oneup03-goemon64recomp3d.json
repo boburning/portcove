@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "mystical-ninja-starring-goemon",
-      "evidence_urls": [
-        "https://github.com/oneup03/Goemon64Recomp3D"
-      ],
+      "evidence_urls": ["https://github.com/oneup03/Goemon64Recomp3D"],
       "source_editions": []
     },
     "original_game_title": "Mystical Ninja Starring Goemon"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "sengoku-basara-4-sumeragi",
-      "evidence_urls": [
-        "https://github.com/razzconnect/basara4-native-pc"
-      ],
+      "evidence_urls": ["https://github.com/razzconnect/basara4-native-pc"],
       "source_editions": []
     },
     "original_game_title": "Sengoku Basara 4 Sumeragi"

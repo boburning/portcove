@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "diablo-iii-reaper-of-souls",
-      "evidence_urls": [
-        "https://github.com/Boron853/Souls-of-the-Reaper"
-      ],
+      "evidence_urls": ["https://github.com/Boron853/Souls-of-the-Reaper"],
       "source_editions": []
     },
     "original_game_title": "Diablo III: Reaper of Souls"

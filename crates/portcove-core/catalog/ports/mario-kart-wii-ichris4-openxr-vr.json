@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "mario-kart-wii",
-      "evidence_urls": [
-        "https://github.com/iChris4/Wiicompiled_VR"
-      ],
+      "evidence_urls": ["https://github.com/iChris4/Wiicompiled_VR"],
       "source_editions": []
     },
     "original_game_title": "Mario Kart Wii"

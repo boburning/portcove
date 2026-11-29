@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "mega-man-64",
-      "evidence_urls": [
-        "https://github.com/FilipeZuca/MegaMan64Recompiled-Definitive"
-      ],
+      "evidence_urls": ["https://github.com/FilipeZuca/MegaMan64Recompiled-Definitive"],
       "source_editions": []
     },
     "original_game_title": "Mega Man 64"

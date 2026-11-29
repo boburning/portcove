@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "silhouette-mirage",
-      "evidence_urls": [
-        "https://github.com/ijezabella/silhouette-mirage-recomp"
-      ],
+      "evidence_urls": ["https://github.com/ijezabella/silhouette-mirage-recomp"],
       "source_editions": []
     },
     "original_game_title": "Silhouette Mirage"

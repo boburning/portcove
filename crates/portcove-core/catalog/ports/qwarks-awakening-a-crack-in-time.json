@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "ratchet-and-clank-future-a-crack-in-time",
-      "evidence_urls": [
-        "https://github.com/undecuple/qwarks-awakening"
-      ],
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
       "source_editions": []
     },
     "original_game_title": "Ratchet & Clank Future: A Crack in Time"

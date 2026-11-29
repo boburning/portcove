@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "ken-griffey-jr-s-slugfest",
-      "evidence_urls": [
-        "https://github.com/CalenCyr/SlugfestRecompiled"
-      ],
+      "evidence_urls": ["https://github.com/CalenCyr/SlugfestRecompiled"],
       "source_editions": []
     },
     "original_game_title": "Ken Griffey Jr.'s Slugfest"

@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "battlespire",
-      "evidence_urls": [
-        "https://github.com/SapphireDragoness/open-battlespire"
-      ],
+      "evidence_urls": ["https://github.com/SapphireDragoness/open-battlespire"],
       "source_editions": []
     },
     "original_game_title": "Battlespire"

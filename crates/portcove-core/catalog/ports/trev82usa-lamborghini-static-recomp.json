@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "lamborghini",
-      "evidence_urls": [
-        "https://github.com/trev82usa/Lamborghini-static-recomp"
-      ],
+      "evidence_urls": ["https://github.com/trev82usa/Lamborghini-static-recomp"],
       "source_editions": []
     },
     "original_game_title": "Lamborghini"

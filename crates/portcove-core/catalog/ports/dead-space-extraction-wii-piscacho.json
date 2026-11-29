@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "dead-space-extraction",
-      "evidence_urls": [
-        "https://github.com/Piscacho/Dead-Space-Extraction-PC"
-      ],
+      "evidence_urls": ["https://github.com/Piscacho/Dead-Space-Extraction-PC"],
       "source_editions": []
     },
     "original_game_title": "Dead Space: Extraction"

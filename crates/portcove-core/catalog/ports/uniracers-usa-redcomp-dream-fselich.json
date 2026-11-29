@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "uniracers-usa",
-      "evidence_urls": [
-        "https://github.com/fselich/redcomp-dream"
-      ],
+      "evidence_urls": ["https://github.com/fselich/redcomp-dream"],
       "source_editions": []
     },
     "original_game_title": "Uniracers (USA)"

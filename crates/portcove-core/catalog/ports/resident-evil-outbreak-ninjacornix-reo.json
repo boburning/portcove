@@ -11,8 +11,6 @@
   "original_game_review": {
     "disposition": "multi-game",
     "reason": "The upstream README states support for both Resident Evil Outbreak File #1 and File #2, which are separate games, so one original-game identity would misstate its scope.",
-    "evidence_urls": [
-      "https://github.com/Ninjacornix/reo"
-    ]
+    "evidence_urls": ["https://github.com/Ninjacornix/reo"]
   }
 }

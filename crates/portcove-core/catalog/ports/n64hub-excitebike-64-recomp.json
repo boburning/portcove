@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "excitebike-64",
-      "evidence_urls": [
-        "https://github.com/n64hub/excitebike-64-recomp"
-      ],
+      "evidence_urls": ["https://github.com/n64hub/excitebike-64-recomp"],
       "source_editions": []
     },
     "original_game_title": "Excitebike 64"

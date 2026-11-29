@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "like-a-dragon-kenzan",
-      "evidence_urls": [
-        "https://github.com/IvanBarbosaFilho/Yakuza-Kenzan-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/IvanBarbosaFilho/Yakuza-Kenzan-Recomp"],
       "source_editions": []
     },
     "original_game_title": "Like a Dragon: Kenzan!"

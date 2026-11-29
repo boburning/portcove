@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "the-suffering",
-      "evidence_urls": [
-        "https://github.com/Anthonyp85/TheSuffering-Recomp"
-      ],
+      "evidence_urls": ["https://github.com/Anthonyp85/TheSuffering-Recomp"],
       "source_editions": []
     },
     "original_game_title": "The Suffering"

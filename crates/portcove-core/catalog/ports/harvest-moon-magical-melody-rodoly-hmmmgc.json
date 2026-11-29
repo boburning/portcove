@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "harvest-moon-magical-melody",
-      "evidence_urls": [
-        "https://github.com/RodoLy/HMMMGC"
-      ],
+      "evidence_urls": ["https://github.com/RodoLy/HMMMGC"],
       "source_editions": []
     },
     "original_game_title": "Harvest Moon: Magical Melody"

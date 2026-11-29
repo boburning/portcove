@@ -10,9 +10,7 @@
     "original_game": {
       "format_version": 1,
       "id": "naruto-ultimate-ninja-storm",
-      "evidence_urls": [
-        "https://github.com/OPaiva-1721/naruto-storm-recomp"
-      ],
+      "evidence_urls": ["https://github.com/OPaiva-1721/naruto-storm-recomp"],
       "source_editions": []
     },
     "original_game_title": "Naruto: Ultimate Ninja Storm"
