@@ -13,6 +13,7 @@ import {
   findModSupportStatements,
   maximumRepositoryStatements,
   statementDigestsByRepository,
+  type ModSupportStatementRegistry,
 } from "./mod-support-statements.mts";
 import { usesScummvmEngine } from "./catalog-route-holds.mts";
 import { githubRepository } from "./port-upstream-facts.mts";
@@ -977,4 +978,101 @@ export function isReadmeModPortal(portal: unknown): portal is {
       url: portal.url,
     })
   );
+}
+
+/** Listing format that carries `upstream_mod_support`. */
+export const upstreamModSupportListingFormat = 23;
+/** A statement the README lane has not confirmed for this long is withdrawn. */
+export const upstreamModSupportFreshDays = 28;
+
+export interface UpstreamModSupport {
+  provider: "github";
+  repository_id: number;
+  repository: string;
+  readme_path: string;
+  readme_blob_sha: string;
+  line: number;
+  statement_sha256: string;
+  observed_at: string;
+  fresh_until: string;
+}
+
+/**
+ * Each listing's upstream mod support statement from the README lane's
+ * checkpoint, or undefined when no current proof confirms it. A proof counts
+ * only when it checked exactly the statements the registry reviews now for
+ * that repository, so a registry edit waits for the next README read.
+ */
+export function upstreamModSupportDefaults(
+  checkpoint: unknown,
+  registry: ModSupportStatementRegistry | undefined,
+  now: number,
+) {
+  const progress = isRecord(checkpoint) ? checkpoint.readme_mod_sources : undefined;
+  const sources = isRecord(checkpoint) ? checkpoint.sources : undefined;
+  if (!isRecord(progress) || !isRecord(sources) || !registry) return undefined;
+  validateReadmeModProgress(progress, now);
+  const repositories = new Map<string, { id: number; name: string }>();
+  for (const source of Object.values(sources))
+    if (
+      isRecord(source) &&
+      (source.provider ?? "github") === "github" &&
+      typeof source.repository === "string" &&
+      Number.isSafeInteger(source.repository_id) &&
+      Number(source.repository_id) > 0
+    )
+      repositories.set(source.repository.toLowerCase(), {
+        id: Number(source.repository_id),
+        name: source.repository,
+      });
+  const statements = new Map(registry.statements.map((entry) => [entry.listing, entry]));
+  const reviewed = statementDigestsByRepository(registry);
+  return (listing: Record<string, unknown>): UpstreamModSupport | undefined => {
+    const statement = typeof listing.id === "string" ? statements.get(listing.id) : undefined;
+    const project = readmeProjectSlug(listing)?.toLowerCase();
+    if (!statement || project !== statement.repository.toLowerCase()) return undefined;
+    const repository = repositories.get(project);
+    const entry = repository ? progress[String(repository.id)] : undefined;
+    const success =
+      isRecord(entry) && isRecord(entry.last_success) ? entry.last_success : undefined;
+    const proof = success?.proof;
+    if (!repository || !success || !proof?.statements || proof.blob === "") return undefined;
+    const checked = proof.statements.map(({ sha256 }) => sha256).join();
+    if (checked !== (reviewed.get(project) ?? []).join()) return undefined;
+    const line = proof.statements.find(({ sha256 }) => sha256 === statement.statement_sha256)?.line;
+    const observed = Date.parse(String(success.observed_at));
+    const fresh = observed + upstreamModSupportFreshDays * 86_400_000;
+    if (!line || !(fresh > now)) return undefined;
+    return {
+      provider: "github",
+      repository_id: repository.id,
+      repository: repository.name,
+      readme_path: proof.path,
+      readme_blob_sha: proof.blob,
+      line,
+      statement_sha256: statement.statement_sha256,
+      observed_at: new Date(observed).toISOString(),
+      fresh_until: new Date(fresh).toISOString(),
+    };
+  };
+}
+
+/**
+ * Without a readable checkpoint, a previously signed statement stays only for
+ * the same project and only until its own freshness ends.
+ */
+export function retainedUpstreamModSupport(
+  listing: Record<string, unknown>,
+  previous: Record<string, unknown> | undefined,
+  now: number,
+) {
+  const prior = previous?.upstream_mod_support;
+  if (
+    !isRecord(prior) ||
+    typeof prior.fresh_until !== "string" ||
+    !(Date.parse(prior.fresh_until) > now) ||
+    readmeProjectSlug(previous)?.toLowerCase() !== readmeProjectSlug(listing)?.toLowerCase()
+  )
+    return undefined;
+  return structuredClone(prior);
 }

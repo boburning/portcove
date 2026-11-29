@@ -1,4 +1,5 @@
 import { ExternalModPortals, useBrowseOnlyModView } from "./ExternalModPortals";
+import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
 import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
 import type { useFavorites } from "../features/favorites/use-favorites";
 import { releaseKey } from "../features/browsing/download-identity";
@@ -23,7 +24,7 @@ import {
 } from "../features/browsing/catalog-entry";
 import { initialDetailSection, type DetailOpening } from "../features/game-details/detail-sections";
 import type { Perform } from "../features/operations/use-operation-state";
-import type { PortStatus } from "../types";
+import type { PortListing, PortStatus } from "../types";
 import { continueActionPresentation, platformLabel } from "../view-model";
 import { ArtworkControls } from "./Artwork";
 import { GameHeroFramingPreview } from "./GameHero";
@@ -145,13 +146,23 @@ function listingModsSection(
   scope: string,
   view: ReturnType<typeof useBrowseOnlyModView>,
   active: boolean,
+  upstreamSupport?: NonNullable<PortListing["upstream_mod_support"]>,
 ) {
   const sources = reviewedProviderChoices(view);
-  if (!view?.mod_portal_preferences && !view?.external_mod_portals?.length && !sources.length) {
+  if (
+    !upstreamSupport &&
+    !view?.mod_portal_preferences &&
+    !view?.external_mod_portals?.length &&
+    !sources.length
+  ) {
     return undefined;
   }
   return (
     <>
+      {/* Core admits this explanation only for a listing without mod websites. */}
+      {upstreamSupport && !view?.external_mod_portals?.length && (
+        <UpstreamModSupportNote support={upstreamSupport} />
+      )}
       <ExternalModPortals view={view} port={portId} generation={generation} />
       {sources.length > 0 && (
         <ReadOnlyModProviderBrowser
@@ -416,6 +427,7 @@ export function ListingDetailPanel({
               modScope,
               modView,
               selectedSection === "mods",
+              listing?.upstream_mod_support ?? undefined,
             ),
             overview: (
               <>

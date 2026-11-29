@@ -3,6 +3,14 @@ import { landscapeCoverListingFormat } from "./shared-original-media.mts";
  * descriptive listing target, the sole live listing carrier (#1422). The legacy
  * format-11 target stays named with its last signed bytes for older previews
  * and never changes again. No executable authority. */
+import { committedModSupportStatements } from "./mod-support-statements.mts";
+import {
+  isReadmeModPortal,
+  retainedUpstreamModSupport,
+  upstreamModSupportDefaults,
+  upstreamModSupportListingFormat,
+  type UpstreamModSupport,
+} from "./readme-mod-sources.mts";
 import {
   deliveredProjectPopularity,
   listingPopularityDefaults,
@@ -90,7 +98,6 @@ import {
   withoutGeneratedModPortals,
   withoutLauncherAdmissionSeeds,
 } from "./listing-mod-portal-projection.mts";
-import { isReadmeModPortal } from "./readme-mod-sources.mts";
 import { quiverThunderstoreInstructions } from "./quiver-mod-sources.mts";
 import { compatibleGithubListingAssetUrl, observationHash } from "./upstream-observer.mts";
 import {
@@ -125,7 +132,7 @@ export { listingDeliveryTarget, ListingPublicationStop };
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const legacyListingFormat = 11;
 const observedProjectCoverFormat = 20;
-const latestListingFormat = projectPopularityListingFormat;
+const latestListingFormat = upstreamModSupportListingFormat;
 /** Rehearse optional portal bytes through the same final acceptance as the base. */
 export async function stageModPortalProjection<T, R>(
   baseline: T,
@@ -556,6 +563,12 @@ export function projectListingDelivery(
     listingFormatFloor?: number;
     /** GitHub stars from the observer checkpoint; listing format 22 and later. */
     popularityDefaults?: ReturnType<typeof listingPopularityDefaults>;
+    /**
+     * Reviewed upstream mod support statements from the README lane; listing
+     * format 23 and later. Absent when the checkpoint is unreadable, so each
+     * listing keeps only its own still-fresh signed statement.
+     */
+    upstreamSupportDefaults?: (listing: Record<string, unknown>) => UpstreamModSupport | undefined;
   } = {},
 ) {
   const {
@@ -573,6 +586,7 @@ export function projectListingDelivery(
     scheduledCovers,
     listingFormatFloor,
     popularityDefaults,
+    upstreamSupportDefaults,
   } = options;
   const raw = directory(canonical);
   const previousDocument = previous
@@ -763,6 +777,23 @@ export function projectListingDelivery(
             compactListingRecordMaximum
         )
           result.project_popularity = popularity;
+      }
+      // An explanation for listings that have no mod website. Any website,
+      // however it was found, replaces it.
+      delete result.upstream_mod_support;
+      if (
+        format >= upstreamModSupportListingFormat &&
+        !(Array.isArray(result.mod_portals) && result.mod_portals.length > 0)
+      ) {
+        const support = upstreamSupportDefaults
+          ? upstreamSupportDefaults(result)
+          : retainedUpstreamModSupport(result, old, now);
+        if (
+          support !== undefined &&
+          Buffer.byteLength(JSON.stringify({ ...result, upstream_mod_support: support })) <=
+            compactListingRecordMaximum
+        )
+          result.upstream_mod_support = support;
       }
       return result;
     })
@@ -1182,6 +1213,8 @@ const liveListingReaderFloors = new Map([
   [landscapeCoverListingFormat, "0.1.0-preview.22"],
   // preview.23 shipped before this reader; activation verifies the actual release.
   [projectPopularityListingFormat, "0.1.0-preview.24"],
+  // The first planned reader of format 23; activation verifies the actual release.
+  [upstreamModSupportListingFormat, "0.1.0-preview.25"],
 ]);
 
 type ListingPriorInputs = {
@@ -1333,6 +1366,7 @@ export async function prepareObservationBundle(options: {
   activateLandscapeCovers?: boolean;
   /** Raise the compact carrier to format 22 once a released reader reads it. */
   activateProjectPopularity?: boolean;
+  activateUpstreamModSupport?: boolean;
   coverApproval?: ReturnType<typeof protectedCoverApproval>;
   priorHistory?: string;
   readArtworkHealth?: typeof readHostedArtworkHealth;
@@ -1391,6 +1425,10 @@ export async function prepareObservationBundle(options: {
   if (options.activateProjectPopularity && (!automatic || !priorCompact))
     throw new Error(
       "Project popularity activation requires the authenticated compact listing and official released reader.",
+    );
+  if (options.activateUpstreamModSupport && (!automatic || !priorCompact))
+    throw new Error(
+      "Upstream mod support activation requires the authenticated compact listing and official released reader.",
     );
   const segmentedHistory = Object.hasOwn(
     priorTargets,
@@ -1529,13 +1567,15 @@ export async function prepareObservationBundle(options: {
   }
   const legacyDocument = delivery(parseCatalogSource(legacyWire.toString("utf8")));
   const previousDocument = delivery(parseCatalogSource(previous.toString("utf8")));
-  const listingFormatFloor = options.activateProjectPopularity
-    ? projectPopularityListingFormat
-    : options.activateLandscapeCovers
-      ? landscapeCoverListingFormat
-      : options.activateProjectCovers
-        ? observedProjectCoverFormat
-        : 0;
+  const listingFormatFloor = options.activateUpstreamModSupport
+    ? upstreamModSupportListingFormat
+    : options.activateProjectPopularity
+      ? projectPopularityListingFormat
+      : options.activateLandscapeCovers
+        ? landscapeCoverListingFormat
+        : options.activateProjectCovers
+          ? observedProjectCoverFormat
+          : 0;
   const format = compactDirectoryFormat(
     canonical,
     priorCompact ? previousDocument : null,
@@ -1654,6 +1694,9 @@ export async function prepareObservationBundle(options: {
     }
   }
   let modPortalDefaults: ReturnType<typeof listingModPortalDefaults> | undefined;
+  let upstreamSupportDefaults:
+    | ((listing: Record<string, unknown>) => UpstreamModSupport | undefined)
+    | undefined;
   let firstPartyModDefaults: ReturnType<typeof firstPartyListingModDefaults> | undefined;
   if (automatic && format >= 16 && !renewal) {
     try {
@@ -1679,6 +1722,22 @@ export async function prepareObservationBundle(options: {
         ),
         formats: source.mod_ecosystems?.formats ?? [],
       };
+      if (format >= upstreamModSupportListingFormat)
+        try {
+          const defaults = upstreamModSupportDefaults(
+            modCheckpoint,
+            committedModSupportStatements(),
+            now,
+          );
+          // The catalog opt-out suppresses this explanation like derived websites.
+          if (defaults)
+            upstreamSupportDefaults = (listing) =>
+              excluded.has(String(listing.id)) ? undefined : defaults(listing);
+        } catch (error) {
+          diagnostics.push(
+            `upstream mod support unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "invalid checkpoint"}`,
+          );
+        }
       try {
         modPortalDefaults = listingModPortalDefaults(current, registry, excluded, now);
       } catch (error) {
@@ -2068,6 +2127,7 @@ export async function prepareObservationBundle(options: {
         now,
         withdrawals,
         ...(popularityDefaults ? { popularityDefaults } : {}),
+        ...(upstreamSupportDefaults ? { upstreamSupportDefaults } : {}),
         ...(coverCheckpoint ? { coverCheckpoint } : {}),
         ...(coverApprovals.approvals.length ? { coverApprovals } : {}),
         ...(sharedCoverDefaults ? { sharedCoverDefaults } : {}),
@@ -2493,6 +2553,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "activate-project-covers": { type: "boolean", default: false },
       "activate-landscape-covers": { type: "boolean", default: false },
       "activate-project-popularity": { type: "boolean", default: false },
+      "activate-upstream-mod-support": { type: "boolean", default: false },
       "prior-history": { type: "string" },
     },
   });
@@ -2536,6 +2597,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         activateProjectCovers: values["activate-project-covers"],
         activateLandscapeCovers: values["activate-landscape-covers"],
         activateProjectPopularity: values["activate-project-popularity"],
+        activateUpstreamModSupport: values["activate-upstream-mod-support"],
         ...(coverApproval ? { coverApproval } : {}),
         ...(values["prior-history"] ? { priorHistory: path.resolve(values["prior-history"]) } : {}),
         ...(values.withdrawals ? { withdrawals: path.resolve(values.withdrawals) } : {}),

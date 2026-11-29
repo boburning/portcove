@@ -4102,6 +4102,12 @@ export interface PortListing {
   setup_url?: string | null;
   summary: string;
   /**
+   * The listing's own GitHub project states in a reviewed README line that the
+   * port supports mods, and no mod website is known (format 23). An
+   * explanation only: it grants no website, browse, install or folder action.
+   */
+  upstream_mod_support?: ListingUpstreamModSupport | null;
+  /**
    * Accepted descriptive observation, never a package or execution grant.
    */
   upstream_observation?: ListingUpstreamObservation | null;
@@ -4195,6 +4201,36 @@ export interface RestrictedArtifact {
   asset_name?: string | null;
   sha256: string;
   version: string;
+}
+/**
+ * Where the upstream project said it supports mods, and when the README lane
+ * last saw that statement. A listing carries this or mod websites, never both.
+ */
+export interface ListingUpstreamModSupport {
+  fresh_until: string;
+  /**
+   * 1-based line holding the reviewed statement in that blob.
+   */
+  line: number;
+  observed_at: string;
+  provider: ListingPopularityProvider;
+  readme_blob_sha: string;
+  /**
+   * The README the provider served, by path and Git blob.
+   */
+  readme_path: string;
+  /**
+   * Current canonical `owner/name`.
+   */
+  repository: string;
+  /**
+   * Stable provider identity of the listing's own project repository.
+   */
+  repository_id: number;
+  /**
+   * SHA-256 of the normalized statement line.
+   */
+  statement_sha256: string;
 }
 export interface ListingUpstreamObservation {
   attempted_at: string;

@@ -193,3 +193,118 @@ void test("the README lane records each reviewed statement and withdraws a dropp
     ),
   );
 });
+
+void test("the listing fact follows the README lane's current proof", async () => {
+  const { upstreamModSupportDefaults, retainedUpstreamModSupport } =
+    await import("./readme-mod-sources.mts");
+  const registry = checkModSupportStatementRegistry({
+    format_version: 1,
+    method: "m",
+    statements: [entry],
+  });
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const observedAt = "2026-11-29T00:00:00.000Z";
+  const checkpoint = (statements: unknown, extra: Record<string, unknown> = {}) => ({
+    sources: { key: { repository: "Owner/Port", repository_id: 42 } },
+    readme_mod_sources: {
+      "42": {
+        binding: "b".repeat(64),
+        last_attempt_at: observedAt,
+        outcome: "observed",
+        reason: null,
+        next_due_at: "2026-12-06T00:00:00.000Z",
+        last_success: {
+          observed_at: observedAt,
+          proof: {
+            state: "observed",
+            repository_id: 42,
+            path: "README.md",
+            blob: "1".repeat(40),
+            destinations: [],
+            ambiguities: [],
+            statements,
+            ...extra,
+          },
+        },
+      },
+    },
+  });
+  const listing = { id: "port", project_url: "https://github.com/owner/port" };
+  const fact = upstreamModSupportDefaults(
+    checkpoint([{ sha256: digest, line: 7 }]),
+    registry,
+    now,
+  )?.(listing);
+  assert.deepEqual(fact, {
+    provider: "github",
+    repository_id: 42,
+    repository: "Owner/Port",
+    readme_path: "README.md",
+    readme_blob_sha: "1".repeat(40),
+    line: 7,
+    statement_sha256: digest,
+    observed_at: observedAt,
+    fresh_until: "2026-12-27T00:00:00.000Z",
+  });
+  // Withdrawn upstream, checked against another statement set, never checked,
+  // or another project: no fact.
+  const other = modSupportStatementDigest("Other statement here now");
+  const otherSet = [
+    { sha256: digest, line: 7 },
+    { sha256: other, line: 2 },
+  ].sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1));
+  const { statements: _, ...unchecked } = checkpoint([]).readme_mod_sources["42"].last_success
+    .proof as Record<string, unknown>;
+  const neverChecked = checkpoint([]);
+  neverChecked.readme_mod_sources["42"].last_success.proof = unchecked as never;
+  for (const [state, subject] of [
+    [checkpoint([{ sha256: digest, line: null }]), listing],
+    [checkpoint(otherSet), listing],
+    [neverChecked, listing],
+    [
+      checkpoint([{ sha256: digest, line: 7 }]),
+      { ...listing, project_url: "https://github.com/owner/fork" },
+    ],
+  ] as const)
+    assert.equal(upstreamModSupportDefaults(state, registry, now)?.(subject), undefined);
+  // Past its freshness the statement is withdrawn even before the next read.
+  assert.equal(
+    upstreamModSupportDefaults(
+      checkpoint([{ sha256: digest, line: 7 }]),
+      registry,
+      Date.parse("2026-12-26T23:59:59Z"),
+    )?.(listing)?.line,
+    7,
+  );
+  assert.equal(
+    upstreamModSupportDefaults(
+      checkpoint([{ sha256: digest, line: 7 }]),
+      registry,
+      Date.parse("2026-12-27T00:00:00Z"),
+    )?.(listing),
+    undefined,
+  );
+  // An unreadable checkpoint keeps a signed statement for the same project
+  // until its own freshness ends.
+  assert.equal(upstreamModSupportDefaults(undefined, registry, now), undefined);
+  assert.deepEqual(
+    retainedUpstreamModSupport(listing, { ...listing, upstream_mod_support: fact }, now),
+    fact,
+  );
+  assert.equal(
+    retainedUpstreamModSupport(
+      listing,
+      { ...listing, upstream_mod_support: fact },
+      Date.parse(fact.fresh_until),
+    ),
+    undefined,
+  );
+  assert.equal(
+    retainedUpstreamModSupport(
+      { ...listing, project_url: "https://github.com/owner/fork" },
+      { ...listing, upstream_mod_support: fact },
+      now,
+    ),
+    undefined,
+  );
+});
