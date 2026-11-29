@@ -87,11 +87,14 @@ it("shows one identity-bound completion without replaying old success after dism
   const second = { ...first, id: 2, context: { ...first.context, action: "Check updates" } };
   const dismiss = vi.fn();
   const show = (records: InvocationRecord[]) => (
-    <StatusLayer
-      clearError={vi.fn()}
-      invocations={new Map(records.map((record) => [record.id, record]))}
-      dismissInvocation={dismiss}
-    />
+    <main tabIndex={-1} data-focus-region="workspace">
+      <h1 tabIndex={-1}>Settings</h1>
+      <StatusLayer
+        clearError={vi.fn()}
+        invocations={new Map(records.map((record) => [record.id, record]))}
+        dismissInvocation={dismiss}
+      />
+    </main>
   );
   const view = await render(show([]));
   // Select the live region by its stable attribute, never by translated label text.
@@ -113,10 +116,15 @@ it("shows one identity-bound completion without replaying old success after dism
   expect(announcements.querySelector('[data-announcement-invocation-id="2"]')?.textContent).toBe(
     "Check updates · Portcove: finished.",
   );
-  await page.getByRole("button", { name: "Dismiss completion for Check updates" }).click();
+  const dismissCompletion = page.getByRole("button", {
+    name: "Dismiss completion for Check updates",
+  });
+  (dismissCompletion.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard("{Enter}");
   expect(dismiss).toHaveBeenCalledExactlyOnceWith(2);
   await view.rerender(show([first]));
   expect(visibleCompletions()).toHaveLength(0);
+  await expect.element(page.getByRole("heading", { name: "Settings" })).toHaveFocus();
   expect(document.querySelector("[data-invocation-announcements]")).toBe(announcements);
   expect(announcements.querySelector('[data-announcement-invocation-id="1"]')).toBe(firstMessage);
   expect(announcements.querySelector('[data-announcement-invocation-id="2"]')).toBeNull();
