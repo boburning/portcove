@@ -346,7 +346,7 @@ describe("source intake dialog", () => {
     const imported = prepareImport();
     const refresh = vi.fn().mockRejectedValue(new Error("owned refresh failure"));
     await openImportReview(refresh);
-    await act(async () => button("Copy into Portcove")!.click());
+    await page.getByRole("button", { name: "Copy into Portcove", exact: true }).click();
 
     expect(imported).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalledOnce();
@@ -356,10 +356,20 @@ describe("source intake dialog", () => {
     expect(document.body.querySelector('[aria-label="Source import review"]')).toBeNull();
     expect(button("Close")!.disabled).toBe(false);
     expect(button("Copy into Portcove")).toBeUndefined();
+    const retry = page.getByRole("button", { name: "Retry refresh", exact: true });
+    await expect.element(retry).toHaveFocus();
     await captureParityState("source-import-refresh-failed-fixture");
-    refresh.mockResolvedValue(undefined);
-    await act(async () => button("Retry refresh")!.click());
+    const readback = deferred<undefined>();
+    refresh.mockReturnValue(readback.promise);
+    await retry.click();
+    await expect.element(retry).toHaveFocus();
+    await expect.element(retry).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(refresh).toHaveBeenCalledTimes(2);
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toHaveFocus();
     expect(imported).toHaveBeenCalledOnce();
     expect(button("Return to game")!.disabled).toBe(false);
     expect(button("Retry refresh")).toBeUndefined();
@@ -424,13 +434,36 @@ describe("source intake dialog", () => {
 
   it("offers a return after saving and prevents a repeated import", async () => {
     const imported = prepareImport();
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const readback = deferred<undefined>();
+    const refresh = vi.fn().mockReturnValue(readback.promise);
     await openImportReview(refresh);
-    await act(async () => button("Copy into Portcove")!.click());
+    const apply = page.getByRole("button", { name: "Copy into Portcove", exact: true });
+    await apply.click();
+    await expect.element(apply).toHaveFocus();
+    await expect.element(apply).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(imported).toHaveBeenCalledOnce();
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toHaveFocus();
     expect(button("Return to game")!.disabled).toBe(false);
     expect(button("Copy into Portcove")).toBeUndefined();
     expect(button("Use current location")).toBeUndefined();
+  });
+
+  it("keeps deliberate focus inside the dialog when the reviewed import finishes", async () => {
+    prepareImport();
+    const readback = deferred<undefined>();
+    await openImportReview(() => readback.promise);
+    await page.getByRole("button", { name: "Copy into Portcove", exact: true }).click();
+    const title = page.getByRole("heading", { name: "Check files for Example Port", exact: true });
+    title.element().focus();
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toBeEnabled();
+    await expect.element(title).toHaveFocus();
   });
 
   it("continues only after refresh and uses the saved copy rather than the picked path", async () => {
@@ -449,8 +482,10 @@ describe("source intake dialog", () => {
     await act(async () => button("Copy into Portcove")!.click());
     expect(button("Continue setup")).toBeUndefined();
     refresh.mockResolvedValue(undefined);
-    await act(async () => button("Retry refresh")!.click());
-    await page.getByRole("button", { name: "Continue setup", exact: true }).click();
+    await page.getByRole("button", { name: "Retry refresh", exact: true }).click();
+    const next = page.getByRole("button", { name: "Continue setup", exact: true });
+    await expect.element(next).toHaveFocus();
+    await next.click();
     expect(continueSetup).toHaveBeenCalledExactlyOnceWith(record("D:/Inbox/Game.z64"));
     expect(imported).toHaveBeenCalledOnce();
   });

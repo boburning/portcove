@@ -539,6 +539,7 @@ export function SourceImportReview({
   headingRef,
   profiles = [],
   busy,
+  keepApplyFocus = false,
   onCancel,
   onApply,
 }: {
@@ -546,6 +547,7 @@ export function SourceImportReview({
   headingRef?: Ref<HTMLHeadingElement> | undefined;
   profiles?: Pick<SourceProfile, "id" | "label">[];
   busy: boolean;
+  keepApplyFocus?: boolean;
   onCancel: () => void;
   onApply: () => Promise<void>;
 }) {
@@ -620,6 +622,7 @@ export function SourceImportReview({
             data-focusable
             variant={plan.mode === "move" ? "destructive" : "primary"}
             disabled={busy}
+            focusableWhenDisabled={keepApplyFocus}
             onClick={() => {
               void onApply();
             }}
