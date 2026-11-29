@@ -893,7 +893,8 @@ mod tests {
                 r"C:\Users\Alice\x and C:\Users\Alicia\y and C:\Users\Alice.",
                 &home
             ),
-            r"<home>\x and C:\Users\Alicia\y and <home>."
+            // Another account's folder is redacted separately, never as <home>.
+            r"<home>\x and C:\Users\<user>\y and <home>."
         );
         let prefix = ReportRedactions {
             home_dir: Some("/home/bob".to_owned()),
@@ -910,7 +911,7 @@ mod tests {
     const CANARY_TEXT: &str = concat!(
         r"home C:\Users\Alice Smith\AppData\Local\x.log; ",
         r"library D:\Games\Portcove Library\versions; ",
-        r"other C:\Users\Bob\Desktop\save.dat and /home/carol/.local/share/game; ",
+        r"other C:\Users\Bertrand\Desktop\save.dat and /home/carol/.local/share/game; ",
         r"mac /Users/dave/Library/x and \\NAS-01\games\roms\zelda.z64 and ",
         r"\\?\UNC\fileserver\private$\x; ",
         "token=abcd1234efgh Bearer secret-value gho_oauthsecret123 ghp_personalsecret ",
@@ -927,7 +928,7 @@ mod tests {
 
     const MUST_NOT_REMAIN: [&str; 13] = [
         "alice",
-        "bob",
+        "bertrand",
         "carol",
         "dave",
         "nas-01",
