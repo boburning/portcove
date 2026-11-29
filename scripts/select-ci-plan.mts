@@ -209,15 +209,9 @@ export function discoverCiPlan(
   const legacyReleaseCaller =
     callerWorkflow === "release.yml" &&
     ["workflow_call", "workflow_dispatch", "push"].includes(eventName);
-  const windowsApplicationCaller =
-    callerWorkflow === "application-release.yml" &&
-    selectedProfile === "initial-beta-windows-x86_64-v1" &&
-    ["workflow_dispatch", "schedule"].includes(eventName);
   if (
     selectedProfile !== "full" &&
-    (!forceQualification ||
-      qualificationCaller !== "release" ||
-      !(legacyReleaseCaller || windowsApplicationCaller))
+    (!forceQualification || qualificationCaller !== "release" || !legacyReleaseCaller)
   )
     throw new Error("reduced profile requires explicitly forced release reusable qualification");
   const qualify = (
