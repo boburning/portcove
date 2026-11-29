@@ -241,7 +241,9 @@ function releaseObservationListingHash(listing: Record<string, unknown>) {
 /** Appended original-game evidence URLs and added descriptive editions do not
  * change recurring release collection. Keep all other listing facts, every
  * previously recorded evidence URL in order and every previously accepted
- * edition in scope. */
+ * edition in scope. Without an added edition the editions stay in their exact
+ * order. A prior game without an evidence list never qualifies; Core requires
+ * one. */
 function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
   if (!isRecord(prior) || !isRecord(current)) return false;
   const { source_editions: priorEditions, evidence_urls: priorUrls, ...priorGame } = prior;
@@ -254,7 +256,8 @@ function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
     currentEditions.length < priorEditions.length ||
     !appendsEvidenceUrls(priorUrls, currentUrls) ||
     (currentEditions.length === priorEditions.length &&
-      isDeepStrictEqual(priorUrls, currentUrls)) ||
+      (isDeepStrictEqual(priorUrls, currentUrls) ||
+        !isDeepStrictEqual(priorEditions, currentEditions))) ||
     !isDeepStrictEqual(priorGame, currentGame)
   )
     return false;

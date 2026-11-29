@@ -2051,6 +2051,24 @@ void test("descriptive edition enrollment preserves independent release observat
       view(projectListingDelivery(directory(enriched), [], fromSigned.bytes, { now }).bytes),
       { ...enriched, upstream_observation: observed },
     );
+  // Without an added edition, appended evidence keeps editions in their exact order.
+  const twoEditions = {
+    ...after,
+    original_game: { ...original, source_editions: [edition, another] },
+  };
+  const twoSigned = projectListingDelivery(directory(twoEditions), [], fromSigned.bytes, { now });
+  const reordered = {
+    ...twoEditions,
+    original_game: {
+      ...twoEditions.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+      source_editions: [another, edition],
+    },
+  };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(reordered), [], twoSigned.bytes, { now }).bytes),
+    reordered,
+  );
   for (const evidence of [
     [],
     ["https://example.com/other"],
