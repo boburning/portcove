@@ -2245,6 +2245,142 @@ function SettingsSection({
   );
 }
 
+type LibraryReview = {
+  kind: "switch" | "reset";
+  path: string;
+  inspection?: LibrarySelectionReview;
+};
+
+function libraryReviewPresentation(review: LibraryReview, currentRoot: string | undefined) {
+  const inspection = review.inspection;
+  if (inspection?.effect === "keep") {
+    return {
+      title: "This library is already selected",
+      description: "This library is open and is already the startup library.",
+    };
+  }
+  if (review.kind === "switch") {
+    const saveCurrent = inspection
+      ? inspection.effect === "change_startup"
+      : review.path === currentRoot;
+    return saveCurrent
+      ? {
+          title: "Save this library for startup?",
+          description:
+            "Portcove will keep this library open and save it for future launches. Its files and install locations stay in place.",
+          apply: "Save startup choice",
+          progress: "Saving…",
+        }
+      : {
+          title: "Switch libraries?",
+          description:
+            "Portcove will open this library and save it for future launches. Existing files stay in place. The library you open uses its own game install folder settings.",
+          apply: "Switch library",
+          progress: "Switching…",
+        };
+  }
+  const resetScope = inspection?.resets_preferences
+    ? " This also resets all host preferences, including language, favorites, and tool paths."
+    : inspection
+      ? ""
+      : " If host preferences are damaged or from a newer format, this also resets saved language and tool paths.";
+  const changeDefault = inspection?.effect === "change_startup";
+  return {
+    title: changeDefault ? "Use this library as the default?" : "Open the default library?",
+    description: changeDefault
+      ? `Portcove will keep this library open and use it as the default for future launches.${resetScope}`
+      : `Portcove will open the default library shown below and clear the saved library choice.${resetScope} Files in the current library will stay where they are. The default library uses its own game install folder settings.`,
+    apply: "Open default library",
+    progress: "Switching…",
+  };
+}
+
+function LibrarySelectionReviewDialog({
+  review,
+  currentRoot,
+  pending,
+  finalFocus,
+  cancelReview,
+  applyReview,
+}: {
+  review: LibraryReview;
+  currentRoot: string | undefined;
+  pending: boolean;
+  finalFocus: () => HTMLButtonElement | null;
+  cancelReview: () => void;
+  applyReview: () => Promise<void>;
+}) {
+  const keepLibraryButton = useRef<HTMLButtonElement>(null);
+  const wording = libraryReviewPresentation(review, currentRoot);
+  const contents = review.inspection?.contents;
+  return (
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !pending) cancelReview();
+      }}
+    >
+      <DialogContent
+        initialFocus={keepLibraryButton}
+        showCloseButton={false}
+        finalFocus={finalFocus}
+        className="w-[min(620px,90vw)] max-w-none gap-0 p-8 sm:max-w-none"
+        aria-describedby="library-selection-review-description"
+      >
+        <DialogTitle id="library-selection-review-title" className="mb-2 text-xl">
+          {wording.title}
+        </DialogTitle>
+        <DialogDescription
+          id="library-selection-review-description"
+          className="mb-4 leading-relaxed"
+        >
+          {wording.description}
+        </DialogDescription>
+        <code className="block break-all">{review.path}</code>
+        {contents && (
+          <p className="mt-3 text-sm text-pc-muted-foreground">
+            {
+              {
+                empty_directory: "This folder is empty. Portcove will start a new library here.",
+                new_default_directory: "Portcove will create the default library folder.",
+                existing_database:
+                  "This folder contains a library database. Portcove checks it when opening.",
+                recovery_records:
+                  "This folder contains recovery records. Portcove checks them when opening.",
+              }[contents]
+            }
+          </p>
+        )}
+        <DialogFooter className="mt-4">
+          {wording.apply && (
+            <Button
+              data-focusable
+              variant="primary"
+              disabled={pending}
+              focusableWhenDisabled={pending}
+              aria-busy={pending}
+              onClick={() => {
+                void applyReview();
+              }}
+            >
+              {pending ? wording.progress : wording.apply}
+            </Button>
+          )}
+          <Button
+            data-focusable
+            ref={keepLibraryButton}
+            variant="outline"
+            disabled={pending}
+            onClick={cancelReview}
+          >
+            {wording.apply ? "Keep current library" : "Done"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function LibrarySelectionCard({
   selection,
   inspect,
@@ -2263,15 +2399,11 @@ export function LibrarySelectionCard({
   const [error, setError] = useState<unknown>();
   const presentation = failurePresentation(error);
   const movedDestination = presentation?.technical_context.current_library_root;
-  const [review, setReview] = useState<{
-    kind: "switch" | "reset";
-    path: string;
-    inspection?: LibrarySelectionReview;
-  }>();
+  const [review, setReview] = useState<LibraryReview>();
   const [pending, setPending] = useState(false);
+  const applying = useRef(false);
   const switchTrigger = useRef<HTMLButtonElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
-  const keepLibraryButton = useRef<HTMLButtonElement>(null);
   const focusReturn = useRef<"switch" | "reset">("switch");
   const chooseCandidate = async () => {
     setError(undefined);
@@ -2294,7 +2426,7 @@ export function LibrarySelectionCard({
     }
   };
   const cancelReview = () => {
-    setReview(undefined);
+    if (!applying.current) setReview(undefined);
   };
   const reviewDefault = async () => {
     setError(undefined);
@@ -2312,7 +2444,8 @@ export function LibrarySelectionCard({
     }
   };
   const applyReview = async () => {
-    if (!review) return;
+    if (!review || applying.current) return;
+    applying.current = true;
     setError(undefined);
     setPending(true);
     try {
@@ -2325,23 +2458,11 @@ export function LibrarySelectionCard({
     } catch (value) {
       setError(value);
     } finally {
+      applying.current = false;
       setPending(false);
       setReview(undefined);
     }
   };
-  const keepCurrent = review?.inspection?.effect === "keep";
-  const saveCurrent =
-    review?.kind === "switch" &&
-    (review.inspection
-      ? review.inspection.effect === "change_startup"
-      : review.path === selection?.root);
-  const contents = review?.inspection?.contents;
-  const changeDefault = review?.kind === "reset" && review.inspection?.effect === "change_startup";
-  const resetScope = review?.inspection?.resets_preferences
-    ? " This also resets all host preferences, including language, favorites, and tool paths."
-    : review?.inspection
-      ? ""
-      : " If host preferences are damaged or from a newer format, this also resets saved language and tool paths.";
   const source =
     selection?.source === "saved"
       ? "Saved library"
@@ -2390,96 +2511,16 @@ export function LibrarySelectionCard({
         </Button>
       </ActionRow>
       {review && (
-        <Dialog
-          open
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen && !pending) cancelReview();
-          }}
-        >
-          <DialogContent
-            initialFocus={keepLibraryButton}
-            showCloseButton={false}
-            finalFocus={() =>
-              (focusReturn.current === "reset" ? resetTrigger.current : null) ??
-              switchTrigger.current
-            }
-            className="w-[min(620px,90vw)] max-w-none gap-0 p-8 sm:max-w-none"
-            aria-describedby="library-selection-review-description"
-          >
-            <DialogTitle id="library-selection-review-title" className="mb-2 text-xl">
-              {keepCurrent
-                ? "This library is already selected"
-                : saveCurrent
-                  ? "Save this library for startup?"
-                  : review.kind === "switch"
-                    ? "Switch libraries?"
-                    : changeDefault
-                      ? "Use this library as the default?"
-                      : "Open the default library?"}
-            </DialogTitle>
-            <DialogDescription
-              id="library-selection-review-description"
-              className="mb-4 leading-relaxed"
-            >
-              {keepCurrent
-                ? "This library is open and is already the startup library."
-                : saveCurrent
-                  ? "Portcove will keep this library open and save it for future launches. Its files and install locations stay in place."
-                  : review.kind === "switch"
-                    ? "Portcove will open this library and save it for future launches. Existing files stay in place. The library you open uses its own game install folder settings."
-                    : changeDefault
-                      ? `Portcove will keep this library open and use it as the default for future launches.${resetScope}`
-                      : `Portcove will open the default library shown below and clear the saved library choice.${resetScope} Files in the current library will stay where they are. The default library uses its own game install folder settings.`}
-            </DialogDescription>
-            <code className="block break-all">{review.path}</code>
-            {contents && (
-              <p className="mt-3 text-sm text-pc-muted-foreground">
-                {
-                  {
-                    empty_directory:
-                      "This folder is empty. Portcove will start a new library here.",
-                    new_default_directory: "Portcove will create the default library folder.",
-                    existing_database:
-                      "This folder contains a library database. Portcove checks it when opening.",
-                    recovery_records:
-                      "This folder contains recovery records. Portcove checks them when opening.",
-                  }[contents]
-                }
-              </p>
-            )}
-            <DialogFooter className="mt-4">
-              {!keepCurrent && (
-                <Button
-                  data-focusable
-                  variant="primary"
-                  disabled={pending}
-                  onClick={() => {
-                    void applyReview();
-                  }}
-                >
-                  {saveCurrent
-                    ? pending
-                      ? "Saving…"
-                      : "Save startup choice"
-                    : pending
-                      ? "Switching…"
-                      : review.kind === "switch"
-                        ? "Switch library"
-                        : "Open default library"}
-                </Button>
-              )}
-              <Button
-                data-focusable
-                ref={keepLibraryButton}
-                variant="outline"
-                disabled={pending}
-                onClick={cancelReview}
-              >
-                {keepCurrent ? "Done" : "Keep current library"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <LibrarySelectionReviewDialog
+          review={review}
+          currentRoot={selection?.root}
+          pending={pending}
+          finalFocus={() =>
+            (focusReturn.current === "reset" ? resetTrigger.current : null) ?? switchTrigger.current
+          }
+          cancelReview={cancelReview}
+          applyReview={applyReview}
+        />
       )}
       {error !== undefined && (
         <div role="alert">
