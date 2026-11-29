@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "buffy-the-vampire-slayer",
-      "evidence_urls": ["https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc",
+        "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "buffy-the-vampire-slayer-xbox-europe-pal",
+          "title": "Buffy the Vampire Slayer (Xbox Europe PAL)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Buffy the Vampire Slayer"
   }

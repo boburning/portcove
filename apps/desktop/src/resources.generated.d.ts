@@ -422,6 +422,21 @@ export default interface Resources {
       "staged": "Update saved for later",
       "updateDetails": "Update details"
     },
+    "projectStars": {
+      "badgeStale_one": "{{formatted}} GitHub star for {{repository}} when last checked; may be out of date",
+      "badgeStale_other": "{{formatted}} GitHub stars for {{repository}} when last checked; may be out of date",
+      "badge_one": "{{formatted}} GitHub star for {{repository}}",
+      "badge_other": "{{formatted}} GitHub stars for {{repository}}",
+      "current_one": "{{formatted}} star on GitHub, checked {{checked}}. Repository:",
+      "current_other": "{{formatted}} stars on GitHub, checked {{checked}}. Repository:",
+      "held": "The repository at this address changed, so no star count is shown. Repository:",
+      "label": "GitHub stars",
+      "retained_one": "{{formatted}} star on GitHub when last checked on {{checked}}; the latest check failed. Repository:",
+      "retained_other": "{{formatted}} stars on GitHub when last checked on {{checked}}; the latest check failed. Repository:",
+      "stale_one": "{{formatted}} star on GitHub when last checked on {{checked}}; this count may be out of date. Repository:",
+      "stale_other": "{{formatted}} stars on GitHub when last checked on {{checked}}; this count may be out of date. Repository:",
+      "unavailable": "The star count is unavailable right now. Repository:"
+    },
     "search": {
       "clear": "Clear search",
       "cleared": "Search cleared.",

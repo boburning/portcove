@@ -3,11 +3,21 @@ import {
   useVirtualizer,
   useWindowVirtualizer,
   type VirtualItem,
+  type Virtualizer,
 } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   registerCollectionNavigation,
   type CollectionDestination,
+  type CollectionNavigation,
 } from "../../collection-navigation";
 import { focusAndReveal, focusableControls, fieldOwnsArrows, navigationScope } from "../../focus";
 import { useAppTranslation } from "../../localization";
@@ -147,45 +157,120 @@ function unmountedTabDestination(
   return destination;
 }
 
-/** One measured visual row preserves shared tracks, layout and collection navigation. */
-export function VirtualCollectionRows({
-  ready = true,
-  queryKey = "",
-  groups,
-  layout,
-  generation,
-  overlayPin,
-  children,
-  label,
-  collection = "catalog",
-  onMountDestination,
-}: {
-  ready?: boolean | undefined;
-  queryKey?: string | undefined;
-  groups: readonly GameGroup[];
-  layout: CollectionLayout;
-  generation: number | undefined;
-  overlayPin: string | undefined;
-  children: (group: GameGroup, index: number) => ReactNode;
-  label: string;
-  collection?: "catalog" | "library";
-  onMountDestination?: ((group: GameGroup, target: CollectionDestination) => void) | undefined;
-}) {
-  // TanStack's mutable adapter must remain outside compiler memoization. Keep its
-  // instance and derived range local; remove this boundary when its API is reactive.
+function collectionWorkspace(element: HTMLElement | null) {
+  return element?.closest<HTMLElement>("[data-focus-region=workspace]") ?? null;
+}
+
+/** Mount offscreen keyboard destinations before moving focus or scrolling to an edge. */
+function useVirtualCollectionKeyboard(
+  root: RefObject<HTMLDivElement | null>,
+  groups: readonly GameGroup[],
+  rowCount: number,
+  mount: CollectionNavigation["mount"],
+  intent: RefObject<number>,
+  scrollToEdge: (end: boolean) => void,
+) {
+  const tabPending = useRef<{ origin: HTMLElement; direction: number } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const moveToEdge = (event: KeyboardEvent, origin: HTMLElement | null) => {
+      if (!collectionWorkspace(element)?.contains(origin)) return;
+      const end = event.key === "End";
+      const group = end ? groups.at(-1) : groups[0];
+      if (!group) return;
+      event.preventDefault();
+      const epoch = intent.current;
+      void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
+        if (valid) {
+          scrollToEdge(end);
+        }
+      });
+    };
+    const moveTab = (event: KeyboardEvent, origin: HTMLElement) => {
+      const direction = event.shiftKey ? -1 : 1;
+      if (
+        event.repeat &&
+        tabPending.current &&
+        tabPending.current.origin === origin &&
+        tabPending.current.direction === direction
+      ) {
+        event.preventDefault();
+        return;
+      }
+      const destination = unmountedTabDestination(element, groups, origin, direction);
+      if (!destination) return;
+      event.preventDefault();
+      const epoch = intent.current;
+      const move = { origin, direction };
+      tabPending.current = move;
+      void mount(
+        { groupKey: destination.id },
+        () => epoch === intent.current && document.activeElement === origin,
+      )
+        .then((valid) => {
+          if (!valid) return;
+          const target = element.querySelector<HTMLElement>(
+            `[data-detail-return-group="${CSS.escape(destination.id)}"]`,
+          );
+          const controls = target ? focusableControls(target) : [];
+          focusAndReveal(direction > 0 ? controls[0] : controls.at(-1));
+        })
+        .finally(() => {
+          if (tabPending.current === move) tabPending.current = undefined;
+        });
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        navigationScope() !== document
+      )
+        return;
+      const origin = event.target instanceof HTMLElement ? event.target : null;
+      if (fieldOwnsArrows(origin)) return;
+      if (event.key === "Home" || event.key === "End") moveToEdge(event, origin);
+      else if (event.key === "Tab" && origin) moveTab(event, origin);
+    };
+    document.addEventListener("keydown", keydown);
+    return () => document.removeEventListener("keydown", keydown);
+  }, [root, groups, rowCount, mount, intent, scrollToEdge]);
+}
+
+type CollectionGeometry = {
+  columns: number;
+  width: number;
+  margin: number;
+  gap: number;
+  font: string;
+  measurementEpoch: number;
+  owner: HTMLElement | null;
+};
+
+/** Own the measured row grid and the virtual windows for the two scroll owners. */
+function useCollectionVirtualizer(
+  groups: readonly GameGroup[],
+  layout: CollectionLayout,
+  generation: number | undefined,
+  overlayPin: string | undefined,
+  ready: boolean,
+) {
+  // The library adapter is mutable and is refreshed directly for every render.
   // https://react.dev/reference/react-compiler/directives/use-no-memo#third-party-library-integration
   "use no memo";
-  const root = useRef<HTMLDivElement>(null);
-  const probe = useRef<HTMLDivElement>(null);
-  const { i18n } = useAppTranslation("browsing");
-  const [geometry, setGeometry] = useState({
+  const [hasAccepted, setHasAccepted] = useState(ready);
+  if (ready && !hasAccepted) setHasAccepted(true);
+  const [geometry, setGeometry] = useState<CollectionGeometry>({
     columns: 1,
     width: 0,
     margin: 0,
     gap: 0,
     font: "",
     measurementEpoch: 0,
-    owner: null as HTMLElement | null,
+    owner: null,
   });
   const [focusedPin, setFocusedPin] = useState<string>();
   const [destinationPin, setDestinationPin] = useState<string>();
@@ -196,42 +281,6 @@ export function VirtualCollectionRows({
     geometry.columns,
     rows.map(({ key }) => key),
   ]);
-  const mounted = useRef(true);
-  const hasAccepted = useRef(ready);
-  if (ready) hasAccepted.current = true;
-  const intent = useRef(0);
-  const model = useRef({
-    structure,
-    groups,
-    rows,
-    ready,
-    queryKey,
-    generation,
-    onMountDestination,
-  });
-  model.current = { structure, groups, rows, ready, queryKey, generation, onMountDestination };
-  const reading = useRef<Anchor | undefined>(undefined);
-  const lastAccepted = useRef({ structure, queryKey, generation, layout });
-  const regroup = useRef<Anchor | undefined>(undefined);
-  const restoringRegroup = useRef<{ anchor: Anchor; token: number } | undefined>(undefined);
-  const measurementPending = useRef(true);
-  const measurementEpoch = useRef(0);
-  // Reflect this owner's existing work for observers that must reveal a target
-  // only after responsive anchor restoration has finished. React does not own
-  // these attributes; publication follows the actual measurement/work tokens.
-  const publishLayoutPending = useCallback(() => {
-    if (root.current)
-      root.current.dataset.collectionLayoutPending = String(
-        measurementPending.current ||
-          regroup.current !== undefined ||
-          restoringRegroup.current !== undefined,
-      );
-  }, []);
-  const work = useRef(0);
-  const mounting = useRef(0);
-  const tabPending = useRef<{ origin: HTMLElement; direction: number } | undefined>(undefined);
-  const workspace = () =>
-    root.current?.closest<HTMLElement>("[data-focus-region=workspace]") ?? null;
   const documentOwner =
     typeof document !== "undefined" &&
     (geometry.owner === document.scrollingElement || geometry.owner === document.documentElement);
@@ -270,9 +319,161 @@ export function VirtualCollectionRows({
     enabled: Boolean(geometry.owner) && documentOwner,
   });
   const virtualizer = documentOwner ? windowVirtualizer : elementVirtualizer;
-  const latest = useRef({ virtualizer, geometry });
-  latest.current = { virtualizer, geometry };
 
+  return {
+    hasAccepted,
+    geometry,
+    setGeometry,
+    rows,
+    structure,
+    virtualizer,
+    setFocusedPin,
+    setDestinationPin,
+  };
+}
+
+function useCollectionMeasurements(
+  root: RefObject<HTMLDivElement | null>,
+  virtualizer: Virtualizer<HTMLElement, HTMLDivElement> | Virtualizer<Window, HTMLDivElement>,
+  geometry: CollectionGeometry,
+  layout: CollectionLayout,
+  language: string,
+  generation: number | undefined,
+  structure: string,
+  queryKey: string,
+) {
+  // Retain size estimates within the same layout/column identity until each row
+  // can be measured at its current geometry. Clearing offscreen measurements
+  // would change the total height above another reading owner. Query/structural
+  // changes clear historical keys, bounding the cache to the current row cohort.
+  const measuredOwner = useRef({ structure, queryKey });
+  useLayoutEffect(() => {
+    virtualizer.cancelScroll();
+    if (
+      measuredOwner.current.structure !== structure ||
+      measuredOwner.current.queryKey !== queryKey
+    ) {
+      measuredOwner.current = { structure, queryKey };
+      virtualizer.measure();
+    }
+    for (const row of root.current?.querySelectorAll<HTMLDivElement>("[data-collection-row]") ?? [])
+      virtualizer.measureElement(row);
+  }, [
+    root,
+    virtualizer,
+    geometry.width,
+    geometry.owner,
+    geometry.font,
+    layout,
+    language,
+    generation,
+    structure,
+    queryKey,
+  ]);
+}
+
+function useAcceptedCollectionRegroup(
+  ready: boolean,
+  structure: string,
+  queryKey: string,
+  generation: number | undefined,
+  layout: CollectionLayout,
+  retainRegroupAnchor: () => void,
+) {
+  const lastAccepted = useRef({ structure, queryKey, generation, layout });
+  // Accepted reordering can replace a complete row without changing its geometry.
+  // Reuse the reading/focus anchor captured before that commit, scoped to the same
+  // query and generation. The existing mount token yields to any newer intent.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const before = lastAccepted.current;
+    lastAccepted.current = { structure, queryKey, generation, layout };
+    if (
+      before.structure !== structure &&
+      before.queryKey === queryKey &&
+      before.generation === generation &&
+      before.layout === layout
+    )
+      retainRegroupAnchor();
+  }, [ready, structure, queryKey, generation, layout, retainRegroupAnchor]);
+}
+
+/** One measured visual row preserves shared tracks, layout and collection navigation. */
+export function VirtualCollectionRows({
+  ready = true,
+  queryKey = "",
+  groups,
+  layout,
+  generation,
+  overlayPin,
+  children,
+  label,
+  collection = "catalog",
+  onMountDestination,
+}: {
+  ready?: boolean | undefined;
+  queryKey?: string | undefined;
+  groups: readonly GameGroup[];
+  layout: CollectionLayout;
+  generation: number | undefined;
+  overlayPin: string | undefined;
+  children: (group: GameGroup, index: number) => ReactNode;
+  label: string;
+  collection?: "catalog" | "library";
+  onMountDestination?: ((group: GameGroup, target: CollectionDestination) => void) | undefined;
+}) {
+  // TanStack's mutable adapter must remain outside compiler memoization. Keep its
+  // instance and derived range local; remove this boundary when its API is reactive.
+  // https://react.dev/reference/react-compiler/directives/use-no-memo#third-party-library-integration
+  "use no memo";
+  const root = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  const { i18n } = useAppTranslation("browsing");
+  const {
+    hasAccepted,
+    geometry,
+    setGeometry,
+    rows,
+    structure,
+    virtualizer,
+    setFocusedPin,
+    setDestinationPin,
+  } = useCollectionVirtualizer(groups, layout, generation, overlayPin, ready);
+  const mounted = useRef(true);
+  const intent = useRef(0);
+  const model = useRef({
+    structure,
+    groups,
+    rows,
+    ready,
+    queryKey,
+    generation,
+    onMountDestination,
+  });
+  const latest = useRef({ virtualizer, geometry });
+  useLayoutEffect(() => {
+    latest.current = { virtualizer, geometry };
+    model.current = { structure, groups, rows, ready, queryKey, generation, onMountDestination };
+  });
+  const reading = useRef<Anchor | undefined>(undefined);
+  const regroup = useRef<Anchor | undefined>(undefined);
+  const restoringRegroup = useRef<{ anchor: Anchor; token: number } | undefined>(undefined);
+  const measurementPending = useRef(true);
+  const measurementEpoch = useRef(0);
+  // Reflect this owner's existing work for observers that must reveal a target
+  // only after responsive anchor restoration has finished. React does not own
+  // these attributes; publication follows the actual measurement/work tokens.
+  const publishLayoutPending = useCallback(() => {
+    if (root.current)
+      root.current.dataset.collectionLayoutPending = String(
+        measurementPending.current ||
+          regroup.current !== undefined ||
+          restoringRegroup.current !== undefined,
+      );
+  }, []);
+  const work = useRef(0);
+  const mounting = useRef(0);
+  const workspace = () => collectionWorkspace(root.current);
   const retainRegroupAnchor = useCallback(() => {
     const restoring = restoringRegroup.current;
     const retained = restoring?.token === work.current ? restoring.anchor : undefined;
@@ -408,14 +609,14 @@ export function VirtualCollectionRows({
       if (owner !== latest.current.geometry.owner) return;
       capture();
     };
-    let measurementFrame = 0;
+    const measurementFrame = { id: 0 };
     const observer = new ResizeObserver(() => {
       measurementEpoch.current++;
       measurementPending.current = true;
       publishLayoutPending();
-      if (measurementFrame) return;
-      measurementFrame = requestAnimationFrame(() => {
-        measurementFrame = 0;
+      if (measurementFrame.id) return;
+      measurementFrame.id = requestAnimationFrame(() => {
+        measurementFrame.id = 0;
         measure();
       });
     });
@@ -437,14 +638,14 @@ export function VirtualCollectionRows({
       measurementPending.current = false;
       userIntent();
       observer.disconnect();
-      cancelAnimationFrame(measurementFrame);
+      cancelAnimationFrame(measurementFrame.id);
       document.removeEventListener("focusin", focus, true);
       document.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", measure);
       for (const name of ["pointerdown", "keydown", "wheel", "touchstart"])
         document.removeEventListener(name, userIntent, true);
     };
-  }, [layout, capture, retainRegroupAnchor, publishLayoutPending]);
+  }, [layout, capture, retainRegroupAnchor, publishLayoutPending, setGeometry, setFocusedPin]);
 
   useLayoutEffect(() => {
     intent.current++;
@@ -455,60 +656,46 @@ export function VirtualCollectionRows({
     capture();
   }, [generation, queryKey, capture, publishLayoutPending]);
 
-  // Retain size estimates within the same layout/column identity until each row
-  // can be measured at its current geometry. Clearing offscreen measurements
-  // would change the total height above another reading owner. Query/structural
-  // changes clear historical keys, bounding the cache to the current row cohort.
-  const measuredOwner = useRef({ structure, queryKey });
-  useLayoutEffect(() => {
-    virtualizer.cancelScroll();
-    if (
-      measuredOwner.current.structure !== structure ||
-      measuredOwner.current.queryKey !== queryKey
-    ) {
-      measuredOwner.current = { structure, queryKey };
-      virtualizer.measure();
-    }
-    for (const row of root.current?.querySelectorAll<HTMLDivElement>("[data-collection-row]") ?? [])
-      virtualizer.measureElement(row);
-  }, [
+  useCollectionMeasurements(
+    root,
     virtualizer,
-    geometry.width,
-    geometry.owner,
-    geometry.font,
+    geometry,
     layout,
     i18n.language,
     generation,
     structure,
     queryKey,
-  ]);
+  );
 
-  const beginMount = useCallback((current: () => boolean) => {
-    const epoch = intent.current;
-    const token = ++work.current;
-    mounting.current = token;
-    const requested = model.current;
-    setDestinationPin(undefined);
-    latest.current.virtualizer.cancelScroll();
-    const eligible = () =>
-      mounted.current &&
-      token === work.current &&
-      epoch === intent.current &&
-      requested.generation === model.current.generation &&
-      requested.queryKey === model.current.queryKey &&
-      current();
-    const release = () => {
-      if (mounting.current === token) mounting.current = 0;
-    };
-    const finish = () => {
-      release();
-      if (work.current === token) latest.current.virtualizer.cancelScroll();
-      requestAnimationFrame(() => {
-        if (mounted.current && work.current === token) setDestinationPin(undefined);
-      });
-    };
-    return { eligible, release, finish };
-  }, []);
+  const beginMount = useCallback(
+    (current: () => boolean) => {
+      const epoch = intent.current;
+      const token = ++work.current;
+      mounting.current = token;
+      const requested = model.current;
+      setDestinationPin(undefined);
+      latest.current.virtualizer.cancelScroll();
+      const eligible = () =>
+        mounted.current &&
+        token === work.current &&
+        epoch === intent.current &&
+        requested.generation === model.current.generation &&
+        requested.queryKey === model.current.queryKey &&
+        current();
+      const release = () => {
+        if (mounting.current === token) mounting.current = 0;
+      };
+      const finish = () => {
+        release();
+        if (work.current === token) latest.current.virtualizer.cancelScroll();
+        requestAnimationFrame(() => {
+          if (mounted.current && work.current === token) setDestinationPin(undefined);
+        });
+      };
+      return { eligible, release, finish };
+    },
+    [setDestinationPin],
+  );
 
   const planMountedDestination = useCallback(
     (target: CollectionDestination, eligible: () => boolean) => {
@@ -536,7 +723,7 @@ export function VirtualCollectionRows({
         getGroupKey: () => accepted.groups[index]?.id,
       } as const;
     },
-    [],
+    [setDestinationPin],
   );
 
   const mount = useCallback(
@@ -638,21 +825,7 @@ export function VirtualCollectionRows({
     });
   }, [mount, capture]);
 
-  // Accepted reordering can replace a complete row without changing its geometry.
-  // Reuse the reading/focus anchor captured before that commit, scoped to the same
-  // query and generation. The existing mount token yields to any newer intent.
-  useLayoutEffect(() => {
-    if (!ready) return;
-    const before = lastAccepted.current;
-    lastAccepted.current = { structure, queryKey, generation, layout };
-    if (
-      before.structure !== structure &&
-      before.queryKey === queryKey &&
-      before.generation === generation &&
-      before.layout === layout
-    )
-      retainRegroupAnchor();
-  }, [ready, structure, queryKey, generation, layout, retainRegroupAnchor]);
+  useAcceptedCollectionRegroup(ready, structure, queryKey, generation, layout, retainRegroupAnchor);
 
   useLayoutEffect(() => {
     if (geometry.measurementEpoch === measurementEpoch.current) measurementPending.current = false;
@@ -711,114 +884,100 @@ export function VirtualCollectionRows({
       });
   }, [geometry, structure, ready, capture, mount, publishLayoutPending]);
 
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const moveToEdge = (event: KeyboardEvent, origin: HTMLElement | null) => {
-      if (!workspace()?.contains(origin)) return;
-      const end = event.key === "End";
-      const group = end ? groups.at(-1) : groups[0];
-      if (!group) return;
-      event.preventDefault();
-      const epoch = intent.current;
-      void mount({ groupKey: group.id }, () => epoch === intent.current).then((valid) => {
-        if (valid) {
-          if (end) latest.current.virtualizer.scrollToEnd();
-          else scrollWorkspaceTo(workspace(), 0);
-        }
-      });
-    };
-    const moveTab = (event: KeyboardEvent, origin: HTMLElement) => {
-      const direction = event.shiftKey ? -1 : 1;
-      if (
-        event.repeat &&
-        tabPending.current &&
-        tabPending.current.origin === origin &&
-        tabPending.current.direction === direction
-      ) {
-        event.preventDefault();
-        return;
-      }
-      const destination = unmountedTabDestination(element, groups, origin, direction);
-      if (!destination) return;
-      event.preventDefault();
-      const epoch = intent.current;
-      const move = { origin, direction };
-      tabPending.current = move;
-      void mount(
-        { groupKey: destination.id },
-        () => epoch === intent.current && document.activeElement === origin,
-      )
-        .then((valid) => {
-          if (!valid) return;
-          const target = element.querySelector<HTMLElement>(
-            `[data-detail-return-group="${CSS.escape(destination.id)}"]`,
-          );
-          const controls = target ? focusableControls(target) : [];
-          focusAndReveal(direction > 0 ? controls[0] : controls.at(-1));
-        })
-        .finally(() => {
-          if (tabPending.current === move) tabPending.current = undefined;
-        });
-    };
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey ||
-        navigationScope() !== document
-      )
-        return;
-      const origin = event.target instanceof HTMLElement ? event.target : null;
-      if (fieldOwnsArrows(origin)) return;
-      if (event.key === "Home" || event.key === "End") moveToEdge(event, origin);
-      else if (event.key === "Tab" && origin) moveTab(event, origin);
-    };
-    document.addEventListener("keydown", keydown);
-    return () => document.removeEventListener("keydown", keydown);
-  }, [groups, rows.length, mount]);
+  const scrollToEdge = useCallback((end: boolean) => {
+    if (end) latest.current.virtualizer.scrollToEnd();
+    else scrollWorkspaceTo(workspace(), 0);
+  }, []);
+  useVirtualCollectionKeyboard(root, groups, rows.length, mount, intent, scrollToEdge);
 
-  const items = virtualizer.getVirtualItems();
+  return (
+    <VirtualCollectionSurface
+      root={root}
+      probe={probe}
+      label={label}
+      collection={collection}
+      layout={layout}
+      rows={rows}
+      geometry={geometry}
+      filled={hasAccepted}
+      items={virtualizer.getVirtualItems()}
+      totalSize={hasAccepted ? virtualizer.getTotalSize() : 0}
+      measureElement={virtualizer.measureElement}
+      renderGroup={children}
+    />
+  );
+}
+
+function VirtualCollectionSurface({
+  root,
+  probe,
+  label,
+  collection,
+  layout,
+  rows,
+  geometry,
+  filled,
+  items,
+  totalSize,
+  measureElement,
+  renderGroup,
+}: {
+  root: RefObject<HTMLDivElement | null>;
+  probe: RefObject<HTMLDivElement | null>;
+  label: string;
+  collection: "catalog" | "library";
+  layout: CollectionLayout;
+  rows: ReturnType<typeof discoverRows>;
+  geometry: { columns: number; margin: number; owner: HTMLElement | null };
+  filled: boolean;
+  items: readonly VirtualItem[];
+  totalSize: number;
+  measureElement: (element: HTMLDivElement | null) => void;
+  renderGroup: (group: GameGroup, index: number) => ReactNode;
+}) {
+  // Keep the measured rows as a direct projection of the virtualizer render.
+  "use no memo";
+  const catalog = collection === "catalog";
+  const Container = catalog ? "section" : "div";
+  const gridClass = catalog ? "discover-grid" : "";
+  const layoutClass = `collection-${layout}`;
   const fallback =
-    items.length === 0 && !geometry.owner
-      ? rows.slice(0, 4).map((row, index) => ({ key: row.key, index, start: index * 560 }))
-      : [];
-  const Container = collection === "library" ? "div" : "section";
+    items.length || geometry.owner
+      ? []
+      : rows.slice(0, 4).map((row, index) => ({ key: row.key, index, start: index * 560 }));
+  const visibleItems = items.length ? items : fallback;
   return (
     <Container
       ref={root}
       aria-label={label}
-      role={collection === "library" ? "list" : undefined}
+      role={catalog ? undefined : "list"}
       data-focus-group
       data-virtual-collection={collection}
-      className={`port-grid ${collection === "catalog" ? `discover-grid discover-${layout}` : ""} collection-${layout} virtual-discover @container/collection w-full`}
-      style={{
-        height: hasAccepted.current ? virtualizer.getTotalSize() || fallback.length * 560 : 0,
-      }}
+      className={`port-grid ${catalog ? `${gridClass} discover-${layout}` : ""} ${layoutClass} virtual-discover @container/collection w-full`}
+      style={{ height: filled ? totalSize || fallback.length * 560 : 0 }}
     >
       <div
         ref={probe}
-        className={`virtual-discover-probe ${collection === "catalog" ? "discover-grid" : ""} collection-${layout}`}
+        className={`virtual-discover-probe ${gridClass} ${layoutClass}`}
         aria-hidden="true"
       >
         <span className="virtual-discover-typography" />
       </div>
-      {(hasAccepted.current ? (items.length ? items : fallback) : []).map((item) => (
-        <div
-          key={item.key}
-          data-index={item.index}
-          data-collection-row={item.index}
-          ref={virtualizer.measureElement}
-          className={`virtual-discover-row ${collection === "catalog" ? "discover-grid" : ""} collection-${layout}`}
-          style={{ top: item.start - geometry.margin }}
-        >
-          {rows[item.index]!.groups.map((group, column) =>
-            children(group, item.index * geometry.columns + column),
-          )}
-        </div>
-      ))}
+      {filled &&
+        visibleItems.map((item) => (
+          <div
+            key={item.key}
+            data-index={item.index}
+            data-collection-row={item.index}
+            ref={measureElement}
+            className={`virtual-discover-row ${gridClass} ${layoutClass}`}
+            style={{ top: item.start - geometry.margin }}
+          >
+            {rows[item.index]!.groups.map((group, column) =>
+              renderGroup(group, item.index * geometry.columns + column),
+            )}
+          </div>
+        ))}
     </Container>
   );
 }

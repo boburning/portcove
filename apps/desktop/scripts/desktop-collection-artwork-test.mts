@@ -79,6 +79,56 @@ export function collectionCatalogDiagnostic(snapshot: OutputDesktopWorkspaceSnap
   };
 }
 
+function observedCommand(line: string, startedAt: number, endedAt: number) {
+  if (!line) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    // The parser's error can quote private input from the log.
+    throw new SyntaxError("Malformed JSON in host command log");
+  }
+  if (!isRecord(value) || typeof value.timestamp_ms !== "number") return null;
+  if (value.timestamp_ms < startedAt || value.timestamp_ms > endedAt) return null;
+  const fields = value.fields;
+  if (!isRecord(fields) || typeof fields.message !== "string") return null;
+  const named =
+    /^(?:IPC command dispatched: |blocking worker queued for )([a-z][a-z0-9_:|]{0,127})$/u.exec(
+      fields.message,
+    );
+  const worker = /^blocking worker (started|completed)$/u.exec(fields.message);
+  if (!named && !worker) return null;
+  return {
+    value,
+    fields,
+    command: named?.[1] ?? null,
+    event: worker?.[1] ?? (fields.phase === "command" ? "dispatched" : "queued"),
+  };
+}
+
+function retainedCommand({
+  value,
+  fields,
+  command,
+  event,
+}: NonNullable<ReturnType<typeof observedCommand>>) {
+  return {
+    timestamp_ms: value.timestamp_ms,
+    process_id:
+      typeof value.process_id === "number" && Number.isSafeInteger(value.process_id)
+        ? value.process_id
+        : null,
+    session_id: typeof value.session_id === "string" ? value.session_id.slice(0, 128) : null,
+    phase: typeof fields.phase === "string" ? fields.phase.slice(0, 32) : null,
+    request_id:
+      typeof fields.request_id === "number" && Number.isSafeInteger(fields.request_id)
+        ? fields.request_id
+        : null,
+    command,
+    event,
+  };
+}
+
 /** Retain early dispatch/request IDs from the existing private host log, never payloads.
  * Fixed session/rotation names bound discovery. Limits/read errors remain explicit;
  * host logging is best effort and is not proof that every IPC request was observed. */
@@ -112,36 +162,11 @@ export async function collectionCommandDiagnostic(runtimeRoot: string, startedAt
         bytes += observed.bytes.length;
         files.push({ slot, name, bytes: observed.bytes.length, sha256: observed.identity.sha256 });
         for (const line of observed.bytes.toString("utf8").split("\n")) {
-          if (!line) continue;
-          const value: unknown = JSON.parse(line);
-          if (!isRecord(value) || typeof value.timestamp_ms !== "number") continue;
-          if (value.timestamp_ms < startedAt || value.timestamp_ms > endedAt) continue;
-          const fields = value.fields;
-          if (!isRecord(fields) || typeof fields.message !== "string") continue;
-          const named =
-            /^(?:IPC command dispatched: |blocking worker queued for )([a-z][a-z0-9_:|]{0,127})$/u.exec(
-              fields.message,
-            );
-          const worker = /^blocking worker (started|completed)$/u.exec(fields.message);
-          if (!named && !worker) continue;
+          const command = observedCommand(line, startedAt, endedAt);
+          if (!command) continue;
           matched++;
           if (records.length >= 1_024) continue;
-          records.push({
-            timestamp_ms: value.timestamp_ms,
-            process_id:
-              typeof value.process_id === "number" && Number.isSafeInteger(value.process_id)
-                ? value.process_id
-                : null,
-            session_id:
-              typeof value.session_id === "string" ? value.session_id.slice(0, 128) : null,
-            phase: typeof fields.phase === "string" ? fields.phase.slice(0, 32) : null,
-            request_id:
-              typeof fields.request_id === "number" && Number.isSafeInteger(fields.request_id)
-                ? fields.request_id
-                : null,
-            command: named?.[1] ?? null,
-            event: worker?.[1] ?? (fields.phase === "command" ? "dispatched" : "queued"),
-          });
+          records.push(retainedCommand(command));
         }
       } catch (error) {
         if (isRecord(error) && error.code === "ENOENT") continue;

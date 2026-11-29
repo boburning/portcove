@@ -10,8 +10,22 @@
     "original_game": {
       "format_version": 1,
       "id": "midnight-club-los-angeles-complete-edition",
-      "evidence_urls": ["https://github.com/KoreanSeats1/MCLA-4iOS"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/KoreanSeats1/MCLA-4iOS",
+        "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+        "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
+      ],
+      "source_editions": [
+        {
+          "id": "midnight-club-los-angeles-complete-edition-xbox-360-usa",
+          "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360 USA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+            "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Midnight Club: Los Angeles - Complete Edition"
   }

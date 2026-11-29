@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "total-annihilation-nanolathe",
+    "project_url": "https://github.com/nanolathe-gg/nanolathe",
+    "name": "Total Annihilation / Nanolathe",
+    "summary": "Total Annihilation engine reimplementation in Go.",
+    "issue_number": 6735,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "total-annihilation",
+      "evidence_urls": ["https://github.com/nanolathe-gg/nanolathe"],
+      "source_editions": []
+    },
+    "original_game_title": "Total Annihilation"
+  }
+}

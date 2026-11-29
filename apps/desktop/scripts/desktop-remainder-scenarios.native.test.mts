@@ -1217,6 +1217,74 @@ async function settledRecoveryBehavior(subject: (browser: unknown) => Promise<un
   ]);
 }
 
+void test("the serialized Library footer probe measures the exact focus ring in its scroll owner", async () => {
+  const source = await readFile(new URL("./desktop-preparation-test.mts", import.meta.url), "utf8");
+  const start = source.indexOf("export function libraryFooterKeyboardPoint(");
+  const end = source.indexOf("/** Observe one owned Library action", start);
+  assert.ok(start >= 0 && end > start);
+  const probe = source.slice(start, end).replaceAll("export function", "function");
+  const rectangle = { top: 150, bottom: 180, left: 15, right: 90 };
+  const footer = {
+    getBoundingClientRect: () => rectangle,
+    getAttribute: () => null,
+    textContent: " Continue setup ",
+  };
+  const eligibleButton = { tabIndex: 0, matches: () => false, getClientRects: () => [rectangle] };
+  const card = {
+    querySelector: () => footer,
+    contains: (active: unknown) => active === origin || active === footer,
+    querySelectorAll: () => [eligibleButton, { ...eligibleButton, matches: () => true }],
+  };
+  class TestButton {
+    closest() {
+      return card;
+    }
+  }
+  const origin = new TestButton();
+  let clip: typeof rectangle | null = { top: 100, bottom: 184, left: 0, right: 100 };
+  const document = {
+    querySelector: (selector: string) =>
+      selector === "#owned-more" ? origin : clip && { getBoundingClientRect: () => clip },
+    activeElement: footer,
+    hasFocus: () => true,
+  };
+  const style = { outlineStyle: "solid", outlineWidth: "4px", outlineOffset: "1px" };
+  const context = {
+    document,
+    HTMLButtonElement: TestButton,
+    innerHeight: 300,
+    innerWidth: 120,
+    getComputedStyle: () => style,
+    localStorage: { getItem: () => "200" },
+  };
+  const observe = () => {
+    const seen = runInNewContext(
+      `(() => {
+        ${probe}
+        const point = libraryFooterKeyboardPoint("#owned-more");
+        return { point, ready: libraryFooterCaptureReady(point) };
+      })()`,
+      context,
+    );
+    assert.ok(isRecord(seen) && isRecord(seen.point));
+    return { point: seen.point, ready: seen.ready };
+  };
+  const { point, ready } = observe();
+  assert.equal(point.name, "Continue setup");
+  assert.equal(point.tabStops, 1);
+  assert.equal(point.ring, 5);
+  assert.equal(ready, true);
+  clip.bottom = 183;
+  assert.equal(observe().point.fullyVisible, false);
+  clip = null;
+  assert.equal(observe().point.fullyVisible, true);
+  rectangle.right = 118;
+  assert.equal(observe().point.fullyVisible, false);
+  style.outlineStyle = "none";
+  assert.equal(observe().point.ring, 0);
+  assert.equal(observe().ready, false);
+});
+
 void test("direct preparation recovery waits for modal settlement before its ordinary Activity click", () => {
   const entry = new URL("./desktop-preparation-test.mts", import.meta.url);
   for (const variant of ["original", "aliased", "wrong-export"] as const) {

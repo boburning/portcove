@@ -57,6 +57,57 @@ function steamGridDbRole(slot: ArtworkSlot): SteamGridDbArtworkRole {
   return slotRoles[slot];
 }
 
+type PickerFocus = "images" | "status" | "key-setup" | "search" | number;
+
+function usePickerFocus(
+  game: SteamGridDbGame | undefined,
+  games: SteamGridDbGame[] | undefined,
+  status: SteamGridDbKeyStatus | undefined,
+  keySetup: boolean,
+  active: boolean,
+) {
+  // Steps that remove the focused control move focus to the next useful one.
+  const pendingFocus = useRef<PickerFocus>(undefined);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const matchList = useRef<HTMLUListElement>(null);
+  const imageGroup = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const setupButton = useRef<HTMLButtonElement>(null);
+  const setupGuidance = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!active || keySetup) return;
+    if (pendingFocus.current === "status" && status === undefined) return;
+    if (pendingFocus.current === "status" && status !== undefined)
+      (status.configured ? searchInput.current : setupGuidance.current)?.focus();
+    if (pendingFocus.current === "search" && document.activeElement === document.body)
+      searchInput.current?.focus();
+    if (pendingFocus.current === "key-setup") setupButton.current?.focus();
+    if (pendingFocus.current === "images" && game) backButton.current?.focus();
+    if (typeof pendingFocus.current === "number" && !game) {
+      const match = matchList.current?.querySelector<HTMLButtonElement>(
+        `button[data-steamgriddb-game="${pendingFocus.current}"]`,
+      );
+      (match ?? searchInput.current)?.focus();
+    }
+    pendingFocus.current = undefined;
+  }, [game, games, status, keySetup, active]);
+  return {
+    restoreFocusTo: (target: PickerFocus) => {
+      pendingFocus.current = target;
+    },
+    backButton,
+    matchList,
+    imageGroup,
+    searchInput,
+    searchButton,
+    moreButton,
+    setupButton,
+    setupGuidance,
+  };
+}
+
 /**
  * Searches and lists SteamGridDB suggestions for one slot. Every request is
  * player-driven; a newer search or game choice supersedes older results, and
@@ -99,33 +150,17 @@ export function SteamGridDbPicker({
   const blocked = blockedFor > 0;
   const error = failure && steamGridDbErrorText(failure.error, blocked);
   const request = useRef(0);
-  // Steps that remove the focused control move focus to the next useful one.
-  const pendingFocus = useRef<"images" | "status" | "key-setup" | "search" | number>(undefined);
-  const backButton = useRef<HTMLButtonElement>(null);
-  const matchList = useRef<HTMLUListElement>(null);
-  const imageGroup = useRef<HTMLDivElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const searchButton = useRef<HTMLButtonElement>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const setupButton = useRef<HTMLButtonElement>(null);
-  const setupGuidance = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (!active || keySetup) return;
-    if (pendingFocus.current === "status" && status === undefined) return;
-    if (pendingFocus.current === "status" && status !== undefined)
-      (status.configured ? searchInput.current : setupGuidance.current)?.focus();
-    if (pendingFocus.current === "search" && document.activeElement === document.body)
-      searchInput.current?.focus();
-    if (pendingFocus.current === "key-setup") setupButton.current?.focus();
-    if (pendingFocus.current === "images" && game) backButton.current?.focus();
-    if (typeof pendingFocus.current === "number" && !game) {
-      const match = matchList.current?.querySelector<HTMLButtonElement>(
-        `button[data-steamgriddb-game="${pendingFocus.current}"]`,
-      );
-      (match ?? searchInput.current)?.focus();
-    }
-    pendingFocus.current = undefined;
-  }, [game, games, status, keySetup, active]);
+  const {
+    restoreFocusTo,
+    backButton,
+    matchList,
+    imageGroup,
+    searchInput,
+    searchButton,
+    moreButton,
+    setupButton,
+    setupGuidance,
+  } = usePickerFocus(game, games, status, keySetup, active);
   useEffect(() => {
     if (!blocked) return;
     const timer = setTimeout(() => setBlockedFor(0), blockedFor);
@@ -157,7 +192,7 @@ export function SteamGridDbPicker({
   const retryStatus = () => {
     if (!mounted.current || statusReadPending.current || status !== undefined) return;
     statusReadPending.current = true;
-    pendingFocus.current = "status";
+    restoreFocusTo("status");
     setReadingStatus(true);
     setFailure(undefined);
     setStatusReadAttempt((attempt) => attempt + 1);
@@ -200,7 +235,7 @@ export function SteamGridDbPicker({
         if (
           searchReplacesFocus(document.activeElement, imageGroup.current, matchList.current, found)
         )
-          pendingFocus.current = "search";
+          restoreFocusTo("search");
         setGames(found);
         setGame(undefined);
         setCandidates(undefined);
@@ -209,7 +244,7 @@ export function SteamGridDbPicker({
     );
   const pickGame = (selected: SteamGridDbGame) => {
     if (blocked || !status?.configured) return;
-    pendingFocus.current = "images";
+    restoreFocusTo("images");
     setGame(selected);
     setCandidates(undefined);
     setShown(PAGE);
@@ -252,29 +287,12 @@ export function SteamGridDbPicker({
 
   if (status === undefined)
     return (
-      <div
-        className="steamgriddb-picker mt-3 grid min-w-0 gap-3 wrap-anywhere"
-        aria-busy={readingStatus}
-      >
-        <p role="status">
-          {readingStatus ? "Checking SteamGridDB setup…" : "Couldn't check SteamGridDB setup."}
-        </p>
-        {failure && <p role="alert">{error}</p>}
-        {(failure || statusReadAttempt > 0) && (
-          <Button
-            data-focusable
-            variant="outline"
-            size="sm"
-            className="justify-self-start"
-            disabled={readingStatus}
-            focusableWhenDisabled={readingStatus}
-            aria-busy={readingStatus}
-            onClick={retryStatus}
-          >
-            Check setup again
-          </Button>
-        )}
-      </div>
+      <KeyStatusRead
+        reading={readingStatus}
+        error={error}
+        allowRetry={failure !== undefined || statusReadAttempt > 0}
+        retry={retryStatus}
+      />
     );
   if (active && keySetup && generation !== undefined)
     return (
@@ -282,11 +300,11 @@ export function SteamGridDbPicker({
         generation={generation}
         keySetup={{
           onCancel: () => {
-            pendingFocus.current = "key-setup";
+            restoreFocusTo("key-setup");
             setKeySetup(false);
           },
           onConfigured: (configured) => {
-            pendingFocus.current = "status";
+            restoreFocusTo("status");
             setStatus(configured);
             setKeySetup(false);
           },
@@ -317,66 +335,25 @@ export function SteamGridDbPicker({
     );
   return (
     <div className="steamgriddb-picker mt-3 grid min-w-0 gap-3 wrap-anywhere" aria-busy={loading}>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!selectionPending && !loading && term.trim()) search();
-        }}
-      >
-        <label className="sr-only" htmlFor={`steamgriddb-search-${slot}`}>
-          Game name to search on SteamGridDB
-        </label>
-        <Input
-          ref={searchInput}
-          id={`steamgriddb-search-${slot}`}
-          data-focusable
-          className="flex-1"
-          value={term}
-          maxLength={120}
-          disabled={selectionPending}
-          onChange={(event) => setTerm(event.target.value)}
-        />
-        <Button
-          ref={searchButton}
-          data-focusable
-          variant="outline"
-          size="sm"
-          type="submit"
-          disabled={selectionPending || loading || blocked || !term.trim()}
-          focusableWhenDisabled={(loading || blocked) && !selectionPending}
-        >
-          Search
-        </Button>
-      </form>
-      {games && games.length === 0 && (
-        <p role="status">No SteamGridDB games matched. Try a shorter or different name.</p>
-      )}
-      {games && games.length > 0 && !game && (
-        <div role="group" aria-label="SteamGridDB matches">
-          <p className="text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
-            Matches are suggestions. Choose the game whose artwork you want.
-          </p>
-          <ul ref={matchList} className="grid list-none gap-1 p-0">
-            {games.map((match) => (
-              <li key={match.id}>
-                <Button
-                  data-focusable
-                  data-steamgriddb-game={match.id}
-                  variant="ghost"
-                  size="sm"
-                  disabled={selectionPending || blocked}
-                  focusableWhenDisabled={blocked && !selectionPending}
-                  onClick={() => pickGame(match)}
-                >
-                  {match.name}
-                  {match.verified ? " (verified)" : ""}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <GameSearchForm
+        slot={slot}
+        term={term}
+        setTerm={setTerm}
+        searchInput={searchInput}
+        searchButton={searchButton}
+        selectionPending={selectionPending}
+        loading={loading}
+        blocked={blocked}
+        search={search}
+      />
+      <GameMatches
+        games={games}
+        showingImages={game !== undefined}
+        matchList={matchList}
+        selectionPending={selectionPending}
+        blocked={blocked}
+        pickGame={pickGame}
+      />
       {game && (
         <div ref={imageGroup} role="group" aria-label={`SteamGridDB images for ${game.name}`}>
           <div className="flex items-center justify-between gap-2">
@@ -390,7 +367,7 @@ export function SteamGridDbPicker({
               onClick={() => {
                 // Supersede any listing still in flight for the abandoned game.
                 request.current += 1;
-                pendingFocus.current = game.id;
+                restoreFocusTo(game.id);
                 setLoading(false);
                 setFailure((previous) =>
                   blocked && previous ? { error: previous.error } : undefined,
@@ -417,6 +394,39 @@ export function SteamGridDbPicker({
           )}
         </div>
       )}
+      <SearchFeedback
+        loading={loading}
+        error={error}
+        selectionPending={selectionPending}
+        blocked={blocked}
+        retry={failure?.retry}
+        retrySearch={() => {
+          if (!term.trim()) return;
+          searchButton.current?.focus();
+          search();
+        }}
+      />
+    </div>
+  );
+}
+
+function SearchFeedback({
+  loading,
+  error,
+  selectionPending,
+  blocked,
+  retry,
+  retrySearch,
+}: {
+  loading: boolean;
+  error: string | undefined;
+  selectionPending: boolean;
+  blocked: boolean;
+  retry: (() => void) | undefined;
+  retrySearch: () => void;
+}) {
+  return (
+    <>
       {loading && <p role="status">Contacting SteamGridDB…</p>}
       {error && (
         <div>
@@ -426,18 +436,151 @@ export function SteamGridDbPicker({
             variant="outline"
             size="sm"
             disabled={selectionPending || loading || blocked}
-            onClick={() => {
-              if (failure?.retry) failure.retry();
-              else if (term.trim()) {
-                searchButton.current?.focus();
-                search();
-              }
-            }}
+            onClick={retry ?? retrySearch}
           >
             Try again
           </Button>
         </div>
       )}
+    </>
+  );
+}
+
+function KeyStatusRead({
+  reading,
+  error,
+  allowRetry,
+  retry,
+}: {
+  reading: boolean;
+  error: string | undefined;
+  allowRetry: boolean;
+  retry: () => void;
+}) {
+  return (
+    <div className="steamgriddb-picker mt-3 grid min-w-0 gap-3 wrap-anywhere" aria-busy={reading}>
+      <p role="status">
+        {reading ? "Checking SteamGridDB setup…" : "Couldn't check SteamGridDB setup."}
+      </p>
+      {error !== undefined && <p role="alert">{error}</p>}
+      {allowRetry && (
+        <Button
+          data-focusable
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          disabled={reading}
+          focusableWhenDisabled={reading}
+          aria-busy={reading}
+          onClick={retry}
+        >
+          Check setup again
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function GameSearchForm({
+  slot,
+  term,
+  setTerm,
+  searchInput,
+  searchButton,
+  selectionPending,
+  loading,
+  blocked,
+  search,
+}: {
+  slot: ArtworkSlot;
+  term: string;
+  setTerm: (term: string) => void;
+  searchInput: RefObject<HTMLInputElement | null>;
+  searchButton: RefObject<HTMLButtonElement | null>;
+  selectionPending: boolean;
+  loading: boolean;
+  blocked: boolean;
+  search: () => void;
+}) {
+  const searchId = `steamgriddb-search-${slot}`;
+  return (
+    <form
+      className="flex gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!selectionPending && !loading && term.trim()) search();
+      }}
+    >
+      <label className="sr-only" htmlFor={searchId}>
+        Game name to search on SteamGridDB
+      </label>
+      <Input
+        ref={searchInput}
+        id={searchId}
+        data-focusable
+        className="flex-1"
+        value={term}
+        maxLength={120}
+        disabled={selectionPending}
+        onChange={(event) => setTerm(event.target.value)}
+      />
+      <Button
+        ref={searchButton}
+        data-focusable
+        variant="outline"
+        size="sm"
+        type="submit"
+        disabled={selectionPending || loading || blocked || !term.trim()}
+        focusableWhenDisabled={(loading || blocked) && !selectionPending}
+      >
+        Search
+      </Button>
+    </form>
+  );
+}
+
+function GameMatches({
+  games,
+  showingImages,
+  matchList,
+  selectionPending,
+  blocked,
+  pickGame,
+}: {
+  games: SteamGridDbGame[] | undefined;
+  showingImages: boolean;
+  matchList: RefObject<HTMLUListElement | null>;
+  selectionPending: boolean;
+  blocked: boolean;
+  pickGame: (game: SteamGridDbGame) => void;
+}) {
+  if (!games) return null;
+  if (games.length === 0)
+    return <p role="status">No SteamGridDB games matched. Try a shorter or different name.</p>;
+  if (showingImages) return null;
+  return (
+    <div role="group" aria-label="SteamGridDB matches">
+      <p className="text-[length:var(--text-sm)] text-[var(--color-text-muted)]">
+        Matches are suggestions. Choose the game whose artwork you want.
+      </p>
+      <ul ref={matchList} className="grid list-none gap-1 p-0">
+        {games.map((match) => (
+          <li key={match.id}>
+            <Button
+              data-focusable
+              data-steamgriddb-game={match.id}
+              variant="ghost"
+              size="sm"
+              disabled={selectionPending || blocked}
+              focusableWhenDisabled={blocked && !selectionPending}
+              onClick={() => pickGame(match)}
+            >
+              {match.name}
+              {match.verified ? " (verified)" : ""}
+            </Button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

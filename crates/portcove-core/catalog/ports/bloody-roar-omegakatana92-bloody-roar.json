@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bloody-roar-omegakatana92-bloody-roar",
+    "project_url": "https://github.com/omegakatana92/Bloody-Roar",
+    "name": "Bloody Roar / Bloody-Roar (omegakatana92)",
+    "summary": "Unofficial PSXRecomp-based recompilation of Bloody Roar (PlayStation, USA). You build it from your own disc; the upstream does not claim it is complete or playable.",
+    "issue_number": 3531,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "bloody-roar",
+      "evidence_urls": ["https://github.com/omegakatana92/Bloody-Roar"],
+      "source_editions": []
+    },
+    "original_game_title": "Bloody Roar"
+  }
+}
