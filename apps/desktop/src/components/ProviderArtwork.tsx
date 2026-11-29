@@ -35,14 +35,18 @@ function load(provider: string, url: string, generation: number) {
       },
       (error: unknown) => {
         // Turning downloads back on should load the image on its next view.
-        const off =
-          typeof error === "object" &&
-          error !== null &&
-          "details" in error &&
-          typeof error.details === "object" &&
-          error.details !== null &&
-          "artwork_downloads_off" in error.details;
-        if (!off) failed.add(key);
+        const details =
+          typeof error === "object" && error !== null && "details" in error
+            ? error.details
+            : undefined;
+        const has = (key: string) =>
+          typeof details === "object" && details !== null && key in details;
+        const code =
+          typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+        // A transient or busy failure, or downloads being off, may succeed later.
+        const lasting =
+          !has("artwork_downloads_off") && !has("artwork_retry_after") && code !== "conflict";
+        if (lasting) failed.add(key);
         return undefined;
       },
     )

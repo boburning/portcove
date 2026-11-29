@@ -210,7 +210,10 @@ pub(crate) fn clear_cache(library: &Library) -> Result<(u64, u64)> {
     let (mut files, mut bytes) = (0, 0_u64);
     for entry in entries {
         let entry = entry?;
-        let metadata = fs::symlink_metadata(entry.path())?;
+        // A concurrent eviction or publication may already have removed it.
+        let Ok(metadata) = fs::symlink_metadata(entry.path()) else {
+            continue;
+        };
         let name = entry.file_name();
         let ours = name.to_str().is_some_and(|name| {
             name.starts_with("pending-")
@@ -219,9 +222,14 @@ pub(crate) fn clear_cache(library: &Library) -> Result<(u64, u64)> {
                 })
         });
         if ours && metadata.is_file() {
-            fs::remove_file(entry.path())?;
-            files += 1;
-            bytes = bytes.saturating_add(metadata.len());
+            match fs::remove_file(entry.path()) {
+                Ok(()) => {
+                    files += 1;
+                    bytes = bytes.saturating_add(metadata.len());
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            }
         }
     }
     Ok((files, bytes))
