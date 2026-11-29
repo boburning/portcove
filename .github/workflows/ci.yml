@@ -1336,17 +1336,19 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
           key: ${{ hashFiles('Cargo.toml') }}
-      - name: Install Linux desktop prerequisites
-        if: runner.os == 'Linux'
-        timeout-minutes: 30
-        run: ./scripts/install-linux-desktop-prerequisites.sh --prefer-archive-mirror --install-timeout-seconds=600
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: rustdoc_node
         with:
           node-version-file: .node-version
       - name: Test non-Desktop workspace documentation
         run: node scripts/qualification-rustdoc.mts workspace
+      - name: Install Linux desktop prerequisites
+        id: rustdoc_linux_prerequisites
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.rustdoc_node.outcome == 'success' }}
+        timeout-minutes: 30
+        run: ./scripts/install-linux-desktop-prerequisites.sh --install-timeout-seconds=600
       - name: Test Desktop documentation with its own build-script linker inputs
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.rustdoc_node.outcome == 'success' && (runner.os != 'Linux' || steps.rustdoc_linux_prerequisites.outcome == 'success') }}
         run: node scripts/qualification-rustdoc.mts desktop
       - name: Retain original doctest streams and per-case outcomes
         if: always()
