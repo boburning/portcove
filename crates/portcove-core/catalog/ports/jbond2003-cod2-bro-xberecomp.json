@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "call-of-duty-2-big-red-one",
+    "origin": {
+      "project_url": "https://github.com/jbond2003/COD2-BRO-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1447231108"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "jbond2003-cod2-bro-xberecomp",
     "project_url": "https://github.com/jbond2003/COD2-BRO-XBERecomp",

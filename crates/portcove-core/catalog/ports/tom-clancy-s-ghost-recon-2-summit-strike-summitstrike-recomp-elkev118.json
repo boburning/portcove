@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tom-clancys-ghost-recon-2-summit-strike",
+    "origin": {
+      "project_url": "https://github.com/ElKev118/summitstrike-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1433913620"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "tom-clancy-s-ghost-recon-2-summit-strike-summitstrike-recomp-elkev118",
     "project_url": "https://github.com/ElKev118/summitstrike-recomp",

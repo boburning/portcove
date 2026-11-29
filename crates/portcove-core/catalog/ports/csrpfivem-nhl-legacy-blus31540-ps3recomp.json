@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "nhl-legacy-edition-ps3",
+    "origin": {
+      "project_url": "https://github.com/csrpfivem/PS3NHLLegacyRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1442360277"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "csrpfivem-nhl-legacy-blus31540-ps3recomp",
     "project_url": "https://github.com/csrpfivem/PS3NHLLegacyRecomp",

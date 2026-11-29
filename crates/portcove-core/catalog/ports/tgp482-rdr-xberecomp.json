@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "red-dead-revolver-original-xbox",
+    "origin": {
+      "project_url": "https://github.com/TGP482/RDR-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1431550046"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "tgp482-rdr-xberecomp",
     "project_url": "https://github.com/TGP482/RDR-XBERecomp",

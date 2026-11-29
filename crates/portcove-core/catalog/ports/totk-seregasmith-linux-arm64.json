@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-tears-of-the-kingdom-switch-edition-totk-recomp",
+    "origin": {
+      "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1446811858"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "totk-seregasmith-linux-arm64",
     "project_url": "https://github.com/seregasmith/ARM_Linux_totk_recomp",

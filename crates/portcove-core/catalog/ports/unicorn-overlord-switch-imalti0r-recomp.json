@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "unicorn-overlord-switch",
+    "origin": {
+      "project_url": "https://github.com/imalti0r/uo-pc-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1457369554"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "unicorn-overlord-switch-imalti0r-recomp",
     "project_url": "https://github.com/imalti0r/uo-pc-recomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "medal-of-honor-rising-sun",
+    "origin": {
+      "project_url": "https://github.com/neonoxd/MOHRS-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1434197824"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "neonoxd-mohrs-xberecomp",
     "project_url": "https://github.com/neonoxd/MOHRS-XBERecomp",

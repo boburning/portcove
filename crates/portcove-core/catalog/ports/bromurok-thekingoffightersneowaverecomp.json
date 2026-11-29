@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-king-of-fighters-neowave",
+    "origin": {
+      "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1432808037"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "bromurok-thekingoffightersneowaverecomp",
     "project_url": "https://github.com/bromurok/TheKingofFightersNeowaveRecomp",

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "sonic-heroes",
+    "origin": {
+      "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1454510418"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
     "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",

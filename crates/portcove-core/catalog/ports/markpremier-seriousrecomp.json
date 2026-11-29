@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "serious-sam-xbox",
+    "origin": {
+      "project_url": "https://github.com/MarkPremier/SeriousRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1441352006"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "markpremier-seriousrecomp",
     "project_url": "https://github.com/MarkPremier/SeriousRecomp",

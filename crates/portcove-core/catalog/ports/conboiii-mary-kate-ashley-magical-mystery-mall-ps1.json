@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mary-kate-and-ashley-magical-mystery-mall",
+    "origin": {
+      "project_url": "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1444836381"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "conboiii-mary-kate-ashley-magical-mystery-mall-ps1",
     "project_url": "https://github.com/conboiii/Mary-Kate-and-Ashley---Magical-Mystery-Mall---PlayStation-1-Recomp",

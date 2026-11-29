@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "evil-dead-hail-to-the-king",
+    "origin": {
+      "project_url": "https://github.com/killersheaven/hail-to-the-king-pc",
+      "repository": {
+        "host": "github.com",
+        "id": "1449411854"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "evil-dead-hail-to-the-king-killersheaven",
     "project_url": "https://github.com/killersheaven/hail-to-the-king-pc",

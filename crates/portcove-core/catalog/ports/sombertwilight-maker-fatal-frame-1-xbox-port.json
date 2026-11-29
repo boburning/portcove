@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fatal-frame",
+    "origin": {
+      "project_url": "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port",
+      "repository": {
+        "host": "github.com",
+        "id": "1455213477"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "sombertwilight-maker-fatal-frame-1-xbox-port",
     "project_url": "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port",

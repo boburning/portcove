@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "doritos-crash-course-xbox-360",
+    "origin": {
+      "project_url": "https://github.com/panedivitasei/CrashCourseRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1463463483"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "doritos-crash-course-panedivitasei-recomp",
     "project_url": "https://github.com/panedivitasei/CrashCourseRecomp",

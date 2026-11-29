@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "marvel-ultimate-alliance-3-the-black-order",
+    "origin": {
+      "project_url": "https://github.com/SilvioDiaz/mua3-pc-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1448636690"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "marvel-ultimate-alliance-3-silviodiaz-recomp",
     "project_url": "https://github.com/SilvioDiaz/mua3-pc-recomp",

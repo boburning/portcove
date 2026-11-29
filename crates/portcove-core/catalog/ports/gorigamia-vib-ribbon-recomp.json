@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "vib-ribbon",
+    "origin": {
+      "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1464567233"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "gorigamia-vib-ribbon-recomp",
     "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",

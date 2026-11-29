@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tim-burton-s-the-nightmare-before-christmas-oogie-s-revenge-original-xbox",
+    "origin": {
+      "project_url": "https://github.com/Pallypots/ProjectOogie",
+      "repository": {
+        "host": "github.com",
+        "id": "1433753256"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "the-nightmare-before-christmas-oogie-s-revenge-projectoogie-pallypots",
     "project_url": "https://github.com/Pallypots/ProjectOogie",

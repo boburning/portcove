@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "rocky",
+    "origin": {
+      "project_url": "https://github.com/poststructural/rocky-recompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1439885646"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "poststructural-rocky-recompiled",
     "project_url": "https://github.com/poststructural/rocky-recompiled",

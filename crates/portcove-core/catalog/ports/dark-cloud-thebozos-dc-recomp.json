@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "dark-cloud",
+    "origin": {
+      "project_url": "https://github.com/TheBozos/DC_Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1439087973"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "dark-cloud-thebozos-dc-recomp",
     "project_url": "https://github.com/TheBozos/DC_Recomp",

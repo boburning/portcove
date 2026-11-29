@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "age-of-empires-ii-definitive-edition",
+    "origin": {
+      "project_url": "https://github.com/puzzlepaint/freeage",
+      "repository": {
+        "host": "github.com",
+        "id": "238012507"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "age-of-empires-ii-definitive-edition-freeage",
     "project_url": "https://github.com/puzzlepaint/freeage",

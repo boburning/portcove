@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "crash-nitro-kart",
+    "origin": {
+      "project_url": "https://github.com/onedeck-launcher/crash-nitro-komp",
+      "repository": {
+        "host": "github.com",
+        "id": "1459981697"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "onedeck-launcher-crash-nitro-komp",
     "project_url": "https://github.com/onedeck-launcher/crash-nitro-komp",
