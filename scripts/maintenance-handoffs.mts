@@ -977,7 +977,7 @@ export const handoffContracts: Readonly<Record<HandoffKind, HandoffContract>> = 
     plan: {
       mode: "owner-intake",
       reason:
-        "Relocation evidence is owner-dispatched and the rename is a reviewed catalog change; no executor holds this handoff.",
+        "The rename is a reviewed catalog change; the daily agent executor may only dispatch the read-only relocation evidence workflow (agent route `evidence`), so no executor holds this handoff.",
     },
   },
   "release-health-condition": {

@@ -1449,7 +1449,8 @@ node scripts/maintenance-inventory.mts handoffs --record
 - No dispatch command exists.
 
 **Report.** "Next action" columns in the subjects and hosted-intake tables show
-the action, invocation, authority, `dispatch disabled: <reason>; resume:
+the action, invocation, authority, the agent route when one is authorized
+(`Agent route (<scope>): …`), `dispatch disabled: <reason>; resume:
 <condition>`, the receipt, and the open operation with its fence (marked stale
 when it predates the current sequence or applicable assessment). Handoffs are not listed as inventory
 subjects. The changes-only digest includes handoff transitions with their
@@ -1579,11 +1580,13 @@ never comment on or edit issues or Project fields, or dispatch any workflow. It
 must never use the Project, signing or publication credentials or any delegated
 token. It must never publish, call an AI service, choose a remedy or act on a
 moved fence. The release-content plan also never confirms game data, writes a
-hold or accounting entry, or starts relocation evidence.
+hold or accounting entry, or starts relocation evidence. These limits apply to
+this deterministic job. The owner-authorized daily agent executor acts
+separately, within each kind's [agent route](#executor-handoffs).
 
-The owner-only kinds (`release-health-relocation`, `hosted-intake-blocked`,
-`hosted-intake-holds`) stay inert owner intake. Their executors need owner
-authority, which has not been granted.
+The intake kinds (`hosted-intake-blocked`, `hosted-intake-holds`) stay inert
+owner intake. `release-health-relocation` remains owner authority for the
+rename. The agent executor may only dispatch its read-only evidence workflow.
 
 **Persistence not yet added.** The `operations` table holds the fence sequence
 and assessment, executor, state, revision and receipt reference and SHA-256.
