@@ -134,8 +134,25 @@ pub enum RecommendationRequirement {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum RecommendationOperationEligibility {
     Allowed,
-    Unknown { reason: String },
-    Held { reason: String },
+    Unknown {
+        reason: String,
+    },
+    Held {
+        reason: String,
+    },
+    /// The only missing prerequisite is the player's original files. This is a
+    /// stated condition of advice, never setup, install or launch readiness.
+    AwaitingOriginalFiles {
+        reason: String,
+        source_profile_ids: Vec<String>,
+    },
+}
+
+/// A condition attached to advice, separate from operation readiness.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum RecommendationCondition {
+    RequiresOriginalFiles { source_profile_id: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -260,6 +277,9 @@ pub struct RecommendationCandidateAssessment {
     /// Coverage of this policy's evidence, not probability of successful play.
     pub evidence_coverage_permille: u16,
     pub recommendation_eligible: bool,
+    /// Conditions of eligible advice, such as original files to register first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<RecommendationCondition>,
     pub unresolved_regression_ids: Vec<String>,
     pub reasons: Vec<RecommendationReason>,
 }
@@ -281,6 +301,9 @@ pub struct PortRecommendationAssessment {
     pub evaluated_at: u64,
     pub status: PortRecommendationStatus,
     pub recommended: Option<RecommendationScope>,
+    /// Conditions of the recommended starting point; empty when unconditional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recommended_conditions: Vec<RecommendationCondition>,
     pub comparable: Vec<RecommendationScope>,
     pub candidates: Vec<RecommendationCandidateAssessment>,
     /// Feed this union back through the existing observation store on refresh.
@@ -337,6 +360,7 @@ pub fn assess_port_recommendations(
             .then_with(|| left.scope.cmp(&right.scope))
     });
     let mut recommended = None;
+    let mut recommended_conditions = Vec::new();
     let mut comparable = Vec::new();
     let status = if let Some(best) = eligible.first() {
         let best_score = best.ranking_score_basis_points.unwrap_or_default();
@@ -362,6 +386,7 @@ pub fn assess_port_recommendations(
             PortRecommendationStatus::ComparableAlternatives
         } else {
             recommended = Some(best.scope.clone());
+            recommended_conditions = best.conditions.clone();
             PortRecommendationStatus::RecommendedStartingPoint
         }
     } else if !candidates.is_empty() && candidates.iter().all(known_unsuitable) {
@@ -375,6 +400,7 @@ pub fn assess_port_recommendations(
         evaluated_at: input.evaluated_at,
         status,
         recommended,
+        recommended_conditions,
         comparable,
         candidates,
         retained_regressions: regressions,
@@ -444,16 +470,33 @@ fn assess_candidate(
     if scope.platform != context.platform || scope.environment_id != context.environment_id {
         reasons.push(R::DifferentPlatformOrEnvironment);
     }
+    // Unregistered original files condition the advice; they never make an
+    // unsuitable candidate suitable or another device's evidence apply here.
+    let mut conditions = BTreeSet::new();
     if !context
         .available_source_profiles
         .contains(&scope.source_profile_id)
     {
-        reasons.push(R::SourceNotSelected);
+        conditions.insert(RecommendationCondition::RequiresOriginalFiles {
+            source_profile_id: scope.source_profile_id.clone(),
+        });
     }
-    match candidate.operation_eligibility {
+    match &candidate.operation_eligibility {
         RecommendationOperationEligibility::Allowed => {}
         RecommendationOperationEligibility::Unknown { .. } => reasons.push(R::OperationUnknown),
         RecommendationOperationEligibility::Held { .. } => reasons.push(R::OperationHeld),
+        RecommendationOperationEligibility::AwaitingOriginalFiles {
+            source_profile_ids, ..
+        } => {
+            if source_profile_ids.is_empty() {
+                reasons.push(R::OperationUnknown);
+            }
+            for source_profile_id in source_profile_ids {
+                conditions.insert(RecommendationCondition::RequiresOriginalFiles {
+                    source_profile_id: source_profile_id.clone(),
+                });
+            }
+        }
     }
     let required_capabilities = context
         .required_capabilities
@@ -556,6 +599,7 @@ fn assess_candidate(
         ranking_score_basis_points: (coverage > 0).then_some(score as u16),
         evidence_coverage_permille: coverage as u16,
         recommendation_eligible: reasons.is_empty(),
+        conditions: conditions.into_iter().collect(),
         unresolved_regression_ids,
         reasons,
     }

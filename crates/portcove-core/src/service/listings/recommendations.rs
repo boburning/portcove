@@ -743,6 +743,29 @@ fn operation_eligibility(
                 reason: comparison_action_reason(assessment).into(),
             }
         }
+        // Only missing original files: advice can be conditional on them, while
+        // setup, install and launch keep their own waiting state and guards.
+        Some(assessment)
+            if assessment.availability == PortActionAvailability::Waiting
+                && matches!(
+                    assessment.reason,
+                    crate::PortActionReason::MissingSource | crate::PortActionReason::MissingBios
+                ) =>
+        {
+            let port = prepared.port.as_ref();
+            let source_profile_ids = match assessment.reason {
+                crate::PortActionReason::MissingBios => {
+                    port.and_then(|port| port.bios_source_profile.clone())
+                }
+                _ => port.and_then(|port| port.source_profile.clone()),
+            }
+            .into_iter()
+            .collect();
+            Eligibility::AwaitingOriginalFiles {
+                reason: comparison_action_reason(assessment).into(),
+                source_profile_ids,
+            }
+        }
         Some(assessment) => Eligibility::Unknown {
             reason: comparison_action_reason(assessment).into(),
         },

@@ -106,12 +106,21 @@ by its unchanged weight. Unknown, conflicting and not-applicable dimensions keep
 their neutral contribution with zero strength. An entirely unknown result exposes
 no score, rather than displaying the neutral internal 50/100.
 
-A default additionally requires allowed existing Core operation eligibility,
-matching context/source, every explicit capability requirement satisfied, no
+A default additionally requires allowed existing Core operation eligibility
+(or a wait whose only cause is missing original files, below), matching context, every explicit capability requirement satisfied, no
 invalid/conflicting current evidence, no unresolved accepted critical regression,
 at least 650/1000 weighted coverage, and exact-scope observed gameplay and stability
 each rated at least three. Unknown requirements remain different from unsupported
-ones. Quality never overrides an integrity, permission, source or operation hold.
+ones. Missing original files condition advice rather than erase it.
+When a candidate's source profile is not registered, or Core's install or
+update check waits only for `missing_source`/`missing_bios`, its operation
+eligibility is `awaiting-original-files` and its assessment lists
+`requires-original-files` conditions. A recommended starting point then reports
+`recommended_conditions`: "Suggested for this platform and edition; requires
+these original files." Conditions never satisfy evidence, platform, environment,
+requirement or regression gates, and they never change Setup, Install, Update or
+Play: those keep their own waiting state and guards. A real hold, an unknown
+operation or a wait with no declared source profile still withholds a default. Quality never overrides an integrity, permission, source or operation hold.
 
 Among otherwise eligible options, a two-level gameplay or stability advantage
 with no disadvantage in the other playing dimension excludes the materially worse
