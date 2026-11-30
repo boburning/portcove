@@ -2979,7 +2979,7 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
     (step) => step.name === "Retain the accepted worker checkpoint",
   )!;
   for (const step of [deliver.steps[mintDeliver]!, pushed, opened, retained])
-    assert.equal(step.if, "steps.batch.outputs.commit != ''", step.name);
+    assert.equal(step.if, "steps.batch.outputs.commit != ''", step.name ?? "delivery step");
   assert.match(
     qualification.run!,
     /\[ "\$status" = 1 \] \|\| exit "\$status"\s+defer_stale_batch 'Main changed/u,
