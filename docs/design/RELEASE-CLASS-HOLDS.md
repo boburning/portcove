@@ -1,6 +1,6 @@
 # Holding unreviewed releases of a held line (design, November 30, 2026)
 
-> **Status: PROPOSED design, revision 5.** Nothing here is implemented or
+> **Status: PROPOSED design, revision 6.** Nothing here is implemented or
 > activated, and every choice below is a recommendation until the owner decides
 > it ([section 10](#10-for-the-owner-what-changes-in-plain-language)). The
 > [catalog contract](../CATALOG.md#acquisition-restrictions), the
@@ -35,7 +35,16 @@
     - the definition of a package;
     - a consistent slice order.
 
-    Dispositions are in the pull request description.
+  - Revision 6 answers the fourth review. Section 3 now compares four options
+    side by side, with measured costs on the CPS-2 data for each released
+    client generation. The recommendation changes:
+    - now: the exact overlay hold, plus generated holds of new test builds and a
+      grouped queue (option iv);
+    - later, once every client receiving updates carries S1: the reviewed-only
+      form (option iii).
+
+    It also makes review contiguity checkable and adds `v2.0.0`. Dispositions
+    are in the pull request description.
 - **Source:** code read at `main` `48e6291f9` and rechecked at the head of `main`
   on 2026-11-30, which carries #9626 (`d6e6d0be5`) and listing format 23 for
   upstream mod support (#9599). Bundled directories were read at the tags
@@ -104,22 +113,84 @@ The goals:
 - no catalog edit is needed per release or per listing beyond the review
   decision itself.
 
-## 3. Recommendations at a glance
+## 3. The options, measured
 
-| Question                                | Recommendation                                                                                                                                                                                                                          | Decision | Section                                                    |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- |
-| How unclassified releases are held      | **Reviewed-only form:** a whole-listing download hold, artifact permits for reviewed usable packages, and the existing exact overlay hold. It uses only shapes already live on the listing carrier, so released readers enforce it now. | D1, D10  | [4.1](#41-the-reviewed-only-form)                          |
-| Which reason it carries                 | `package-facts-unresolved`, picked by the copy released clients already show                                                                                                                                                            | D8       | [4.1](#41-the-reviewed-only-form)                          |
-| Where it applies                        | Listings with a reviewed held release on a line whose kind the tag cannot show: the 32 CPS-2 listings                                                                                                                                   | D2       | [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) |
-| How a line leaves it                    | Named exit conditions; the report signals each, and the owner decides                                                                                                                                                                   | D9       | [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) |
-| Queue                                   | One grouped entry per repository, with ages, a deterministic `unknown` rule, and a pending hold that keeps every deferred release reported.                                                                                             | —        | [4.3](#43-typed-outcomes-and-the-grouped-queue)            |
-| Who drafts review changes and how often | Owner decisions; cadence goes into acceptance                                                                                                                                                                                           | D7, D11  | [4.7](#47-review-cadence-and-authorship)                   |
-| Recommendation                          | A held release is never recommended. Every listing this changes is named.                                                                                                                                                               | —        | [7.1](#71-recommendation)                                  |
-| Picker                                  | Held releases omitted, with one summary line                                                                                                                                                                                            | D5       | [7.2](#72-release-picker)                                  |
-| A later line hold                       | Recommended not now; it needs a new listing format and two conditions                                                                                                                                                                   | D4       | [5](#5-the-line-hold-option-not-recommended-now)           |
-| Slice order                             | S3, the CPS-2 data change, after S1 is in a released preview and S2's queue is live, and before the Preview after that one is cut                                                                                                       | D12      | [11](#11-slices)                                           |
+This section decides nothing; D1 is the owner's. Every figure is from the CPS-2
+data and the released code. The options:
+
+| Option                                   | What it is                                                                                                                                                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **(i) Reviewed-only form now**           | A whole-listing hold, artifact permits for reviewed packages and the exact overlay hold ([4.1](#41-the-reviewed-only-form)), delivered now                                                                                                         |
+| **(ii) Status quo plus queue**           | Today's exact overlay hold, plus the grouped queue and a fast review path. A new overlay is offered until a reviewer adds its tag.                                                                                                                 |
+| **(iii) Reviewed-only form after S1**    | Option (i), delivered only once every client still receiving listing updates carries S1. S1 makes selection fall back to the newest reviewed release of the channel, so a new release becomes a delay, not an empty offer.                         |
+| **(iv) Status quo plus generated holds** | Option (ii), plus exact holds generated at each publication for new releases on a held non-release line ([4.8](#48-option-iv-generated-holds-for-new-builds-of-a-held-test-line)). Reviewers add overlay tags, or record fresh builds as eligible. |
+
+### 3.1 Costs on the CPS-2 data
+
+Rates (from [section 9](#9-measurements)): about 1.8 releases a day, of which
+about 1.1 are overlays, about 0.27 usable fresh test builds and about 0.4 full
+releases.
+
+| Cost                                              | (i)                                                                                                                                                                                                                                                                                                                    | (ii)                                                                                                                                                                                                             | (iii)                                                                | (iv)                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How long a new overlay is offered                 | Not offered: held at decision time (digests exist)                                                                                                                                                                                                                                                                     | Review wait, plus merge and publication, plus up to 12 hours of client refresh. Review wait from tag times: daily pass mean 10.4 h, max 15.8 h; twice-daily mean 5.4 h, max 10.6 h ([table](#overlay-exposure)). | As (i), on clients with S1                                           | Observation lag (2.1 h measured for `test-2026-11-28-windows`), plus publication (at most four hours after an observer run, which can itself run late), plus up to 12 hours of refresh. During an observation gap or a burst of more than four releases, the same as (ii). |
+| Usable releases held                              | Every new release until reviewed: about 1.8 a day, full releases included                                                                                                                                                                                                                                              | None                                                                                                                                                                                                             | As (i), but recommendation falls back to the newest reviewed release | New fresh test builds until reviewed: about 0.27 a day. Full releases are never held.                                                                                                                                                                                      |
+| Empty offers on released clients (Previews 22–24) | Beta: Preview 22 on all 32 rows after almost every publication; Previews 23 and 24 on the 12 rows with a definition, and on the 20 listing-only rows when no permitted Beta release is among the newest 10. Stable: every new stable release (today `v2.0.0`) empties Stable at once on Previews 22–24 until reviewed. | As today: Preview 22 and the 12 rows with a definition, while the newest Beta release is a held overlay (true today for `test-2026-11-28-windows`)                                                               | None of (i)'s, once the old previews no longer receive updates       | As (ii), plus while the newest Beta release is a held fresh build awaiting review                                                                                                                                                                                          |
+| Review load                                       | Every release, about 1.8 a day, with deadlines that affect what players see                                                                                                                                                                                                                                            | Every overlay, about 1.1 a day; exposure depends on speed                                                                                                                                                        | As (i), but delay only                                               | Every test build, about 1.4 a day. No safety deadline: generated holds hold them meanwhile.                                                                                                                                                                                |
+| Needs                                             | S0, S2                                                                                                                                                                                                                                                                                                                 | S0, S2                                                                                                                                                                                                           | S1 in every updating client, then S0, S2, S3                         | S0, S2 with generated holds, the observer hash change ([4.5](#45-observation-gaps-and-the-observer-interface) item 1)                                                                                                                                                      |
+
+### 3.2 What a player gets from an overlay downloaded as a fresh copy
+
+CPS-2 rows are listing downloads or `user-prepared` definitions: Portcove
+downloads the archive, and the player sets it up by the listing's manual steps.
+
+- **The 6.9 MB `mvsc-windows-x64-*.zip` overlays** carry one game's program and
+  cannot run alone.
+- **The full-size overlays** are meant to be unzipped over a configured copy.
+  Whether one starts as a fresh copy is UNKNOWN. Its release text says to apply
+  it over an existing copy.
+- **What a player does not lose.** The download lands in a new folder, so no
+  existing copy, setting or save is touched.
+
+The cost is a download of up to about 170 MB and a setup that fails or behaves
+unexpectedly, until the player picks a full release.
+
+### 3.3 Recommendation (for the owner's decision D1)
+
+1. **Now: option (iv), with S1.**
+   - It removes the review wait from overlay exposure, leaving hours of
+     pipeline lag.
+   - It never holds a full release.
+   - It holds about two usable fresh builds a week until reviewed.
+   - It adds no empty offer that (ii) does not already have.
+
+   It needs the observer hash change. Without it, each review edit drops the
+   CPS-2 observations, and the generated holds stop until re-observation.
+
+2. **Later: option (iii)**, if the S2 report shows overlays escaping (iv)
+   through gaps or renamed lines. Deliver it only once the minimum supported
+   preview carries S1.
+3. **Not recommended:**
+   - (i) now: its empty offers on today's released clients cost more of the
+     owner's goal than the hours of overlay exposure it removes.
+   - (ii) alone: it leaves exposure tied to review speed.
+
+### 3.4 Other recommendations
+
+| Question                                | Recommendation                                                                                                     | Decision    | Section                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| Queue                                   | One grouped entry per repository, with ages, a checkable contiguity rule and a pending hold                        | —           | [4.3](#43-typed-outcomes-and-the-grouped-queue)                                               |
+| Who drafts review changes and how often | Owner decisions; cadence goes into acceptance                                                                      | D7, D11     | [4.7](#47-review-cadence-and-authorship)                                                      |
+| Recommendation                          | A held release is never recommended. S1 falls back to the newest reviewed release of the channel.                  | —           | [7.1](#71-recommendation)                                                                     |
+| Picker                                  | Held releases omitted, with one summary line                                                                       | D5          | [7.2](#72-release-picker)                                                                     |
+| A later line hold                       | Recommended not now                                                                                                | D4          | [5](#5-the-line-hold-option-not-recommended-now)                                              |
+| If (i) or (iii) is chosen               | Reason `package-facts-unresolved` (D8), artifact permits (D10), exit conditions (D9), and the Preview timing (D12) | D8–D10, D12 | [4.1](#41-the-reviewed-only-form), [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) |
 
 ## 4. Withheld until classified
+
+Sections 4.1 to 4.7 specify the reviewed-only form, options (i) and (iii).
+The queue, contiguity rule, evidence and observer interface (4.2 to 4.5) also
+serve option (iv), which section 4.8 specifies.
 
 ### 4.1 The reviewed-only form
 
@@ -272,28 +343,44 @@ It returns one entry per repository that has a reviewed-only listing:
 | `unknown`             | The observation is absent or incomplete, a publication time is missing, or the window is `open`           |
 | `exit-candidate`      | An exit condition of [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) is met; the owner decides |
 
-**Reviewer contract and pending hold.** A covered window alone proves
-nothing if reviews skip releases. A release left undecided while newer ones are
-decided would leave the four-release window, stay held, and stop being queued.
-So:
+**Contiguity, checkably.** A covered window alone proves nothing. If a
+burst of releases A to F arrives between observer passes, the observer sees only
+C to F. A decision drafted "from the observation" would then decide C to F, and
+A and B would be held but never queued. So:
 
-- **Contract.** A decision change must decide every release published before
-  the newest release it decides. Releases it does not decide yet go into an
-  exact release hold, `pending-review` (reason `package-facts-unresolved`,
-  same explanation). This hold is the persisted queue state. It lives in the
-  catalog itself, so no second store exists.
+- **Anchor.** A release decided in an earlier catalog revision, or the hold's
+  start if none is decided yet.
+- **Contract.** A decision change may decide releases only when its evidence
+  reaches back to the anchor: the observation used, or a full upstream read
+  attached to the change.
+  - Every release between the anchor and the newest release it decides is
+    either decided by the change, or named in an exact release hold,
+    `pending-review` (reason `package-facts-unresolved`).
+  - `pending-review` is the persisted queue state. It lives in the catalog, so
+    there is no second store.
+- **S0 checks the contract** on each catalog change. It compares the change
+  with the prior revision's decisions and with the evidence the change cites.
+  It refuses a change whose evidence does not reach the anchor, or that leaves
+  a release in that range undecided outside `pending-review`.
+- **Window rule.** `window` is `covered` when the observed range includes the
+  anchor. Otherwise it is `open`, and the entry is `unknown`: still listed, and
+  the reviewer reads upstream back to the anchor.
 - **The queue always reports** every tag in `pending-review`, observed or not.
-- **S0 checks the contract** on each catalog change. A change that decides a
-  release while an older observed release stays undecided outside
-  `pending-review` fails the check.
-- **Window rule.** `window` is `covered` when the oldest observed release, by
-  `published_at`, has every package decided or is in `pending-review`. Under
-  the contract, every older release is then decided, pending or older than the
-  hold. Otherwise `window` is `open`. The entry is then `unknown`, still listed,
-  and the reviewer reads the upstream release page until it is covered.
-- Nothing is offered meanwhile: Core holds every package that no permit names.
-  `unknown` costs only review latency. The observer interface in
-  [4.5](#45-observation-gaps-and-the-observer-interface) shortens it.
+
+**Why no release leaves the queue.** Take any release R published after the
+hold started that no permit or hold names.
+
+- If R is newer than the anchor and inside the observed range, it is listed.
+- If R is newer than the anchor and outside the observed range, the range
+  does not reach the anchor. The window is then `open`, and the entry says
+  releases may be missing until a full read lists them.
+- R cannot be older than the anchor. The change that decided the anchor had
+  to decide or pend every release before it, back to the previous anchor.
+
+By induction from the hold's start, every unnamed release is listed, pending
+or covered by an `open` window. Under options (i) and (iii) Core holds R
+throughout. Under option (iv), R is held only if it was observed, which is why
+(iv) depends on the observer interface.
 
 **Ages.**
 
@@ -331,12 +418,15 @@ Interface proposed to the observer lead, who owns that file:
    `listingDeclarationHash`, as `funding_urls` already is. They do not change
    what the observer collects. The change invalidates retained observations
    once, only for the about 190 listings that carry restrictions.
-2. For a repository with a reviewed-only listing, extend the release window
-   past four until the oldest observed release is covered by exact decisions.
+2. For a repository with a reviewed-only or generated-hold listing, extend the
+   release window past four until it includes the anchor (a release decided in
+   an earlier catalog revision).
    Provider pagination bounds it, and the extra reads are counted in the
    observer's existing request accounting.
 
-Neither is needed for safety; both shorten `unknown` periods. Until item 1
+Under options (i) and (iii), neither is needed for safety; both shorten
+`unknown` periods. Under option (iv), item 1 is needed. Without it, each review
+edit removes the observation that generated holds are computed from. Until item 1
 lands, S2's acceptance measures re-observation latency after a review decision.
 
 ### 4.6 Where the form applies, and how a line leaves it
@@ -392,6 +482,39 @@ the owner decides. Nothing leaves automatically.
   - The recommendation is to allow it. It is the largest lever on friction:
     without it, every CPS-2 release costs the owner a manual edit.
 
+### 4.8 Option (iv): generated holds for new builds of a held test line
+
+- **Which listings.** A listing whose exact hold names a release on a
+  non-release line: a shape with a line word, such as CPS-2's
+  `test.#.#.#.windows`.
+- **What is generated.** At each publication, the publisher adds one exact
+  release hold, `unreviewed-<hold-id>`, to the delivered listing. It names every
+  observed release with that shape that:
+  - was published after the anchor;
+  - no exact hold names;
+  - is not in the hold's authoring-only `reviewed_eligible` list (stripped by
+    the generator, read by S0 and the publisher).
+
+  Its reason is `package-facts-unresolved`. Its explanation reads "Portcove
+  checks each new CPS-2 Recomp test build before offering it."
+
+- **Binding.** The hold is added after the observation is bound to the
+  declaration, so it does not invalidate the observation it was computed from.
+- **The heuristic only withholds.** A release outside the shape (full betas,
+  `v2.0.0`, a renamed line) is not held. A renamed line is listed by S0 as
+  `new-shape`.
+- **On released clients** it is an exact release hold (rank 4), which every
+  format-15 reader evaluates.
+  - Previews 23 and 24 skip it in selection for listing-only rows.
+  - Preview 22, and the rows with a definition, can recommend it with an empty
+    Beta offer, as they do for held overlays today.
+- **It fails open** where the observation is absent, or a burst exceeds the
+  observed window. A build is then offered as under (ii). The queue reports
+  the open window.
+- **Review.** A reviewer adds an overlay to the exact hold, or a fresh build to
+  `reviewed_eligible`. Either change removes the tag from the next generated
+  hold.
+
 ## 5. The line hold option (not recommended now)
 
 A line hold would let new full releases flow without review and hold only new
@@ -422,26 +545,27 @@ test builds. This design recommends not pursuing it now (D4).
     patterns 4, inputs or components 3, platforms 2, whole 1. That renumbers
     today's artifacts 5 and releases 4.
 
-| Option for naming a class            | On the CPS-2 data                                                 | Status                              |
-| ------------------------------------ | ----------------------------------------------------------------- | ----------------------------------- |
-| Tag line `test-*` as a property hold | Holds 12 overlays and 3 usable builds                             | Fails on CPS-2                      |
-| Core `is_prerelease`                 | Holds every test build and every `v1.6.0-beta.*`                  | Fails on CPS-2                      |
-| Provider flag alone                  | Holds the test builds plus three full releases                    | Fails on CPS-2                      |
-| Reviewed-only form                   | Holds overlays and every unseen release; offers reviewed packages | **Recommended (D1)**                |
-| Line hold plus exact decisions       | Only new test builds wait                                         | Recommended not now (D4)            |
-| Generated exact holds at publication | Holds observed unreviewed tags                                    | Not recommended: fails open on gaps |
+| Option for naming a class                                                         | On the CPS-2 data                                                     | Status                                                                         |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Tag line `test-*` as a property hold                                              | Holds 12 overlays and 3 usable builds                                 | Fails on CPS-2                                                                 |
+| Core `is_prerelease`                                                              | Holds every test build and every `v1.6.0-beta.*`                      | Fails on CPS-2                                                                 |
+| Provider flag alone                                                               | Holds the test builds plus three full releases                        | Fails on CPS-2                                                                 |
+| Reviewed-only form                                                                | Holds overlays and every unseen release; offers reviewed packages     | Options (i) and (iii); (iii) recommended later (D1)                            |
+| Line hold plus exact decisions                                                    | Only new test builds wait                                             | Recommended not now (D4)                                                       |
+| Generated exact holds of new test-shape releases on top of the exact overlay hold | Holds observed new test builds within hours; full releases unaffected | Option (iv), recommended now (D1). It fails open on gaps, like the status quo. |
 
 ## 6. Compatibility with released clients
 
 ### 6.1 What each generation does
 
-| Generation                      | Listing it reads                             | Today (revision 113)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | With the reviewed-only form (S3)                                                                                                                                                                                                                                                                        |
-| ------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Preview 13 and earlier          | Frozen legacy target, format 11, revision 49 | 12 CPS-2 rows, none held                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Unchanged                                                                                                                                                                                                                                                                                               |
-| Previews 14–21                  | Compact; each refuses the live format 21     | Last accepted directory, then the bundled one, which has no CPS-2 hold                                                                                                                                                                                                                                                                                                                                                                                                                         | Unchanged. Already exposed; only an update helps.                                                                                                                                                                                                                                                       |
-| Previews 22 and 23 (maximum 21) | Live target                                  | 12-tag hold. No download-hold notice: its strings and `DownloadHoldNotice.tsx` arrived with #9524, in Preview 24 only. A withheld package appears only in Core's coverage status line, "Some upstream files are unavailable through Portcove. <file>: <authored explanation> … Open upstream setup for those files." (`service/catalog_download.rs` 118–119 and 990/1000 and `CatalogDownload.tsx` 379–383 at the tags). Preview 22 passes no listing rules to selection (independent review). | Reviewed packages offered, everything else held. Players read the authored explanation in that status line. On Preview 23 the 20 listing-only rows can recommend an unreviewed release with an empty Beta offer when the default 10-release page holds no reviewed release ([7.1](#71-recommendation)). |
-| Preview 24 (maximum 22)         | Live target                                  | 12-tag hold with the download-hold notice                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Notice: "Portcove can download only reviewed packages for this game." "This doesn't apply to packages Portcove has reviewed." Reason line per D8. Recommendations behave as on Preview 23.                                                                                                              |
-| Previews with S1                | Live target                                  | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Recommend the newest reviewed release                                                                                                                                                                                                                                                                   |
+| Generation              | Listing it reads                             | Today (revision 113)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | With the reviewed-only form (S3)                                                                                                                                                                                                                                                                   |
+| ----------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preview 13 and earlier  | Frozen legacy target, format 11, revision 49 | 12 CPS-2 rows, none held                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Unchanged                                                                                                                                                                                                                                                                                          |
+| Previews 14–21          | Compact; each refuses the live format 21     | Last accepted directory, then the bundled one, which has no CPS-2 hold                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Unchanged. Already exposed; only an update helps.                                                                                                                                                                                                                                                  |
+| Preview 22 (maximum 21) | Live target                                  | 12-tag hold. No download-hold notice: its strings and `DownloadHoldNotice.tsx` arrived with #9524, in Preview 24 only. A withheld package appears only in Core's coverage status line, "Some upstream files are unavailable through Portcove. <file>: <authored explanation> … Open upstream setup for those files." (`service/catalog_download.rs` 118 and 990, `CatalogDownload.tsx` 379–383 at the tag). Its `GithubCatalogDownloadScope` has no listing rules at all, so all 32 rows recommend the newest Beta release as-is. Today that is the held overlay `test-2026-11-28-windows`, with an empty offer. | Under (i): an empty Beta offer on all 32 rows whenever the newest Beta release is unreviewed, which is after almost every publication. Stable empties at each new stable release. Under (iv): as today, plus while a fresh build awaits review.                                                    |
+| Preview 23 (maximum 21) | Live target                                  | As Preview 22 for notice and status line (`catalog_download.rs` 119 and 1000 at the tag). Listing rules reach selection for the 20 listing-only rows only.                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Under (i): the 12 rows with a definition as Preview 22. On the 20 listing-only rows, Beta empties when no permitted Beta release is among the newest 10. Stable empties at once on each new stable release ([7.1](#71-recommendation)). Under (iv): exact holds are skipped for listing-only rows. |
+| Preview 24 (maximum 22) | Live target                                  | 12-tag hold with the download-hold notice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | As Preview 23. Its notice under (i): "Portcove can download only reviewed packages for this game." with the reason line per D8.                                                                                                                                                                    |
+| Previews with S1        | Live target                                  | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Recommend the newest reviewed release                                                                                                                                                                                                                                                              |
 
 - **No generation becomes less restricted.** The form only adds holds:
   - at format 14 or lower, the legacy string is a whole-listing hold;
@@ -500,19 +624,35 @@ but name only `activate`.
   because a possible artifact permit clears every release at that step
   ([4.1](#41-the-reviewed-only-form)). S1 relies on the second condition and on
   the Core precision repair. With the repair, a release none of whose permits
-  names it is held at selection, so the browse window counts it as held. If no
-  reviewed release is in the first page, Core falls back to full discovery
-  (~360–376) and finds one.
+  names it is held at selection, so the browse window counts it as held.
 
-- **Without S1, on Previews 23 and 24:**
-  - the default window is one page of 10 releases;
-  - if those 10 hold no reviewed release, selection still returns the newest
-    Beta release (an unreviewed one), so the fallback never runs;
-  - the 20 listing-only CPS-2 rows then recommend that release with an empty
-    Beta offer until a review lands. At about 1.8 releases a day, that happens
-    after about 5.5 days without review. A daily cadence avoids it; a weekly
-    one does not.
-  - Stable is unaffected: it recommends `v1.5.0`.
+- **S1 also makes selection fall back to the newest reviewed release of the
+  channel.**
+  - If the browse window yields no selectable release of the channel, Core
+    reads further pages, or the existing full discovery (~360–376).
+  - It then selects the newest release of that channel with a permitted
+    package.
+  - For Beta it falls back to Stable only when no permitted prerelease exists.
+  - A new unreviewed release then delays the newest version without emptying
+    the offer. This makes option (iii) a delay rather than an outage.
+
+- **Without S1, on Previews 23 and 24, under options (i) and (iii):**
+  - **Beta.** The default window is one page of 10 releases. If no _permitted_
+    Beta release is among them, selection still returns the newest Beta
+    release, an unpermitted one, so the fallback never runs. The 20
+    listing-only rows then show an empty Beta offer until a review lands.
+    - Reviewed overlays and stable releases fill slots without helping.
+    - On observed data a daily cadence avoids this: the longest run of
+      overlays was 5.
+    - Ten consecutive unpermitted releases would trigger it at any cadence.
+  - **Stable.** `select_channel_candidate` (`release.rs` ~2854–2881 at
+    `preview.24`) takes the newest non-beta release. `selectable` clears it,
+    and `prefers_reviewed_listing_downloads` finds no permitted stable release
+    in the page: `v1.5.0` is 22 positions back. So every new stable release
+    empties the Stable offer on the 20 listing-only rows at once, until it is
+    reviewed. `v2.0.0` (2026-11-30) would already do so.
+  - **Preview 22** has no listing rules in selection, so all 32 rows recommend
+    the newest release of the channel as-is.
 
 **Every recommendation S1 changes.** `require_download_available`
 (`service/catalog_download.rs` 723–736, early return at 907) refuses a listing
@@ -584,10 +724,13 @@ Method and inputs are in the [appendix](#appendix-measurement-method).
 - 4 OpenGromada listings and Super Metroid's managed artifact hold are
   unchanged.
 
-**Releases that must stay offered at S3 activation.** The upstream list has 36
-releases. All 24 that are not reviewed overlays must stay offered:
+**Releases that must stay offered at S3 activation, if (i) or (iii) is
+chosen.** The upstream list now has 37 releases. `v2.0.0` was published at
+2026-11-30T06:08:22Z, is not a prerelease, and has 10 assets, all with digests
+(independent review). All 25 that are not reviewed overlays must stay offered:
 
-- the 21 that are not test builds, including Stable's `v1.5.0` (#9626's read-back);
+- the 22 that are not test builds, including `v2.0.0`, now the newest Stable
+  choice, and `v1.5.0`;
 - the 3 fresh test builds.
 
 At about four desktop archives per full release, the initial permits need
@@ -596,25 +739,50 @@ permit lists. Exact counts come from the observation at activation.
 
 **Review load.**
 
-- Upstream annotated tag dates for full releases (anonymous `git ls-remote`
-  and tag fetch, 2026-11-30):
+- Full-release `published_at` (independent review):
 
-  | Tag             | Date              |
+  | Release         | Published         |
   | --------------- | ----------------- |
-  | `v1.6.0-beta.2` | 2026-11-16        |
-  | `v1.6.0-beta.4` | 2026-11-20        |
-  | `v1.6.0-beta.5` | 2026-11-21        |
-  | `v1.6.0-beta.6` | 2026-11-25        |
-  | `v1.6.0-beta.7` | 2026-11-27        |
-  | `v2.0.0`        | 2026-11-30 02:37Z |
+  | `v1.6.0-beta.2` | 2026-11-17T00:52Z |
+  | `v1.6.0-beta.4` | 2026-11-21T03:35Z |
+  | `v1.6.0-beta.5` | 2026-11-21T20:30Z |
+  | `v1.6.0-beta.6` | 2026-11-25T11:37Z |
+  | `v1.6.0-beta.7` | 2026-11-28T05:23Z |
+  | `v2.0.0`        | 2026-11-30T06:08Z |
 
-- Tag `v1.6.0-beta.3` (2026-11-19) has no release (independent review).
-- Whether `v2.0.0` is a published release is UNKNOWN: git cannot show it. If it
-  is, it is the first full release that would wait for review under the form,
-  and the newest Stable choice on released clients today.
-- That is about 3 full releases a week. With 15 test builds in 11 days, about
-  1.8 releases a day arrive, about 1.1 of them overlays.
-- Tag dates are not release publication times; the queue uses `published_at`.
+- `v1.6.0-beta.1`, a prerelease, dates from 2026-11-15. Tag `v1.6.0-beta.3`
+  has no release.
+- That is about 3 full releases a week. With 15 test builds in about 11 days,
+  about 1.8 releases a day arrive: about 1.1 overlays, about 0.27 fresh builds
+  and about 0.4 full releases.
+
+**Overlay exposure.** <a id="overlay-exposure"></a>Hours from each overlay's
+tag time to the next review pass. Tag times are commit times from an anonymous
+tag fetch, a lower bound on publication. The daily pass is at 08:00Z; the
+twice-daily passes are at 08:00Z and 20:00Z.
+
+| Overlay                     | Tag time          | Daily pass | Twice daily |
+| --------------------------- | ----------------- | ---------- | ----------- |
+| `test-2026-11-19-windows`   | 2026-11-19T16:09Z | 15.8       | 3.9         |
+| `test-2026-11-19-windows-2` | 2026-11-19T19:16Z | 12.7       | 0.7         |
+| `test-2026-11-19-windows-3` | 2026-11-19T22:07Z | 9.9        | 9.9         |
+| `test-2026-11-22-windows`   | 2026-11-22T05:58Z | 2.0        | 2.0         |
+| `test-2026-11-22-windows-2` | 2026-11-22T21:23Z | 10.6       | 10.6        |
+| `test-2026-11-22-windows-3` | 2026-11-22T21:47Z | 10.2       | 10.2        |
+| `test-2026-11-26-windows`   | 2026-11-26T23:43Z | 8.3        | 8.3         |
+| `test-2026-11-26-windows-2` | 2026-11-27T02:57Z | 5.0        | 5.0         |
+| `test-2026-11-27-windows`   | 2026-11-27T17:25Z | 14.6       | 2.6         |
+| `test-2026-11-27-windows-2` | 2026-11-27T17:47Z | 14.2       | 2.2         |
+| `test-2026-11-27-windows-3` | 2026-11-27T19:02Z | 13.0       | 1.0         |
+| `test-2026-11-28-windows`   | 2026-11-29T00:09Z | 7.8        | 7.8         |
+
+- The means are 10.4 hours daily and 5.4 hours twice daily; the maxima are 15.8
+  and 10.6 hours.
+- Under option (ii), add merge and publication, which is UNKNOWN: #9626 merged
+  at 20:21Z, and the first signed directory containing it was revision 113, at
+  an unrecorded time. Then add up to 12 hours of client refresh.
+- Under option (iv), the review wait is replaced by observation lag: 2.1 hours
+  measured for `test-2026-11-28-windows`.
 
 **Observation gap.** 0 of 32 CPS-2 rows observed at revision 113, against 31
 of 32 at revision 109. The cause is in
@@ -639,81 +807,87 @@ recommends review before adoption.
 
 ## 10. For the owner: what changes in plain language
 
-**What Portcove withholds.**
+**The choice (D1).** Section 3 compares four options on the CPS-2 data. In
+short:
 
-- For the 32 CPS-2 Recomp games, Portcove offers only packages a maintainer has
-  checked. Every new release waits for that check, full collection betas
-  included, because nothing in a release's name or file shows whether it must
-  be applied over an existing copy.
-- Everything offered today stays offered when the change starts, `v1.5.0` and
-  the three fresh test builds included. The 12 overlay builds stay held.
-- No other listing changes.
+- **Holding only releases someone has checked** (option i) keeps every overlay
+  away from players. On today's released apps, though, each new CPS-2 release
+  leaves the affected channel with an **empty download offer** until someone
+  reviews it. That is about 1.8 releases a day, including full releases such as
+  `v2.0.0`, which empties the Stable offer the moment it appears.
+- **Keeping today's exact hold and adding generated holds for new test builds**
+  (option iv, recommended now) keeps new test builds away from players within
+  hours of their publication, without a person. It never holds a full release.
+  Usable fresh test builds, about two a week, wait for a check.
+- **Holding only checked releases later** (option iii), once every app still
+  receiving updates falls back to the newest checked release, turns that empty
+  offer into a short delay. That is the recommended later step, if needed.
+
+**What a player meets when an overlay slips through.** A download of up to
+about 170 MB that does not set up as a fresh copy. The player's existing copy
+and saves are untouched, because the download lands in a new folder.
 
 **What Portcove recommends** (S1, in new application versions):
 
-- Never a release it would refuse to download.
+- Never a release it would refuse to download. When the newest release is
+  held, it recommends the newest checked one.
 - The 12 CPS-2 games with a definition get a downloadable recommendation
   instead of an empty offer.
 - Linewars II recommends its reviewed `v1.0.0`.
-- GTA San Andreas Unity recommends `v4.0` as today. Whether its packages
-  become downloadable there depends on the byte check; S1 tests it.
+- GTA San Andreas Unity keeps `v4.0`; S1 tests whether its packages become
+  downloadable.
 - Seven listings whose downloads are refused outright are unaffected.
 
-**What older applications show.**
+**What Portcove shows.**
 
-- Preview 24 shows "Portcove can download only reviewed packages for this
-  game." with the reason "Portcove hasn't confirmed the right package and its
-  terms yet." The words "and its terms" don't fit CPS-2; that is the cost of
-  using copy Preview 24 already has (D8).
-- Previews 22 and 23 show no notice. They show one status line: "Some upstream
-  files are unavailable through Portcove." followed by the file name and the
-  authored explanation.
-- In Previews 22–24:
-  - the 12 CPS-2 games with a definition may show an empty download offer
-    until a reviewed release is the newest;
-  - on Previews 23 and 24, the 20 others can do the same on Beta after about
-    5.5 days without review (D7).
+- The version list shows only versions Portcove can download, plus one line
+  saying others aren't listed yet.
+- Preview 24 shows a hold notice.
+- Previews 22 and 23 show only a status line: "Some upstream files are
+  unavailable through Portcove." followed by the file and its explanation.
 
-  Updating the application removes both.
+**Maintainer work.**
 
-**Maintainer work.** About two CPS-2 releases a day to check, grouped in one
-queue entry with the release text and its age. One change covers all 32
-games. Whether an agent session may draft that change is D11.
+- Under option (iv), about 1.4 test builds a day to check. There is no safety
+  deadline, because the generated holds hold them meanwhile.
+- Under option (i), about 1.8 releases a day, with player-visible deadlines.
+- One change covers all 32 games. Whether an agent session may draft it is
+  D11.
 
-**How CPS-2 leaves this state.** When upstream separates overlay builds by
-name, stops publishing them, or the owner chooses the line option, the queue
-says so (D9).
+**Residual risks under the recommendation (iv).**
 
-**Residual risks.**
-
-- A usable release waits for review, then publication and the 12-hour refresh.
-- After each review decision, the 32 rows lose their observation until they
-  are observed again, so the queue shows `unknown` for that time. Nothing is
-  offered meanwhile.
+- During an observation gap or a burst of more than four releases, a new
+  overlay is offered as today until reviewed. The queue shows the gap.
+- Without the observer hash change, every review edit opens such a gap.
+- A renamed test line is not held, only queued as `new-shape`.
+- Preview 22, and the 12 rows with a definition on Previews 23 and 24, show an
+  empty Beta offer while the newest release is held, as they do today.
 - Previews 13 and earlier, and Previews 14–21 on bundled data, still offer
-  CPS-2 overlay builds.
+  CPS-2 overlays. Only an application update helps.
 - Future activations of formats 22 and 23 send Previews 22–24 to their bundled
-  directories eventually. Landing S3 before the Preview after the one that
-  ships S1 makes that Preview's bundle carry the form (D12).
-- For a provider or asset without digests, the form offers an unreviewed
-  package until its bytes are refused, unless S1's Core precision repair is
-  in the client. CPS-2's assets all carry digests.
+  directories. The next Preview's bundle should carry the current holds.
 
 ### Decisions that are the owner's
 
 The issue's acceptance criteria 1, 2, 3 and 5 and its required tests need
 replacing ([section 13](#13-proposed-acceptance-and-test-wording-for-9627)).
 
-#### D1. How unclassified releases are held
+#### D1. How new CPS-2 releases are handled
 
-| Option                               | Effect                                                                              | Cost                                                                                               |
-| ------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Reviewed-only form (recommended)** | Every unreviewed package is held at decision time on every reader receiving updates | About 1.8 releases a day to review, full betas included                                            |
-| Line hold behind a new format        | Only new test builds wait                                                           | Format raise, bundled fallback, projection gaps ([5](#5-the-line-hold-option-not-recommended-now)) |
-| Generated exact holds at publication | No review of full releases                                                          | Fails open after every review and on bursts                                                        |
-| Hold every `test-*`                  | No review                                                                           | Withholds usable builds for good                                                                   |
+The four options and their measured costs are in
+[section 3](#3-the-options-measured).
 
-#### D2. Where the form applies
+| Option                                                     | Overlay offered for                                  | Usable releases held                | Empty offers on released apps                         | Review load                         |
+| ---------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------- | ----------------------------------------------------- | ----------------------------------- |
+| (i) Reviewed-only now                                      | Never                                                | Every release, about 1.8 a day      | Many: every new release on its channel until reviewed | About 1.8 a day, deadline-driven    |
+| (ii) Status quo plus queue                                 | Review wait plus pipeline: hours to a day and a half | None                                | As today                                              | About 1.1 a day, speed-sensitive    |
+| (iii) Reviewed-only after S1 is in every updating app      | Never                                                | As (i), but as a delay              | None added                                            | As (i), delay only                  |
+| **(iv) Status quo plus generated holds (recommended now)** | Pipeline lag only, hours; as (ii) during gaps        | Fresh test builds, about 0.27 a day | As today, plus while a fresh build waits              | About 1.4 a day, no safety deadline |
+
+The issue's acceptance criteria 1, 2, 3 and 5 and its required tests need
+replacing ([section 13](#13-proposed-acceptance-and-test-wording-for-9627)).
+
+#### D2. Where the chosen form applies
 
 | Option                                                                                         | Cost                                                    |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -745,11 +919,11 @@ nightly of a nightly-only listing wait.
 
 #### D7. Review cadence
 
-| Option                                                 | Workload             | Usable-release wait                                                                                                                               |
-| ------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Several receipt checks a day                           | Several checks a day | About one day                                                                                                                                     |
-| **Daily (recommended unless D11 allows agent drafts)** | One check a day      | Up to about two days                                                                                                                              |
-| Weekly                                                 | One check a week     | Up to about eight days. The window is mostly `open`, and on Previews 23 and 24 the listing-only rows show empty Beta offers after about 5.5 days. |
+| Option                  | Workload         | Under (iv), recommended                                      | Under (ii)                                                       | Under (i) on Previews 22–24                                                                                                       |
+| ----------------------- | ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Twice daily             | Two checks a day | Fresh builds wait up to about 12 hours, plus publication     | Overlays offered for a mean of 5.4 h (max 10.6 h), plus pipeline | Each new stable release empties Stable until reviewed, at any cadence. Beta empties on Preview 22 after almost every publication. |
+| **Daily (recommended)** | One check a day  | Fresh builds wait up to about a day, plus publication        | Mean 10.4 h (max 15.8 h), plus pipeline                          | As above. On observed data, listing-only Beta stays filled on Previews 23 and 24.                                                 |
+| Weekly                  | One check a week | Fresh builds wait up to a week. The window is mostly `open`. | Overlays offered for days                                        | As above, plus listing-only Beta empties on Previews 23 and 24 once ten unpermitted releases accumulate                           |
 
 #### D8. Reason code on released clients
 
@@ -826,43 +1000,59 @@ agreement on the 15 test builds.
   - the changes in [7.1](#71-recommendation) asserted per listing;
   - precision-repair tests: with the release known, an artifact permit naming
     other releases is no match. An overlay and an unseen release are held at
-    selection and at offer, with and without provider digests.
+    selection and at offer, with and without provider digests;
+  - fallback tests: when the newest release of a channel is held, the newest
+    release with a permitted package is recommended, for Beta and Stable,
+    including when it lies outside the first page.
   - Desktop browser tests;
   - a native observation against the live catalog of a CPS-2 row with a
     definition (for example `cps2recomp-street-fighter-alpha`), the
     discriminating case.
 - _Skew:_ none; it ships in the application.
 
-**S2. Queue in the publication receipt.**
+**S2. Queue in the publication receipt, and generated holds (option iv).**
 
-- _Owner decision:_ D7.
+- _Contents:_
+  - the S0 report in each receipt;
+  - under option (iv), the generated `unreviewed-<hold-id>` holds of
+    [4.8](#48-option-iv-generated-holds-for-new-builds-of-a-held-test-line);
+  - the authoring-only `reviewed_eligible` list.
+- _Owner decisions:_ D1, D2 and D7.
 - _Collides with:_ the publication and observer lead
   (`listing-observation-delivery.mts`, `catalog-publish.yml`,
   `listing-observation-declaration.mts`). The observer interface in
-  [4.5](#45-observation-gaps-and-the-observer-interface) is proposed to them.
+  [4.5](#45-observation-gaps-and-the-observer-interface) is proposed to them;
+  under option (iv), item 1 is a precondition.
 - _Acceptance:_
   - a live receipt shows the CPS-2 entry with ages and window state;
+  - under (iv), a fixture and a live publication show a new test-shape release
+    held by the generated hold, and `v2.0.0`-like full releases not held;
+  - the generated hold leaves the observation binding unchanged;
+  - an observation gap is reported `open`;
   - the cadence is recorded on #9627;
-  - the re-observation latency after a hold edit is measured and recorded.
+  - the re-observation latency after a hold edit is measured and recorded;
+  - read-back on Previews 23 and 24 of the generated hold.
 - _Skew:_ `catalog-publish.yml` runs from the head of `main` and runs
-  publisher scripts from the newest CI-green commit. The report must be
-  optional until a green commit has it, or the workflow waits for one, as the
-  cover-replacement step does.
+  publisher scripts from the newest CI-green commit. The report and the
+  generated holds must be optional until a green commit has them, or the
+  workflow waits for one, as the cover-replacement step does.
 
-**S3. CPS-2 data in the reviewed-only form.**
+**S3. CPS-2 data in the reviewed-only form (only if D1 chooses i or iii).**
 
 - _Contents:_ the whole hold, the unchanged overlay hold, artifact permits for
-  every package of the 24 releases offered today, and the exit
+  every package of the 25 releases offered today, and the exit
   `reconsider_when`.
 - _Preconditions:_
-  - S1 ships in a released Preview, and S2's queue is live;
+  - under (iii), the minimum supported preview for live listing updates
+    carries S1; under (i), S1 ships in a released Preview;
+  - S2's queue is live;
   - D1, D2, D8, D10 and D12 are decided, and the review cadence (D7) is
     staffed;
   - recommended timing (D12): before the Preview after the one that ships S1
     is cut.
 - _Collides with:_ catalog data, owned by the #9626 author.
 - _Acceptance:_
-  - an equivalence test over all 36 recorded upstream tags: the offered set
+  - an equivalence test over all 37 upstream releases: the offered set
     after S3 equals the offered set before S3, at offer and at final check;
   - the 12 overlays held, an unseen `test-2099-01-01-windows` and an unseen
     `v1.6.0-beta.99` held;
@@ -887,8 +1077,9 @@ agreement on the 15 test builds.
 [section 5](#5-the-line-hold-option-not-recommended-now), with its conditions as
 acceptance.
 
-S0 and S1 can start now. S2 needs D7 and the publication lead. S3 needs S1 in
-a released Preview, S2 live and the decisions above.
+S0 and S1 can start now. S2 needs D1, D2, D7, the publication lead and, for
+option (iv), observer item 1. S3 happens only if D1 chooses (i) or (iii), with
+the preconditions above.
 
 ## 12. Answers to the issue's open questions
 
@@ -905,58 +1096,70 @@ a released Preview, S2 live and the decisions above.
    both until S1's precision repair ([4.1](#41-the-reviewed-only-form)).
 5. **#8538, #8496 and #9619.** Uses #8538 unchanged; needs neither of the
    others.
-6. **Stale-line signal.** Nothing goes stale in this form. Every unnamed
-   package is held and queued, or reported `unknown`.
+6. **Stale-line signal.**
+   - Under (iv): S0 queues every new release, and the publisher holds new
+     test-shape releases.
+   - Under (i) or (iii): nothing goes stale. Every unnamed package is held and
+     queued, or reported `unknown`.
 
 ## 13. Proposed acceptance and test wording for #9627
 
-For the lead to apply after review.
+For the lead to apply after the owner decides D1. The wording below fits the
+recommended option (iv); the bracketed variant fits options (i) and (iii).
 
 **Replacement for criterion 1 (Release classes).** "New releases of a held
 line. When a download hold names some releases of an upstream line whose kind
-the tag cannot show, every package of that repository that no reviewed decision
-names is withheld from offer, recommendation and download until classified. It
-is reported in one grouped entry per repository. Core decides from exact
-decisions only, and the queue reports the same set. Text or package rules are
-reviewer evidence. Only a reviewed data change makes a package eligible. On the
-CPS-2 data:
+the tag cannot show:
+
+- each later release of that repository is reported in one grouped entry per
+  repository until a reviewed decision names it;
+- releases on a held non-release line are withheld at each publication until
+  classified [(i)/(iii): every package that no reviewed decision names is
+  withheld at decision time].
+
+Text or package rules are reviewer evidence. Only a reviewed data change makes
+a release eligible. Heuristics only withhold. On the CPS-2 data:
 
 - the 12 reviewed overlay builds stay held;
 - every release offered before the change stays offered, including
-  `test-2026-11-18-windows`, `-18-windows-2`, `-23-windows`, `v1.6.0-beta.7`
-  and `v1.5.0`;
-- an unseen release is held.
+  `test-2026-11-18-windows`, `-18-windows-2`, `-23-windows`, `v1.6.0-beta.7`,
+  `v1.5.0` and `v2.0.0`;
+- a new observed test build is held;
+- a new full release is offered [(i)/(iii): held until reviewed, and S1 clients
+  recommend the newest reviewed release instead]."
 
-Heuristics never permit."
-
-**Replacement for criterion 2 (Compatibility rule).** "The form uses only
-restriction shapes that released listing readers already evaluate. No format
-changes. Tests show that a reader at the previous release keeps every hold it
-had before. After its provenance expires, it keeps at least its bundled
-directory's holds."
+**Replacement for criterion 2 (Compatibility rule).** "The chosen form uses
+only restriction shapes that released listing readers already evaluate. No
+format changes. Tests show that a reader at the previous release keeps every
+hold it had before. After its provenance expires, it keeps at least its bundled
+directory's holds. The empty offers the chosen form causes on released clients
+are listed per Preview and accepted by the owner."
 
 **Replacement for criterion 3 (Stale exact holds).** "Grouped review queue.
-Each publication receipt reports, per repository with a reviewed-only listing:
+Each publication receipt reports, per repository with a held line:
 
 - the hold, reason and tracking issue;
 - the unreviewed tags, with rule evidence and age (from `published_at`,
   bounded by the hold's start);
-- every tag in the `pending-review` hold;
+- every tag in `pending-review`;
 - the window state;
 - exit signals.
 
 Outcomes are `current`, `unreviewed-releases`, `unknown` and
-`exit-candidate`. An absent or incomplete observation, or an open window, never
-offers a package. The owner's review cadence is recorded. Queue age and the
-median wait of later-permitted releases are visible."
+`exit-candidate`. The contiguity contract is checked on every decision change.
+An open window is reported, never silently `current`. The owner's review
+cadence is recorded. Queue age and the median wait of later-permitted releases
+are visible."
 
 **Replacement for criterion 5 (Final Fight verified).** "The 32 CPS-2 holds are
-expressed in the reviewed-only form. A native run against the live catalog, of
+expressed in the chosen form. A native run against the live catalog, of
 `final-fight-cps2-recomp` and of one CPS-2 row with a definition, shows:
 
-- no overlay or unreviewed release offered or recommended;
-- the reviewed fresh builds and reviewed full releases offered;
-- a reviewed release recommended on Beta.
+- no reviewed overlay offered or recommended;
+- a test build published after the change held [(i)/(iii): every unreviewed
+  release held];
+- the reviewed fresh builds and the full releases offered;
+- an unheld release recommended on Beta and on Stable.
 
 After the first publication carrying the form, Previews 23 and 24 are read
 back. They keep every hold they had, and after provenance expiry at least
@@ -964,16 +1167,19 @@ their bundled holds."
 
 **Replacement for "Required tests".**
 
-- Core tests that whole hold, release hold and artifact permits decide as stated
-  at offer, selection and final check.
-- A real-catalog equivalence test of the offered set before and after S3 over
-  the 36 recorded tags.
-- Queue report tests for every outcome, the window rule, the reviewer-contract
-  check and the pending hold.
-- Selection and offer tests with and without provider digests, on the released
-  code path and with S1's precision repair.
+- Queue report tests for every outcome, the window rule, the contiguity check
+  and the pending hold.
+- Under (iv): publisher tests for generated holds, including that they never
+  hold a full release, never change the observation binding, and report gaps.
 - Catalog-download tests that the recommendation skips held releases for
   listing-only and managed listings, including a window full of held releases.
+  They also cover S1's fallback to the newest permitted release on Beta and
+  Stable.
+- Selection and offer tests with and without provider digests, on the released
+  code path and with S1's precision repair.
+- Under (i)/(iii): a real-catalog equivalence test of the offered set before
+  and after S3 over all 37 releases, and Core tests of whole hold, release hold
+  and artifact permits together.
 - Desktop browser tests for the picker.
 - A legacy-projection test.
 
@@ -1028,6 +1234,7 @@ unless D4 chooses the line hold.
   - Sizes from the revision-109 observation.
   - Tags and annotated tag dates from an anonymous `git ls-remote` and tag
     fetch on 2026-11-30: 39 tags, including `v1.6.0-beta.3` and `v2.0.0`.
-  - Provider digests on all 36 releases and 184 assets: the independent
-    review's measurement. This session has git reads only and cannot read the
-    releases API.
+  - Provider digests on all 36 releases and 184 assets, `published_at` values
+    and `v2.0.0`'s publication (2026-11-30T06:08:22Z, 10 assets with digests)
+    are from the independent review's upstream reads. This session reads
+    upstream through git only; its tag dates are commit times.
