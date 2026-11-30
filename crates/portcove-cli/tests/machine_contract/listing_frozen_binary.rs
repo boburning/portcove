@@ -40,9 +40,15 @@ impl Origin {
                 while reader.read_line(&mut header).is_ok_and(|read| read > 2) {
                     header.clear();
                 }
-                let path = line.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                // Request paths are recorded relative to the origin.
+                let path = line
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or_default()
+                    .trim_start_matches('/')
+                    .to_owned();
                 recorded.lock().unwrap().push(path.clone());
-                let file = directory.join(path.trim_start_matches('/'));
+                let file = directory.join(&path);
                 let response = match file
                     .canonicalize()
                     .ok()
@@ -74,7 +80,7 @@ impl Origin {
         let mut requests = self.requests.lock().unwrap();
         let objects: Vec<String> = requests
             .drain(..)
-            .filter(|path| path.starts_with("/objects/sha256/"))
+            .filter(|path| path.starts_with("objects/sha256/"))
             .collect();
         let unique: BTreeSet<String> = objects.iter().cloned().collect();
         assert_eq!(unique.len(), objects.len(), "an object was fetched twice");

@@ -41,8 +41,8 @@ pub fn row(id: &str, name: &str) -> Value {
 pub struct ManifestPublication {
     /// Every object the manifest names.
     pub objects: usize,
-    /// Served paths of the objects the previous manifest publication did not
-    /// name, such as `/objects/sha256/<digest>.jsonl.gz`.
+    /// Served paths, relative to the origin, of the objects the previous
+    /// manifest publication did not name: `objects/sha256/<digest>.jsonl.gz`.
     pub new_objects: BTreeSet<String>,
 }
 
@@ -146,7 +146,7 @@ impl ListingRepository {
                         .as_ref()
                         .is_none_or(|prior| !prior.objects.contains_key(*sha256))
                 })
-                .map(|sha256| format!("/objects/sha256/{sha256}{}", carrier::OBJECT_SUFFIX))
+                .map(|sha256| format!("objects/sha256/{sha256}{}", carrier::OBJECT_SUFFIX))
                 .collect(),
         };
         self.publish(vec![(
