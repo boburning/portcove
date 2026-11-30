@@ -988,8 +988,9 @@ export function requireReceiptTagProtection(rulesets: readonly unknown[]) {
 }
 
 /** Observed Pages publication cutover stage (docs/design/PUBLICATION-HOSTING.md
- * section 6). Tag policies on the environment, such as the held application
- * controller's, are reported and must be preserved; they never decide a stage. */
+ * section 6). Tag policies on the environment, such as one left by the retired
+ * application controller, are reported and must be preserved; they never decide
+ * a stage. */
 type PagesCutoverStage = "legacy" | "O-H2a" | "switched" | "O-H2b" | "unrecognised";
 
 export function classifyPagesCutover(pagesValue: unknown, policiesValue: unknown) {

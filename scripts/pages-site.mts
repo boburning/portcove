@@ -53,9 +53,10 @@ export const servedMarkerCheckpoint = false;
 export const walkBound = 100_000;
 /** The existing complete Pages tree check (catalog-publish.yml). */
 export const maximumSiteBytes = 900_000_000;
-/** The held application controller's complete-site bound (design 2.1, 7.3). */
-export const heldControllerFiles = 6_000;
-export const heldControllerBytes = 256 * 1024 ** 2;
+/** The complete-site bound any future application producer must meet: the
+ * retired application controller's 6,000 files / 256 MiB (design 2.1, 7.3). */
+export const completeSiteFiles = 6_000;
+export const completeSiteBytes = 256 * 1024 ** 2;
 /** Artifact age at which the reconciler re-uploads a component (design 4.7). */
 export const refreshAfterDays = 60;
 export const artifactRetentionDays = 90;
@@ -178,19 +179,21 @@ export function siteInventory(): FileEntry[] {
     .sort(byPath);
 }
 
-/** Site bounds (design 4.1): the 900,000,000-byte Pages check and, while the held
- * application controller exists, its 6,000-file / 256 MiB complete-site bound. */
+/** Site bounds (design 4.1): the 900,000,000-byte Pages check and the
+ * 6,000-file / 256 MiB complete-site application bound (design 7.3). */
 export function checkBounds(entries: readonly FileEntry[]) {
   const files = entries.length + markerFiles.length;
   const bytes = entries.reduce((sum, [, length]) => sum + length, 0);
   if (bytes > maximumSiteBytes)
     throw new PagesStateError("PAGES_BOUND", `site is ${bytes} of ${maximumSiteBytes} bytes`);
-  // The held controller is inactive; its activation re-checks its own bound.
-  // Refusing here would stop all publication if the body window were turned
-  // off, so it is a warning (design 4.1 listed it as a refusal).
+  // No current producer composes a complete site; the `updates` producers
+  // (`app-release.yml`, `withdraw-release.yml`) publish components. A future
+  // producer composed like the retired controller must meet this bound (design
+  // 7.3). Refusing here would stop all publication if the body window were
+  // turned off, so it is a warning (design 4.1 listed it as a refusal).
   const warning =
-    files > heldControllerFiles || bytes > heldControllerBytes
-      ? `site is ${files} files and ${bytes} bytes, over the held application controller's ${heldControllerFiles} files / ${heldControllerBytes} bytes`
+    files > completeSiteFiles || bytes > completeSiteBytes
+      ? `site is ${files} files and ${bytes} bytes, over the complete-site application bound of ${completeSiteFiles} files / ${completeSiteBytes} bytes`
       : null;
   return { files, bytes, warning };
 }
@@ -3178,7 +3181,7 @@ async function main(argv: string[]) {
       }
       const bounds = writeMarkers(pointer, out);
       summary(
-        `Pages generation ${pointer.generation}: ${bounds.files} files, ${bounds.bytes} bytes (bounds ${heldControllerFiles} files, ${heldControllerBytes} bytes, ${maximumSiteBytes} bytes); walk ${state.walk.length} commits.`,
+        `Pages generation ${pointer.generation}: ${bounds.files} files, ${bounds.bytes} bytes (bounds ${completeSiteFiles} files, ${completeSiteBytes} bytes, ${maximumSiteBytes} bytes); walk ${state.walk.length} commits.`,
       );
       if (bounds.warning) summary(`::warning title=Pages bound::${bounds.warning}`);
       if (bounds.bytes > 0.7 * maximumSiteBytes)
