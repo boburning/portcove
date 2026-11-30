@@ -1,5 +1,5 @@
 {
-  "format_version": 16,
+  "format_version": 17,
   "listings": [
     {
       "id": "shipwright",
@@ -63400,6 +63400,38 @@
           }
         ]
       }
+    },
+    {
+      "id": "github-21991791",
+      "name": "Liero / OpenLiero",
+      "project_url": "https://github.com/gliptic/liero",
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/gliptic/liero/releases",
+      "summary": "A Liero implementation with replacement sounds. The upstream guide covers building it and importing original game data.",
+      "setup_url": "https://github.com/gliptic/liero/blob/a2ed03cbbabc4fd0af0ed6f1e4f37aa4b69e45fa/README.md",
+      "original_game_title": "Liero",
+      "original_game": {
+        "format_version": 1,
+        "id": "liero",
+        "evidence_urls": [
+          "https://github.com/gliptic/liero/blob/a2ed03cbbabc4fd0af0ed6f1e4f37aa4b69e45fa/README.md"
+        ],
+        "source_editions": []
+      },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "github-22654654",
+      "name": "The Need for Speed / OpenNFS1",
+      "project_url": "https://github.com/jeff-1amstudios/OpenNFS1",
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/jeff-1amstudios/OpenNFS1/releases",
+      "summary": "A C# and MonoGame remake of The Need for Speed that uses files from the original 1995 CD.",
+      "setup_url": "https://github.com/jeff-1amstudios/OpenNFS1/blob/357fe6c3314a6f5bae47e243ca553c5491ecde79/readme.md",
+      "original_game_title": "The Need for Speed",
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "gizcesi-opentricky",

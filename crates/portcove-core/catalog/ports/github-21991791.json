@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "github-21991791",
+    "origin": {
+      "project_url": "https://github.com/gliptic/liero",
+      "repository": {
+        "host": "github.com",
+        "id": "21991791"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "github-21991791",
+    "name": "Liero / OpenLiero",
+    "project_url": "https://github.com/gliptic/liero",
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/gliptic/liero/releases",
+    "summary": "A Liero implementation with replacement sounds. The upstream guide covers building it and importing original game data.",
+    "setup_url": "https://github.com/gliptic/liero/blob/a2ed03cbbabc4fd0af0ed6f1e4f37aa4b69e45fa/README.md",
+    "original_game_title": "Liero",
+    "original_game": {
+      "format_version": 1,
+      "id": "liero",
+      "evidence_urls": [
+        "https://github.com/gliptic/liero/blob/a2ed03cbbabc4fd0af0ed6f1e4f37aa4b69e45fa/README.md"
+      ],
+      "source_editions": []
+    }
+  }
+}
