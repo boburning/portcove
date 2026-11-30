@@ -6143,7 +6143,9 @@ and `gate` admits a CI completion only when its event is `push`, its branch
 is `main` and its head repository is this repository. The branch filter
 alone would also match a fork's pull request from a branch named `main`.
 Such a run is a live run like a scheduled one. The concurrency group
-collapses the many CI completions into one running and one pending batch.
+collapses the many CI completions into one running and one pending batch. A
+CI completion that `gate` will refuse gets its own throwaway concurrency
+group, so it can never replace a pending batch run.
 
 While a batch pull request is open, no scheduled or live run
 derives a new batch: it evaluates the pull request at `gate` and merges it
@@ -6717,7 +6719,9 @@ while an App's events start them like a person's. So a batch pull request is
 an ordinary pull request: its required checks and the `pull_request_target`
 `closing-inventory` check start on their own, and a merged batch starts
 `main` CI and the catalog publication that follows a green `main` run. There
-is one CI path, with no second trigger, personal token or recurring dispatch.
+is one CI path for the batch pull request, with no extra CI trigger, personal
+token or recurring dispatch. (The batch workflow itself also starts on `main`
+CI completion; see the scheduled facts batch job.)
 
 - Only `deliver` and `merge` declare the `facts-batch` environment, whose
   deployment-branch policy admits only `main`, and only they can read its

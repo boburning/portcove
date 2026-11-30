@@ -79,12 +79,20 @@ on:
 permissions:
   contents: read
 
+# A CI completion that `gate` will refuse (not a push to this repository's
+# main, such as a fork's pull request from a branch named `main`) gets its
+# own throwaway group, so it can never replace a pending batch run.
 concurrency:
-  group: listing-facts-batch
+  group: >-
+    ${{ github.event_name == 'workflow_run' &&
+    (github.event.workflow_run.event != 'push' ||
+    github.event.workflow_run.head_branch != 'main' ||
+    github.event.workflow_run.head_repository.full_name != github.repository) &&
+    format('listing-facts-batch-ignored-{0}', github.run_id) || 'listing-facts-batch' }}
   cancel-in-progress: false
 
 env:
-  # A scheduled run is never a dry run; a dispatch is one unless unchecked.
+  # A scheduled or main-CI run is never a dry run; a dispatch is one unless unchecked.
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
 
 jobs:

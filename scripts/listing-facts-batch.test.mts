@@ -2664,10 +2664,19 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   assert.equal(dispatch.inputs.dry_run!.default, true);
   assert.equal(dispatch.inputs.dry_run!.type, "boolean");
   assert.deepEqual(workflow.permissions, { contents: "read" });
-  assert.deepEqual(workflow.concurrency, {
-    group: "listing-facts-batch",
-    "cancel-in-progress": false,
-  });
+  // One shared group for every run gate can admit; a CI completion gate will
+  // refuse gets a throwaway group so it cannot replace a pending batch run.
+  assert.equal(workflow.concurrency["cancel-in-progress"], false);
+  const group = workflow.concurrency.group;
+  assert.match(group, /\|\| 'listing-facts-batch' \}\}$/u);
+  for (const clause of [
+    "github.event_name == 'workflow_run'",
+    "github.event.workflow_run.event != 'push'",
+    "github.event.workflow_run.head_branch != 'main'",
+    "github.event.workflow_run.head_repository.full_name != github.repository",
+    "format('listing-facts-batch-ignored-{0}', github.run_id)",
+  ])
+    assert.ok(group.includes(clause), clause);
   const enabled = "vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true'";
   const dryRun = "github.event_name == 'workflow_dispatch' && inputs.dry_run";
   // Every job is gated: by the variable, or (read-only jobs) by a dry-run dispatch.

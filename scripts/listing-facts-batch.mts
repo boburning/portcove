@@ -2179,7 +2179,7 @@ export const reproductionBatchRequests = reproductionHourlyRequests / reproducti
  * alphabet is never starved by newer ones: each batch lands the oldest
  * waiting entries, and every carried entry lands within its queue position
  * divided by one batch's entries. The rest is carried: each keeps its
- * baseline entry (or stays absent when it is new), so the next scheduled run
+ * baseline entry (or stays absent when it is new), so the next batch run
  * derives it again, reusing its inspection receipts (`waiting` returned,
  * saved as the worker state's `carried`), and a later batch lands it.
  * Carried work is never dropped and never reported complete
@@ -2758,7 +2758,7 @@ export function stopIssueBody(condition: StopCondition, runUrl: string) {
       : []),
     "The job does nothing while any issue titled `" +
       stopIssuePrefix +
-      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next scheduled run continue. A recurrence reopens this same issue.",
+      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next batch run continue. A recurrence reopens this same issue.",
   ].join("\n");
 }
 /** The freshness alert body; the alert does not stop the job, whose next batch is the remedy. */
