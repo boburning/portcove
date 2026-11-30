@@ -5542,6 +5542,133 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   );
 });
 
+void test("offline listing reprojection loads fresh provider proof from the previous policy checkpoint", async () => {
+  const h = harness();
+  const listing = {
+    id: "description",
+    name: "Original listing name",
+    project_url: "https://github.com/owner/shared",
+  };
+  const catalog = { ports: [], listings: [listing] };
+  const [source] = catalogObservationSources(catalog).sources;
+  assert.ok(source);
+  const first = await advanceCatalogObservations(catalog, null, h.options);
+  assert.deepEqual(first.report.completed_source_keys, [source.key]);
+  const before = first.checkpoint.sources[source.key]!;
+  const previousHash = observationHash(before.last_complete_config);
+  const previousProof = structuredClone(h.states.get(previousHash));
+
+  h.advanceClock(1000);
+  const updated = { ...catalog, listings: [{ ...listing, name: "Corrected listing name" }] };
+  const requestCount = h.network.length;
+  const differentClock = structuredClone(previousProof);
+  assert.ok(isRecord(differentClock) && isRecord(differentClock.last_complete));
+  assert.ok(isRecord(differentClock.last_complete.observation));
+  differentClock.last_complete.observation.completed_at = new Date(
+    Date.parse(before.completed_at!) + 1,
+  ).toISOString();
+  const rejected = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => (observationHash(config) === previousHash ? differentClock : null),
+  });
+  assert.deepEqual(rejected.report.completed_source_keys, []);
+  assert.deepEqual(rejected.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const unreadable = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => {
+      if (observationHash(config) === previousHash) throw new SyntaxError("optional proof is torn");
+      return null;
+    },
+  });
+  assert.deepEqual(unreadable.report.completed_source_keys, []);
+  assert.deepEqual(unreadable.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const differentCollection = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    config: {
+      ...h.options.config,
+      budget: { ...h.options.config.budget, pages_per_collection: 1 },
+    },
+    offlinePolicyOnly: true,
+  });
+  assert.deepEqual(differentCollection.report.completed_source_keys, []);
+  assert.deepEqual(differentCollection.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const cancellation = new AbortController();
+  const cancelled = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    signal: cancellation.signal,
+    load: async (config) => {
+      if (observationHash(config) === previousHash) cancellation.abort();
+      return h.options.load(config);
+    },
+  });
+  assert.deepEqual(cancelled.report.completed_source_keys, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const interrupted = await advanceCatalogObservations(updated, cancelled.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    export: async () => {
+      throw new ObservationFailure("budget", "fixture handoff deferred");
+    },
+  });
+  assert.deepEqual(interrupted.report.completed_source_keys, []);
+  assert.deepEqual(
+    interrupted.report.failures.map(({ rule }) => rule),
+    ["budget"],
+  );
+  assert.equal(h.states.size, 2);
+  assert.equal(h.network.length, requestCount);
+
+  const replay = await advanceCatalogObservations(updated, interrupted.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+  });
+  assert.deepEqual(replay.report.failures, []);
+  assert.deepEqual(replay.report.completed_source_keys, [source.key]);
+  assert.equal(replay.report.requests, 0);
+  assert.equal(h.network.length, requestCount);
+  const after = replay.checkpoint.sources[source.key]!;
+  assert.notEqual(after.completed_scope_sha256, before.completed_scope_sha256);
+  assert.notEqual(observationHash(after.last_complete_config), previousHash);
+  assert.equal(after.last_complete_facts_sha256, before.last_complete_facts_sha256);
+  assert.equal(after.freshness_observed_at, before.freshness_observed_at);
+  assert.equal(after.completed_at, before.completed_at);
+  assert.equal(after.next_due_at, before.next_due_at);
+  assert.deepEqual(h.states.get(previousHash), previousProof);
+
+  const currentHash = observationHash(after.last_complete_config);
+  const olderDestination = structuredClone(h.states.get(currentHash));
+  assert.ok(isRecord(olderDestination) && isRecord(olderDestination.last_complete));
+  assert.ok(isRecord(olderDestination.last_complete.observation));
+  const olderObservation = olderDestination.last_complete.observation;
+  for (const field of ["validation_started_at", "started_at", "completed_at"]) {
+    const clock = olderObservation[field];
+    if (typeof clock === "string")
+      olderObservation[field] = new Date(Date.parse(clock) - 1).toISOString();
+  }
+  const staleDestination = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => (observationHash(config) === currentHash ? olderDestination : null),
+  });
+  assert.deepEqual(staleDestination.report.completed_source_keys, []);
+  assert.equal(staleDestination.checkpoint.sources[source.key]!.completed_at, before.completed_at);
+  assert.equal(h.network.length, requestCount);
+});
+
 void test("only comparable completed GitHub facts count as material changes", async () => {
   const h = harness();
   const listing = { id: "mixed-description", project_url: "https://github.com/owner/shared" };

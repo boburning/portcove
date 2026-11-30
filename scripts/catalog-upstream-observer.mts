@@ -1113,12 +1113,15 @@ export async function advanceCatalogObservations(
         if (
           offlinePolicyOnly &&
           ((source.provider ?? "github") !== "github" ||
-            listingOnly(source) ||
             source.ports.some((port) => port.original_source_family) ||
             !progress?.repository_id ||
             progress.completed_scope_sha256 === null ||
             progress.completed_scope_sha256 === scopeBinding(source) ||
-            progress.exception_key !== null ||
+            (progress.exception_key !== null &&
+              !(
+                listingOnly(source) &&
+                ["budget", "cancelled"].includes(progress.exception_rule ?? "")
+              )) ||
             freshnessExpired(progress))
         )
           return false;
@@ -2797,6 +2800,7 @@ export async function advanceCatalogObservations(
         return selection.release_ids;
       };
       failureStage = "acquiring the source checkpoint lock";
+      let deferredPreviousProof = false;
       const result = await options.withSourceLock(config, async () => {
         failureStage = "loading the source checkpoint";
         const retainedSource = decodeStoredObserverCheckpoint(
@@ -2804,6 +2808,62 @@ export async function advanceCatalogObservations(
           deadline,
           now,
         );
+        const currentEvidence =
+          isRecord(retainedSource) && isRecord(retainedSource.last_complete)
+            ? retainedSource.last_complete.observation
+            : null;
+        const canReplayCurrent =
+          !descriptive ||
+          !retainedListingCompletion ||
+          retainedSource == null ||
+          (isRecord(currentEvidence) &&
+            currentEvidence.facts_sha256 === retainedListingCompletion.facts_sha256 &&
+            currentEvidence.completed_at === retainedListingCompletion.completed_at &&
+            (currentEvidence.validation_started_at ?? currentEvidence.completed_at) ===
+              retainedListingCompletion.observed_at);
+        if (offlinePolicyOnly && !canReplayCurrent) return null;
+        const previousConfig = progress.last_complete_config;
+        const previousListingPolicy =
+          retainedSource == null &&
+          descriptive &&
+          freshOfflineCandidate &&
+          retainedListingCompletion &&
+          progress.exception_key === null &&
+          previousConfig?.format === 2 &&
+          config.format === 2 &&
+          progress.current_config &&
+          observationHash(progress.current_config) === observationHash(previousConfig) &&
+          previousConfig.policy_input_sha256 !== config.policy_input_sha256 &&
+          observationHash({
+            ...previousConfig,
+            policy_input_sha256: config.policy_input_sha256,
+          }) === configHash
+            ? {
+                config: previousConfig,
+                load: async () => {
+                  try {
+                    return decodeStoredObserverCheckpoint(
+                      await options.load(previousConfig),
+                      deadline,
+                      now,
+                    );
+                  } catch {
+                    // An unreadable optional proof must not replace the current source state.
+                    if (options.signal?.aborted)
+                      throw new ObservationFailure("cancelled", "Listing proof replay cancelled");
+                    if (now() >= deadline)
+                      throw new ObservationFailure(
+                        "budget",
+                        "Listing proof replay budget exhausted",
+                      );
+                    return null;
+                  }
+                },
+                factsSha256: retainedListingCompletion.facts_sha256,
+                observedAt: retainedListingCompletion.observed_at,
+                completedAt: retainedListingCompletion.completed_at,
+              }
+            : null;
         // The configured config also binds the scheduled artifact consumer.
         // Start a fresh provider attempt when its committed selection inputs move.
         const priorSource =
@@ -2844,7 +2904,8 @@ export async function advanceCatalogObservations(
           ...(options.sleep ? { sleep: options.sleep } : {}),
           now,
           catalogIds,
-          reprojectFreshFacts: offlinePolicyOnly ? "only" : reprojectFreshFacts,
+          reprojectFreshFacts: offlinePolicyOnly ? "only" : reprojectFreshFacts && canReplayCurrent,
+          ...(previousListingPolicy ? { previousListingPolicy } : {}),
           reuseValidatedPages: true,
           admitRequest: admitSourceRequest,
           observeResponse,
@@ -2862,6 +2923,12 @@ export async function advanceCatalogObservations(
             );
           },
         });
+        deferredPreviousProof =
+          previousListingPolicy !== null &&
+          sourceRequests === 0 &&
+          (result.report.transition === "deferred" ||
+            ["budget", "cancelled"].includes(result.report.exception?.rule ?? ""));
+        if (deferredPreviousProof) return result;
         if (offlinePolicyOnly && result.report.transition === "deferred") {
           failureStage = "releasing the source checkpoint lock";
           return result;
@@ -3111,7 +3178,12 @@ export async function advanceCatalogObservations(
         return result;
       });
       failureStage = "recording the source result";
-      if (offlinePolicyOnly && result.report.transition === "deferred") continue;
+      if (
+        !result ||
+        deferredPreviousProof ||
+        (offlinePolicyOnly && result.report.transition === "deferred")
+      )
+        continue;
       if (result.report.exception) {
         if (
           result.report.exception.rule === "budget" &&
