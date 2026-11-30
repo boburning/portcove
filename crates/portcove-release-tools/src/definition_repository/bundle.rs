@@ -82,7 +82,42 @@ pub(super) struct ListingRevision {
     pub withdrawn_ids: BTreeSet<String>,
 }
 
+/// A listing carrier this publisher signs: the legacy and compact bodies and,
+/// in phase 2, the chunked manifest. The manifest is never pruned by the body
+/// window, so the floor ledger keeps describing only the two body carriers.
+pub(super) fn is_listing_carrier(target: &str) -> bool {
+    portcove_listing_carrier::is_listing_target(target)
+        || target == portcove_listing_carrier::manifest::MANIFEST_TARGET
+}
+
+/// The listing facts of a chunked manifest. Its identity is the digest of its
+/// canonical bytes: a manifest carries no single decoded directory, so a
+/// revision seen on the manifest and on a body carrier never compares equal
+/// and the shared revision map refuses it as equivocation (design 3.2).
+fn manifest_revision(raw: &[u8]) -> Result<ListingRevision> {
+    use portcove_listing_carrier::manifest::{MAX_MANIFEST_BYTES, Stream, decode_manifest};
+    if raw.is_empty() || raw.len() > MAX_MANIFEST_BYTES {
+        return invalid("listing manifest outside its byte bound");
+    }
+    let manifest =
+        decode_manifest(raw).map_err(|error| TufRepositoryError::Invalid(error.to_string()))?;
+    if manifest.to_canonical_bytes() != raw {
+        return invalid("listing manifest is not canonical");
+    }
+    Ok(ListingRevision {
+        revision: manifest.listing_revision,
+        decoded_sha256: sha(raw),
+        listing_count: manifest.stream(Stream::Descriptive).records,
+        withdrawn_ids: collect_listing_withdrawals(
+            manifest.withdrawn_ids.iter().map(|id| Some(id.as_str())),
+        )?,
+    })
+}
+
 pub(super) fn listing_revision(target: &str, raw: &[u8]) -> Result<ListingRevision> {
+    if target == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+        return manifest_revision(raw);
+    }
     if !portcove_listing_carrier::is_listing_target(target)
         || raw.is_empty()
         || raw.len() > portcove_listing_carrier::MAX_BYTES
@@ -307,6 +342,7 @@ pub(super) fn check_legacy_successor(prior: &[u8], proposal: &[u8], compact: &[u
 pub(super) struct ListingTargets {
     pub legacy: Option<ListingRevision>,
     pub compact: Option<ListingRevision>,
+    pub manifest: Option<ListingRevision>,
 }
 
 pub(super) fn listing_targets(files: &Files) -> Result<ListingTargets> {
@@ -331,7 +367,27 @@ pub(super) fn listing_targets(files: &Files) -> Result<ListingTargets> {
             return invalid("listing carrier revision or equivalent decoded identity differs");
         }
     }
-    Ok(ListingTargets { legacy, compact })
+    let manifest = inspect(portcove_listing_carrier::manifest::MANIFEST_TARGET)?;
+    if let Some(manifest) = &manifest {
+        // Phase 2 coexistence: compact still serves every released reader, and
+        // the manifest always carries the higher, distinct revision and every
+        // compact withdrawal (design 3.2).
+        let compact = compact.as_ref().ok_or_else(|| {
+            TufRepositoryError::Invalid("listing manifest requires its compact carrier".into())
+        })?;
+        if manifest.revision <= compact.revision
+            || !compact.withdrawn_ids.is_subset(&manifest.withdrawn_ids)
+        {
+            return invalid(
+                "listing manifest must exceed the compact revision and keep its withdrawals",
+            );
+        }
+    }
+    Ok(ListingTargets {
+        legacy,
+        compact,
+        manifest,
+    })
 }
 
 pub(super) fn checked_cover_checkpoint(files: &Files) -> Result<Option<(&[u8], String)>> {

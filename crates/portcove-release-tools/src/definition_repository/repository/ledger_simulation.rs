@@ -197,6 +197,7 @@ fn listings(floors: &HistoricalRevisionFloors, proposal: &[(&str, Vec<u8>)]) -> 
             .as_ref()
             .map(|(floor, body)| (floor, body.as_slice())),
         floors.compact_listing.as_ref(),
+        floors.manifest_listing.as_ref(),
     )
 }
 
@@ -510,4 +511,128 @@ fn a_lowered_entry_cannot_replace_the_latest_legacy_body_after_the_cutover() {
 #[test]
 fn a_lowered_entry_cannot_replace_the_latest_compact_body_after_a_legacy_return() {
     latest_named_body_is_required(&legacy_return(), COMPACT_TARGET, LEGACY_TARGET);
+}
+
+/// Design 3.2: a proposed carrier may reuse a historical listing revision only
+/// with that revision's exact identity, so a compact successor cannot take a
+/// revision a manifest already published (or the reverse).
+#[test]
+fn a_proposed_carrier_cannot_reuse_a_revision_another_carrier_published() {
+    let withdrawn: Vec<String> = Vec::new();
+    let legacy_body = legacy(3, &withdrawn, "r3");
+    let mut floors = HistoricalRevisionFloors::default();
+    // Revision 9 was published by a manifest: its identity is the manifest digest.
+    floors.listing_revisions.insert(9, "f".repeat(64));
+    floors.listing_revisions.insert(3, sha(&legacy_body));
+    let proposal = |compact_revision: u64| {
+        [
+            (LEGACY_TARGET.to_owned(), legacy_body.clone()),
+            (
+                COMPACT_TARGET.to_owned(),
+                compact(compact_revision, &withdrawn, "next", 6),
+            ),
+        ]
+        .into_iter()
+        .collect::<Files>()
+    };
+    let failure = floors
+        .check_proposed_revisions(&proposal(9))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        failure.contains("already published by another carrier"),
+        "{failure}"
+    );
+    floors.check_proposed_revisions(&proposal(10)).unwrap();
+    // Legacy and compact at one revision decode to the same bytes, as today.
+    floors
+        .check_proposed_revisions(
+            &[(LEGACY_TARGET.to_owned(), legacy_body.clone())]
+                .into_iter()
+                .collect::<Files>(),
+        )
+        .unwrap();
+}
+
+/// History verification of the manifest carrier (design 3.2, 6.1): consecutive
+/// policy versions may name the same manifest; the floor rises with the newest
+/// manifest; a body carrier revision that a manifest published equivocates;
+/// a pruned manifest body is missing, never ledger-backed.
+#[test]
+fn history_observes_the_manifest_as_its_own_unpruned_carrier() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let withdrawn: Vec<String> = Vec::new();
+    let rows = [json!({"id": "row", "name": "Manifest"})];
+    let manifest = |revision: u64| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: 15,
+                issued_at: 1,
+                withdrawn_ids: &withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let body = |revision: u64| legacy(revision, &withdrawn, "r3");
+    let publication = |version: u64, compact_revision: u64, manifest_revision: Option<u64>| {
+        let mut bodies = vec![
+            (LEGACY_TARGET, body(3)),
+            (
+                COMPACT_TARGET,
+                compact(
+                    compact_revision,
+                    &withdrawn,
+                    &format!("r{compact_revision}"),
+                    6,
+                ),
+            ),
+        ];
+        if compact_revision == 3 {
+            bodies[1].1 = compact(3, &withdrawn, "r3", 6);
+        }
+        if let Some(revision) = manifest_revision {
+            bodies.push((MANIFEST_TARGET, manifest(revision)));
+        }
+        Publication { version, bodies }
+    };
+    let history = vec![
+        publication(1, 3, None),
+        publication(2, 3, Some(9)),
+        // The next version names the exact same manifest.
+        publication(3, 3, Some(9)),
+        publication(4, 10, Some(11)),
+    ];
+    let files = tree(&history, |_, _| true);
+    let (_, floors) = verify(&history, &files, None).unwrap();
+    let floor = floors.manifest_listing.as_ref().unwrap();
+    assert_eq!(floor.revision, 11);
+    assert_eq!(floor.decoded_sha256, sha(&manifest(11)));
+    assert_eq!(floors.compact_listing.as_ref().unwrap().revision, 10);
+    floors.check_ledger_floors().unwrap();
+
+    // A compact that reuses the manifest's revision 11 equivocates.
+    let mut collided = history.clone();
+    collided.push(publication(5, 11, Some(12)));
+    let files = tree(&collided, |_, _| true);
+    let failure = verify(&collided, &files, None).err().unwrap().to_string();
+    assert!(failure.contains("equivocates"), "{failure}");
+
+    // Manifest bodies are never pruned: one absent from the tree is missing,
+    // even when a ledger is supplied.
+    let files = tree(&history, |target, _| target != MANIFEST_TARGET);
+    let ledger = Ledger::parse(
+        &listing_floor_ledger::next(&Recorder::default(), None)
+            .unwrap()
+            .0,
+    )
+    .unwrap();
+    let failure = verify(&history, &files, Some(&ledger))
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(failure.contains("missing"), "{failure}");
 }

@@ -1170,7 +1170,37 @@ Not yet covered by this reader:
 
 - the listing safety floor (design PR SF), so a fallback to bundled behaves
   like the compact fallback today;
-- the publisher and its signer checks (design PR 6).
+- the publisher's `--manifest` preparation, `objects/` overlay,
+  `--return-to-compact` and rehearsal (design PR 6, #9700).
+
+**Signer and history rules for the manifest (#9700, part 1).** The release
+tools already treat `catalog.manifest.json` as a listing carrier, inert until a
+publication names it:
+
+- **Reading it.** It is read under `MAX_MANIFEST_BYTES`, must be canonical, and
+  its identity is the digest of its bytes. It joins the shared revision map, so
+  a revision seen on the manifest and on a body carrier is refused as
+  equivocation.
+- **Beside compact.** It requires compact, carries a revision above compact's,
+  and keeps every compact withdrawal. Once a manifest is published, a changed
+  compact must also exceed the manifest floor (every changed carrier takes a
+  revision above all carriers). Otherwise a reader that adopted the manifest
+  and falls back to compact would refuse it as a rollback.
+- **After publication.** Its floor rises monotonically with its withdrawals. A
+  return to compact must exceed the last manifest revision and keep every
+  manifest withdrawal.
+- **Pruning.** Manifest bodies are never pruned by the body window, so the
+  floor ledger keeps describing only legacy and compact. Every manifest body
+  therefore stays in the served tree: about 300 KB a day at today's size and up
+  to about 1.6 MB a day at ten times. Design 6.1 keeps only the current and
+  previous body of each live carrier, so a manifest window and ledger support
+  are required before activation (#9700).
+- **Prior bound.** The prior tree's manifest is authenticated under
+  `MAX_MANIFEST_BYTES`, not the 65,536-byte policy bound, so a published
+  manifest above 64 KiB does not stop later runs.
+- **History checkpoints.** While a schema-1 history checkpoint is active, a
+  manifest is refused, because adding a carrier needs the schema-2 checkpoint
+  (design 6.5).
 
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
