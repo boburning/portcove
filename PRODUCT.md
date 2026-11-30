@@ -23,9 +23,11 @@ ports (decompilations, recompilations, engine recreations) found, installed,
 updated and launched from one local library, without learning each project's
 own setup.
 
-They usually sit at a desk with mouse and keyboard. Controller and handheld
-use (1280×800, such as a Steam Deck) are fully supported secondary settings,
-not afterthoughts.
+They usually sit at a desk with mouse and keyboard. Controller input and a
+1280×800 handheld-sized window are secondary settings that design must serve
+fully: keyboard, mouse and controller have capability parity, and 1280×800 is
+a design reference size. Steam Deck/SteamOS itself is unqualified for the
+initial beta ([compatibility boundary](docs/DESIGN-SYSTEM.md#compatibility-and-qualification-boundary)).
 
 **Secondary:** port authors, integration writers and catalog contributors, who
 use the CLI, integration docs and the public catalog. They are not the audience
@@ -53,7 +55,7 @@ working through updates without losing progress
 - Upstream-first: Portcove prefers official packages and each project's
   supported setup, and describes launch-only, existing-installation and fully
   managed routes by what each actually offers.
-- Local-first and honest: no analytics, telemetry, mandatory accounts or paid
+- Local-first: no analytics, telemetry, mandatory accounts or paid
   inference, and no redistribution of copyrighted game data.
 
 ## Operating Context

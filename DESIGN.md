@@ -14,6 +14,7 @@ colors:
   ready-green-text: "#9bcfb3"
   caution-amber-text: "#edcf88"
   danger-red-text: "#ef8179"
+  danger-red-strong: "#f9d8d5"
   graphite: "#17191d"
   graphite-navigation: "#131519"
   graphite-elevated: "#202328"
@@ -36,9 +37,10 @@ colors:
 typography:
   display:
     fontFamily: "Geist Variable, Aptos, Segoe UI Variable, Segoe UI, system-ui, sans-serif"
-    fontSize: "3.25rem"
+    fontSize: "2.25rem"
     fontWeight: 600
     lineHeight: 0.9
+    letterSpacing: "-0.08em"
   headline:
     fontFamily: "Geist Variable, Aptos, Segoe UI Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1.875rem"
@@ -66,6 +68,11 @@ typography:
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.4
+  label-strong:
+    fontFamily: "Geist Variable, Aptos, Segoe UI Variable, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 600
+    lineHeight: 1.4
   mono:
     fontFamily: "JetBrains Mono, Cascadia Code, SFMono-Regular, Consolas, monospace"
     fontSize: "0.875rem"
@@ -90,7 +97,7 @@ components:
   button-default:
     backgroundColor: "{colors.graphite-raised}"
     textColor: "{colors.bone-text}"
-    typography: "{typography.label}"
+    typography: "{typography.label-strong}"
     rounded: "{rounded.sm}"
     padding: "0 14px"
     height: "40px"
@@ -99,7 +106,7 @@ components:
   button-primary:
     backgroundColor: "{colors.play-red}"
     textColor: "{colors.bone-text}"
-    typography: "{typography.label}"
+    typography: "{typography.label-strong}"
     rounded: "{rounded.sm}"
     padding: "0 14px"
     height: "40px"
@@ -134,7 +141,8 @@ components:
     rounded: "{rounded.md}"
     padding: "4px 8px"
   button-destructive:
-    textColor: "{colors.danger-red-text}"
+    textColor: "{colors.danger-red-strong}"
+    typography: "{typography.label-strong}"
     rounded: "{rounded.sm}"
     padding: "0 14px"
     height: "40px"
@@ -159,9 +167,10 @@ in `apps/desktop/src/styles/tokens.css` stay normative; where this file and
 that stylesheet disagree, the stylesheet wins and this file needs a refresh.
 Behavioral and composition contracts live in
 [DESIGN-SYSTEM](docs/DESIGN-SYSTEM.md), [THEME](docs/THEME.md) and
-[Integrated UI design](docs/INTEGRATED-UI-DESIGN.md). The public catalog site
-(`scripts/public-catalog/catalog.css`) uses a reduced subset of the same
-graphite neutrals and Geist type.
+[Integrated UI design](docs/INTEGRATED-UI-DESIGN.md); THEME owns the semantic
+color roles. The public catalog site (`scripts/public-catalog/catalog.css`)
+defines its own small graphite palette with Geist type and is not covered by
+these tokens.
 
 ## Overview
 
@@ -169,15 +178,16 @@ graphite neutrals and Geist type.
 
 Portcove is a tidy shelf of games in graphite and warm controller plastic.
 Surfaces are calm, dark and close in value, so the cover art and the game's
-next action carry the screen. Four console colors exist, and each has one job:
-red means Play, blue means selection and links, gold means keyboard or
-controller focus, green means checked readiness. Color never decorates.
+next action carry the screen. Four console color families carry meaning, never
+decoration: red for the signature action and for failure, blue for selection
+and information, gold for focus and warnings, green for success and checked
+readiness.
 
-Controls feel physical but restrained. Buttons sit flat with a hairline top
-highlight, lift slightly on raised surfaces and press down one pixel when
-clicked. Nothing glows. Density is that of a desktop tool: 14px body text,
-40px controls and a fixed sidebar, enlarging through the native size
-preference rather than separate layouts.
+Controls feel physical but restrained. Buttons carry a small drop shadow and
+press down one pixel into an inset shadow when clicked. Nothing glows. Density
+is that of a desktop tool: 14px body text, 40px controls and a sidebar that
+narrows with the window, enlarging through the native size preference rather
+than separate layouts.
 
 The dark theme is the default identity. The light theme is warm
 controller-plastic gray with graphite text, never pure white paper. Both
@@ -186,9 +196,9 @@ themes carry the same roles and contrast qualifications.
 **Key Characteristics:**
 
 - Graphite dark and warm-plastic light themes with identical roles.
-- Four meaning colors: Play red, selection cobalt, focus gold, ready green.
+- Four meaning color families: red, blue, gold and green, as THEME assigns them.
 - Whole-image 2:3 cover frames with metadata outside the artwork.
-- Tactile flat controls: hairline highlight, one-pixel press, no glow.
+- Tactile controls: small drop shadow, one-pixel press, no glow.
 - One sans family (Geist) at two weights, plus a monospace for paths and codes.
 - Lucide line icons at 16px beside labels.
 
@@ -199,15 +209,18 @@ meaning.
 
 ### Primary
 
-- **Play Red** (play-red): the Play button and other single signature actions.
-  Hover darkens to Play Red Hover; press darkens to Play Red Pressed. The
-  brighter Signal Red appears only in motifs and the favorite heart.
+- **Play Red** (play-red): the signature primary action (Play, Install or
+  Apply). Hover darkens to Play Red Hover; press darkens to Play Red Pressed.
+- **Signal Red** (signal-red): the base red. In the dark theme it is the danger
+  border on destructive buttons and invalid fields, and a decorative motif
+  color. The favorite heart uses lighter red tints, not Signal Red.
 
 ### Secondary
 
 - **Selection Cobalt** (selection-cobalt): selected state, the current
   navigation destination, active segmented choice, text selection and the
-  hover border on default buttons. Its subtle tint backs selected items.
+  hover border on default buttons. Its subtle tint backs selected items. Blue
+  also marks informational, staged and running facts.
 - **Link Sky** (link-sky): links and selected-item text on dark surfaces;
   Plastic Link replaces it in the light theme.
 
@@ -215,6 +228,8 @@ meaning.
 
 - **Focus Gold** (focus-gold): a 3px outline at 3px offset around anything
   with keyboard or controller focus. Plastic Focus is the light-theme value.
+  Gold also carries warning facts (attention, setup, available updates) as
+  tinted text, and rare emphasis.
 - **Ready Green** (ready-green): checked readiness ("Ready to play") and other
   confirmed success, shown quietly as tinted text with an icon.
 
@@ -239,8 +254,10 @@ Danger Red Text) on near-black tinted backgrounds, never full-strength fills.
 
 ### Named Rules
 
-**The Four Jobs Rule.** Red is Play, blue is selection, gold is focus, green is
-checked readiness. A new use of any of them needs a meaning, not a mood.
+**The Role Colors Rule.** Red is the signature action and failure, blue is
+selection and information, gold is focus and warning, green is success and
+checked readiness. THEME owns this table; a new use needs one of these
+meanings, not a mood.
 
 **The Quiet Readiness Rule.** Success is quiet green text with an icon. It
 never becomes a filled green button or banner competing with Play.
@@ -262,8 +279,8 @@ on headings, not from weight contrast.
 
 ### Hierarchy
 
-- **Display** (600, 3.25rem, 0.9): lettering inside generated fallback
-  artwork only; not a page heading.
+- **Display** (600, up to 2.25rem, 0.9, -0.08em): generated initials inside
+  fallback artwork only, sized to the frame; not a page heading.
 - **Headline** (600, 1.875rem, 1.2, -0.035em): page titles such as
   "Your library".
 - **Title** (600, 1.375rem, 1.15, -0.025em): section headings (h2).
@@ -287,39 +304,43 @@ forced left-to-right direction. Ordinary messages about paths do not.
 
 ## Layout
 
-- **Shell:** a fixed 12rem sidebar (Library, Discover, Activity, then
-  Collections, then library location and Settings at the foot), a top bar with
-  breadcrumb and the command search, and one scrolling workspace. Below
-  65rem the sidebar collapses to a 4.75rem icon rail; below 42rem it becomes a
-  navigation sheet.
+- **Shell:** a 12rem sidebar (Library, Discover, Activity, then Collections,
+  then library location and Settings at the foot), a top bar with breadcrumb
+  and the command search, and one scrolling workspace. The shell responds to
+  the app window's width: between 47.5rem and 56.25rem the sidebar narrows to
+  10.25rem; at 47.5rem or less (with a viewport of at least 672px) it becomes a
+  60px icon rail; below 42rem navigation moves into a sheet.
 - **Workspace:** content is capped at 100rem. Reading and form columns are
   constrained inside it; the scrollbar stays at the workspace edge.
-- **Detail panel:** game details use a 32rem detail width beside or above
-  bounded artwork.
 - **Collection:** covers sit in an auto-filling grid of 2:3 frames with title,
   port name and status/action rows beneath. A compact Rows view shares the
   same status, focus and action variants.
 - **Spacing:** a 4px base (4, 8, 12, 16, 20, 24, 32, 40, 48). Page headers
   take 20px below; toolbars and filters use 8 to 12px gaps.
-- **Breakpoints:** 360px, 480px, 42rem, 65rem and 75rem, plus a 1280×800
-  handheld reference size.
+- **Breakpoints:** window container widths of 47.5rem and 56.25rem drive the
+  shell; viewport queries at 360px, 480px, 672px, 42rem, 65rem (brand lockup
+  and some controls) and 75rem adjust details. 1280×800 is a design reference
+  size.
 
 ## Elevation & Depth
 
 Depth is mostly tonal: each surface step is a slightly lighter graphite.
-Shadows are reserved and physical rather than atmospheric.
+Shadows are few and physical rather than atmospheric.
 
 ### Shadow Vocabulary
 
+- **Button** (Tailwind `shadow-sm`): the small drop shadow on default and
+  primary buttons at rest.
 - **Control** (`box-shadow: 0 1px 0 rgba(245, 243, 238, 0.06)`): a hairline
-  top highlight on controls at rest.
+  top highlight on small icon badges.
 - **Raised** (`box-shadow: 0 1px 0 rgba(245, 243, 238, 0.06), 0 5px 14px rgba(0, 0, 0, 0.18)`):
   lifted cards and grouped controls.
 - **Floating** (`box-shadow: 0 22px 70px rgba(0, 0, 0, 0.42)`): dialogs,
-  menus, popovers, tooltips and the command palette only.
+  menus, popovers, tooltips, the command palette, and Discover/collection art
+  under the pointer.
 - **Pressed** (`box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3)`): the active
   state of a button, paired with a 1px downward shift.
-- **Cover hover** (`box-shadow: 0 13px 26px rgb(0 0 0 / 33.3%)`): a library
+- **Cover hover** (`box-shadow: 0 13px 26px rgb(0 0 0 / 33.3%)`): a Library
   cover under the pointer, with a soft blue-gray border.
 
 Light-theme values swap to white highlights and softer graphite shadows.
@@ -329,14 +350,14 @@ Light-theme values swap to white highlights and softer graphite shadows.
 **The No Glow Rule.** Depth comes from tone, a hairline highlight or a cast
 shadow. No colored glows, neon outlines or blurred color halos.
 
-**The Floating Means Overlay Rule.** The Floating shadow belongs only to
-content that sits above the workspace.
+**The Rare Float Rule.** The Floating shadow belongs to overlays and hovered
+Discover/collection art. Ordinary panels and cards never use it.
 
 ## Shapes
 
 Gently rounded, never pill-shaped except for status dots and counts. Buttons
-use 6px corners; inputs, chips and navigation items use 8px; cover frames use
-10px; panels and filter groups use 12px. Cover frames are fixed 2:3 with the whole image
+use 6px corners; inputs, chips and navigation items use 8px; Library cover
+frames use 10px; Discover/collection art, panels and filter groups use 12px. Cover frames are fixed 2:3 with the whole image
 contained, never cropped to fill. Borders are 1px seams; the selected tab and
 selected button add a 2px underline in their own text color. Disclosure
 summaries use a small drawn chevron that rotates on open.
@@ -351,15 +372,16 @@ Tactile and restrained: flat, hairline-lit, one-pixel press.
   14px horizontal padding, label type at 600.
 - **Default:** Graphite Raised fill with a Seam Border; on hover the border
   turns Selection Cobalt and the fill steps to Graphite Hover.
-- **Primary (Play):** Play Red fill and border with a leading play icon;
-  darker red on hover and press.
+- **Primary:** Play Red fill and border for the signature action (Play,
+  Install or Apply); Play adds a leading play icon. Darker red on hover and
+  press.
 - **Selected:** Selection Cobalt Subtle fill, Link Sky text and a 2px
   underline in the text color; used for segmented choices such as
   Covers / Rows.
 - **Outline, Ghost, Secondary:** quieter variants for toolbars, card menus and
   secondary actions.
-- **Destructive:** a tinted red fill with red-tint text that turns solid red
-  on hover. It is visibly distinct from Play.
+- **Destructive:** a 20% red tint with a red border and pale red text, turning
+  solid red with light text on hover. It is visibly distinct from Play.
 - **Focus:** a 3px Focus Gold outline at 3px offset, also shown under
   controller input. Forced-colors mode uses the system Highlight.
 - **Disabled / Busy:** muted fill and text at 70% opacity; busy buttons are
@@ -376,14 +398,14 @@ Tactile and restrained: flat, hairline-lit, one-pixel press.
 
 ### Cards / Containers
 
-- **Cover card:** a 2:3 frame with 10px corners, a Graphite Raised backing
-  and a faint blue-gray border.
+- **Cover card:** a 2:3 frame (10px corners in Library, 12px in Discover and
+  collections), a Graphite Raised backing and a faint blue-gray border.
   The favorite and overflow buttons sit as round dark discs in the top
   corners. Title, port name and the status/action row sit below the art.
 - **Panels:** 12px corners, a Seam Border, Graphite Elevated fill and 20px
   padding.
-- **Missing artwork:** an empty frame with a centered controller icon; never
-  invented art.
+- **Missing artwork:** a controller-icon placeholder or generated initials on
+  a neutral tile; never another game's image.
 
 ### Inputs / Fields
 
@@ -399,7 +421,7 @@ Tactile and restrained: flat, hairline-lit, one-pixel press.
 
 - **Sidebar:** body-size labels with 16px Lucide icons and a count on the
   right. The current destination is a Selection Cobalt Subtle block with Link
-  Sky text at 600 weight; others are plain text with a hover tint.
+  Sky text at 600 weight; others use muted text with a hover tint.
 - **Tabs:** text tabs with a count badge; the current tab has Link Sky text
   and a 2px underline.
 - **Compact:** the rail hides labels visually but keeps them for assistive
@@ -415,7 +437,7 @@ outline "Finish setup" when not.
 
 ### Do:
 
-- **Do** keep Play the only red filled button in a view.
+- **Do** keep one signature red action per view (Play, Install or Apply).
 - **Do** show focus with the 3px Focus Gold outline at 3px offset for
   keyboard and controller input.
 - **Do** keep artwork whole in its 2:3 frame and put titles and status below
