@@ -603,13 +603,15 @@ Each hosted batch starts with the appointed scopes and one healthy managed
 source whose provider receipt is missing or will expire by the batch deadline.
 The batch then offers one recovery turn before every three healthy managed
 turns while both groups have work. Expiring receipts keep priority within the
-managed turns. Recovery covers eligible listing-only
-sources and managed sources with a recorded failure whose provider freshness is
-missing or expired. Retry deadlines still apply. Within recovery, sources
-without a recorded attempt go first, followed by the least recently attempted
-sources. Every turn uses the existing source quantum and shared request,
-runtime, and byte limits. Sources that run out of capacity keep their durable
-place for a later batch.
+managed turns. Recovery alternates due listing-only scopes whose complete
+receipts expire by the hosted opportunity deadline with eligible scopes whose
+provider freshness is missing or expired. The latter group includes listing
+scopes and managed sources with a recorded failure. Each group starts with its
+least recently attempted scopes, with unattempted work first. Retry deadlines
+still apply. The opportunity deadline determines which listing receipts need
+early renewal. The batch deadline, source quantum, and shared request and byte
+limits still govern execution. Sources that run out of capacity keep their
+durable place for a later batch.
 
 The `configured-upstream-observation-RUN-ATTEMPT` artifact retains exactly
 one `report.json` staged apart from the standalone report and checkpoint. Daily discovery accepts

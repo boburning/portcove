@@ -2525,7 +2525,14 @@ void test("hosted recovery rotates stale sources through ordinary managed backlo
     freshnessObservedAt: string | null,
     managed = false,
     appointment = false,
-  ) => ({ key, attemptedSequence, freshnessObservedAt, managed, appointment });
+  ) => ({
+    key,
+    attemptedSequence,
+    freshnessObservedAt,
+    managed,
+    appointment,
+    listingOnly: !managed,
+  });
   const stale = turn("stale", 7, clock(20));
   const never = turn("never", -1, null);
   const recentlyFailed = turn("exception", 21, null);
@@ -2580,6 +2587,79 @@ void test("hosted recovery rotates stale sources through ordinary managed backlo
     "expiring-3",
     "stale",
   ]);
+});
+
+void test("hosted rotation gives due listings a turn before their freshness expires", () => {
+  const hour = 3_600_000;
+  const minute = 60_000;
+  const now = Date.parse("2026-11-30T14:20:31Z");
+  const freshness = {
+    now,
+    deadline: now + 3 * minute,
+    listingDeadline: now + 40 * minute,
+    freshnessMs: 12 * hour,
+  };
+  const turn = (
+    key: string,
+    attemptedSequence: number,
+    minutesUntilExpiry: number | null,
+    role: "appointment" | "managed" | "listing" | "failed-managed",
+  ) => ({
+    key,
+    attemptedSequence,
+    freshnessObservedAt:
+      minutesUntilExpiry === null
+        ? null
+        : new Date(now - freshness.freshnessMs + minutesUntilExpiry * minute).toISOString(),
+    appointment: role === "appointment",
+    managed: role === "managed",
+    listingOnly: role === "listing",
+  });
+  const expiring = [
+    turn("listing-due-first", 12, 17, "listing"),
+    turn("listing-due-next", 13, 40, "listing"),
+  ];
+  const stale = turn("listing-never", -1, null, "listing");
+  const otherStale = turn("listing-stale", 7, 0, "listing");
+  const later = turn("listing-later", 1, 41, "listing");
+  const failedManaged = turn("failed-managed", 2, 10, "failed-managed");
+  const candidates = [
+    later,
+    failedManaged,
+    expiring[1]!,
+    otherStale,
+    turn("managed-expiring", 25, 2, "managed"),
+    turn("managed-beyond-batch", 14, 10, "managed"),
+    turn("managed-ordinary", 0, 60, "managed"),
+    stale,
+    expiring[0]!,
+    turn("appointment", 42, 60, "appointment"),
+  ];
+
+  assert.deepEqual(
+    orderHostedObservationTurns(candidates, freshness).map(({ key }) => key),
+    [
+      "appointment",
+      "managed-expiring",
+      "listing-due-first",
+      "managed-ordinary",
+      "managed-beyond-batch",
+      "listing-never",
+      "listing-due-next",
+      "listing-stale",
+      "listing-later",
+      "failed-managed",
+    ],
+  );
+  assert.deepEqual(
+    orderHostedObservationTurns(
+      candidates.map((item) => (item === expiring[0] ? { ...item, attemptedSequence: 50 } : item)),
+      freshness,
+    )
+      .slice(0, 3)
+      .map(({ key }) => key),
+    ["appointment", "managed-expiring", "listing-due-next"],
+  );
 });
 
 void test("hosted listing turns protect expiring managed work and reduce purely descriptive debt", async () => {
@@ -2701,6 +2781,21 @@ void test("hosted listing turns protect expiring managed work and reduce purely 
     Date.parse(resumed.checkpoint.sources[critical.key]!.freshness_observed_at!) >
       Date.parse(initial),
   );
+
+  h.advanceClock(baselineTime - options.now!() - 16 * 60_000);
+  h.states.clear();
+  for (const [key, value] of beforeSourceCheckpoints) h.states.set(key, value);
+  const opportunityStart = options.now!();
+  const horizonPrior = structuredClone(prior);
+  horizonPrior.sources[deferred.key]!.retry_at = null;
+  const withinOpportunity = await advanceCatalogObservations(input, horizonPrior, {
+    ...displace,
+    rotateStaleSources: true,
+    deadline: opportunityStart + 3 * 60_000,
+    listingFreshnessDeadline: opportunityStart + 40 * 60_000,
+  });
+  assert.equal(withinOpportunity.report.attempted_source_keys[0], deferred.key);
+  assert.ok(withinOpportunity.report.completed_source_keys.includes(deferred.key));
 });
 
 void test("failing managed sources rejoin ordinary rotation instead of starving listings", async () => {
