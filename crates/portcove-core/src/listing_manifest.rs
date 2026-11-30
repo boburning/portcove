@@ -345,6 +345,39 @@ fn cached(connection: &Connection, digests: &[&str]) -> Result<BTreeMap<String, 
     Ok(found)
 }
 
+/// A local storage error while caching objects is retryable, not a
+/// verification refusal: the next attempt can succeed (for example after
+/// SQLite reports the library busy).
+fn storage_failure(error: impl Into<PortcoveError>) -> PortcoveError {
+    let error = error.into();
+    failure(
+        ListingManifestFailure::Incomplete,
+        format!(
+            "listing objects could not be stored locally: {}",
+            error.message
+        ),
+    )
+}
+
+/// Drop staged objects that this plan does not name (design 3.9 bounds the
+/// staged set to one generation): a newer manifest supersedes an abandoned
+/// attempt. Staged objects the plan names stay for reuse.
+fn collect_unplanned(connection: &Connection, planned: &BTreeSet<&str>) -> Result<()> {
+    let mut select =
+        connection.prepare("SELECT sha256 FROM catalog_object WHERE state='staged'")?;
+    let unplanned: Vec<String> = select
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .filter(|sha256| !planned.contains(sha256.as_str()))
+        .collect();
+    drop(select);
+    for sha256 in unplanned {
+        connection.execute("DELETE FROM catalog_object WHERE sha256=?1", [sha256])?;
+    }
+    Ok(())
+}
+
 /// Stage one verified object. It gains no authority: only an adoption marks
 /// it active, and collection removes it if no adoption names it.
 fn stage(connection: &Connection, sha256: &str, stored: &[u8], decoded_sha256: &str) -> Result<()> {
@@ -431,6 +464,8 @@ pub(crate) mod fault {
         Fetched,
         /// After assembly and Core validation, before adoption.
         Assembled,
+        /// Inside the adoption transaction, after every write, before commit.
+        Adopting,
     }
 
     #[cfg(test)]
@@ -515,7 +550,9 @@ pub(super) async fn acquire(
     fault::check(fault::Step::Planned)?;
 
     let digests: Vec<&str> = named.keys().copied().collect();
-    let mut stored = cached(&library.connection()?, &digests)?;
+    let connection = library.connection().map_err(storage_failure)?;
+    collect_unplanned(&connection, &named.keys().copied().collect()).map_err(storage_failure)?;
+    let mut stored = cached(&connection, &digests).map_err(storage_failure)?;
     let missing: Vec<(&str, usize)> = named
         .iter()
         .filter(|(sha256, _)| !stored.contains_key(**sha256))
@@ -554,13 +591,7 @@ pub(super) async fn acquire(
         let bytes = bytes?;
         let object = named[sha256];
         let records = decode(object, &bytes)?;
-        // The connection is opened and dropped between awaits.
-        stage(
-            &library.connection()?,
-            sha256,
-            &bytes,
-            decoded_digest(object),
-        )?;
+        stage(&connection, sha256, &bytes, decoded_digest(object)).map_err(storage_failure)?;
         staged += 1;
         fault::check(fault::Step::Staged(staged))?;
         decoded.insert(sha256.to_owned(), records);
@@ -615,6 +646,7 @@ pub(super) async fn acquire(
             assembled_sha256,
         }),
         manifest: Some(manifest_bytes),
+        manifest_refusal: None,
     })
 }
 
@@ -747,6 +779,7 @@ pub(super) fn stored_selection(connection: &Connection) -> Result<Option<Authent
         document,
         proof,
         manifest: Some(manifest_bytes),
+        manifest_refusal: None,
     }))
 }
 
@@ -774,9 +807,13 @@ pub(super) fn adopt(
         )
         .optional()?;
     let manifest_sha256 = &proof.manifest.target_sha256;
-    // An exact retry keeps the earlier previous generation.
+    // An exact retry keeps the earlier previous generation, whose objects are
+    // still active: the retry collects no active object.
+    let retry = previous
+        .as_ref()
+        .is_some_and(|(sha256, _, _)| sha256 == manifest_sha256);
     let (previous_sha256, previous_objects) = match previous {
-        Some((sha256, _, earlier)) if sha256 == *manifest_sha256 => (earlier, BTreeSet::new()),
+        Some((_, _, earlier)) if retry => (earlier, BTreeSet::new()),
         Some((sha256, bytes, _)) => {
             let objects = carrier::decode_manifest(&bytes)
                 .map(|prior| prior.object_digests().map(str::to_owned).collect())
@@ -826,7 +863,9 @@ pub(super) fn adopt(
         })?
         .filter_map(std::result::Result::ok)
         .filter(|(sha256, state, staged_at)| {
-            !keep.contains(sha256) && (state == "active" || *staged_at < stale_before)
+            !keep.contains(sha256)
+                && ((state == "active" && !retry)
+                    || (state == "staged" && *staged_at < stale_before))
         })
         .map(|(sha256, _, _)| sha256)
         .collect();
@@ -835,14 +874,11 @@ pub(super) fn adopt(
         transaction.execute("DELETE FROM catalog_object WHERE sha256=?1", [sha256])?;
     }
     transaction.execute("DELETE FROM listing_manifest_attempt", [])?;
-    Ok(())
+    fault::check(fault::Step::Adopting)
 }
 
-/// Record a refusal for `catalog listing-status`. It is diagnostic only and
-/// changes no listing, object authority or floor. Best effort: a recording
-/// failure never replaces the refusal.
-pub(super) fn record_failure(library: &Library, error: &PortcoveError) {
-    let code = ListingManifestFailure::of(error);
+/// The recorded form of a refusal: its typed code and a bounded reason.
+pub(super) fn refusal(error: &PortcoveError) -> (ListingManifestFailure, String) {
     let mut reason = error.message.clone();
     if reason.len() > MAX_FAILURE_REASON_BYTES {
         let mut end = MAX_FAILURE_REASON_BYTES;
@@ -851,15 +887,30 @@ pub(super) fn record_failure(library: &Library, error: &PortcoveError) {
         }
         reason.truncate(end);
     }
-    let recorded = library.connection().and_then(|connection| {
-        connection.execute(
-            "INSERT INTO listing_manifest_attempt(singleton,code,reason,attempted_at) VALUES(1,?1,?2,?3)
-             ON CONFLICT(singleton) DO UPDATE SET code=excluded.code,reason=excluded.reason,
-                 attempted_at=excluded.attempted_at",
-            params![code.as_str(), reason, Library::now()],
-        )?;
-        Ok(())
-    });
+    (ListingManifestFailure::of(error), reason)
+}
+
+/// Replace the recorded refusal. It is diagnostic only and changes no
+/// listing, object authority or floor.
+pub(super) fn write_refusal(
+    connection: &Connection,
+    (code, reason): &(ListingManifestFailure, String),
+) -> Result<()> {
+    connection.execute(
+        "INSERT INTO listing_manifest_attempt(singleton,code,reason,attempted_at) VALUES(1,?1,?2,?3)
+         ON CONFLICT(singleton) DO UPDATE SET code=excluded.code,reason=excluded.reason,
+             attempted_at=excluded.attempted_at",
+        params![code.as_str(), reason, Library::now()],
+    )?;
+    Ok(())
+}
+
+/// Record a refusal for `catalog listing-status`. Best effort: a recording
+/// failure never replaces the refusal.
+pub(super) fn record_failure(library: &Library, error: &PortcoveError) {
+    let recorded = library
+        .connection()
+        .and_then(|connection| write_refusal(&connection, &refusal(error)));
     if let Err(recording) = recorded {
         tracing::info!(error = %recording.message, "listing manifest refusal was not recorded");
     }

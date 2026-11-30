@@ -665,7 +665,12 @@ fn listing_status(value: &portcove_core::ListingDeliveryStatus) -> String {
         }
         if let Some(failure) = &manifest.last_failure {
             if failure.code == portcove_core::ListingManifestFailure::UpdateRequired {
-                text.push_str("\nUpdate Portcove to receive catalog updates.");
+                // Compact may still deliver while a newer format is published.
+                text.push_str(if value.selected && !manifest.selected {
+                    "\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+                } else {
+                    "\nUpdate Portcove to receive catalog updates."
+                });
             } else {
                 text.push_str(
                     "\nThe latest catalog update was not applied; the current listings stay.",
@@ -706,7 +711,12 @@ mod listing_status_tests {
         });
         assert_eq!(
             super::listing_status(&status),
-            "Listing revision: Some(3); selected: true; entries: 2\nUpdate Portcove to receive catalog updates."
+            "Listing revision: Some(3); selected: true; entries: 2\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+        );
+        status.selected = false;
+        assert!(
+            super::listing_status(&status)
+                .ends_with("\nUpdate Portcove to receive catalog updates.")
         );
         let json = serde_json::to_value(&status).unwrap();
         assert_eq!(

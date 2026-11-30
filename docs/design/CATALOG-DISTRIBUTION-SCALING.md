@@ -335,6 +335,11 @@ The manifest gives the same hash-and-length check.
   today, cannot compare a manifest with a whole body. So the manifest reader
   refuses a candidate whose `listing_revision` equals any stored carrier's
   revision, except an exact retry of the same carrier and digest.
+- **The manifest carries the higher revision** (PR 6 publisher requirement,
+  found in PR 4 review). While both carriers are named, every publication gives
+  the manifest a revision above compact's. Otherwise a reader holding a compact
+  revision above the manifest refuses the manifest as a lower revision, never
+  falls back, and its compact provenance is not renewed.
 - **At the cutover** (one carrier), the compact revision simply stays above
   the legacy maximum, as #8619 already does.
 

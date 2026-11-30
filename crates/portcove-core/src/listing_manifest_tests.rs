@@ -295,6 +295,27 @@ fn staged(library: &Library) -> usize {
         .unwrap() as usize
 }
 
+fn stored_objects(library: &Library) -> BTreeSet<String> {
+    let connection = library.connection().unwrap();
+    let mut select = connection
+        .prepare("SELECT sha256 FROM catalog_object")
+        .unwrap();
+    select
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(std::result::Result::unwrap)
+        .collect()
+}
+
+fn last_failure(library: &Library) -> Option<ListingManifestFailure> {
+    library
+        .listing_delivery_status()
+        .unwrap()
+        .listing_manifest
+        .and_then(|manifest| manifest.last_failure)
+        .map(|failure| failure.code)
+}
+
 fn has_listing(library: &Library, id: &str) -> bool {
     library.load_catalog().unwrap().0.listing(id).is_ok()
 }
@@ -421,6 +442,14 @@ async fn later_additions_arrive_and_unchanged_objects_are_never_refetched() {
     );
     assert_eq!(retry.manifest_reads(), 0);
     assert!(retry.object_reads().is_empty());
+    // The retry keeps the previous generation's objects (it collects nothing).
+    let both: BTreeSet<String> = first
+        .objects
+        .keys()
+        .chain(second.objects.keys())
+        .cloned()
+        .collect();
+    assert_eq!(stored_objects(&library), both);
 
     // Collection keeps the active and previous generations only.
     grown.push(row("manifest-port-later", "Another addition"));
@@ -435,16 +464,7 @@ async fn later_additions_arrive_and_unchanged_objects_are_never_refetched() {
         .chain(third.objects.keys())
         .cloned()
         .collect();
-    let connection = library.connection().unwrap();
-    let mut select = connection
-        .prepare("SELECT sha256 FROM catalog_object")
-        .unwrap();
-    let stored: BTreeSet<String> = select
-        .query_map([], |row| row.get(0))
-        .unwrap()
-        .map(std::result::Result::unwrap)
-        .collect();
-    assert_eq!(stored, kept);
+    assert_eq!(stored_objects(&library), kept);
 
     // The read path uses the stored assembled document after reopening.
     let reopened = Library::open(library.root()).unwrap();
@@ -830,6 +850,7 @@ async fn interruption_at_each_step_adopts_nothing() {
         fault::Step::Staged(missing - 1),
         fault::Step::Fetched,
         fault::Step::Assembled,
+        fault::Step::Adopting,
     ] {
         let before = snapshot(&library);
         fault::inject(Some(step));
@@ -932,4 +953,162 @@ fn objects_are_served_beside_the_official_targets_base() {
         reader::MAX_ASSEMBLED_DOCUMENT_BYTES,
         48 * 1024 * 1024 + 2_362_672
     );
+}
+
+/// N2: an adoption on another carrier supersedes a recorded manifest refusal,
+/// except the compact fallback from that refusal, which keeps it.
+#[tokio::test]
+async fn another_carrier_adoption_supersedes_a_recorded_refusal() {
+    let (_temp, library, mut served, first) = adopted().await;
+    let older = encode(9, &rows(3), Some(&first.manifest));
+    served.serve_objects(&older.objects);
+    let root = served.publish(Some(&older.bytes), None).await;
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap_err();
+    assert_eq!(
+        last_failure(&library),
+        Some(ListingManifestFailure::Verification)
+    );
+
+    // Return to compact above the manifest revision clears the stale refusal.
+    let root = served.publish(None, Some(&compact(11, &rows(4)))).await;
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap();
+    assert_eq!(last_failure(&library), None);
+    assert!(
+        library
+            .listing_delivery_status()
+            .unwrap()
+            .listing_manifest
+            .is_none()
+    );
+
+    // The fallback from an unsupported manifest keeps `update_required`.
+    let newer = edited(&encode(20, &rows(3), None), |value| {
+        value["required_features"] = json!(["catalog.chunked-manifest-v2"]);
+    });
+    let root = served
+        .publish(Some(&newer), Some(&compact(12, &rows(5))))
+        .await;
+    assert_eq!(
+        refresh(&library, &served, &root, ObjectTransport::default())
+            .await
+            .unwrap()
+            .revision,
+        Some(12)
+    );
+    assert_eq!(
+        last_failure(&library),
+        Some(ListingManifestFailure::UpdateRequired)
+    );
+    // A later compact-only publication clears it.
+    let root = served.publish(None, Some(&compact(13, &rows(5)))).await;
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap();
+    assert_eq!(last_failure(&library), None);
+}
+
+/// N4: staged objects of an abandoned attempt are dropped when a later plan
+/// does not name them, so the staged set stays within one generation.
+#[tokio::test]
+async fn an_abandoned_attempt_does_not_accumulate_staged_objects() {
+    let (_temp, library, mut served, first) = adopted().await;
+    let renamed = |label: &str| -> Vec<Value> {
+        (0..40)
+            .map(|index| {
+                row(
+                    &format!("manifest-port-{index:03}"),
+                    &format!("{label} {index}"),
+                )
+            })
+            .collect()
+    };
+    let abandoned = encode(11, &renamed("Abandoned"), Some(&first.manifest));
+    let root = served.publish_encoded(&abandoned).await;
+    fault::inject(Some(fault::Step::Staged(3)));
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap_err();
+    fault::inject(None);
+    assert_eq!(staged(&library), 3);
+
+    let superseding = encode(12, &renamed("Superseding"), Some(&first.manifest));
+    let root = served.publish_encoded(&superseding).await;
+    fault::inject(Some(fault::Step::Staged(1)));
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap_err();
+    fault::inject(None);
+    // Only objects the superseding plan names remain staged. Identical empty
+    // chunks may be shared between the two plans and are reused.
+    let connection = library.connection().unwrap();
+    let mut select = connection
+        .prepare("SELECT sha256 FROM catalog_object WHERE state='staged'")
+        .unwrap();
+    let remaining: Vec<String> = select
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(std::result::Result::unwrap)
+        .collect();
+    assert!(
+        !remaining.is_empty() && remaining.len() <= 4,
+        "{remaining:?}"
+    );
+    assert!(
+        remaining
+            .iter()
+            .all(|sha256| superseding.objects.contains_key(sha256)),
+        "{remaining:?}"
+    );
+}
+
+/// N5: a local storage error while staging is retryable (`incomplete`), and a
+/// refusal inside the adoption transaction is recorded with nothing adopted.
+#[tokio::test]
+async fn storage_errors_are_retryable_and_admission_refusals_are_recorded() {
+    let (_temp, library, mut served, first) = adopted().await;
+    let next = encode(11, &rows(44), Some(&first.manifest));
+    let root = served.publish_encoded(&next).await;
+    library
+        .connection()
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER busy_stage BEFORE INSERT ON catalog_object
+             BEGIN SELECT RAISE(ABORT, 'database is locked'); END;",
+        )
+        .unwrap();
+    let error = refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap_err();
+    assert_eq!(
+        code(&error),
+        ListingManifestFailure::Incomplete,
+        "{}",
+        error.message
+    );
+    library
+        .connection()
+        .unwrap()
+        .execute_batch("DROP TRIGGER busy_stage;")
+        .unwrap();
+
+    let before = snapshot(&library);
+    fault::inject(Some(fault::Step::Adopting));
+    let error = refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap_err();
+    fault::inject(None);
+    assert!(error.message.contains("injected"));
+    assert_eq!(snapshot(&library), before);
+    assert_eq!(
+        last_failure(&library),
+        Some(ListingManifestFailure::Incomplete)
+    );
+    refresh(&library, &served, &root, ObjectTransport::default())
+        .await
+        .unwrap();
+    assert_eq!(last_failure(&library), None);
 }

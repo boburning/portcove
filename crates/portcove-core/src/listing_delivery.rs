@@ -954,6 +954,9 @@ pub(crate) struct AuthenticatedListings {
     proof: ListingAdmissionProof,
     /// The manifest bytes of a manifest generation; `None` for other carriers.
     manifest: Option<Vec<u8>>,
+    /// A manifest refusal this compact candidate falls back from (design 3.6
+    /// step 2). Its admission records it; any other adoption clears the record.
+    manifest_refusal: Option<(ListingManifestFailure, String)>,
 }
 
 /// One listing revision floor across carriers (design 3.2). A candidate must
@@ -1085,6 +1088,7 @@ impl AuthenticatedListings {
                 bytes: document.into_bytes(),
                 proof,
                 manifest: None,
+                manifest_refusal: None,
             })
         })
         .transpose()
@@ -1213,13 +1217,36 @@ impl Library {
     }
 
     fn apply_listings(&self, candidate: AuthenticatedListings) -> Result<ListingDeliveryStatus> {
-        self.admit_listings(&candidate, true)
+        self.admit_recording(&candidate, true)
     }
 
-    /// Every admission check of `apply_listings`, without writing. A scheduled
-    /// refresh uses it so a candidate this client would refuse records nothing.
+    /// Every admission check of `apply_listings`, without writing listings. A
+    /// scheduled refresh uses it so a candidate this client would refuse
+    /// changes nothing; only a refused manifest generation is recorded.
     pub(crate) fn check_listings(&self, candidate: &AuthenticatedListings) -> Result<()> {
-        self.admit_listings(candidate, false).map(|_| ())
+        self.admit_recording(candidate, false).map(|_| ())
+    }
+
+    /// Admission, recording a manifest generation's refusal for
+    /// `listing-status` (design 3.6 step 8).
+    fn admit_recording(
+        &self,
+        candidate: &AuthenticatedListings,
+        publish: bool,
+    ) -> Result<ListingDeliveryStatus> {
+        let result = self.admit_listings(candidate, publish);
+        if let Err(error) = &result {
+            if matches!(candidate.proof, ListingAdmissionProof::Manifest(_)) {
+                manifest::record_failure(self, error);
+            } else if let Some(refusal) = &candidate.manifest_refusal
+                && let Err(recording) = self
+                    .connection()
+                    .and_then(|connection| manifest::write_refusal(&connection, refusal))
+            {
+                tracing::info!(error = %recording.message, "listing manifest refusal was not recorded");
+            }
+        }
+        result
     }
 
     fn admit_listings(
@@ -1327,6 +1354,14 @@ impl Library {
         };
         if let Some(insert) = insert {
             transaction.execute(insert, params![document, proof])?;
+            // An adopted compact or legacy generation supersedes an earlier
+            // manifest refusal, unless this candidate is the fallback from one.
+            match &candidate.manifest_refusal {
+                Some(refusal) => manifest::write_refusal(&transaction, refusal)?,
+                None => {
+                    transaction.execute("DELETE FROM listing_manifest_attempt", [])?;
+                }
+            }
         }
         transaction.execute(
             "UPDATE definition_publisher_authority SET replay_floor_json=?1 WHERE anchor_sha256=?2",
@@ -1474,6 +1509,7 @@ fn unchanged_listings(
             decoded_sha256,
         }),
         manifest: None,
+        manifest_refusal: None,
     }))
 }
 
@@ -1505,14 +1541,25 @@ async fn acquire_listings(
         .await;
         match acquired {
             Ok(candidate) => return Ok(candidate),
+            Err(error)
+                if ListingManifestFailure::of(&error) == ListingManifestFailure::UpdateRequired
+                    && compact_named(repository) =>
+            {
+                // The compact admission records this refusal with its adoption.
+                let mut candidate =
+                    tokio::time::timeout_at(deadline, acquire_carried(repository, root))
+                        .await
+                        .unwrap_or_else(|_| Err(acquisition_timeout()));
+                match &mut candidate {
+                    Ok(candidate) => candidate.manifest_refusal = Some(manifest::refusal(&error)),
+                    Err(_) => manifest::record_failure(library, &error),
+                }
+                return candidate;
+            }
             Err(error) => {
                 // The refusal changes no listing state or floor (step 8).
                 manifest::record_failure(library, &error);
-                if ListingManifestFailure::of(&error) != ListingManifestFailure::UpdateRequired
-                    || !compact_named(repository)
-                {
-                    return Err(error);
-                }
+                return Err(error);
             }
         }
     }
@@ -1552,6 +1599,7 @@ async fn acquire_carried(repository: &Repository, root: &[u8]) -> Result<Authent
         document,
         proof,
         manifest: None,
+        manifest_refusal: None,
     })
 }
 

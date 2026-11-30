@@ -1079,6 +1079,12 @@ before a publisher may depend on it.
   admitted only as an exact retry: the same manifest digest, or, for the legacy
   and compact carriers, the same decoded bytes. An equal revision across the
   manifest and another carrier is refused in both directions.
+- **Publisher requirement (design PR 6).** While compact and the manifest are
+  both named, every publication must give the manifest a revision above
+  compact's. Otherwise a reader holding a compact revision above the manifest
+  refuses the manifest as a lower revision and never falls back. Its compact
+  provenance is then not renewed, so it drops to bundled within the metadata
+  expiry.
 - **Fetch.** Only absent objects are fetched, eight at a time. Each has a 20 s
   request timeout and a 120 s progress timeout, under an overall deadline of
   120 s plus planned stored bytes at 32 KiB/s, capped at 30 minutes. Metadata
@@ -1087,7 +1093,10 @@ before a publisher may depend on it.
   stored and decoded identity, header and records. The object is then staged
   in `catalog_object`, keyed by stored SHA-256, without authority. Staged
   objects survive a refused, cancelled or timed-out attempt. A scheduled
-  refresh's 25 s limit therefore still makes progress for the next run.
+  refresh's 25 s limit therefore still makes progress for the next run. Before
+  fetching, the reader drops staged objects its plan does not name, so the
+  staged set never exceeds one generation. A local storage error, such as a
+  busy library, is `incomplete` and retryable.
 - **Assembly.** Rows are joined by `assemble_listings`. The result becomes a
   canonical listing delivery document (schema 1, the manifest's revision,
   withdrawals and `listing_format`). Core's compact parser and validators then
@@ -1098,7 +1107,8 @@ before a publisher may depend on it.
   digest, provenance and revision) and advances `replay_floor_json`. It marks
   the named objects active, collects objects named by neither the active nor
   the previous manifest (and staged objects older than 7 days), and clears the
-  recorded refusal. A partial generation is never adopted.
+  recorded refusal. An exact retry collects no active object, so the previous
+  generation's objects stay. A partial generation is never adopted.
 - **Read path.** Each load reads the assembled document and re-checks its
   digests. It never reassembles chunks. The stored carrier with the highest
   revision is loaded; a corrupt or expired selection falls back to bundled, as
@@ -1107,12 +1117,18 @@ before a publisher may depend on it.
   It records one typed code in `listing_manifest_attempt`: `incomplete`,
   `verification`, `unsupported`, `update_required` or `deadline`.
   `catalog listing-status` and Desktop's `get_listing_delivery_status` report
-  it as `listing_manifest.last_failure`. The `listing_manifest` field is absent
-  until a manifest is adopted or refused.
+  it as `listing_manifest.last_failure`. Refusals inside the admission
+  transaction are recorded too. The `listing_manifest` field is absent until a
+  manifest is adopted or refused. A compact or legacy adoption clears the
+  record. The exception is a compact fallback from an `update_required`
+  manifest, which keeps that refusal, because compact still delivers until
+  the publisher drops it.
 - **Storage.** Library schema 81 adds `catalog_object`,
   `listing_manifest_selection` and `listing_manifest_attempt`. The migration is
   additive, and older executables refuse the newer library rather than lose the
-  selection.
+  selection. The tables' `CHECK` constraints freeze this reader generation's
+  object, manifest and assembled-document bounds. A later generation that
+  raises them must rebuild those tables in its own migration.
 
 The manifest carries `listing_format`, the listing directory format of its
 descriptive records, because a compact body states the format in its directory
