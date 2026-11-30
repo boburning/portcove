@@ -4036,15 +4036,16 @@ fn render_error(mode: OutputMode, command: &str, error: &PortcoveError, technica
             })
             .unwrap_or_else(|_| "{\"ok\":false}".into())
         ),
-        OutputMode::Jsonl => println!(
-            "{}",
-            serde_json::to_string(&serde_json::json!({
-                "schema_version": response_schema_version(command), "type": "result", "ok": false,
-                "command": command, "error": api_error(error)
-            }))
-            .unwrap_or_else(|_| "{\"ok\":false}".into())
-        ),
+        OutputMode::Jsonl => println!("{}", jsonl_error_line(command, error)),
     }
+}
+
+fn jsonl_error_line(command: &str, error: &PortcoveError) -> String {
+    serde_json::to_string(&serde_json::json!({
+        "schema_version": response_schema_version(command), "type": "result", "ok": false,
+        "command": command, "error": api_error(error)
+    }))
+    .unwrap_or_else(|_| "{\"ok\":false}".into())
 }
 
 fn api_error(error: &PortcoveError) -> ApiError {
@@ -4465,10 +4466,13 @@ mod tests {
             "Operation cancelled",
         );
         assert_eq!(super::exit_code(&error), 130);
-        assert_eq!(
-            serde_json::to_value(super::api_error(&error)).unwrap()["code"],
-            "cancelled"
-        );
+        let line = super::jsonl_error_line("source.discover", &error);
+        let row: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(row["schema_version"], portcove_core::API_SCHEMA_VERSION);
+        assert_eq!(row["type"], "result");
+        assert_eq!(row["ok"], false);
+        assert_eq!(row["command"], "source.discover");
+        assert_eq!(row["error"]["code"], "cancelled");
     }
 
     fn launcher_inventory(entries: serde_json::Value) -> portcove_core::LauncherLibraryInventory {
