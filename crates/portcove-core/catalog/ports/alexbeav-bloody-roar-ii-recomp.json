@@ -67,7 +67,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1022794-34e946919f6ba858d8bef2e3cf5ae7333b56ccad4967ebc8e6acbea1bd6a2b3d",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "bloody-roar-ii",
+          "source_edition_id": "bloody-roar-ii-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sclx6y.png",
+        "sha256": "0b3eefd420dd2e5b3627ba976b4d5ae394fd95a4578802ba7a1081901f5ba40c",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/bloody-roar-2",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 4140,
+          "record_id": 1022794,
+          "kind": "screenshot",
+          "image_id": "sclx6y",
+          "game_slug": "bloody-roar-2",
+          "alpha_channel": true
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {

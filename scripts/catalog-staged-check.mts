@@ -11,7 +11,12 @@ import {
   parseCatalogSource,
 } from "./catalog-authoring.mts";
 import { errorMessage } from "./runtime-values.mts";
-import { factsTableName } from "./catalog-generated-registration.mts";
+import {
+  enrollmentTable,
+  factsTableName,
+  serializeEnrollmentTable,
+} from "./catalog-generated-registration.mts";
+import { generatedCatalogOutputs } from "./catalog-generated-outputs.mts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const catalogCoherenceInputs = [
@@ -27,15 +32,9 @@ export const catalogModEcosystemInput = `crates/portcove-core/catalog/${modEcosy
 /** Optional generated facts the generator reads to register listing-only ports. */
 export const catalogPackageFactsInput = `crates/portcove-core/catalog/${factsTableName}`;
 /** Every committed file that `generate-catalog.mts` writes; none is an authoring source. */
-export const generatedCatalogAggregates = [
-  "crates/portcove-core/catalog/catalog.json",
-  "crates/portcove-core/catalog/listings.json",
-  "crates/portcove-core/catalog/route-enrollment.generated.json",
-  "crates/portcove-core/src/testdata/accepted-route-expectations.generated.json",
-  "crates/portcove-core/src/testdata/managed-route-tests.generated.rs",
-  "crates/portcove-core/src/testdata/prepared-route-tests.generated.rs",
-  "crates/portcove-core/src/testdata/retained-prepared-tests.generated.rs",
-] as const;
+export const generatedCatalogAggregates: readonly string[] = Object.values(generatedCatalogOutputs);
+/** The generated registration table, compared with the staged sources it derives from. */
+export const catalogGeneratedRegistration = generatedCatalogOutputs.generatedRegistration;
 
 function runGit(cwd: string, args: readonly string[]) {
   const result = spawnSync("git", args, {
@@ -80,8 +79,7 @@ export function resolveCatalogAggregateConflicts(
     ),
   ];
   if (!unmerged.length) return { resolved: [] as string[] };
-  const aggregates: readonly string[] = generatedCatalogAggregates;
-  const sources = unmerged.filter((file) => !aggregates.includes(file));
+  const sources = unmerged.filter((file) => !generatedCatalogAggregates.includes(file));
   if (sources.length)
     throw new Error(
       `Resolve and stage these conflicted paths first, then rerun: ${sources.join(", ")}`,
@@ -110,6 +108,7 @@ export function checkStagedCatalog(cwd = root) {
         catalogCoherenceInputs.includes(file) ||
         file === catalogModEcosystemInput ||
         file === catalogPackageFactsInput ||
+        file === catalogGeneratedRegistration ||
         file.startsWith(catalogPortSourcePrefix),
     )
   )
@@ -124,6 +123,7 @@ export function checkStagedCatalog(cwd = root) {
       ...catalogCoherenceInputs,
       catalogModEcosystemInput,
       catalogPackageFactsInput,
+      catalogGeneratedRegistration,
       catalogPortSourcePrefix,
     );
   const before = snapshot();
@@ -209,6 +209,20 @@ export function checkStagedCatalog(cwd = root) {
   if (`${JSON.stringify(assembled.directory, null, 2)}\n` !== listings)
     throw new Error(
       "Indexed listing projection is stale; generate and stage matching listing bytes",
+    );
+  const registrationBlob = blobs.get(catalogGeneratedRegistration);
+  // The generator always writes the table; a staged deletion is not a source edit.
+  if (registrationBlob === undefined && changed.includes(catalogGeneratedRegistration))
+    throw new Error(
+      "Indexed generated registration table was removed; generate and stage it again",
+    );
+  if (
+    registrationBlob !== undefined &&
+    serializeEnrollmentTable(enrollmentTable(assembled.generation)) !==
+      contents.get(registrationBlob)
+  )
+    throw new Error(
+      "Indexed generated registration table is stale; generate and stage matching bytes",
     );
   // As in generate-catalog.mts: generated registrations are reviewed through
   // their own gate, not the independent compatibility fixture.

@@ -374,11 +374,12 @@ jobs:
   prepare:
     needs: gate
     if: >-
+      github.run_attempt == 1 &&
       needs.gate.outputs.blocked == 'false' &&
       (needs.gate.outputs.pr_state == 'none' ||
       (github.event_name == 'workflow_dispatch' && inputs.dry_run))
     runs-on: ubuntu-latest
-    timeout-minutes: 135
+    timeout-minutes: 138
     permissions:
       contents: read
       actions: read
@@ -405,6 +406,32 @@ jobs:
       - name: Install locked dependencies before credentials
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Restore the worker state and run history
+        id: legacy_worker_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 5
+        with:
+          path: |
+            work/listing-facts-batch/state.json
+            work/listing-facts-batch/history.json
+          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: listing-facts-batch-v2-
+      - name: Verify the worker checkpoint before building or inspecting archives
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LEGACY_CACHE_KEY: ${{ steps.legacy_worker_cache.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          if [ -e "$WORK/state.json" ] || [ -e "$WORK/history.json" ]; then
+            test -s "$WORK/state.json" && test -s "$WORK/history.json"
+            mv "$WORK/state.json" "$WORK/state.json.legacy"
+            mv "$WORK/history.json" "$WORK/history.json.legacy"
+          fi
+          node scripts/listing-facts-batch.mts worker-state-check --base "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --legacy-cache-key "$LEGACY_CACHE_KEY" --state "$WORK/state.json" \
+            --history "$WORK/history.json" --deadline-minutes 2
       - uses: ./.github/actions/setup-rust
         timeout-minutes: 15
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -435,15 +462,6 @@ jobs:
           node scripts/listing-facts-observations.mts --output "$WORK/inputs/observations.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Restore the worker state and run history
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        timeout-minutes: 5
-        with:
-          path: |
-            work/listing-facts-batch/state.json
-            work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: listing-facts-batch-v2-
       - name: Restore independent archive inspection evidence
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
@@ -829,7 +847,7 @@ jobs:
 
   decide:
     needs: [prepare, inspect, combine, reproduce]
-    if: ${{ !cancelled() && needs.prepare.result != 'skipped' }}
+    if: ${{ !cancelled() && github.run_attempt == 1 && needs.prepare.result != 'skipped' }}
     runs-on: ubuntu-latest
     # The sum of its steps' budgets.
     timeout-minutes: 120
@@ -1109,7 +1127,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # A dry run saves no state: it must not move the cursor of real runs.
-      - name: Persist the worker state and run history of a run with nothing to propose
+      - name: Retain the accepted no-change checkpoint
         # A refused batch saves nothing either: the next run derives it again.
         if: >-
           ${{ needs.combine.result == 'success' && env.DRY_RUN != 'true' &&
@@ -1117,13 +1135,15 @@ jobs:
           steps.ready.outputs.ready != 'true' && steps.assess.outputs.stop == 'false' &&
           steps.assess.outputs.transient != 'true' &&
           steps.effective.outputs.material == 'false' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
       # A transient reproduction proposes nothing and keeps the previous
       # cursor, but its run history is kept: a second consecutive one stops
@@ -1152,21 +1172,24 @@ jobs:
           delete state.inspection_receipts;
           writeFileSync(stateFile, JSON.stringify(state));
           STATE
-      - name: Persist the run history of a transient reproduction
+      - name: Retain the accepted transient checkpoint
         if: >-
           ${{ env.DRY_RUN != 'true' && steps.assess.outputs.transient == 'true' &&
           steps.assess.outputs.stop == 'false' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
   deliver:
     needs: decide
     if: >-
+      github.run_attempt == 1 &&
       vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true' &&
       !(github.event_name == 'workflow_dispatch' && inputs.dry_run) &&
       needs.decide.outputs.ready == 'true'
@@ -1353,14 +1376,16 @@ jobs:
             --report "$GITHUB_WORKSPACE/work/listing-facts-batch/worker-report.json" --deadline-minutes 2
       # Only now does the cursor move: a delivery that failed above saves no
       # state, so the next run derives these identities again.
-      - name: Persist the worker state and run history
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Retain the accepted worker checkpoint
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
   notify:
     needs: [gate, prepare, inspect, combine, reproduce, decide, merge, deliver]

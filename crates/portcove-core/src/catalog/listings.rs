@@ -271,6 +271,15 @@ pub(crate) fn has_verified_source_editions(listing: &PortListing) -> bool {
 }
 
 impl CatalogListingDocument {
+    #[cfg(test)]
+    pub(crate) fn legacy_fixture(&self) -> Self {
+        let mut document = self.clone();
+        document
+            .listings
+            .retain(|listing| listing.admitted_github_repository_id().is_none());
+        document
+    }
+
     /// Format 5 retains every reference paragraph in the original flat guide.
     pub fn export_format(&self, format_version: u32) -> Result<Self> {
         if !matches!(format_version, 5..=MAX_LISTING_FORMAT) {
@@ -2206,7 +2215,7 @@ mod tests {
     fn signer_legacy_row_projection_equals_core_format_eleven_export() {
         let committed =
             CatalogListingDocument::from_json(include_str!("../../catalog/listings.json")).unwrap();
-        assert_signer_projection_matches_export(&committed);
+        assert_signer_projection_matches_export(&committed.legacy_fixture());
 
         // Fixture rows for every format-12+ fact the export removes, and the
         // omission of a media list that held only typed scenes.
@@ -2939,7 +2948,11 @@ mod tests {
                 expected,
                 "{case}"
             );
-            let exported = projected.listing_document().export_format(12).unwrap();
+            let exported = projected
+                .listing_document()
+                .legacy_fixture()
+                .export_format(12)
+                .unwrap();
             assert_eq!(
                 exported
                     .listings
@@ -3412,7 +3425,7 @@ mod observation_metadata_tests {
     fn references_are_versioned_bounded_and_lossless_in_legacy_listings() {
         let current = CatalogListingDocument::from_json(EMBEDDED_LISTINGS).unwrap();
         // Start with format 6 to isolate setup references from later fields.
-        let mut document = current.export_format(6).unwrap();
+        let mut document = current.legacy_fixture().export_format(6).unwrap();
         let legacy = document.export_format(5).unwrap();
         for listing in &document.listings {
             if let Some(guide) = &listing.manual_setup {

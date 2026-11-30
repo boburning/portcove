@@ -27,7 +27,7 @@ use crate::{
 
 const INDEX_TARGET: &str = "definitions/index.json";
 const DEFINITION_ROLE: &str = "official-definitions";
-const DEFINITION_ROLE_PATHS: [&str; 2] = [INDEX_TARGET, "sha256/*.json"];
+pub(crate) const DEFINITION_ROLE_PATHS: [&str; 2] = [INDEX_TARGET, "sha256/*.json"];
 const MAX_ROOT_BYTES: usize = 1024 * 1024;
 const ACQUISITION_TIMEOUT: Duration = Duration::from_secs(120);
 const FETCH_TIMEOUT: Duration = Duration::from_secs(20);
@@ -696,7 +696,14 @@ fn parse_https_base(value: &str) -> Result<Url> {
     }
     let mut url = Url::parse(value)
         .map_err(|_| PortcoveError::usage("invalid definition repository HTTPS URL"))?;
-    if url.scheme() != "https"
+    #[cfg(feature = "qualification-fixtures")]
+    // A named fixture root that cannot be read reports itself here, not as
+    // a refused HTTP origin.
+    let qualification_loopback = crate::qualification_listing::fixture_root()?.is_some()
+        && crate::qualification_listing::loopback_http(&url);
+    #[cfg(not(feature = "qualification-fixtures"))]
+    let qualification_loopback = false;
+    if (url.scheme() != "https" && !qualification_loopback)
         || url.host_str().is_none()
         || !url.username().is_empty()
         || url.password().is_some()
@@ -724,8 +731,25 @@ struct DefinitionHttpsTransport {
 
 impl DefinitionHttpsTransport {
     fn new(source: &DefinitionRepositorySource) -> Result<Self> {
+        // A fixture origin serves metadata and targets together; a mixed
+        // pair is refused here rather than failing late in the client.
+        #[cfg(feature = "qualification-fixtures")]
+        let https_only = match (
+            crate::qualification_listing::loopback_http(&source.metadata_base_url),
+            crate::qualification_listing::loopback_http(&source.targets_base_url),
+        ) {
+            (true, true) => false,
+            (false, false) => true,
+            _ => {
+                return Err(PortcoveError::usage(
+                    "a qualification loopback origin must serve both metadata and targets",
+                ));
+            }
+        };
+        #[cfg(not(feature = "qualification-fixtures"))]
+        let https_only = true;
         let client = Client::builder()
-            .https_only(true)
+            .https_only(https_only)
             .redirect(Policy::none())
             .no_proxy()
             .referer(false)
@@ -749,7 +773,11 @@ impl DefinitionHttpsTransport {
     }
 
     fn accepts(&self, url: &Url) -> bool {
-        url.scheme() == "https"
+        #[cfg(feature = "qualification-fixtures")]
+        let scheme = url.scheme() == "https" || crate::qualification_listing::loopback_http(url);
+        #[cfg(not(feature = "qualification-fixtures"))]
+        let scheme = url.scheme() == "https";
+        scheme
             && url.query().is_none()
             && url.fragment().is_none()
             && url.username().is_empty()
@@ -895,6 +923,10 @@ fn map_tough_error(error: tough::error::Error) -> PortcoveError {
         PortcoveError::verification("definition repository authentication failed")
     }
 }
+
+#[cfg(any(test, feature = "qualification-fixtures"))]
+#[path = "definition_repository_fixture.rs"]
+pub(crate) mod fixture;
 
 #[cfg(test)]
 #[path = "definition_repository_tests.rs"]

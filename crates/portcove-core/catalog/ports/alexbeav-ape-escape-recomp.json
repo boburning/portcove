@@ -69,7 +69,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-24057-dcbbbe2a9085514801b57cf96a0bcab68bf8e35b2393db8ce4f4a10e746154ae",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ape-escape",
+          "source_edition_id": "ape-escape-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/pacchs1ll9osr7tia9pe.png",
+        "sha256": "8ce28e3c9357f94b37f3b3a44376b5e20932bde066e0e9062fe9aad59aca9ba8",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ape-escape",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3762,
+          "record_id": 24057,
+          "kind": "screenshot",
+          "image_id": "pacchs1ll9osr7tia9pe",
+          "game_slug": "ape-escape"
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {
