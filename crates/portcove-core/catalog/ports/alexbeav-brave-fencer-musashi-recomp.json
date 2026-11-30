@@ -70,7 +70,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1286743-984a868288ffec488a0fee9d95559f272c4cc187c4f551101844779f0d4dcb67",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "brave-fencer-musashi",
+          "source_edition_id": "brave-fencer-musashi-playstation-slus-00726"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrkuv.png",
+        "sha256": "9e6681f6487a78fe4268c2295159a91f0668a34cc0aa6015636c0704e3ba666a",
+        "width": 941,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/brave-fencer-musashi",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1810,
+          "record_id": 1286743,
+          "kind": "screenshot",
+          "image_id": "scrkuv",
+          "game_slug": "brave-fencer-musashi",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {

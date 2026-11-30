@@ -73,7 +73,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1066352-33947ae57a7a752b6b025e9131799251d335441b95be89c73b42e7b27136d847",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "armored-core-master-of-arena",
+          "source_edition_id": "armored-core-master-of-arena-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scmusw.png",
+        "sha256": "e6284fc48c2b71133b54d7e163c57cfc47edf8b979ebbf30ac1e0c37248b64ed",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/armored-core-master-of-arena",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 19424,
+          "record_id": 1066352,
+          "kind": "screenshot",
+          "image_id": "scmusw",
+          "game_slug": "armored-core-master-of-arena",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "integration": {
     "support_tier": "beta",

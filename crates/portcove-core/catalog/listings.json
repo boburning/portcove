@@ -4204,7 +4204,34 @@
       "platforms": [
         "windows-x86-64"
       ],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-24057-dcbbbe2a9085514801b57cf96a0bcab68bf8e35b2393db8ce4f4a10e746154ae",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ape-escape",
+            "source_edition_id": "ape-escape-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/pacchs1ll9osr7tia9pe.png",
+          "sha256": "8ce28e3c9357f94b37f3b3a44376b5e20932bde066e0e9062fe9aad59aca9ba8",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ape-escape",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3762,
+            "record_id": 24057,
+            "kind": "screenshot",
+            "image_id": "pacchs1ll9osr7tia9pe",
+            "game_slug": "ape-escape"
+          }
+        }
+      ]
     },
     {
       "id": "mega-man-x5-recompiled",
@@ -4760,7 +4787,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-24057-dcbbbe2a9085514801b57cf96a0bcab68bf8e35b2393db8ce4f4a10e746154ae",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ape-escape",
+            "source_edition_id": "ape-escape-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/pacchs1ll9osr7tia9pe.png",
+          "sha256": "8ce28e3c9357f94b37f3b3a44376b5e20932bde066e0e9062fe9aad59aca9ba8",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ape-escape",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3762,
+            "record_id": 24057,
+            "kind": "screenshot",
+            "image_id": "pacchs1ll9osr7tia9pe",
+            "game_slug": "ape-escape"
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-alundra-recomp",
@@ -4849,7 +4903,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-387518-105305a3e114eb12696fb4bd66a97fd8eafd842e4da8149b2a3d30855608a557",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "alundra",
+            "source_edition_id": "alundra-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b0e.png",
+          "sha256": "5123eb3c8af731b50ef3e4fa9b18883e77fe8d9404403574c1248ff689ca36fe",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/alundra",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1175,
+            "record_id": 387518,
+            "kind": "screenshot",
+            "image_id": "sc8b0e",
+            "game_slug": "alundra",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-armored-core-recomp",
@@ -4938,7 +5020,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-288723-8d57a2f4762e1b91cf36abc902db3ff9bafac3e4926915bf1e35557aa8931603",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core",
+            "source_edition_id": "armored-core-playstation-sces-00842"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc66s3.png",
+          "sha256": "cd9e2548c7f92bd076a7f1a72dc8f14524376d24198561386c0131554a4de20c",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4144,
+            "record_id": 288723,
+            "kind": "screenshot",
+            "image_id": "sc66s3",
+            "game_slug": "armored-core",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-blood-omen-legacy-of-kain-recomp",
@@ -5027,7 +5137,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-386333-d927d6664c81856e75f50fd25c2aaf4e8332169ce7a3750ce82c887999b6a7ff",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "blood-omen-legacy-of-kain",
+            "source_edition_id": "blood-omen-legacy-of-kain-playstation-slus-00027"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8a3h.png",
+          "sha256": "ab8a34e6785cf5ec970a7e930cec413e8c3b3d8c86b5972126788853d987f1fa",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/blood-omen-legacy-of-kain",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 7894,
+            "record_id": 386333,
+            "kind": "screenshot",
+            "image_id": "sc8a3h",
+            "game_slug": "blood-omen-legacy-of-kain",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-digimon-world-2003-recomp",
@@ -5653,7 +5791,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-40994-fec57aa364c8bb838ff55b388a2f884689be6011c17455ff1c56c9bb8e9fffe5",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-3-electrosphere",
+            "source_edition_id": "ace-combat-3-electrosphere-ps1-japan-slps-02020-02021"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/trtkijxs9cu9ysmwsae1.png",
+          "sha256": "87196bcf32b07529b37991ecb7d562b212868f4e0a759964ff8605a2c4242bd5",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-3-electrosphere",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 14751,
+            "record_id": 40994,
+            "kind": "screenshot",
+            "image_id": "trtkijxs9cu9ysmwsae1",
+            "game_slug": "ace-combat-3-electrosphere"
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-dino-crisis-recomp",
@@ -5897,7 +6062,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-387506-3241929c0b7bb27496d2606c80f383cba2a94cb9db062bffff080882acd54cd3",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "alien-resurrection",
+            "source_edition_id": "alien-resurrection-playstation-sles-02913"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b02.png",
+          "sha256": "cdd3ff41a53456995ad1c3f0274d9ac445874cb46356563164c9a0f7ecc8d5e6",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/alien-resurrection",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 44995,
+            "record_id": 387506,
+            "kind": "screenshot",
+            "image_id": "sc8b02",
+            "game_slug": "alien-resurrection",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-brave-fencer-musashi-recomp",
@@ -5986,7 +6179,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1286743-984a868288ffec488a0fee9d95559f272c4cc187c4f551101844779f0d4dcb67",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "brave-fencer-musashi",
+            "source_edition_id": "brave-fencer-musashi-playstation-slus-00726"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrkuv.png",
+          "sha256": "9e6681f6487a78fe4268c2295159a91f0668a34cc0aa6015636c0704e3ba666a",
+          "width": 941,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/brave-fencer-musashi",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1810,
+            "record_id": 1286743,
+            "kind": "screenshot",
+            "image_id": "scrkuv",
+            "game_slug": "brave-fencer-musashi",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "super-mario-world-recomp",
@@ -7034,6 +7255,33 @@
         "game_slug": "james-bond-007-agent-under-fire",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-21583-a40dd10ec7b882a2016ec2f3df360ac3e44bd8785916caea50465b71acf69fa1",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "007-agent-under-fire",
+            "source_edition_id": "007-agent-under-fire-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/fmqk6kmuxfeq1sq0pmje.png",
+          "sha256": "7d8ff985a160eee6941196b9900dd834baf17b4caa614bd14554c54070db6a99",
+          "width": 963,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/james-bond-007-agent-under-fire",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1643,
+            "record_id": 21583,
+            "kind": "screenshot",
+            "image_id": "fmqk6kmuxfeq1sq0pmje",
+            "game_slug": "james-bond-007-agent-under-fire"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7265,6 +7513,33 @@
         "game_slug": "body-harvest",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-111355-b5c61dd124753e97f5007feb63867a98fc2e144b3edc067ac6d752a01e1762d1",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "body-harvest",
+            "source_edition_id": "body-harvest-nintendo-64-usa"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/nudnbiklzlm1paaxlmrt.png",
+          "sha256": "58857352c7c7834722b8e5ed7e2da18885476352bff636d769f194a9e72dd01e",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/body-harvest",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3426,
+            "record_id": 111355,
+            "kind": "screenshot",
+            "image_id": "nudnbiklzlm1paaxlmrt",
+            "game_slug": "body-harvest"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7902,6 +8177,34 @@
           }
         ]
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-336875-ac3a3040d140573ad947c64b45f097af2079992afa14e36dbd162859ee0df511",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "720-degrees",
+            "source_edition_id": "720-degrees-arcade-revision-4"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc77xn.png",
+          "sha256": "b9eb6add9f50f09ca24a4c0e3b607f20cac87690da5c1f55f1ab0f1b6fab5766",
+          "width": 768,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/720-degrees",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 8580,
+            "record_id": 336875,
+            "kind": "screenshot",
+            "image_id": "sc77xn",
+            "game_slug": "720-degrees",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64",
@@ -7945,6 +8248,34 @@
         "game_slug": "a2-racer",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-334184-e9f3a3d3614723d338f711a802d7b4e43929536ce27823bc11befd3046c97071",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "a2-racer",
+            "source_edition_id": "a2-racer-windows-dutch-cd-rom-1997"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc75uw.png",
+          "sha256": "00b201ff547881992b5ebbea41f797e69fb1a330063dcba47a59a53da657ce34",
+          "width": 958,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/a2-racer",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 92803,
+            "record_id": 334184,
+            "kind": "screenshot",
+            "image_id": "sc75uw",
+            "game_slug": "a2-racer",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7982,6 +8313,34 @@
         "game_slug": "a2-racer-ii",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1585766-5dd353adf243d62f2c01a19a0f8c61bf04da50c9cc96f1148911ebeebc643313",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "a2-racer-ii",
+            "source_edition_id": "a2-racer-ii-windows-dutch-cd-1-01"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scxzl2.png",
+          "sha256": "b8eeaafed09564fa626eeffdc96ab89fea467b028079055830175103dcf57cb3",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/a2-racer-ii",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 80309,
+            "record_id": 1585766,
+            "kind": "screenshot",
+            "image_id": "scxzl2",
+            "game_slug": "a2-racer-ii",
+            "alpha_channel": true
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -8018,6 +8377,34 @@
         "game_slug": "nascar-the-game-inside-line",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-684419-e77c99883d05cdc5853d2f10790da3407f26a0ec4068c7fff1dbf920da51db0f",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "nascar-the-game-inside-line",
+            "source_edition_id": "nascar-the-game-inside-line-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sceo3n.png",
+          "sha256": "d79171aad811f4323da21b70e69f491b354e6a1d35a42662fdc5993a2f8962ce",
+          "width": 1280,
+          "height": 719,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/nascar-the-game-inside-line",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5052,
+            "record_id": 684419,
+            "kind": "screenshot",
+            "image_id": "sceo3n",
+            "game_slug": "nascar-the-game-inside-line",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -10012,6 +10399,33 @@
         "game_slug": "advance-wars",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-20227-d3cf8f5be1f50d0a34e0ce3bd6229b5625f96396f0c05d700b14cd1ad8e3749e",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "advance-wars",
+            "source_edition_id": "advance-wars-game-boy-advance-usa-rev1"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/xhhyrgwo9z1ebf0qy9gs.png",
+          "sha256": "75da5a0d87cf9d6aedec6244bb747e935bffffaa5499a6cdd609f6b4a54d850a",
+          "width": 1086,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/advance-wars",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1691,
+            "record_id": 20227,
+            "kind": "screenshot",
+            "image_id": "xhhyrgwo9z1ebf0qy9gs",
+            "game_slug": "advance-wars"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -10443,7 +10857,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-681559-7633e6ce8e084307591c4ae4864947e67ef556044d57ff8c3f29cc822229da44",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "advanced-v-g-2",
+            "source_edition_id": "advanced-v-g-2-playstation-slpm-87226"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scelw7.png",
+          "sha256": "ad34137fd7ab00700cbc5662be56b2c2fef5cd2a16d634253662fbb8f8e75a2d",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/advanced-vg-2",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 44799,
+            "record_id": 681559,
+            "kind": "screenshot",
+            "image_id": "scelw7",
+            "game_slug": "advanced-vg-2",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "aidyn-chronicles-hbht",
@@ -10478,6 +10920,33 @@
         "game_slug": "aidyn-chronicles-the-first-mage",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-4283-bf41a21cd789a213615ee1556585d30f29daea7453d409591db92bee2f752d13",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aidyn-chronicles-the-first-mage",
+            "source_edition_id": "aidyn-chronicles-the-first-mage-nintendo-64"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/bv8iib7zpsn264yip2ra.png",
+          "sha256": "0e62e0f56ef7a86a9a07b20630417643fed70213de2d4ffad52f3eef0945e603",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aidyn-chronicles-the-first-mage",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 2850,
+            "record_id": 4283,
+            "kind": "screenshot",
+            "image_id": "bv8iib7zpsn264yip2ra",
+            "game_slug": "aidyn-chronicles-the-first-mage"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -10680,6 +11149,34 @@
         "game_slug": "final-fantasy-viii",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-439812-16f952e200ffad3115b8a532ee34b360879d7f370f2a6b44b9f7e221adccc8e4",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "final-fantasy-viii",
+            "source_edition_id": "final-fantasy-viii-playstation-spain"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc9fd0.png",
+          "sha256": "c5d5bb624107e4b2c61dd8850cc1e4af6d779a6084d1f835765799e87df50728",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/final-fantasy-viii",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 425,
+            "record_id": 439812,
+            "kind": "screenshot",
+            "image_id": "sc9fd0",
+            "game_slug": "final-fantasy-viii",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -10716,6 +11213,33 @@
         "game_slug": "illusion-of-gaia",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-23571-62767fe3f76a7c4146fd5880d28bab6e160ba1c182cec75ccc7f667ead3d78cb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "illusion-of-time",
+            "source_edition_id": "illusion-of-time-super-nintendo"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/fhfxvvola0s0ffhluc3v.png",
+          "sha256": "980abf11159acf6a79a227e21b85d849c202d789abccb67e629a9854cefff17a",
+          "width": 900,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/illusion-of-gaia",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3016,
+            "record_id": 23571,
+            "kind": "screenshot",
+            "image_id": "fhfxvvola0s0ffhluc3v",
+            "game_slug": "illusion-of-gaia"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -10752,6 +11276,34 @@
         "game_slug": "snatcher",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-257772-8356441396064c8a5ab15b5151fd800a919552364be59799d5cd09b0488bd842",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "snatcher",
+            "source_edition_id": "snatcher-sega-cd-ntsc-u-spanish-input"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5iwc.png",
+          "sha256": "a483fa542e84220dd09e89d455b640a787d1e88cf8c13a7b95a95044a6f18bcc",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/snatcher",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5451,
+            "record_id": 257772,
+            "kind": "screenshot",
+            "image_id": "sc5iwc",
+            "game_slug": "snatcher",
+            "alpha_channel": false
+          }
+        }
+      ],
       "manual_setup": {
         "steps": [
           {
@@ -10933,6 +11485,33 @@
         "game_slug": "akuji-the-heartless",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-11087-aeb4a82c92d99a9f483a962072c323ab6f303308f73d5deebdaca4a8e9103f58",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "akuji-the-heartless",
+            "source_edition_id": "akuji-the-heartless-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/txcoythypaghmcr4yvjq.png",
+          "sha256": "6a57213173340c2601651fabb46f914fa1506e545aba014eb77ed5f1eb315c2e",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/akuji-the-heartless",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4145,
+            "record_id": 11087,
+            "kind": "screenshot",
+            "image_id": "txcoythypaghmcr4yvjq",
+            "game_slug": "akuji-the-heartless"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -11031,6 +11610,34 @@
         "game_slug": "the-legend-of-zelda-a-link-between-worlds",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-957562-1cca154e7ea21f95b5d80cc74e02a81a87cedf6cf6bd4e9a9d4e5e05887b9c44",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-legend-of-zelda-a-link-between-worlds",
+            "source_edition_id": "a-link-between-worlds-3ds-europe-multilingual"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sckiuy.png",
+          "sha256": "03107dba7889f4ad61629462c3a54bafafdd274b0151e742b5b391e918991910",
+          "width": 1179,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-legend-of-zelda-a-link-between-worlds",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 2909,
+            "record_id": 957562,
+            "kind": "screenshot",
+            "image_id": "sckiuy",
+            "game_slug": "the-legend-of-zelda-a-link-between-worlds",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -11126,7 +11733,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1295372-7c67cf4a4c374be2e8d237d043468f3c216c0fbc905963bee6c5c7dc50b5aa8b",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "alone-in-the-dark-the-new-nightmare",
+            "source_edition_id": "alone-in-the-dark-the-new-nightmare-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrrik.png",
+          "sha256": "d1b5b870c37f189de9f986667547fba3c324660f71b547ec84958a459cc765b2",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/alone-in-the-dark-the-new-nightmare",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1960,
+            "record_id": 1295372,
+            "kind": "screenshot",
+            "image_id": "scrrik",
+            "game_slug": "alone-in-the-dark-the-new-nightmare",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-alundra-2-recomp",
@@ -11161,6 +11796,34 @@
         "game_slug": "alundra-2-a-new-legend-begins",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-387530-953327f9e4ea7893257e96a56364ab474d2375d4770d5f7d92dd0c431a0fcfa8",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "alundra-2",
+            "source_edition_id": "alundra-2-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b0q.png",
+          "sha256": "1d5fbbb693abe32de9b26d3453cc52c5db0b9755df49bc07ff7cd29e12cf930f",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/alundra-2-a-new-legend-begins",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1176,
+            "record_id": 387530,
+            "kind": "screenshot",
+            "image_id": "sc8b0q",
+            "game_slug": "alundra-2-a-new-legend-begins",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -11256,7 +11919,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-19254-272e95b991d1d178a84ed90b301598d4a077e458553f50a745efda7c4e66e42e",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "apocalypse",
+            "source_edition_id": "apocalypse-playstation-sles-00460"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/xj6awid0vnpoozyfjsm7.png",
+          "sha256": "56067cd0899d4beed7273e8d405a99041b6384be86e103875f07975aa6f46fcf",
+          "width": 1152,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/apocalypse--1",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 15547,
+            "record_id": 19254,
+            "kind": "screenshot",
+            "image_id": "xj6awid0vnpoozyfjsm7",
+            "game_slug": "apocalypse--1"
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-armored-core-master-of-arena-recomp",
@@ -11350,7 +12040,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1066352-33947ae57a7a752b6b025e9131799251d335441b95be89c73b42e7b27136d847",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core-master-of-arena",
+            "source_edition_id": "armored-core-master-of-arena-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scmusw.png",
+          "sha256": "e6284fc48c2b71133b54d7e163c57cfc47edf8b979ebbf30ac1e0c37248b64ed",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core-master-of-arena",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 19424,
+            "record_id": 1066352,
+            "kind": "screenshot",
+            "image_id": "scmusw",
+            "game_slug": "armored-core-master-of-arena",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-armored-core-project-phantasma-recomp",
@@ -11444,7 +12162,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-350484-bd42097002bbb1ebfa28a3a1a0348db7afbfb705c7bcc3556d22c81db9634088",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core-project-phantasma",
+            "source_edition_id": "armored-core-project-phantasma-playstation-slus-00670"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc7ifo.png",
+          "sha256": "e8c9bee934539635f838452f8368d76761aad41600d3bfc08f7f783ae920a53e",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core-project-phantasma",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 19428,
+            "record_id": 350484,
+            "kind": "screenshot",
+            "image_id": "sc7ifo",
+            "game_slug": "armored-core-project-phantasma",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-azure-dreams-recomp",
@@ -11538,7 +12284,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-387973-f40973b2823f84ead371fce59e96d313fe2df34e799a9f618b686906e0a58c22",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "azure-dreams",
+            "source_edition_id": "azure-dreams-playstation-slus-00614"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8bd1.png",
+          "sha256": "74894688540ec3c841ca04df624d057c64fe96a12a12b682d6b439384695c72f",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/azure-dreams",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 6545,
+            "record_id": 387973,
+            "kind": "screenshot",
+            "image_id": "sc8bd1",
+            "game_slug": "azure-dreams",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-bloody-roar-ii-recomp",
@@ -11627,7 +12401,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1022794-34e946919f6ba858d8bef2e3cf5ae7333b56ccad4967ebc8e6acbea1bd6a2b3d",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "bloody-roar-ii",
+            "source_edition_id": "bloody-roar-ii-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sclx6y.png",
+          "sha256": "0b3eefd420dd2e5b3627ba976b4d5ae394fd95a4578802ba7a1081901f5ba40c",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/bloody-roar-2",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4140,
+            "record_id": 1022794,
+            "kind": "screenshot",
+            "image_id": "sclx6y",
+            "game_slug": "bloody-roar-2",
+            "alpha_channel": true
+          }
+        }
+      ]
     },
     {
       "id": "alexbeav-broken-sword-the-shadow-of-the-templars-recomp",
@@ -22011,7 +22813,34 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-19254-272e95b991d1d178a84ed90b301598d4a077e458553f50a745efda7c4e66e42e",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "apocalypse",
+            "source_edition_id": "apocalypse-playstation-sles-00460"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/xj6awid0vnpoozyfjsm7.png",
+          "sha256": "56067cd0899d4beed7273e8d405a99041b6384be86e103875f07975aa6f46fcf",
+          "width": 1152,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/apocalypse--1",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 15547,
+            "record_id": 19254,
+            "kind": "screenshot",
+            "image_id": "xj6awid0vnpoozyfjsm7",
+            "game_slug": "apocalypse--1"
+          }
+        }
+      ]
     },
     {
       "id": "apocalypse-usa-repocalypse",
@@ -22370,7 +23199,35 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1066352-33947ae57a7a752b6b025e9131799251d335441b95be89c73b42e7b27136d847",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core-master-of-arena",
+            "source_edition_id": "armored-core-master-of-arena-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scmusw.png",
+          "sha256": "e6284fc48c2b71133b54d7e163c57cfc47edf8b979ebbf30ac1e0c37248b64ed",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core-master-of-arena",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 19424,
+            "record_id": 1066352,
+            "kind": "screenshot",
+            "image_id": "scmusw",
+            "game_slug": "armored-core-master-of-arena",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "armored-core-project-phantasm-recomp-omegakatana92-armored-core-project-phantasma",
@@ -22406,7 +23263,35 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-350484-bd42097002bbb1ebfa28a3a1a0348db7afbfb705c7bcc3556d22c81db9634088",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core-project-phantasma",
+            "source_edition_id": "armored-core-project-phantasma-playstation-slus-00670"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc7ifo.png",
+          "sha256": "e8c9bee934539635f838452f8368d76761aad41600d3bfc08f7f783ae920a53e",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core-project-phantasma",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 19428,
+            "record_id": 350484,
+            "kind": "screenshot",
+            "image_id": "sc7ifo",
+            "game_slug": "armored-core-project-phantasma",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "armored-core-recomp-omegakatana92-armored-core",
@@ -27655,6 +28540,34 @@
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
+      ],
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1286743-984a868288ffec488a0fee9d95559f272c4cc187c4f551101844779f0d4dcb67",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "brave-fencer-musashi",
+            "source_edition_id": "brave-fencer-musashi-playstation-slus-00726"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrkuv.png",
+          "sha256": "9e6681f6487a78fe4268c2295159a91f0668a34cc0aa6015636c0704e3ba666a",
+          "width": 941,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/brave-fencer-musashi",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1810,
+            "record_id": 1286743,
+            "kind": "screenshot",
+            "image_id": "scrkuv",
+            "game_slug": "brave-fencer-musashi",
+            "alpha_channel": false
+          }
+        }
       ]
     },
     {
@@ -29184,7 +30097,35 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1286743-984a868288ffec488a0fee9d95559f272c4cc187c4f551101844779f0d4dcb67",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "brave-fencer-musashi",
+            "source_edition_id": "brave-fencer-musashi-playstation-slus-00726"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrkuv.png",
+          "sha256": "9e6681f6487a78fe4268c2295159a91f0668a34cc0aa6015636c0704e3ba666a",
+          "width": 941,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/brave-fencer-musashi",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1810,
+            "record_id": 1286743,
+            "kind": "screenshot",
+            "image_id": "scrkuv",
+            "game_slug": "brave-fencer-musashi",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "bravely-emerald",
@@ -40765,7 +41706,34 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-111355-b5c61dd124753e97f5007feb63867a98fc2e144b3edc067ac6d752a01e1762d1",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "body-harvest",
+            "source_edition_id": "body-harvest-nintendo-64-usa"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/nudnbiklzlm1paaxlmrt.png",
+          "sha256": "58857352c7c7834722b8e5ed7e2da18885476352bff636d769f194a9e72dd01e",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/body-harvest",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3426,
+            "record_id": 111355,
+            "kind": "screenshot",
+            "image_id": "nudnbiklzlm1paaxlmrt",
+            "game_slug": "body-harvest"
+          }
+        }
+      ]
     },
     {
       "id": "danilopaulinodasilva-kof98recomp",
@@ -97651,7 +98619,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1022794-34e946919f6ba858d8bef2e3cf5ae7333b56ccad4967ebc8e6acbea1bd6a2b3d",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "bloody-roar-ii",
+            "source_edition_id": "bloody-roar-ii-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sclx6y.png",
+          "sha256": "0b3eefd420dd2e5b3627ba976b4d5ae394fd95a4578802ba7a1081901f5ba40c",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/bloody-roar-2",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4140,
+            "record_id": 1022794,
+            "kind": "screenshot",
+            "image_id": "sclx6y",
+            "game_slug": "bloody-roar-2",
+            "alpha_channel": true
+          }
+        }
+      ]
     },
     {
       "id": "nox-nox-decomp",
@@ -97935,7 +98931,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-24057-dcbbbe2a9085514801b57cf96a0bcab68bf8e35b2393db8ce4f4a10e746154ae",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ape-escape",
+            "source_edition_id": "ape-escape-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/pacchs1ll9osr7tia9pe.png",
+          "sha256": "8ce28e3c9357f94b37f3b3a44376b5e20932bde066e0e9062fe9aad59aca9ba8",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ape-escape",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3762,
+            "record_id": 24057,
+            "kind": "screenshot",
+            "image_id": "pacchs1ll9osr7tia9pe",
+            "game_slug": "ape-escape"
+          }
+        }
+      ]
     },
     {
       "id": "nycolazs-windwakerhd-android-plus",
@@ -108530,7 +109553,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-387973-f40973b2823f84ead371fce59e96d313fe2df34e799a9f618b686906e0a58c22",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "azure-dreams",
+            "source_edition_id": "azure-dreams-playstation-slus-00614"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8bd1.png",
+          "sha256": "74894688540ec3c841ca04df624d057c64fe96a12a12b682d6b439384695c72f",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/azure-dreams",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 6545,
+            "record_id": 387973,
+            "kind": "screenshot",
+            "image_id": "sc8bd1",
+            "game_slug": "azure-dreams",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "powerslave-exhumed-dos-nblood",
@@ -129552,7 +130603,34 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-4283-bf41a21cd789a213615ee1556585d30f29daea7453d409591db92bee2f752d13",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aidyn-chronicles-the-first-mage",
+            "source_edition_id": "aidyn-chronicles-the-first-mage-nintendo-64"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/bv8iib7zpsn264yip2ra.png",
+          "sha256": "0e62e0f56ef7a86a9a07b20630417643fed70213de2d4ffad52f3eef0945e603",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aidyn-chronicles-the-first-mage",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 2850,
+            "record_id": 4283,
+            "kind": "screenshot",
+            "image_id": "bv8iib7zpsn264yip2ra",
+            "game_slug": "aidyn-chronicles-the-first-mage"
+          }
+        }
+      ]
     },
     {
       "id": "splatoon-raiders-spr-recomp-project-elie-0066",

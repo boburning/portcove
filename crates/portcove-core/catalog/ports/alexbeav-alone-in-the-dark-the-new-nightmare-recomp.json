@@ -73,7 +73,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1295372-7c67cf4a4c374be2e8d237d043468f3c216c0fbc905963bee6c5c7dc50b5aa8b",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "alone-in-the-dark-the-new-nightmare",
+          "source_edition_id": "alone-in-the-dark-the-new-nightmare-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scrrik.png",
+        "sha256": "d1b5b870c37f189de9f986667547fba3c324660f71b547ec84958a459cc765b2",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/alone-in-the-dark-the-new-nightmare",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1960,
+          "record_id": 1295372,
+          "kind": "screenshot",
+          "image_id": "scrrik",
+          "game_slug": "alone-in-the-dark-the-new-nightmare",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "integration": {
     "support_tier": "beta",
