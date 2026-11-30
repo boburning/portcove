@@ -6477,8 +6477,9 @@ export interface ListingManifestAttempt {
   attempted_at: string;
   code: ListingManifestFailure;
   /**
-   * Whether the compact carrier was still published at this attempt, so
-   * catalog updates keep arriving through it.
+   * Whether compact still delivered at this attempt, so catalog updates
+   * keep arriving through it. Always `false` for a refusal of an acquired
+   * manifest generation during admission, which never falls back.
    */
   compact_fallback: boolean;
   reason: string;
@@ -6956,7 +6957,9 @@ export interface FileNotice {
 export interface OutputOfficialCatalogAutomaticRefresh {
   outcome: OfficialCatalogAutomaticOutcome;
   /**
-   * What the location served, when `outcome` is `unavailable`.
+   * What the location served, when `outcome` is `unavailable`. A
+   * `refreshed` outcome carries `requires_newer_portcove` when definitions
+   * refreshed but the published listings need a newer Portcove.
    */
   serving: DefinitionDeliveryServing | null;
   /**

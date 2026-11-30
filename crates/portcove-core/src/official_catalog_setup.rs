@@ -250,7 +250,9 @@ pub enum OfficialCatalogAutomaticOutcome {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct OfficialCatalogAutomaticRefresh {
     pub outcome: OfficialCatalogAutomaticOutcome,
-    /// What the location served, when `outcome` is `unavailable`.
+    /// What the location served, when `outcome` is `unavailable`. A
+    /// `refreshed` outcome carries `requires_newer_portcove` when definitions
+    /// refreshed but the published listings need a newer Portcove.
     pub serving: Option<DefinitionDeliveryServing>,
     /// The selected descriptive directory, if present when the refresh completed.
     pub status: Option<crate::ListingDeliveryStatus>,
@@ -369,9 +371,14 @@ where
     {
         return Ok(unavailable(&error));
     }
+    // Verified definitions never hide that listings need a newer Portcove.
+    let serving = listing_failure
+        .as_ref()
+        .filter(|error| crate::catalog::listings::requires_newer_listing_reader(error))
+        .map(|_| DefinitionDeliveryServing::RequiresNewerPortcove);
     Ok(OfficialCatalogAutomaticRefresh {
         outcome: Refreshed,
-        serving: None,
+        serving,
         status: status.or_else(|| service.library().listing_delivery_status().ok()),
     })
 }
@@ -578,7 +585,8 @@ pub enum DefinitionDeliveryServing {
     Expired,
     /// Something was served but did not authenticate.
     VerificationFailed,
-    /// Authenticated listings use a format only a newer Portcove reads.
+    /// Authenticated listings need a newer Portcove: a newer listing format,
+    /// or a chunked manifest this release refuses as `update_required`.
     RequiresNewerPortcove,
     /// This build appoints no official catalog location.
     NotConfigured,

@@ -140,8 +140,9 @@ pub struct ListingManifestAttempt {
     pub code: ListingManifestFailure,
     pub reason: String,
     pub attempted_at: String,
-    /// Whether the compact carrier was still published at this attempt, so
-    /// catalog updates keep arriving through it.
+    /// Whether compact still delivered at this attempt, so catalog updates
+    /// keep arriving through it. Always `false` for a refusal of an acquired
+    /// manifest generation during admission, which never falls back.
     pub compact_fallback: bool,
 }
 

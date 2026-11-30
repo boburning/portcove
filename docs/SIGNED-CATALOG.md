@@ -155,10 +155,13 @@ directories and the manifest's `listing_format`. From the first release
 containing #9655, the refusal has these parts:
 
 - the details `listing_format` and `supported_listing_format`;
-- a "Newer catalog listings need a newer version of Portcove" explanation
-  (`listing_format_newer`) for manual refresh in Desktop and the CLI;
+- a "These catalog listings use a newer format. Update Portcove to read them"
+  explanation (`listing_format_newer`) for manual refresh and
+  `catalog inspect-listings`;
 - the serving state `requires_newer_portcove` for automatic refresh, which
-  replaces `verification_failed`.
+  replaces `verification_failed`. It is reported even when known definitions
+  refresh in the same check, and Desktop shows update copy for it rather than
+  "verified".
 
 A manifest `update_required` refusal is presented the same way. Listing formats and bounds by released reader (from each tag's
 `types.rs`, `listing_delivery.rs` and `portcove-listing-carrier`):
@@ -1138,7 +1141,8 @@ before a publisher may depend on it.
   record. The exception is a compact fallback from an `update_required`
   manifest, which keeps that refusal, because compact still delivers until
   the publisher drops it. The record's `compact_fallback` says whether compact
-  was still published at that attempt. `catalog listing-status` says updates
+  was still published at that attempt; a refusal of an acquired manifest
+  generation during admission records `false`. `catalog listing-status` says updates
   are "still arriving" only while it is true. A stored compact selection that
   is no longer published does not count.
 - **Storage.** Library schema 81 adds `catalog_object`,

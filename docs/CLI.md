@@ -742,8 +742,11 @@ selection.
   or `not_configured` (this build appoints no location; an invalid compiled
   location is `verification_failed`), with a `reason` when it did not verify.
   Automatic listing refresh shares these states and adds
-  `requires_newer_portcove`. That state applies to authenticated listings whose
-  format only a newer Portcove reads; definition inspection never reports it.
+  `requires_newer_portcove`. That state means the authenticated listings need a
+  newer Portcove: a newer listing format, or a chunked manifest this release
+  refuses as `update_required`. It is reported even when known definitions
+  refresh in the same check (`outcome` `refreshed`). Definition inspection never
+  reports it.
 - Only a `verified` report carries `provenance` (the authenticated metadata
   versions, digests, earliest expiration and index digest) and `definitions`:
   each indexed definition's namespace, stable ID, revision, target, and the

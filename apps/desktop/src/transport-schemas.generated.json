@@ -34393,7 +34393,7 @@
             "$ref": "#/$defs/ListingManifestFailure"
           },
           "compact_fallback": {
-            "description": "Whether the compact carrier was still published at this attempt, so\ncatalog updates keep arriving through it.",
+            "description": "Whether compact still delivered at this attempt, so catalog updates\nkeep arriving through it. Always `false` for a refusal of an acquired\nmanifest generation during admission, which never falls back.",
             "type": "boolean"
           },
           "reason": {
@@ -42310,7 +42310,7 @@
           },
           {
             "const": "requires_newer_portcove",
-            "description": "Authenticated listings use a format only a newer Portcove reads.",
+            "description": "Authenticated listings need a newer Portcove: a newer listing format,\nor a chunked manifest this release refuses as `update_required`.",
             "type": "string"
           },
           {
@@ -42431,7 +42431,7 @@
             "$ref": "#/$defs/ListingManifestFailure"
           },
           "compact_fallback": {
-            "description": "Whether the compact carrier was still published at this attempt, so\ncatalog updates keep arriving through it.",
+            "description": "Whether compact still delivered at this attempt, so catalog updates\nkeep arriving through it. Always `false` for a refusal of an acquired\nmanifest generation during admission, which never falls back.",
             "type": "boolean"
           },
           "reason": {
@@ -42545,7 +42545,7 @@
             "type": "null"
           }
         ],
-        "description": "What the location served, when `outcome` is `unavailable`."
+        "description": "What the location served, when `outcome` is `unavailable`. A\n`refreshed` outcome carries `requires_newer_portcove` when definitions\nrefreshed but the published listings need a newer Portcove."
       },
       "status": {
         "anyOf": [

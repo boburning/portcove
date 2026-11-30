@@ -263,6 +263,17 @@ it("tells the player to update Portcove when listings use a newer format", async
   );
   expect(host.textContent).not.toContain("couldn’t check for catalog updates");
   expect(host.querySelector("[role=alert]")).toBeNull();
+
+  // Definitions that verified do not hide it behind "verified".
+  vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockResolvedValue({
+    outcome: "refreshed",
+    serving: "requires_newer_portcove",
+    status: delivered,
+  });
+  await advance(12 * 60 * 60 * 1000);
+  expect(automaticCalls()).toHaveLength(2);
+  expect(host.textContent).toContain("Update Portcove to receive them.");
+  expect(host.textContent).not.toContain("Catalog information verified.");
 });
 
 it("reports verified catalog information after a definition-only check", async () => {
