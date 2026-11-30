@@ -2,8 +2,8 @@
 //! managed runtime definitions or turn descriptive platform labels into grants.
 use super::*;
 use crate::acquisition_restriction::{
-    EffectiveRestrictions, Knowledge, RestrictedOperation, RestrictionState, RestrictionSubject,
-    SubjectArtifact,
+    DownloadHoldSummary, EffectiveRestrictions, Knowledge, RestrictedOperation, RestrictionState,
+    RestrictionSubject, SubjectArtifact,
 };
 use crate::service::package_selection::{PackageSuitability, assess_package_name};
 use crate::{CatalogDownloadCandidate, CatalogDownloadCoverage};
@@ -29,6 +29,65 @@ impl GithubCatalogDownloadScope<'_> {
             .is_none_or(|namespace| tag_namespace(tag) == Some(namespace))
     }
 
+    /// The listing hold that keeps this known release from being chosen, when
+    /// listing rules reach selection. Unrestricted listings hold nothing.
+    pub(super) fn release_hold(&self, release: &GithubRelease) -> Option<DownloadHoldSummary> {
+        let (rules, platform) = self.listing_rules?;
+        rules.release_download_hold(platform, &release.tag_name)
+    }
+
+    /// Published, inside this listing's namespace and stream, and not held
+    /// with its tag known.
+    fn choosable(&self, release: &GithubRelease) -> bool {
+        !release.draft
+            && self.matches_listing_namespace(&release.tag_name)
+            && tag_in_stream(&release.tag_name, self.other_stream_prefixes)
+            && self.release_hold(release).is_none()
+    }
+
+    /// Where listing rules exist, a release is offerable only when one of its
+    /// packages suits this platform and would not be withheld. A provider
+    /// digest decides that package exactly. Without one, an artifact-scoped
+    /// hold leaves it offerable (the final check on its bytes still refuses a
+    /// held artifact), and a whole hold keeps it unless a permit names its
+    /// release. GitHub can omit inline assets; an empty inventory is unknown,
+    /// not unofferable, and the selected release's own asset read decides.
+    fn offerable(&self, release: &GithubRelease) -> bool {
+        let Some((rules, platform)) = self.listing_rules else {
+            return true;
+        };
+        release.assets.is_empty()
+            || release.assets.iter().any(|asset| {
+                if assess_package_name(
+                    &asset.name,
+                    crate::archive::can_extract_download_archive(&asset.name),
+                    platform,
+                    self.package_hints,
+                )
+                .0 != PackageSuitability::Suitable
+                {
+                    return false;
+                }
+                let sha256 = asset.digest.as_deref().and_then(parse_digest);
+                let mut subject = RestrictionSubject::deferred(RestrictedOperation::Download)
+                    .on(platform)
+                    .at_selection();
+                subject.release = Knowledge::Known(&release.tag_name);
+                if let Some(sha256) = sha256.as_deref() {
+                    subject = subject.artifact(SubjectArtifact {
+                        version: &release.tag_name,
+                        sha256,
+                        asset_name: Some(&asset.name),
+                    });
+                }
+                !rules.evaluate(&subject).is_held()
+            })
+    }
+
+    /// The newest channel release a player can download. Where listing rules
+    /// exist it must also have an offerable package, so selection steps over a
+    /// held release to the newest offerable one; Beta still falls back to
+    /// Stable only when no offerable prerelease exists.
     pub(super) fn select<'a>(
         &self,
         releases: &'a [GithubRelease],
@@ -36,17 +95,8 @@ impl GithubCatalogDownloadScope<'_> {
         rolling_tag: Option<&str>,
         complete_assets: impl Fn(&GithubRelease) -> bool,
     ) -> Option<&'a GithubRelease> {
-        let selectable = |release: &GithubRelease| {
-            !release.draft
-                && self.matches_listing_namespace(&release.tag_name)
-                && tag_in_stream(&release.tag_name, self.other_stream_prefixes)
-                && self.listing_rules.is_none_or(|(rules, platform)| {
-                    let mut subject =
-                        RestrictionSubject::deferred(RestrictedOperation::Download).on(platform);
-                    subject.release = Knowledge::Known(&release.tag_name);
-                    !rules.evaluate(&subject).is_held()
-                })
-        };
+        let selectable =
+            |release: &GithubRelease| self.choosable(release) && self.offerable(release);
         let ordinary = select_channel_candidate(
             releases,
             channel,
@@ -99,6 +149,40 @@ impl GithubCatalogDownloadScope<'_> {
             }
         }
         ordinary
+    }
+
+    /// When the read history has no offerable release, the newest channel
+    /// release that is still not held by its tag, so the offer explains its
+    /// packages instead of finding no release. A held release is never chosen.
+    fn select_unoffered<'a>(
+        &self,
+        releases: &'a [GithubRelease],
+        channel: ReleaseChannel,
+        rolling_tag: Option<&str>,
+    ) -> Option<&'a GithubRelease> {
+        self.listing_rules?;
+        select_channel_candidate(
+            releases,
+            channel,
+            rolling_tag,
+            |release| self.choosable(release),
+            is_beta_release,
+            |release| &release.tag_name,
+        )
+    }
+}
+
+fn catalog_download_release(
+    release: &GithubRelease,
+    selected_id: Option<u64>,
+    hold: Option<DownloadHoldSummary>,
+) -> crate::CatalogDownloadRelease {
+    crate::CatalogDownloadRelease {
+        id: release.id.unwrap().into(),
+        tag: release.tag_name.clone(),
+        preview: is_beta_release(release),
+        assets_complete: release.id == selected_id,
+        hold,
     }
 }
 
@@ -348,7 +432,14 @@ impl GithubReleaseProvider {
     )> {
         let api_repository = self.catalog_download_api_repository(repository, repository_id);
         let window = window.clamp(RELEASE_LIMIT, MAX_RELEASE_WINDOW);
-        let per_page = window.min(PROVIDER_PAGE_SIZE);
+        // Where listing rules exist, the window counts releases the player can
+        // choose, so the same request reads a whole page to fill it.
+        let counts_choosable = scope.listing_rules.is_some();
+        let per_page = if counts_choosable {
+            PROVIDER_PAGE_SIZE
+        } else {
+            window.min(PROVIDER_PAGE_SIZE)
+        };
         let mut releases: Vec<GithubRelease> = Vec::new();
         let mut history_complete = false;
         for page in 1..=window.div_ceil(per_page) {
@@ -365,7 +456,7 @@ impl GithubReleaseProvider {
                 // Whole pages can read past a window that is not a multiple of
                 // the page size; history is complete only if nothing beyond the
                 // window was hidden.
-                history_complete = releases.len() <= window;
+                history_complete = counts_choosable || releases.len() <= window;
                 break;
             }
         }
@@ -414,7 +505,9 @@ impl GithubReleaseProvider {
                 .find(|release| !release.draft && release.id == Some(id))
                 .filter(|release| scope.matches_listing_namespace(&release.tag_name))
         } else {
-            scope.select(&releases, channel, rolling_tag, |_| true)
+            scope
+                .select(&releases, channel, rolling_tag, |_| true)
+                .or_else(|| scope.select_unoffered(&releases, channel, rolling_tag))
         };
         let selected_id = selected.and_then(|release| release.id);
         let mut candidates = Vec::new();
@@ -434,20 +527,40 @@ impl GithubReleaseProvider {
                 candidates.push(candidate);
             }
         }
-        let summaries = releases
-            .iter()
-            .filter(|release| scope.matches_listing_namespace(&release.tag_name))
-            .enumerate()
-            .filter(|(index, release)| {
-                !release.draft && (*index < window || release.id == selected_id)
-            })
-            .map(|(_, release)| crate::CatalogDownloadRelease {
-                id: release.id.unwrap().into(),
-                tag: release.tag_name.clone(),
-                preview: is_beta_release(release),
-                assets_complete: release.id == selected_id,
-            })
-            .collect();
+        let summaries: Vec<_> = if counts_choosable {
+            // Held releases inside the range read are listed as unavailable in
+            // addition to the window of choosable ones.
+            let mut choosable = 0;
+            let mut hidden = false;
+            let summaries = releases
+                .iter()
+                .filter(|release| {
+                    !release.draft && scope.matches_listing_namespace(&release.tag_name)
+                })
+                .filter_map(|release| {
+                    let hold = scope.release_hold(release);
+                    let within = choosable < window;
+                    if within && hold.is_none() {
+                        choosable += 1;
+                    }
+                    hidden |= !within;
+                    (within || release.id == selected_id)
+                        .then(|| catalog_download_release(release, selected_id, hold))
+                })
+                .collect();
+            history_complete &= !hidden;
+            summaries
+        } else {
+            releases
+                .iter()
+                .filter(|release| scope.matches_listing_namespace(&release.tag_name))
+                .enumerate()
+                .filter(|(index, release)| {
+                    !release.draft && (*index < window || release.id == selected_id)
+                })
+                .map(|(_, release)| catalog_download_release(release, selected_id, None))
+                .collect()
+        };
         Ok((
             candidates,
             CatalogDownloadCoverage {
@@ -809,6 +922,10 @@ fn catalog_release_page(repository: &str, tag: &str) -> Result<String> {
 }
 
 #[cfg(test)]
+#[path = "catalog_download_hold_tests.rs"]
+mod hold_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_http::serve_http;
@@ -868,24 +985,37 @@ mod tests {
                 .id,
             Some(2)
         );
+        // No permit names the preview, so it is held and never recommended
+        // (#9627): Beta falls back to the newest offerable stable release.
         assert_eq!(
             scope
                 .select(&releases, ReleaseChannel::Beta, None, |_| true)
                 .unwrap()
                 .id,
-            Some(4)
+            Some(2)
         );
-        // A partial signed release may not displace the normal default.
+        // A partial signed release is not preferred as explicitly permitted,
+        // but v3.0 has no package for this host, so it is not offerable and
+        // the newest offerable release stays the default.
         assert_eq!(
             scope
                 .select(&releases, ReleaseChannel::Stable, None, |r| r.id != Some(2))
                 .unwrap()
                 .id,
-            Some(3)
+            Some(2)
         );
-        // GitHub can omit inline assets. Keep ordinary browsing and let the
-        // selected release's own asset request apply the exact file gate.
+        // GitHub can omit inline assets. An empty inventory is unknown, so the
+        // release stays selectable and its own asset request applies the exact
+        // file gate.
         releases[2].assets.clear();
+        assert_eq!(
+            scope
+                .select(&releases, ReleaseChannel::Stable, None, |_| true)
+                .unwrap()
+                .id,
+            Some(2)
+        );
+        releases[1].assets.clear();
         assert_eq!(
             scope
                 .select(&releases, ReleaseChannel::Stable, None, |_| true)

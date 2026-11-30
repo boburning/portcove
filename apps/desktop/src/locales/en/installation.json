@@ -122,6 +122,13 @@
       "upstreamProhibition": "The project’s terms restrict how these packages can be shared.",
       "upstreamTransitionUnreviewed": "The project changed how it publishes packages, and Portcove hasn’t reviewed the change."
     },
+    "release": {
+      "lead": {
+        "releases": "Portcove can’t download versions marked Unavailable.",
+        "reviewedPackagesOnly": "Versions marked Unavailable have no package Portcove has reviewed."
+      },
+      "unavailable": "{{tag}} · Unavailable"
+    },
     "status": {
       "listing": "Portcove can’t download this game",
       "platform": "Portcove can’t download this game on this device"

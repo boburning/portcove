@@ -716,6 +716,7 @@ impl GitlabReleaseProvider {
                 preview: is_beta_tag(&release.tag_name),
                 assets_complete: limitations.is_empty()
                     && chosen.is_some_and(|chosen| chosen.tag_name == release.tag_name),
+                hold: None,
             })
             .collect();
         Ok((

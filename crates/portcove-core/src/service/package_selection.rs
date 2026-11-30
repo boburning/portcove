@@ -69,6 +69,11 @@ pub struct CatalogDownloadRelease {
     pub tag: String,
     pub preview: bool,
     pub assets_complete: bool,
+    /// The listing hold that keeps this release from being chosen for
+    /// download on this device. A held release is listed as unavailable; the
+    /// offer and the final check on the bytes still decide every package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<crate::acquisition_restriction::DownloadHoldSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

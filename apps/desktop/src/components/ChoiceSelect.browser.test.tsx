@@ -102,3 +102,39 @@ it("preserves closed-trigger typeahead without accepting internal collection cha
   expect(change).toHaveBeenCalledExactlyOnceWith("en");
   expect(trigger.element().getAttribute("aria-expanded")).toBe("false");
 });
+
+it("announces a disabled option as unavailable without letting it be chosen or trap focus", async () => {
+  const change = vi.fn();
+  await render(
+    <ChoiceSelect
+      label="Release"
+      value="b"
+      options={[
+        { value: "a", label: "alpha · Unavailable", disabled: true },
+        { value: "b", label: "beta" },
+        { value: "c", label: "gamma" },
+      ]}
+      onChange={change}
+    />,
+  );
+  const trigger = page.getByRole("combobox", { name: "Release beta" });
+  await userEvent.tab();
+  await expect.element(trigger).toHaveFocus();
+  // Closed-trigger typeahead skips an option that can't be chosen.
+  await expect.poll(() => document.querySelectorAll('[role="option"]').length).toBe(3);
+  await userEvent.keyboard("a");
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  expect(change).not.toHaveBeenCalled();
+  await trigger.click();
+  const held = page.getByRole("option", { name: "alpha · Unavailable" });
+  await expect.element(held).toHaveAttribute("aria-disabled", "true");
+  // Arrow keys reach and announce it, then move on past it.
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(held).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(change).not.toHaveBeenCalled();
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  await expect.element(page.getByRole("option", { name: "gamma" })).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(change).toHaveBeenCalledExactlyOnceWith("c");
+});

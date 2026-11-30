@@ -538,6 +538,51 @@ it("retains a deliberate older release and package across refresh", async () => 
   );
 });
 
+it("lists a held release as unavailable with the player explanation and never chooses it", async () => {
+  const hold = {
+    extent: "releases" as const,
+    offer_withheld: false,
+    reason: "no-useful-route" as const,
+    explanation:
+      "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
+    tracking_issue: 7385,
+  };
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue({
+    ...candidates,
+    releases: [
+      { id: 43, tag: "test-2026-11-28-windows", preview: true, assets_complete: false, hold },
+      ...candidates.releases,
+    ],
+  });
+  await click("Check upstream downloads");
+  await click("Change download options");
+  const picker = page.getByRole("combobox", { name: /^Release v1.2/ });
+  await expect
+    .element(picker)
+    .toHaveAccessibleDescription(
+      "Portcove can’t download versions marked Unavailable. These packages don’t provide a usable copy of this game.",
+    );
+  // The authored note and tracking issue stay in Technical details.
+  const details = [...document.querySelectorAll("[data-download-hold-details]")];
+  expect(details.map((node) => node.textContent)).toEqual([
+    `Technical details${hold.explanation}Tracking issue #7385`,
+  ]);
+  const calls = vi.mocked(desktopApi.catalogDownloadCandidates).mock.calls.length;
+  await picker.click();
+  const held = page.getByRole("option", { name: "test-2026-11-28-windows · Unavailable" });
+  await expect.element(held).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(held).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(picker).toHaveFocus();
+  await expect.element(page.getByRole("combobox", { name: /^Release v1.2/ })).toBeVisible();
+  expect(vi.mocked(desktopApi.catalogDownloadCandidates).mock.calls).toHaveLength(calls);
+  await expect
+    .element(page.getByRole("button", { name: "Review download", exact: true }))
+    .toBeEnabled();
+});
+
 it("requires a new choice when an explicitly selected package disappears", async () => {
   await click("Check upstream downloads");
   // Selecting a listed file is a deliberate preference even if it was recommended.

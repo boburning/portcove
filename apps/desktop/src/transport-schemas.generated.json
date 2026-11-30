@@ -10875,6 +10875,17 @@
           "assets_complete": {
             "type": "boolean"
           },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DownloadHoldSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing hold that keeps this release from being chosen for\ndownload on this device. A held release is listed as unavailable; the\noffer and the final check on the bytes still decide every package."
+          },
           "id": {
             "$ref": "#/$defs/CatalogDownloadReleaseId"
           },

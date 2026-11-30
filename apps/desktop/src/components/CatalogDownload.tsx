@@ -17,7 +17,13 @@ import {
   type DownloadChoice,
 } from "../features/browsing/download-choice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
-import { DownloadHoldNotice, downloadHoldRoute } from "../features/browsing/DownloadHoldNotice";
+import {
+  DownloadHoldDetails,
+  DownloadHoldNotice,
+  distinctReleaseHolds,
+  downloadHoldRoute,
+  useReleaseHoldCopy,
+} from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { pickInstallFolder } from "../file-picker";
 import { gameIdentityLabel } from "../port-identity";
@@ -815,6 +821,8 @@ function DownloadOptions({
   | "canShowOlderReleases"
   | "chooseFolder"
 > & { result: CatalogDownloadCandidates }) {
+  const releaseHoldCopy = useReleaseHoldCopy();
+  const releaseHolds = distinctReleaseHolds(model.result.releases);
   return (
     (model.optionsOpen || !selected || !model.destination) && (
       <div id={model.optionsId} className="grid min-w-0 gap-3 pt-2">
@@ -846,14 +854,24 @@ function DownloadOptions({
             disabled={model.controlsBusy}
             options={[
               { value: "", label: "Choose a release" },
-              ...model.result.releases.map((release) => ({
-                value: releaseKey(release.id),
-                label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
-              })),
+              // Core marks a held release; it stays listed but can't be chosen.
+              ...model.result.releases.map((release) =>
+                release.hold
+                  ? {
+                      value: releaseKey(release.id),
+                      label: releaseHoldCopy.label(release.tag),
+                      disabled: true,
+                    }
+                  : {
+                      value: releaseKey(release.id),
+                      label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
+                    },
+              ),
             ]}
+            description={releaseHoldCopy.description(releaseHolds)}
             onChange={(value) => {
               const release = model.result.releases.find((item) => releaseKey(item.id) === value);
-              if (release) {
+              if (release && !release.hold) {
                 model.remember({ release: release.id, package: "" });
                 model.setReleaseChoice(release.id);
                 model.setPackageChoice("");
@@ -862,6 +880,13 @@ function DownloadOptions({
             }}
           />
         )}
+        {model.result.releases.length > 0 &&
+          releaseHolds.map((hold) => (
+            <DownloadHoldDetails
+              key={`${hold.reason}:${hold.explanation}:${hold.tracking_issue ?? ""}`}
+              hold={hold}
+            />
+          ))}
         {model.result.releases.length > 0 && model.canShowOlderReleases && (
           <Button
             variant="outline"

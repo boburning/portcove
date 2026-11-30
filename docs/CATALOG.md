@@ -644,6 +644,27 @@ release is held, the offer still lists the releases so a permitted package in
 another release stays reachable; it is refused with the explanation only when
 no release or package could be permitted.
 
+A held release is never the recommended download (#9627,
+[decision record](design/RELEASE-CLASS-HOLDS.md#22-client-repairs-slice-s1)).
+For every listing with restrictions, with or without a definition, the listing's
+rules reach release selection, which takes the newest release of the player's
+channel that has an offerable package: one package that suits this host and that
+the listing's rules would not withhold. A provider digest decides that package
+exactly. Without one, an artifact-scoped hold leaves it offerable, and the
+final check on its bytes still refuses a held artifact; under a whole-listing
+hold an artifact permit counts at selection only when it names that release.
+An empty inline asset list is unknown, not unofferable. Preview falls back to
+Stable only when no offerable prerelease exists. When the browse window has no
+offerable release, Core reads the complete history; when that has none either,
+it keeps the newest release not held by its tag so the offer can explain its
+packages. Listings without restrictions keep their selection unchanged, and
+managed artifact holds stay with managed resolution. Each listed release
+carries an optional `hold` summary; Desktop lists a held release as unavailable
+with the player explanation and never chooses it. Where listing rules exist
+the live browse window counts releases a player can choose, and held releases
+inside the range read are listed in addition; the signed four-release browse
+window falls back to the live read when it has no offerable release.
+
 Listing format 15 carries `restrictions`. In a format-15 document the legacy
 `download_block_reason` must equal the explanation of the first hold that
 names `download`, at any scope. An older reader treats that string as a hold on

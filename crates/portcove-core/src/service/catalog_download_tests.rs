@@ -4560,3 +4560,146 @@ async fn a_release_whose_packages_are_all_held_still_lists_the_reachable_release
             .contains(&format!("game.zip: {SCOPED_HOLD}"))
     );
 }
+
+/// Every host has a package in a full CPS-2 release; overlays are Windows-only.
+fn cps2_release(id: u64, tag: &str, prerelease: bool, names: &[&str]) -> Value {
+    json!({
+        "id":id,"tag_name":tag,"draft":false,"prerelease":prerelease,"published_at":null,
+        "assets":names.iter().enumerate().map(|(index, name)| json!({
+            "id":id * 100 + index as u64,"name":name,"size":1,"digest":null,
+            "browser_download_url":format!("https://github.com/tmcleroy/cps2recomp/releases/download/{tag}/{name}"),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+#[tokio::test]
+async fn a_cps2_row_with_a_definition_never_recommends_a_held_overlay() {
+    // #9627: listing rules now reach selection for rows with a definition.
+    let (_temporary, mut service, _request) = fixture();
+    service.catalog = Catalog::embedded().unwrap();
+    let id = "cps2recomp-street-fighter-alpha";
+    assert!(service.catalog.port(id).is_ok());
+    let github = GithubFixture::for_repository("tmcleroy/cps2recomp", archive(), None, None);
+    *github.releases.lock().unwrap() = vec![
+        cps2_release(
+            8,
+            "test-2026-11-28-windows",
+            true,
+            &["CPS2Recomp-windows-x64.zip"],
+        ),
+        cps2_release(
+            7,
+            "v1.6.0-beta.7",
+            false,
+            &[
+                "CPS2Recomp-windows-x64.zip",
+                "CPS2Recomp-linux-x64.tar.gz",
+                "CPS2Recomp-macos-x64.zip",
+                "CPS2Recomp-macos-arm64.zip",
+            ],
+        ),
+    ];
+    let options = service
+        .catalog_download_options_with_provider(id, None, None, Some(&github.provider))
+        .await
+        .unwrap();
+    assert!(options.allowed, "{:?}", options.reason);
+    assert_eq!(options.selected_release_id, Some(7.into()));
+    let held: Vec<_> = options
+        .releases
+        .iter()
+        .map(|release| {
+            (
+                release.tag.as_str(),
+                release.hold.as_ref().map(|hold| hold.extent),
+            )
+        })
+        .collect();
+    assert_eq!(
+        held,
+        [
+            (
+                "test-2026-11-28-windows",
+                Some(crate::acquisition_restriction::DownloadHoldExtent::Releases)
+            ),
+            ("v1.6.0-beta.7", None),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn an_observed_window_of_held_releases_falls_back_to_the_live_read() {
+    let (_temporary, mut service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let held = ["v4", "v3", "v2", "v1.5"];
+    {
+        let mut releases = github.releases.lock().unwrap();
+        for (index, tag) in held.iter().enumerate() {
+            releases.insert(
+                index,
+                json!({"id":11 - index as u64,"tag_name":tag,"draft":false,"prerelease":false,
+                    "published_at":null,"assets":[]}),
+            );
+        }
+    }
+    let mut document = service.catalog.listing_document().clone();
+    document.format_version = 15;
+    let listing = &mut document.listings[0];
+    listing.download_block_reason = Some(SCOPED_HOLD.into());
+    listing.restrictions = serde_json::from_value(json!([{
+        "id":"overlays","effect":"hold","operations":["download"],
+        "scope":{"releases":held},"reason":"no-useful-route","explanation":SCOPED_HOLD
+    }]))
+    .unwrap();
+    // The signed browse window holds only the four held releases.
+    shared_browse_observation(listing, "complete", 0);
+    let observation = listing.upstream_observation.as_mut().unwrap();
+    let template = observation.releases[0].clone();
+    observation.releases = held
+        .iter()
+        .enumerate()
+        .map(|(index, tag)| {
+            let mut release = template.clone();
+            release.id = (11 - index as u64).into();
+            release.version = (*tag).into();
+            release.release_url = format!("https://github.com/owner/game/releases/tag/{tag}");
+            release.assets[0].id = 20 + index as u64;
+            release.assets[0].url =
+                format!("https://github.com/owner/game/releases/download/{tag}/game.zip");
+            release
+        })
+        .collect();
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(document)
+        .unwrap();
+    let options = service
+        .catalog_download_options_with_provider(
+            &request.port_id,
+            None,
+            None,
+            Some(&github.provider),
+        )
+        .await
+        .unwrap();
+    assert!(options.allowed, "{:?}", options.reason);
+    assert_eq!(options.selected_release_id, Some(7.into()));
+    // The live read, not the observation, supplied the offer.
+    assert!(github.requests.load(Ordering::SeqCst) > 0);
+    let listed: Vec<_> = options
+        .releases
+        .iter()
+        .map(|release| (release.tag.as_str(), release.hold.is_some()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("v4", true),
+            ("v3", true),
+            ("v2", true),
+            ("v1.5", true),
+            ("v1.0", false)
+        ]
+    );
+}
