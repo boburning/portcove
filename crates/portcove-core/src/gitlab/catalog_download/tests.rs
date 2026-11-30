@@ -14,6 +14,7 @@ enum Mode {
     RepeatedLink,
     OversizedPackages,
     OversizedReleases,
+    HeldLatest,
 }
 
 fn fixture(mode: Mode) -> (GitlabReleaseProvider, Receiver<String>, HttpServer) {
@@ -57,6 +58,8 @@ fn fixture(mode: Mode) -> (GitlabReleaseProvider, Receiver<String>, HttpServer) 
         } else if path.ends_with("/releases") {
             if matches!(mode, Mode::OversizedReleases) {
                 json!(vec![release; 101])
+            } else if matches!(mode, Mode::HeldLatest) {
+                json!([{"tag_name":"v2", "assets":{"links":[]}}, release])
             } else {
                 json!([release])
             }
@@ -381,4 +384,62 @@ fn exact_registry_filename_refuses_a_wrong_role_package() {
     )
     .unwrap_err();
     assert!(!error.details.contains_key("route_hold"), "{error:?}");
+}
+
+#[tokio::test]
+async fn a_held_latest_tag_is_listed_but_never_recommended() {
+    // #9627: an exact-tag listing hold applies to GitLab selection and picker.
+    let mut listing: crate::PortListing = serde_json::from_value(json!({
+        "id":"fixture","name":"Fixture","summary":"","project_url":"https://gitlab.com/owner/game",
+        "platforms":[]
+    }))
+    .unwrap();
+    listing.restrictions = serde_json::from_value(json!([{
+        "id":"overlay","effect":"hold","operations":["download"],"scope":{"releases":["v2"]},
+        "reason":"no-useful-route","explanation":"Needs an existing copy.","tracking_issue":7385
+    }]))
+    .unwrap();
+    let rules = crate::acquisition_restriction::EffectiveRestrictions::listing_only(&listing);
+    let (provider, _requests, server) = fixture(Mode::HeldLatest);
+    let (candidates, _, releases, selected) = provider
+        .catalog_download_options_held(
+            "owner/game",
+            None,
+            ReleaseChannel::Stable,
+            None,
+            Some((&rules, crate::Platform::WindowsX86_64)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(selected, Some(release_id(42, "v1")));
+    assert_eq!(candidates.len(), 1);
+    let listed: Vec<_> = releases
+        .iter()
+        .map(|release| {
+            (
+                release.tag.as_str(),
+                release.hold.as_ref().map(|hold| hold.extent),
+            )
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (
+                "v2",
+                Some(crate::acquisition_restriction::DownloadHoldExtent::Releases)
+            ),
+            ("v1", None),
+        ]
+    );
+    server.join().unwrap();
+    // Without listing rules the newest release stays the recommendation.
+    let (provider, _requests, server) = fixture(Mode::HeldLatest);
+    let (_, _, releases, selected) = provider
+        .catalog_download_options("owner/game", None, ReleaseChannel::Stable, None)
+        .await
+        .unwrap();
+    assert_eq!(selected, Some(release_id(42, "v2")));
+    assert!(releases.iter().all(|release| release.hold.is_none()));
+    server.join().unwrap();
 }

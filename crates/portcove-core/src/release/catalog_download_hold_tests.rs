@@ -536,27 +536,28 @@ async fn the_live_window_counts_choosable_releases_and_lists_held_ones_as_unavai
 }
 
 #[tokio::test]
-async fn a_window_without_a_selectable_release_reads_on_through_discovery() {
-    // A whole hold with an exact permit for one old package: the first page
-    // of 100 holds nothing a player can choose, so Core reads the history.
-    let restrictions = rules(json!([
-        {"id":"review","effect":"hold","operations":["download"],
-         "reason":"package-facts-unresolved","explanation":"Not reviewed."},
-        {"id":"reviewed","effect":"permit","operations":["download"],
-         "scope":{"artifacts":[{"version":"v1","sha256":digest(100)[7..].to_owned()}]}}
-    ]));
+async fn a_window_that_cannot_decide_preview_reads_on_through_discovery() {
+    // Ten choosable stable releases fill the window, but no prerelease is in
+    // it, so Core reads the history for an offerable prerelease.
+    let restrictions = unrelated_hold();
+    let preview = json!([{"id":100,"tag_name":"v100-beta.1","draft":false,"prerelease":true,
+        "published_at":null,"assets":[{"id":10_000,"name":"game-windows-x64.zip","size":1,
+            "digest":digest(10_000),
+            "browser_download_url":
+                "https://github.com/owner/game/releases/download/v100-beta.1/game-windows-x64.zip"}]}])
+    .to_string();
     let (root, requests, server) = serve_http(vec![
-        response(&page(101, 2)),
-        response(&page(101, 2)),
-        response(&page(1, 1)),
-        response(&assets(1)),
+        response(&page(200, 101)),
+        response(&page(200, 101)),
+        response(&preview),
+        response(&assets(100)),
     ]);
     let provider = GithubReleaseProvider::with_api_root(root).unwrap();
-    let (candidates, _, summaries, selected) = provider
+    let (candidates, _, _, selected) = provider
         .catalog_download_options_window(
             ("owner/game", None),
             None,
-            ReleaseChannel::Stable,
+            ReleaseChannel::Beta,
             None,
             scope(Some(&restrictions), WINDOWS),
             0,
@@ -564,23 +565,9 @@ async fn a_window_without_a_selectable_release_reads_on_through_discovery() {
         .await
         .unwrap();
     server.join().unwrap();
-    assert_eq!(selected, Some(1));
+    assert_eq!(selected, Some(100));
     assert_eq!(candidates.len(), 1);
     assert_eq!(requests.try_iter().count(), 4);
-    let selected = summaries
-        .iter()
-        .find(|release| release.tag == "v1")
-        .unwrap();
-    assert!(selected.hold.is_none());
-    assert!(
-        summaries
-            .iter()
-            .filter(|release| release.tag != "v1")
-            .all(|release| release
-                .hold
-                .as_ref()
-                .is_some_and(|hold| { hold.extent == DownloadHoldExtent::ReviewedPackagesOnly }))
-    );
 }
 
 /// The selection restricted listing-only rows made before #9627, kept here to
@@ -748,4 +735,115 @@ fn listings_with_reviewed_permits_keep_their_recommended_release() {
     // chameleon-twist, grand-theft-auto-san-andreas-unity, linewars-ii-sdl3 and
     // the two Spider-Man rows.
     assert_eq!(checked, 5);
+}
+
+fn unrelated_hold() -> EffectiveRestrictions {
+    rules(json!([{
+        "id":"overlay","effect":"hold","operations":["download"],"scope":{"releases":["v99"]},
+        "reason":"no-useful-route","explanation":"Needs an existing copy."
+    }]))
+}
+
+#[test]
+fn an_authoritative_empty_inventory_never_displaces_an_offerable_release() {
+    let restrictions = unrelated_hold();
+    let scoped = scope(Some(&restrictions), WINDOWS);
+    let releases = [
+        release(2, "v2", false, &[], true),
+        release(1, "v1", false, &["game-windows-x64.zip"], true),
+    ];
+    // A complete observation that lists no asset has nothing to offer.
+    assert_eq!(pick(&scoped, &releases, ReleaseChannel::Stable), Some("v1"));
+    // An omitted inline list is unknown; the asset read decides.
+    assert_eq!(
+        scoped
+            .select(&releases, ReleaseChannel::Stable, None, |release| {
+                !release.assets.is_empty()
+            })
+            .map(|release| release.tag_name.as_str()),
+        Some("v2")
+    );
+}
+
+#[tokio::test]
+async fn an_asset_read_without_an_offerable_package_moves_on_to_the_next_release() {
+    let restrictions = unrelated_hold();
+    let history = json!([
+        {"id":3,"tag_name":"v3","draft":false,"prerelease":false,"published_at":null,"assets":[]},
+        {"id":2,"tag_name":"v2","draft":false,"prerelease":false,"published_at":null,
+         "assets":[{"id":200,"name":"game-windows-x64.zip","size":1,"digest":digest(200),
+            "browser_download_url":"https://github.com/owner/game/releases/download/v2/game-windows-x64.zip"}]},
+    ])
+    .to_string();
+    let source = json!([{"id":300,"name":"source.tar.gz","size":1,"digest":digest(300),
+        "browser_download_url":"https://github.com/owner/game/releases/download/v3/source.tar.gz"}])
+    .to_string();
+    let (root, requests, server) = serve_http(vec![
+        response(&history),
+        response(&source),
+        response(&assets(2)),
+    ]);
+    let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+    let (candidates, _, summaries, selected) = provider
+        .catalog_download_options_window(
+            ("owner/game", None),
+            None,
+            ReleaseChannel::Stable,
+            None,
+            scope(Some(&restrictions), WINDOWS),
+            0,
+        )
+        .await
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(selected, Some(2));
+    assert_eq!(candidates.len(), 1);
+    assert_eq!(summaries.len(), 2);
+    let paths = requests.try_iter().collect::<Vec<_>>();
+    assert!(paths[1].contains("/releases/3/assets"), "{}", paths[1]);
+    assert!(paths[2].contains("/releases/2/assets"), "{}", paths[2]);
+}
+
+#[tokio::test]
+async fn the_live_window_reads_on_until_it_holds_enough_choosable_releases() {
+    // 99 held releases fill most of the first page.
+    let held: Vec<_> = (102..=200).map(|id| format!("v{id}")).collect();
+    let restrictions = rules(json!([{
+        "id":"overlays","effect":"hold","operations":["download"],"scope":{"releases":held},
+        "reason":"no-useful-route","explanation":"Needs an existing copy."
+    }]));
+    let (root, requests, server) = serve_http(vec![
+        response(&page(200, 101)),
+        response(&page(100, 1)),
+        response(&assets(101)),
+    ]);
+    let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+    let (_, coverage, summaries, selected) = provider
+        .catalog_download_options_window(
+            ("owner/game", None),
+            None,
+            ReleaseChannel::Stable,
+            None,
+            scope(Some(&restrictions), WINDOWS),
+            0,
+        )
+        .await
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(selected, Some(101));
+    let choosable: Vec<_> = summaries
+        .iter()
+        .filter(|release| release.hold.is_none())
+        .map(|release| release.tag.as_str())
+        .collect();
+    assert_eq!(
+        choosable,
+        [
+            "v101", "v100", "v99", "v98", "v97", "v96", "v95", "v94", "v93", "v92"
+        ]
+    );
+    assert_eq!(summaries.len(), 109);
+    assert!(!coverage.release_history_complete);
+    let paths = requests.try_iter().collect::<Vec<_>>();
+    assert!(paths[1].contains("page=2"), "{}", paths[1]);
 }

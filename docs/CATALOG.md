@@ -653,7 +653,10 @@ the listing's rules would not withhold. A provider digest decides that package
 exactly. Without one, an artifact-scoped hold leaves it offerable, and the
 final check on its bytes still refuses a held artifact; under a whole-listing
 hold an artifact permit counts at selection only when it names that release.
-An empty inline asset list is unknown, not unofferable. Preview falls back to
+An omitted inline asset list is unknown, not unofferable, but a complete
+inventory with no offerable package is never offered; when a release chosen for
+an unknown inventory turns out, on its own asset read, to have no offerable
+package, Core moves on to the next eligible release. Preview falls back to
 Stable only when no offerable prerelease exists. When the browse window has no
 offerable release, Core reads the complete history; when that has none either,
 it keeps the newest release not held by its tag so the offer can explain its
@@ -661,9 +664,14 @@ packages. Listings without restrictions keep their selection unchanged, and
 managed artifact holds stay with managed resolution. Each listed release
 carries an optional `hold` summary; Desktop lists a held release as unavailable
 with the player explanation and never chooses it. Where listing rules exist
-the live browse window counts releases a player can choose, and held releases
-inside the range read are listed in addition; the signed four-release browse
-window falls back to the live read when it has no offerable release.
+the live GitHub browse window counts releases a player can choose, reading
+further pages of 100 until it has them, the history ends or the 1,000-release
+bound is reached, and held releases inside the range read are listed in
+addition; the signed four-release browse window falls back to the live read
+when it has no offerable release. GitLab selection applies the same exact-tag
+holds to its fixed ten-release window and lists held releases with their hold.
+Desktop forgets a saved release preference that Core now holds and asks for
+the current recommendation instead.
 
 Listing format 15 carries `restrictions`. In a format-15 document the legacy
 `download_block_reason` must equal the explanation of the first hold that
