@@ -511,7 +511,10 @@ pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
                     == sha(&files[portcove_listing_carrier::manifest::MANIFEST_TARGET])
                 && reported.revision == active.revision
                 && reported.withdrawn_count == active.withdrawn_ids.len()
-                && reported.object_count > 0 =>
+                && portcove_listing_carrier::manifest::decode_manifest(
+                    &files[portcove_listing_carrier::manifest::MANIFEST_TARGET],
+                )
+                .is_ok_and(|manifest| manifest.aggregate.objects == reported.object_count) =>
         {
             allowed.insert(portcove_listing_carrier::manifest::MANIFEST_TARGET.into());
         }

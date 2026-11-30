@@ -515,6 +515,36 @@ fn publication_inspects_a_manifest_only_beside_and_above_compact() {
         files.insert(MANIFEST_TARGET.into(), refused);
         assert!(inspect_definition_publication_bytes(&files).is_err());
     }
+    // Every compact withdrawal must stay withdrawn in the manifest.
+    let withdrawn_compact = {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        use flate2::{Compression, write::GzEncoder};
+        use std::io::Write as _;
+        let (decoded, _) =
+            portcove_listing_carrier::decode(&files[portcove_listing_carrier::COMPACT_TARGET])
+                .unwrap();
+        let mut document: Value = serde_json::from_slice(&decoded).unwrap();
+        document["withdrawn_ids"] = json!(["withdrawn-row"]);
+        let bytes = serde_json::to_vec(&document).unwrap();
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&bytes).unwrap();
+        serde_json::to_vec(&json!({
+            "carrier": portcove_listing_carrier::COMPACT_CARRIER,
+            "decoded_bytes": bytes.len(),
+            "decoded_sha256": hash(&bytes),
+            "gzip_base64": STANDARD.encode(encoder.finish().unwrap()),
+        }))
+        .unwrap()
+    };
+    let compact = files
+        .insert(
+            portcove_listing_carrier::COMPACT_TARGET.into(),
+            withdrawn_compact,
+        )
+        .unwrap();
+    files.insert(MANIFEST_TARGET.into(), staged.clone());
+    assert!(inspect_definition_publication_bytes(&files).is_err());
+    files.insert(portcove_listing_carrier::COMPACT_TARGET.into(), compact);
     // Never without compact.
     files.insert(MANIFEST_TARGET.into(), staged);
     files.remove(portcove_listing_carrier::COMPACT_TARGET);

@@ -2683,7 +2683,7 @@ async fn signer_allows_a_manifest_only_as_core_inspected_it() {
         ("sha256", json!("0".repeat(64))),
         ("revision", json!(4)),
         ("withdrawn_count", json!(withdrawn.len() + 1)),
-        ("object_count", json!(0)),
+        ("object_count", json!(2)),
         ("target", json!("policy/official/other.json")),
     ] {
         let mut changed = report.clone();
