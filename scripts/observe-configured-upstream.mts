@@ -77,6 +77,13 @@ interface Checkpoint {
 export interface AdvanceOptions extends Omit<ObserveOptions, "cache" | "onAttemptUsage"> {
   project: (observation: Observation) => unknown;
   reprojectFreshFacts?: boolean | "only";
+  previousListingPolicy?: {
+    config: ObserverConfig;
+    load: () => Promise<unknown>;
+    factsSha256: string;
+    observedAt: string;
+    completedAt: string;
+  };
   catalogIds?: string[];
   commitContinuation?: (checkpoint: unknown) => void | Promise<void>;
   execution?: {
@@ -189,6 +196,48 @@ function validateCheckpoint(
 }
 
 export { validateCheckpoint as validateObserverCheckpoint };
+
+async function previousListingProviderProof(
+  config: ObserverConfig,
+  previous: NonNullable<AdvanceOptions["previousListingPolicy"]>,
+  now: () => number,
+) {
+  const before = validateObserverConfig(previous.config);
+  const hash = observationHash(config);
+  if (
+    config.format !== 2 ||
+    config.release_text !== "listing-window" ||
+    before.format !== 2 ||
+    before.policy_input_sha256 === config.policy_input_sha256 ||
+    observationHash({ ...before, policy_input_sha256: config.policy_input_sha256 }) !== hash
+  )
+    return null;
+  const loaded = await previous.load();
+  try {
+    validateCheckpoint(loaded, before);
+    const checkpoint = loaded;
+    if (!checkpoint?.last_complete || checkpoint.continuation || checkpoint.exception) return null;
+    const { cache, observation } = checkpoint.last_complete;
+    const proof = reusableProviderObservation(before, observation, cache, undefined, now());
+    if (
+      !proof ||
+      !isRecord(cache) ||
+      proof.facts_sha256 !== previous.factsSha256 ||
+      proof.completed_at !== previous.completedAt ||
+      (proof.validation_started_at ?? proof.completed_at) !== previous.observedAt
+    )
+      return null;
+    return {
+      observation: { ...proof, config_sha256: hash },
+      cache: { ...cache, config_sha256: hash } as Awaited<
+        ReturnType<typeof observeUpstream>
+      >["cache"],
+    };
+  } catch (error) {
+    if (!(error instanceof ObservationFailure)) throw error;
+    return null;
+  }
+}
 
 /** Migrate only inert GitHub response pages. Accepted observations, projections,
  * raw page identities, configuration, counters, cursors and clocks are retained. */
@@ -310,45 +359,48 @@ export async function advanceObservation(
   if (!retryClock || now() >= retryClock) {
     try {
       let result: Awaited<ReturnType<typeof observeUpstream>> | null = null;
-      if (
-        options.reprojectFreshFacts &&
+      const previousPolicy =
+        !checkpoint && options.reprojectFreshFacts && options.previousListingPolicy
+          ? await previousListingProviderProof(config, options.previousListingPolicy, now)
+          : null;
+      const retained =
+        previousPolicy?.observation ??
+        (options.reprojectFreshFacts &&
         next.last_complete &&
         (options.reprojectFreshFacts !== "only" || (!next.continuation && !next.exception))
-      ) {
-        const retained = reusableProviderObservation(
-          config,
-          next.last_complete.observation,
-          next.last_complete.cache,
-          next.continuation,
-          now(),
-        );
-        if (retained) {
-          let covered = true;
-          if (config.format === 2) {
-            if (!options.selectAssetReleases)
-              throw new ObservationFailure(
-                "core-binding",
-                "Current Core selection is required before provider fact reuse",
-              );
-            const selected = await options.selectAssetReleases(retained);
-            const known = new Set(retained.coverage!.asset_release_ids);
-            covered = selected.every((id) => known.has(id));
-          }
-          if (covered && options.selectChecksumSources)
-            covered = (await options.selectChecksumSources(retained)).every((source) =>
-              retained.facts.checksum_sidecars?.some(
-                (text) =>
-                  text.asset_id === source.asset_id && text.release_id === source.release_id,
-              ),
+          ? reusableProviderObservation(
+              config,
+              next.last_complete.observation,
+              next.last_complete.cache,
+              next.continuation,
+              now(),
+            )
+          : null);
+      if (retained) {
+        let covered = true;
+        if (config.format === 2) {
+          if (!options.selectAssetReleases)
+            throw new ObservationFailure(
+              "core-binding",
+              "Current Core selection is required before provider fact reuse",
             );
-          if (covered)
-            result = {
-              observation: retained,
-              cache: next.last_complete.cache as Awaited<
-                ReturnType<typeof observeUpstream>
-              >["cache"],
-            };
+          const selected = await options.selectAssetReleases(retained);
+          const known = new Set(retained.coverage!.asset_release_ids);
+          covered = selected.every((id) => known.has(id));
         }
+        if (covered && options.selectChecksumSources)
+          covered = (await options.selectChecksumSources(retained)).every((source) =>
+            retained.facts.checksum_sidecars?.some(
+              (text) => text.asset_id === source.asset_id && text.release_id === source.release_id,
+            ),
+          );
+        if (covered)
+          result = {
+            observation: retained,
+            cache: (previousPolicy?.cache ?? next.last_complete?.cache) as Awaited<
+              ReturnType<typeof observeUpstream>
+            >["cache"],
+          };
       }
       if (result || options.reprojectFreshFacts !== "only") {
         result ??= await observeUpstream(config, {
