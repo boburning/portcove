@@ -216,9 +216,18 @@ settings), including reviewed GameBanana installs for games with a binding. The 
 workspace leads with its section title, then one segmented Browse/Installed control
 beside the setup picker. Browse cover cards run artwork to the card edge; installed
 and staged-addition states share the status line above the metric and action. The
-installed list shows load-order positions when order applies. Staged mod changes dock
-to the bottom of the workspace in both views as its last element, so reading and
-focus order match; Review stays neutral and the final Apply keeps primary emphasis. Versions & updates owns
+installed list shows load-order positions when order applies, a switch per mod, and
+its version and size beside (never inside) the switch's label. Edit order states how
+to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,
+setup history, retained versions and setup copies) is grouped under Setup tools below
+the list. Staged mod changes dock to the bottom of the workspace in both views as its
+last element, so reading and focus order match; Review stays neutral and the final
+Apply keeps primary emphasis. The dock also offers Show in Installed mods while
+browsing and Discard, which drops every staged change only after an inline
+confirmation that nothing has been applied. Across all game sections, staged
+unapplied changes (game settings and mods) stay visible in one summary that sticks to
+the top of the game workspace before the tabs; on Mods with only mod changes, the Mods
+dock is the single entrance. Versions & updates owns
 checks, candidate decisions, staged activation, rollback, future preferences and
 private notice choices. Manage owns installation/location/artwork/Steam/CLI,
 verification/removal and the existing reviewed managed-route transition. Unsupported routes state their actual limits and keep upstream links.
@@ -385,7 +394,7 @@ the rail's Open navigation control retains the full-label modal sheet and focus
 restoration. Compact collection controls use the rail’s existing organization editor. At narrow query widths the
 Continue strip omits its decorative foreground thumbnail and the last-played line so
 identity and actions can use the full text width; its background, image credits and
-real controls remain. Continue states when the game was last played from recorded
+real controls remain. Continue, and the game details hero beside its installation fact, state when the game was last played from recorded
 launch history. In windows at least 900px tall with a wide Library and suitable
 landscape artwork, Continue becomes the Library's art-led centerpiece: a larger
 title with project, last-played and actions stacked on the masked side. Shorter

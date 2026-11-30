@@ -536,6 +536,39 @@
     display: none;
   }
 
+  /* Staged changes stay visible while any section scrolls. Its place before
+     the tabs keeps reading and focus order unchanged. */
+  .detail-staged-changes {
+    position: sticky;
+    z-index: 3;
+    inset-block-start: 0;
+    margin-block: var(--space-3);
+  }
+
+  .detail-staged-changes:empty {
+    display: none;
+  }
+
+  .detail-staged-review {
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .detail-staged-review > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .detail-staged-note {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
   .detail-setup-main .detail-group,
   [data-detail-section="saves"] .detail-group,
   .detail-version-main .detail-group {

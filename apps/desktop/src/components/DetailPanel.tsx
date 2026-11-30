@@ -1,4 +1,5 @@
 import { desktopApi } from "../api";
+import { useLastPlayedLabel } from "../features/library/last-played";
 import {
   CurrentGamePlayControl,
   currentGamePlayKey,
@@ -80,6 +81,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Layers,
   ShieldCheck,
   Wrench,
 } from "lucide-react";
@@ -742,6 +744,7 @@ function DetailBody(model: DetailBodyModel) {
       ? installedPlayPresentation(true, detailHeaderTrial(model), model.pendingSetup).label
       : undefined;
   const operations = useOperationPresentation();
+  const lastPlayed = useLastPlayedLabel(model.status?.last_launched_at);
   const launchReadiness = presentPortAction(
     operations,
     model.port.id,
@@ -797,6 +800,7 @@ function DetailBody(model: DetailBodyModel) {
       installation={
         model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
       }
+      lastPlayed={lastPlayed}
       action={(reveal) => (
         <DetailHeroPrimaryAction
           model={model}
@@ -841,20 +845,24 @@ function DetailBody(model: DetailBodyModel) {
             </div>
           )}
           <DetailAttention model={model} setupRoutes={setupRoutes} reveal={reveal} />
-          <PendingChangeReview
-            key={modsKey}
-            settings={settingsDrafts}
-            modPlay={modsAvailable ? modPlay : undefined}
-            busy={Boolean(busy)}
-            reviewMods={() => {
-              reveal("mods", modPlay?.review?.headingId);
-              if (!modPlay?.review?.open) requestModReview((request) => request + 1);
-            }}
-            reviewSettings={({ formId, canReview }) =>
-              reveal("configuration", formId, canReview ? "[data-settings-file-review]" : undefined)
-            }
-          />
         </>
+      )}
+      stagedChanges={(reveal, selected) => (
+        <PendingChangeReview
+          key={modsKey}
+          settings={settingsDrafts}
+          modPlay={modsAvailable ? modPlay : undefined}
+          // The Mods section docks its own staged changes.
+          modsDocked={selected === "mods"}
+          busy={Boolean(busy)}
+          reviewMods={() => {
+            reveal("mods", modPlay?.review?.headingId);
+            if (!modPlay?.review?.open) requestModReview((request) => request + 1);
+          }}
+          reviewSettings={({ formId, canReview }) =>
+            reveal("configuration", formId, canReview ? "[data-settings-file-review]" : undefined)
+          }
+        />
       )}
     >
       {(reveal, currentSection) => ({
@@ -1034,28 +1042,34 @@ function DetailHeroPrimaryAction({
 function PendingChangeReview({
   settings,
   modPlay,
+  modsDocked,
   busy,
   reviewMods,
   reviewSettings,
 }: {
   settings: readonly SettingsDraftSummary[];
   modPlay: ModPlayState | undefined;
+  modsDocked: boolean;
   busy: boolean;
   reviewMods: () => void;
   reviewSettings: (draft: SettingsDraftSummary) => void;
 }) {
   const { t } = useAppTranslation("detail");
   const disclosure = useRef<HTMLDetailsElement>(null);
-  const count = settings.reduce((sum, file) => sum + file.count, modPlay?.pending ?? 0);
-  if (!count) return null;
+  const settingsCount = settings.reduce((sum, file) => sum + file.count, 0);
+  const count = settingsCount + (modPlay?.pending ?? 0);
+  // On Mods with only mod changes, that section's own dock is the entrance.
+  if (!count || (modsDocked && !settingsCount)) return null;
   const choose = (open: () => void) => {
     if (disclosure.current) disclosure.current.open = false;
     open();
   };
   return (
-    <details ref={disclosure} className="min-w-0">
-      <summary data-focusable className="disclosure-pad-2 cursor-pointer font-semibold">
-        {t("changeReview.open", { count })}
+    <details ref={disclosure} className="detail-staged-review min-w-0">
+      <summary data-focusable className="disclosure-pad-2 cursor-pointer">
+        <Icon glyph={Layers} />
+        <span className="font-semibold">{t("changeReview.open", { count })}</span>
+        <span className="detail-staged-note">{t("changeReview.notApplied")}</span>
       </summary>
       <ul className="m-0 grid list-none gap-1 px-2 pb-2">
         {!!modPlay?.pending && (

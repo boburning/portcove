@@ -24,9 +24,10 @@ import { readModSetupInventory } from "../features/mod-setups/read-mod-setup-inv
 import { pickModPackagePath } from "../file-picker";
 import { useAppTranslation } from "../localization";
 import type { LiveMods, ModSetupRevision, ModSetupView, ModSetupsView } from "../types";
-import { errorText } from "../view-model";
+import { formatBytes, errorText } from "../view-model";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { Switch } from "./ui/switch";
 import { Input } from "./ui/input";
 import { ModSetupOriginalControl } from "./ModSetupOriginalControl";
 import { ModFilePreservationControl } from "./ModFilePreservationControl";
@@ -789,6 +790,11 @@ function ModSetupInventoryContents({
               active={active && !busy}
               browsing={browsing}
               onBrowse={() => selectBrowse(true)}
+              onShowInstalled={() => selectBrowse(false)}
+              onDiscard={() => {
+                setDraft(emptyModDraft);
+                setupHeading.current?.focus();
+              }}
               onBusyChange={setBrowserBusy}
               onReviewChange={setDraftReview}
               draft={draft}
@@ -1101,6 +1107,7 @@ type InstalledModSetupProps = Pick<
 function InstalledModSetup(props: InstalledModSetupProps) {
   const { browsing, browserBusy, selected, onOtherBuild } = props;
   const { t } = useAppTranslation("gameSettings");
+  const toolsHeading = useId();
   return (
     <section
       aria-label={t("mods.modsIn", { name: selected.profile.display_name })}
@@ -1114,7 +1121,6 @@ function InstalledModSetup(props: InstalledModSetupProps) {
         />
       </h4>
       <InstalledModRevisionControls {...props} />
-      <InstalledModPackagePicker {...props} />
       {onOtherBuild && (
         <Notice intent="info">
           <div data-slot="notice-body">
@@ -1122,7 +1128,15 @@ function InstalledModSetup(props: InstalledModSetupProps) {
           </div>
         </Notice>
       )}
-      <InstalledModSetupCopies {...props} />
+      {/* Maintenance for this setup, grouped below the mods it changes. */}
+      <section aria-labelledby={toolsHeading} className="mod-setup-tools">
+        <h5 id={toolsHeading} className="mod-setup-tools-title">
+          {t("mods.workspace.setupTools")}
+        </h5>
+        <InstalledModPackagePicker {...props} />
+        <InstalledModHistoryControls {...props} />
+        <InstalledModSetupCopies {...props} />
+      </section>
     </section>
   );
 }
@@ -1140,9 +1154,6 @@ function InstalledModRevisionControls({
   view,
   blocked,
   setDraft,
-  pendingCount,
-  historyEpoch,
-  setHistoryEpoch,
 }: Pick<
   InstalledModSetupProps,
   | "selected"
@@ -1157,9 +1168,6 @@ function InstalledModRevisionControls({
   | "view"
   | "blocked"
   | "setDraft"
-  | "pendingCount"
-  | "historyEpoch"
-  | "setHistoryEpoch"
 >) {
   const { t } = useAppTranslation("gameSettings");
   return (
@@ -1204,6 +1212,40 @@ function InstalledModRevisionControls({
         }
         setOrder={(order) => setDraft((current) => ({ ...current, order }))}
       />
+      <p className="text-sm text-pc-muted-foreground">
+        {view.later_mods_take_priority ? t("mods.laterPriority") : t("mods.loadOrder")}
+      </p>
+    </>
+  );
+}
+
+/** Setup history and retained game versions for the selected setup. */
+function InstalledModHistoryControls({
+  selected,
+  portId,
+  generation,
+  changing,
+  perform,
+  blocked,
+  setDraft,
+  pendingCount,
+  historyEpoch,
+  setHistoryEpoch,
+}: Pick<
+  InstalledModSetupProps,
+  | "selected"
+  | "portId"
+  | "generation"
+  | "changing"
+  | "perform"
+  | "blocked"
+  | "setDraft"
+  | "pendingCount"
+  | "historyEpoch"
+  | "setHistoryEpoch"
+>) {
+  return (
+    <>
       {selected.profile.current_revision > 1 && (
         <ModSetupRecovery
           key={JSON.stringify([
@@ -1235,9 +1277,6 @@ function InstalledModRevisionControls({
           onRetired={() => setHistoryEpoch((epoch) => epoch + 1)}
         />
       )}
-      <p className="text-sm text-pc-muted-foreground">
-        {view.later_mods_take_priority ? t("mods.laterPriority") : t("mods.loadOrder")}
-      </p>
     </>
   );
 }
@@ -1891,6 +1930,11 @@ function ModSetupPackages({
           </Button>
         )}
       </ActionRow>
+      {editOrder && (
+        <p className="mod-package-hint" role="status">
+          {t("mods.workspace.editOrderHint")}
+        </p>
+      )}
       {visibleAdditions && (
         <ul className="mod-package-list mod-package-additions m-0 grid list-none p-0 text-sm">
           {providerAdditions.map((item) => (
@@ -1926,29 +1970,36 @@ function ModSetupPackages({
                       {String(position + 1).padStart(2, "0")}
                     </span>
                   )}
-                  <label className="mod-package-name flex items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                    <Checkbox
-                      checked={pending?.enabled ?? item.enabled}
-                      disabled={disabled || pending?.enabled === null || editOrder}
-                      onCheckedChange={(value) =>
-                        queueEdit(item.native_id, value === item.enabled ? undefined : value)
-                      }
-                    />
-                    {item.provider ? (
-                      <span>
-                        <Trans
-                          t={t}
-                          i18nKey="mods.fromProvider"
-                          components={{
-                            name: <bdi>{item.native_id}</bdi>,
-                            provider: <bdi>{item.provider.provider}</bdi>,
-                          }}
-                        />
-                      </span>
-                    ) : (
-                      <bdi>{item.native_id}</bdi>
-                    )}
-                  </label>
+                  <div className="mod-package-main">
+                    <label className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]">
+                      <Switch
+                        checked={pending?.enabled ?? item.enabled}
+                        disabled={disabled || pending?.enabled === null || editOrder}
+                        onCheckedChange={(value) =>
+                          queueEdit(item.native_id, value === item.enabled ? undefined : value)
+                        }
+                      />
+                      {item.provider ? (
+                        <span>
+                          <Trans
+                            t={t}
+                            i18nKey="mods.fromProvider"
+                            components={{
+                              name: <bdi>{item.native_id}</bdi>,
+                              provider: <bdi>{item.provider.provider}</bdi>,
+                            }}
+                          />
+                        </span>
+                      ) : (
+                        <bdi>{item.native_id}</bdi>
+                      )}
+                    </label>
+                    <span className="mod-package-facts">
+                      {item.native_version && <bdi>{item.native_version}</bdi>}
+                      {item.native_version && " · "}
+                      {formatBytes(item.size)}
+                    </span>
+                  </div>
                   {pending && (
                     <span role="status">
                       {t(

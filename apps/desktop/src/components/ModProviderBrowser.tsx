@@ -68,6 +68,10 @@ type Props = {
   browsing: boolean;
   active?: boolean;
   onBrowse: () => void;
+  /** Opens Installed mods; offered from the staged-changes dock while browsing. */
+  onShowInstalled?: (() => void) | undefined;
+  /** Drops every staged change; offered from the staged-changes dock. */
+  onDiscard?: (() => void) | undefined;
   disabled: boolean;
   draft: ModDraft;
   localFiles?: readonly LocalModSelection[];
@@ -455,6 +459,8 @@ export function ModProviderBrowser(props: Props) {
     undoLocal,
     setDraft,
     updates,
+    onShowInstalled,
+    onDiscard,
   } = props;
   const {
     root,
@@ -507,6 +513,8 @@ export function ModProviderBrowser(props: Props) {
         reviewId={reviewId}
         toggleReview={toggleReview}
         failure={failure}
+        showInstalled={browsing ? onShowInstalled : undefined}
+        discard={onDiscard}
       />
       <ProviderCatalogRegion
         source={source}
@@ -589,6 +597,8 @@ function ProviderReviewHeader({
   reviewId,
   toggleReview,
   failure,
+  showInstalled,
+  discard,
 }: {
   count: number;
   working: ProviderWork | undefined;
@@ -598,16 +608,72 @@ function ProviderReviewHeader({
   reviewId: string;
   toggleReview: () => void;
   failure: string | undefined;
+  /** Present while browsing: opens Installed mods, where staged changes are listed. */
+  showInstalled?: (() => void) | undefined;
+  /** Drops every staged change after an inline confirmation. */
+  discard?: (() => void) | undefined;
 }) {
   const { t } = useAppTranslation("gameSettings");
+  const [confirming, setConfirming] = useState(false);
+  const discardButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  // Discard is replaced by the confirmation; keep focus on its safe choice.
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus();
+  }, [confirming]);
+  const locked = disabled || Boolean(working);
   return (
     <>
       {count > 0 && (
         <ModReviewDock>
           <Icon glyph={Layers} />
           <span role="status" className="mod-review-dock-count">
-            {t("mods.workspace.pendingCount", { count })}
+            {confirming
+              ? t("mods.workspace.discardConfirm", { count })
+              : t("mods.workspace.pendingCount", { count })}
           </span>
+          {confirming ? (
+            <>
+              <Button
+                variant="destructive"
+                disabled={locked}
+                onClick={() => {
+                  setConfirming(false);
+                  discard?.();
+                }}
+              >
+                {t("mods.workspace.discardAll")}
+              </Button>
+              <Button
+                ref={keepButton}
+                variant="ghost"
+                onClick={() => {
+                  setConfirming(false);
+                  requestAnimationFrame(() => discardButton.current?.focus());
+                }}
+              >
+                {t("mods.workspace.keepChanges")}
+              </Button>
+            </>
+          ) : (
+            <>
+              {showInstalled && !review && (
+                <Button variant="ghost" disabled={locked} onClick={showInstalled}>
+                  {t("mods.workspace.showInstalled")}
+                </Button>
+              )}
+              {discard && !review && (
+                <Button
+                  ref={discardButton}
+                  variant="ghost"
+                  disabled={locked}
+                  onClick={() => setConfirming(true)}
+                >
+                  {t("mods.workspace.discard")}
+                </Button>
+              )}
+            </>
+          )}
           <Button
             ref={reviewButton}
             disabled={disabled || Boolean(working)}
