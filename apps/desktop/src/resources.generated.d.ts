@@ -370,6 +370,11 @@ export default interface Resources {
       "portCount_other": "{{count, number}} ports",
       "portsLabel": "{{title}} ports"
     },
+    "libraryUpdates": {
+      "available_one": "An update is available for {{count}} port",
+      "available_other": "Updates are available for {{count}} ports",
+      "review": "Review updates"
+    },
     "maintenance": {
       "offer": "Current managed offer",
       "reconsider": "Reconsider when: <condition/>"

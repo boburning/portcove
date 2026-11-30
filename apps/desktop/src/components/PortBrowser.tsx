@@ -2,6 +2,7 @@ import { useAppTranslation } from "../localization";
 import { ExternalLaunchWarnings } from "./AuthoredSetupWarnings";
 import type { HeroMediaContext } from "../hero-media";
 import { GameHero } from "./GameHero";
+import { useLastPlayedLabel } from "../features/library/last-played";
 import {
   browsePortPresentation,
   browseStatusSummary,
@@ -812,6 +813,7 @@ function PortBrowserView({
       {renderDropAnnouncement()}
       {renderConnectPrompt()}
       {<BrowserLastPlayed {...{ favorites, model, renderContinue }} />}
+      <LibraryUpdatesNotice model={model} favorites={favorites} />
 
       <div
         className={cn(
@@ -1258,27 +1260,29 @@ function ContinueCard({
   );
 }
 
-const minuteMs = 60_000;
-
 /** Elapsed time since Core's recorded launch, in the app language. */
 function LastPlayed({ launchedAt }: { launchedAt: number | null | undefined }) {
-  const { t, i18n } = useAppTranslation("browsing");
-  const [now] = useState(Date.now);
-  if (!launchedAt) return null;
-  const minutes = Math.floor((now - launchedAt * 1000) / minuteMs);
-  if (!Number.isFinite(minutes) || minutes < 0) return null;
-  const elapsed = new Intl.RelativeTimeFormat(i18n.resolvedLanguage, { numeric: "auto" });
-  const when =
-    minutes >= 60 * 24
-      ? elapsed.format(-Math.floor(minutes / (60 * 24)), "day")
-      : minutes >= 60
-        ? elapsed.format(-Math.floor(minutes / 60), "hour")
-        : elapsed.format(-minutes, "minute");
+  const label = useLastPlayedLabel(launchedAt);
+  if (!label) return null;
   return (
     <p className="continue-last-played">
       <Icon glyph={Clock3} />
-      {t("hero.lastPlayed", { when })}
+      {label}
     </p>
+  );
+}
+
+/** Row-only facts: the installed version and when the game was last played. */
+function RowFacts({ status }: { status: PortStatus | undefined }) {
+  const lastPlayed = useLastPlayedLabel(status?.last_launched_at);
+  const version = status?.active?.version;
+  if (!version && !lastPlayed) return null;
+  return (
+    <span className="collection-row-facts">
+      {version && <bdi>{version}</bdi>}
+      {version && lastPlayed && <span aria-hidden="true"> · </span>}
+      {lastPlayed}
+    </span>
   );
 }
 
@@ -1468,6 +1472,7 @@ function LibraryEntry({
             >
               {project}
             </span>
+            {layout === "rows" && <RowFacts status={status} />}
           </span>
         </button>
         <div className="library-entry-chips">
@@ -2036,7 +2041,7 @@ function renderSortPortBrowserView(
 ) {
   return (
     model.setCatalogSort && (
-      <div className="browse-sort w-44 max-w-full min-w-0">
+      <div className="browse-sort w-52 max-w-full min-w-0">
         <ChoiceSelect
           inline
           label="Sort"
@@ -2514,6 +2519,50 @@ function cardCanLaunch(
     status.readiness.blockers.length === 0 &&
     !action.readiness.blocked &&
     onLaunch,
+  );
+}
+
+/**
+ * One quiet line when observed updates exist, opening the existing Updates
+ * view. Unchecked or unavailable counts show nothing: unknown is not zero.
+ */
+function LibraryUpdatesNotice({
+  model,
+  favorites,
+}: {
+  model: Parameters<typeof BrowserFilterControls>[0]["model"];
+  favorites: ReturnType<typeof usePortBrowser>["favorites"];
+}) {
+  const { t } = useAppTranslation("browsing");
+  const count = model.quickViewCounts.updates;
+  if (
+    !model.composedLibrary ||
+    model.firstUseEmpty ||
+    typeof count !== "number" ||
+    count < 1 ||
+    model.activeQuickView === "updates" ||
+    model.unresolvedFilter ||
+    hasCustomUpdateFilter(model.filter)
+  )
+    return null;
+  return (
+    <div className="library-updates-notice">
+      <Icon glyph={ArrowDownCircle} />
+      <p className="m-0">{t("libraryUpdates.available", { count })}</p>
+      <Button
+        data-focusable
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          model.setLibraryReadiness?.(readinessForQuickView("updates", model.libraryReadiness));
+          if (favorites?.only) favorites.setOnly(false);
+          model.setFilter((current) => withUpdatesQuickView(current));
+        }}
+      >
+        {t("libraryUpdates.review")}
+        <Icon glyph={ArrowRight} />
+      </Button>
+    </div>
   );
 }
 

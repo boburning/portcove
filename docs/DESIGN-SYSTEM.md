@@ -54,7 +54,7 @@ or dialog keeps that focus.
 ## Library and Discover covers and compact rows
 
 Library and Discover default independently to Covers; Compact rows uses the same entries and authoritative
-local actions. Their profile-local preferences are separate and retain read/write failure feedback. Library defaults to Title A–Z only when no saved sort exists and also offers Catalog order, Title Z–A and Recently played using recorded launch history; Discover defaults to Title A–Z when no sort is saved and offers Catalog order, Title A–Z, Title Z–A and In library first (#5058 F4; a tested-first shelf waits for a native look at the real catalog). With an observed device target, Catalog order is labeled Library & device to describe the existing deterministic library/device ranking; its explanation remains visible. No subjective recommendation or quality score is implied. Library counts port entries, including separate ports for one game, and labels those counts as ports. Discover counts explicitly identified games and ungrouped projects separately; port counts stay on each game's comparison (#5058 F3).
+local actions. Their profile-local preferences are separate and retain read/write failure feedback. Library defaults to Recently played, using recorded launch history with never-played games following by title, only when no saved sort exists, and also offers Catalog order, Title A–Z and Title Z–A; Discover defaults to Title A–Z when no sort is saved and offers Catalog order, Title A–Z, Title Z–A and In library first (#5058 F4; a tested-first shelf waits for a native look at the real catalog). With an observed device target, Catalog order is labeled Library & device to describe the existing deterministic library/device ranking; its explanation remains visible. No subjective recommendation or quality score is implied. Library counts port entries, including separate ports for one game, and labels those counts as ports. Discover counts explicitly identified games and ungrouped projects separately; port counts stay on each game's comparison (#5058 F3).
 While Library results are loading, its loading surface owns the pending explanation;
 result counts and unavailable-result copy wait for settlement. A settled unread
 result remains unavailable, and a known empty result remains distinct.
@@ -739,10 +739,14 @@ width is below 60rem, including enlarged root text, without changing
 the artwork frame. Search matches the game, project, variant and stable port ID;
 name sorting uses the game title. Matching game titles never combine cards.
 
-Library uses Title A–Z only when no sort preference exists; explicit legacy Catalog
+Library uses Recently played only when no sort preference exists; explicit legacy Catalog
 order and saved sorts remain available. Unreadable stored preferences retain Catalog
 order for explicit recovery and are not replaced without an explicit save. Discover
 retains Suggested order. Everyday
+When observed update results show available updates and the Updates view is not
+selected, one quiet line below Continue states how many ports have one and opens the
+Updates view; unchecked or unavailable counts show nothing. In Rows, each entry adds
+its installed version and when it was last played under the project.
 Library quick views (All, Favorites, Needs attention, Updates) are one exclusive
 choice exposed as a radio group with a single tab stop; arrow, Home and End keys move
 and select. Selecting a view clears the other views' state, never search, the

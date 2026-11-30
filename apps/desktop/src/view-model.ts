@@ -570,7 +570,9 @@ export function filterPorts(
               ? compareProjectStars(left.port, right.port, now)
               : catalogSort === "recent"
                 ? (selectedStatuses.get(right.port.id)?.last_launched_at ?? 0) -
-                  (selectedStatuses.get(left.port.id)?.last_launched_at ?? 0)
+                    (selectedStatuses.get(left.port.id)?.last_launched_at ?? 0) ||
+                  // Never-played games follow by title rather than catalog position.
+                  gameNameCollator.compare(gameTitle(left.port), gameTitle(right.port))
                 : Number(
                     Boolean(
                       selectedStatuses.get(right.port.id)?.active ||

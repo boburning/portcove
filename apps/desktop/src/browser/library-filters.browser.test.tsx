@@ -624,6 +624,18 @@ it("selects one quick view at a time with counts from the shared search and filt
   expect(invoke).not.toHaveBeenCalled();
 });
 
+it("states observed Library updates once and opens the Updates view from that line", async () => {
+  flushSync(() => root.render(<Fixture />));
+  const notice = page.getByText("Updates are available for 2 ports", { exact: true });
+  await expect.element(notice).toBeVisible();
+  await button("Review updates").click();
+  await expect.element(quickView("Updates")).toHaveAttribute("aria-checked", "true");
+  await expect.element(notice).not.toBeInTheDocument();
+  await quickView("All").click();
+  await expect.element(notice).toBeVisible();
+  expect(invoke).not.toHaveBeenCalled();
+});
+
 it("keeps selected filter labels and their popover bounded at 320px with enlarged text", async () => {
   await page.viewport(320, 844);
   document.documentElement.dataset.theme = "dark";

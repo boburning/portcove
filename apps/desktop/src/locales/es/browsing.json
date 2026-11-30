@@ -111,6 +111,12 @@
     "portCount_other": "{{count, number}} adaptaciones",
     "portsLabel": "Adaptaciones de {{title}}"
   },
+  "libraryUpdates": {
+    "available_one": "Hay una actualización disponible para {{count}} port",
+    "available_many": "Hay actualizaciones disponibles para {{count}} ports",
+    "available_other": "Hay actualizaciones disponibles para {{count}} ports",
+    "review": "Revisar actualizaciones"
+  },
   "maintenance": {
     "offer": "Oferta administrada actual",
     "reconsider": "Reconsiderar cuando: <condition/>"

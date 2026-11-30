@@ -123,6 +123,15 @@
     "portCount_other": "{{count, number}} منفذ",
     "portsLabel": "منافذ {{title}}"
   },
+  "libraryUpdates": {
+    "available_zero": "لا توجد تحديثات لـ {{count}} منفذ",
+    "available_one": "يتوفر تحديث لمنفذ واحد",
+    "available_two": "تتوفر تحديثات لمنفذين",
+    "available_few": "تتوفر تحديثات لـ {{count}} منافذ",
+    "available_many": "تتوفر تحديثات لـ {{count}} منفذًا",
+    "available_other": "تتوفر تحديثات لـ {{count}} منفذ",
+    "review": "مراجعة التحديثات"
+  },
   "maintenance": {
     "offer": "العرض المُدار الحالي",
     "reconsider": "إعادة النظر عندما: <condition/>"
