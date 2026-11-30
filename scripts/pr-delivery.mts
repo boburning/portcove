@@ -652,9 +652,10 @@ export class PullRequestDeliveryClient {
   }
 
   async workflowJobs(run: number, _attempt: number) {
+    // Sharded reruns can time out on larger job pages. Keep reading every attempt.
     return (
       await this.collect(
-        `repos/${repository}/actions/runs/${run}/jobs?filter=all&per_page=100`,
+        `repos/${repository}/actions/runs/${run}/jobs?filter=all&per_page=50`,
         "id",
         "jobs",
       )
