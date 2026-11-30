@@ -84,6 +84,7 @@
     "continueLabel": "{{title}}, jugado recientemente",
     "credits": "Créditos de las imágenes",
     "detailLabel": "Detalles del juego {{title}}",
+    "lastPlayed": "Jugado por última vez {{when}}",
     "openDetails": "Detalles del juego"
   },
   "implementation": {

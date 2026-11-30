@@ -32,6 +32,7 @@ import {
   readHostedArtworkHealth,
   readHostedCoverHealth,
   readHostedScheduledGameMedia,
+  scheduledGameMediaCompletedAt,
 } from "./listing-artwork-observation.mts";
 import { projectListingDelivery } from "./listing-observation-delivery.mts";
 
@@ -144,6 +145,24 @@ void test("scheduled game media only reads the exact bounded main-run artifact",
   await assert.rejects(read(payload, "workflow_dispatch"), /Unbound scheduled artwork run/u);
   await assert.rejects(read(payload, "schedule", "f".repeat(64)), /artifact digest differs/u);
   await assert.rejects(read([...payload, ["payload.sh", "false"]]), /path/u);
+
+  // The publisher's decision reads only inventories, never an archive.
+  const completedAt = (artifacts: Record<string, unknown>[], event = "schedule") =>
+    scheduledGameMediaCompletedAt({
+      now: Date.parse("2026-11-26T13:00:00Z"),
+      transport: {
+        read: async (url) =>
+          url.includes("/workflows/")
+            ? { workflow_runs: [{ ...run, event }] }
+            : { total_count: artifacts.length, artifacts },
+        download: async () => assert.fail("the inventory read downloads nothing"),
+      },
+    });
+  const media = { id: 891, name: "maintenance-game-media-4601-2", expired: false };
+  assert.equal(await completedAt([media]), Date.parse(run.updated_at));
+  assert.equal(await completedAt([{ ...media, expired: true }]), null);
+  assert.equal(await completedAt([{ ...media, name: "maintenance-report-4601-2" }]), null);
+  await assert.rejects(completedAt([media], "workflow_dispatch"), /Unbound scheduled artwork run/u);
 });
 const listing = {
   id: "fixture-port",

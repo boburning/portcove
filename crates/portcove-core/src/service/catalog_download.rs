@@ -951,8 +951,9 @@ impl PortcoveService {
             other_stream_prefixes: github_other_stream_prefixes,
             listing_namespace: listing_namespace.as_deref(),
             package_hints: hints,
-            listing_rules: (listing_only && !listing.restrictions.is_empty())
-                .then_some((&restrictions, platform)),
+            // Every restricted listing, with or without a definition: a held
+            // release is never the recommended download.
+            listing_rules: (!listing.restrictions.is_empty()).then_some((&restrictions, platform)),
         };
         // Shared observations only serve the non-managed browse window. They never
         // enter the managed release resolver or the exact preview/download path.

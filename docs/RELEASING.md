@@ -234,14 +234,22 @@ decided this on 2026-11-15 (#534), and there is no review gate.
 - **Triggers:**
   - A green `CI` push on `main` publishes when the signed bundle inputs change,
     the [public browse inputs or renderer](PUBLIC-CATALOG.md) change, or the
-    published timestamp expires within 12 hours. Unchanged inputs outside the
-    renewal window skip publication.
+    published timestamp expires within 12 hours. It also publishes when the
+    newest scheduled `maintenance-inventory` run retained a game-media receipt
+    after the prior publication was planned (`catalog-publish.mts
+    media-pending`), so new hero art and screenshots do not wait for the
+    renewal. That adds about one signing run and Pages deploy a day (the
+    inventory runs daily). Unchanged inputs outside the renewal window skip
+    publication. A receipt that completed before the planning time but was not
+    read by that run (for example, it finished during the run) waits for the
+    renewal, as before.
   - A scheduled or push observer run that produced a catalog observation
     handoff dispatches the publisher with `observation_coalesce`
     (`catalog-publish-after-observation.yml`; the observer itself keeps
     read-only authority). That run publishes when the CI-push conditions hold or
     the published timestamp is about four hours old (it expires within 20
-    hours, about 3 h 50 min after planning), so completed observations are published within about four hours of
+    hours, about 3 h 50 min after planning), or a game-media receipt is pending
+    as above, so completed observations are published within about four hours of
     collection on a quiet `main`; this trigger adds at most about six signing runs
     a day, and only when nothing else published. Clients receive them at their
     next scheduled catalog refresh (about every twelve hours). The run name says

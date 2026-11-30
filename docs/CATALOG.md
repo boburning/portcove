@@ -644,6 +644,43 @@ release is held, the offer still lists the releases so a permitted package in
 another release stays reachable; it is refused with the explanation only when
 no release or package could be permitted.
 
+A held release is never the recommended download (#9627,
+[decision record](design/RELEASE-CLASS-HOLDS.md#22-client-repairs-slice-s1)).
+For every listing with restrictions, with or without a definition, the listing's
+rules reach release selection, which takes the newest release of the player's
+channel that has an offerable package: one package that suits this host and that
+the listing's rules would not withhold. A provider digest decides that package
+exactly. Without one, an artifact-scoped hold leaves it offerable, and the
+final check on its bytes still refuses a held artifact; under a whole-listing
+hold an artifact permit counts at selection only when it names that release.
+An omitted inline asset list is unknown, not unofferable, but a complete
+inventory with no offerable package is never offered; when a release chosen for
+an unknown inventory turns out, on its own asset read, to have no offerable
+package, Core moves on to the next eligible release, setting aside at most
+three such releases (one asset read each). Preview falls back to
+Stable only when no offerable prerelease exists. When the browse window, judged
+by its inline inventories, has no offerable release, Core reads the complete
+history. When the history has none either, when every release in range proves
+unofferable on its own asset read, or when the bound on those reads is reached,
+Core keeps the newest release not held by its tag so the offer can explain its
+packages. Listings without restrictions keep their selection unchanged, and
+managed artifact holds stay with managed resolution. Each listed release
+carries an optional `hold` summary; Desktop lists a held release as unavailable
+with the player explanation and never chooses it. Where listing rules exist
+the live GitHub browse window counts releases a player can choose, reading
+further pages of 100 until it has them, the history ends or the 1,000-release
+bound is reached, and held releases inside the range read are listed in
+addition; the signed four-release browse window falls back to the live read
+when it has no offerable release. GitLab selection applies the same exact-tag
+holds to its fixed ten-release window and lists held releases with their hold,
+but does not match GitHub's fallback: when all ten newest releases are held and
+history continues, it selects no release rather than the newest unheld older
+one, and Preview in that case takes an unheld stable release from the window
+before any older prerelease. No current GitLab listing carries a release-scoped
+hold.
+Desktop forgets a saved release preference that Core now holds and asks for
+the current recommendation instead.
+
 Listing format 15 carries `restrictions`. In a format-15 document the legacy
 `download_block_reason` must equal the explanation of the first hold that
 names `download`, at any scope. An older reader treats that string as a hold on

@@ -90,6 +90,7 @@
     "continueLabel": "{{title}} لُعبت مؤخرًا",
     "credits": "حقوق الصور",
     "detailLabel": "تفاصيل لعبة {{title}}",
+    "lastPlayed": "آخر لعب {{when}}",
     "openDetails": "تفاصيل اللعبة"
   },
   "implementation": {

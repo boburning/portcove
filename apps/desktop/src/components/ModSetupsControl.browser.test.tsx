@@ -2293,6 +2293,57 @@ it("recovers a stored draft past the former 16-addition bound in full", async ()
   }
 });
 
+it("docks staged changes once, as the workspace's last element, in both views", async () => {
+  fixtureProviderMods();
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  const host = await render();
+  expect(host.querySelector(".mod-review-dock")).toBeNull();
+  const control = page.getByRole("checkbox", { name: "hd.o2r", exact: false });
+  await act(async () => (control.element() as HTMLElement).click());
+  const workspace = host.querySelector<HTMLElement>(".mod-workspace")!;
+  const docks = () => workspace.querySelectorAll(".mod-review-dock");
+  await expect.poll(() => docks().length).toBe(1);
+  expect(workspace.lastElementChild?.contains(docks()[0]!)).toBe(true);
+  expect(docks()[0]?.textContent).toContain("1 pending change");
+  await act(async () => button(host, "Browse mods").click());
+  await expect.poll(() => docks().length).toBe(1);
+  expect(workspace.lastElementChild?.contains(docks()[0]!)).toBe(true);
+});
+
+it("keeps an installed project's staged file readable on its cover card", async () => {
+  const host = document.createElement("div");
+  host.style.inlineSize = "16rem";
+  host.innerHTML = `<ul class="mod-catalog-results" data-layout="covers">
+    <li class="mod-catalog-item">
+      <button type="button" class="mod-catalog-project"><span class="mod-catalog-art"></span>
+        <span class="mod-catalog-identity"><strong>HD Link</strong></span></button>
+      <span class="mod-catalog-metric">24,870 downloads</span>
+      <span class="mod-catalog-status"><span class="mod-catalog-installed">Installed</span></span>
+      <span class="mod-catalog-action"><span class="mod-catalog-pending">Pending addition</span>
+        <button type="button">Undo</button></span>
+    </li></ul>`;
+  document.body.append(host);
+  try {
+    const box = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
+    const installed = box(".mod-catalog-installed");
+    const pending = box(".mod-catalog-pending");
+    const metric = box(".mod-catalog-metric");
+    const undo = box(".mod-catalog-action > button");
+    expect(pending.top).toBeGreaterThanOrEqual(installed.bottom);
+    expect(Math.min(metric.top, undo.top)).toBeGreaterThanOrEqual(pending.bottom);
+    expect(metric.height).toBeLessThan(2 * parseFloat(getComputedStyle(document.body).fontSize));
+  } finally {
+    host.remove();
+  }
+});
+
 function fixtureProviderMods() {
   const listing = (project_id: string, name: string) => ({
     provider: "gamebanana",
@@ -2546,6 +2597,10 @@ async function applyAndCheckStaleInventory() {
   await expect
     .element(page.getByRole("button", { name: "Installed mods 2" }))
     .not.toBeInTheDocument();
+  const visibleDocks = [...host.querySelectorAll<HTMLElement>(".mod-review-dock")].filter((dock) =>
+    dock.checkVisibility(),
+  );
+  expect(visibleDocks).toHaveLength(0);
 
   read.mockRejectedValue(new Error("Setup read interrupted"));
   await click("Read setups again");

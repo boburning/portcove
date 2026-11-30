@@ -2674,7 +2674,10 @@ async fn signer_allows_a_manifest_only_as_core_inspected_it() {
         "target": MANIFEST_TARGET,
         "revision": 3,
         "sha256": sha(&bytes),
-        "object_count": 1,
+        "object_count": portcove_listing_carrier::manifest::decode_manifest(&bytes)
+            .unwrap()
+            .aggregate
+            .objects,
         "withdrawn_count": withdrawn.len(),
     });
     let (signed, _) = bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).unwrap();
@@ -2683,7 +2686,7 @@ async fn signer_allows_a_manifest_only_as_core_inspected_it() {
         ("sha256", json!("0".repeat(64))),
         ("revision", json!(4)),
         ("withdrawn_count", json!(withdrawn.len() + 1)),
-        ("object_count", json!(2)),
+        ("object_count", json!(99)),
         ("target", json!("policy/official/other.json")),
     ] {
         let mut changed = report.clone();

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ListFilter, Puzzle, RefreshCw, X } from "lucide-react";
+import { CheckCircle2, ListFilter, Puzzle, RefreshCw, X } from "lucide-react";
 import { Trans } from "react-i18next";
 import { useFilterPanel } from "../features/browsing/useFilterPanel";
 import { useAppTranslation } from "../localization";
@@ -705,7 +705,12 @@ function ModCatalogResults({
               </span>
               {installed && (
                 <span className="mod-catalog-status">
-                  {isInstalledProject(installed, project) && t("mods.workspace.installed")}
+                  {isInstalledProject(installed, project) && (
+                    <span className="mod-catalog-installed">
+                      <Icon glyph={CheckCircle2} size="sm" />
+                      {t("mods.workspace.installed")}
+                    </span>
+                  )}
                 </span>
               )}
               {action && <span className="mod-catalog-action">{action(project)}</span>}

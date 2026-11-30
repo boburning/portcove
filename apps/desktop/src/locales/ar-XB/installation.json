@@ -158,6 +158,13 @@
       "upstreamProhibition": "تقيّد شروط المشروع طريقة مشاركة هذه الحزم.",
       "upstreamTransitionUnreviewed": "غيّر المشروع طريقة نشر حزمه، ولم يراجع Portcove هذا التغيير بعد."
     },
+    "release": {
+      "lead": {
+        "releases": "لا يستطيع Portcove تنزيل الإصدارات المميزة بعلامة غير متاح.",
+        "reviewedPackagesOnly": "لا تحتوي الإصدارات المميزة بعلامة غير متاح على أي حزمة راجعها Portcove."
+      },
+      "unavailable": "{{tag}} · غير متاح"
+    },
     "status": {
       "listing": "لا يستطيع Portcove تنزيل هذه اللعبة",
       "platform": "لا يستطيع Portcove تنزيل هذه اللعبة على هذا الجهاز"

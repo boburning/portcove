@@ -160,3 +160,38 @@ export function DownloadHoldNotice({
     </div>
   );
 }
+
+/** Picker copy for releases Core marks as held; it decides nothing itself. */
+export function useReleaseHoldCopy() {
+  const { t } = useAppTranslation("installation");
+  return {
+    /** The option label of a release that can't be chosen. */
+    label: (tag: string) => t("downloadHold.release.unavailable", { tag }),
+    /**
+     * The picker description when it lists held releases: a lead from the
+     * extent, then each distinct reason line. The authored notes stay in
+     * Technical details.
+     */
+    description: (holds: readonly DownloadHold[]) => {
+      const [first] = holds;
+      if (!first) return undefined;
+      const lead =
+        first.extent === "reviewed-packages-only"
+          ? t("downloadHold.release.lead.reviewedPackagesOnly")
+          : t("downloadHold.release.lead.releases");
+      const reasons = [...new Set(holds.map((hold) => reason(t, hold.reason)))];
+      return [lead, ...reasons].join(" ");
+    },
+  };
+}
+
+/** Distinct holds among listed releases, in list order. */
+export function distinctReleaseHolds(
+  releases: readonly { hold?: DownloadHold | null | undefined }[],
+): DownloadHold[] {
+  const holds = new Map<string, DownloadHold>();
+  for (const { hold } of releases) {
+    if (hold) holds.set(`${hold.reason}\n${hold.explanation}\n${hold.tracking_issue ?? ""}`, hold);
+  }
+  return [...holds.values()];
+}

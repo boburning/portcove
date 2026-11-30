@@ -345,6 +345,7 @@ export default interface Resources {
       "continueLabel": "{{title}} recently played",
       "credits": "Image credits",
       "detailLabel": "{{title}} game details",
+      "lastPlayed": "Last played {{when}}",
       "openDetails": "Game details"
     },
     "implementation": {
@@ -1993,6 +1994,13 @@ export default interface Resources {
         "upstreamOwnedRoute": "The project provides its own downloads and setup.",
         "upstreamProhibition": "The project’s terms restrict how these packages can be shared.",
         "upstreamTransitionUnreviewed": "The project changed how it publishes packages, and Portcove hasn’t reviewed the change."
+      },
+      "release": {
+        "lead": {
+          "releases": "Portcove can’t download versions marked Unavailable.",
+          "reviewedPackagesOnly": "Versions marked Unavailable have no package Portcove has reviewed."
+        },
+        "unavailable": "{{tag}} · Unavailable"
       },
       "status": {
         "listing": "Portcove can’t download this game",

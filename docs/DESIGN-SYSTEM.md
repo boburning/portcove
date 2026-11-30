@@ -212,7 +212,13 @@ recent completed backup appear before the saved-data actions. The backup shows i
 date, elapsed age, and file count. Installation-level paths
 and rule evidence expand through Backup check details. The workspace also supports game settings and, for
 games with reviewed mod support, setups and mods (each setup keeps its own saves and
-settings), including reviewed GameBanana installs for games with a binding. Versions & updates owns
+settings), including reviewed GameBanana installs for games with a binding. The Mods
+workspace leads with its section title, then one segmented Browse/Installed control
+beside the setup picker. Browse cover cards run artwork to the card edge; installed
+and staged-addition states share the status line above the metric and action. The
+installed list shows load-order positions when order applies. Staged mod changes dock
+to the bottom of the workspace in both views as its last element, so reading and
+focus order match; Review stays neutral and the final Apply keeps primary emphasis. Versions & updates owns
 checks, candidate decisions, staged activation, rollback, future preferences and
 private notice choices. Manage owns installation/location/artwork/Steam/CLI,
 verification/removal and the existing reviewed managed-route transition. Unsupported routes state their actual limits and keep upstream links.
@@ -377,8 +383,14 @@ rail controls while remaining hoverable. The same destination controls retain
 accessible names and selection cues;
 the rail's Open navigation control retains the full-label modal sheet and focus
 restoration. Compact collection controls use the rail’s existing organization editor. At narrow query widths the
-Continue strip omits its decorative foreground thumbnail so identity and actions
-can use the full text width; its background, image credits and real controls remain.
+Continue strip omits its decorative foreground thumbnail and the last-played line so
+identity and actions can use the full text width; its background, image credits and
+real controls remain. Continue states when the game was last played from recorded
+launch history. In windows at least 900px tall with a wide Library and suitable
+landscape artwork, Continue becomes the Library's art-led centerpiece: a larger
+title with project, last-played and actions stacked on the masked side. Shorter
+windows, including the 1280×800 reference, keep the compact strip so covers stay in
+the first view.
 Commands stays
 in the workspace top bar with one trigger. The 672–760px compact desktop shell
 uses the same 60px rail. Keep task controls

@@ -37,6 +37,9 @@ import { ModArtwork, ModProviderCatalog, modProjectKey } from "./ModProviderCata
 import { Button } from "./ui/button";
 import { ModUpdateControl, type ModUpdateControlProps } from "./ModUpdateControl";
 import { ActionRow, Notice } from "./ui/patterns";
+import { Icon } from "./ui";
+import { Layers } from "lucide-react";
+import { ModReviewDock } from "./ModReviewDock";
 
 type Project = ProviderProjectView["project"];
 type File = Project["files"][number];
@@ -384,7 +387,7 @@ function useModProviderBrowser({
   const count = draftSize(draft);
   const pendingAction = (item: Project) => (
     <>
-      <span>{t("mods.workspace.pendingAddition")}</span>
+      <span className="mod-catalog-pending">{t("mods.workspace.pendingAddition")}</span>
       <Button
         variant="outline"
         size="sm"
@@ -600,8 +603,11 @@ function ProviderReviewHeader({
   return (
     <>
       {count > 0 && (
-        <ActionRow>
-          <span role="status">{t("mods.workspace.pendingCount", { count })}</span>
+        <ModReviewDock>
+          <Icon glyph={Layers} />
+          <span role="status" className="mod-review-dock-count">
+            {t("mods.workspace.pendingCount", { count })}
+          </span>
           <Button
             ref={reviewButton}
             disabled={disabled || Boolean(working)}
@@ -611,7 +617,7 @@ function ProviderReviewHeader({
           >
             {t("mods.workspace.review")}
           </Button>
-        </ActionRow>
+        </ModReviewDock>
       )}
       {failure && (
         <p role="alert">
