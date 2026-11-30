@@ -905,11 +905,24 @@ export async function preparePort(options: PrepareOptions) {
     if (retainedConflict)
       throw new Error("This repository already has a retained origin. Review its lineage move.");
   }
+  const retainedExplicit = explicit
+    ? authored.authored.find(({ listing }) => listing.id === explicit.listing.id)
+    : undefined;
+  const movedRepository =
+    explicit &&
+    retainedExplicit &&
+    identityUrl(explicit.listing.project_url) !== identityUrl(retainedExplicit.listing.project_url)
+      ? checkLineageChange(retainedExplicit, explicit).current.repository
+      : undefined;
+  const movedRepositoryId =
+    movedRepository?.host === "github.com" && /^[1-9][0-9]*$/u.test(movedRepository.id)
+      ? Number(movedRepository.id)
+      : undefined;
   openCheckpoint(root);
   try {
     const facts = await collectPortFacts({
       ...options.facts,
-      expectedRepositoryId,
+      expectedRepositoryId: expectedRepositoryId ?? movedRepositoryId,
       projectUrl:
         options.projectUrl ?? explicit?.listing.project_url ?? selected?.listing.project_url,
       issue: options.issue,
@@ -1044,7 +1057,7 @@ export async function preparePort(options: PrepareOptions) {
             : {}),
       },
     });
-    if (previous) checkLineageChange(previous, record);
+    const proposedLineage = previous && checkLineageChange(previous, record);
     if (previous?.package_observation_v1) {
       // An explicit record is a proposal, never a replacement history authority.
       if (record.package_observation_v1) {
@@ -1221,11 +1234,42 @@ export async function preparePort(options: PrepareOptions) {
     if (compact !== record) record = checkedAuthoredPort(compact);
     const records = authored.authored.filter((entry) => entry.listing.id !== id).concat(record);
     const inspector = artworkInspector(options, root, validatorIdentity);
+    const lastDecision =
+      proposedLineage &&
+      proposedLineage.decisions.length === (previous?.upstream_lineage?.decisions.length ?? 0) + 1
+        ? proposedLineage.decisions.at(-1)
+        : undefined;
+    const retainedArtwork =
+      previous &&
+      metadata.private === false &&
+      movedRepositoryId !== undefined &&
+      recordedRepositoryId &&
+      lastDecision?.relationship === "relocation" &&
+      lastDecision.outcome === "accepted" &&
+      lastDecision.from.repository?.host === "github.com" &&
+      lastDecision.from.repository.id === recordedRepositoryId &&
+      lastDecision.to.repository?.host === "github.com" &&
+      lastDecision.to.repository.id === recordedRepositoryId &&
+      lastDecision.from.project_url === previous.listing.project_url &&
+      lastDecision.to.project_url === record.listing.project_url &&
+      observationHash({ ...previous.listing, project_url: record.listing.project_url }) ===
+        observationHash(record.listing) &&
+      observationHash(previous.integration ?? null) ===
+        observationHash(record.integration ?? null) &&
+      observationHash(previous.igdb_regional_cover ?? null) ===
+        observationHash(record.igdb_regional_cover ?? null)
+        ? { ...previous, listing: { ...previous.listing, project_url: record.listing.project_url } }
+        : undefined;
+    // A verified same-repository rename keeps the preceding artwork identity.
+    // Keep the authored lineage and URL intact outside the artwork comparison.
+    const artworkBaseline = retainedArtwork
+      ? authored.authored.map((entry) => (entry === previous ? retainedArtwork : entry))
+      : authored.authored;
     const artwork = await prepareArtworkWorkset(
       artworkCatalog(records, authored.reviewedOriginalMedia.size > 0),
       {
         root,
-        acceptedCatalog: artworkCatalog(authored.authored),
+        acceptedCatalog: artworkCatalog(artworkBaseline),
         inspector,
         identities: options.identities ?? {},
         reviewedOriginalMedia: authored.reviewedOriginalMedia,

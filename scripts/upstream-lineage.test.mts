@@ -397,7 +397,7 @@ function preparationFixture(record: AuthoredPort) {
 function metadataFetcher(id: number, name = "fixture/moved"): typeof fetch {
   return async () =>
     Response.json(
-      { id, full_name: name, name: "Fixture", description: "A fixture." },
+      { id, full_name: name, name: "Fixture", description: "A fixture.", private: false },
       { status: 200 },
     );
 }
