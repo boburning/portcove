@@ -2539,7 +2539,19 @@ fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
         withdrawn_ids: withdrawn.iter().map(|id| (*id).to_owned()).collect(),
     };
     let legacy_floor = floor(3, &legacy, &[]);
-    let compact_floor = floor(7, b"compact", &["gone"]);
+    // The compact floor is the published compact's real decoded identity, so
+    // an unchanged compact can be told apart from a changed one.
+    let published_compact = compact(7, &["gone"]);
+    let compact_floor = ListingFloor {
+        revision: 7,
+        decoded_sha256: bundle::listing_revision(
+            portcove_listing_carrier::COMPACT_TARGET,
+            &published_compact,
+        )
+        .unwrap()
+        .decoded_sha256,
+        withdrawn_ids: ["gone".to_owned()].into(),
+    };
     let published = manifest(9, &["gone", "later"]);
     let manifest_floor = floor(9, &published, &["gone", "later"]);
     let check = |files: Files| {
@@ -2551,15 +2563,38 @@ fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
         )
         .map_err(|error| error.to_string())
     };
-    // The manifest rises; an exact retry of the published one is accepted.
+    // The manifest rises over an unchanged compact; an exact retry of the
+    // published manifest is accepted.
     check(files(
-        Some(compact(8, &["gone"])),
+        Some(published_compact.clone()),
         Some(manifest(10, &["gone", "later"])),
     ))
     .unwrap();
-    check(files(Some(compact(8, &["gone"])), Some(published.clone()))).unwrap();
+    check(files(
+        Some(published_compact.clone()),
+        Some(published.clone()),
+    ))
+    .unwrap();
+    // A changed compact takes a revision above every carrier (design 3.2),
+    // and the manifest stays above it.
+    check(files(
+        Some(compact(10, &["gone", "later"])),
+        Some(manifest(11, &["gone", "later"])),
+    ))
+    .unwrap();
+    for revision in [8, 9] {
+        let failure = check(files(
+            Some(compact(revision, &["gone"])),
+            Some(manifest(12, &["gone", "later"])),
+        ))
+        .unwrap_err();
+        assert!(
+            failure.contains("changed compact listing must exceed the manifest revision"),
+            "{failure}"
+        );
+    }
     let failure = check(files(
-        Some(compact(8, &["gone"])),
+        Some(published_compact.clone()),
         Some(manifest(9, &["gone", "later", "x"])),
     ))
     .unwrap_err();
@@ -2568,14 +2603,11 @@ fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
         "{failure}"
     );
     let failure = check(files(
-        Some(compact(8, &["gone"])),
+        Some(published_compact.clone()),
         Some(manifest(8, &["gone", "later"])),
     ))
     .unwrap_err();
-    assert!(
-        failure.contains("must exceed the compact revision") || failure.contains("rollback"),
-        "{failure}"
-    );
+    assert!(failure.contains("rollback"), "{failure}");
     // `--return-to-compact`: above the manifest revision, with its withdrawals.
     check(files(Some(compact(10, &["gone", "later"])), None)).unwrap();
     let failure = check(files(Some(compact(9, &["gone", "later"])), None)).unwrap_err();

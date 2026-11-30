@@ -159,6 +159,8 @@ async fn authenticate(
                 portcove_listing_carrier::MAX_BYTES as u64
             } else if name.raw() == portcove_listing_carrier::COVER_CHECKPOINT_TARGET {
                 portcove_listing_carrier::COVER_CHECKPOINT_MAX as u64
+            } else if name.raw() == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES as u64
             } else if name.raw().starts_with("policy/") {
                 65536
             } else if name.raw() == "definitions/index.json" {

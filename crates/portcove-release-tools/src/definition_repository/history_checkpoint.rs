@@ -140,6 +140,16 @@ pub(super) fn check_listings(
             "catalog historical listing revision rollback/equivocation"
         });
     }
+    if let (Some(prior), Some(compact)) = (prior_manifest, &next.compact) {
+        // Design 3.2: every carrier a publication changes takes a revision above
+        // the maximum over all carriers. A changed compact below the manifest
+        // floor would be refused as a rollback by every reader that adopted the
+        // manifest and later falls back to compact (3.6 step 2).
+        let changed = prior_compact.is_none_or(|old| old.decoded_sha256 != compact.decoded_sha256);
+        if changed && compact.revision <= prior.revision {
+            return invalid("catalog changed compact listing must exceed the manifest revision");
+        }
+    }
     if let Some(prior) = prior_manifest {
         // A published manifest raised every capable reader's floor. Its
         // successor rises with the same withdrawals; a return to compact
