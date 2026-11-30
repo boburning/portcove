@@ -648,7 +648,8 @@ environment's branch policies:
 | `O-H2b`        | `workflow`                     | `main`                      |
 | `unrecognised` | anything else, or other branch | the check exits non-zero    |
 
-Tag policies on the environment, such as the held application controller's,
+Tag policies on the environment, such as one left by the retired application
+controller,
 are listed under `tagPolicies`, never decide the stage and are never changed;
 an apply fails if they differ afterwards. `--plan-pages-cutover` prints the
 observed stage and the exact requests of every step allowed from it.
