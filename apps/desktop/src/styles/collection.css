@@ -1234,15 +1234,108 @@
     appearance: none;
   }
 
+  .mod-workspace-title {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: -0.025em;
+  }
+
+  .mod-workspace-intro {
+    max-inline-size: 70ch;
+    margin: 0;
+  }
+
   .mod-workspace-bar {
-    padding-block-end: var(--space-3);
+    padding-block: var(--space-2) var(--space-4);
     border-block-end: 1px solid var(--color-border);
   }
 
+  /* One segmented control: both views sit in a single bordered track. */
   .mod-workspace-views {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
+    padding: 3px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .mod-workspace-views > button {
+    border-radius: var(--radius-sm);
+  }
+
+  .mod-package-tools > input[type="search"] {
+    flex: 1 1 16rem;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .mod-package-additions {
+    margin-block-end: var(--space-2);
+    border-style: dashed;
+  }
+
+  /* Staged mod changes dock to the bottom of the workspace in both views. */
+  .mod-review-dock-slot {
+    position: sticky;
+    z-index: 2;
+    inset-block-end: var(--space-3);
+  }
+
+  .mod-review-dock-slot:empty {
+    display: none;
+  }
+
+  .mod-review-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .mod-review-dock > [role="alert"] {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .mod-review-dock-count {
+    margin-inline-end: auto;
+    font-weight: 600;
+  }
+
+  .mod-package-list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .mod-package-row {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .mod-package-row + .mod-package-row {
+    border-block-start: 1px solid var(--color-border-subtle);
+  }
+
+  .mod-package-order {
+    min-inline-size: 2ch;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mod-package-name {
+    flex: 1 1 12rem;
+    min-block-size: 2.25rem;
   }
 
   .mod-setup-select,
@@ -1283,13 +1376,30 @@
     background: var(--color-bg-elevated);
   }
 
+  /* Cover cards: artwork runs to the card edge; text and actions share one inset. */
   [data-layout="covers"] > .mod-catalog-item {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 1fr auto auto;
     align-items: start;
+    column-gap: var(--space-2);
+    row-gap: var(--space-2);
+    overflow: hidden;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    padding: var(--space-2);
+    padding-block-end: var(--space-3);
+    transition: border-color var(--duration-normal) var(--ease-standard);
+  }
+
+  .mod-catalog-installed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-success-text);
+  }
+
+  .mod-catalog-metric {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   [data-layout="rows"] .mod-catalog-item {
@@ -1356,6 +1466,27 @@
     inline-size: min(100%, 30rem);
   }
 
+  [data-layout="covers"] > .mod-catalog-item:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  [data-layout="covers"] > .mod-catalog-item > :not(.mod-catalog-project) {
+    margin-inline: var(--space-3);
+  }
+
+  [data-layout="covers"] .mod-catalog-project .mod-catalog-art {
+    border-radius: 0;
+    border-block-end: 1px solid var(--color-border-subtle);
+  }
+
+  [data-layout="covers"] .mod-catalog-project .mod-catalog-identity {
+    padding-inline: var(--space-3);
+  }
+
+  [data-layout="covers"] .mod-catalog-project strong {
+    font-size: var(--text-md);
+  }
+
   .mod-catalog-category,
   .mod-catalog-credit,
   .mod-catalog-metric,
@@ -1386,6 +1517,44 @@
   [data-layout="covers"] :is(.mod-catalog-action, .mod-catalog-metric) {
     grid-row: 3;
     align-self: center;
+  }
+
+  /* A staged addition reads as status, so its label joins the status line
+     and Undo keeps the action column. */
+  [data-layout="covers"] .mod-catalog-action:has(> .mod-catalog-pending) {
+    display: contents;
+  }
+
+  [data-layout="covers"] .mod-catalog-action > .mod-catalog-pending {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-inline: var(--space-3);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  [data-layout="covers"] .mod-catalog-action:has(> .mod-catalog-pending) > button {
+    grid-column: 2;
+    grid-row: 3;
+    margin-inline-end: var(--space-3);
+  }
+
+  /* An installed project can stage another file: both states stay readable. */
+  [data-layout="covers"] > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending) {
+    grid-template-rows: 1fr auto auto auto;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    .mod-catalog-pending {
+    grid-row: 3;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    :is(.mod-catalog-metric, .mod-catalog-action > button) {
+    grid-row: 4;
   }
 
   @container library-query (width <= 34rem) {
@@ -1571,5 +1740,12 @@
     .collection-covers:not(.discover-grid) .collection-cover .collection-personal-actions {
       inline-size: min(calc(40% - 0.8 * var(--cover-card-inset)), var(--collection-art-limit));
     }
+  }
+}
+
+@layer utilities {
+  /* The segmented track already marks the selected view; the tab underline is redundant. */
+  .mod-workspace-views > button::after {
+    content: none;
   }
 }

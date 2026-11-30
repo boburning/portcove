@@ -1,10 +1,12 @@
 import type { OutputLocalModPackagePlan } from "../transport-types.generated";
+import { ModReviewDockContext } from "./ModReviewDock";
 import type { TFunction } from "i18next";
 import {
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -420,6 +422,8 @@ function BoundModSetupsControl(props: Props) {
     onAppliedFromPlay,
   } = props;
   const state = useBoundModSetup(props);
+  const [reviewDock, setReviewDock] = useState<HTMLElement | null>(null);
+  const dockContext = useMemo(() => ({ slot: reviewDock }), [reviewDock]);
   const { focus, inventory: inventoryState, draftStorage } = state;
   const { setupHeading, inventoryArea, headingId } = focus;
   const {
@@ -453,50 +457,58 @@ function BoundModSetupsControl(props: Props) {
   const warnAboutUnsavedDraft = draftSaveFailed && !waitingForAppliedSetup && !draft.receipt;
 
   return (
-    <section aria-labelledby={headingId} className="mod-workspace grid min-w-0 gap-3" inert={busy}>
-      <h3
-        ref={setupHeading}
-        id={headingId}
-        tabIndex={-1}
-        className="scroll-mt-2 text-base font-semibold"
+    <ModReviewDockContext.Provider value={dockContext}>
+      <section
+        aria-labelledby={headingId}
+        className="mod-workspace grid min-w-0 gap-3"
+        inert={busy}
       >
-        {t("mods.heading")}
-      </h3>
-      <p className="text-sm text-pc-muted-foreground">{t("mods.intro")}</p>
-      {upstreamMods}
-      <ModSetupFeedback
-        error={failedCleanSetupKey ? undefined : error}
-        fresh={fresh}
-        working={working}
-        outcome={outcome}
-        reread={() => {
-          if (waitingForAppliedSetup) setupHeading.current?.focus();
-          reread();
-        }}
-      />
-      {waitingForAppliedSetup && !error && <p>{t("mods.workspace.readingAppliedSetup")}</p>}
-      <Notice intent="warning" className={warnAboutUnsavedDraft ? "mb-0" : "sr-only"}>
-        <p role="status">{warnAboutUnsavedDraft ? t("mods.workspace.draftSaveFailed") : ""}</p>
-      </Notice>
-      <div
-        ref={inventoryArea}
-        hidden={waitingForAppliedSetup}
-        className={waitingForAppliedSetup ? "hidden" : "contents"}
-      >
-        <ModSetupInventoryContents
-          state={state}
-          applicableReview={applicableReview}
-          view={view}
-          portId={portId}
-          generation={generation}
-          active={active}
-          busy={busy}
-          openGameFiles={openGameFiles}
-          reviewFromPlay={reviewFromPlay}
-          onAppliedFromPlay={onAppliedFromPlay}
+        <h3
+          ref={setupHeading}
+          id={headingId}
+          tabIndex={-1}
+          className="mod-workspace-title scroll-mt-2"
+        >
+          {t("mods.heading")}
+        </h3>
+        <p className="mod-workspace-intro text-sm text-pc-muted-foreground">{t("mods.intro")}</p>
+        {upstreamMods}
+        <ModSetupFeedback
+          error={failedCleanSetupKey ? undefined : error}
+          fresh={fresh}
+          working={working}
+          outcome={outcome}
+          reread={() => {
+            if (waitingForAppliedSetup) setupHeading.current?.focus();
+            reread();
+          }}
         />
-      </div>
-    </section>
+        {waitingForAppliedSetup && !error && <p>{t("mods.workspace.readingAppliedSetup")}</p>}
+        <Notice intent="warning" className={warnAboutUnsavedDraft ? "mb-0" : "sr-only"}>
+          <p role="status">{warnAboutUnsavedDraft ? t("mods.workspace.draftSaveFailed") : ""}</p>
+        </Notice>
+        <div
+          ref={inventoryArea}
+          hidden={waitingForAppliedSetup}
+          className={waitingForAppliedSetup ? "hidden" : "contents"}
+        >
+          <ModSetupInventoryContents
+            state={state}
+            applicableReview={applicableReview}
+            view={view}
+            portId={portId}
+            generation={generation}
+            active={active}
+            busy={busy}
+            openGameFiles={openGameFiles}
+            reviewFromPlay={reviewFromPlay}
+            onAppliedFromPlay={onAppliedFromPlay}
+          />
+        </div>
+        {/* Like the inventory, staged changes wait for the applied setup to be read. */}
+        <div ref={setReviewDock} hidden={waitingForAppliedSetup} className="mod-review-dock-slot" />
+      </section>
+    </ModReviewDockContext.Provider>
   );
 }
 
@@ -1849,7 +1861,7 @@ function ModSetupPackages({
   const removeButton = useRef<HTMLButtonElement>(null);
   return (
     <div ref={packageArea} tabIndex={-1}>
-      <ActionRow>
+      <ActionRow className="mod-package-tools">
         {!editOrder && (
           <Input
             type="search"
@@ -1880,14 +1892,14 @@ function ModSetupPackages({
         )}
       </ActionRow>
       {visibleAdditions && (
-        <ul className="m-0 grid list-none gap-1 p-0">
+        <ul className="mod-package-list mod-package-additions m-0 grid list-none p-0 text-sm">
           {providerAdditions.map((item) => (
-            <li key={JSON.stringify([item.provider, item.project])}>
+            <li key={JSON.stringify([item.provider, item.project])} className="mod-package-row">
               <bdi>{item.name}</bdi> · {t("mods.workspace.pendingAddition")}
             </li>
           ))}
           {localAdditions.map(({ review }) => (
-            <li key={review.plan_sha256}>
+            <li key={review.plan_sha256} className="mod-package-row">
               <bdi>{review.native_id}</bdi> · {t("mods.workspace.pendingAddition")}
             </li>
           ))}
@@ -1901,14 +1913,20 @@ function ModSetupPackages({
         </p>
       ) : null}
       {visible.length > 0 && (
-        <ul className="m-0 grid list-none gap-1 p-0">
+        <ul className="mod-package-list m-0 grid list-none p-0">
           {visible.map((item, index) => {
             const pending = draft.packages.find((edit) => edit.native_id === item.native_id);
-            const moved = ordered.indexOf(item) !== rank.get(item.native_id);
+            const position = ordered.indexOf(item);
+            const moved = position !== rank.get(item.native_id);
             return (
-              <li key={item.native_id} className="grid gap-1">
+              <li key={item.native_id} className="mod-package-row grid gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-sm [overflow-wrap:anywhere]">
+                  {orderSupported && (
+                    <span className="mod-package-order" aria-hidden="true">
+                      {String(position + 1).padStart(2, "0")}
+                    </span>
+                  )}
+                  <label className="mod-package-name flex items-center gap-2 text-sm [overflow-wrap:anywhere]">
                     <Checkbox
                       checked={pending?.enabled ?? item.enabled}
                       disabled={disabled || pending?.enabled === null || editOrder}
