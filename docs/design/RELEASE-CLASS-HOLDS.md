@@ -1,6 +1,6 @@
 # New releases on a held upstream line (decision record, November 30, 2026)
 
-> **Status: DECIDED, revision 9.** The owner decided D1 to D4 on 2026-11-30
+> **Status: DECIDED, revision 10.** The owner decided D1 to D4 on 2026-11-30
 > (recorded on [#9627](https://github.com/boburning/portcove/issues/9627#issuecomment-7278507647)
 > at 12:29:22Z; the comment says about 12:45 UTC); see [section 4](#4-owner-decisions). Nothing here is
 > implemented yet. The
@@ -70,8 +70,10 @@ changes.
   `tmcleroy/cps2recomp` and `siohaza/OpenGromada`.
 - **Read.** The upstream release list, read directly: one provider page of
   100 per repository per pass, which is four reads a day. That is a class 3
-  budget: one bounded unit per repository, continued page by page only while
-  releases are newer than `--since`.
+  budget: one bounded unit per repository. The report filters by
+  `published_at` over the whole page, and reads the next page only while a
+  full page still holds a release newer than `--since`. GitHub lists by
+  creation time, so a draft published later can sit lower on a page.
 - **Output.** Per repository: the hold ids and tracking issue (#7385 for
   CPS-2), and every release that no hold names and that was published since
   `--since`. Each such release shows its tag, `published_at`, age and first
@@ -79,15 +81,19 @@ changes.
   (independent review's read). Each release appears once per report, however
   many of the 32 listings share the repository.
 - **Baseline.**
-  - The pass passes `--since`. It defaults to 14 hours (12 hours plus a
-    margin), so a missed pass is covered on the next run.
-  - The reviewer may carry the previous pass's time in their review comment
-    on the tracking issue. That comment is a convenience, not an authority:
-    a wider `--since` only repeats releases already seen.
-  - Eligible fresh builds and `v2.0.0` do not reappear once they are older
+  - The normal input is the previous pass's time, given as `--since`. The
+    reviewer carries it in their last review comment on the tracking issue.
+    That comment is a convenience, not an authority, and duplicates are
+    harmless.
+  - Without it, `--since` defaults to 36 hours. That covers one missed pass,
+    including an uneven schedule's overnight gap. More than one missed pass
+    needs an explicit `--since`.
+  - Eligible fresh builds and `v2.0.0` stop appearing once they are older
     than `--since`.
-- **Access.** The session running it needs read access to the upstream
-  releases API. A cloud session may need the repository attached for reads.
+  - A release edited after publication (a replaced asset or an edited body)
+    keeps its `published_at` and is out of scope for S0.
+- **Access.** The session running it needs network access to the GitHub REST
+  API.
 
 **What it does not do.** It withholds nothing. A new overlay is offered as
 today until the reviewer adds its tag through the ordinary reviewed data
@@ -106,8 +112,10 @@ a format change.
    (`service/catalog_download.rs` 954) excludes them, and they recommend a
    held overlay with an empty offer.
 2. **Selection falls back** to the newest release of the player's channel that
-   has an offerable package. This applies only where listing rules exist
-   (`listing_rules` is `Some`); other listings keep today's selection.
+   has an offerable package. _Implementation:_ this applies only where listing
+   rules exist (`listing_rules` is `Some`). Every restricted listing has them,
+   and an unrestricted listing holds nothing, so other listings keep today's
+   selection.
    Managed artifact holds, such as `super-metroid-recomp`, keep going through
    managed resolution.
    - The release must not be held with its tag known.
@@ -158,8 +166,8 @@ a format change.
 
 - Add merge and publication, which is not measured, and up to 12 hours of
   client listing refresh.
-- About 7–8 passes a week find something to review at two passes a day (5.5–6.5
-  at one).
+- About 7.4 passes a week find something to review at two passes a day, and
+  about 5.4 at one (Poisson at 1.5 a day; clustered arrivals lower it).
 
 **What a player gets from an overlay installed as a fresh copy.**
 
@@ -178,7 +186,7 @@ a format change.
   - _Cost:_ each new upstream release (about 1.5 a day) empties its channel's
     offer until reviewed:
     - on Preview 22, on all 32 CPS-2 rows;
-    - on the 12 rows with a definition;
+    - on Previews 22–24, on the 12 rows with a definition;
     - on Previews 23–24, on listing-only rows whose browse window holds no
       reviewed release. Otherwise `prefers_reviewed_listing_downloads` picks a
       permitted release when digests exist.
@@ -214,9 +222,9 @@ a format change.
 Decided by the owner on 2026-11-30 and recorded on #9627 at 12:29:22Z.
 Sections 2.3 and 3 give the measured costs they rest on.
 
-- **D1. Path: section 2.** Exact-tag holds stay. The notification, delivered as an on-demand review
-  report (S0), and the
-  client repairs (S1) are added. Nothing is withheld automatically in the gap.
+- **D1. Path: section 2.** Exact-tag holds stay. Two things are added: the
+  notification, delivered as an on-demand review report (S0), and the client
+  repairs (S1). Nothing is withheld automatically in the gap.
   - Accepted cost: a new overlay stays offered for about 6 hours on average at
     two review passes a day (worst case 12 hours; 24 hours at one pass), plus
     publication and client refresh.
@@ -246,7 +254,11 @@ Sections 2.3 and 3 give the measured costs they rest on.
 - _Acceptance:_
   - fixture tests: repositories derived from catalog data; releases named by a
     hold are omitted; `--since` filtering; one entry per repository across its
-    listings; first body line shown; pagination stops at `--since`;
+    listings; first body line shown; `published_at` filtering over a whole page,
+    with the next page read only while a full page holds something newer,
+    including a later-published draft sitting lower on the page; the default
+    `--since` of 36 hours covers one missed pass, including a 16-hour
+    overnight gap;
   - one live run attached;
   - the cadence recorded on #9627.
 - _Skew:_ none. No workflow runs it.
@@ -287,7 +299,8 @@ Sections 2.3 and 3 give the measured costs they rest on.
    with a release-scoped download hold is reported at the next review pass,
    with its tag, `published_at`, age and first body line. The report reads the
    upstream release list on demand. It is reviewed within the owner's cadence
-   of twice a day (D2).
+   of twice a day (D2), including after one missed pass, using the default
+   `--since`.
 2. **No format change.** Released readers keep every hold they have today.
 3. **Holds stay exact.** CPS-2's 12 reviewed overlay tags stay held. The three
    fresh test builds, `v1.6.0-beta.7`, `v1.5.0` and `v2.0.0` stay offered.
