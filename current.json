@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "kind": "genesis",
-  "generation": "d70750b6932c2156ec8d5f032479795f53cec6825e769039b9e9b8b97a74427e",
+  "kind": "advance",
+  "generation": "d6752cf9a3d5c6cd4f4c66500bd9978ad65c1849cfb75f89687559d0daf79e2d",
   "header": {
     "schema_version": 1,
     "composer_schema": 1,
-    "previous": null,
+    "previous": "d70750b6932c2156ec8d5f032479795f53cec6825e769039b9e9b8b97a74427e",
     "components": {
       "catalog": {
-        "inventory_sha256": "5959afa1e5e70eed30f195670f1ba82954896203b1c8d1cdeeb18b05915c0d74",
-        "producer_run": 46335242178,
-        "source_commit": "6dad6304bab6f7967f0cfc712e59da797c7f62b5",
+        "inventory_sha256": "346042fd6757c422b60f2a873a3c136159843ed7ea1419b9b3a099c727469858",
+        "producer_run": 46341340278,
+        "source_commit": "c80f3da868deffa7bc015d940fe7d339ddb34970",
         "metadata_versions": {
           "root": 1,
-          "timestamp": 129,
-          "snapshot": 129,
-          "official-definitions": 129,
-          "official-policy": 129
+          "timestamp": 130,
+          "snapshot": 130,
+          "official-definitions": 130,
+          "official-policy": 130
         }
       },
       "updates": {
@@ -33,14 +33,14 @@
         "inventory_sha256": "70c40c2908af346416c25e598964616e0548a6fc91b03d15efb19f512441f652"
       }
     },
-    "files_sha256": "ba9db61018c8b4f7dccc1c1e7693c086ec52169de064f134afb507add3bb272d"
+    "files_sha256": "529b298b1519e2c490a1d0c08c65e8d77056281d07bc62d34ef7b7883d5d594d"
   },
   "artifacts": {
     "catalog": {
-      "run_id": 46335242178,
-      "artifact_id": 15339468390,
-      "name": "pages-genesis-46335242178",
-      "digest": "sha256:c4ed08f42be7a6c11824c1cb7eb6bf126b9314cd6245ab1ae155916e2ce04d52"
+      "run_id": 46341340278,
+      "artifact_id": 15342194753,
+      "name": "pages-catalog-46341340278-1-mx2nxfgy",
+      "digest": "sha256:b3edc4ca94742e2ea5a007ddabbd65d59a38fda7e230f80d04b1ba5d051ff675"
     },
     "updates": {
       "run_id": 46335242178,
@@ -50,7 +50,7 @@
     }
   },
   "component": null,
-  "legacy_commit": "31acbb8e0ca798819fdf9921d84c51727e745c9f",
+  "legacy_commit": "997f43b80b584be7b67a34f2f714227b88d2e303",
   "restore_pin": null,
   "skipped": [],
   "checkpoint": null
