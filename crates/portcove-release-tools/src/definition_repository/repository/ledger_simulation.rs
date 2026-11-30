@@ -197,6 +197,7 @@ fn listings(floors: &HistoricalRevisionFloors, proposal: &[(&str, Vec<u8>)]) -> 
             .as_ref()
             .map(|(floor, body)| (floor, body.as_slice())),
         floors.compact_listing.as_ref(),
+        floors.manifest_listing.as_ref(),
     )
 }
 

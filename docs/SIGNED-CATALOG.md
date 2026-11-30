@@ -1170,7 +1170,27 @@ Not yet covered by this reader:
 
 - the listing safety floor (design PR SF), so a fallback to bundled behaves
   like the compact fallback today;
-- the publisher and its signer checks (design PR 6).
+- the publisher's `--manifest` preparation, `objects/` overlay,
+  `--return-to-compact` and rehearsal (design PR 6, #9700).
+
+**Signer and history rules for the manifest (#9700, part 1).** The release
+tools already treat `catalog.manifest.json` as a listing carrier, inert until a
+publication names it:
+
+- **Reading it.** It is read under `MAX_MANIFEST_BYTES`, must be canonical, and
+  its identity is the digest of its bytes. It joins the shared revision map, so
+  a revision seen on the manifest and on a body carrier is refused as
+  equivocation.
+- **Beside compact.** It requires compact, carries a revision above compact's,
+  and keeps every compact withdrawal.
+- **After publication.** Its floor rises monotonically with its withdrawals. A
+  return to compact must exceed the last manifest revision and keep every
+  manifest withdrawal.
+- **Pruning.** Manifest bodies are never pruned by the body window, so the
+  floor ledger keeps describing only legacy and compact.
+- **History checkpoints.** While a schema-1 history checkpoint is active, a
+  manifest is refused, because adding a carrier needs the schema-2 checkpoint
+  (design 6.5).
 
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
