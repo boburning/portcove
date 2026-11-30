@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "kind": "advance",
+  "kind": "checkpoint",
   "generation": "40b6e5544aeb32df585f64ddfe7580a1623b4926ceb6b16b42d9d6dfb19efa3e",
   "header": {
     "schema_version": 1,
@@ -49,9 +49,17 @@
       "digest": "sha256:f1c5ffa73c31d6c631e3dac3997aff379f69d06ead6945ec1e375e2e9937b23a"
     }
   },
-  "component": "catalog",
+  "component": null,
   "legacy_commit": null,
   "restore_pin": null,
   "skipped": [],
-  "checkpoint": null
+  "checkpoint": {
+    "commit": "fa450e373c0c87ba15c41cb0824b45bbf84a00b8",
+    "receipt": {
+      "run_id": 46486668735,
+      "artifact_id": 15410489741,
+      "name": "pages-deployed-fa450e373c0c87ba15c41cb0824b45bbf84a00b8",
+      "digest": "sha256:e9de1d4cdc31474298470126e7eb5be6630813a26e43fe769728ea4a31aa1df2"
+    }
+  }
 }
