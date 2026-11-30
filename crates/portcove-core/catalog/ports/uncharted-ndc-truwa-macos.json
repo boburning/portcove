@@ -2,7 +2,7 @@
   "format_version": 1,
   "listing": {
     "id": "uncharted-ndc-truwa-macos",
-    "project_url": "https://github.com/truwa/nathan-drake-collection-macos",
+    "project_url": "https://github.com/macgametest/nathan-drake-collection-macos",
     "name": "Uncharted: The Nathan Drake Collection / truwa macOS packaging follow-up",
     "summary": "Installer that builds a native PC version of Uncharted: The Nathan Drake Collection from your own copy of the game.",
     "issue_number": 6039,
@@ -12,5 +12,59 @@
     "disposition": "multi-game",
     "reason": "The Nathan Drake Collection contains three Uncharted games.",
     "evidence_urls": ["https://github.com/truwa/nathan-drake-collection-macos"]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "uncharted-the-nathan-drake-collection",
+    "origin": {
+      "project_url": "https://github.com/truwa/nathan-drake-collection-macos",
+      "repository": {
+        "host": "github.com",
+        "id": "1428363272"
+      }
+    },
+    "decisions": [
+      {
+        "from": {
+          "project_url": "https://github.com/truwa/nathan-drake-collection-macos",
+          "repository": {
+            "host": "github.com",
+            "id": "1428363272"
+          }
+        },
+        "to": {
+          "project_url": "https://github.com/macgametest/nathan-drake-collection-macos",
+          "repository": {
+            "host": "github.com",
+            "id": "1428363272"
+          }
+        },
+        "relationship": "relocation",
+        "outcome": "accepted",
+        "rationale": "GitHub resolves the previous and current paths to the same immutable repository. The destination retains the recorded release and ZIP identity.",
+        "evidence": [
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/boburning/portcove/issues/6039#issuecomment-7267044948",
+            "note": "The canonical issue links the previous path and historical release SHA-256 to immutable GitHub repository 1428363272."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://api.github.com/repositories/1428363272",
+            "note": "GitHub resolves the immutable repository ID to the current macgametest path."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/macgametest/nathan-drake-collection-macos/releases/tag/v1.4.0",
+            "note": "Release 438394699 retains asset 724627405 and its historical SHA-256."
+          }
+        ],
+        "reconsider_when": "A conflicting immutable repository ID or attributable evidence of a separate continuation becomes available.",
+        "review": {
+          "reference": "https://github.com/boburning/portcove/issues/6039#issuecomment-7267305351",
+          "decision_sha256": "47d57b69760f42d9cd06a1d6962c96471dfe9672afc390620b02527f1b9becd9"
+        }
+      }
+    ]
   }
 }
