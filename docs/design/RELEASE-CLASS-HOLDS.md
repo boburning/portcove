@@ -1,8 +1,8 @@
 # New releases on a held upstream line (decision record, November 30, 2026)
 
-> **Status: DECIDED, revision 8.** The owner decided D1 to D4 on 2026-11-30
-> (recorded on [#9627](https://github.com/boburning/portcove/issues/9627#issuecomment-7278507647),
-> about 12:45 UTC); see [section 4](#4-owner-decisions). Nothing here is
+> **Status: DECIDED, revision 9.** The owner decided D1 to D4 on 2026-11-30
+> (recorded on [#9627](https://github.com/boburning/portcove/issues/9627#issuecomment-7278507647)
+> at 12:29:22Z; the comment says about 12:45 UTC); see [section 4](#4-owner-decisions). Nothing here is
 > implemented yet. The
 > [catalog contract](../CATALOG.md#acquisition-restrictions) and the
 > [signed catalog contract](../SIGNED-CATALOG.md#compact-listing-delivery-and-the-minimum-supported-preview)
@@ -58,31 +58,47 @@ recommends a release it then refuses to download.
 Keep today's form, exact overlay tags held. Add only what is cheap, sound and
 verifiable.
 
-### 2.1 A notification (slice S0)
+### 2.1 A review report run at each pass (slice S0)
 
-When upstream publishes a release in a repository whose listings carry any
-release-scoped download hold, the maintenance report lists it once, in one
-entry per repository. Each entry has:
+The review pass itself runs a small read-only report on demand: a person, or
+an authorized agent session under D2, twice a day. Nothing depends on the
+observer, a schedule or the maintenance pipeline, and no other lead's code
+changes.
 
-- the repository, the hold ids, and the tracking issue (#7385 for CPS-2);
-- each new tag with its `published_at` and age;
-- the release's first body line, as reviewer evidence. For CPS-2 every test
-  build states its delivery there (independent review's read).
+- **Repositories.** Every repository whose listings carry a release-scoped
+  download hold, derived from catalog data. Today there are two:
+  `tmcleroy/cps2recomp` and `siohaza/OpenGromada`.
+- **Read.** The upstream release list, read directly: one provider page of
+  100 per repository per pass, which is four reads a day. That is a class 3
+  budget: one bounded unit per repository, continued page by page only while
+  releases are newer than `--since`.
+- **Output.** Per repository: the hold ids and tracking issue (#7385 for
+  CPS-2), and every release that no hold names and that was published since
+  `--since`. Each such release shows its tag, `published_at`, age and first
+  body line. For CPS-2 every test build states its delivery in that line
+  (independent review's read). Each release appears once per report, however
+  many of the 32 listings share the repository.
+- **Baseline.**
+  - The pass passes `--since`. It defaults to 14 hours (12 hours plus a
+    margin), so a missed pass is covered on the next run.
+  - The reviewer may carry the previous pass's time in their review comment
+    on the tracking issue. That comment is a convenience, not an authority:
+    a wider `--since` only repeats releases already seen.
+  - Eligible fresh builds and `v2.0.0` do not reappear once they are older
+    than `--since`.
+- **Access.** The session running it needs read access to the upstream
+  releases API. A cloud session may need the repository attached for reads.
 
-**It guarantees** that every release the observer sees is listed once. When
-more releases arrived than the observer's window holds (four per listing,
-register DM-01), the entry says "window exceeded — read upstream".
-
-**It does not withhold anything.** In the gap between publication and review,
-a new overlay is offered as today. There is no queue state machine, no
-contiguity contract and no generated or pending hold.
-
-**Review** is a person, or an authorized agent session under D2, preparing the
-ordinary reviewed data change that adds the tag to the hold.
+**What it does not do.** It withholds nothing. A new overlay is offered as
+today until the reviewer adds its tag through the ordinary reviewed data
+change. There is no queue state, contiguity contract, generated hold or
+pending hold.
 
 ### 2.2 Client repairs (slice S1)
 
-These help under every option and need no format change.
+The owner decided three repairs (D1). Everything marked _implementation_ is
+the lead's choice under delegated authority, not an owner decision. None needs
+a format change.
 
 1. **A held release is never the recommended download.** Listing rules reach
    selection for every listing with restrictions, including the 12 CPS-2 rows
@@ -90,41 +106,60 @@ These help under every option and need no format change.
    (`service/catalog_download.rs` 954) excludes them, and they recommend a
    held overlay with an empty offer.
 2. **Selection falls back** to the newest release of the player's channel that
-   has an offerable package:
+   has an offerable package. This applies only where listing rules exist
+   (`listing_rules` is `Some`); other listings keep today's selection.
+   Managed artifact holds, such as `super-metroid-recomp`, keep going through
+   managed resolution.
    - The release must not be held with its tag known.
    - At least one platform-suitable package (`assess_package_name`) must not
-     be held.
-   - A package with a provider digest is judged by it. A package without one
-     stays offerable, and the final check on its bytes still refuses a held
-     artifact.
-   - If the default window has none, Core reads further pages or the existing
-     full discovery (`release/catalog_download.rs` ~360–376).
+     be held. A package with a provider digest is judged by it. Without a
+     digest:
+     - under an artifact-scoped hold, it stays offerable, and the final check
+       on its bytes refuses a held artifact;
+     - under a whole-listing hold with artifact permits, it is held unless a
+       permit names its release.
    - Beta falls back to Stable only when no offerable prerelease exists.
-   - An artifact permit counts at selection only when it names the known
-     release. Today any artifact permit counts as a possible match when the
-     artifact is unknown (`acquisition_restriction.rs` `dimension` ~778).
+   - _Implementation:_ an artifact permit counts at selection only when it
+     names the known release. Today any artifact permit counts as a possible
+     match when the artifact is unknown (`acquisition_restriction.rs`
+     `dimension` ~778).
+   - _Implementation:_ when the window read has no selectable release, Core
+     reads further pages or the existing full discovery
+     (`release/catalog_download.rs` ~360–376).
+   - _Implementation:_ listing-only rows first browse the observer's
+     four-release window (`release/catalog_download_observation.rs` 15–40).
+     When `select` finds nothing there, for example four held releases, Core
+     already falls back to the live read.
 3. **The picker shows held releases as unavailable** (D3), with the player
-   explanation, rather than hiding them. `CatalogDownloadRelease` gains an
-   additive `hold: Option<DownloadHoldSummary>`. A held release cannot be
-   chosen, and Desktop decides nothing beyond presenting Core's mark.
-4. **The browse window counts selectable releases.** `RELEASE_LIMIT`, 10, is
-   met by releases the player can choose. Held releases inside the range read
-   are listed as unavailable in addition.
+   explanation, rather than hiding them.
+   - `CatalogDownloadRelease` gains an additive
+     `hold: Option<DownloadHoldSummary>`.
+   - A held release cannot be chosen. Desktop only presents Core's mark.
+   - The label and its pairing with the reason line are written in S1 under
+     [Content design](../CONTENT-DESIGN.md). They follow the existing download
+     hold pattern: a lead from the extent, then the reason line from the
+     reason code, with the authored explanation in **Technical details**.
+4. _Implementation:_ **the live browse window counts selectable releases.**
+   `RELEASE_LIMIT`, 10, is met by releases the player can choose. Held releases
+   inside the range read are listed as unavailable in addition. This does not
+   apply to the observed four-release window above.
 
 ### 2.3 Cost of the gap
 
-At the observed rate, 21 releases arrived in 14 days (about 1.6 a day), 12 of
-them overlays in 11 days. The figures below use upstream `published_at`
-(independent review's measurement):
+- **Rate.** 21 releases were published from 2026-11-16T06:08Z to
+  2026-11-30T06:08Z, which is 1.5 a day. 12 overlays came in 11 days.
+- **Exposure.** These figures use upstream `published_at` and assume a
+  release is detected at the review pass (independent review's measurement):
 
-| Review passes a day | Mean overlay exposure | Range by pass time | Worst case |
-| ------------------- | --------------------- | ------------------ | ---------- |
-| One                 | About 10–12 h         | 7.0–18.5 h         | 24 h       |
-| Two                 | About 5–6 h           | 4.5–7.5 h          | 12 h       |
+| Review passes a day | Mean overlay exposure, averaged over pass times | Range by pass time | Worst case |
+| ------------------- | ----------------------------------------------- | ------------------ | ---------- |
+| One                 | 12 h                                            | 7.0–18.5 h         | 24 h       |
+| Two                 | 6.0 h                                           | 4.5–7.5 h          | 12 h       |
 
 - Add merge and publication, which is not measured, and up to 12 hours of
   client listing refresh.
-- About five review passes a week find something to review.
+- About 7–8 passes a week find something to review at two passes a day (5.5–6.5
+  at one).
 
 **What a player gets from an overlay installed as a fresh copy.**
 
@@ -138,21 +173,26 @@ them overlays in 11 days. The figures below use upstream `published_at`
 
 ## 3. Alternatives not adopted now
 
-- **(i) Hold every unreviewed release now.** A whole-listing hold plus exact
+- **(a) Hold every unreviewed release now.** A whole-listing hold plus exact
   permits for reviewed packages. Released readers would enforce it.
-  - _Cost:_ on Previews 22–24, each new upstream release empties its channel's
-    offer on the 32 CPS-2 games until reviewed. That is about 1.6 a day. Stable
-    empties at once for a new stable release such as `v2.0.0`; Preview 22
-    empties Beta after almost every release.
+  - _Cost:_ each new upstream release (about 1.5 a day) empties its channel's
+    offer until reviewed:
+    - on Preview 22, on all 32 CPS-2 rows;
+    - on the 12 rows with a definition;
+    - on Previews 23–24, on listing-only rows whose browse window holds no
+      reviewed release. Otherwise `prefers_reviewed_listing_downloads` picks a
+      permitted release when digests exist.
+    - A new stable release such as `v2.0.0` empties Stable on the rows where
+      it is selected.
   - _Revisit_ when S1's fallback is in every client still receiving listing
     updates.
-- **(iii) The same, after S1 ships.** Sound in principle.
+- **(b) The same, after S1 ships.** Sound in principle.
   - Previews 22–24, once below the minimum supported preview, fall back to
     bundled directories. Preview 22's has no CPS-2 hold, and 23's and 24's the
     11-tag hold. A bundled floor would have to be set.
   - Every release must be decided from a recorded starting point.
   - _Revisit_ under D4, once S1 has shipped in a released Preview.
-- **(iv) Generated holds by tag shape.** These hold new test-shaped releases at
+- **(c) Generated holds by tag shape.** These hold new test-shaped releases at
   publication.
   - The observer's four-release window, an accidental ceiling (DM-01), would
     decide what stays withheld. A held build that falls out of the window is
@@ -161,7 +201,7 @@ them overlays in 11 days. The figures below use upstream `published_at`
     the CPS-2 observations until re-observed (`listing-observation-declaration.mts`
     hashes `restrictions`).
   - _Revisit_ if DM-01 is replaced and the hash excludes restrictions.
-- **A tag-line or class scope** (`test-*`, the prerelease flag, or Core's
+- **(d) A tag-line or class scope** (`test-*`, the prerelease flag, or Core's
   `is_prerelease`):
   - it over-holds the three fresh builds, or every full beta;
   - it needs a listing format raise. Format 23 is already taken by #9599. Older
@@ -171,13 +211,15 @@ them overlays in 11 days. The figures below use upstream `published_at`
 
 ## 4. Owner decisions
 
-Decided by the owner on 2026-11-30, about 12:45 UTC, and recorded on #9627.
+Decided by the owner on 2026-11-30 and recorded on #9627 at 12:29:22Z.
 Sections 2.3 and 3 give the measured costs they rest on.
 
-- **D1. Path: section 2.** Exact-tag holds stay. The notification (S0) and the
+- **D1. Path: section 2.** Exact-tag holds stay. The notification, delivered as an on-demand review
+  report (S0), and the
   client repairs (S1) are added. Nothing is withheld automatically in the gap.
-  - Accepted cost: a new overlay stays offered for about 5 to 6 hours on
-    average at two review passes a day (worst case 24 hours at one pass).
+  - Accepted cost: a new overlay stays offered for about 6 hours on average at
+    two review passes a day (worst case 12 hours; 24 hours at one pass), plus
+    publication and client refresh.
   - Not adopted now: the reviewed-only form, generated holds by tag shape, and
     a tag-line scope.
 - **D2. Review twice a day.** An authorized agent session may prepare the
@@ -190,29 +232,24 @@ Sections 2.3 and 3 give the measured costs they rest on.
 
 ## 5. Slices
 
-**S0. Notification.**
+**S0. Review report.**
 
-- _Owner of the inputs:_ the observer and maintenance lead.
-- _Interface:_ reads the published signed listing target or the observer
-  report, in the shape `observerListingObservations` reads.
-  - Those give each listing's newest four releases with `published_at` and
-    assets, which is enough for tags, ages and the "window exceeded" note.
-  - The first body line lives only in the observer checkpoint
-    (`listing_release_text`). The first slice reports without it, unless the
-    observer lead exposes it.
-- _Coordination asked of that lead:_ remove `restrictions` and
-  `download_block_reason` from `listingDeclarationHash`. Today each hold edit
-  drops the CPS-2 observations: at revision 113, 0 of 32 rows are observed.
-  Until that change, the report shows those rows as "not observed".
+- _Contents:_ section 2.1, as a read-only script run on demand by the review
+  pass.
+- _Inputs:_ committed catalog data, to find the repositories and held tags, and
+  the upstream release list.
+  - No observer data, schedule or maintenance pipeline is involved, and no
+    other lead's code changes.
+  - The observer hash issue (each hold edit leaves the CPS-2 rows unobserved
+    until re-observed) therefore does not affect it. It is reported to the
+    observer lead as a separate finding.
 - _Acceptance:_
-  - fixture tests for one grouped entry, a new tag with age, "window exceeded",
-    and "not observed";
-  - a run over a live target attached;
+  - fixture tests: repositories derived from catalog data; releases named by a
+    hold are omitted; `--since` filtering; one entry per repository across its
+    listings; first body line shown; pagination stops at `--since`;
+  - one live run attached;
   - the cadence recorded on #9627.
-- _Skew:_ none until wired. If it is added to the publication receipt,
-  `catalog-publish.yml` runs from the head of `main` but runs scripts from the
-  newest CI-green commit, so the step stays optional until a green commit has
-  it.
+- _Skew:_ none. No workflow runs it.
 
 **S1. Selection and picker repairs (Core and Desktop).**
 
@@ -223,6 +260,10 @@ Sections 2.3 and 3 give the measured costs they rest on.
     with held releases;
   - the fallback for Beta and Stable;
   - with and without provider digests;
+  - the fallback applies only where listing rules exist, and other listings'
+    recommendations are unchanged;
+  - the observed four-release window falls back to the live read when all
+    four are held;
   - an artifact permit naming another release does not count;
   - Desktop browser tests: held releases are listed as unavailable with the
     explanation and cannot be chosen;
@@ -231,9 +272,11 @@ Sections 2.3 and 3 give the measured costs they rest on.
     live catalog: no held release recommended, and an offerable release
     recommended.
 - _Changes listed per listing_ in the [appendix](#appendix-facts):
-  - Linewars II recommends its reviewed `v1.0.0`;
   - the 12 CPS-2 rows with a definition stop recommending held releases;
-  - seven listings refused outright are unchanged.
+  - two listings with a definition and artifact permits change their offer,
+    not their release;
+  - the listing-only rows with permits and the listings refused outright are
+    unchanged.
 - _No format change._ Transport types are regenerated; CLI JSON gains an
   optional field.
 - _Skew:_ none. It ships in the application, and only CI runs its tests.
@@ -241,23 +284,25 @@ Sections 2.3 and 3 give the measured costs they rest on.
 ## 6. Replacement acceptance criteria for #9627
 
 1. **New releases are reported and reviewed.** A new release in a repository
-   with a release-scoped download hold is reported within one observer pass,
-   with its tag, age and evidence. It is reviewed within the owner's decided
-   cadence of twice a day (D2). A burst beyond the observer's window is reported as such.
+   with a release-scoped download hold is reported at the next review pass,
+   with its tag, `published_at`, age and first body line. The report reads the
+   upstream release list on demand. It is reviewed within the owner's cadence
+   of twice a day (D2).
 2. **No format change.** Released readers keep every hold they have today.
 3. **Holds stay exact.** CPS-2's 12 reviewed overlay tags stay held. The three
    fresh test builds, `v1.6.0-beta.7`, `v1.5.0` and `v2.0.0` stay offered.
 4. **Recommendation and picker.** A held release is never the recommended
    download, for listing-only rows and rows with a definition. Selection falls
-   back to the newest offerable release of the channel. The picker shows held
-   releases as unavailable, with the player explanation. The browse window
-   counts selectable releases.
+   back to the newest offerable release of the channel where listing rules
+   exist. The picker shows held releases as unavailable, with the player
+   explanation.
 5. **Verified natively.** Native runs of `final-fight-cps2-recomp` and of one
    CPS-2 row with a definition against the live catalog show no held release
    recommended and an offerable release recommended.
 
-**Required tests:** the S0 fixture tests; the S1 catalog-download, fallback,
-digest and permit-precision tests; Desktop browser tests for the picker.
+**Required tests:** the S0 fixture tests; the S1 catalog-download, fallback
+(scope, observed window, Beta and Stable), digest and permit-precision tests;
+Desktop browser tests for the picker.
 
 ## Appendix: facts
 
@@ -279,13 +324,14 @@ digest and permit-precision tests; Desktop browser tests for the picker.
   (`service/catalog_download.rs` 723–736) refuses a listing whose hold no permit
   can cancel, before any selection, so those listings are unchanged.
 
-  | Listings                                                                     | Today                              | After S1                                             |
-  | ---------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------- |
-  | 20 CPS-2 listing-only                                                        | Skip exactly held tags             | Unchanged                                            |
-  | 12 CPS-2 with a definition                                                   | Newest release, even when held     | Newest offerable release                             |
-  | `linewars-ii-sdl3` (artifact permits; digests observed)                      | Newest release with an empty offer | Its reviewed `v1.0.0`                                |
-  | `grand-theft-auto-san-andreas-unity` (artifact permits; no digests observed) | Newest release with an empty offer | `v4.0`; whether packages are offered is tested in S1 |
-  | `commander-keen-4-omnispeak`, `naev`, `teeworlds` and 4 managed whole holds  | Refused before selection           | Unchanged                                            |
+  | Listings                                                                                                                                                              | Today                                            | After S1                                                                                                                                                                                    |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 20 CPS-2 listing-only                                                                                                                                                 | Skip exactly held tags                           | Unchanged                                                                                                                                                                                   |
+  | 12 CPS-2 with a definition                                                                                                                                            | Newest release, even when held                   | Newest offerable release (repair 1)                                                                                                                                                         |
+  | `linewars-ii-sdl3` (definition; whole hold; artifact permits for its only release `v1.0.0`; digests observed)                                                         | `v1.0.0`; listing rules do not reach selection   | Same release. Its offer is judged with listing rules (repair 1), so the permitted packages are offered.                                                                                     |
+  | `grand-theft-auto-san-andreas-unity` (definition; whole hold; artifact permits for `v4.0`, already newest; no digests observed)                                       | `v4.0`                                           | Same release. Repair 1 applies listing rules. Without digests its packages are held unless a permit names `v4.0`, which it does, so they are offered and checked on the bytes. S1 tests it. |
+  | `chameleon-twist-recompiled`, `openspideyps1-gtteancum-spider-man`, `openspideyps1-gtteancum-spider-man-2-enter-electro` (listing-only; whole hold; artifact permits) | The newest permitted release where digests exist | Unchanged                                                                                                                                                                                   |
+  | `commander-keen-4-omnispeak`, `naev`, `teeworlds`; managed whole holds `djultra64-blocksphere`, `f-zero-snes-recomp`, `open-nectar-pikmin`, `star-fox-enhanced`       | Refused before selection                         | Unchanged                                                                                                                                                                                   |
 
 - **Limits kept.**
 
@@ -293,7 +339,7 @@ digest and permit-precision tests; Desktop browser tests for the picker.
   | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   | `RELEASE_LIMIT` (10)                          | 3                                         | Now counts selectable releases                                                                                                                                                    |
   | `MAX_RELEASE_WINDOW` (1,000)                  | 4 (register PV-08)                        | Unchanged; discovery fallback                                                                                                                                                     |
-  | Observer window, four releases per listing    | 4 (register DM-01)                        | The notification reports when it is exceeded and withholds nothing                                                                                                                |
+  | Observer window, four releases per listing    | 4 (register DM-01)                        | Not used by S0. S1's observed browse falls back to the live read when it holds no selectable release.                                                                             |
   | `MAX_SCOPE_VALUES` (64 values per scope list) | 4 in the register; 1 for released readers | The overlay list grows by about 1.1 a day, reaching 64 in about seven weeks. A second restriction with the same reason and explanation continues it, and every reader accepts it. |
 
 - **Live data.** Delivery revision 109 (policy 123, SHA-256
@@ -305,7 +351,7 @@ digest and permit-precision tests; Desktop browser tests for the picker.
 - **Other mixed lines.** At revision 109, outside CPS-2, 91 listings in 83
   repositories had an unheld test, nightly or dev build beside a plain release
   in their newest four observed releases. These are heuristic counts. None of
-  them has a held release, so the notification does not cover them; any
+  them has a held release, so the review report does not cover them; any
   review is a separate decision.
 - **Upstream.**
   - 39 tags read by anonymous `git ls-remote`; `v1.6.0-beta.3` has a tag but
