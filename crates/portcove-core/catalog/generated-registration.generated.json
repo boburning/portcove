@@ -3,10 +3,10 @@
   "generator": "scripts/generate-catalog.mts",
   "generator_version": 34,
   "facts_provenance": {
-    "workflow_run_id": "46308843848",
-    "source_commit": "c2aebb4beb65201732c7613803f4d9662a9eed66",
-    "cli_sha256": "67ba26e86665a2342b5b83d2aab4940c166baf7106314e44f7d1d9a2810c6584",
-    "inputs_sha256": "d01d72f1c0159095c4d9d4906ef0bb9d0a4a7a935884a180913ab6dffceeb571"
+    "workflow_run_id": "46422726701",
+    "source_commit": "d97f5075140d2683d8543a43a2a352d540f17179",
+    "cli_sha256": "496b3c3d4ec3191658852b8b7c3288d283bf17ba1e73314afe321b98986fa0ec",
+    "inputs_sha256": "7449899fb38bc5061a0c7f5c5e71c2f3152b6907a649dee69543a36857af0bea"
   },
   "enrollments": [
     {
@@ -16,13 +16,13 @@
         "linux-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "da2d174febf8ae11a8f4c3d278229b6f95aa24f08050ced192ced54d72b74fbf",
+      "facts_sha256": "0adbab422666d73cd33f1766288452c4e7afc77862ac0d7a3f68570379724497",
       "repository": "thebradshaw/1080-Snowboarding-decomp",
       "repository_id": 1427193999,
       "release": {
         "id": 435298797,
         "tag": "1.2.2",
-        "observed_at": "2026-11-28T14:08:02.618Z"
+        "observed_at": "2026-11-30T02:57:08.090Z"
       },
       "runtimes": [
         {
@@ -66,13 +66,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "e5103e70899f472a48cf3c167c5d210fb8020c7c3445a081ec53790344e3f831",
+      "facts_sha256": "eeaaa5775438eb67bb36370670c22f91312e37db072b5ff8fc58e14434cc980b",
       "repository": "PlasticCog/720_Degrees-PC_Port",
       "repository_id": 1413602151,
       "release": {
         "id": 410126558,
         "tag": "v0.3.0",
-        "observed_at": "2026-11-28T15:47:33.798Z"
+        "observed_at": "2026-11-30T03:27:11.432Z"
       },
       "runtimes": [
         {
@@ -175,13 +175,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "4da3513cf74e517187bbdcd0b36302e87b5ebd4a605430459aed642c0f5b720e",
+      "facts_sha256": "8b0104623f65e3b5ecb403dd92c994f44858f7a3a38031c4de9d6024ed22b2cd",
       "repository": "abilliontokens/fuzionfrenzy-recomp",
       "repository_id": 1426897255,
       "release": {
         "id": 418362637,
         "tag": "v0.1.0",
-        "observed_at": "2026-11-28T16:37:27.871Z"
+        "observed_at": "2026-11-30T03:31:23.493Z"
       },
       "runtimes": [
         {
@@ -207,13 +207,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "cbc6c8322b113e482a11bc6d77a6c0cf68b835475ae281776b33e8c765f62cf4",
+      "facts_sha256": "0c3f835e2367e58bf77fd0fb706f77517de6d2e5af3f8aba507059d6363f033f",
       "repository": "abilliontokens/sims1-recomp",
       "repository_id": 1427716017,
       "release": {
         "id": 419321335,
         "tag": "v0.2.0",
-        "observed_at": "2026-11-28T17:42:44.901Z"
+        "observed_at": "2026-11-30T04:12:07.015Z"
       },
       "runtimes": [
         {
@@ -239,13 +239,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "b7dc705e8126acfd986876d7f8b9cb71a4ebc6bebc8bb0caac97ee5eb7441f97",
+      "facts_sha256": "dff2bbe8e1b84da1c9341287066f3aa89a3707d9cb33c6d8ba82714266a1cf52",
       "repository": "abilliontokens/sims2-recomp",
       "repository_id": 1425022829,
       "release": {
         "id": 417999106,
         "tag": "v0.2.0",
-        "observed_at": "2026-11-28T18:35:29.473Z"
+        "observed_at": "2026-11-30T04:21:06.716Z"
       },
       "runtimes": [
         {
@@ -271,13 +271,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "d816f8f90d850b9394a3dc4fad73a54bbc28d6b78bc0e2fb4daa4217c036ae27",
+      "facts_sha256": "93d35a3bf541392c8cac20626b5f972f57055ff9782ba4b3753aefcd68711149",
       "repository": "aitorcachero/Snatcher-Recomp",
       "repository_id": 1449264262,
       "release": {
         "id": 439085755,
         "tag": "v1.0.6",
-        "observed_at": "2026-11-28T17:41:10.581Z"
+        "observed_at": "2026-11-30T04:09:58.305Z"
       },
       "runtimes": [
         {
@@ -303,13 +303,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "9a2b4c6088238d20ed99ce5dc20b689246ff117170e07483c79d070290a53282",
+      "facts_sha256": "0f681c95aedfc23739723f94339c03fc4013e2e9839926ececd02e372c9f4fb7",
       "repository": "ohackercego/AlisiaDragoonRecomp",
       "repository_id": 1432385287,
       "release": {
         "id": 422852563,
         "tag": "v0.1.0",
-        "observed_at": "2026-11-28T18:39:36.203Z"
+        "observed_at": "2026-11-30T04:28:24.278Z"
       },
       "runtimes": [
         {
@@ -336,13 +336,13 @@
         "linux-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "c8f72a4a695e75fe16ef38225742cbeecebe187f0428921cc24a0db8ee38cf5d",
+      "facts_sha256": "d206996fedca20a21fcf9da587e4768f3c3b04f2893392de0975fe4c163308a7",
       "repository": "bertibertig/Amped2-Recomp",
       "repository_id": 1424415156,
       "release": {
         "id": 419047039,
         "tag": "v0.2.0",
-        "observed_at": "2026-11-28T18:39:10.839Z"
+        "observed_at": "2026-11-30T04:27:33.877Z"
       },
       "runtimes": [
         {
@@ -386,13 +386,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "f75727e2067acac18c276795332bdcbc667011990e35e3e42834148539963f87",
+      "facts_sha256": "1624fc6197426db455649cb5efa7bf400a93b5c55a0c352f4036779ab819b8d2",
       "repository": "x4rd4s/open1602",
       "repository_id": 1424469881,
       "release": {
         "id": 459782299,
         "tag": "v0.9.0",
-        "observed_at": "2026-11-28T14:59:06.898Z"
+        "observed_at": "2026-11-30T03:06:28.175Z"
       },
       "runtimes": [
         {
@@ -464,13 +464,13 @@
         "linux-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "e2a74bca0b24ef87f906a030415e0fc6eef992036bb816d9341b9cbc422a040f",
+      "facts_sha256": "227d58525e8fef7de3ceca37d4e743e255cf11c52f234e5c8204cf08d8fc0c02",
       "repository": "theurbanninja1993-sketch/army-men-sarges-heroes-recomp",
       "repository_id": 1435952975,
       "release": {
         "id": 435762782,
         "tag": "v0.1.7",
-        "observed_at": "2026-11-28T08:34:09.320Z"
+        "observed_at": "2026-11-29T22:01:30.878Z"
       },
       "runtimes": [
         {
@@ -511,13 +511,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "827ffbf31dc073a1b988c458ead11393012dd3ed91f5b7de1b99dfa5e2d46d74",
+      "facts_sha256": "211f8c97dbaa814708ec8ca6f5555e4096ab589ae137af597b5b519f77a98825",
       "repository": "goodshepherd23/AstroBoy-OmegaFactor-Recomp",
       "repository_id": 1445956235,
       "release": {
         "id": 434210356,
         "tag": "v0.1.0",
-        "observed_at": "2026-11-28T13:07:48.494Z"
+        "observed_at": "2026-11-30T01:50:57.253Z"
       },
       "runtimes": [
         {
@@ -546,13 +546,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "87ee0ec3ff386b14166f1c87ddfd55c451a3e9efabf33baef123f17807e8c971",
+      "facts_sha256": "5ffdd4d1aca0f24ebf00f055401945d4545fc9cce61e022a3a0c04af4a356852",
       "repository": "tanepiper/unbanished",
       "repository_id": 1418618584,
       "release": {
         "id": 421876202,
         "tag": "v0.5.0",
-        "observed_at": "2026-11-28T11:11:43.202Z"
+        "observed_at": "2026-11-30T00:58:14.942Z"
       },
       "runtimes": [
         {
@@ -623,13 +623,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "341bf1b8853607cbc232f0ad334e1ca70e6440a4710520d405f6a6d56fa7fc57",
+      "facts_sha256": "5ee480dbefcd66332f4ef1c417df77b1f29dfce4749a1f035436fe5a94d810b8",
       "repository": "yunophilia/BlackKnightRecomp",
       "repository_id": 1414725951,
       "release": {
         "id": 421469224,
         "tag": "v1.0.1",
-        "observed_at": "2026-11-28T22:36:18.599Z"
+        "observed_at": "2026-11-30T07:54:32.546Z"
       },
       "runtimes": [
         {
@@ -655,13 +655,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "d32044cd3477aa59340230ac11d760d1450c02adcc7ba2b542c3395e0227693d",
+      "facts_sha256": "89b11969ff85133ee9e082ade926fc6bfeb8a86b3ef01d676b95d24c969d041a",
       "repository": "Adolanium/blackthorne-reborn",
       "repository_id": 1426880814,
       "release": {
         "id": 418736462,
         "tag": "v1.0.0",
-        "observed_at": "2026-11-28T09:41:23.343Z"
+        "observed_at": "2026-11-29T23:35:18.666Z"
       },
       "runtimes": [
         {
@@ -687,13 +687,13 @@
         "linux-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "350dbc64256126155cbfc299d78697bb5cc2b4a9bb95a1b71ec6cf8e9642a9fb",
+      "facts_sha256": "0fa96dd4a1ee19a2728f5705d221896cdc36cb0c911b7da6925891bb2c28658a",
       "repository": "pdromnt/blaze_decomp",
       "repository_id": 1427735407,
       "release": {
         "id": 422403249,
         "tag": "0.1",
-        "observed_at": "2026-11-28T05:21:44.861Z"
+        "observed_at": "2026-11-29T21:03:10.792Z"
       },
       "runtimes": [
         {
@@ -722,13 +722,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "de2e44e7276acf01fb8a73c3f11babf60584c23ebb4b04c39fbdb077faea565d",
+      "facts_sha256": "74baafb593a6e8e49b0925c0732485c52d5c4c5619814d2e995643e4e315c858",
       "repository": "dagrigorev/OpenBlood",
       "repository_id": 1425297898,
       "release": {
         "id": 419482831,
         "tag": "v0.1.0.5",
-        "observed_at": "2026-11-28T07:24:33.246Z"
+        "observed_at": "2026-11-29T21:28:59.922Z"
       },
       "runtimes": [
         {
@@ -799,13 +799,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "4b541f01b947d00e3765cc002e34ba134467e8fbd6dfed2d6419d18396692948",
+      "facts_sha256": "7094ad4e6c4d8bb7cb9f7436fa4f56584f35fd60fed689719175aab308c63a79",
       "repository": "alox-dev/redbound",
       "repository_id": 1442262084,
       "release": {
         "id": 438709724,
         "tag": "v1.2.0",
-        "observed_at": "2026-11-28T11:12:44.968Z"
+        "observed_at": "2026-11-30T00:59:40.835Z"
       },
       "runtimes": [
         {
@@ -834,13 +834,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "53dcc418b353bcc4dcdc6fbf96ad64e101f33ceee5b3fa68ec07b81310fa4243",
+      "facts_sha256": "5337428a6afdb7f5d2d3b4323fdd596951bd7c9275448d95e5fbbab9c0848a0e",
       "repository": "tmewett/BrogueCE",
       "repository_id": 205895782,
       "release": {
         "id": 285894239,
         "tag": "v1.15.1",
-        "observed_at": "2026-11-29T00:19:07.160Z"
+        "observed_at": "2026-11-30T09:00:31.977Z"
       },
       "runtimes": [
         {
@@ -913,13 +913,13 @@
         "macos-aarch64"
       ],
       "generator_version": 34,
-      "facts_sha256": "ae7fca9416901a9a94eeabbcc2add35664613f96789cc2c53bd768d553a5c529",
+      "facts_sha256": "ac40aad5ee2d9a0953087cfccc372fb401e5f0bfc5886fbdc9241dd91ad5fd93",
       "repository": "darkuni/burgertime-arcade-landscape-recomp",
       "repository_id": 1443784569,
       "release": {
         "id": 433451427,
         "tag": "v1.3.0",
-        "observed_at": "2026-11-26T21:34:44.858Z"
+        "observed_at": "2026-11-30T00:45:02.757Z"
       },
       "runtimes": [
         {
@@ -1007,13 +1007,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "7e73ea7b0113df9a3afa80db8cf52abdb757cd5bd77d9e4cad8738af3fc1d6b8",
+      "facts_sha256": "82b158a6021566ad17c97edee6ded0966d39be9841f8731a9f0dd3a2db44cfcb",
       "repository": "Endprodukt/cannonball-dx",
       "repository_id": 1338639045,
       "release": {
         "id": 398939822,
         "tag": "1.04",
-        "observed_at": "2026-11-29T02:33:27.726Z"
+        "observed_at": "2026-11-30T10:52:09.259Z"
       },
       "runtimes": [
         {
@@ -1087,13 +1087,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "30f4915f515cc909905209e43ae3713089f11b47308c8e89cc16bc71398213a8",
+      "facts_sha256": "4144cf1a4c92109cc2241961e4b0d3b78544822835a432baa397186139a91631",
       "repository": "chrissotraidis/bluewake",
       "repository_id": 1392424843,
       "release": {
         "id": 445428217,
         "tag": "v0.12.0",
-        "observed_at": "2026-11-28T18:42:14.136Z"
+        "observed_at": "2026-11-30T05:01:53.464Z"
       },
       "runtimes": [
         {
@@ -1119,13 +1119,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "747f7f3eebbe883605b2814a79f2e8d6764d466b6f91ef4465478c98ec2ab177",
+      "facts_sha256": "9c674a33231bcd91f2352ce965a61ef9a630cfef91ef57fd0b986f1e59b06db8",
       "repository": "citrongames/Dora64-3",
       "repository_id": 1390619197,
       "release": {
         "id": 411991980,
         "tag": "v1.0.0",
-        "observed_at": "2026-11-28T22:34:15.684Z"
+        "observed_at": "2026-11-30T07:54:00.080Z"
       },
       "runtimes": [
         {
@@ -1151,13 +1151,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "d1aae35a7ca549f030e61e16512ad9c6e1750b0b5203a44e98890711cbea2886",
+      "facts_sha256": "25d3a5daa313ed1a37eaaae7e80ff08f3423e8c23a4d8e36da9369b82e3ebb86",
       "repository": "CrossplayGaming/megarocket",
       "repository_id": 1313341609,
       "release": {
         "id": 416200735,
         "tag": "v2.0.0",
-        "observed_at": "2026-11-28T13:48:29.631Z"
+        "observed_at": "2026-11-30T02:11:12.635Z"
       },
       "runtimes": [
         {
@@ -1183,13 +1183,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "fd3b080c828399e94fbd16d4422fcbb9eda13d201b55eec09e74ae68d0be6147",
+      "facts_sha256": "3adb030cf6ad0d77e9df6023a12bc54dd45372c4cda8373fa1fa7b4b822d3513",
       "repository": "psxrestore/Condemned2Recomp",
       "repository_id": 1320835191,
       "release": {
         "id": 446839397,
         "tag": "0.6.1",
-        "observed_at": "2026-11-28T20:20:38.037Z"
+        "observed_at": "2026-11-30T05:14:09.139Z"
       },
       "runtimes": [
         {
@@ -1215,13 +1215,13 @@
         "windows-x86-64"
       ],
       "generator_version": 34,
-      "facts_sha256": "6ac9f8585fdb4a206cf3aa6a81e7919ca9c8c29ee14a17683d2d742bb61bcd05",
+      "facts_sha256": "01928ffdace4c7e9cc2da7a90836799e0f388dfe6737d34fc8c12901b9633e3f",
       "repository": "saulob/crackdown-xbox360-recompiled",
       "repository_id": 1414943107,
       "release": {
         "id": 423549082,
         "tag": "v0.6.2",
-        "observed_at": "2026-11-29T03:01:43.857Z"
+        "observed_at": "2026-11-30T11:01:00.182Z"
       },
       "runtimes": [
         {
@@ -1240,60 +1240,1468 @@
           ]
         }
       ]
+    },
+    {
+      "port_id": "crusader-no-remorse-sebsebseb1982-sdl-port",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "d83abdc7e663b6b6ceafc9bce13c81f5f00af59ec1ed1020fc196f2bf118f59a",
+      "repository": "sebsebseb1982/crusader-no-remorse-decomp",
+      "repository_id": 1419706688,
+      "release": {
+        "id": 462974279,
+        "tag": "v1.89.1",
+        "observed_at": "2026-11-30T07:53:24.326Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 811371610,
+          "asset_name": "crusader-no-remorse-1.89.1-windows-x64.zip",
+          "archive_sha256": "82230230f073d2c99abd0ff205a2b65777695b04b81cfce59499fc6ef5a830fa",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "crusader-no-remorse-1.89.1-windows-x64/crusader-no-remorse.exe",
+              "display_path": "crusader-no-remorse-1.89.1-windows-x64/crusader-no-remorse.exe",
+              "machine": "pe-x86-64",
+              "sha256": "76a71f64f38de7f44c540c073a6f3bfb3049047d866c2a8b474c234c068b2e3c"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 811371548,
+          "asset_name": "crusader-no-remorse-1.89.1-linux-x64.tar.gz",
+          "archive_sha256": "3953d83e035f0ed237c158037340424aacff17fb51e139938a228080c8f41ef9",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "crusader-no-remorse-1.89.1-linux-x64/crusader-no-remorse",
+              "display_path": "crusader-no-remorse-1.89.1-linux-x64/crusader-no-remorse",
+              "machine": "elf64-x86-64",
+              "sha256": "03332da91c8bd6bc636f98e48ee3491a24a63ab9cb4dedb7fc871cc7a1ed04c3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "dark-rift-kilnan-recomp",
+      "platforms": [
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "0c5197363818abe773fb6a90bbf5543b63935142f0392ec268a053c4a19d1ef3",
+      "repository": "kilnan/DarkRiftRecomp",
+      "repository_id": 1423803707,
+      "release": {
+        "id": 416637849,
+        "tag": "v0.1.1",
+        "observed_at": "2026-11-30T04:17:03.354Z"
+      },
+      "runtimes": [
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 654227284,
+          "asset_name": "DarkRiftRecompiled-macOS-arm64.zip",
+          "archive_sha256": "8b71d217691bc0ba7cb50b37c1c83377c07c639f2100b338e8248935c2cad512",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "darkriftrecompiled.app/contents/macos/darkriftrecompiled",
+              "display_path": "DarkRiftRecompiled.app/Contents/MacOS/DarkRiftRecompiled",
+              "machine": "macho-arm64",
+              "sha256": "7b7e391134b0b90631cdfccf588d75a24adb4a3248cc0de1fbabc520d1cb2c1f"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "darkuni-ghost-squad-wii-rgse8p-recomp",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "5ab5f7eac9d1359ec7678d49e707d89a12242ac56f583ae41b421e8b61f9fc85",
+      "repository": "darkuni/ghost-squad-recomp",
+      "repository_id": 1455923368,
+      "release": {
+        "id": 444948690,
+        "tag": "v0.2",
+        "observed_at": "2026-11-29T18:38:47.736Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 746000989,
+          "asset_name": "GhostSquad-v0.2-win64.zip",
+          "archive_sha256": "ee1845e28b91a6913856d76eb32d376b175be822ed4ba469a05321f72d4c41c0",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "ghostsquad/ghostsquad.exe",
+              "display_path": "GhostSquad/ghostsquad.exe",
+              "machine": "pe-x86-64",
+              "sha256": "df8c8de1ba035fbc274b811b5e09be7baad7c073075b91e7973e3328ec14b92a"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 745996402,
+          "asset_name": "GhostSquad-v0.2-linux-x64.tar.gz",
+          "archive_sha256": "2f7284ba5cf5fa229e633273978c7dbb2e4f8f2e7605665678556a415a33e091",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "ghostsquad/ghostsquad",
+              "display_path": "GhostSquad/ghostsquad",
+              "machine": "elf64-x86-64",
+              "sha256": "83929ef132681251c0167439bd412e65aeb0be87301505a8d17e06ffe5d51eb0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "darkuni-lost-in-shadow-wii-ntsc-u-sdwe18-rev1",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "e66e93d3c0c6c1f0643be9ad6486fbc4b2208928a764c8e53a9f464d7adc4f13",
+      "repository": "darkuni/lost-in-shadow-recomp",
+      "repository_id": 1448744466,
+      "release": {
+        "id": 437837657,
+        "tag": "v0.1",
+        "observed_at": "2026-11-30T07:46:39.888Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 721921503,
+          "asset_name": "LostInShadow-v0.1-win64.zip",
+          "archive_sha256": "6e4d688bf65bcbfb59ed3f832737665b46ce5898ab9bdbb8b3864489ecc513e1",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "lostinshadow/lostinshadow.exe",
+              "display_path": "LostInShadow/lostinshadow.exe",
+              "machine": "pe-x86-64",
+              "sha256": "7598b314f22b91751637f19fac9e53923df3942d6e137212a3913c565c8945ea"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 721918533,
+          "asset_name": "LostInShadow-v0.1-linux-x64.tar.gz",
+          "archive_sha256": "4843093030cf9cf08a62c8bf9ebdf69815fb95d0ba242e6a251ce7b840ee2ca6",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "lostinshadow/lostinshadow",
+              "display_path": "LostInShadow/lostinshadow",
+              "machine": "elf64-x86-64",
+              "sha256": "2369a96b0536fe05ea9506de849a367e11cbc9a708b8a0566da1092a644e6f19"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "darkuni-martian-panic-wii-ntsc-u-rq7e20",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "a78c48eb8e92dccebfd625cac5391b4afd188ac56a5840a94905d83e641eb9c8",
+      "repository": "darkuni/martian-panic-recomp",
+      "repository_id": 1449522079,
+      "release": {
+        "id": 437915733,
+        "tag": "v0.1",
+        "observed_at": "2026-11-29T20:17:58.434Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 722300808,
+          "asset_name": "MartianPanic-v0.1-win64.zip",
+          "archive_sha256": "f1ba41bb0fc90878aaa8e2635c3fbeb5c1a59bf9c2159eca61df35b97e583102",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "martianpanic/martianpanic.exe",
+              "display_path": "MartianPanic/martianpanic.exe",
+              "machine": "pe-x86-64",
+              "sha256": "177eb8b8ca99cbd2191aa177a5e79a67429cc695e9405c27f140da3208b98e6c"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 722298645,
+          "asset_name": "MartianPanic-v0.1-linux-x64.tar.gz",
+          "archive_sha256": "5b0bf5e93dce267928ce8b9ab568b922d707a96a0b3882776277574fea0ade48",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "martianpanic/martianpanic",
+              "display_path": "MartianPanic/martianpanic",
+              "machine": "elf64-x86-64",
+              "sha256": "5268a51b728c6170f4f931322cd233d38eeb11a981d990bc2e393b396fc9631d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "darkuni-resident-evil-darkside-chronicles-wii-sbde08",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "1f759a54b3577774f985a834c08c68cc534ee8254f9ad79b294f5d8f69590314",
+      "repository": "darkuni/resident-evil-darkside-chronicles-recomp",
+      "repository_id": 1455739862,
+      "release": {
+        "id": 443789930,
+        "tag": "1.0",
+        "observed_at": "2026-11-30T02:47:46.012Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 742174578,
+          "asset_name": "DarksideChronicles-1.0-win64.zip",
+          "archive_sha256": "05bd4072e578d0a77106bd73c8174a0f5a36b412938bccd02a0e83e60d1e8232",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "darksidechronicles/darksidechronicles.exe",
+              "display_path": "DarksideChronicles/darksidechronicles.exe",
+              "machine": "pe-x86-64",
+              "sha256": "54159844ea56c2820d1c7b7ea6148d41ba125a00635aa21711a5be1156e4774c"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 742176621,
+          "asset_name": "DarksideChronicles-1.0-linux-x64.tar.gz",
+          "archive_sha256": "cdb119421c56f4d928f375e98aea8c32d57d1e0888460c9a1478e169f61a0df2",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "darksidechronicles/darksidechronicles",
+              "display_path": "DarksideChronicles/darksidechronicles",
+              "machine": "elf64-x86-64",
+              "sha256": "0be0d08d716ecbd609269c64c24f02fb85ec513ecf88665b53f18324099bf089"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "darkuni-torneko-the-last-hope-ps1-slus01181-recomp",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "529eeb5b1f89da8e9c3efd893437667fd1c8b1cb683120ff691f595145fa5c5b",
+      "repository": "darkuni/Torneko-recomp",
+      "repository_id": 1452795162,
+      "release": {
+        "id": 440641941,
+        "tag": "v0.1",
+        "observed_at": "2026-11-29T21:30:09.788Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 732207913,
+          "asset_name": "Torneko-v0.1-win64.zip",
+          "archive_sha256": "958ad29c34557eb1201360a912841f93011a74dd679e41beafebf70455457c4e",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "torneko.exe",
+              "display_path": "torneko.exe",
+              "machine": "pe-x86-64",
+              "sha256": "0d79700457f7b99f0418e23b958f800245f10ec0681f7c112fc48ca1a7f6d232"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 732207911,
+          "asset_name": "torneko-v0.1-linux-x86_64.tar.gz",
+          "archive_sha256": "23ee6e3e9d2244290246fe970796032838e789e2156c9c518f3945a9df67789b",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "torneko/torneko",
+              "display_path": "torneko/torneko",
+              "machine": "elf64-x86-64",
+              "sha256": "9b943ec26fc3327dac98ff326d92fcfd694c3d0eb8b38f594fa426a6e9b1fcff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "dave-mirra-freestyle-bmx-open-freestyle-bmx",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "99cfc7bc09b1781cc3d426d11b28666ff25e40655a31fbf6dbe77667db51e27d",
+      "repository": "DenzoNL/open-freestyle-bmx",
+      "repository_id": 1450354031,
+      "release": {
+        "id": 439427687,
+        "tag": "v0.1.0",
+        "observed_at": "2026-11-30T01:59:09.806Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 728318258,
+          "asset_name": "OpenFreestyleBMX-0.1.0-windows-x64.zip",
+          "archive_sha256": "3113f078c703e4899ece16f5ddd6708d27ee3ac393771d0a72fe96ba1604fc33",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "openfreestylebmx.exe",
+              "display_path": "OpenFreestyleBMX.exe",
+              "machine": "pe-x86-64",
+              "sha256": "691c6582d625a62488e574ce86c70cc050cfcf39e3967165ffd28e7e833c2752"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "deathrow-exonerated",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "4eb52e72071bdd7a6e484e14b721a8e41f4e4acf23f286028ef209f2e01aad27",
+      "repository": "AsukaNeo/Exonerated",
+      "repository_id": 1420118274,
+      "release": {
+        "id": 435620324,
+        "tag": "v1.0.0",
+        "observed_at": "2026-11-30T02:52:05.996Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 714507686,
+          "asset_name": "Exonerated-1.0.0-windows-x64.zip",
+          "archive_sha256": "31fc8f52c446fdf30c327ad9bb2bae3fb32dac48eb401f8d1503046bc430ec3d",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "exonerated-1.0.0/exonerated.exe",
+              "display_path": "Exonerated-1.0.0/Exonerated.exe",
+              "machine": "pe-x86-64",
+              "sha256": "80903909f759f8ab9589e12968ee9ca85cbde61cde87497a4bc9623a48db4a2f"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "donkey-kong-game-boy-1994-dk94-sgb-gnome41",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "fce00e351595622b0b76d6d32b9bb442ee3a5f4ff86d7eceb7d0f4f0776bae4a",
+      "repository": "gnome41/DK94-SGB",
+      "repository_id": 1434752264,
+      "release": {
+        "id": 424910638,
+        "tag": "v1.3.0",
+        "observed_at": "2026-11-29T06:38:05.714Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 679941184,
+          "asset_name": "DK94-Recomp-1.3.0-windows-x64.zip",
+          "archive_sha256": "22e1bccd96de8dd1fef189cc190df39a592864c6092467682a3dad2801f58bc0",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dk94-recomp-1.3.0-windows-x64/dk94.exe",
+              "display_path": "DK94-Recomp-1.3.0-windows-x64/dk94.exe",
+              "machine": "pe-x86-64",
+              "sha256": "f50fe1193e08638df2075a4706ed900a23cbbfcbbc35ce79ddaf13442e315a2a"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 679941182,
+          "asset_name": "DK94-Recomp-1.3.0-linux-x86_64.tar.gz",
+          "archive_sha256": "e6f2cd6e0a4f5797df213963c2aa4813d391d9dfbd63ad32e598353dfe6cbf82",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dk94-recomp-1.3.0-linux-x86_64/dk94",
+              "display_path": "DK94-Recomp-1.3.0-linux-x86_64/dk94",
+              "machine": "elf64-x86-64",
+              "sha256": "8901253548b29c929098d748eb0946859d1cfb9790baf0a3156b588cb2e7810e"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "donpachi-capslock4284",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "0d4ca5e12d107b0370749314f477525ac49179f3734372d2ecff737b4f1dff3e",
+      "repository": "CapsLock4284/DonPachi-Recomp",
+      "repository_id": 1451634691,
+      "release": {
+        "id": 461844043,
+        "tag": "v0.17.0",
+        "observed_at": "2026-11-29T15:07:44.624Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 805928552,
+          "asset_name": "DonPachi-0.17.0-win64.zip",
+          "archive_sha256": "fc9328bd3d393f636d7e719bb7ed5d548f98b07ae3b802f644c499348bd5656c",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "donpachi-0.17.0-win64/donpachi.exe",
+              "display_path": "DonPachi-0.17.0-win64/donpachi.exe",
+              "machine": "pe-x86-64",
+              "sha256": "8e342112b22ec2a9435b660723779edb6712a2f2b5e2d7e7b84cf2cc5c96956a"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 805928554,
+          "asset_name": "DonPachi-0.17.0-linux-x64.tar.gz",
+          "archive_sha256": "651833c4c6ac1637e50b6d21f559d4882089460bd2a3fadee6a1346f26842e1f",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "donpachi-0.17.0-linux-x64/donpachi",
+              "display_path": "DonPachi-0.17.0-linux-x64/donpachi",
+              "machine": "elf64-x86-64",
+              "sha256": "f857fa94ade06d320b8880288b0de0106fb9957d016eabffaecf900d4bf7ab40"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doom-doom-retro",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "231a000e08fe7f9c33b77a3571c6cefa4dc0a8ab9e8c756d847b192c9e8ff688",
+      "repository": "bradharding/doomretro",
+      "repository_id": 15365681,
+      "release": {
+        "id": 367072702,
+        "tag": "v6.3",
+        "observed_at": "2026-11-30T07:53:38.472Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 505865663,
+          "asset_name": "doomretro-6.3-win64.zip",
+          "archive_sha256": "62df82f3c378ec7c85915e9aea34c0bc7b5efd2522217ae1778af64a2eb7fd92",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "doomretro.exe",
+              "display_path": "doomretro.exe",
+              "machine": "pe-x86-64",
+              "sha256": "5733d0cb5de64ed1dcf8e3b90f0200b98435bbb71cd1a44277c842436efa6969"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doom-dsda-doom",
+      "platforms": [
+        "windows-x86-64",
+        "macos-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "813fa086ff211e2d7aa4154e575c1cd2cb436f9e8b3fcabb77ef24bdefd13034",
+      "repository": "dsda-org/dsda-doom",
+      "repository_id": 330042722,
+      "release": {
+        "id": 408257042,
+        "tag": "v0.30.1",
+        "observed_at": "2026-11-30T07:31:40.102Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 625927794,
+          "asset_name": "dsda-doom-0.30.1-win-x64.zip",
+          "archive_sha256": "a155552be0056de84a50ee9fbeb5111d4276cdcdbf5aced2d920695f03fbd2d2",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dsda-doom-0.30.1-win-x64/dsda-doom.exe",
+              "display_path": "dsda-doom-0.30.1-win-x64/dsda-doom.exe",
+              "machine": "pe-x86-64",
+              "sha256": "06e3cd05cb09303f6716bdafb5a9a2bfb038d88415684190d64fdcb7a219c219"
+            }
+          ]
+        },
+        {
+          "platform": "macos-x86-64",
+          "asset_id": 625932072,
+          "asset_name": "dsda-doom-0.30.1-mac-uni.zip",
+          "archive_sha256": "9dced51464da3c5d915b4970b49128a798d0b59bfd3010a9a87edd8ebac01503",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dsda-doom-0.30.1-mac-uni/dsda-doom",
+              "display_path": "dsda-doom-0.30.1-mac-uni/dsda-doom",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "ee1dfa4d22084e5fe4db5d0cde4e9a54efcb35f52882047433f4553ee37229c0"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 625932072,
+          "asset_name": "dsda-doom-0.30.1-mac-uni.zip",
+          "archive_sha256": "9dced51464da3c5d915b4970b49128a798d0b59bfd3010a9a87edd8ebac01503",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dsda-doom-0.30.1-mac-uni/dsda-doom",
+              "display_path": "dsda-doom-0.30.1-mac-uni/dsda-doom",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "ee1dfa4d22084e5fe4db5d0cde4e9a54efcb35f52882047433f4553ee37229c0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doom-edge-classic",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "22a471dbd52dfe0363dce6eb2c416e8051ece09a1256d77d21764af6739f2e5f",
+      "repository": "edge-classic/EDGE-classic",
+      "repository_id": 417963759,
+      "release": {
+        "id": 352458906,
+        "tag": "1.53",
+        "observed_at": "2026-11-29T16:14:37.300Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 473342146,
+          "asset_name": "edge-classic-win64.zip",
+          "archive_sha256": "255a060f118efba22cf2af7ff8dec918fa44adc9c9fb63dce116c9176dc2d3c2",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "edge-classic.exe",
+              "display_path": "edge-classic.exe",
+              "machine": "pe-x86-64",
+              "sha256": "d51ea585fc46c97944eda6460196e50f4c4b67da261c939685f1ea9c00e1b30a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doom-minidoom",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "8a0d6b28b70a8802c70133712d6df05a76094c2aa9298a7b0e0fd039368c2ff4",
+      "repository": "MiniLangProject/MiniDoom",
+      "repository_id": 1179241064,
+      "release": {
+        "id": 421577442,
+        "tag": "v2.0.6",
+        "observed_at": "2026-11-30T03:12:40.148Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 668397729,
+          "asset_name": "MiniDoom-v2.0.6-windows-x64.zip",
+          "archive_sha256": "5ed8457f4710089e49c9e0414c53d0f243210f9f74d0c810ab4256ca84dde99d",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "minidoom-v2.0.6-windows-x64/minidoom.exe",
+              "display_path": "MiniDoom-v2.0.6-windows-x64/MiniDoom.exe",
+              "machine": "pe-x86-64",
+              "sha256": "1e50dc1f5239ec5151905b88b726cb0ae18a9cbe903e0be5f533bb6968039f6d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doom-nugget-doom",
+      "platforms": [
+        "windows-x86-64",
+        "macos-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "51c1212a666dcad1c24b070b6ee734a82e4fbb2596304afece46f13aaacb3652",
+      "repository": "MrAlaux/Nugget-Doom",
+      "repository_id": 401848609,
+      "release": {
+        "id": 416154323,
+        "tag": "nugget-doom-6.1.0",
+        "observed_at": "2026-11-30T09:02:02.612Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 652030064,
+          "asset_name": "Nugget-Doom-6.1.0-win64.zip",
+          "archive_sha256": "b7084d242985818da75622fcd2c6b7cc728ce1eb120d7fb77905ae902a8ccbcb",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "nugget-doom-6.1.0-win64/nugget-doom.exe",
+              "display_path": "Nugget-Doom-6.1.0-win64/nugget-doom.exe",
+              "machine": "pe-x86-64",
+              "sha256": "9fa7fa5d21c47f919579a9693c15de9629746cdc2b86af6670caf770954640ce"
+            }
+          ]
+        },
+        {
+          "platform": "macos-x86-64",
+          "asset_id": 652029750,
+          "asset_name": "Nugget-Doom-6.1.0-Mac-uni.zip",
+          "archive_sha256": "94265ebba27bb5239aef824af960c5efaf3eaec5783cb602c417ef64e426b7d6",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "nugget-doom-6.1.0-mac-uni/nugget-doom",
+              "display_path": "Nugget-Doom-6.1.0-Mac-uni/nugget-doom",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "f4682325353ca4f4a38409d0b890c40a4354cb161eef0c826628e6a5c6f81912"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 652029750,
+          "asset_name": "Nugget-Doom-6.1.0-Mac-uni.zip",
+          "archive_sha256": "94265ebba27bb5239aef824af960c5efaf3eaec5783cb602c417ef64e426b7d6",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "nugget-doom-6.1.0-mac-uni/nugget-doom",
+              "display_path": "Nugget-Doom-6.1.0-Mac-uni/nugget-doom",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "f4682325353ca4f4a38409d0b890c40a4354cb161eef0c826628e6a5c6f81912"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "doukutsu-rs-doukutsu-rs",
+      "platforms": [
+        "macos-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "ae1f144c10690494f9cad6872270a1b267adfa22ea2c56992a3ccf5e8f9174fc",
+      "repository": "doukutsu-rs/doukutsu-rs",
+      "repository_id": 288316523,
+      "release": {
+        "id": 334018668,
+        "tag": "1.0.0",
+        "observed_at": "2026-11-29T09:22:20.196Z"
+      },
+      "runtimes": [
+        {
+          "platform": "macos-x86-64",
+          "asset_id": 437660735,
+          "asset_name": "doukutsu-rs_macos_1.0.0.x86_64.zip",
+          "archive_sha256": "7368ee266d1c02d5d6c0c3f12734d0f0358e55a640fdc4a5372e758ab40bad7c",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "doukutsu-rs.app/contents/macos/doukutsu-rs",
+              "display_path": "doukutsu-rs.app/Contents/MacOS/doukutsu-rs",
+              "machine": "macho-x86-64",
+              "sha256": "f6fdc73a500adea1509f188724238f4433ce1d6411b586e9b29a043d9beedf98"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 437660748,
+          "asset_name": "doukutsu-rs_macos_1.0.0.arm64.zip",
+          "archive_sha256": "0a7491f7c68e8a438160a67a4152fcca6619ce7a3e6db9aec46f8505c99ab1fd",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "doukutsu-rs.app/contents/macos/doukutsu-rs",
+              "display_path": "doukutsu-rs.app/Contents/MacOS/doukutsu-rs",
+              "machine": "macho-arm64",
+              "sha256": "1aa98f8bc243e17893ab9a38be72428ff8842abd8d89827643a3d026ebde6346"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "dragon-warrior-iv-jsp244",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "39738fe2afc9178e0066041c2ad17bb5e2ae5e578ca4b2af6c50e86073db9ff9",
+      "repository": "jsp244/dw4-recomp",
+      "repository_id": 1459431110,
+      "release": {
+        "id": 456196730,
+        "tag": "v1.3.0",
+        "observed_at": "2026-11-29T18:35:58.823Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 785232149,
+          "asset_name": "dw4-win64.zip",
+          "archive_sha256": "2051fd2626db3764e7a82360f6d5987e692cbf44febc81d517a358672c3943e3",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dw4/dw4.exe",
+              "display_path": "dw4/dw4.exe",
+              "machine": "pe-x86-64",
+              "sha256": "274ec45419750392e118e1a21d144dc359225e247fa174aaa2a677a3a367d7dc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "dungeon-rampage-dungeon-rampage-haxe",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64",
+        "macos-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "790110f09e33ba2d84fe70c4f466e3114ae6c53785726044b19ddfbf5f56131a",
+      "repository": "Tutez64/Dungeon-Rampage-Haxe",
+      "repository_id": 1203115335,
+      "release": {
+        "id": 461190749,
+        "tag": "V19",
+        "observed_at": "2026-11-29T21:25:37.206Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 802615729,
+          "asset_name": "Dungeon.Rampage.Haxe.V19.Windows.zip",
+          "archive_sha256": "3cce06fbbf7d6f797bd799b3a770dcf247bccf5e3a9fd9228d8a6eb994218c71",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dungeon rampage haxe/dungeon rampage haxe.exe",
+              "display_path": "Dungeon Rampage Haxe/Dungeon Rampage Haxe.exe",
+              "machine": "pe-x86-64",
+              "sha256": "4627ba8cd87b0ae28b09ac6a0d63e5fcce0b021af743201abb4f73658eb7ff5a"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 802615736,
+          "asset_name": "Dungeon.Rampage.Haxe.V19.Linux.tar.gz",
+          "archive_sha256": "d98cd3c6bf74ce05e76452703880344239b1704a943513d221121cbd5b77ee5c",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dungeon rampage haxe/dungeon rampage haxe",
+              "display_path": "Dungeon Rampage Haxe/Dungeon Rampage Haxe",
+              "machine": "elf64-x86-64",
+              "sha256": "0f2b1fcff34f886a53c2f19ef9283bc86d758c5f1c187f47d3f4daf8a157aa7a"
+            }
+          ]
+        },
+        {
+          "platform": "macos-x86-64",
+          "asset_id": 802615728,
+          "asset_name": "Dungeon.Rampage.Haxe.V19.macOS.zip",
+          "archive_sha256": "7578d40f80debb3cf62bf2f818fd99e96d7e26e117d072d2a32b76fde2563e7a",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dungeon rampage haxe/dungeon rampage haxe.app/contents/macos/dungeon rampage haxe",
+              "display_path": "Dungeon Rampage Haxe/Dungeon Rampage Haxe.app/Contents/MacOS/Dungeon Rampage Haxe",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "147aab710fffb8ea61ae4bf2948809e1cbd443ad6b1941183fdbe0e1bec4f510"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 802615728,
+          "asset_name": "Dungeon.Rampage.Haxe.V19.macOS.zip",
+          "archive_sha256": "7578d40f80debb3cf62bf2f818fd99e96d7e26e117d072d2a32b76fde2563e7a",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dungeon rampage haxe/dungeon rampage haxe.app/contents/macos/dungeon rampage haxe",
+              "display_path": "Dungeon Rampage Haxe/Dungeon Rampage Haxe.app/Contents/MacOS/Dungeon Rampage Haxe",
+              "machine": "macho-universal-arm64+x86-64",
+              "sha256": "147aab710fffb8ea61ae4bf2948809e1cbd443ad6b1941183fdbe0e1bec4f510"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "dw2-pc-wyrelade-digimon-world-2",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "f207dd751966372a1dc98ea8adee740180b2b37cb0b329049c12bac564daf94e",
+      "repository": "Wyrelade/DW2-PC",
+      "repository_id": 1411378799,
+      "release": {
+        "id": 414228145,
+        "tag": "v0.2.2",
+        "observed_at": "2026-11-29T03:14:30.875Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 645033895,
+          "asset_name": "DW2-PC-windows-x64.zip",
+          "archive_sha256": "0c21891737e9404ef6f3bd1e2317bcddfd4ecd2b59970509e980f5af0be01d09",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dw2-pc/dw2.exe",
+              "display_path": "DW2-PC/dw2.exe",
+              "machine": "pe-x86-64",
+              "sha256": "f171ce530fdbc3071267cda0583701675c0858d4826809e5a6ba9efcc59fac0d"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 645033901,
+          "asset_name": "DW2-PC-linux-x64.zip",
+          "archive_sha256": "512c25ff9e8040e2717c712488e0ec7713eee17a64fcc3d65ac94c44619accca",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "dw2-pc/dw2",
+              "display_path": "DW2-PC/dw2",
+              "machine": "elf64-x86-64",
+              "sha256": "6949fcc0922f90a7e40609284fa4cf0f7e5a053a63c9910dce25f6dcf0eedad9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "elmasas-lcs-recomp",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "d9b4660a12ae7e5fcfb9fe79c641ef22858ee95fd2017437b76aca2876577c9b",
+      "repository": "elmasas/lcs-recomp",
+      "repository_id": 1386443423,
+      "release": {
+        "id": 406225650,
+        "tag": "v0.1.6",
+        "observed_at": "2026-11-30T05:13:41.147Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 620014330,
+          "asset_name": "LCSNative-v0.1.6.zip",
+          "archive_sha256": "41b25e0a02849ceb9b3d65f0834b0fa62cc690e7f30023bb9a729d55c8451012",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "lcsnative/lcsnative.exe",
+              "display_path": "LCSNative/LCSNative.exe",
+              "machine": "pe-x86-64",
+              "sha256": "8fdf111098a93a432aff8b01de6800cad148565d65c6aed49e875ceafd3c64fe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "emergency-call-ambulance-native",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "776bd7a30d869b4d7714094ae1e9114738929f31c01701714e19c6260de61c34",
+      "repository": "thefixinhixon/emergency-call-ambulance-recomp",
+      "repository_id": 1425211557,
+      "release": {
+        "id": 447614190,
+        "tag": "v0.2.0",
+        "observed_at": "2026-11-29T04:28:45.835Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 756445763,
+          "asset_name": "eca-v0.2.0-windows-x86_64.zip",
+          "archive_sha256": "119eb034afa3351efb2bdae09108ec8552bb319dd2018d5a4b5934dfa446498e",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "eca-v0.2.0-windows-x86_64/eca.exe",
+              "display_path": "eca-v0.2.0-windows-x86_64/eca.exe",
+              "machine": "pe-x86-64",
+              "sha256": "b61bb4e069ae1af9be369a022f2141f632de6043a0d9b24a3549647971278e47"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 756445764,
+          "asset_name": "eca-v0.2.0-linux-x86_64.tar.gz",
+          "archive_sha256": "8e02057d60059f70da2e84df5b32cb2408305e843aef3cc2940a31d3547d2b88",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "eca-v0.2.0-linux-x86_64/eca",
+              "display_path": "eca-v0.2.0-linux-x86_64/eca",
+              "machine": "elf64-x86-64",
+              "sha256": "7e7a9025004af8bbbabf873a0cdd456af20d9707252762e938523f235f00a4e5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "escape-velocity-nova-evnova-decomp",
+      "platforms": [
+        "windows-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "ee2630a8dbf26fcedf82324fb971ba03162043cca21d28e12ca0d9589013a217",
+      "repository": "wraitii/evnova-decomp",
+      "repository_id": 1371971941,
+      "release": {
+        "id": 392437752,
+        "tag": "v0.1.0",
+        "observed_at": "2026-11-30T02:45:57.838Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 600886399,
+          "asset_name": "evnova-windows-x64.zip",
+          "archive_sha256": "f822a879ec2f33ed3047c6d28396349b1931207f9cd19a8b757ead2aa2054179",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "evnova-windows-x64/evnova.exe",
+              "display_path": "evnova-windows-x64/evnova.exe",
+              "machine": "pe-x86-64",
+              "sha256": "cf892e339c86b045e7b43fe0051dc601963c32575411b6e6dc06c6d23431c53f"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 600886400,
+          "asset_name": "evnova-macos-arm64.zip",
+          "archive_sha256": "20d4c0aef1b168301e2962e3f6e3c00f579db2fc700da9c6661a083ef0561a24",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "ev nova.app/contents/macos/evnova",
+              "display_path": "EV Nova.app/Contents/MacOS/evnova",
+              "machine": "macho-arm64",
+              "sha256": "d4a9ede9391eba7f6afcf0c9c65770974e4484cbcdaf0125c77659d496f05be3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "f-zero-x-n64hub",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "57cc6e3212ec6b236dfd8fe704a1c1a0726e6ca702e6664cad1b6d57d487fb34",
+      "repository": "n64hub/f-zero-x-recomp",
+      "repository_id": 1433547000,
+      "release": {
+        "id": 450085808,
+        "tag": "v0.1.16",
+        "observed_at": "2026-11-29T07:54:20.482Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 763671125,
+          "asset_name": "FZeroXRecompiled-v0.1.16-windows-x64.zip",
+          "archive_sha256": "1c1e21fa4d6f716e5dd5cafc76b79524e69c3e58b89df637677892415dd4a83e",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "fzeroxrecompiled-v0.1.16-windows-x64/fzeroxrecompiled.exe",
+              "display_path": "FZeroXRecompiled-v0.1.16-windows-x64/FZeroXRecompiled.exe",
+              "machine": "pe-x86-64",
+              "sha256": "a5e04ec7ab8792a95f5ff7c2a7201afd96ba0e53ab4264493edca4796dd930ea"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 763671128,
+          "asset_name": "FZeroXRecompiled-v0.1.16-linux-x64.tar.gz",
+          "archive_sha256": "a934cd07f03e3f8b44759a80ced2be2739e1df4ed730ace54f9272a35510a27d",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "fzeroxrecompiled-v0.1.16-linux-x64/fzeroxrecompiled",
+              "display_path": "FZeroXRecompiled-v0.1.16-linux-x64/FZeroXRecompiled",
+              "machine": "elf64-x86-64",
+              "sha256": "ceb742e2a40baf40f3023f7cef29a5d8b911e52d3b7182dea436536d24c0e2e3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "fallout-vault-engine",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64",
+        "macos-aarch64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "c0984befdf608f8c57d0d26cdd52ae967c152a4a381aa6ce53b0d8fde5961e85",
+      "repository": "mikyowski-ui/vault-engine",
+      "repository_id": 1422887081,
+      "release": {
+        "id": 459815471,
+        "tag": "v2.5.0",
+        "observed_at": "2026-11-30T07:39:23.419Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 797353333,
+          "asset_name": "vault-engine-windows-x86_64.zip",
+          "archive_sha256": "780bf79db83b0332dcb62e7029c8bd4c8a9d4d25d1e48050a3ee95fbaf08845f",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "vault-engine/vault-engine.exe",
+              "display_path": "vault-engine/vault-engine.exe",
+              "machine": "pe-x86-64",
+              "sha256": "b891c5f02ae0052cf687bc2c5743da71c258faf906a31602a02b4ceb0f34b514"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 797353337,
+          "asset_name": "vault-engine-linux-x86_64.tar.gz",
+          "archive_sha256": "7534fd583a70c3eaa1e353523c2eafe3b8560c6fb7d4537728b2ccbcbf7f393e",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "vault-engine/vault-engine",
+              "display_path": "vault-engine/vault-engine",
+              "machine": "elf64-x86-64",
+              "sha256": "42e3068936d91b9d761871af067f3da28d04a87f3d843f48dc4176b28b31cc04"
+            }
+          ]
+        },
+        {
+          "platform": "macos-aarch64",
+          "asset_id": 797353332,
+          "asset_name": "vault-engine-macos-arm64.tar.gz",
+          "archive_sha256": "251f9de124b49154ee4298870e4a96276320b7efcff6350a40f777c2949d1d69",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "vault-engine/vault-engine",
+              "display_path": "vault-engine/vault-engine",
+              "machine": "macho-arm64",
+              "sha256": "e907509abb35acdad5c9ced9c7b831e86fb5d9e21224f14e4557d42e79c08772"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "final-fantasy-nes-usa-ff1-recomp",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "6d0dad0c9ee6f99714a7f626eaa2570a2eba3f671b0c32d89234fb8e15b97c57",
+      "repository": "dr-pepper-408/ff1-recomp",
+      "repository_id": 1436361688,
+      "release": {
+        "id": 436350183,
+        "tag": "0.1",
+        "observed_at": "2026-11-30T00:59:15.186Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 716755114,
+          "asset_name": "FF1-recomp-windows.zip",
+          "archive_sha256": "f320648abc6688e96e3dd8c1dd2555a6a48b3f5e12ecac357ac3e294f03c34af",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "ff1-recomp/ff1-recomp.exe",
+              "display_path": "FF1-recomp/FF1-recomp.exe",
+              "machine": "pe-x86-64",
+              "sha256": "caf574d6b7af709cb211756c501aa524c321b627e5119581289a68eb050169fb"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "fracture-fracture-recomp",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "d8d14d1827eff97c6110317f073386e6d5b213b0bfb7d560d0c3ef9551879d5b",
+      "repository": "ASarafanov/fracturerecomp",
+      "repository_id": 1436266305,
+      "release": {
+        "id": 428409247,
+        "tag": "v0.4.0",
+        "observed_at": "2026-11-30T03:53:42.649Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 689948266,
+          "asset_name": "FractureRecomp-v0.4.0-windows-x64.zip",
+          "archive_sha256": "df036bfd318d11904e8295a63c216e33b0427b785a5744ae5ebe3dec6d6ac00a",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "fracturerecomp/fracture.exe",
+              "display_path": "FractureRecomp/fracture.exe",
+              "machine": "pe-x86-64",
+              "sha256": "5fa7bcdd3905c179c9cfae82c3967a71518a8e970477b4e3a0f4fb3b8a272963"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "futurama-hiburn8",
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "63ee250a230ea8849ee5e4048815a09c69e94082afbab523d7304c4911654fd1",
+      "repository": "hiburn8/Futurama-The-Game-The-Recomp",
+      "repository_id": 1433350502,
+      "release": {
+        "id": 436444165,
+        "tag": "v1.8.0",
+        "observed_at": "2026-11-29T15:04:11.507Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 717007806,
+          "asset_name": "FuturamaRecomp-v1.8.0-win64.zip",
+          "archive_sha256": "8e58a4269a9e790597e5a8341f9cbb2419c058994e9f97d0df45b1261537b208",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "futuramarecomp.exe",
+              "display_path": "FuturamaRecomp.exe",
+              "machine": "pe-x86-64",
+              "sha256": "cfeb6b31fee8ee788c7ea424c691695ab6058f9ea521b1dec7eb968bed7da994"
+            }
+          ]
+        },
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 717008308,
+          "asset_name": "FuturamaRecomp-v1.8.0-linux-x64.tar.gz",
+          "archive_sha256": "94f246505541a55cd3f91b11428f9c54ddce0757f62228d0e520c781a10aeb99",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "futuramarecomp/futuramarecomp",
+              "display_path": "FuturamaRecomp/FuturamaRecomp",
+              "machine": "elf64-x86-64",
+              "sha256": "f4d7cb45b4b875b552900de05d045175eafb0f9cdb7bbb512c89364b244a53bb"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "gabbycat4-contra-nes-usa-native-recomp",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "fd2dced0766c26a284c015f9ddfc20b2f6f1077b1dd64d55b9085e33faec827e",
+      "repository": "gabbycat4/ContraRecomp",
+      "repository_id": 1458622844,
+      "release": {
+        "id": 445958375,
+        "tag": "v1.0.0",
+        "observed_at": "2026-11-30T07:39:44.601Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 750559760,
+          "asset_name": "ContraRecomp-Windows-x64.zip",
+          "archive_sha256": "3a673c6ecdf08311d705e2009253e29216e17b23a9a5f9a2fd7908bcfd7afecb",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "contrarecomp/contrarecomp.exe",
+              "display_path": "ContraRecomp/contrarecomp.exe",
+              "machine": "pe-x86-64",
+              "sha256": "a6265950a0e9641a3bbaa8960c62d0f93cf0026291a08f01ec9464eb0c6ae658"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "gabriel-knight-3-g-engine",
+      "platforms": [
+        "linux-x86-64",
+        "macos-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "59f542416b722e2b95b3ee12057f0ff356e6ecc7455cea2ab0f696887c9d3bf7",
+      "repository": "kromenak/gengine",
+      "repository_id": 197977062,
+      "release": {
+        "id": 255415569,
+        "tag": "v0.5.1",
+        "observed_at": "2026-11-29T22:16:20.664Z"
+      },
+      "runtimes": [
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 305583738,
+          "asset_name": "GK3-Linux-0.5.1.zip",
+          "archive_sha256": "48027148fcc26b69d4bbc9d05efdf049de2a3f335be178b033b2b89b216584ff",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "gabriel knight 3",
+              "display_path": "Gabriel Knight 3",
+              "machine": "elf64-x86-64",
+              "sha256": "485561bb5c239eede0b5089873af0efd2e8005c6f786efd27b4806b2695d74b3"
+            }
+          ]
+        },
+        {
+          "platform": "macos-x86-64",
+          "asset_id": 305584917,
+          "asset_name": "GK3-Mac-0.5.1.zip",
+          "archive_sha256": "3faed31a259bc2aaa4e9d6ca39ff26dafea140f813fa38ae281161fe88a10a3d",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "gabriel knight 3.app/contents/macos/gk3",
+              "display_path": "Gabriel Knight 3.app/Contents/MacOS/gk3",
+              "machine": "macho-x86-64",
+              "sha256": "6968dd3561b9646bdb3515fb40c92ea03154a27d4695a249f2eec698b5ad32a9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "galaga-94-galaga94-port",
+      "platforms": [
+        "linux-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "e46b28feb02c8f5bcf139b674688277e71aec2c54e8d85b4feb2ebd543828dc7",
+      "repository": "HerbFargus/galaga94-port",
+      "repository_id": 1423386671,
+      "release": {
+        "id": 415834125,
+        "tag": "v1.0",
+        "observed_at": "2026-11-30T04:09:23.675Z"
+      },
+      "runtimes": [
+        {
+          "platform": "linux-x86-64",
+          "asset_id": 650616044,
+          "asset_name": "galaga94-v1.0-linux-x86_64.tar.gz",
+          "archive_sha256": "4d02e1d522b4b654a0c0fe11b11dc0437d4cadd5c88e6ad77a501e0f76af5d8d",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "galaga94-linux/galaga94",
+              "display_path": "galaga94-linux/galaga94",
+              "machine": "elf64-x86-64",
+              "sha256": "047517f1d85b057a3e7a778c8b5ff98d37e2c2fe4c291f6eede13214c16eac79"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "port_id": "geometry-wars-retro-evolved-2-geometry-wars-2-recompiled",
+      "platforms": [
+        "windows-x86-64"
+      ],
+      "generator_version": 34,
+      "facts_sha256": "4c6d33f6b8b65dcf8e3e893e7134f743ae67229d37543165056d9f294ee4ad38",
+      "repository": "saulob/geometry-wars-retro-evolved-2-recompiled",
+      "repository_id": 1413781219,
+      "release": {
+        "id": 423597408,
+        "tag": "v0.6.1",
+        "observed_at": "2026-11-30T05:19:40.136Z"
+      },
+      "runtimes": [
+        {
+          "platform": "windows-x86-64",
+          "asset_id": 675849714,
+          "asset_name": "GeometryWarsRetroEvolved2-v0.6.1-windows-x64.zip",
+          "archive_sha256": "7a3862ab73e5f5d9536d58c5eb9c15cad89a492d9266d6ae399089140d1b5b08",
+          "source": "exact-release-structured",
+          "players": [
+            {
+              "path": "geometry_wars_retro_evolved_2.exe",
+              "display_path": "geometry_wars_retro_evolved_2.exe",
+              "machine": "pe-x86-64",
+              "sha256": "29b5af127bda4b589b81ef3f9d4c356f80705619f95f45ca6c45623d86fbe215"
+            }
+          ]
+        }
+      ]
     }
   ],
   "blocked": {
     "operational-route": 460,
     "scummvm-engine": 25,
     "no-readable-upstream": 26,
-    "no-observation": 1325,
+    "no-observation": 1073,
     "repository-mismatch": 0,
     "stale-parser": 0,
-    "no-stable-release": 675,
-    "no-release-archive": 35,
+    "no-stable-release": 677,
+    "no-release-archive": 36,
     "unsupported-archive-format": 173,
-    "non-desktop-platform": 26,
+    "non-desktop-platform": 29,
     "no-digest": 87,
-    "core-refused": 9,
+    "core-refused": 14,
     "repeated-inspection-failure": 0,
     "invalid-facts": 0,
     "repository-identity-changed": 0,
     "observation-unavailable": 0,
     "upstream-unavailable": 29,
-    "reproduction-refused": 18,
+    "reproduction-refused": 33,
     "incomplete-coverage": 0,
     "stale-facts": 0,
-    "shared-repository": 4,
-    "ambiguous-release-line": 5,
+    "shared-repository": 14,
+    "ambiguous-release-line": 15,
     "release-text-unobserved": 0,
-    "worded-prerelease-skipped": 2,
-    "other-package-form-beside-archive": 27,
-    "no-player": 14,
-    "tool-not-game": 0,
+    "worded-prerelease-skipped": 3,
+    "other-package-form-beside-archive": 72,
+    "no-player": 18,
+    "tool-not-game": 2,
     "no-authorizing-source": 0,
-    "contradictory-role": 0,
+    "contradictory-role": 2,
     "unknown-platform": 0,
-    "wrong-host": 9,
-    "ambiguous-player": 33,
-    "ambiguous-artifact": 2,
-    "bundled-toolchain": 62,
-    "launcher-entry": 5,
-    "split-package": 3,
-    "role-program": 0,
+    "wrong-host": 10,
+    "ambiguous-player": 75,
+    "ambiguous-artifact": 3,
+    "bundled-toolchain": 92,
+    "launcher-entry": 7,
+    "split-package": 9,
+    "role-program": 1,
     "non-ascii-name": 0,
-    "archive-names-another-listing": 6,
-    "name-not-unique-in-catalog": 1,
-    "archive-name-unaccounted": 12,
-    "program-name-unaccounted": 7,
+    "archive-names-another-listing": 11,
+    "name-not-unique-in-catalog": 4,
+    "archive-name-unaccounted": 28,
+    "program-name-unaccounted": 18,
     "route-held": 0,
-    "guide-bound": 1,
+    "guide-bound": 3,
     "missing-original-game-title": 1
   },
   "blocked_exclusions": [
     {
       "reason": "ambiguous-player",
       "token": "several-programs",
-      "count": 91,
+      "count": 189,
       "examples": [
         {
           "port_id": "1944-the-loop-master-omegakatana92",
@@ -1325,7 +2733,7 @@
     {
       "reason": "bundled-toolchain",
       "token": "cmake",
-      "count": 50,
+      "count": 81,
       "examples": [
         {
           "port_id": "agvg2-recomp-elprogramadorloco-arch-advanced-v-g-2",
@@ -1356,40 +2764,8 @@
     },
     {
       "reason": "bundled-toolchain",
-      "token": "clang",
-      "count": 18,
-      "examples": [
-        {
-          "port_id": "007frwl-xberecomp-tgp482-007-from-russia-with-love",
-          "name": "007FRWL-XBERecomp.zip",
-          "outcome": "bundled-toolchain"
-        },
-        {
-          "port_id": "akshardp-xc2-recomp-switch-301",
-          "name": "XC2-Setup-0.1.14-windows.zip",
-          "outcome": "no-player"
-        },
-        {
-          "port_id": "andrewnakas-gtav-xbox360-tu27-rexglue",
-          "name": "gtav-recomp-macos-arm64.zip",
-          "outcome": "bundled-toolchain"
-        },
-        {
-          "port_id": "anthonyp85-thesuffering-recomp",
-          "name": "TheSuffering-Recomp-v1.6.3-linux-x86_64.tar.gz",
-          "outcome": "bundled-toolchain"
-        },
-        {
-          "port_id": "awakenchan-lanternengine",
-          "name": "LanternEngine-v0.9.43-win64.zip",
-          "outcome": "bundled-toolchain"
-        }
-      ]
-    },
-    {
-      "reason": "bundled-toolchain",
       "token": "python",
-      "count": 14,
+      "count": 32,
       "examples": [
         {
           "port_id": "actionmanrecomp-gnomechimpsky-action-man-mission-xtreme",
@@ -1420,8 +2796,40 @@
     },
     {
       "reason": "bundled-toolchain",
+      "token": "clang",
+      "count": 29,
+      "examples": [
+        {
+          "port_id": "007frwl-xberecomp-tgp482-007-from-russia-with-love",
+          "name": "007FRWL-XBERecomp.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "akshardp-xc2-recomp-switch-301",
+          "name": "XC2-Setup-0.1.14-windows.zip",
+          "outcome": "no-player"
+        },
+        {
+          "port_id": "andrewnakas-gtav-xbox360-tu27-rexglue",
+          "name": "gtav-recomp-macos-arm64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "anthonyp85-thesuffering-recomp",
+          "name": "TheSuffering-Recomp-v1.6.3-linux-x86_64.tar.gz",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "awakenchan-lanternengine",
+          "name": "LanternEngine-v0.9.43-win64.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
       "token": "pythonw",
-      "count": 13,
+      "count": 28,
       "examples": [
         {
           "port_id": "actionmanrecomp-gnomechimpsky-action-man-mission-xtreme",
@@ -1453,7 +2861,7 @@
     {
       "reason": "bundled-toolchain",
       "token": "lld",
-      "count": 12,
+      "count": 16,
       "examples": [
         {
           "port_id": "007frwl-xberecomp-tgp482-007-from-russia-with-love",
@@ -1485,7 +2893,7 @@
     {
       "reason": "bundled-toolchain",
       "token": "clang++",
-      "count": 8,
+      "count": 13,
       "examples": [
         {
           "port_id": "akshardp-xc2-recomp-switch-301",
@@ -1515,9 +2923,41 @@
       ]
     },
     {
+      "reason": "bundled-toolchain",
+      "token": "ld.lld",
+      "count": 13,
+      "examples": [
+        {
+          "port_id": "akshardp-xc2-recomp-switch-301",
+          "name": "XC2-Setup-0.1.14-windows.zip",
+          "outcome": "no-player"
+        },
+        {
+          "port_id": "andrewnakas-gtav-xbox360-tu27-rexglue",
+          "name": "gtav-recomp-linux-x64.tar.gz",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "anthonyp85-thesuffering-recomp",
+          "name": "TheSuffering-Recomp-v1.6.3-linux-x86_64.tar.gz",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "battle-stadium-don-dvilelaf",
+          "name": "don-linux-1.1.tar.gz",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "cadence-of-hyrule-silviodiaz-recomp",
+          "name": "Cadence-Setup-0.1.3-windows-x64.zip",
+          "outcome": "no-player"
+        }
+      ]
+    },
+    {
       "reason": "ambiguous-player",
       "token": "several-players",
-      "count": 7,
+      "count": 10,
       "examples": [
         {
           "port_id": "aegis-wing-xbla-pc-recomp-caiuscodes-aegis-wing",
@@ -1548,40 +2988,72 @@
     },
     {
       "reason": "bundled-toolchain",
-      "token": "ld.lld",
-      "count": 7,
+      "token": "python3",
+      "count": 9,
       "examples": [
         {
-          "port_id": "akshardp-xc2-recomp-switch-301",
-          "name": "XC2-Setup-0.1.14-windows.zip",
-          "outcome": "no-player"
-        },
-        {
-          "port_id": "andrewnakas-gtav-xbox360-tu27-rexglue",
-          "name": "gtav-recomp-linux-x64.tar.gz",
+          "port_id": "biohazard-outbreak-hab3x-macos",
+          "name": "Biohazard-Outbreak-Launcher-macOS.zip",
           "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "anthonyp85-thesuffering-recomp",
-          "name": "TheSuffering-Recomp-v1.6.3-linux-x86_64.tar.gz",
+          "port_id": "bugsbunnylostintimerecomp-periblugaming-bugs-bunny-lost-in-time",
+          "name": "bblt-0.2.0-macos-x64.zip",
           "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "battle-stadium-don-dvilelaf",
-          "name": "don-linux-1.1.tar.gz",
+          "port_id": "cr1tika7-motor-toon-grand-prix-psxrecomp",
+          "name": "mtgp-0.1.0-macos-arm64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "crash-team-racing-ctr-recompiled",
+          "name": "ctr-0.2.6-macos-x64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "dw7-recomp-danyboy666-dragon-warrior-vii",
+          "name": "DW7-Recomp-v0.2.3-linux-x64.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "msbuild",
+      "count": 8,
+      "examples": [
+        {
+          "port_id": "beavis-and-butt-head-snes-rac08241988-recomp",
+          "name": "BeavisAndButtHead-SNESRecomp-windows-x64-v1.0.3.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "castlevania-harmony-of-despair-wrexxial",
+          "name": "harmonyrecomp-toolchain.zip",
           "outcome": "other-package-form-beside-archive"
         },
         {
-          "port_id": "cadence-of-hyrule-silviodiaz-recomp",
-          "name": "Cadence-Setup-0.1.3-windows-x64.zip",
-          "outcome": "no-player"
+          "port_id": "crash-2-recomp",
+          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "def-jam-fight-for-ny-comoria08",
+          "name": "DJFFNY-Recomp-Clang-complet.zip",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "donkey-kong-country-2-mpolizel-recompiled",
+          "name": "donkeykongcountry2-0.1.9-windows-x64.zip",
+          "outcome": "bundled-toolchain"
         }
       ]
     },
     {
       "reason": "bundled-toolchain",
       "token": "ninja",
-      "count": 6,
+      "count": 7,
       "examples": [
         {
           "port_id": "akshardp-xc2-recomp-switch-301",
@@ -1611,15 +3083,42 @@
       ]
     },
     {
-      "reason": "bundled-toolchain",
-      "token": "python3",
-      "count": 4,
+      "reason": "player-tool-name",
+      "token": "updater",
+      "count": 7,
       "examples": [
         {
-          "port_id": "biohazard-outbreak-hab3x-macos",
-          "name": "Biohazard-Outbreak-Launcher-macOS.zip",
+          "port_id": "condemned-2-bloodshot-condemned2recomp",
+          "name": "condemned2recomp_updater.exe",
+          "outcome": "enrolled"
+        },
+        {
+          "port_id": "crackdown-crackdown-recompiled",
+          "name": "trg-updater.exe",
+          "outcome": "enrolled"
+        },
+        {
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-Updater.exe",
           "outcome": "bundled-toolchain"
         },
+        {
+          "port_id": "dragon-s-crown-pro-ps4-dragon-s-crown-pro-pc",
+          "name": "trg-updater.exe",
+          "outcome": "program-name-unaccounted"
+        },
+        {
+          "port_id": "el-chavo-kart-rexglue",
+          "name": "trg-updater.exe",
+          "outcome": "archive-names-another-listing"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "pip",
+      "count": 6,
+      "examples": [
         {
           "port_id": "bugsbunnylostintimerecomp-periblugaming-bugs-bunny-lost-in-time",
           "name": "bblt-0.2.0-macos-x64.zip",
@@ -1634,6 +3133,70 @@
           "port_id": "crash-team-racing-ctr-recompiled",
           "name": "ctr-0.2.6-macos-x64.zip",
           "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "dw7-recomp-danyboy666-dragon-warrior-vii",
+          "name": "DW7-Recomp-v0.2.3-linux-x64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "egg-of-time-chrono-trigger-nds",
+          "name": "EggOfTime-v1.6.2-macos-arm64.zip",
+          "outcome": "other-package-form-beside-archive"
+        }
+      ]
+    },
+    {
+      "reason": "asset-role-name",
+      "token": "console-output",
+      "count": 4,
+      "examples": [
+        {
+          "port_id": "cheviman-outrunners-arcade-world-dual-screen-native-c",
+          "name": "outrunners-v1.4.2-switch.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "cheviman-outrunners-console-style-home-native-c",
+          "name": "outrunners-v1.4.2-switch.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "cheviman-tmnt-1989-arcade-native-decomp-world-vx",
+          "name": "tmnt-switch.zip",
+          "outcome": "ambiguous-player"
+        },
+        {
+          "port_id": "crusader-no-remorse-sebsebseb1982-sdl-port",
+          "name": "crusader-no-remorse-1.89.1-portmaster-aarch64.zip",
+          "outcome": "enrolled"
+        }
+      ]
+    },
+    {
+      "reason": "asset-system-name",
+      "token": "console",
+      "count": 4,
+      "examples": [
+        {
+          "port_id": "cheviman-outrunners-arcade-world-dual-screen-native-c",
+          "name": "outrunners-v1.4.2-switch.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "cheviman-outrunners-console-style-home-native-c",
+          "name": "outrunners-v1.4.2-switch.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "cheviman-tmnt-1989-arcade-native-decomp-world-vx",
+          "name": "tmnt-switch.zip",
+          "outcome": "ambiguous-player"
+        },
+        {
+          "port_id": "crusader-no-remorse-sebsebseb1982-sdl-port",
+          "name": "crusader-no-remorse-1.89.1-portmaster-aarch64.zip",
+          "outcome": "enrolled"
         }
       ]
     },
@@ -1665,24 +3228,51 @@
       ]
     },
     {
+      "reason": "player-tool-name",
+      "token": "tool",
+      "count": 4,
+      "examples": [
+        {
+          "port_id": "duislingr-cr2-u-chaos-rings-ii",
+          "name": "cr2tool",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "duislingr-cr3-u-chaos-rings-iii",
+          "name": "cr3tool",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "forza-motorsport-3-ultimate-collection-usa-xbox-360-forza-motorsport-3-native-recompilation",
+          "name": "fm3tool.exe",
+          "outcome": "ambiguous-player"
+        },
+        {
+          "port_id": "forza-motorsport-4-forza-motorsport-4-recomp",
+          "name": "fm4tool.exe",
+          "outcome": "ambiguous-player"
+        }
+      ]
+    },
+    {
       "reason": "asset-role-name",
-      "token": "console-output",
+      "token": "debug-symbols",
       "count": 3,
       "examples": [
         {
-          "port_id": "cheviman-outrunners-arcade-world-dual-screen-native-c",
-          "name": "outrunners-v1.4.2-switch.zip",
-          "outcome": "shared-repository"
+          "port_id": "city-shrouded-in-shadow-ioritree",
+          "name": "kyoei-windows-symbols-effaa44b123b.tar.gz",
+          "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "cheviman-outrunners-console-style-home-native-c",
-          "name": "outrunners-v1.4.2-switch.zip",
-          "outcome": "shared-repository"
+          "port_id": "danielgomesvieira2000-body-harvest-recomp",
+          "name": "body-harvest-recomp-0.1.0-linux-x86_64-debug-symbols.tar.gz",
+          "outcome": "split-package"
         },
         {
-          "port_id": "cheviman-tmnt-1989-arcade-native-decomp-world-vx",
-          "name": "tmnt-switch.zip",
-          "outcome": "ambiguous-player"
+          "port_id": "galaga-legions-dx-native-pc-port-jedeyesniv-art-galaga-legions-dx",
+          "name": "GalagaLegionsDX-1.0.0-symbols.zip",
+          "outcome": "core-refused"
         }
       ]
     },
@@ -1705,6 +3295,28 @@
           "port_id": "cheviman-tmnt-1989-arcade-native-decomp-world-vx",
           "name": "tmnt-android.zip",
           "outcome": "ambiguous-player"
+        }
+      ]
+    },
+    {
+      "reason": "asset-role-name",
+      "token": "symbols",
+      "count": 3,
+      "examples": [
+        {
+          "port_id": "city-shrouded-in-shadow-ioritree",
+          "name": "kyoei-windows-symbols-effaa44b123b.tar.gz",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "danielgomesvieira2000-body-harvest-recomp",
+          "name": "body-harvest-recomp-0.1.0-linux-x86_64-debug-symbols.tar.gz",
+          "outcome": "split-package"
+        },
+        {
+          "port_id": "galaga-legions-dx-native-pc-port-jedeyesniv-art-galaga-legions-dx",
+          "name": "GalagaLegionsDX-1.0.0-symbols.zip",
+          "outcome": "core-refused"
         }
       ]
     },
@@ -1732,23 +3344,23 @@
     },
     {
       "reason": "asset-system-name",
-      "token": "console",
+      "token": "linux",
       "count": 3,
       "examples": [
         {
-          "port_id": "cheviman-outrunners-arcade-world-dual-screen-native-c",
-          "name": "outrunners-v1.4.2-switch.zip",
-          "outcome": "shared-repository"
+          "port_id": "danielgomesvieira2000-body-harvest-recomp",
+          "name": "body-harvest-recomp-0.1.0-linux-x86_64-debug-symbols.tar.gz",
+          "outcome": "split-package"
         },
         {
-          "port_id": "cheviman-outrunners-console-style-home-native-c",
-          "name": "outrunners-v1.4.2-switch.zip",
-          "outcome": "shared-repository"
+          "port_id": "dragon-ball-z-burst-limit-dbz-burst-limit-recompiled",
+          "name": "DBZ-Burst-Limit-Recompiled-v0.8.3-linux.zip",
+          "outcome": "guide-bound"
         },
         {
-          "port_id": "cheviman-tmnt-1989-arcade-native-decomp-world-vx",
-          "name": "tmnt-switch.zip",
-          "outcome": "ambiguous-player"
+          "port_id": "flyinrabit205-sth-recompiled",
+          "name": "ShadowNativePort-v1.2-Linux.zip",
+          "outcome": "bundled-toolchain"
         }
       ]
     },
@@ -1798,45 +3410,237 @@
     },
     {
       "reason": "bundled-toolchain",
-      "token": "msbuild",
+      "token": "gcc",
       "count": 3,
       "examples": [
         {
-          "port_id": "beavis-and-butt-head-snes-rac08241988-recomp",
-          "name": "BeavisAndButtHead-SNESRecomp-windows-x64-v1.0.3.zip",
+          "port_id": "crash-2-recomp",
+          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
           "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "castlevania-harmony-of-despair-wrexxial",
-          "name": "harmonyrecomp-toolchain.zip",
-          "outcome": "other-package-form-beside-archive"
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-1.0.1.zip",
+          "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "crash-2-recomp",
-          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
+          "port_id": "djultra64-clayfighter64",
+          "name": "clayfighter64-2.0-sdk-source.tar.gz",
           "outcome": "bundled-toolchain"
         }
       ]
     },
     {
       "reason": "bundled-toolchain",
-      "token": "pip",
+      "token": "link",
       "count": 3,
       "examples": [
         {
-          "port_id": "bugsbunnylostintimerecomp-periblugaming-bugs-bunny-lost-in-time",
-          "name": "bblt-0.2.0-macos-x64.zip",
+          "port_id": "crash-2-recomp",
+          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
           "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "cr1tika7-motor-toon-grand-prix-psxrecomp",
-          "name": "mtgp-0.1.0-macos-arm64.zip",
+          "port_id": "fci-recomp-vinceip-far-cry-instincts",
+          "name": "fci-recomp-0.3.0.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "fci-recomp-vinceip-far-cry-instincts-evolution",
+          "name": "fci-recomp-0.3.0.zip",
+          "outcome": "shared-repository"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "zig",
+      "count": 3,
+      "examples": [
+        {
+          "port_id": "animal-crossing-new-horizons-acnhrecomp",
+          "name": "ACNHRecomp-v0.11.0-macOS-arm64.zip",
           "outcome": "bundled-toolchain"
         },
         {
-          "port_id": "crash-team-racing-ctr-recompiled",
-          "name": "ctr-0.2.6-macos-x64.zip",
+          "port_id": "egg-of-time-chrono-trigger-nds",
+          "name": "EggOfTime-v1.6.2-macos-arm64.zip",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "eternal-darkness-sanity-s-requiem-eternal-darkness-recomp",
+          "name": "EternalDarkness-mac-202610200024-1cb3fe6.zip",
           "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "asset-architecture-name",
+      "token": "x86",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "frontier-elite-ii-frontierc",
+          "name": "frontier-win32.zip",
+          "outcome": "ambiguous-player"
+        },
+        {
+          "port_id": "gabrielnnk-bigodao",
+          "name": "bigodao_1.8_linux_x86.zip",
+          "outcome": "program-name-unaccounted"
+        }
+      ]
+    },
+    {
+      "reason": "asset-role-name",
+      "token": "compiler",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "castlevania-harmony-of-despair-wrexxial",
+          "name": "harmonyrecomp-toolchain.zip",
+          "outcome": "other-package-form-beside-archive"
+        },
+        {
+          "port_id": "def-jam-fight-for-ny-comoria08",
+          "name": "DJFFNY-Recomp-Clang-complet.zip",
+          "outcome": "other-package-form-beside-archive"
+        }
+      ]
+    },
+    {
+      "reason": "asset-role-name",
+      "token": "dev-tool",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "exit-2-rexglue-exit-exit2",
+          "name": "rexglue-sdk-0.9.1-win-amd64.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "exit-rexglue-exit-exit1",
+          "name": "rexglue-sdk-0.9.1-win-amd64.zip",
+          "outcome": "shared-repository"
+        }
+      ]
+    },
+    {
+      "reason": "asset-role-name",
+      "token": "installer",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "db-final-bout-recomp-novapowers0-novapowers0-dragon-ball-gt-final-bout",
+          "name": "dbfb-0.1.1-setup-host-win64.zip",
+          "outcome": "tool-not-game"
+        },
+        {
+          "port_id": "final-fantasy-tactics-finfantacrecomp",
+          "name": "FinFanTacRecomp-setup-0.1.0-windows-x64.zip",
+          "outcome": "tool-not-game"
+        }
+      ]
+    },
+    {
+      "reason": "asset-system-name",
+      "token": "macos",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "command-conquer-generals-and-zero-hour-generalsx",
+          "name": "macOS-GeneralsXZH.zip",
+          "outcome": "wrong-host"
+        },
+        {
+          "port_id": "goldeneye-007-goldeneye64recomp",
+          "name": "GoldenEye64Recomp-V1.0.0-macOS-arm64.zip",
+          "outcome": "contradictory-role"
+        }
+      ]
+    },
+    {
+      "reason": "asset-system-token",
+      "token": "psp",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "god-of-war-psp-native-ports-drummingbird1-god-of-war-chains-of-olympus",
+          "name": "GoW_PSP_Launcher-v1.5.0.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "god-of-war-psp-native-ports-drummingbird1-god-of-war-ghost-of-sparta",
+          "name": "GoW_PSP_Launcher-v1.5.0.zip",
+          "outcome": "shared-repository"
+        }
+      ]
+    },
+    {
+      "reason": "asset-tool-name",
+      "token": "sdk",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "exit-2-rexglue-exit-exit2",
+          "name": "rexglue-sdk-0.9.1-win-amd64.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "exit-rexglue-exit-exit1",
+          "name": "rexglue-sdk-0.9.1-win-amd64.zip",
+          "outcome": "shared-repository"
+        }
+      ]
+    },
+    {
+      "reason": "asset-tool-name",
+      "token": "setup",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "db-final-bout-recomp-novapowers0-novapowers0-dragon-ball-gt-final-bout",
+          "name": "dbfb-0.1.1-setup-host-win64.zip",
+          "outcome": "tool-not-game"
+        },
+        {
+          "port_id": "final-fantasy-tactics-finfantacrecomp",
+          "name": "FinFanTacRecomp-setup-0.1.0-windows-x64.zip",
+          "outcome": "tool-not-game"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "cc1",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "crystal-caves-opencrystalcaves",
+          "name": "OpenCrystalCaves-0.7.0-Linux-occ.tar.gz",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-1.0.1.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "cl",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "fci-recomp-vinceip-far-cry-instincts",
+          "name": "fci-recomp-0.3.0.zip",
+          "outcome": "shared-repository"
+        },
+        {
+          "port_id": "fci-recomp-vinceip-far-cry-instincts-evolution",
+          "name": "fci-recomp-0.3.0.zip",
+          "outcome": "shared-repository"
         }
       ]
     },
@@ -1853,6 +3657,40 @@
         {
           "port_id": "coaltergeist-brothership-switch-static-recomp",
           "name": "BrothershipRecomp-Windows.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "ld",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "crash-2-recomp",
+          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-1.0.1.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "player-tool-name",
+      "token": "benchmark",
+      "count": 2,
+      "examples": [
+        {
+          "port_id": "armored-core-master-of-arena-omegakatana92-armored-core-master-of-arena",
+          "name": "chdr-benchmark.exe",
+          "outcome": "bundled-toolchain"
+        },
+        {
+          "port_id": "fatal-fury-wild-ambition-recomp-omegakatana92-fatal-fury-wild-ambition",
+          "name": "chdr-benchmark.exe",
           "outcome": "bundled-toolchain"
         }
       ]
@@ -1876,42 +3714,42 @@
     },
     {
       "reason": "player-tool-name",
-      "token": "updater",
+      "token": "viewer",
       "count": 2,
       "examples": [
         {
-          "port_id": "condemned-2-bloodshot-condemned2recomp",
-          "name": "condemned2recomp_updater.exe",
-          "outcome": "enrolled"
+          "port_id": "fallout-new-vegas-nv-rs",
+          "name": "nv-viewer",
+          "outcome": "program-name-unaccounted"
         },
         {
-          "port_id": "crackdown-crackdown-recompiled",
-          "name": "trg-updater.exe",
-          "outcome": "enrolled"
+          "port_id": "gorky-17-opengorky",
+          "name": "opengorky-viewer",
+          "outcome": "split-package"
+        }
+      ]
+    },
+    {
+      "reason": "asset-architecture-name",
+      "token": "universal",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "freedomuniterecompandroid-pateeerq-monster-hunter-freedom-unite",
+          "name": "FreedomUniteRecomp-v0.5.1-linux-x64-universal.tar.gz",
+          "outcome": "contradictory-role"
         }
       ]
     },
     {
       "reason": "asset-role-name",
-      "token": "compiler",
+      "token": "debug",
       "count": 1,
       "examples": [
         {
-          "port_id": "castlevania-harmony-of-despair-wrexxial",
-          "name": "harmonyrecomp-toolchain.zip",
-          "outcome": "other-package-form-beside-archive"
-        }
-      ]
-    },
-    {
-      "reason": "asset-role-name",
-      "token": "debug-symbols",
-      "count": 1,
-      "examples": [
-        {
-          "port_id": "city-shrouded-in-shadow-ioritree",
-          "name": "kyoei-windows-symbols-effaa44b123b.tar.gz",
-          "outcome": "bundled-toolchain"
+          "port_id": "cryo-s-dune-1992-cryogenic",
+          "name": "Cryogenic-0.1.9-Debug.zip",
+          "outcome": "ambiguous-player"
         }
       ]
     },
@@ -1929,18 +3767,6 @@
     },
     {
       "reason": "asset-role-name",
-      "token": "symbols",
-      "count": 1,
-      "examples": [
-        {
-          "port_id": "city-shrouded-in-shadow-ioritree",
-          "name": "kyoei-windows-symbols-effaa44b123b.tar.gz",
-          "outcome": "bundled-toolchain"
-        }
-      ]
-    },
-    {
-      "reason": "asset-role-name",
       "token": "update",
       "count": 1,
       "examples": [
@@ -1952,14 +3778,38 @@
       ]
     },
     {
-      "reason": "asset-system-name",
-      "token": "macos",
+      "reason": "asset-role-name",
+      "token": "updater",
       "count": 1,
       "examples": [
         {
-          "port_id": "command-conquer-generals-and-zero-hour-generalsx",
-          "name": "macOS-GeneralsXZH.zip",
-          "outcome": "wrong-host"
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-Updater.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "asset-system-token",
+      "token": "portmaster",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "crusader-no-remorse-sebsebseb1982-sdl-port",
+          "name": "crusader-no-remorse-1.89.1-portmaster-aarch64.zip",
+          "outcome": "enrolled"
+        }
+      ]
+    },
+    {
+      "reason": "asset-system-token",
+      "token": "ps4",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "deadpool-thegh0sts",
+          "name": "Deadpool-PS4-PORT-portable-windows.zip",
+          "outcome": "non-desktop-platform"
         }
       ]
     },
@@ -1976,44 +3826,32 @@
       ]
     },
     {
+      "reason": "asset-tool-name",
+      "token": "updater",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "dancing-stage-fusion-jmokikearns",
+          "name": "DancingStageFusionPC-Updater.zip",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
+      "reason": "bundled-toolchain",
+      "token": "extract-xiso",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "fight-night-round-3-recomp-djultra64-fight-night-round-3",
+          "name": "fight-night-round-3-recomp-v1.0.5-linux-amd64.tar.gz",
+          "outcome": "bundled-toolchain"
+        }
+      ]
+    },
+    {
       "reason": "bundled-toolchain",
       "token": "g++",
-      "count": 1,
-      "examples": [
-        {
-          "port_id": "crash-2-recomp",
-          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
-          "outcome": "bundled-toolchain"
-        }
-      ]
-    },
-    {
-      "reason": "bundled-toolchain",
-      "token": "gcc",
-      "count": 1,
-      "examples": [
-        {
-          "port_id": "crash-2-recomp",
-          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
-          "outcome": "bundled-toolchain"
-        }
-      ]
-    },
-    {
-      "reason": "bundled-toolchain",
-      "token": "ld",
-      "count": 1,
-      "examples": [
-        {
-          "port_id": "crash-2-recomp",
-          "name": "Crash2Recompiled-0.9.6-windows-x64.zip",
-          "outcome": "bundled-toolchain"
-        }
-      ]
-    },
-    {
-      "reason": "bundled-toolchain",
-      "token": "link",
       "count": 1,
       "examples": [
         {
@@ -2037,25 +3875,25 @@
     },
     {
       "reason": "bundled-toolchain",
-      "token": "zig",
+      "token": "node",
       "count": 1,
       "examples": [
         {
-          "port_id": "animal-crossing-new-horizons-acnhrecomp",
-          "name": "ACNHRecomp-v0.11.0-macOS-arm64.zip",
+          "port_id": "deep-3d-abyssal",
+          "name": "abyssal-engine-1.30.0-linux-arm64.tar.gz",
           "outcome": "bundled-toolchain"
         }
       ]
     },
     {
-      "reason": "player-tool-name",
-      "token": "benchmark",
+      "reason": "bundled-toolchain",
+      "token": "xdelta3",
       "count": 1,
       "examples": [
         {
-          "port_id": "armored-core-master-of-arena-omegakatana92-armored-core-master-of-arena",
-          "name": "chdr-benchmark.exe",
-          "outcome": "bundled-toolchain"
+          "port_id": "egg-of-time-chrono-trigger-nds",
+          "name": "EggOfTime-v1.6.2-macos-arm64.zip",
+          "outcome": "other-package-form-beside-archive"
         }
       ]
     },
@@ -2073,6 +3911,30 @@
     },
     {
       "reason": "player-tool-name",
+      "token": "crashpad",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "diablo-ii-lord-of-destruction-d2decomp",
+          "name": "crashpad_handler.exe",
+          "outcome": "other-package-form-beside-archive"
+        }
+      ]
+    },
+    {
+      "reason": "player-tool-name",
+      "token": "installer",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "final-fantasy-tactics-advance-fftarecomp",
+          "name": "FFTAInstaller",
+          "outcome": "ambiguous-player"
+        }
+      ]
+    },
+    {
+      "reason": "player-tool-name",
       "token": "patcher",
       "count": 1,
       "examples": [
@@ -2080,6 +3942,18 @@
           "port_id": "ambermoon-ambermoon-net",
           "name": "AmbermoonPatcher.exe",
           "outcome": "other-package-form-beside-archive"
+        }
+      ]
+    },
+    {
+      "reason": "player-tool-name",
+      "token": "studio",
+      "count": 1,
+      "examples": [
+        {
+          "port_id": "elite-beat-agents-ouendan-collection",
+          "name": "Customs Studio.exe",
+          "outcome": "ambiguous-player"
         }
       ]
     }
