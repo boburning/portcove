@@ -19,10 +19,11 @@ import { isRecord } from "./runtime-values.mts";
  * release is a prompt for the reviewer, who prepares any "hold this tag" change
  * as an ordinary reviewed pull request.
  *
- * Reading: GitHub lists releases by creation time, so a draft published later
- * can sit lower on a page. Each page is therefore filtered by `published_at`
- * as a whole, and the next page is read only while a full page still holds a
- * release published after `--since`.
+ * Reading: GitHub orders the release list by creation time (the release
+ * commit's date), not by publication, so a release published in the window
+ * can sit lower on a page or on a later page. Every page is therefore read
+ * until a short page ends the list, and each page is filtered by
+ * `published_at` as a whole.
  *
  * Release text, tags and asset names are upstream content and untrusted. They
  * are reduced to one line without control or invisible format characters and
@@ -34,9 +35,9 @@ import { isRecord } from "./runtime-values.mts";
 /** GitHub's maximum `per_page` for the release list (provider fact). */
 export const releasePageSize = 100;
 /**
- * Pages read per repository in one pass. One page covers about two months of
- * the busiest held repository; at the bound the repository is reported as
- * `page-budget` (incomplete), never truncated silently.
+ * Pages read per repository in one pass: its whole release list up to 1,000
+ * releases. At the bound the repository is reported as `page-budget`
+ * (incomplete) for review by hand, never truncated silently.
  */
 export const maximumReleasePages = 10;
 /** Characters (grapheme clusters) kept of one upstream text line; the release page has the rest. */
@@ -304,9 +305,9 @@ function upstreamRelease(value: unknown): UpstreamRelease {
 }
 
 /**
- * Releases published at or after `since`, newest published first. A page is
- * filtered as a whole; the next page is read only while a full page holds a
- * release published after `since`.
+ * Releases published at or after `since`, newest published first. The whole
+ * list is read, up to a short page, because creation order says nothing about
+ * publication time; each page is filtered as a whole.
  */
 export async function readReleasesSince(
   repository: string,
@@ -321,7 +322,7 @@ export async function readReleasesSince(
     if (pages >= maximumReleasePages)
       throw new ReleaseReadError(
         "page-budget",
-        `${maximumReleasePages} pages of ${releasePageSize} releases still held releases published since --since; pass a later --since or review the release list directly.`,
+        `The release list is longer than ${maximumReleasePages} pages of ${releasePageSize}; review it on the provider's release page.`,
       );
     const page: unknown = await readPage(repository, ++pages);
     if (!Array.isArray(page))
@@ -341,8 +342,7 @@ export async function readReleasesSince(
         !release.draft && release.published_at !== null && epoch(release.published_at) >= since,
     );
     releases.push(...newer);
-    if (entries.length < releasePageSize || !newer.some((r) => epoch(r.published_at) > since))
-      break;
+    if (entries.length < releasePageSize) break;
   }
   const unique = new Map(releases.map((release) => [release.tag, release]));
   return {
@@ -370,7 +370,7 @@ function classify(error: unknown): ReleaseReadError {
     if (status === 401 || status === 403)
       return new ReleaseReadError(
         "forbidden",
-        "The provider refused the read; check this session's GitHub REST access or GITHUB_TOKEN.",
+        "The provider refused the read; check this session's GitHub REST access or GITHUB_TOKEN / GH_TOKEN.",
         status,
       );
     if (error.code === "invalid_response" || error.code === "response_limit")
@@ -554,7 +554,7 @@ export function parseSince(value: string, now: number) {
 
 const usage =
   "Usage: node scripts/held-release-review.mts [--since TIME|<N>h|<N>d] [--json]\n" +
-  `Without --since the window is the last ${defaultSinceHours} hours. Reads GITHUB_TOKEN if set (read-only); otherwise anonymous.`;
+  `Without --since the window is the last ${defaultSinceHours} hours. Sends GITHUB_TOKEN (or GH_TOKEN) if set, for reading only; otherwise anonymous.`;
 
 export function parseArguments(argv: readonly string[], now: number) {
   const options: { json: boolean; since?: number; help: boolean } = { json: false, help: false };
@@ -571,7 +571,7 @@ export function parseArguments(argv: readonly string[], now: number) {
   return options;
 }
 
-/** The live GitHub reader: anonymous unless GITHUB_TOKEN is set, GET of release lists only. */
+/** The live GitHub reader: anonymous unless a token is given, GET of release lists only. */
 export async function githubReleasePageReader(options: {
   token?: string;
   fetch?: typeof globalThis.fetch;
@@ -601,6 +601,11 @@ export async function githubReleasePageReader(options: {
   };
 }
 
+/** The optional read token: `GITHUB_TOKEN`, else `GH_TOKEN`; blank values are absent. */
+export function readToken(environment: NodeJS.ProcessEnv) {
+  return environment.GITHUB_TOKEN?.trim() || environment.GH_TOKEN?.trim() || undefined;
+}
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export async function main(
@@ -612,7 +617,7 @@ export async function main(
   const options = parseArguments(argv, now);
   if (options.help) return { output: `${usage}\n`, exitCode: 0 };
   const { records } = readCatalogSource(join(repositoryRoot, "crates/portcove-core/catalog"));
-  const token = environment.GITHUB_TOKEN?.trim();
+  const token = readToken(environment);
   let readPage: ReleasePageReader;
   try {
     readPage = await githubReleasePageReader(token ? { token } : {});

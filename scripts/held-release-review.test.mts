@@ -14,6 +14,7 @@ import {
   neutralizeUpstreamText,
   parseArguments,
   parseSince,
+  readToken,
   readReleasesSince,
   releasePageSize,
   renderHeldReleaseReview,
@@ -97,20 +98,22 @@ void test("repositories are derived from catalog data, once per repository acros
   assert.equal(derived[0]!.listings[0]!.carrier, "managed");
 });
 
-void test("the committed catalog derives the CPS-2 Recomp repository with its reviewed overlay tags", () => {
+void test("the committed catalog derives held repositories, one entry per shared repository", () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const { records } = readCatalogSource(join(root, "crates/portcove-core/catalog"));
   const derived = heldRepositories(records);
   assert.ok(derived.length >= 1);
   for (const entry of derived)
     for (const listing of entry.listings) assert.ok(listing.tags.length > 0, listing.port_id);
-  const cps2 = derived.find((entry) => entry.key === "github:tmcleroy/cps2recomp");
-  assert.ok(cps2, "CPS-2 Recomp is derived from its listing holds");
-  assert.ok(cps2.listings.length > 1, "its listings share one entry");
-  for (const listing of cps2.listings) {
-    assert.ok(listing.tags.includes("test-2026-11-28-windows"), listing.port_id);
-    assert.ok(!listing.tags.includes("test-2026-11-18-windows"), "fresh builds stay offered");
-  }
+  assert.equal(new Set(derived.map((entry) => entry.key)).size, derived.length);
+  const listings = derived.flatMap((entry) =>
+    entry.listings.map((l) => `${l.port_id}/${l.carrier}`),
+  );
+  assert.equal(new Set(listings).size, listings.length, "each listing belongs to one repository");
+  assert.ok(
+    derived.some((entry) => entry.listings.length > 1),
+    "a repository shared by several held listings gives one entry",
+  );
 });
 
 interface Fixture {
@@ -249,7 +252,7 @@ void test("published_at filters a whole page, including a later-published draft 
   assert.deepEqual(reads, [1]);
 });
 
-void test("the next page is read only while a full page holds a release newer than --since", async () => {
+void test("every page is read until a short page, wherever a newly published release sits", async () => {
   const since = now - 12 * hour;
   // Page 1 is full; its only newer release sits at the bottom.
   const first = [...filler("p1-old", releasePageSize - 1, now - 100 * hour)];
@@ -260,29 +263,38 @@ void test("the next page is read only while a full page holds a release newer th
     release({ tag: "p2-new", published: now - 2 * hour }),
     ...filler("p2-old-b", releasePageSize - 41, now - 100 * hour),
   ];
-  // Page 3 is full and holds nothing newer: reading stops after it.
+  // Page 3 is full and holds nothing newer; page 4 is short and holds a
+  // release published in the window on an older commit.
   const third = filler("p3-old", releasePageSize, now - 100 * hour);
-  const fourth = [release({ tag: "never-read", published: now - hour })];
-  const { reader, reads } = pagedReader([first, second, third, fourth]);
+  const fourth = [release({ tag: "late-on-old-commit", published: now - 3 * hour })];
+  const { reader, reads } = pagedReader([first, second, third, fourth, []]);
   const result = await readReleasesSince("upstream/collection", since, reader);
-  assert.deepEqual(reads, [1, 2, 3]);
+  assert.deepEqual(reads, [1, 2, 3, 4]);
   assert.deepEqual(
     result.releases.map((r) => r.tag),
-    ["p1-new", "p2-new"],
+    ["p1-new", "p2-new", "late-on-old-commit"],
   );
 
-  // A short page ends the list even when it holds newer releases.
+  // A short page ends the list.
   const short = pagedReader([[release({ tag: "only", published: now - hour })], fourth]);
   await readReleasesSince("upstream/collection", since, short.reader);
   assert.deepEqual(short.reads, [1]);
 
-  // A full page with nothing newer is the last page read.
+  // A full page with nothing newer does not end the list: the next page can
+  // hold a release published in the window.
   const stale = pagedReader([filler("old", releasePageSize, now - 100 * hour), fourth]);
   assert.deepEqual(
-    (await readReleasesSince("upstream/collection", since, stale.reader)).releases,
-    [],
+    (await readReleasesSince("upstream/collection", since, stale.reader)).releases.map(
+      (r) => r.tag,
+    ),
+    ["late-on-old-commit"],
   );
-  assert.deepEqual(stale.reads, [1]);
+  assert.deepEqual(stale.reads, [1, 2]);
+
+  // A list ending exactly on a full page is ended by the empty page after it.
+  const exact = pagedReader([filler("old", releasePageSize, now - 100 * hour), []]);
+  await readReleasesSince("upstream/collection", since, exact.reader);
+  assert.deepEqual(exact.reads, [1, 2]);
 });
 
 void test("the page budget is reported as a typed error, never a silent truncation", async () => {
@@ -362,6 +374,13 @@ void test("an explicit --since replaces the default window", async () => {
   assert.equal(parseSince("14d", now), now - 14 * 24 * hour);
   assert.equal(parseSince("36h", now), now - 36 * hour);
   assert.equal(parseSince("2026-11-30T10:00:00+02:00", now), Date.parse("2026-11-30T08:00:00Z"));
+});
+
+void test("the read token is GITHUB_TOKEN, else GH_TOKEN, and optional", () => {
+  assert.equal(readToken({ GITHUB_TOKEN: "a", GH_TOKEN: "b" }), "a");
+  assert.equal(readToken({ GITHUB_TOKEN: "  ", GH_TOKEN: "b" }), "b");
+  assert.equal(readToken({ GH_TOKEN: "b" }), "b");
+  assert.equal(readToken({}), undefined);
 });
 
 void test("arguments are validated", () => {

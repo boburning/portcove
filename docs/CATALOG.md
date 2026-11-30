@@ -710,11 +710,13 @@ No workflow, schedule or pipeline runs it; CI runs only its tests.
 
 - **Reads.** The committed catalog source, for every repository whose listings
   or managed definitions carry a download hold scoped by exact release tags,
-  and each such repository's GitHub release list through the REST API. It
-  reads one page of 100 releases, filters the whole page by `published_at`,
-  and reads the next page only while a full page still holds a release
-  published after `--since`. It writes nothing and needs no secret: it sends
-  `GITHUB_TOKEN` when set, for reading only, and is anonymous otherwise. It
+  and each such repository's GitHub release list through the REST API.
+  GitHub orders that list by creation time, not publication, so a release
+  published in the window can sit on any page: the report reads every page of
+  100 until a short page ends the list and filters each by `published_at`. A
+  list longer than 1,000 releases is reported as `page-budget` for review by
+  hand. It writes nothing and needs no secret: it sends `GITHUB_TOKEN`, else
+  `GH_TOKEN`, when set, for reading only, and is anonymous otherwise. It
   needs the repository's installed packages (`pnpm install`) for the GitHub
   client, and network access to the GitHub REST API for the held
   repositories.
@@ -733,8 +735,9 @@ No workflow, schedule or pipeline runs it; CI runs only its tests.
 - **Errors.** A repository that could not be read is reported with a typed
   reason (`not-found`, `rate-limited`, `forbidden`, `transport`,
   `invalid-response`, `page-budget` or `unsupported-provider`) without hiding
-  the others. The exit status is 1 unless every repository was read, and 2 for
-  a usage error.
+  the others. The exit status is 0 when every repository was read and 1
+  otherwise; any error that stops the report, such as a usage error or missing
+  packages, exits 2 with no report.
 - **For each listed release,** read its release text. If it is applied over an
   existing copy, or is otherwise unusable as a fresh download, prepare the
   "hold this tag" data change as an ordinary reviewed pull request: add the tag
