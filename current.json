@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "kind": "advance",
+  "kind": "checkpoint",
   "generation": "d0671d6df4b7a6cf41247a17541b5523e0354ce884fd670ba5b40a95a9c50b1c",
   "header": {
     "schema_version": 1,
@@ -53,5 +53,13 @@
   "legacy_commit": "038ba40af8b05bd35453aa379f1e9e6d10474ce2",
   "restore_pin": null,
   "skipped": [],
-  "checkpoint": null
+  "checkpoint": {
+    "commit": "2113b0cf105b2e6dfe3a84683ce6cf0a02743da6",
+    "receipt": {
+      "run_id": 46394632629,
+      "artifact_id": 15364139659,
+      "name": "pages-deployed-2113b0cf105b2e6dfe3a84683ce6cf0a02743da6",
+      "digest": "sha256:d9156773962cc5ce4e27f498dfd77a9b8d7b1e33c71f02f021dfe4b274c33f77"
+    }
+  }
 }
