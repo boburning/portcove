@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "007: Agent Under Fire"
+    "original_game_title": "007: Agent Under Fire",
+    "artwork": {
+      "game_id": 1643,
+      "cover_id": 101583,
+      "image_id": "co26dr",
+      "image_sha256": "2f02db9e493fc74e311d8037edd9f0c353093875848798f33ae82ebd190ad09c",
+      "game_slug": "james-bond-007-agent-under-fire",
+      "match_kind": "underlying-game"
+    }
   }
 }

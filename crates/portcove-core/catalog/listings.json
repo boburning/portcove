@@ -6999,6 +6999,14 @@
         ]
       },
       "original_game_title": "007: Agent Under Fire",
+      "artwork": {
+        "game_id": 1643,
+        "cover_id": 101583,
+        "image_id": "co26dr",
+        "image_sha256": "2f02db9e493fc74e311d8037edd9f0c353093875848798f33ae82ebd190ad09c",
+        "game_slug": "james-bond-007-agent-under-fire",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -7159,6 +7167,14 @@
         "source_editions": []
       },
       "original_game_title": "Body Harvest",
+      "artwork": {
+        "game_id": 3426,
+        "cover_id": 258206,
+        "image_id": "co5j8e",
+        "image_sha256": "c14ab273e1271bb4fdee7feebc3bc6e9a34e7835e9fc42754f547fbbd853324a",
+        "game_slug": "body-harvest",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -7708,6 +7724,14 @@
         ]
       },
       "original_game_title": "NASCAR The Game: Inside Line",
+      "artwork": {
+        "game_id": 5052,
+        "cover_id": 94080,
+        "image_id": "co20lc",
+        "image_sha256": "f3dc2496903f56cc90e5188ba335c4e389ebe61be0d30d1bc6a419f6da2423c0",
+        "game_slug": "nascar-the-game-inside-line",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -8153,6 +8177,14 @@
         "source_editions": []
       },
       "original_game_title": "Abuse",
+      "artwork": {
+        "game_id": 586,
+        "cover_id": 130164,
+        "image_id": "co2sfo",
+        "image_sha256": "e4ffa1a3537f7174634208e1084335e6cda41c597c80f08a4e23d92242a3c0e4",
+        "game_slug": "abuse",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -8242,6 +8274,14 @@
         "source_editions": []
       },
       "original_game_title": "Abuse",
+      "artwork": {
+        "game_id": 586,
+        "cover_id": 130164,
+        "image_id": "co2sfo",
+        "image_sha256": "e4ffa1a3537f7174634208e1084335e6cda41c597c80f08a4e23d92242a3c0e4",
+        "game_slug": "abuse",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -9409,6 +9449,14 @@
         "source_editions": []
       },
       "original_game_title": "Age of Empires II: Definitive Edition",
+      "artwork": {
+        "game_id": 55056,
+        "cover_id": 501586,
+        "image_id": "coar0y",
+        "image_sha256": "aceddac80d960d0b61e9f19c4475faf25255342794af9251f7267bd114fb8079",
+        "game_slug": "age-of-empires-ii-definitive-edition",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -9428,6 +9476,14 @@
         "source_editions": []
       },
       "original_game_title": "Age of Empires II The Age of Kings",
+      "artwork": {
+        "game_id": 327,
+        "cover_id": 240972,
+        "image_id": "co55xo",
+        "image_sha256": "7b190b6ff1d738a9075b86e8934ee82f52feea56b4c07a79011c08fa3573595c",
+        "game_slug": "age-of-empires-ii-the-age-of-kings",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -9659,6 +9715,14 @@
         "source_editions": []
       },
       "original_game_title": "Airborne Ranger",
+      "artwork": {
+        "game_id": 11891,
+        "cover_id": 137506,
+        "image_id": "co2y3m",
+        "image_sha256": "a02ea6c35228256da35246b6f90c2b1e9f3e0fba8b69457dae371730b0f2691b",
+        "game_slug": "airborne-ranger",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -9705,6 +9769,14 @@
         "source_editions": []
       },
       "original_game_title": "Airline Tycoon Deluxe",
+      "artwork": {
+        "game_id": 11086,
+        "cover_id": 106683,
+        "image_id": "co2abf",
+        "image_sha256": "a351013da2ffb6ce21a5f31679c378a03f7d165e51f37d91fea3cb331c627594",
+        "game_slug": "airline-tycoon-deluxe",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },
@@ -10215,6 +10287,14 @@
         ]
       },
       "original_game_title": "Alundra 2",
+      "artwork": {
+        "game_id": 1176,
+        "cover_id": 220252,
+        "image_id": "co4py4",
+        "image_sha256": "272c1795a0e7cd3581d6ee8fd15ebfc0124ee3b8ed2e9c69f806556471929eeb",
+        "game_slug": "alundra-2-a-new-legend-begins",
+        "match_kind": "underlying-game"
+      },
       "platforms": [],
       "availability": "unknown"
     },

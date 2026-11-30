@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Alundra 2"
+    "original_game_title": "Alundra 2",
+    "artwork": {
+      "game_id": 1176,
+      "cover_id": 220252,
+      "image_id": "co4py4",
+      "image_sha256": "272c1795a0e7cd3581d6ee8fd15ebfc0124ee3b8ed2e9c69f806556471929eeb",
+      "game_slug": "alundra-2-a-new-legend-begins",
+      "match_kind": "underlying-game"
+    }
   }
 }
