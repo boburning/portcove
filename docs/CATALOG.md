@@ -8436,6 +8436,12 @@ the assessment. A known provider ID conflicting with collected metadata refuses
 the proposal even when its URL is unchanged. Unavailable provider metadata does
 not become a verified identity. Failure retains accepted input files.
 
+For a listing-only GitHub relocation, preparation retains a public repository's
+immutable ID and moves an unchanged release URL on its old project path to the
+verified new path. The release URL keeps its feed, latest or tag selector. A URL
+on a distinct repository remains its own release feed. Historical evidence and
+setup links keep their authored URLs.
+
 Reversal appends a new reviewed decision from the current identity to the retained
 earlier identity. Never delete a failed or accepted event to make a transition
 pass. Generation checks internal chain consistency; direct file edits and

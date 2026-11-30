@@ -85,7 +85,10 @@ import {
   retainedCoverDigests,
 } from "./artwork-preparation-progress.mts";
 import { observationHash } from "./upstream-observer.mts";
-import { listingDeclarationHash } from "./listing-upstream-observation.mts";
+import {
+  listingDeclarationHash,
+  listingProviderIdentity,
+} from "./listing-upstream-observation.mts";
 import { isRecord, errorCode } from "./runtime-values.mts";
 import { collectSettingsSource, qualifySettingsObservation } from "./settings-qualification.mts";
 import { prepareSettingsCandidate } from "./prepare-settings-candidate.mts";
@@ -97,6 +100,19 @@ import {
   checkObservedRepository,
   identityUrl,
 } from "./upstream-lineage.mts";
+
+function moveListingReleaseFeed(url: string, from: string, to: string): string | undefined {
+  const source = listingProviderIdentity({ release_url: url });
+  const destination = listingProviderIdentity({ project_url: to });
+  if (
+    source?.provider !== "github" ||
+    destination?.provider !== "github" ||
+    identityUrl(`https://github.com/${source.repository}`) !== identityUrl(from)
+  )
+    return;
+  const [, , , ...suffix] = new URL(url).pathname.split("/");
+  return ["https://github.com", destination.repository, ...suffix].join("/");
+}
 
 interface PrepareOptions {
   catalogRoot: string;
@@ -908,15 +924,40 @@ export async function preparePort(options: PrepareOptions) {
   const retainedExplicit = explicit
     ? authored.authored.find(({ listing }) => listing.id === explicit.listing.id)
     : undefined;
-  const movedRepository =
+  const proposedMove =
     explicit &&
     retainedExplicit &&
     identityUrl(explicit.listing.project_url) !== identityUrl(retainedExplicit.listing.project_url)
-      ? checkLineageChange(retainedExplicit, explicit).current.repository
+      ? checkLineageChange(retainedExplicit, explicit)
       : undefined;
+  const movedRepository = proposedMove?.current.repository;
   const movedRepositoryId =
     movedRepository?.host === "github.com" && /^[1-9][0-9]*$/u.test(movedRepository.id)
       ? Number(movedRepository.id)
+      : undefined;
+  const decision = proposedMove?.decisions.at(-1);
+  const relocation =
+    explicit &&
+    retainedExplicit &&
+    !explicit.integration &&
+    movedRepositoryId !== undefined &&
+    !authored.records.some(
+      ({ listing, integration }) => listing.id === explicit.listing.id && integration,
+    ) &&
+    decision?.relationship === "relocation" &&
+    decision.outcome === "accepted" &&
+    decision.from.repository?.host === "github.com" &&
+    decision.from.repository.id === movedRepository?.id &&
+    identityUrl(decision.from.project_url) === identityUrl(retainedExplicit.listing.project_url) &&
+    identityUrl(decision.to.project_url) === identityUrl(explicit.listing.project_url) &&
+    proposedMove?.decisions.length ===
+      (retainedExplicit.upstream_lineage?.decisions.length ?? 0) + 1
+      ? decision
+      : undefined;
+  const oldFeed = retainedExplicit?.listing.release_url;
+  const movedFeed =
+    relocation && oldFeed !== undefined && explicit?.listing.release_url === oldFeed
+      ? moveListingReleaseFeed(oldFeed, relocation.from.project_url, relocation.to.project_url)
       : undefined;
   openCheckpoint(root);
   try {
@@ -935,10 +976,13 @@ export async function preparePort(options: PrepareOptions) {
         const { base, generated } = boundIdentity ?? resolveIdentity(projectUrl, issuePortId);
         const current = generated ?? base;
         if (!current?.integration) {
-          const retainedUrl = current?.listing.release_url;
-          return bound && retainedUrl && new URL(retainedUrl).hostname !== "github.com"
+          const releaseUrl =
+            relocation && current?.listing.id === retainedExplicit?.listing.id
+              ? (movedFeed ?? explicit?.listing.release_url)
+              : current?.listing.release_url;
+          return bound && releaseUrl && new URL(releaseUrl).hostname !== "github.com"
             ? null
-            : retainedUrl;
+            : releaseUrl;
         }
         const release = projectAuthoredPort(current)?.release;
         return isRecord(release) &&
@@ -1076,7 +1120,13 @@ export async function preparePort(options: PrepareOptions) {
       }
     }
     checkObservedRepository(record, metadata.id);
+    if (movedFeed !== undefined)
+      record = checkedAuthoredPort({
+        ...record,
+        listing: { ...record.listing, release_url: movedFeed },
+      });
     if (
+      (!relocation || record.listing.release_url === undefined) &&
       !record.integration &&
       !generated &&
       !(
@@ -1250,15 +1300,18 @@ export async function preparePort(options: PrepareOptions) {
       lastDecision.from.repository.id === recordedRepositoryId &&
       lastDecision.to.repository?.host === "github.com" &&
       lastDecision.to.repository.id === recordedRepositoryId &&
-      lastDecision.from.project_url === previous.listing.project_url &&
-      lastDecision.to.project_url === record.listing.project_url &&
-      observationHash({ ...previous.listing, project_url: record.listing.project_url }) ===
-        observationHash(record.listing) &&
+      identityUrl(lastDecision.from.project_url) === identityUrl(previous.listing.project_url) &&
+      identityUrl(lastDecision.to.project_url) === identityUrl(record.listing.project_url) &&
+      observationHash({
+        ...previous.listing,
+        project_url: record.listing.project_url,
+        ...(movedFeed === undefined ? {} : { release_url: movedFeed }),
+      }) === observationHash(record.listing) &&
       observationHash(previous.integration ?? null) ===
         observationHash(record.integration ?? null) &&
       observationHash(previous.igdb_regional_cover ?? null) ===
         observationHash(record.igdb_regional_cover ?? null)
-        ? { ...previous, listing: { ...previous.listing, project_url: record.listing.project_url } }
+        ? { ...previous, listing: record.listing }
         : undefined;
     // A verified same-repository rename keeps the preceding artwork identity.
     // Keep the authored lineage and URL intact outside the artwork comparison.
