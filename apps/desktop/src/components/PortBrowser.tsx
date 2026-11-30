@@ -49,6 +49,7 @@ import { useLatestCallback } from "../shared/use-latest-callback";
 import type { CollectionLayout } from "../features/browsing/use-collection-layout";
 import {
   ArrowRight,
+  Clock3,
   Play,
   Save,
   Boxes,
@@ -1213,8 +1214,11 @@ function ContinueCard({
       <div className="continue-identity min-w-0 wrap-anywhere">
         <h2 className="continue-title m-0">{gameTitle(port)}</h2>
         {gameProjectLabel(port) && (
-          <p className="m-0 mt-1 text-xs text-pc-muted-foreground">{gameProjectLabel(port)}</p>
+          <p className="continue-project m-0 mt-1 text-xs text-pc-muted-foreground">
+            {gameProjectLabel(port)}
+          </p>
         )}
+        <LastPlayed launchedAt={status.last_launched_at} />
         {trial && (
           <p className="m-0 mt-1 text-xs text-pc-warning-foreground">Compatibility unconfirmed</p>
         )}
@@ -1251,6 +1255,30 @@ function ContinueCard({
         </Button>
       </div>
     </GameHero>
+  );
+}
+
+const minuteMs = 60_000;
+
+/** Elapsed time since Core's recorded launch, in the app language. */
+function LastPlayed({ launchedAt }: { launchedAt: number | null | undefined }) {
+  const { t, i18n } = useAppTranslation("browsing");
+  const [now] = useState(Date.now);
+  if (!launchedAt) return null;
+  const minutes = Math.floor((now - launchedAt * 1000) / minuteMs);
+  if (!Number.isFinite(minutes) || minutes < 0) return null;
+  const elapsed = new Intl.RelativeTimeFormat(i18n.resolvedLanguage, { numeric: "auto" });
+  const when =
+    minutes >= 60 * 24
+      ? elapsed.format(-Math.floor(minutes / (60 * 24)), "day")
+      : minutes >= 60
+        ? elapsed.format(-Math.floor(minutes / 60), "hour")
+        : elapsed.format(-minutes, "minute");
+  return (
+    <p className="continue-last-played">
+      <Icon glyph={Clock3} />
+      {t("hero.lastPlayed", { when })}
+    </p>
   );
 }
 

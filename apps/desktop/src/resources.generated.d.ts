@@ -345,6 +345,7 @@ export default interface Resources {
       "continueLabel": "{{title}} recently played",
       "credits": "Image credits",
       "detailLabel": "{{title}} game details",
+      "lastPlayed": "Last played {{when}}",
       "openDetails": "Game details"
     },
     "implementation": {
