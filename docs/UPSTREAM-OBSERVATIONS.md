@@ -2165,6 +2165,26 @@ statement. A statement is an explanation, not a destination: it grants no
 website, browsing, installation or folder action. A listing that has any mod
 website does not need one.
 
+Delivery adds `upstream_mod_support` only at listing format 23, and only to a
+listing that ends up with no mod website and has not opted out with
+`no_observed_mod_portals`. The fact comes from the README proof that speaks for
+the listing, chosen exactly as for README websites: the release-scope lane or
+the project-only lane, with conflicting identity pins holding the listing and
+the newest proof bound to the same repository winning. That proof must have
+checked exactly the statements the registry currently reviews for that
+repository, with the listing's statement still present; a registry edit
+therefore waits for the next README read. The fact stays fresh for 28 days
+after the read that confirmed it. Without a readable checkpoint, a listing keeps
+only its own previously signed statement for the same project, only while the
+current registry still reviews that exact statement and the catalog's opt-outs
+can be read, and only until the statement's freshness ends; otherwise it is
+left out until the next complete run. Desktop also stops showing a cached
+statement at its `fresh_until`. `listing-observation-delivery.mts
+--activate-upstream-mod-support`, an owner-only `catalog-publish` dispatch
+input like other format activations, raises the carrier after the
+released-reader probe confirms a reader of format 23. Before activation,
+publication is unchanged.
+
 ### GameBanana port sections
 
 GameBanana runs separate mod sections for many native ports, named for example

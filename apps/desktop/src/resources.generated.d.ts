@@ -450,6 +450,11 @@ export default interface Resources {
       "quiet": "GitHub reported on {{checked}} that the project had not changed since {{date}}. New versions are unlikely unless work resumes.",
       "recent": "GitHub reported on {{checked}} that the project last changed in {{date}}.",
       "unknown": "GitHub was checked on {{checked}}. The latest change date is unknown."
+    },
+    "upstreamModSupport": {
+      "evidence": "README line {{line}} in {{path}}, checked {{checked}}. Repository:",
+      "label": "Mods from the project",
+      "statement": "The project’s README says this port supports mods. Portcove doesn’t know where to find mods for it yet."
     }
   },
   "catalogUpdates": {

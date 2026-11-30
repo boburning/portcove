@@ -196,5 +196,10 @@
     "quiet": "GitHub informó el {{checked}} que el proyecto no había cambiado desde {{date}}. Es poco probable que haya versiones nuevas salvo que se reanude el trabajo.",
     "recent": "GitHub informó el {{checked}} que el último cambio del proyecto fue en {{date}}.",
     "unknown": "Se consultó GitHub el {{checked}}. Se desconoce la fecha del último cambio."
+  },
+  "upstreamModSupport": {
+    "evidence": "Línea {{line}} del README en {{path}}, comprobado el {{checked}}. Repositorio:",
+    "label": "Mods según el proyecto",
+    "statement": "El README del proyecto dice que este port admite mods. Portcove aún no sabe dónde encontrar mods para él."
   }
 }

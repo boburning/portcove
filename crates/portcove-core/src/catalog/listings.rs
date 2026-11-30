@@ -32,8 +32,23 @@ pub(crate) const OFFICIAL_SETUP_LISTING_FORMAT: u32 = 18;
 pub(crate) const ASSIGNED_COVER_LISTING_FORMAT: u32 = 19;
 pub(crate) const OBSERVED_PROJECT_COVER_LISTING_FORMAT: u32 = 20;
 pub(crate) const PROJECT_POPULARITY_LISTING_FORMAT: u32 = 22;
-pub(crate) const MAX_LISTING_FORMAT: u32 = PROJECT_POPULARITY_LISTING_FORMAT;
+pub(crate) const UPSTREAM_MOD_SUPPORT_LISTING_FORMAT: u32 = 23;
+pub(crate) const MAX_LISTING_FORMAT: u32 = UPSTREAM_MOD_SUPPORT_LISTING_FORMAT;
 const MAX_OBSERVED_REPOSITORY_ID: u64 = 9_007_199_254_740_991;
+
+/// A GitHub `owner/name`, each part 1 to 100 safe characters.
+fn github_repository_name(name: &str) -> bool {
+    let mut parts = name.split('/');
+    let valid = |part: Option<&str>| {
+        part.is_some_and(|part| {
+            (1..=100).contains(&part.len())
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+        })
+    };
+    valid(parts.next()) && valid(parts.next()) && parts.next().is_none()
+}
 
 // Keep the directory extras separate from platforms supplied by its embedded
 // managed baseline, so a newer selected definition can withdraw its own set.
@@ -55,6 +70,7 @@ impl From<&PortDefinition> for PortListing {
             compatibility: None,
             upstream_observation: None,
             project_popularity: None,
+            upstream_mod_support: None,
             availability_override_reason: None,
             release_maintenance: None,
             name: port.name.clone(),
@@ -227,7 +243,7 @@ impl CatalogListingDocument {
     pub fn export_format(&self, format_version: u32) -> Result<Self> {
         if !matches!(format_version, 5..=MAX_LISTING_FORMAT) {
             return Err(PortcoveError::unsupported(
-                "listing export supports formats 5 through 22",
+                "listing export supports formats 5 through 23",
             ));
         }
         let mut document = self.clone();
@@ -235,6 +251,11 @@ impl CatalogListingDocument {
         if format_version < PROJECT_POPULARITY_LISTING_FORMAT {
             for listing in &mut document.listings {
                 listing.project_popularity = None;
+            }
+        }
+        if format_version < UPSTREAM_MOD_SUPPORT_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.upstream_mod_support = None;
             }
         }
         if format_version < LANDSCAPE_COVER_LISTING_FORMAT {
@@ -599,6 +620,16 @@ impl CatalogListingDocument {
                 "project popularity requires listing format 22",
             ));
         }
+        if self.format_version < UPSTREAM_MOD_SUPPORT_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.upstream_mod_support.is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "upstream mod support requires listing format 23",
+            ));
+        }
         if self.format_version < LANDSCAPE_COVER_LISTING_FORMAT
             && self.listings.iter().any(has_landscape_cover)
         {
@@ -949,6 +980,55 @@ impl PortListing {
         (Self::private_github_project(id, &address).ok().as_ref() == Some(self)).then_some(id)
     }
 
+    /// A reviewed upstream statement belongs only to the listing's own GitHub
+    /// project, and only while the listing names no mod website.
+    fn validate_upstream_mod_support(&self) -> Result<()> {
+        let Some(support) = &self.upstream_mod_support else {
+            return Ok(());
+        };
+        let invalid = || PortcoveError::usage("invalid listing upstream mod support");
+        if !self.mod_portals.is_empty() {
+            return Err(invalid());
+        }
+        let clock = |value: &str| {
+            time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                .map_err(|_| invalid())
+        };
+        let Ok(crate::service::CatalogDownloadRepository::Github(_)) =
+            crate::service::CatalogDownloadRepository::parse(&self.project_url)
+        else {
+            return Err(invalid());
+        };
+        let hex = |value: &str, length: usize| {
+            value.len() == length
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        };
+        // Same document paths the README lane reads: no hidden or parent segments.
+        let path_ok =
+            support.readme_path.len() <= 256
+                && support.readme_path.split('/').all(|segment| {
+                    segment.bytes().next().is_some_and(|first| {
+                        first.is_ascii_alphanumeric() || b"_-".contains(&first)
+                    }) && segment
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+                });
+        if !github_repository_name(&support.repository)
+            || support.repository_id == 0
+            || support.repository_id > MAX_OBSERVED_REPOSITORY_ID
+            || !path_ok
+            || !hex(&support.readme_blob_sha, 40)
+            || !hex(&support.statement_sha256, 64)
+            || support.line == 0
+            || clock(&support.fresh_until)? <= clock(&support.observed_at)?
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     /// Stars belong only to the listing's own GitHub project repository.
     fn validate_project_popularity(&self) -> Result<()> {
         let Some(popularity) = &self.project_popularity else {
@@ -964,19 +1044,7 @@ impl PortListing {
         let crate::service::CatalogDownloadRepository::Github(_) = project else {
             return Err(invalid());
         };
-        let valid_name = |name: &str| {
-            let mut parts = name.split('/');
-            let valid = |part: Option<&str>| {
-                part.is_some_and(|part| {
-                    (1..=100).contains(&part.len())
-                        && part
-                            .bytes()
-                            .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
-                })
-            };
-            valid(parts.next()) && valid(parts.next()) && parts.next().is_none()
-        };
-        if !valid_name(&popularity.repository)
+        if !github_repository_name(&popularity.repository)
             || popularity
                 .repository_id
                 .is_some_and(|id| id == 0 || id > MAX_OBSERVED_REPOSITORY_ID)
@@ -1183,6 +1251,7 @@ impl PortListing {
     pub fn validate(&self) -> Result<()> {
         self.validate_observation_metadata()?;
         self.validate_project_popularity()?;
+        self.validate_upstream_mod_support()?;
         crate::mod_source::validate_listing_portals(&self.mod_portals)?;
         if let Some(target) = &self.official_setup_id
             && (target == &self.id
@@ -1891,6 +1960,91 @@ mod tests {
             assert!(
                 read(PROJECT_POPULARITY_LISTING_FORMAT, value.clone(), github).is_err(),
                 "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn upstream_mod_support_is_fenced_github_bound_and_replaced_by_mod_websites() {
+        let read = |format: u32, support: serde_json::Value, project: &str| {
+            let mut row = listing();
+            row["project_url"] = json!(project);
+            row["upstream_mod_support"] = support;
+            CatalogListingDocument::from_json(
+                &json!({"format_version": format, "listings": [row]}).to_string(),
+            )
+        };
+        let support = json!({
+            "provider": "github", "repository_id": 42, "repository": "Example/Port",
+            "readme_path": "docs/README.md",
+            "readme_blob_sha": "0123456789abcdef0123456789abcdef01234567",
+            "line": 12,
+            "statement_sha256": "a".repeat(64),
+            "observed_at": "2026-11-29T00:00:00Z", "fresh_until": "2026-12-27T00:00:00Z"
+        });
+        let github = "https://github.com/example/port";
+        let accepted = read(UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, support.clone(), github).unwrap();
+        assert_eq!(
+            accepted.listings[0]
+                .upstream_mod_support
+                .as_ref()
+                .unwrap()
+                .line,
+            12
+        );
+        // Older strict readers never receive it; an older format cannot carry it.
+        let older = accepted
+            .export_format(PROJECT_POPULARITY_LISTING_FORMAT)
+            .unwrap();
+        assert!(older.listings[0].upstream_mod_support.is_none());
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, support.clone(), github).is_err());
+        // Only the listing's own GitHub project can state it.
+        assert!(
+            read(
+                UPSTREAM_MOD_SUPPORT_LISTING_FORMAT,
+                support.clone(),
+                "https://gitlab.com/example/port"
+            )
+            .is_err()
+        );
+        // A mod website replaces the statement; a listing never carries both.
+        let mut both = listing();
+        both["project_url"] = json!(github);
+        both["upstream_mod_support"] = support.clone();
+        both["mod_portals"] = json!([{
+            "id": "reviewed-gamebanana", "site": "community_site", "name": "GameBanana",
+            "url": "https://gamebanana.com/games/1", "instructions": "Check compatibility."
+        }]);
+        assert!(
+            CatalogListingDocument::from_json(
+                &json!({"format_version": UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, "listings": [both]})
+                    .to_string(),
+            )
+            .is_err()
+        );
+        let invalid = [
+            ("repository_id", json!(0)),
+            ("repository", json!("example/port/extra")),
+            ("readme_path", json!(".github/README.md")),
+            ("readme_path", json!("../README.md")),
+            ("readme_blob_sha", json!("0123")),
+            (
+                "readme_blob_sha",
+                json!("0123456789ABCDEF0123456789ABCDEF01234567"),
+            ),
+            ("statement_sha256", json!("g".repeat(64))),
+            ("line", json!(0)),
+            ("fresh_until", json!("2026-11-28T00:00:00Z")),
+            ("observed_at", json!("yesterday")),
+            ("provider", json!("gitlab")),
+            ("extra", json!(true)),
+        ];
+        for (field, value) in invalid {
+            let mut changed = support.clone();
+            changed[field] = value;
+            assert!(
+                read(UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, changed.clone(), github).is_err(),
+                "{changed}"
             );
         }
     }

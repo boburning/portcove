@@ -193,3 +193,150 @@ void test("the README lane records each reviewed statement and withdraws a dropp
     ),
   );
 });
+
+void test("the listing fact follows the README proof that speaks for the listing", async () => {
+  const {
+    recordReadmeModAttempt: record,
+    retainedUpstreamModSupport,
+    upstreamModSupportDefaults,
+  } = await import("./readme-mod-sources.mts");
+  const { recordReadmeProjectAttempt } = await import("./readme-project-sources.mts");
+  const { listingReadmeProofs } = await import("./listing-mod-portal-projection.mts");
+  const registry = checkModSupportStatementRegistry({
+    format_version: 1,
+    method: "m",
+    statements: [entry],
+  });
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const observedAt = "2026-11-29T00:00:00.000Z";
+  const subject: ReadmeModSubject = {
+    repository_id: 42,
+    slug: "Owner/Port",
+    port_ids: ["port"],
+    binding: "b".repeat(64),
+  };
+  const proof = (statements?: unknown, path = "README.md") => ({
+    state: "observed" as const,
+    repository_id: 42,
+    path,
+    blob: "1".repeat(40),
+    destinations: [],
+    ambiguities: [],
+    ...(statements === undefined ? {} : { statements: statements as never }),
+  });
+  const chosen = (statements?: unknown, path?: string) => (id: string) =>
+    id === "port"
+      ? {
+          state: "proof" as const,
+          subject,
+          progress: record(subject, proof(statements, path), undefined, Date.parse(observedAt), 6),
+        }
+      : undefined;
+  const listing = { id: "port", project_url: "https://github.com/owner/port" };
+  const fact = upstreamModSupportDefaults(
+    chosen([{ sha256: digest, line: 7 }]),
+    registry,
+    now,
+  )?.(listing);
+  assert.deepEqual(fact, {
+    provider: "github",
+    repository_id: 42,
+    repository: "Owner/Port",
+    readme_path: "README.md",
+    readme_blob_sha: "1".repeat(40),
+    line: 7,
+    statement_sha256: digest,
+    observed_at: observedAt,
+    fresh_until: "2026-12-27T00:00:00.000Z",
+  });
+  assert.ok(fact);
+  // Withdrawn upstream, checked against another statement set, never checked,
+  // held, an odd path, or another project: no fact.
+  const other = modSupportStatementDigest("Other statement here now");
+  const otherSet = [
+    { sha256: digest, line: 7 },
+    { sha256: other, line: 2 },
+  ].sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1));
+  for (const [proofs, subjectListing] of [
+    [chosen([{ sha256: digest, line: null }]), listing],
+    [chosen(otherSet), listing],
+    [chosen(undefined), listing],
+    [chosen([{ sha256: digest, line: 7 }], ".github/README.md"), listing],
+    [() => ({ state: "held" as const }), listing],
+    [
+      chosen([{ sha256: digest, line: 7 }]),
+      { ...listing, project_url: "https://github.com/owner/fork" },
+    ],
+  ] as const)
+    assert.equal(upstreamModSupportDefaults(proofs, registry, now)?.(subjectListing), undefined);
+  // Past its freshness the statement is withdrawn even before the next read.
+  const fresh = chosen([{ sha256: digest, line: 7 }]);
+  assert.equal(
+    upstreamModSupportDefaults(fresh, registry, Date.parse("2026-12-26T23:59:59Z"))?.(listing)
+      ?.line,
+    7,
+  );
+  assert.equal(
+    upstreamModSupportDefaults(fresh, registry, Date.parse("2026-12-27T00:00:00Z"))?.(listing),
+    undefined,
+  );
+  assert.equal(upstreamModSupportDefaults(undefined, registry, now), undefined);
+
+  // A project-only README scope (no GitHub release) reaches the fact through
+  // the same proof selection as README websites.
+  const projectListing = {
+    id: "port",
+    project_url: "https://github.com/owner/port",
+    release_url: "https://example.org/downloads",
+  };
+  const projectProgress = recordReadmeProjectAttempt(
+    { slug: "owner/port", port_ids: ["port"] },
+    undefined,
+    42,
+    proof([{ sha256: digest, line: 3 }]),
+    Date.parse(observedAt),
+    6,
+  );
+  const projectFact = upstreamModSupportDefaults(
+    listingReadmeProofs(
+      { ports: [] },
+      [projectListing],
+      { sources: {}, readme_project_sources: { "owner/port": projectProgress } },
+      now,
+    ),
+    registry,
+    now,
+  )?.(projectListing);
+  assert.equal(projectFact?.line, 3);
+  assert.equal(projectFact?.repository_id, 42);
+
+  // An unreadable checkpoint keeps a signed statement only for the same
+  // project, while the current reviews still accept it, until it expires.
+  const prior = { ...listing, upstream_mod_support: fact };
+  assert.deepEqual(retainedUpstreamModSupport(listing, prior, now, registry), fact);
+  const replaced = checkModSupportStatementRegistry({
+    format_version: 1,
+    method: "m",
+    statements: [{ ...entry, statement_sha256: other }],
+  });
+  const removed = checkModSupportStatementRegistry({
+    format_version: 1,
+    method: "m",
+    statements: [],
+  });
+  for (const reviews of [replaced, removed, undefined])
+    assert.equal(retainedUpstreamModSupport(listing, prior, now, reviews), undefined);
+  assert.equal(
+    retainedUpstreamModSupport(listing, prior, Date.parse(fact.fresh_until), registry),
+    undefined,
+  );
+  assert.equal(
+    retainedUpstreamModSupport(
+      { ...listing, project_url: "https://github.com/owner/fork" },
+      prior,
+      now,
+      registry,
+    ),
+    undefined,
+  );
+});

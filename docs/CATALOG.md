@@ -8593,6 +8593,16 @@ count with its original clock. Older formats refuse it and Core's export removes
 it. It is never an operation, admission, quality or recommendation input
 ([collection](UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars)).
 
+Listing format 23 adds optional inert `upstream_mod_support`: a reviewed README
+line in which the listing's own GitHub project states that the port supports
+mods, for a listing that names no mod website. It carries the repository's
+numeric identity and canonical location, the README path and Git blob, the
+1-based line, the SHA-256 of the normalized line, and observation and freshness
+clocks. Core refuses it beside any `mod_portals`, for a non-GitHub project, and
+in older formats; export removes it. It is an explanation, never a website,
+browse, install, update or folder grant
+([statements](UPSTREAM-OBSERVATIONS.md#reviewed-mod-support-statements)).
+
 Listing format8 adds supported GitLab descriptive observations with existing provider-qualified
 project/tag release identities and numeric generic registry file identities. GitHub IDs
 and serialized observations remain unchanged. Exporting a GitLab-bearing directory

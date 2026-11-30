@@ -1358,6 +1358,11 @@ pub struct PortListing {
     /// Never a quality, release, admission or recommendation input.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_popularity: Option<ListingProjectPopularity>,
+    /// The listing's own GitHub project states in a reviewed README line that the
+    /// port supports mods, and no mod website is known (format 23). An
+    /// explanation only: it grants no website, browse, install or folder action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upstream_mod_support: Option<ListingUpstreamModSupport>,
     /// Authored exception takes precedence over observations only with this reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability_override_reason: Option<String>,
@@ -1497,6 +1502,27 @@ pub struct ListingProjectPopularity {
     /// Last successful read or conditional revalidation.
     pub observed_at: Option<String>,
     pub fresh_until: Option<String>,
+}
+
+/// Where the upstream project said it supports mods, and when the README lane
+/// last saw that statement. A listing carries this or mod websites, never both.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingUpstreamModSupport {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity of the listing's own project repository.
+    pub repository_id: u64,
+    /// Current canonical `owner/name`.
+    pub repository: String,
+    /// The README the provider served, by path and Git blob.
+    pub readme_path: String,
+    pub readme_blob_sha: String,
+    /// 1-based line holding the reviewed statement in that blob.
+    pub line: u32,
+    /// SHA-256 of the normalized statement line.
+    pub statement_sha256: String,
+    pub observed_at: String,
+    pub fresh_until: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

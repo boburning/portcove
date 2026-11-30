@@ -130,6 +130,8 @@ import { ProtectionSummary } from "./ProtectionSummary";
 import { GameSettingsControl } from "./GameSettingsControl";
 import type { ReportSettingsDraft, SettingsDraftSummary } from "./GameSettingsPanel";
 import { ExternalModPortals } from "./ExternalModPortals";
+import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
+import { currentUpstreamModSupport } from "../features/browsing/upstream-mod-support";
 import { JakModsBrowser } from "./JakModsBrowser";
 import { GithubModHandoff, ModSetupsControl, type ModPlayState } from "./ModSetupsControl";
 import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
@@ -896,7 +898,10 @@ function detailModsSection(
 ) {
   const { modsKey, modsAvailable, providerSources, communitySourceUrl, githubSource } =
     availability;
+  // Core admits this explanation only for a listing without mod websites.
+  const upstreamSupport = currentUpstreamModSupport(model.displayPort?.listing);
   if (
+    !upstreamSupport &&
     !modsAvailable &&
     !providerSources.length &&
     !communitySourceUrl &&
@@ -909,6 +914,12 @@ function detailModsSection(
   return {
     mods: (
       <>
+        {upstreamSupport &&
+          !githubSource?.external_mod_portals?.length &&
+          !githubSource?.github_release_url &&
+          !providerSources.length &&
+          !communitySourceUrl &&
+          !modsAvailable && <UpstreamModSupportNote support={upstreamSupport} />}
         <ExternalModPortals
           view={githubSource}
           port={model.port.id}

@@ -11718,6 +11718,60 @@
         ],
         "type": "object"
       },
+      "ListingUpstreamModSupport": {
+        "additionalProperties": false,
+        "description": "Where the upstream project said it supports mods, and when the README lane\nlast saw that statement. A listing carries this or mod websites, never both.",
+        "properties": {
+          "fresh_until": {
+            "type": "string"
+          },
+          "line": {
+            "description": "1-based line holding the reviewed statement in that blob.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "readme_blob_sha": {
+            "type": "string"
+          },
+          "readme_path": {
+            "description": "The README the provider served, by path and Git blob.",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity of the listing's own project repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "statement_sha256": {
+            "description": "SHA-256 of the normalized statement line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "readme_path",
+          "readme_blob_sha",
+          "line",
+          "statement_sha256",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingUpstreamObservation": {
         "additionalProperties": false,
         "properties": {
@@ -12405,6 +12459,17 @@
           },
           "summary": {
             "type": "string"
+          },
+          "upstream_mod_support": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingUpstreamModSupport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's own GitHub project states in a reviewed README line that the\nport supports mods, and no mod website is known (format 23). An\nexplanation only: it grants no website, browse, install or folder action."
           },
           "upstream_observation": {
             "anyOf": [
@@ -28465,6 +28530,60 @@
         ],
         "type": "object"
       },
+      "ListingUpstreamModSupport": {
+        "additionalProperties": false,
+        "description": "Where the upstream project said it supports mods, and when the README lane\nlast saw that statement. A listing carries this or mod websites, never both.",
+        "properties": {
+          "fresh_until": {
+            "type": "string"
+          },
+          "line": {
+            "description": "1-based line holding the reviewed statement in that blob.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "readme_blob_sha": {
+            "type": "string"
+          },
+          "readme_path": {
+            "description": "The README the provider served, by path and Git blob.",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity of the listing's own project repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "statement_sha256": {
+            "description": "SHA-256 of the normalized statement line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "readme_path",
+          "readme_blob_sha",
+          "line",
+          "statement_sha256",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingUpstreamObservation": {
         "additionalProperties": false,
         "properties": {
@@ -30865,6 +30984,17 @@
           },
           "summary": {
             "type": "string"
+          },
+          "upstream_mod_support": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingUpstreamModSupport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's own GitHub project states in a reviewed README line that the\nport supports mods, and no mod website is known (format 23). An\nexplanation only: it grants no website, browse, install or folder action."
           },
           "upstream_observation": {
             "anyOf": [

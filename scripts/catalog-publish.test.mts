@@ -1092,6 +1092,12 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
         type: "boolean",
         default: false,
       },
+      activate_upstream_mod_support: {
+        description:
+          "Owner activation only - enable reviewed upstream mod support statements after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
       cover_replacement_packet: {
         description: "Exact independently reviewed cover replacement packet JSON",
         type: "string",
@@ -1316,6 +1322,8 @@ void test("compact listing activation selects the released reader and rechecks i
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}",
     ACTIVATE_PROJECT_POPULARITY:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}",
+    ACTIVATE_UPSTREAM_MOD_SUPPORT:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_upstream_mod_support == true }}",
     PORTCOVE_COVER_REVIEW_PACKET:
       "${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}",
     PORTCOVE_COVER_REVIEW_SHA256:
@@ -1674,6 +1682,87 @@ void test("catalog keys reach only one signing step per role, from main", async 
       name,
     );
   }
+});
+
+void test("a signed upstream mod support statement honors current opt-outs and reviews on retention", async () => {
+  const { fixtureListing } = await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
+  const { checkModSupportStatementRegistry } = await import("./mod-support-statements.mts");
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const port = { ...fixtureListing, project_url: "https://github.com/fixture/port" };
+  const canonical = { format_version: upstreamModSupportListingFormat, listings: [port] };
+  const fact = {
+    provider: "github" as const,
+    repository_id: 42,
+    repository: "fixture/port",
+    readme_path: "README.md",
+    readme_blob_sha: "1".repeat(40),
+    line: 7,
+    statement_sha256: "a".repeat(64),
+    observed_at: "2026-11-29T00:00:00.000Z",
+    fresh_until: "2026-12-27T00:00:00.000Z",
+  };
+  const reviews = (digest: string | undefined) =>
+    checkModSupportStatementRegistry({
+      format_version: 1,
+      method: "fixture",
+      statements:
+        digest === undefined
+          ? []
+          : [
+              {
+                listing: port.id,
+                repository: "fixture/port",
+                readme_path: "README.md",
+                readme_blob_sha: "1".repeat(40),
+                line: 7,
+                statement_sha256: digest,
+              },
+            ],
+    });
+  const current = reviews(fact.statement_sha256);
+  const statement = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      ).find(({ id }) => id === port.id),
+    ).upstream_mod_support;
+  const first = projectListingDelivery(canonical, [], null, {
+    now,
+    upstreamSupportDefaults: () => fact,
+    upstreamSupportExcluded: new Set(),
+  });
+  assert.deepEqual(statement(first.bytes), fact);
+  // An unreadable checkpoint keeps the fresh statement of an eligible listing.
+  const outage = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set(),
+    upstreamSupportRegistry: current,
+  });
+  assert.deepEqual(statement(outage.bytes), fact);
+  // A statement the current reviews removed or replaced is not republished.
+  for (const changed of [reviews(undefined), reviews("b".repeat(64))])
+    assert.equal(
+      statement(
+        projectListingDelivery(canonical, [], first.bytes, {
+          now,
+          upstreamSupportExcluded: new Set(),
+          upstreamSupportRegistry: changed,
+        }).bytes,
+      ),
+      undefined,
+    );
+  // A new opt-out removes it even though the checkpoint is unreadable.
+  const optedOut = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set([port.id]),
+    upstreamSupportRegistry: current,
+  });
+  assert.equal(statement(optedOut.bytes), undefined);
+  // Opt-outs that cannot be read retain nothing.
+  const unknown = projectListingDelivery(canonical, [], first.bytes, { now });
+  assert.equal(statement(unknown.bytes), undefined);
 });
 
 void test("exact provider cross-links enrich the signed listing without changing package authority", async () => {
@@ -3542,11 +3631,11 @@ void test("format 15 restrictions require the released reader and never reach ol
   assert.deepEqual(decoded.directory.listings[0]!.restrictions, restrictions);
 
   // The first format beyond the newest one the publisher can project.
-  const { projectPopularityListingFormat } = await import("./repository-popularity.mts");
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
   assert.throws(
     () =>
       projectListingDelivery(
-        { format_version: projectPopularityListingFormat + 1, listings: [current] },
+        { format_version: upstreamModSupportListingFormat + 1, listings: [current] },
         [],
         null,
         { now: 0 },

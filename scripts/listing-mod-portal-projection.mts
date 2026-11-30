@@ -41,7 +41,7 @@ import {
   validateReadmeProjectProgress,
 } from "./readme-project-sources.mts";
 import { observationHash } from "./upstream-observer.mts";
-import { catalogObservationSources } from "./catalog-upstream-observer.mts";
+import { catalogObservationSources, type ObservableSource } from "./catalog-upstream-observer.mts";
 import {
   reciprocalModSubjects,
   validateReciprocalModProgress,
@@ -299,6 +299,114 @@ export function listingModPortalDefaults(
 }
 
 /** First-party declarations are implementation-scoped website metadata. */
+type ReadmeSubject = ReturnType<typeof readmeModSubjects>[number];
+/** How the GitHub README evidence speaks for one listing. */
+export type ReadmeProofChoice =
+  | { state: "held" }
+  | { state: "proof"; subject: ReadmeSubject | null; progress: ReadmeModProgress | undefined };
+
+/**
+ * The GitHub README proof that speaks for each listing, from both the
+ * release-scope lane and the project-only lane: conflicting identity pins
+ * hold the listing, and the newest proof bound to the same repository wins.
+ * Undefined means no GitHub README evidence applies.
+ */
+function readmeProofSelection(
+  sources: ObservableSource[],
+  ids: Record<string, { repository_id: number | null }>,
+  listings: unknown[],
+  state: Record<string, unknown> | undefined,
+  now: number,
+): (listingId: string) => ReadmeProofChoice | undefined {
+  const readmeRaw = state?.readme_mod_sources;
+  if (readmeRaw !== undefined) validateReadmeModProgress(readmeRaw, now);
+  const readmeProgress = readmeRaw;
+  const projectReadme = state?.readme_project_sources;
+  if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
+  const projects = readmeProjects(listings, sources);
+  const releasePins = readmeRepositoryPins(state?.sources);
+  const readmeSubjects = new Map(
+    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
+      subject.port_ids.map((portId) => [portId, subject] as const),
+    ),
+  );
+  const heldReadmeListings = new Set<string>();
+  const separateSubjects = new Map<
+    string,
+    {
+      subject: ReturnType<typeof readmeProjectSubject> | null;
+      progress: ReadmeModProgress | null | undefined;
+    }
+  >();
+  for (const [slug, project] of projects) {
+    const progress = projectReadme?.[slug];
+    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
+      for (const id of project.port_ids) heldReadmeListings.add(id);
+      continue;
+    }
+    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
+    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
+    if (!progress && pinnedId == null) continue;
+    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
+    for (const id of project.port_ids)
+      separateSubjects.set(id, { subject, progress: progress?.progress });
+  }
+  return (listingId) => {
+    if (heldReadmeListings.has(listingId)) return { state: "held" };
+    const separate = separateSubjects.get(listingId);
+    if (separate)
+      return {
+        state: "proof",
+        subject: separate.subject,
+        progress: separate.subject
+          ? newestBoundReadmeProgress(
+              separate.subject,
+              separate.progress,
+              readmeProgress?.[String(separate.subject.repository_id)],
+            )
+          : undefined,
+      };
+    const subject = readmeSubjects.get(listingId);
+    if (subject && (readmeProgress !== undefined || projectReadme !== undefined))
+      return {
+        state: "proof",
+        subject,
+        progress: newestBoundReadmeProgress(
+          subject,
+          readmeProgress?.[String(subject.repository_id)],
+          projectReadme?.[subject.slug.toLowerCase()]?.progress,
+        ),
+      };
+    return undefined;
+  };
+}
+
+/**
+ * The GitHub README proof for each listing, chosen exactly as the README
+ * website layer chooses it. Undefined without a readable checkpoint.
+ */
+export function listingReadmeProofs(
+  catalog: Record<string, unknown>,
+  listings: unknown[],
+  checkpoint: unknown,
+  now: number,
+) {
+  const state = isRecord(checkpoint) && isRecord(checkpoint.sources) ? checkpoint : undefined;
+  if (!state) return undefined;
+  const sources = catalogObservationSources({ ...catalog, listings }).sources;
+  const ids: Record<string, { repository_id: number | null }> = {};
+  for (const source of sources) {
+    const prior = isRecord(state.sources) ? state.sources[source.key] : undefined;
+    if (
+      isRecord(prior) &&
+      Number.isSafeInteger(prior.repository_id) &&
+      Number(prior.repository_id) > 0
+    )
+      ids[source.key] = { repository_id: Number(prior.repository_id) };
+  }
+  return readmeProofSelection(sources, ids, listings, state, now);
+}
+
 export function firstPartyListingModDefaults(
   catalog: Record<string, unknown>,
   listings: unknown[],
@@ -555,34 +663,7 @@ export function firstPartyListingModDefaults(
       );
     }),
   );
-  const projects = readmeProjects(listings, sources);
-  const releasePins = readmeRepositoryPins(state?.sources);
-  const readmeSubjects = new Map(
-    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
-      subject.port_ids.map((portId) => [portId, subject] as const),
-    ),
-  );
-  const heldReadmeListings = new Set<string>();
-  const separateSubjects = new Map<
-    string,
-    {
-      subject: ReturnType<typeof readmeProjectSubject> | null;
-      progress: ReadmeModProgress | null | undefined;
-    }
-  >();
-  for (const [slug, project] of projects) {
-    const progress = projectReadme?.[slug];
-    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
-      for (const id of project.port_ids) heldReadmeListings.add(id);
-      continue;
-    }
-    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
-    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
-    if (!progress && pinnedId == null) continue;
-    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
-    for (const id of project.port_ids)
-      separateSubjects.set(id, { subject, progress: progress?.progress });
-  }
+  const readmeProof = readmeProofSelection(sources, ids, listings, state, now);
   // Sources the port's definition already offers. Core matches those by ID
   // only, so the same page must not arrive twice under another ID.
   const declared = new Map<string, { urls: Set<string>; hosts: Set<string> }>();
@@ -608,36 +689,15 @@ export function firstPartyListingModDefaults(
     const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
     const room = 8 - authored.length - generated.length;
     if (room <= 0) return generated;
-    const subject = readmeSubjects.get(listing.id);
     let candidates: Portal[];
-    const separate = separateSubjects.get(listing.id);
+    const chosen = readmeProof(listing.id);
     const gitlab = gitlabSubjects.get(listing.id);
     if (gitlab && gitlabReadme !== undefined) {
       candidates = gitlab;
-    } else if (heldReadmeListings.has(listing.id)) {
+    } else if (chosen?.state === "held") {
       candidates = [];
-    } else if (separate) {
-      candidates = separate.subject
-        ? readmeModPortals(
-            separate.subject,
-            newestBoundReadmeProgress(
-              separate.subject,
-              separate.progress,
-              readmeProgress?.[String(separate.subject.repository_id)],
-            ),
-            now,
-          )
-        : [];
-    } else if (subject && (readmeProgress !== undefined || projectReadme !== undefined)) {
-      candidates = readmeModPortals(
-        subject,
-        newestBoundReadmeProgress(
-          subject,
-          readmeProgress?.[String(subject.repository_id)],
-          projectReadme?.[subject.slug.toLowerCase()]?.progress,
-        ),
-        now,
-      );
+    } else if (chosen?.state === "proof") {
+      candidates = chosen.subject ? readmeModPortals(chosen.subject, chosen.progress, now) : [];
     } else if (state && readmeProgress !== undefined && gitlab === undefined) {
       candidates = [];
     } else {
