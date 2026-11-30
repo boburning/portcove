@@ -13,6 +13,11 @@ use std::borrow::Cow;
 /// window, in steps, up to `MAX_RELEASE_WINDOW`.
 const RELEASE_LIMIT: usize = 10;
 
+/// Releases with an omitted inline asset list that selection may set aside
+/// after their own asset read shows nothing offerable. Each costs one
+/// request; past this, selection falls back as when nothing is offerable.
+const MAX_UNKNOWN_INVENTORY_EXCLUSIONS: usize = 3;
+
 /// Restriction evidence can improve the suggested release. This selection still
 /// goes through the normal per-file offer and byte checks.
 #[derive(Clone, Copy, Default)]
@@ -554,30 +559,39 @@ impl GithubReleaseProvider {
             }
         }
         // A release chosen for an unknown inventory whose own asset read shows
-        // no offerable package gives way to the next eligible release.
-        let mut excluded = std::collections::BTreeSet::new();
+        // no offerable package gives way to the next eligible release, up to
+        // a small bound; then selection falls back as when nothing is
+        // offerable, reusing the inventories already read. Never a held tag.
+        let mut excluded = std::collections::BTreeMap::new();
         let (selected, assets) = loop {
+            let exhausted = excluded.len() >= MAX_UNKNOWN_INVENTORY_EXCLUSIONS;
             let selected = if let Some(id) = selected_id {
                 releases
                     .iter()
                     .find(|release| !release.draft && release.id == Some(id))
                     .filter(|release| scope.matches_listing_namespace(&release.tag_name))
+            } else if exhausted {
+                scope.select_unoffered(&releases, channel, rolling_tag)
             } else {
+                let skipped = excluded.keys().copied().collect();
                 scope
-                    .select_excluding(&releases, channel, rolling_tag, inline_complete, &excluded)
+                    .select_excluding(&releases, channel, rolling_tag, inline_complete, &skipped)
                     .or_else(|| scope.select_unoffered(&releases, channel, rolling_tag))
             };
             let Some(release) = selected else {
                 break (None, Vec::new());
             };
             let id = release.id.unwrap();
+            if let Some(assets) = excluded.remove(&id) {
+                break (Some(release), assets);
+            }
             let assets = self.release_assets_at(&api_repository, id, None).await?;
             if selected_id.is_none()
+                && !exhausted
                 && release.assets.is_empty()
-                && !excluded.contains(&id)
                 && !scope.offerable_inventory(&release.tag_name, &assets)
             {
-                excluded.insert(id);
+                excluded.insert(id, assets);
                 continue;
             }
             break (Some(release), assets);
@@ -1095,6 +1109,33 @@ mod tests {
         assert_eq!(
             scope
                 .select(&releases, ReleaseChannel::Stable, None, inline)
+                .unwrap()
+                .id,
+            Some(3)
+        );
+        // A partial inventory is never preferred as explicitly permitted: the
+        // newest offerable release (v3.0, named by a permit but without a
+        // provider digest) is preferred over the digest-permitted v2.0 only
+        // while v2.0's inventory is incomplete.
+        let partial = [
+            serde_json::from_value::<GithubRelease>(serde_json::json!({
+                "id":3,"tag_name":"v3.0","draft":false,"prerelease":false,
+                "assets":[{"id":3,"name":"game-linux-x64.zip","size":1,
+                           "browser_download_url":"unused","digest":null}]
+            }))
+            .unwrap(),
+            release(2, "v2.0", false, "game-linux-x64.zip"),
+        ];
+        assert_eq!(
+            scope
+                .select(&partial, ReleaseChannel::Stable, None, |_| true)
+                .unwrap()
+                .id,
+            Some(2)
+        );
+        assert_eq!(
+            scope
+                .select(&partial, ReleaseChannel::Stable, None, |r| r.id != Some(2))
                 .unwrap()
                 .id,
             Some(3)

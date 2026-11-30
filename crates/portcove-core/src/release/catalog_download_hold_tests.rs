@@ -847,3 +847,53 @@ async fn the_live_window_reads_on_until_it_holds_enough_choosable_releases() {
     let paths = requests.try_iter().collect::<Vec<_>>();
     assert!(paths[1].contains("page=2"), "{}", paths[1]);
 }
+
+#[tokio::test]
+async fn extra_asset_reads_for_unknown_inventories_stop_at_their_bound() {
+    // Six releases whose inline asset lists are omitted and whose own reads
+    // hold only source archives: Core reads three, then keeps the newest
+    // unheld release to explain instead of reading on.
+    let restrictions = unrelated_hold();
+    let history = serde_json::to_string(
+        &(1..=6)
+            .rev()
+            .map(|id| {
+                json!({"id":id,"tag_name":format!("v{id}"),"draft":false,"prerelease":false,
+                    "published_at":null,"assets":[]})
+            })
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    let source = |id: u64| {
+        json!([{"id":id * 100,"name":"source.tar.gz","size":1,"digest":digest(id * 100),
+            "browser_download_url":
+                format!("https://github.com/owner/game/releases/download/v{id}/source.tar.gz")}])
+        .to_string()
+    };
+    // `serve_http` fails the join unless exactly these requests arrive.
+    let (root, requests, server) = serve_http(vec![
+        response(&history),
+        response(&source(6)),
+        response(&source(5)),
+        response(&source(4)),
+    ]);
+    let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+    let (candidates, _, _, selected) = provider
+        .catalog_download_options_window(
+            ("owner/game", None),
+            None,
+            ReleaseChannel::Stable,
+            None,
+            scope(Some(&restrictions), WINDOWS),
+            0,
+        )
+        .await
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(selected, Some(6));
+    assert_eq!(candidates.len(), 1);
+    assert_eq!(
+        requests.try_iter().count(),
+        1 + MAX_UNKNOWN_INVENTORY_EXCLUSIONS
+    );
+}
