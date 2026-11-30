@@ -179,7 +179,7 @@ impl ObjectTransport {
             .lock()
             .unwrap()
             .iter()
-            .filter(|url| url.contains("/objects/sha256/"))
+            .filter(|url| url.contains("objects/sha256/"))
             .cloned()
             .collect()
     }
@@ -201,7 +201,7 @@ impl tough::Transport for ObjectTransport {
         url: Url,
     ) -> std::result::Result<tough::TransportStream, tough::TransportError> {
         self.reads.lock().unwrap().push(url.to_string());
-        if self.stall && url.as_str().contains("/objects/sha256/") {
+        if self.stall && url.as_str().contains("objects/sha256/") {
             self.stalled.notify_one();
             std::future::pending::<()>().await;
         }
