@@ -34392,6 +34392,10 @@
           "code": {
             "$ref": "#/$defs/ListingManifestFailure"
           },
+          "compact_fallback": {
+            "description": "Whether compact still delivered at this attempt, so catalog updates\nkeep arriving through it. Always `false` for a refusal of an acquired\nmanifest generation during admission, which never falls back.",
+            "type": "boolean"
+          },
           "reason": {
             "type": "string"
           }
@@ -34399,7 +34403,8 @@
         "required": [
           "code",
           "reason",
-          "attempted_at"
+          "attempted_at",
+          "compact_fallback"
         ],
         "type": "object"
       },
@@ -42304,6 +42309,11 @@
             "type": "string"
           },
           {
+            "const": "requires_newer_portcove",
+            "description": "Authenticated listings need a newer Portcove: a newer listing format,\nor a chunked manifest this release refuses as `update_required`.",
+            "type": "string"
+          },
+          {
             "const": "not_configured",
             "description": "This build appoints no official catalog location.",
             "type": "string"
@@ -42420,6 +42430,10 @@
           "code": {
             "$ref": "#/$defs/ListingManifestFailure"
           },
+          "compact_fallback": {
+            "description": "Whether compact still delivered at this attempt, so catalog updates\nkeep arriving through it. Always `false` for a refusal of an acquired\nmanifest generation during admission, which never falls back.",
+            "type": "boolean"
+          },
           "reason": {
             "type": "string"
           }
@@ -42427,7 +42441,8 @@
         "required": [
           "code",
           "reason",
-          "attempted_at"
+          "attempted_at",
+          "compact_fallback"
         ],
         "type": "object"
       },
@@ -42530,7 +42545,7 @@
             "type": "null"
           }
         ],
-        "description": "What the location served, when `outcome` is `unavailable`."
+        "description": "What the location served, when `outcome` is `unavailable`. A\n`refreshed` outcome carries `requires_newer_portcove` when definitions\nrefreshed but the published listings need a newer Portcove."
       },
       "status": {
         "anyOf": [

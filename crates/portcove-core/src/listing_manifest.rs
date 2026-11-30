@@ -115,6 +115,9 @@ impl ListingManifestFailure {
             .get(FAILURE_DETAIL)
             .and_then(|code| Self::parse(code))
             .unwrap_or(match error.code {
+                _ if crate::catalog::listings::requires_newer_listing_reader(error) => {
+                    Self::UpdateRequired
+                }
                 ErrorCode::Unsupported => Self::Unsupported,
                 ErrorCode::Network => Self::Incomplete,
                 _ => Self::Verification,
@@ -137,6 +140,10 @@ pub struct ListingManifestAttempt {
     pub code: ListingManifestFailure,
     pub reason: String,
     pub attempted_at: String,
+    /// Whether compact still delivered at this attempt, so catalog updates
+    /// keep arriving through it. Always `false` for a refusal of an acquired
+    /// manifest generation during admission, which never falls back.
+    pub compact_fallback: bool,
 }
 
 pub(crate) fn failure(code: ListingManifestFailure, message: impl Into<String>) -> PortcoveError {
@@ -145,9 +152,9 @@ pub(crate) fn failure(code: ListingManifestFailure, message: impl Into<String>) 
             PortcoveError::network(message)
         }
         ListingManifestFailure::Verification => PortcoveError::verification(message),
-        ListingManifestFailure::Unsupported | ListingManifestFailure::UpdateRequired => {
-            PortcoveError::unsupported(message)
-        }
+        ListingManifestFailure::Unsupported => PortcoveError::unsupported(message),
+        ListingManifestFailure::UpdateRequired => PortcoveError::unsupported(message)
+            .with_known_cause(crate::failure::KnownFailureCause::NewerListingFormat),
     };
     error.detail(FAILURE_DETAIL, code.as_str())
 }
@@ -230,12 +237,8 @@ fn digest(bytes: &[u8]) -> String {
 /// The listing format, element budget and every carrier bound are checked
 /// before any object is fetched (design 3.6 step 4).
 fn check_plan(manifest: &Manifest) -> Result<()> {
-    if manifest.listing_format > crate::catalog::listings::MAX_LISTING_FORMAT {
-        return Err(failure(
-            ListingManifestFailure::UpdateRequired,
-            "update Portcove to receive catalog updates: the listing manifest uses a newer listing format",
-        ));
-    }
+    crate::catalog::listings::require_supported_listing_format(u64::from(manifest.listing_format))
+        .map_err(tagged)?;
     let charge = manifest
         .stream(Stream::Descriptive)
         .records
@@ -905,22 +908,24 @@ pub(super) fn refusal(error: &PortcoveError) -> (ListingManifestFailure, String)
 pub(super) fn write_refusal(
     connection: &Connection,
     (code, reason): &(ListingManifestFailure, String),
+    compact_fallback: bool,
 ) -> Result<()> {
     connection.execute(
-        "INSERT INTO listing_manifest_attempt(singleton,code,reason,attempted_at) VALUES(1,?1,?2,?3)
+        "INSERT INTO listing_manifest_attempt(singleton,code,reason,attempted_at,compact_fallback)
+         VALUES(1,?1,?2,?3,?4)
          ON CONFLICT(singleton) DO UPDATE SET code=excluded.code,reason=excluded.reason,
-             attempted_at=excluded.attempted_at",
-        params![code.as_str(), reason, Library::now()],
+             attempted_at=excluded.attempted_at,compact_fallback=excluded.compact_fallback",
+        params![code.as_str(), reason, Library::now(), compact_fallback],
     )?;
     Ok(())
 }
 
 /// Record a refusal for `catalog listing-status`. Best effort: a recording
 /// failure never replaces the refusal.
-pub(super) fn record_failure(library: &Library, error: &PortcoveError) {
+pub(super) fn record_failure(library: &Library, error: &PortcoveError, compact_fallback: bool) {
     let recorded = library
         .connection()
-        .and_then(|connection| write_refusal(&connection, &refusal(error)));
+        .and_then(|connection| write_refusal(&connection, &refusal(error), compact_fallback));
     if let Err(recording) = recorded {
         tracing::info!(error = %recording.message, "listing manifest refusal was not recorded");
     }
@@ -930,14 +935,14 @@ pub(super) fn last_failure(connection: &Connection) -> Result<Option<ListingMani
     if !table_exists(connection)? {
         return Ok(None);
     }
-    let row: Option<(String, String, i64)> = connection
+    let row: Option<(String, String, i64, bool)> = connection
         .query_row(
-            "SELECT code, reason, attempted_at FROM listing_manifest_attempt WHERE singleton=1",
+            "SELECT code, reason, attempted_at, compact_fallback FROM listing_manifest_attempt WHERE singleton=1",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .optional()?;
-    row.map(|(code, reason, attempted_at)| {
+    row.map(|(code, reason, attempted_at, compact_fallback)| {
         let code = ListingManifestFailure::parse(&code)
             .ok_or_else(|| PortcoveError::state("invalid stored listing manifest refusal"))?;
         let attempted_at = time::OffsetDateTime::from_unix_timestamp(attempted_at)
@@ -951,6 +956,7 @@ pub(super) fn last_failure(connection: &Connection) -> Result<Option<ListingMani
             code,
             reason,
             attempted_at,
+            compact_fallback,
         })
     })
     .transpose()
@@ -1010,5 +1016,29 @@ pub(crate) fn verify(connection: &Connection) -> Result<()> {
         connection,
         "listing_manifest_attempt",
         &["singleton", "code", "reason", "attempted_at"],
+    )
+}
+
+/// Schema 82: whether the compact carrier was still published when the
+/// manifest was refused, so status copy can say updates still arrive.
+pub(crate) fn migrate_compact_fallback(transaction: &rusqlite::Transaction<'_>) -> Result<()> {
+    transaction.execute_batch(
+        "ALTER TABLE listing_manifest_attempt ADD COLUMN compact_fallback INTEGER NOT NULL
+            DEFAULT 0 CHECK(compact_fallback IN (0,1));",
+    )?;
+    verify_compact_fallback(transaction)
+}
+
+pub(crate) fn verify_compact_fallback(connection: &Connection) -> Result<()> {
+    crate::database::require_columns(
+        connection,
+        "listing_manifest_attempt",
+        &[
+            "singleton",
+            "code",
+            "reason",
+            "attempted_at",
+            "compact_fallback",
+        ],
     )
 }

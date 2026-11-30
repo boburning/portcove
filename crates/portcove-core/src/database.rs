@@ -14,7 +14,7 @@ use crate::{PortcoveError, Result};
 mod concurrency_tests;
 
 // The native release source recipe reads this declaration as a literal.
-pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 81;
+pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 82;
 pub(crate) const SETTINGS_ACTIVATION_WRITER_SCHEMA_VERSION: i64 = 71;
 
 struct Migration {
@@ -510,6 +510,12 @@ const MIGRATIONS: &[Migration] = &[
         name: "chunked listing manifest cache and selection",
         apply: crate::definition_repository::publisher_policy::listing_delivery::manifest::migrate,
         verify: crate::definition_repository::publisher_policy::listing_delivery::manifest::verify,
+    },
+    Migration {
+        version: 82,
+        name: "listing manifest refusal compact fallback",
+        apply: crate::definition_repository::publisher_policy::listing_delivery::manifest::migrate_compact_fallback,
+        verify: crate::definition_repository::publisher_policy::listing_delivery::manifest::verify_compact_fallback,
     },
 ];
 
@@ -4680,6 +4686,7 @@ mod tests {
         schema_78: 78,
         schema_79: 79,
         schema_80: 80,
+        schema_81: 81,
     }
 
     #[test]

@@ -613,12 +613,7 @@ mod projection_tests {
 /// first and the result is a typed "unsupported", not a row parse error.
 #[derive(Deserialize)]
 struct FormatProbe {
-    directory: FormatProbeDirectory,
-}
-
-#[derive(Deserialize)]
-struct FormatProbeDirectory {
-    format_version: u32,
+    directory: crate::catalog::listings::ListingFormatProbe,
 }
 
 fn require_known_format(bytes: &[u8]) -> Result<()> {
@@ -627,13 +622,7 @@ fn require_known_format(bytes: &[u8]) -> Result<()> {
     let Ok(probe) = serde_json::from_slice::<FormatProbe>(bytes) else {
         return Ok(());
     };
-    if probe.directory.format_version > crate::catalog::listings::MAX_LISTING_FORMAT {
-        return Err(PortcoveError::unsupported(format!(
-            "listing format {} is not supported",
-            probe.directory.format_version
-        )));
-    }
-    Ok(())
+    crate::catalog::listings::require_supported_listing_format(probe.directory.format_version)
 }
 
 impl ListingDeliveryDocument {
@@ -1267,11 +1256,11 @@ impl Library {
         let result = self.admit_listings(candidate, publish);
         if let Err(error) = &result {
             if matches!(candidate.proof, ListingAdmissionProof::Manifest(_)) {
-                manifest::record_failure(self, error);
+                manifest::record_failure(self, error, false);
             } else if let Some(refusal) = &candidate.manifest_refusal
                 && let Err(recording) = self
                     .connection()
-                    .and_then(|connection| manifest::write_refusal(&connection, refusal))
+                    .and_then(|connection| manifest::write_refusal(&connection, refusal, true))
             {
                 tracing::info!(error = %recording.message, "listing manifest refusal was not recorded");
             }
@@ -1387,7 +1376,7 @@ impl Library {
             // An adopted compact or legacy generation supersedes an earlier
             // manifest refusal, unless this candidate is the fallback from one.
             match &candidate.manifest_refusal {
-                Some(refusal) => manifest::write_refusal(&transaction, refusal)?,
+                Some(refusal) => manifest::write_refusal(&transaction, refusal, true)?,
                 None => {
                     transaction.execute("DELETE FROM listing_manifest_attempt", [])?;
                 }
@@ -1582,13 +1571,13 @@ async fn acquire_listings(
                         .unwrap_or_else(|_| Err(acquisition_timeout()));
                 match &mut candidate {
                     Ok(candidate) => candidate.manifest_refusal = Some(manifest::refusal(&error)),
-                    Err(_) => manifest::record_failure(library, &error),
+                    Err(_) => manifest::record_failure(library, &error, true),
                 }
                 return candidate;
             }
             Err(error) => {
                 // The refusal changes no listing state or floor (step 8).
-                manifest::record_failure(library, &error);
+                manifest::record_failure(library, &error, compact_named(repository));
                 return Err(error);
             }
         }

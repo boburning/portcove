@@ -149,7 +149,21 @@ the field. From the first release containing #9653, a reader refuses a newer
 listing format as unsupported ("listing format N is not supported") before it
 decodes any row, so a format that adds row fields cannot surface as a row parse
 error. Earlier readers decode rows first, so such a format reaches them as a
-parse error (Preview 22 with format 22, for example). Listing formats and bounds by released reader (from each tag's
+parse error (Preview 22 with format 22, for example). One gate,
+`require_supported_listing_format`, serves delivered, bundled and inspected
+directories and the manifest's `listing_format`. From the first release
+containing #9655, the refusal has these parts:
+
+- the details `listing_format` and `supported_listing_format`;
+- a "These catalog listings use a newer format. Update Portcove to read them"
+  explanation (`listing_format_newer`) for manual refresh and
+  `catalog inspect-listings`;
+- the serving state `requires_newer_portcove` for automatic refresh, which
+  replaces `verification_failed`. It is reported even when known definitions
+  refresh in the same check, and Desktop shows update copy for it rather than
+  "verified".
+
+A manifest `update_required` refusal is presented the same way. Listing formats and bounds by released reader (from each tag's
 `types.rs`, `listing_delivery.rs` and `portcove-listing-carrier`):
 
 | Released reader                                             | Listing formats | Compact carrier | Legacy target | Compact decoded, record | Entry count                |
@@ -1126,13 +1140,18 @@ before a publisher may depend on it.
   manifest is adopted or refused. A compact or legacy adoption clears the
   record. The exception is a compact fallback from an `update_required`
   manifest, which keeps that refusal, because compact still delivers until
-  the publisher drops it.
+  the publisher drops it. The record's `compact_fallback` says whether compact
+  was still published at that attempt; a refusal of an acquired manifest
+  generation during admission records `false`. `catalog listing-status` says updates
+  are "still arriving" only while it is true. A stored compact selection that
+  is no longer published does not count.
 - **Storage.** Library schema 81 adds `catalog_object`,
   `listing_manifest_selection` and `listing_manifest_attempt`. The migration is
   additive, and older executables refuse the newer library rather than lose the
   selection. The tables' `CHECK` constraints freeze this reader generation's
   object, manifest and assembled-document bounds. A later generation that
-  raises them must rebuild those tables in its own migration.
+  raises them must rebuild those tables in its own migration. Schema 82 adds
+  `listing_manifest_attempt.compact_fallback`.
 
 The manifest carries `listing_format`, the listing directory format of its
 descriptive records, because a compact body states the format in its directory

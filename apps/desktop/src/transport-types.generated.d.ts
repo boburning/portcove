@@ -1112,7 +1112,14 @@ export type ProviderAutoUpdateOutcome =
 export type OfficialCatalogAutomaticOutcome =
   "turned_off" | "not_configured" | "already_running" | "unavailable" | "refreshed";
 export type DefinitionDeliveryServing =
-  "verified" | "not_served" | "incomplete" | "unreachable" | "expired" | "verification_failed" | "not_configured";
+  | "verified"
+  | "not_served"
+  | "incomplete"
+  | "unreachable"
+  | "expired"
+  | "verification_failed"
+  | "requires_newer_portcove"
+  | "not_configured";
 /**
  * Versioned best-effort progress envelope. Durable activity history remains
  * authoritative after reconnect or restart.
@@ -6469,6 +6476,12 @@ export interface ListingManifestStatus {
 export interface ListingManifestAttempt {
   attempted_at: string;
   code: ListingManifestFailure;
+  /**
+   * Whether compact still delivered at this attempt, so catalog updates
+   * keep arriving through it. Always `false` for a refusal of an acquired
+   * manifest generation during admission, which never falls back.
+   */
+  compact_fallback: boolean;
   reason: string;
   [k: string]: unknown;
 }
@@ -6944,7 +6957,9 @@ export interface FileNotice {
 export interface OutputOfficialCatalogAutomaticRefresh {
   outcome: OfficialCatalogAutomaticOutcome;
   /**
-   * What the location served, when `outcome` is `unavailable`.
+   * What the location served, when `outcome` is `unavailable`. A
+   * `refreshed` outcome carries `requires_newer_portcove` when definitions
+   * refreshed but the published listings need a newer Portcove.
    */
   serving: DefinitionDeliveryServing | null;
   /**

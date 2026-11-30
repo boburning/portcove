@@ -666,7 +666,7 @@ fn listing_status(value: &portcove_core::ListingDeliveryStatus) -> String {
         if let Some(failure) = &manifest.last_failure {
             if failure.code == portcove_core::ListingManifestFailure::UpdateRequired {
                 // Compact may still deliver while a newer format is published.
-                text.push_str(if value.selected && !manifest.selected {
+                text.push_str(if failure.compact_fallback {
                     "\nCatalog updates are still arriving. Update Portcove to keep receiving them."
                 } else {
                     "\nUpdate Portcove to receive catalog updates."
@@ -707,13 +707,20 @@ mod listing_status_tests {
                 reason: "update Portcove to receive catalog updates: unsupported required feature"
                     .into(),
                 attempted_at: "2026-11-30T00:00:00Z".into(),
+                compact_fallback: true,
             }),
         });
         assert_eq!(
             super::listing_status(&status),
             "Listing revision: Some(3); selected: true; entries: 2\nCatalog updates are still arriving. Update Portcove to keep receiving them."
         );
-        status.selected = false;
+        // A stored compact selection that is no longer published is not a
+        // delivery: only Core's record of the attempt decides.
+        if let Some(manifest) = &mut status.listing_manifest
+            && let Some(failure) = &mut manifest.last_failure
+        {
+            failure.compact_fallback = false;
+        }
         assert!(
             super::listing_status(&status)
                 .ends_with("\nUpdate Portcove to receive catalog updates.")

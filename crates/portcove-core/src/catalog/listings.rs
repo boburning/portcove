@@ -34,6 +34,38 @@ pub(crate) const OBSERVED_PROJECT_COVER_LISTING_FORMAT: u32 = 20;
 pub(crate) const PROJECT_POPULARITY_LISTING_FORMAT: u32 = 22;
 pub(crate) const UPSTREAM_MOD_SUPPORT_LISTING_FORMAT: u32 = 23;
 pub(crate) const MAX_LISTING_FORMAT: u32 = UPSTREAM_MOD_SUPPORT_LISTING_FORMAT;
+
+/// Only a listing document's format, read before any row decodes strictly.
+#[derive(serde::Deserialize)]
+pub(crate) struct ListingFormatProbe {
+    pub(crate) format_version: u64,
+}
+
+/// The one listing format gate for every reader: bundled, delivered and
+/// inspected directories, and the chunked manifest's assembled generation. A
+/// newer format needs a newer Portcove; it is not a damaged publication.
+pub(crate) fn require_supported_listing_format(format_version: u64) -> Result<()> {
+    if (1..=u64::from(MAX_LISTING_FORMAT)).contains(&format_version) {
+        return Ok(());
+    }
+    let error =
+        PortcoveError::unsupported(format!("listing format {format_version} is not supported"))
+            .detail("listing_format", format_version.to_string())
+            .detail("supported_listing_format", MAX_LISTING_FORMAT.to_string());
+    Err(if format_version > u64::from(MAX_LISTING_FORMAT) {
+        error.with_known_cause(crate::failure::KnownFailureCause::NewerListingFormat)
+    } else {
+        error
+    })
+}
+
+/// Whether a refusal means only that this Portcove is too old to read it.
+pub(crate) fn requires_newer_listing_reader(error: &PortcoveError) -> bool {
+    matches!(
+        error.known_cause(),
+        Some(crate::failure::KnownFailureCause::NewerListingFormat)
+    )
+}
 const MAX_OBSERVED_REPOSITORY_ID: u64 = 9_007_199_254_740_991;
 
 /// A GitHub `owner/name`, each part 1 to 100 safe characters.
@@ -496,6 +528,11 @@ impl CatalogListingDocument {
     /// with the binary itself, so no byte ceiling applies to it. Strict
     /// duplicate-key parsing and record validation still do.
     fn from_trusted_text(content: &str) -> Result<Self> {
+        // The format decides before rows decode strictly: a newer format may
+        // add row fields this reader refuses.
+        if let Ok(probe) = serde_json::from_str::<ListingFormatProbe>(content) {
+            require_supported_listing_format(probe.format_version)?;
+        }
         let _: crate::definition_entry::strict_json::UniqueValue = serde_json::from_str(content)?;
         let document: Self = serde_json::from_str(content)?;
         document.validate()?;
@@ -511,12 +548,7 @@ impl CatalogListingDocument {
     }
 
     fn validate_identity_set(&self) -> Result<()> {
-        if !matches!(self.format_version, 1..=MAX_LISTING_FORMAT) {
-            return Err(PortcoveError::unsupported(format!(
-                "listing format {} is not supported",
-                self.format_version
-            )));
-        }
+        require_supported_listing_format(u64::from(self.format_version))?;
         for listing in &self.listings {
             if let Some(artwork) = &listing.artwork
                 && let Some(repository_id) = artwork.observed_github_repository_id

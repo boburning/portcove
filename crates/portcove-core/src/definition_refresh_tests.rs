@@ -953,6 +953,21 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
             serde_json::to_vec(&document).unwrap(),
         );
     }
+    // Published listings need a newer Portcove. That stays visible while the
+    // known definitions are admitted and then replay as verified.
+    targets.insert(
+        policy::listing_delivery::TARGET.into(),
+        serde_json::to_vec(&serde_json::json!({
+            "listing_delivery_schema": 1,
+            "revision": 1,
+            "withdrawn_ids": [],
+            "directory": {
+                "format_version": crate::catalog::listings::MAX_LISTING_FORMAT + 1,
+                "listings": [{"id": "newer-listing", "future_field": true}],
+            },
+        }))
+        .unwrap(),
+    );
     // An authenticated but unknown policy target cannot make a new ID known.
     targets.insert(
         "policy/official/unlisted-scheduled-fixture.json".into(),
@@ -1000,8 +1015,13 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
     )
     .await
     .unwrap();
-    // No descriptive target in this fixture. Known definitions can still be admitted.
+    // The descriptive target needs a newer Portcove. Known definitions are
+    // still admitted, and the result says the listings need an update.
     assert_eq!(first.outcome, Outcome::Refreshed);
+    assert_eq!(
+        first.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
+    );
     let selections = ids.map(|id| {
         library
             .definition_selection_status_for("official", id)
@@ -1048,6 +1068,10 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
     .await
     .unwrap();
     assert_eq!(replay.outcome, Outcome::Refreshed);
+    assert_eq!(
+        replay.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
+    );
     assert_eq!(library.activities(10).unwrap().len(), activities);
     assert_eq!(
         ids.map(|id| library
