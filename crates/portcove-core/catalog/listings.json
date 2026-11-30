@@ -83821,6 +83821,36 @@
       "availability": "unknown"
     },
     {
+      "id": "magicbeandev-longshot",
+      "project_url": "https://git.magicbean.dev/MagicBeanDev/Longshot",
+      "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Longshot",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-ocarina-of-time",
+        "evidence_urls": [
+          "https://git.magicbean.dev/MagicBeanDev/Longshot/src/commit/e6a71a1d18deb3657db09a9faf9c620e87b455dc/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://git.magicbean.dev/MagicBeanDev/Longshot/src/commit/e6a71a1d18deb3657db09a9faf9c620e87b455dc/README.md"
+            ]
+          }
+        ]
+      },
+      "summary": "A continuation of Hookshot that builds a native PC version from your own copy of the Switch 2 remake.",
+      "listed_at": "2026-11-30",
+      "original_game_title": "The Legend of Zelda: Ocarina of Time",
+      "issue_number": 6524,
+      "setup_url": "https://git.magicbean.dev/MagicBeanDev/Longshot/src/commit/e6a71a1d18deb3657db09a9faf9c620e87b455dc/README.md",
+      "release_url": "https://git.magicbean.dev/MagicBeanDev/Longshot/releases",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "magiciansquest-recomp-waifoof-magician-s-quest-mysterious-times",
       "name": "Magician's Quest: Mysterious Times — MagiciansQuest-Recomp (waifoof)",
       "original_game_title": "Magician's Quest: Mysterious Times",
@@ -102509,6 +102539,37 @@
         "game_slug": "streets-of-rage",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "ot-switch2-rekarina",
+      "project_url": "https://git.rekarina.dev/rekarina/rekarina",
+      "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Rekarina",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-ocarina-of-time",
+        "evidence_urls": [
+          "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/docs/oot-architecture.md"
+        ],
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/README.md",
+              "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/docs/oot-architecture.md"
+            ]
+          }
+        ]
+      },
+      "summary": "A native recompilation built on your PC from your own copy of the Switch 2 remake.",
+      "listed_at": "2026-11-30",
+      "original_game_title": "The Legend of Zelda: Ocarina of Time",
+      "issue_number": 8647,
+      "setup_url": "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/README.md",
+      "release_url": "https://git.rekarina.dev/rekarina/rekarina/releases",
       "platforms": [],
       "availability": "unknown"
     },
@@ -150110,6 +150171,36 @@
         "game_slug": "trials-hd",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "triforce-oot-switch2",
+      "project_url": "https://git.triforceproject.com/triforce/source",
+      "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Triforce",
+      "original_game": {
+        "format_version": 1,
+        "id": "the-legend-of-zelda-ocarina-of-time",
+        "evidence_urls": [
+          "https://git.triforceproject.com/triforce/source/src/commit/8cb23131f9117bb6dd358d7cfcbb206eafea0010/readme.md"
+        ],
+        "source_editions": [
+          {
+            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+            "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+            "system": "nintendo-switch-2",
+            "evidence_urls": [
+              "https://git.triforceproject.com/triforce/source/src/commit/8cb23131f9117bb6dd358d7cfcbb206eafea0010/readme.md"
+            ]
+          }
+        ]
+      },
+      "summary": "A native port derived from Hookshot that continues NX2navi and builds from your own copy of the Switch 2 remake.",
+      "listed_at": "2026-11-30",
+      "original_game_title": "The Legend of Zelda: Ocarina of Time",
+      "issue_number": 6535,
+      "setup_url": "https://git.triforceproject.com/triforce/source/src/commit/8cb23131f9117bb6dd358d7cfcbb206eafea0010/readme.md",
+      "release_url": "https://git.triforceproject.com/triforce/downloads/releases",
       "platforms": [],
       "availability": "unknown"
     },
