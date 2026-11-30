@@ -51,6 +51,7 @@ import {
   type NameClassifier,
 } from "./listing-package-facts.mts";
 import {
+  acceptedWorkerCheckpoint,
   authoredSourceProblem,
   batchAllowlist,
   batchBranchPrefix,
@@ -2730,10 +2731,12 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   assert.match(workflow.jobs.combine!.if!, /needs\.inspect\.result == 'success'/u);
   assert.doesNotMatch(text, /maxIdentities|maxBytes|cadence-hours|reproductionBudget/u);
   // A dry run never saves the worker state.
-  const save = workflow.jobs.decide!.steps.find((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+  const checkpoints = workflow.jobs.decide!.steps.filter((step) =>
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
-  assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
+  assert.equal(checkpoints.length, 2);
+  for (const save of checkpoints)
+    assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
   // The merge reads commit statuses for the guarded route (U2) and checks
   // the batch composed onto the current main (D3).
   assert.equal(workflow.jobs.merge!.permissions!.statuses, "read");
@@ -4467,12 +4470,44 @@ void test("the decide job withholds refused identities and re-checks the batch b
   assert.equal(ready.if, "needs.combine.result == 'success'");
   const save = steps.find(
     (step) =>
-      step.with?.key?.startsWith("listing-facts-batch-v2-") &&
+      step.with?.name?.startsWith("listing-facts-worker-checkpoint-") &&
       step.if?.includes("steps.effective.outputs.material == 'false'"),
   );
   assert.match(save?.if ?? "", /needs\.combine\.result == 'success'/u);
   assert.equal(ready.env!.MATERIAL, "${{ steps.effective.outputs.material }}");
   assert.match(ready.env!.REPRODUCE!, /steps\.withhold\.outcome == 'failure' && 'failure'/u);
+});
+
+void test("worker checkpoint recovery distinguishes committed proposals from handoffs", () => {
+  const open = { name: "Open the batch pull request", conclusion: "success" };
+  const upload = { name: "Retain the accepted worker checkpoint", conclusion: "failure" };
+  const noChange = { name: "Retain the accepted no-change checkpoint", conclusion: "success" };
+  const legacy = {
+    name: "Persist the run history of a transient reproduction",
+    conclusion: "success",
+  };
+  assert.equal(
+    acceptedWorkerCheckpoint([
+      {
+        name: "decide",
+        steps: [{ name: "Hand the worker state to delivery", conclusion: "success" }],
+      },
+    ]),
+    undefined,
+  );
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open, upload] }]), "accepted");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open] }]), "legacy-delivery");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [upload] }]), undefined);
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [legacy] }]), "legacy-cache");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [noChange] }]), "accepted");
+  assert.throws(
+    () =>
+      acceptedWorkerCheckpoint([
+        { name: "decide", steps: [noChange] },
+        { name: "deliver", steps: [open, upload] },
+      ]),
+    /conflicting accepted checkpoints/u,
+  );
 });
 
 void test("repeat refusals wait behind other entries, and an unbuilt withheld batch is its own stop (#1422 2)", () => {

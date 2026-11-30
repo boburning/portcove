@@ -3599,6 +3599,238 @@ async function findPriorBatchStop() {
   );
 }
 
+function parseWorkerHistory(bytes: string): RunRecord[] {
+  const parsed: unknown = JSON.parse(bytes);
+  if (
+    !Array.isArray(parsed) ||
+    parsed.some(
+      (item) =>
+        !isRecord(item) ||
+        typeof item.run_id !== "string" ||
+        !/^\d+$/u.test(item.run_id) ||
+        typeof item.versions !== "string" ||
+        (item.versions !== "unknown" && !ruleVersions.test(item.versions)),
+    )
+  )
+    throw new Error("The retained listing batch history has unreadable rule versions.");
+  return parsed as RunRecord[];
+}
+
+function readWorkerHistory(file: string): RunRecord[] {
+  return existsSync(file) ? parseWorkerHistory(readFileSync(file, "utf8")) : [];
+}
+
+const workerCheckpointSteps = {
+  accepted: [
+    "Retain the accepted worker checkpoint",
+    "Retain the accepted no-change checkpoint",
+    "Retain the accepted transient checkpoint",
+  ],
+  legacy: [
+    "Persist the worker state and run history of a run with nothing to propose",
+    "Persist the run history of a transient reproduction",
+  ],
+};
+
+export function acceptedWorkerCheckpoint(jobs: readonly unknown[]) {
+  const matches: ("accepted" | "legacy-delivery" | "legacy-cache")[] = [];
+  for (const job of jobs) {
+    if (!isRecord(job) || (job.name !== "deliver" && job.name !== "decide")) continue;
+    if (!Array.isArray(job.steps))
+      throw new Error("The listing worker has unreadable checkpoint steps.");
+    const steps = job.steps.filter(isRecord);
+    const succeeded = (name: string) =>
+      steps.some((step) => step.name === name && step.conclusion === "success");
+    if (job.name === "deliver") {
+      if (!succeeded("Open the batch pull request")) continue;
+      // An opened proposal requires its checkpoint even if the upload failed.
+      matches.push(
+        steps.some((step) => step.name === workerCheckpointSteps.accepted[0])
+          ? "accepted"
+          : "legacy-delivery",
+      );
+    } else if (workerCheckpointSteps.accepted.slice(1).some(succeeded)) {
+      matches.push("accepted");
+    } else if (workerCheckpointSteps.legacy.some(succeeded)) {
+      matches.push("legacy-cache");
+    }
+  }
+  if (matches.length > 1)
+    throw new Error("The listing worker has conflicting accepted checkpoints.");
+  return matches[0];
+}
+
+/** Find the checkpoint from the completed attempt, even if a later job failed. */
+async function workerCheckpointAttempt(
+  repo: string,
+  runId: string,
+  attempt: number,
+  credential: string,
+) {
+  const actions = `https://api.github.com/repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs`;
+  const getPage = (page: number) => githubJson(`${actions}?per_page=100&page=${page}`, credential);
+  const first = await getPage(1);
+  if (
+    !isRecord(first) ||
+    typeof first.total_count !== "number" ||
+    !Number.isSafeInteger(first.total_count) ||
+    first.total_count < 0 ||
+    first.total_count > 600
+  )
+    throw new Error(`Run ${runId} attempt ${attempt} has an incomplete job inventory.`);
+  const pages = [
+    first,
+    ...(await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(first.total_count / 100) - 1) }, (_, index) =>
+        getPage(index + 2),
+      ),
+    )),
+  ];
+  const jobs = pages.flatMap((page) => {
+    if (!isRecord(page) || page.total_count !== first.total_count || !Array.isArray(page.jobs))
+      throw new Error(`Run ${runId} attempt ${attempt} changed during job inventory.`);
+    return page.jobs as unknown[];
+  });
+  const ids = new Set(jobs.map((job) => isRecord(job) && job.id));
+  if (
+    jobs.length !== first.total_count ||
+    ids.size !== jobs.length ||
+    [...ids].some((id) => typeof id !== "number" || !Number.isSafeInteger(id))
+  )
+    throw new Error(`Run ${runId} attempt ${attempt} has missing or duplicate jobs.`);
+  return acceptedWorkerCheckpoint(jobs);
+}
+
+async function restoreWorkerCheckpoint(
+  base: string,
+  runId: string,
+  attempt: number,
+  state: string,
+  history: string,
+  cacheKey: string | undefined,
+) {
+  const repo = repository();
+  const credential = token();
+  if (!credential)
+    throw new Error("Reading accepted worker checkpoints requires the workflow token.");
+  const route = `https://api.github.com/repos/${repo}/actions`;
+  const current = await githubJson(`${route}/runs/${runId}`, credential);
+  const runs = await githubJson(
+    `${route}/workflows/listing-facts-batch.yml/runs?per_page=30`,
+    credential,
+  );
+  if (
+    !retainedInspectionRun(current, repo) ||
+    !isRecord(current) ||
+    current.head_sha !== base ||
+    String(current.id) !== runId ||
+    current.run_attempt !== attempt ||
+    typeof current.run_number !== "number" ||
+    !Number.isSafeInteger(current.run_number) ||
+    !isRecord(runs) ||
+    !Array.isArray(runs.workflow_runs)
+  )
+    throw new Error("The listing worker cannot authenticate its checkpoint run inventory.");
+  const byNumber = new Map<number, Record<string, unknown>>();
+  for (const run of runs.workflow_runs as unknown[]) {
+    if (
+      !isRecord(run) ||
+      typeof run.run_number !== "number" ||
+      !Number.isSafeInteger(run.run_number) ||
+      byNumber.has(run.run_number)
+    )
+      throw new Error("The listing worker run inventory has missing or duplicate identities.");
+    byNumber.set(run.run_number, run);
+  }
+  const provenance = currentFacts(base).provenance;
+  for (let number = current.run_number; number > Math.max(0, current.run_number - 30); number--) {
+    const run = number === current.run_number ? current : byNumber.get(number);
+    if (!run)
+      throw new Error(`Listing worker run ${number} is missing from the checkpoint inventory.`);
+    if (!retainedInspectionRun(run, repo)) continue;
+    if (number !== current.run_number && run.status !== "completed")
+      throw new Error(`Listing worker run ${number} has not completed.`);
+    const lastAttempt = Number(run.run_attempt) - Number(number === current.run_number);
+    if (lastAttempt > 5)
+      throw new Error(`Listing worker run ${number} exceeded the attempt inventory.`);
+    for (let previousAttempt = lastAttempt; previousAttempt > 0; previousAttempt--) {
+      const priorRunId = String(run.id);
+      const kind = await workerCheckpointAttempt(repo, priorRunId, previousAttempt, credential);
+      if (!kind) continue;
+      const exactCache =
+        kind !== "accepted" &&
+        cacheKey === `listing-facts-batch-v2-${priorRunId}-${previousAttempt}`;
+      if (kind === "legacy-cache" && !exactCache)
+        throw new Error(
+          `The newer accepted checkpoint ${priorRunId}/${previousAttempt} exists only in the worker cache.`,
+        );
+      if (
+        kind === "legacy-delivery" &&
+        !exactCache &&
+        (previousAttempt !== 1 ||
+          run.run_attempt !== 1 ||
+          provenance?.workflow_run_id !== priorRunId ||
+          provenance.source_commit !== run.head_sha)
+      )
+        throw new Error(
+          `Legacy checkpoint ${priorRunId}/${previousAttempt} is not bound to the committed facts.`,
+        );
+      const name = exactCache
+        ? cacheKey
+        : kind === "legacy-delivery"
+          ? `listing-facts-batch-state-${priorRunId}`
+          : `listing-facts-worker-checkpoint-${priorRunId}-${previousAttempt}`;
+      const archive = exactCache
+        ? undefined
+        : await readRetainedArtifact(priorRunId, name, credential);
+      const files = archive && artifactFiles(archive, ["state.json", "history.json"]);
+      const stateBytes = exactCache ? readFileSync(`${state}.legacy`) : files?.get("state.json");
+      const historyBytes = exactCache
+        ? readFileSync(`${history}.legacy`)
+        : files?.get("history.json");
+      const parsed: unknown = stateBytes && JSON.parse(stateBytes.toString("utf8"));
+      if (
+        !stateBytes ||
+        !historyBytes ||
+        !isRecord(parsed) ||
+        parsed.format !== 3 ||
+        !Array.isArray(parsed.pending) ||
+        !Array.isArray(parsed.retry) ||
+        parseWorkerHistory(historyBytes.toString("utf8")).at(-1)?.run_id !== priorRunId
+      )
+        throw new Error(`Accepted listing worker checkpoint ${name} contains an invalid pair.`);
+      mkdirSync(path.dirname(state), { recursive: true });
+      writeFileSync(state, stateBytes, { flag: "wx" });
+      writeFileSync(history, historyBytes, { flag: "wx" });
+      return name;
+    }
+  }
+  if (current.run_number > 30)
+    throw new Error("The listing worker checkpoint is outside the bounded run inventory.");
+  return undefined;
+}
+
+async function requireWorkerHistory(
+  history: readonly RunRecord[],
+  priorState: string | undefined,
+  checkProductionBaseline: boolean,
+  base: string | undefined,
+) {
+  if (
+    !history.length &&
+    (priorState === "true" ||
+      (checkProductionBaseline &&
+        (priorState !== "false" ||
+          !base ||
+          currentFacts(base).provenance ||
+          (await findPriorBatchStop()))))
+  ) {
+    throw new Error(
+      "The prior listing batch history is missing. Restore the bound worker state and history before retrying.",
+    );
+  }
+}
+
 /** One issue the job files: its title and body. */
 export interface JobIssue {
   title: string;
@@ -3674,6 +3906,41 @@ async function main(argv: string[]): Promise<string> {
     stepDeadline.at = Date.now() + minutes * 60_000;
   }
   switch (command) {
+    case "worker-state-check": {
+      const attempt = Number(option["run-attempt"]);
+      if (
+        !option.state ||
+        !option.history ||
+        !option.base ||
+        !option["run-id"] ||
+        !Number.isSafeInteger(attempt) ||
+        attempt < 1
+      )
+        throw new Error(
+          "worker-state-check needs --state, --history, --base, --run-id and --run-attempt.",
+        );
+      if (!existsSync(option.state) && !existsSync(option.history)) {
+        const restored = await restoreWorkerCheckpoint(
+          option.base,
+          option["run-id"],
+          attempt,
+          option.state,
+          option.history,
+          option["legacy-cache-key"],
+        );
+        if (restored) return `Restored accepted listing worker checkpoint ${restored}.\n`;
+      }
+      const hasState = existsSync(option.state);
+      if (hasState !== existsSync(option.history) || (hasState && !statSync(option.state).size))
+        throw new Error("The listing worker state and run history must be restored together.");
+      await requireWorkerHistory(
+        readWorkerHistory(option.history),
+        String(hasState),
+        true,
+        option.base,
+      );
+      return "The listing worker can proceed with its retained inputs.\n";
+    }
     case "plan": {
       // Which pull-request checks a facts change needs; read-only and offline.
       // Required checks gate pull requests and merge groups; a push to main
@@ -4077,23 +4344,7 @@ async function main(argv: string[]): Promise<string> {
     case "assess": {
       if (!option.history || !option["run-id"])
         throw new Error("assess needs --history and --run-id.");
-      let history: RunRecord[] = [];
-      if (existsSync(option.history)) {
-        const parsed: unknown = JSON.parse(readFileSync(option.history, "utf8"));
-        if (
-          !Array.isArray(parsed) ||
-          parsed.some(
-            (item) =>
-              !isRecord(item) ||
-              typeof item.run_id !== "string" ||
-              !/^\d+$/u.test(item.run_id) ||
-              typeof item.versions !== "string" ||
-              (item.versions !== "unknown" && !ruleVersions.test(item.versions)),
-          )
-        )
-          throw new Error("The retained listing batch history has unreadable rule versions.");
-        history = parsed as RunRecord[];
-      }
+      const history = readWorkerHistory(option.history);
       let workerSummary: WorkerSummary | undefined;
       try {
         workerSummary = option["worker-report"]
@@ -4116,19 +4367,12 @@ async function main(argv: string[]): Promise<string> {
       }
       const prior = history.at(-1);
       const readVersionReview = option["read-rule-version-review"] === "true";
-      if (
-        !prior &&
-        (option["prior-worker-state"] === "true" ||
-          (readVersionReview &&
-            (option["prior-worker-state"] !== "false" ||
-              !option.base ||
-              currentFacts(option.base).provenance ||
-              (await findPriorBatchStop()))))
-      ) {
-        throw new Error(
-          "The prior listing batch history is missing. Restore the bound worker state and history before retrying.",
-        );
-      }
+      await requireWorkerHistory(
+        history,
+        option["prior-worker-state"],
+        readVersionReview,
+        option.base,
+      );
       const reviewIssue =
         readVersionReview && prior && prior.versions !== versions
           ? await readRuleVersionReview(prior, versions)
@@ -4710,7 +4954,7 @@ async function runArtifact(
 }
 
 /** One retained receipts artifact's `facts.json`, or undefined when unusable. */
-async function readRetainedInspections(runId: string, name: string, credential: string) {
+async function readRetainedArtifact(runId: string, name: string, credential: string) {
   const repo = repository();
   const result = await githubJson(
     `https://api.github.com/repos/${repo}/actions/runs/${runId}/artifacts?name=${name}`,
@@ -4748,7 +4992,12 @@ async function readRetainedInspections(runId: string, name: string, credential: 
   );
   if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
     return;
-  const facts = artifactFiles(archive, ["facts.json"]).get("facts.json");
+  return archive;
+}
+
+async function readRetainedInspections(runId: string, name: string, credential: string) {
+  const archive = await readRetainedArtifact(runId, name, credential);
+  const facts = archive && artifactFiles(archive, ["facts.json"]).get("facts.json");
   return facts?.length ? facts : undefined;
 }
 

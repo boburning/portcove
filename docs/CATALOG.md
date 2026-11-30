@@ -6708,8 +6708,14 @@ its issue is closed; close that pull request too.
 For a rule-version stop, the workflow records the exact parser, generator
 and classifier versions from the CLI in the prepare job. A missing version
 receipt or unreadable retained history stops the run.
-Restore worker state and run history together. If cached history is missing
-after a recorded stop or delivery, recover the bound pair before retrying.
+Before it builds the CLI, the worker restores state and run history together
+from the latest accepted checkpoint. The workflow retains that pair for 30
+days after successful proposal delivery, an accepted run with no change, or
+an accepted transient reproduction. The last case retains the previous
+cursor with the new history. For earlier runs it can use the exact legacy
+cache key or recover a first-attempt delivery handoff bound to the committed
+facts. If the latest accepted checkpoint cannot be authenticated, recover
+that pair before retrying.
 Review the held run's batch artifact and delta. When the version change is
 the only stop and the batch passed its other checks, the stop issue records
 the transition and the prior run that it applies to. An authorized person
