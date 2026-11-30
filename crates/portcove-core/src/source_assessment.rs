@@ -163,16 +163,23 @@ pub enum SetupCoverage {
     Verify,
     /// A responsive native launch and ordinary close; never gameplay.
     Launch,
-    /// Update from an earlier version to this one.
+    /// Update from an earlier release to this one. Replacing an adopted copy
+    /// with a download of the same release is not this step.
     Update,
-    /// Roll back to the retained earlier version.
+    /// Roll back to the retained earlier release.
     Rollback,
     /// Back up and restore persistent data.
     BackupRestore,
-    /// Remove and reinstall while preserving persistent data.
+    /// Remove and reinstall the managed installation while preserving
+    /// persistent data; removing an external registration is not this step.
     RemovalPreservation,
     /// Recover from an interrupted preparation or corrupted runtime copy.
     InterruptedRecovery,
+    /// A step this reader does not know. Older readers keep parsing a catalog
+    /// that adds steps; an unknown step never contributes setup evidence, and
+    /// catalog validation refuses it in authored records.
+    #[serde(other)]
+    Unrecognized,
 }
 
 impl SourceEvidence {

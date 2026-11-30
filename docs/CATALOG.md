@@ -3738,8 +3738,14 @@ A passed `automated_lifecycle` record in `source_catalog.qualification[]` may li
 (`install`, `verify`, `launch`, `update`, `rollback`, `backup_restore`,
 `removal_preservation`, `interrupted_recovery`). List a step only when the run
 performed it; a reinstall counts as `install`, a responsive start and ordinary
-close as `launch`, and a no-op update or refused rollback as neither. Released
-readers ignore the optional field.
+close as `launch`; a no-op update, a refused rollback, an update from an adopted
+copy of the same release, and removing an external registration count as
+nothing. Catalog validation refuses the list on any other record kind or outcome,
+and requires distinct, known steps in declaration order. Released readers ignore
+the optional field, and a reader that meets a step it does not know treats it as
+unrecognized rather than refusing the catalog. Because signed catalog updates may
+not rewrite existing qualification records, coverage for an existing record
+reaches clients with an application release or a new record.
 
 Recommendations turn the combined coverage of passed lifecycle records on the
 offered artifact, platform and port into one setup observation

@@ -28032,8 +28032,6 @@
           "install",
           "verify",
           "launch",
-          "update",
-          "rollback",
           "backup_restore"
         ]
       },
@@ -28155,9 +28153,7 @@
           "install",
           "verify",
           "update",
-          "rollback",
-          "backup_restore",
-          "interrupted_recovery"
+          "rollback"
         ]
       },
       {
@@ -28399,8 +28395,6 @@
           "install",
           "verify",
           "launch",
-          "update",
-          "rollback",
           "backup_restore",
           "removal_preservation"
         ]
@@ -28462,8 +28456,6 @@
           "install",
           "verify",
           "launch",
-          "update",
-          "rollback",
           "backup_restore",
           "removal_preservation"
         ]
@@ -28525,8 +28517,6 @@
           "install",
           "verify",
           "launch",
-          "update",
-          "rollback",
           "backup_restore",
           "removal_preservation"
         ]
@@ -28558,8 +28548,7 @@
         "outcome": "passed",
         "method": "Exact prepared package/source registration, use-time positional launch, responsive owned SDL/OpenGL window, ordinary close with positive captured-process wait, and registration removal preserving all 26 external files and original inputs; no managed acquisition/update/backup/rollback, gameplay, visual, controller, audio, save/load or macOS claim",
         "setup_coverage": [
-          "launch",
-          "removal_preservation"
+          "launch"
         ]
       },
       {

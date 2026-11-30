@@ -5101,12 +5101,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -5116,12 +5116,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]
@@ -5966,12 +5971,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -5981,12 +5986,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]
@@ -7013,12 +7023,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -7028,12 +7038,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]
@@ -18103,12 +18118,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -18118,12 +18133,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]
@@ -20458,12 +20478,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -20473,12 +20493,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]
@@ -33038,12 +33063,12 @@
           },
           {
             "const": "update",
-            "description": "Update from an earlier version to this one.",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
             "type": "string"
           },
           {
             "const": "rollback",
-            "description": "Roll back to the retained earlier version.",
+            "description": "Roll back to the retained earlier release.",
             "type": "string"
           },
           {
@@ -33053,12 +33078,17 @@
           },
           {
             "const": "removal_preservation",
-            "description": "Remove and reinstall while preserving persistent data.",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
             "type": "string"
           },
           {
             "const": "interrupted_recovery",
             "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
             "type": "string"
           }
         ]

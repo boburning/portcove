@@ -271,9 +271,16 @@ level ([setup coverage](../CATALOG.md#qualification-setup-coverage)).
 
 This covers only Setup (15% weight), so it cannot by itself reach the coverage a
 default needs, and launch coverage never counts as gameplay or stability. A newer
-release or artifact inherits nothing: it needs its own qualification. Known
-failures recorded beside a passed lifecycle run are not setup evidence and do not
-lower this rating; gameplay and stability failures belong to their own dimensions.
+release or artifact inherits nothing: it needs its own qualification, and a
+candidate from another edition receives none. The cited source is the reviewed
+document of the record that supports the highest level on its own. Known failures
+recorded beside a passed lifecycle run are not setup evidence and do not lower
+this rating; they are not yet represented in recommendations at all.
+
+The derived observation's ID is `portcove-qualification:<port>:<artifact digest>`.
+Authored metadata must not use that prefix (a shared ID makes both records
+invalid); an authored setup rating that disagrees makes the dimension conflicting
+until it explicitly `supersedes` the derived ID.
 
 ## Bounded calibration and evidence scope
 

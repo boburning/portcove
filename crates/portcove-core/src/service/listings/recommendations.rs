@@ -508,11 +508,14 @@ impl PortcoveService {
                 };
                 // Portcove's own reviewed lifecycle qualification of this exact
                 // artifact is setup evidence; authored metadata is unchanged.
+                // A candidate from another edition never inherits this one's evidence.
                 let mut evidence = prepared.metadata.evidence;
-                evidence.extend(crate::game_recommendations::qualification_setup_evidence(
-                    self.catalog.source_catalog(),
-                    &scope,
-                ));
+                if edition_ids.contains(edition_id) {
+                    evidence.extend(crate::game_recommendations::qualification_setup_evidence(
+                        self.catalog.source_catalog(),
+                        &scope,
+                    ));
+                }
                 candidates.push(RecommendationCandidate {
                     capabilities: capability_states(
                         &prepared.metadata.capabilities,

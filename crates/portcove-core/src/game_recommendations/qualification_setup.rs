@@ -64,8 +64,16 @@ pub(crate) fn qualification_setup_evidence(
         .flat_map(|record| record.setup_coverage.iter().copied())
         .collect::<BTreeSet<_>>();
     let value = setup_level(&coverage)?;
-    // Provenance is the reviewed evidence's immutable public HTTPS document.
-    let source = records
+    // Provenance is the reviewed immutable public HTTPS document of the record
+    // that supports the highest level on its own, so the cited run covers the
+    // steps that set the rating as far as any single record can.
+    let mut cited = records.clone();
+    cited.sort_by_key(|record| {
+        std::cmp::Reverse(setup_level(
+            &record.setup_coverage.iter().copied().collect(),
+        ))
+    });
+    let source = cited
         .iter()
         .flat_map(|record| record.evidence_ids.iter())
         .find_map(|id| {
@@ -82,15 +90,16 @@ pub(crate) fn qualification_setup_evidence(
         .to_owned();
     let steps = coverage
         .iter()
-        .map(|step| match step {
-            SetupCoverage::Install => "install",
-            SetupCoverage::Verify => "verify",
-            SetupCoverage::Launch => "launch",
-            SetupCoverage::Update => "update",
-            SetupCoverage::Rollback => "rollback",
-            SetupCoverage::BackupRestore => "backup and restore",
-            SetupCoverage::RemovalPreservation => "removal with saved data kept",
-            SetupCoverage::InterruptedRecovery => "interrupted-setup recovery",
+        .filter_map(|step| match step {
+            SetupCoverage::Install => Some("install"),
+            SetupCoverage::Verify => Some("checked the installed files"),
+            SetupCoverage::Launch => Some("start and close"),
+            SetupCoverage::Update => Some("update from an earlier release"),
+            SetupCoverage::Rollback => Some("roll back"),
+            SetupCoverage::BackupRestore => Some("backup and restore"),
+            SetupCoverage::RemovalPreservation => Some("remove and reinstall keeping saved data"),
+            SetupCoverage::InterruptedRecovery => Some("recovery from interrupted setup"),
+            SetupCoverage::Unrecognized => None,
         })
         .collect::<Vec<_>>()
         .join(", ");
@@ -152,6 +161,16 @@ mod tests {
                 }
             })
         };
+        // Two records on one artifact combine, but a same-release adopted
+        // update and an earlier-release preparation recovery do not count.
+        let yu_gi_oh = "4eed315000952dee7a751a05de4413a88777cf49609d29ab77ee3765a44d0f53";
+        assert_eq!(
+            level("yu-gi-oh-forbidden-memories-recompiled", yu_gi_oh),
+            Some(4)
+        );
+        // An update from an adopted copy of the same release is not an update.
+        let duke = "ece88320327ffc58ec73e084c23aca274a016e45dd3558a684d59c37f88bdbc3";
+        assert_eq!(level("duke-nukem-zero-hour-recompiled", duke), Some(3));
         // Install, verify and launch only.
         let dr_mario = "ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf";
         assert_eq!(level("dr-mario-64-recomp", dr_mario), Some(3));

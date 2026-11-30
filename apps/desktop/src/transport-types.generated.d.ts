@@ -299,7 +299,8 @@ export type SetupCoverage =
   | "rollback"
   | "backup_restore"
   | "removal_preservation"
-  | "interrupted_recovery";
+  | "interrupted_recovery"
+  | "unrecognized";
 export type LaunchBlocker =
   | "missing_source"
   | "unreadable_source"
