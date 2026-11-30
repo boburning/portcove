@@ -24,6 +24,7 @@ import {
   githubRepository,
   githubReleaseRepository,
   observeLauncherModPortals,
+  portIndexSources,
 } from "./port-upstream-facts.mts";
 import {
   preparePort,
@@ -35,6 +36,7 @@ import {
   downloadPreparationFeedback,
   canonicalPreparationFeedback,
   declarativePreparationFeedback,
+  discoveryEvidenceCuratedSources,
 } from "./prepare-port.mts";
 import { checkedAuthoredPort, readCatalogSource } from "./catalog-authoring.mts";
 import { observationHash } from "./upstream-observer.mts";
@@ -1340,7 +1342,7 @@ void test("scheduled discovery scope binds first-party manifest bytes and keeps 
         "held",
       ],
     );
-    assert.equal(report.automatic_scope_policy, "github-primary-game-scope/6");
+    assert.equal(report.automatic_scope_policy, "github-primary-game-scope/7");
     assert.ok(report.admission);
     assert.deepEqual(report.released_validation, {
       status: "validated",
@@ -4708,4 +4710,71 @@ void test("first-party mod refresh binds descriptive facts to the accepted publi
     reason: "provider-backoff",
     retry_after: "2026-11-27T06:00:00Z",
   });
+});
+
+void test("curated port-index evidence is verified against its digest before it can count", () => {
+  const evidence = {
+    repository_id: 42,
+    repository: "owner/game",
+    scope: { kind: "curated-source", sources: ["decomp-buddy-waiting", "osgc"] },
+  };
+  const digest = createHash("sha256").update(JSON.stringify(evidence)).digest("hex");
+  const candidate = { repository_id: 42, evidence_sha256: digest, evidence };
+  assert.deepEqual(discoveryEvidenceCuratedSources(candidate), ["decomp-buddy-waiting", "osgc"]);
+  // No evidence leaves the ordinary rules in force.
+  assert.deepEqual(
+    discoveryEvidenceCuratedSources({ repository_id: 42, evidence_sha256: digest }),
+    [],
+  );
+  // Evidence that does not hash to the digest, or names another repository, is refused.
+  assert.throws(() =>
+    discoveryEvidenceCuratedSources({
+      ...candidate,
+      evidence: { ...evidence, scope: { kind: "curated-source", sources: ["recompsoftware"] } },
+    }),
+  );
+  const moved = { ...evidence, repository_id: 43 };
+  assert.throws(() =>
+    discoveryEvidenceCuratedSources({
+      repository_id: 42,
+      evidence_sha256: createHash("sha256").update(JSON.stringify(moved)).digest("hex"),
+      evidence: moved,
+    }),
+  );
+});
+
+void test("only maintained port indexes are project-scope evidence on their own", () => {
+  assert.deepEqual(portIndexSources(["osgc"]), []);
+  assert.deepEqual(portIndexSources(["portmaster"]), []);
+  assert.deepEqual(portIndexSources(["osgc", "portmaster"]), []);
+  // An unbaked registry counts only beside another port index.
+  assert.deepEqual(portIndexSources(["unbaked-registry"]), []);
+  assert.deepEqual(portIndexSources(["unbaked-registry", "osgc"]), []);
+  assert.deepEqual(portIndexSources(["decomp-buddy-waiting", "unbaked-registry"]), [
+    "decomp-buddy-waiting",
+    "unbaked-registry",
+  ]);
+  assert.deepEqual(
+    portIndexSources([
+      "osgc",
+      "recompsoftware",
+      "decomp-buddy-waiting",
+      "unbaked-registry",
+      "luxtorpeda",
+      "macsourceports",
+      "portsdr",
+      "recompendium",
+      "decomp-buddy-waiting",
+    ]),
+    [
+      "decomp-buddy-waiting",
+      "luxtorpeda",
+      "macsourceports",
+      "portsdr",
+      "recompendium",
+      "recompsoftware",
+      "unbaked-registry",
+    ],
+  );
+  assert.deepEqual(portIndexSources(undefined), []);
 });

@@ -725,6 +725,8 @@ void test("scheduled listing preview resumes retained release evidence and binds
     project_url: "https://github.com/ports/game-5",
     repository_id: 5,
     evidence_sha256: digest,
+    // The evidence travels with its digest so preparation can verify it.
+    evidence: preview.receipt.evidence[0]!.input,
   });
   assert.ok(preview.receipt.evidence[1]!.input.desktop_asset_hint);
   assert.equal(preview.receipt.evidence[1]!.input.release_id, 1100);

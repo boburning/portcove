@@ -961,11 +961,14 @@ export function scheduledListingPreview(
     handoff: {
       format: "portcove-discovery-listing-handoff",
       format_version: 1,
+      // The evidence travels with its digest, so preparation and the admission
+      // replay can verify it and read its scope hint (curated port indexes).
       candidates: evidence.map(({ input, sha256: digest }) => ({
         id: `github-${input.repository_id}`,
         project_url: `https://github.com/${input.repository}`,
         repository_id: input.repository_id,
         evidence_sha256: digest,
+        evidence: input,
       })),
     },
     receipt: {

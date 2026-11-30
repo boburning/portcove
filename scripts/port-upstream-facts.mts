@@ -33,6 +33,8 @@ export interface PortFactsOptions {
   projectUrl?: string | undefined;
   expectedRepositoryId?: number | undefined;
   discoveryScope?: boolean;
+  /** Curated sources named by the candidate's verified discovery evidence. */
+  discoveryCuratedSources?: readonly string[] | undefined;
   issue?: string | undefined;
   route?: "listing" | "download";
   releaseTag?: string | undefined;
@@ -47,7 +49,30 @@ export interface PortFactsOptions {
   fetcher?: typeof fetch;
 }
 
-export const discoveryScopePolicy = "github-primary-game-scope/6";
+export const discoveryScopePolicy = "github-primary-game-scope/7";
+
+/**
+ * Maintained indexes of ports, decompilations, recompilations and engine
+ * replacements. Membership in one is project-scope evidence on its own (policy
+ * 7). Open Source Game Clones also lists games only inspired by others,
+ * PortMaster targets handhelds, and the unbaked registries include
+ * mobile-only source releases, so none of those counts alone; an unbaked
+ * listing counts beside another port index.
+ */
+export function portIndexSources(sources: readonly string[] | undefined): string[] {
+  const unique = [...new Set(sources ?? [])].sort();
+  const standalone = unique.filter(
+    (source) =>
+      /^decomp-buddy-[a-z0-9-]+$/u.test(source) ||
+      ["recompsoftware", "recompendium", "luxtorpeda", "macsourceports", "portsdr"].includes(
+        source,
+      ),
+  );
+  if (!standalone.length) return [];
+  return unique.filter(
+    (source) => standalone.includes(source) || /^unbaked-[a-z0-9-]+$/u.test(source),
+  );
+}
 
 const namesScummVm = (values: readonly unknown[]) =>
   values.some(
@@ -434,6 +459,7 @@ async function observeDiscoveryScope(
   read: ScopeRead,
   purpose: LauncherScopePurpose = "admission",
   priorLauncherAbsence?: LauncherModAbsence,
+  curatedSources?: readonly string[],
 ) {
   const outcome = (
     state: "held" | "unavailable" | "restricted",
@@ -519,8 +545,22 @@ async function observeDiscoveryScope(
   let entry: unknown;
   if (manifestPath === undefined) {
     const topics: unknown[] = Array.isArray(project.topics) ? project.topics : [];
-    if (!topics.includes("source-port"))
-      return outcome("held", "project-scope-evidence-unavailable");
+    if (!topics.includes("source-port")) {
+      // Policy 7: a maintained port index lists this repository. The verified
+      // discovery evidence is the citation; nothing in the repository is.
+      const indexes = purpose === "admission" ? portIndexSources(curatedSources) : [];
+      if (!indexes.length) return outcome("held", "project-scope-evidence-unavailable");
+      if (namesScummVm([project.full_name, ...topics]))
+        return outcome("restricted", "scummvm-out-of-scope");
+      return {
+        policy: discoveryScopePolicy,
+        state: "eligible" as const,
+        repository_id: repositoryId,
+        commit,
+        tree: treeId,
+        port_indexes: indexes,
+      };
+    }
     if (namesScummVm([project.full_name, ...topics]))
       return outcome("restricted", "scummvm-out-of-scope");
     const complete = await read(`${location}/git/trees/${treeId}?recursive=1`, 24);
@@ -1117,7 +1157,14 @@ export async function collectPortFacts(options: PortFactsOptions) {
     );
   const discoveryScope =
     options.discoveryScope && expectedId !== undefined
-      ? await observeDiscoveryScope(project?.body, expectedId, read)
+      ? await observeDiscoveryScope(
+          project?.body,
+          expectedId,
+          read,
+          "admission",
+          undefined,
+          options.discoveryCuratedSources,
+        )
       : undefined;
   const releaseUrl =
     options.route === "download"

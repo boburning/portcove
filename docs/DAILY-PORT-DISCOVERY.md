@@ -1282,6 +1282,36 @@ program. This rule leaves original-game identity unresolved. After admission,
 the ordinary upstream package checks and restrictions govern acquisition.
 Search hints only nominate candidates for these fresh checks.
 
+Without a manifest or the topic, membership in a maintained port index can
+establish a project-level implementation. This is policy
+`github-primary-game-scope/7`, adopted by the ports owner under owner authority
+on November 30, 2026
+([#1422](https://github.com/boburning/portcove/issues/1422)). Policy 6 admitted
+no candidate: on November 30 it held 277 of 330 candidates for lack of
+manifest or topic evidence.
+
+- **Indexes that count alone:**
+  - the decomp-buddy lists;
+  - recompsoftware;
+  - recompendium;
+  - luxtorpeda;
+  - macsourceports;
+  - portsdr.
+- **Indexes that count only beside one of those:** an unbaked registry, because
+  it includes mobile-only source releases.
+- **Indexes that never count alone:** Open Source Game Clones, which also lists
+  games only inspired by others, and PortMaster, which targets handhelds.
+- **Where the evidence comes from:** each handoff candidate carries the
+  discovery evidence it was nominated with (`evidence`). Preparation accepts it
+  only when its SHA-256 equals the candidate's `evidence_sha256` and it names
+  the same repository ID. The admission replay receipt embeds that handoff, so
+  the replay verifies the same evidence.
+- **What preparation still checks:** the repository must still be the
+  independent, public, non-fork repository with that ID at a resolved
+  default-branch commit. ScummVM-named projects stay out of scope.
+- **What this rule does not settle:** it leaves original-game identity
+  unresolved, as the topic rule does, and it establishes no package support.
+
 The ordinary reviewed route remains available for projects with other evidence.
 
 ### Local runner on the shared store

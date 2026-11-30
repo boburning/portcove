@@ -1480,6 +1480,29 @@ function acquireDiscoveryValidator(privateRoot: string): AcquiredReleasedReader 
 }
 
 /** Prepare one append-only authoring proposal from a batch of discovery selections. */
+/**
+ * The curated sources a discovery candidate's retained evidence names, when
+ * the handoff carries that evidence and it hashes to the candidate's digest.
+ * Anything else yields none, which leaves the ordinary scope rules in force.
+ */
+export function discoveryEvidenceCuratedSources(candidate: Record<string, unknown>): string[] {
+  const evidence = candidate.evidence;
+  if (evidence === undefined) return [];
+  if (
+    !isRecord(evidence) ||
+    createHash("sha256").update(JSON.stringify(evidence)).digest("hex") !==
+      candidate.evidence_sha256 ||
+    evidence.repository_id !== candidate.repository_id
+  )
+    throw new Error("Discovery listing evidence does not match its digest or repository.");
+  const scope = evidence.scope;
+  if (!isRecord(scope) || scope.kind !== "curated-source" || !Array.isArray(scope.sources))
+    return [];
+  return scope.sources.filter(
+    (source): source is string => typeof source === "string" && source.length <= 64,
+  );
+}
+
 export async function prepareDiscoveryListingAdditions(
   options: Pick<ArtworkOptions, "catalogRoot" | "outputDirectory" | "validatorCli"> & {
     handoff: unknown;
@@ -1561,7 +1584,8 @@ export async function prepareDiscoveryListingAdditions(
     if (
       !isRecord(value) ||
       Object.keys(value).some(
-        (key) => !["id", "project_url", "repository_id", "evidence_sha256"].includes(key),
+        (key) =>
+          !["id", "project_url", "repository_id", "evidence_sha256", "evidence"].includes(key),
       ) ||
       typeof value.id !== "string" ||
       value.id.length > 128 ||
@@ -1588,6 +1612,7 @@ export async function prepareDiscoveryListingAdditions(
       repository,
       repository_id: value.repository_id,
       evidence: value.evidence_sha256,
+      curatedSources: discoveryEvidenceCuratedSources(value),
     };
   });
   if (new Set(candidates.map(({ key }) => key)).size !== candidates.length)
@@ -1713,7 +1738,9 @@ export async function prepareDiscoveryListingAdditions(
           projectUrl,
           expectedRepositoryId: candidate.repository_id,
           route: "listing",
-          ...(options.automaticScope ? { discoveryScope: true } : {}),
+          ...(options.automaticScope
+            ? { discoveryScope: true, discoveryCuratedSources: candidate.curatedSources }
+            : {}),
           cacheDirectory: join(root, "facts"),
         });
         if (options.automaticScope && facts.discovery_scope?.state !== "eligible") {
@@ -1755,7 +1782,8 @@ export async function prepareDiscoveryListingAdditions(
             reason:
               "Repository evidence does not establish an exact original game or source edition.",
             evidence_urls:
-              facts.discovery_scope?.state === "eligible"
+              facts.discovery_scope?.state === "eligible" &&
+              "evidence_path" in facts.discovery_scope
                 ? [
                     projectUrl,
                     `${projectUrl}/blob/${facts.discovery_scope.commit}/${facts.discovery_scope.evidence_path}`,
