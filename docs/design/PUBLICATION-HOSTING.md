@@ -1093,7 +1093,7 @@ is untouched.
 
 Compact-only delivery, the released-reader gate, the body window, the ledger,
 history checkpoints, signing jobs and environments, the triggers and schedule,
-the `unchanged` and `renewal-due` decisions, and readback receipts with their
+the `unchanged`, `renewal-due` and `media-pending` decisions, and readback receipts with their
 seven-day artifacts.
 
 ### 7.3 Retired application controller

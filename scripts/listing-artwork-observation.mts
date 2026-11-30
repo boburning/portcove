@@ -206,7 +206,20 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
       throw new Error("Scheduled artwork artifact digest differs");
     return { archive, digest: artifact.digest };
   }
-  return { runId, runAttempt, head, started, completed, download };
+  /** Whether the run retained an unexpired artifact of this stem; no download. */
+  const has = (stem: string) =>
+    artifacts.artifacts.some(
+      (row) => row.name === `${stem}-${runId}-${runAttempt}` && row.expired === false,
+    );
+  return { runId, runAttempt, head, started, completed, download, has };
+}
+
+/** When the newest scheduled artwork run that retained a game-media receipt
+ * completed, in milliseconds since the epoch; null when no such run completed
+ * within a day. Reads only the run and artifact inventories. */
+export async function scheduledGameMediaCompletedAt(options: ArtworkReadOptions = {}) {
+  const run = await readRecentArtworkRun(options);
+  return run?.has("maintenance-game-media") ? run.completed : null;
 }
 
 /** Authenticate an existing scheduled report as observation evidence only. */

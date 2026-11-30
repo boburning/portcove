@@ -25,9 +25,11 @@ import {
   newestGreen,
   planPublication,
   priorVersions,
+  publishedAt,
   publishedTargets,
   renewalDue,
   sameTargets,
+  scheduledMediaPending,
   signConfig,
   treeDigest,
   limitSignerHistory,
@@ -827,6 +829,58 @@ void test("configs bind one plan, a fresh generation time and only the role's ow
     signed_roles: "roles",
     output: "repository",
   });
+});
+
+void test("a scheduled media receipt newer than the prior publication is a publish input", (t) => {
+  const dir = temp(t);
+  const planned = new Date("2026-11-30T16:53:00.000Z");
+  // The publication time is recovered exactly from the timestamp a plan signs.
+  put(dir, "metadata/timestamp.json", {
+    signed: { expires: planPublication(null, planned).expires.timestamp },
+  });
+  assert.equal(publishedAt(dir), planned.getTime());
+  assert.equal(publishedAt(null), null);
+  assert.equal(publishedAt(path.join(dir, "absent")), null);
+  const completed = Date.parse("2026-11-30T17:20:00.000Z");
+  // A receipt the prior publication could not have consumed publishes once;
+  // the next publication is planned after it and stops the repeat.
+  assert.equal(scheduledMediaPending(publishedAt(dir), completed), true);
+  assert.equal(scheduledMediaPending(Date.parse("2026-11-30T17:31:00.000Z"), completed), false);
+  assert.equal(scheduledMediaPending(publishedAt(dir), null), false);
+  assert.equal(scheduledMediaPending(null, completed), false);
+  put(dir, "metadata/timestamp.json", { signed: {} });
+  assert.throws(() => publishedAt(dir), /expiry is malformed/u);
+});
+
+void test("the media input fails open and survives an older selected source", (t) => {
+  const repository = path.resolve(import.meta.dirname, "..");
+  // Without a credential the inventory is unavailable: a warning and `false`,
+  // never a failed or forced publication.
+  const output = execFileSync(
+    process.execPath,
+    [path.join(repository, "scripts/catalog-publish.mts"), "media-pending", "--prior", "none"],
+    {
+      cwd: temp(t),
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", GITHUB_ACTIONS: "true" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  assert.equal(output.trim(), "false");
+  // The publisher runs the selected CI-green source's script, which may
+  // predate the subcommand: the decision gates on it instead of failing.
+  const workflow = parse(
+    readFileSync(path.join(repository, ".github/workflows/catalog-publish.yml"), "utf8"),
+  ) as { jobs: Record<string, { steps: { name?: string; run?: string }[] }> };
+  const decide = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps)
+    .find((step) => step.name === "Decide whether to publish")?.run;
+  assert.ok(decide);
+  assert.match(
+    decide,
+    /media=false\n\s*if grep -qF 'command === "media-pending"' scripts\/catalog-publish\.mts; then\n\s*media=\$\(node scripts\/catalog-publish\.mts media-pending --prior "\$PRIOR"\)\n\s*fi/u,
+  );
+  assert.match(decide, /\[ "\$media" = false \]/u);
 });
 
 void test("a CI-triggered run also renews a timestamp that expires within the window", (t) => {
