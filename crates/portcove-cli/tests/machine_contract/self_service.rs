@@ -39,6 +39,39 @@ fn broad_listing_inspection_is_inert_and_does_not_accept_operational_fields() {
     );
     assert!(!refused.status.success());
     assert!(!library.exists());
+
+    // A newer format that adds row fields is refused by its format first, as
+    // needing a newer Portcove, not as a row parse error.
+    let mut newer = serde_json::json!({"format_version":1,"listings":[{
+        "id":"inert-project","name":"Inert project","summary":"A descriptive project.",
+        "project_url":"https://github.com/example/project","platforms":[],"availability":"unknown",
+        "future_field":"a newer reader's field"
+    }]});
+    newer["format_version"] = serde_json::json!(u32::MAX);
+    std::fs::write(&input, newer.to_string()).unwrap();
+    let newer = portcove(
+        &library,
+        &[
+            "--json",
+            "catalog",
+            "inspect-listings",
+            "--path",
+            input.to_str().unwrap(),
+        ],
+    );
+    assert!(!newer.status.success());
+    let error = &json_stdout(&newer)["error"];
+    assert_eq!(error["code"], "unsupported", "{error}");
+    assert_eq!(
+        error["details"]["listing_format"],
+        u32::MAX.to_string(),
+        "{error}"
+    );
+    assert_eq!(
+        error["presentation"]["presentation_key"], "listing_format_newer",
+        "{error}"
+    );
+    assert!(!library.exists());
 }
 
 #[test]

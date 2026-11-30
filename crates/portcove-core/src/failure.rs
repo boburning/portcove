@@ -170,6 +170,8 @@ pub(crate) enum KnownFailureCause {
     CatalogReplay,
     OriginalEmbeddedInRuntime,
     NewerLibrary,
+    /// Signed listings use a format only a newer Portcove reads.
+    NewerListingFormat,
     IncompleteLibrary,
     Busy,
     CancellationUnavailable,
@@ -595,6 +597,10 @@ impl KnownFailureCause {
             Self::NewerLibrary => (
                 "library_version_newer",
                 "This library requires a newer Portcove database version. Open it with a compatible newer Portcove build, or select another library.",
+            ),
+            Self::NewerListingFormat => (
+                "listing_format_newer",
+                "Newer catalog listings need a newer version of Portcove. Update Portcove to receive them. Your current catalog stays in use.",
             ),
             Self::IncompleteLibrary => (
                 "library_history_incomplete",

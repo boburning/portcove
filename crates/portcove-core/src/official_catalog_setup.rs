@@ -578,6 +578,8 @@ pub enum DefinitionDeliveryServing {
     Expired,
     /// Something was served but did not authenticate.
     VerificationFailed,
+    /// Authenticated listings use a format only a newer Portcove reads.
+    RequiresNewerPortcove,
     /// This build appoints no official catalog location.
     NotConfigured,
 }
@@ -592,6 +594,7 @@ impl DefinitionDeliveryServing {
             Self::Unreachable => "unreachable",
             Self::Expired => "expired",
             Self::VerificationFailed => "verification_failed",
+            Self::RequiresNewerPortcove => "requires_newer_portcove",
             Self::NotConfigured => "not_configured",
         }
     }
@@ -671,6 +674,9 @@ pub(crate) fn delivery_serving(error: &PortcoveError) -> DefinitionDeliveryServi
         error.code,
         error.details.get("delivery").map(String::as_str),
     ) {
+        _ if crate::catalog::listings::requires_newer_listing_reader(error) => {
+            DefinitionDeliveryServing::RequiresNewerPortcove
+        }
         (_, Some("expired")) => DefinitionDeliveryServing::Expired,
         (crate::ErrorCode::Network, Some("not_served")) => DefinitionDeliveryServing::NotServed,
         (crate::ErrorCode::Network, Some("incomplete")) => DefinitionDeliveryServing::Incomplete,

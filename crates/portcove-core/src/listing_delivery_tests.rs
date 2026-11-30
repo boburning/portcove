@@ -681,8 +681,24 @@ async fn authenticated_gitlab_listing_observations_and_unknown_format_recovery_s
     // Readers reject unknown formats and retain the previously accepted directory.
     candidate["directory"]["format_version"] =
         json!(crate::catalog::listings::MAX_LISTING_FORMAT + 1);
+    candidate["directory"]["listings"][0]["future_field"] = json!("a newer reader's field");
     let next_root = publish(&fixture, &key, 2, &candidate).await;
-    assert!(refresh(&library, &fixture, &next_root).await.is_err());
+    let error = refresh(&library, &fixture, &next_root).await.unwrap_err();
+    // The manual refresh tells the player to update Portcove.
+    assert_eq!(error.code, crate::ErrorCode::Unsupported);
+    assert_eq!(
+        error.presentation().presentation_key,
+        "listing_format_newer"
+    );
+    assert!(error.presentation().summary.contains("Update Portcove"));
+    assert_eq!(
+        error.details.get("listing_format").map(String::as_str),
+        Some(
+            (crate::catalog::listings::MAX_LISTING_FORMAT + 1)
+                .to_string()
+                .as_str()
+        )
+    );
     assert_eq!(
         library.listing_delivery_status().unwrap().target_sha256,
         original
@@ -1642,6 +1658,40 @@ async fn automatic_official_refresh_defaults_on_stays_quiet_and_preserves_state(
     assert_eq!(
         refused.serving,
         Some(crate::DefinitionDeliveryServing::VerificationFailed)
+    );
+    assert_eq!(library.activities(10).unwrap().len(), activities);
+    assert_eq!(
+        library
+            .load_catalog()
+            .unwrap()
+            .0
+            .listing("new-unmanaged-port")
+            .unwrap()
+            .name,
+        "New unmanaged port"
+    );
+
+    // A correctly signed newer format that adds row fields needs a newer
+    // Portcove: it is recorded as that, not as an authentication failure, and
+    // the accepted selection stays.
+    let mut newer = feed(3);
+    newer["directory"]["format_version"] = json!(crate::catalog::listings::MAX_LISTING_FORMAT + 1);
+    newer["directory"]["listings"][0]["future_field"] = json!("a newer reader's field");
+    publish(&fixture, &key, 3, &newer).await;
+    let newer_format = automatic_refresh_fixture(
+        &service,
+        &preferences,
+        &root,
+        SOURCE,
+        &repository,
+        FilesystemTransport,
+    )
+    .await
+    .unwrap();
+    assert_eq!(newer_format.outcome, Outcome::Unavailable);
+    assert_eq!(
+        newer_format.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
     );
     assert_eq!(library.activities(10).unwrap().len(), activities);
     assert_eq!(

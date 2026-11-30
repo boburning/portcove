@@ -249,6 +249,22 @@ it("checks shortly after startup and then every twelve hours, quietly reporting 
   expect(host.textContent).toContain("Catalog information verified.");
 });
 
+it("tells the player to update Portcove when listings use a newer format", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockResolvedValue({
+    outcome: "unavailable",
+    serving: "requires_newer_portcove",
+    status: null,
+  });
+  await renderScheduled();
+  await advance(16_000);
+  expect(host.textContent).toContain(
+    "Newer catalog listings need a newer version of Portcove. Update Portcove to receive them.",
+  );
+  expect(host.textContent).not.toContain("couldn’t check for catalog updates");
+  expect(host.querySelector("[role=alert]")).toBeNull();
+});
+
 it("reports verified catalog information after a definition-only check", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockResolvedValue({

@@ -753,10 +753,10 @@ async fn an_unsupported_manifest_falls_back_to_compact_while_it_is_named() {
     let status = library.listing_delivery_status().unwrap();
     let manifest_status = status.listing_manifest.unwrap();
     assert!(!manifest_status.selected);
-    assert_eq!(
-        manifest_status.last_failure.unwrap().code,
-        ListingManifestFailure::UpdateRequired
-    );
+    let attempt = manifest_status.last_failure.unwrap();
+    assert_eq!(attempt.code, ListingManifestFailure::UpdateRequired);
+    // Compact delivered this attempt, so updates are still arriving.
+    assert!(attempt.compact_fallback);
 
     let root = served.publish(Some(&newer), None).await;
     let before = snapshot(&library);
@@ -765,8 +765,27 @@ async fn an_unsupported_manifest_falls_back_to_compact_while_it_is_named() {
         .unwrap_err();
     assert_eq!(code(&error), ListingManifestFailure::UpdateRequired);
     assert_eq!(error.code, crate::ErrorCode::Unsupported);
+    // The player is told to update Portcove, and automatic refresh records
+    // that state rather than an authentication failure.
+    assert_eq!(
+        error.presentation().presentation_key,
+        "listing_format_newer"
+    );
+    assert_eq!(
+        crate::definition_repository::publisher_policy::provisioning::official_catalog::delivery_serving(&error),
+        crate::DefinitionDeliveryServing::RequiresNewerPortcove
+    );
     assert_eq!(snapshot(&library), before);
     assert!(has_listing(&library, "manifest-port-001"));
+    // The stored compact selection is no longer published, so nothing arrives.
+    let attempt = library
+        .listing_delivery_status()
+        .unwrap()
+        .listing_manifest
+        .and_then(|manifest| manifest.last_failure)
+        .unwrap();
+    assert_eq!(attempt.code, ListingManifestFailure::UpdateRequired);
+    assert!(!attempt.compact_fallback);
 }
 
 /// T-READ: the per-request timeout, the progress timeout and the overall

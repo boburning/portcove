@@ -1112,7 +1112,14 @@ export type ProviderAutoUpdateOutcome =
 export type OfficialCatalogAutomaticOutcome =
   "turned_off" | "not_configured" | "already_running" | "unavailable" | "refreshed";
 export type DefinitionDeliveryServing =
-  "verified" | "not_served" | "incomplete" | "unreachable" | "expired" | "verification_failed" | "not_configured";
+  | "verified"
+  | "not_served"
+  | "incomplete"
+  | "unreachable"
+  | "expired"
+  | "verification_failed"
+  | "requires_newer_portcove"
+  | "not_configured";
 /**
  * Versioned best-effort progress envelope. Durable activity history remains
  * authoritative after reconnect or restart.
@@ -6469,6 +6476,11 @@ export interface ListingManifestStatus {
 export interface ListingManifestAttempt {
   attempted_at: string;
   code: ListingManifestFailure;
+  /**
+   * Whether the compact carrier was still published at this attempt, so
+   * catalog updates keep arriving through it.
+   */
+  compact_fallback: boolean;
   reason: string;
   [k: string]: unknown;
 }

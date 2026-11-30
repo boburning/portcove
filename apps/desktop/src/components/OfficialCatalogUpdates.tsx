@@ -306,5 +306,7 @@ function CatalogCheckStatus({
     return t("catalog.status.current", { time });
   if (check.kind === "result" && check.result.serving === "not_served")
     return t("catalog.status.notPublished", { time });
+  if (check.kind === "result" && check.result.serving === "requires_newer_portcove")
+    return t("catalog.status.updateRequired", { time });
   return t("catalog.status.unavailable", { time });
 }
