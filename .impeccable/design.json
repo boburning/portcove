@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T20:24:42+00:00",
+  "title": "Design System: Portcove",
+  "extensions": {
+    "colorMeta": {
+      "play-red": {
+        "role": "primary",
+        "displayName": "Play Red",
+        "tonalRamp": [
+          "#2f0c0b",
+          "#7c211d",
+          "#a92b25",
+          "#c9322b",
+          "#e23b32",
+          "#ef8179",
+          "#f9d8d5",
+          "#fdf1f0"
+        ]
+      },
+      "play-red-hover": {
+        "role": "primary",
+        "displayName": "Play Red Hover",
+        "tonalRamp": [
+          "#2f0c0b",
+          "#7c211d",
+          "#a92b25",
+          "#c9322b",
+          "#e23b32",
+          "#ef8179",
+          "#f9d8d5",
+          "#fdf1f0"
+        ]
+      },
+      "play-red-pressed": {
+        "role": "primary",
+        "displayName": "Play Red Pressed",
+        "tonalRamp": [
+          "#2f0c0b",
+          "#7c211d",
+          "#a92b25",
+          "#c9322b",
+          "#e23b32",
+          "#ef8179",
+          "#f9d8d5",
+          "#fdf1f0"
+        ]
+      },
+      "signal-red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "tonalRamp": [
+          "#2f0c0b",
+          "#7c211d",
+          "#a92b25",
+          "#c9322b",
+          "#e23b32",
+          "#ef8179",
+          "#f9d8d5",
+          "#fdf1f0"
+        ]
+      },
+      "danger-red-text": {
+        "role": "primary",
+        "displayName": "Danger Red Text",
+        "tonalRamp": [
+          "#2f0c0b",
+          "#7c211d",
+          "#a92b25",
+          "#c9322b",
+          "#e23b32",
+          "#ef8179",
+          "#f9d8d5",
+          "#fdf1f0"
+        ]
+      },
+      "selection-cobalt": {
+        "role": "secondary",
+        "displayName": "Selection Cobalt",
+        "tonalRamp": [
+          "#081323",
+          "#18345c",
+          "#214579",
+          "#274f90",
+          "#2d5da8",
+          "#7697ca",
+          "#d8e2f2",
+          "#f2f5fa"
+        ]
+      },
+      "selection-cobalt-subtle": {
+        "role": "secondary",
+        "displayName": "Selection Cobalt Subtle",
+        "tonalRamp": [
+          "#081323",
+          "#18345c",
+          "#214579",
+          "#274f90",
+          "#2d5da8",
+          "#7697ca",
+          "#d8e2f2",
+          "#f2f5fa"
+        ]
+      },
+      "link-sky": {
+        "role": "secondary",
+        "displayName": "Link Sky",
+        "tonalRamp": [
+          "#081323",
+          "#18345c",
+          "#214579",
+          "#274f90",
+          "#2d5da8",
+          "#7697ca",
+          "#d8e2f2",
+          "#f2f5fa"
+        ]
+      },
+      "plastic-link": {
+        "role": "secondary",
+        "displayName": "Plastic Link",
+        "tonalRamp": [
+          "#081323",
+          "#18345c",
+          "#214579",
+          "#274f90",
+          "#2d5da8",
+          "#7697ca",
+          "#d8e2f2",
+          "#f2f5fa"
+        ]
+      },
+      "focus-gold": {
+        "role": "tertiary",
+        "displayName": "Focus Gold",
+        "tonalRamp": [
+          "#322809",
+          "#84691d",
+          "#b69228",
+          "#d9ad36",
+          "#f2c94c",
+          "#f6d978",
+          "#fbf0c8",
+          "#fef9e8"
+        ]
+      },
+      "plastic-focus": {
+        "role": "tertiary",
+        "displayName": "Plastic Focus",
+        "tonalRamp": [
+          "#322809",
+          "#84691d",
+          "#b69228",
+          "#d9ad36",
+          "#f2c94c",
+          "#f6d978",
+          "#fbf0c8",
+          "#fef9e8"
+        ]
+      },
+      "caution-amber-text": {
+        "role": "tertiary",
+        "displayName": "Caution Amber Text",
+        "tonalRamp": [
+          "#322809",
+          "#84691d",
+          "#b69228",
+          "#d9ad36",
+          "#f2c94c",
+          "#f6d978",
+          "#fbf0c8",
+          "#fef9e8"
+        ]
+      },
+      "ready-green": {
+        "role": "tertiary",
+        "displayName": "Ready Green",
+        "tonalRamp": [
+          "#071f14",
+          "#155232",
+          "#1d7044",
+          "#23844f",
+          "#27995b",
+          "#73bd91",
+          "#d5ecdf",
+          "#f0f8f3"
+        ]
+      },
+      "ready-green-text": {
+        "role": "tertiary",
+        "displayName": "Ready Green Text",
+        "tonalRamp": [
+          "#071f14",
+          "#155232",
+          "#1d7044",
+          "#23844f",
+          "#27995b",
+          "#73bd91",
+          "#d5ecdf",
+          "#f0f8f3"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "graphite-navigation": {
+        "role": "neutral",
+        "displayName": "Graphite Navigation",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "graphite-elevated": {
+        "role": "neutral",
+        "displayName": "Graphite Elevated",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "graphite-raised": {
+        "role": "neutral",
+        "displayName": "Graphite Raised",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "graphite-hover": {
+        "role": "neutral",
+        "displayName": "Graphite Hover",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "graphite-inset": {
+        "role": "neutral",
+        "displayName": "Graphite Inset",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "bone-text": {
+        "role": "neutral",
+        "displayName": "Bone Text",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "ash-text-secondary": {
+        "role": "neutral",
+        "displayName": "Ash Secondary",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "ash-text-muted": {
+        "role": "neutral",
+        "displayName": "Ash Muted",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "seam-border": {
+        "role": "neutral",
+        "displayName": "Seam Border",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "seam-border-strong": {
+        "role": "neutral",
+        "displayName": "Seam Border Strong",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "plastic-paper": {
+        "role": "neutral",
+        "displayName": "Plastic Paper",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "plastic-elevated": {
+        "role": "neutral",
+        "displayName": "Plastic Elevated",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "plastic-navigation": {
+        "role": "neutral",
+        "displayName": "Plastic Navigation",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "plastic-text": {
+        "role": "neutral",
+        "displayName": "Plastic Text",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      },
+      "plastic-border": {
+        "role": "neutral",
+        "displayName": "Plastic Border",
+        "tonalRamp": [
+          "#191a1d",
+          "#35373c",
+          "#4d4f55",
+          "#686a70",
+          "#85868a",
+          "#b7b6b2",
+          "#e7e5df",
+          "#fbfaf7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Lettering inside generated fallback artwork only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings (h2)."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Card titles and h3."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface text and navigation."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, counts, captions and metadata."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Exact paths, hashes, commands and shortcuts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "control",
+        "value": "0 1px 0 rgba(245, 243, 238, 0.06)",
+        "purpose": "Hairline top highlight on controls at rest."
+      },
+      {
+        "name": "raised",
+        "value": "0 1px 0 rgba(245, 243, 238, 0.06), 0 5px 14px rgba(0, 0, 0, 0.18)",
+        "purpose": "Lifted cards and grouped controls."
+      },
+      {
+        "name": "floating",
+        "value": "0 22px 70px rgba(0, 0, 0, 0.42)",
+        "purpose": "Dialogs, menus, popovers, tooltips and the command palette only."
+      },
+      {
+        "name": "pressed",
+        "value": "inset 0 2px 4px rgba(0, 0, 0, 0.3)",
+        "purpose": "Active button state, with a 1px downward shift."
+      },
+      {
+        "name": "cover-hover",
+        "value": "0 13px 26px rgb(0 0 0 / 33.3%)",
+        "purpose": "Library cover under the pointer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "100ms",
+        "purpose": "Micro feedback such as chevrons."
+      },
+      {
+        "name": "duration-normal",
+        "value": "150ms",
+        "purpose": "Control color, border and press transitions."
+      },
+      {
+        "name": "duration-slow",
+        "value": "180ms",
+        "purpose": "Floating surfaces opening and closing (fade plus 95% scale)."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Default easing for state transitions."
+      },
+      {
+        "name": "ease-emphasized",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Emphasized entrances."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "prefers-reduced-motion removes transitions and the progress animation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tiny",
+        "value": "360px"
+      },
+      {
+        "name": "small",
+        "value": "480px"
+      },
+      {
+        "name": "sheet",
+        "value": "42rem"
+      },
+      {
+        "name": "rail",
+        "value": "65rem"
+      },
+      {
+        "name": "wide",
+        "value": "75rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Play Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The signature action: launches a ready game. One per view.",
+      "html": "<button class=\"ds-btn-play\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 3l14 9-14 9V3z\"/></svg>Play</button>",
+      "css": ".ds-btn-play{font:600 0.8125rem/1.4 var(--font-ui,'Geist Variable',system-ui,sans-serif);min-height:2.5rem;padding:0 0.875rem;border-radius:var(--radius-sm,6px);border:1px solid transparent;display:inline-flex;align-items:center;gap:0.5rem;cursor:pointer;transition:color 150ms cubic-bezier(0.2,0,0,1),background-color 150ms cubic-bezier(0.2,0,0,1),border-color 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1);background:var(--color-primary-surface,#c9322b);border-color:var(--color-primary-surface,#c9322b);color:var(--color-text-on-dark,#f5f3ee);box-shadow:var(--shadow-control,0 1px 0 rgba(245,243,238,.06))}.ds-btn-play:hover{background:var(--color-primary-hover,#a92b25);border-color:var(--color-primary-hover,#a92b25)}.ds-btn-play:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}.ds-btn-play:active{box-shadow:var(--shadow-pressed,inset 0 2px 4px rgba(0,0,0,.3));transform:translateY(1px)}.ds-btn-play:active{background:var(--color-primary-active,#7c211d)}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Secondary actions such as Add games; the border turns cobalt on hover.",
+      "html": "<button class=\"ds-btn-default\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add games</button>",
+      "css": ".ds-btn-default{font:600 0.8125rem/1.4 var(--font-ui,'Geist Variable',system-ui,sans-serif);min-height:2.5rem;padding:0 0.875rem;border-radius:var(--radius-sm,6px);border:1px solid transparent;display:inline-flex;align-items:center;gap:0.5rem;cursor:pointer;transition:color 150ms cubic-bezier(0.2,0,0,1),background-color 150ms cubic-bezier(0.2,0,0,1),border-color 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1);background:var(--color-bg-raised,#282c32);border-color:var(--color-border,#34383f);color:var(--color-text,#f2f1ee);box-shadow:var(--shadow-control,0 1px 0 rgba(245,243,238,.06))}.ds-btn-default:hover{background:var(--color-bg-hover,#30353c);border-color:var(--color-interactive,#2d5da8)}.ds-btn-default:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}.ds-btn-default:active{box-shadow:var(--shadow-pressed,inset 0 2px 4px rgba(0,0,0,.3));transform:translateY(1px)}"
+    },
+    {
+      "name": "Selected Segment",
+      "kind": "button",
+      "refersTo": "button-selected",
+      "description": "The chosen option in a segmented control such as Covers / Rows.",
+      "html": "<div class=\"ds-segment\"><button class=\"ds-seg ds-seg-on\" aria-pressed=\"true\">Covers</button><button class=\"ds-seg\" aria-pressed=\"false\">Rows</button></div>",
+      "css": ".ds-segment{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-border,#34383f);border-radius:var(--radius-md,8px)}.ds-seg{font:600 0.8125rem/1.4 var(--font-ui,'Geist Variable',system-ui,sans-serif);min-height:2.5rem;padding:0 0.875rem;border-radius:var(--radius-sm,6px);border:1px solid transparent;display:inline-flex;align-items:center;gap:0.5rem;cursor:pointer;transition:color 150ms cubic-bezier(0.2,0,0,1),background-color 150ms cubic-bezier(0.2,0,0,1),border-color 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1);min-height:2rem;padding:0 0.625rem;background:transparent;color:var(--color-text,#f2f1ee);position:relative}.ds-seg:hover{background:var(--color-bg-hover,#30353c)}.ds-seg-on,.ds-seg-on:hover{background:var(--color-interactive-subtle,#293b56);color:var(--color-interactive-text-strong,#a8c7ff)}.ds-seg-on::after{content:'';position:absolute;left:8px;right:8px;bottom:0;border-bottom:2px solid currentColor}.ds-seg:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Removing or deleting; tinted at rest, solid red on hover, distinct from Play.",
+      "html": "<button class=\"ds-btn-danger\">Remove from library</button>",
+      "css": ".ds-btn-danger{font:600 0.8125rem/1.4 var(--font-ui,'Geist Variable',system-ui,sans-serif);min-height:2.5rem;padding:0 0.875rem;border-radius:var(--radius-sm,6px);border:1px solid transparent;display:inline-flex;align-items:center;gap:0.5rem;cursor:pointer;transition:color 150ms cubic-bezier(0.2,0,0,1),background-color 150ms cubic-bezier(0.2,0,0,1),border-color 150ms cubic-bezier(0.2,0,0,1),transform 150ms cubic-bezier(0.2,0,0,1);background:rgba(226,59,50,.2);border-color:var(--color-danger,#e23b32);color:var(--color-danger-strong,#f9d8d5)}.ds-btn-danger:hover{background:var(--color-danger-surface,#a92b25);border-color:var(--color-danger-surface,#a92b25);color:var(--color-text-on-dark,#f5f3ee)}.ds-btn-danger:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}.ds-btn-danger:active{box-shadow:var(--shadow-pressed,inset 0 2px 4px rgba(0,0,0,.3));transform:translateY(1px)}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Inset search well with a leading icon and a mono shortcut hint.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/></svg><input class=\"ds-input\" placeholder=\"Game or port name\"><kbd class=\"ds-kbd\">Ctrl F</kbd></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;min-height:2.5rem;padding:0 8px 0 12px;border:1px solid var(--color-control-border,#606975);border-radius:var(--radius-md,8px);background:var(--color-bg-inset,#191a1d);box-shadow:inset 0 1px 2px var(--color-bg,#17191d);color:var(--color-text-muted,#9a9fa9);transition:border-color 150ms cubic-bezier(0.2,0,0,1)}.ds-search:focus-within{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}.ds-input{flex:1;min-width:0;border:0;background:transparent;color:var(--color-text,#f2f1ee);font:400 0.875rem/1.45 var(--font-ui,'Geist Variable',system-ui,sans-serif);outline:none}.ds-input::placeholder{color:var(--color-text-muted,#9a9fa9)}.ds-kbd{font:400 0.75rem/1 var(--font-mono,'JetBrains Mono',Consolas,monospace);padding:3px 6px;border:1px solid var(--color-border-strong,#535b67);border-radius:4px;color:var(--color-text-secondary,#b1b5be)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-current",
+      "description": "Destinations with icon, label and count; the current one is a cobalt-tinted block.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\">Library<b>12</b></a><a class=\"ds-nav-item\" href=\"#\">Discover</a><a class=\"ds-nav-item\" href=\"#\">Activity</a></nav>",
+      "css": ".ds-nav{display:grid;gap:4px;width:12rem;padding:8px;background:var(--color-bg-navigation,#131519)}.ds-nav-item{display:flex;align-items:center;justify-content:space-between;min-height:2.5rem;padding:0 12px;border-radius:var(--radius-md,8px);color:var(--color-text-secondary,#b1b5be);text-decoration:none;font:400 0.875rem/1.45 var(--font-ui,'Geist Variable',system-ui,sans-serif);transition:background-color 150ms cubic-bezier(0.2,0,0,1)}.ds-nav-item:hover{background:var(--color-bg-subtle-hover,rgba(245,243,238,.08));color:var(--color-text,#f2f1ee)}.ds-nav-item[aria-current=page]{background:var(--color-interactive-subtle,#293b56);color:var(--color-interactive-text-strong,#a8c7ff);font-weight:600}.ds-nav-item b{font-weight:400;font-size:0.8125rem}.ds-nav-item:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}"
+    },
+    {
+      "name": "Identity Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Platform, edition or filter label; pressed filter chips show a check and a text-colored border.",
+      "html": "<span class=\"ds-chip\">Windows x64</span> <button class=\"ds-chip ds-chip-btn\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" aria-hidden=\"true\"><path d=\"M5 12l5 5 9-10\"/></svg>Ready</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--color-border,#34383f);border-radius:var(--radius-md,8px);background:var(--color-bg-elevated,#202328);color:var(--color-text-muted,#9a9fa9);font:400 0.8125rem/1.4 var(--font-ui,'Geist Variable',system-ui,sans-serif)}.ds-chip-btn{min-height:2.25rem;cursor:pointer;color:var(--color-text,#f2f1ee)}.ds-chip-btn[aria-pressed=true]{border-color:currentColor}.ds-chip-btn:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}"
+    },
+    {
+      "name": "Cover Card",
+      "kind": "card",
+      "refersTo": "cover-card",
+      "description": "Whole 2:3 artwork frame with title, port name and status/action row below.",
+      "html": "<article class=\"ds-cover\"><div class=\"ds-cover-art\"></div><h3>Harbor Adventure</h3><p>Harbor desktop port</p><div class=\"ds-cover-foot\"><span class=\"ds-ready\">Ready to play</span><button class=\"ds-cover-play\">Play</button></div></article>",
+      "css": ".ds-cover{width:11rem;font-family:var(--font-ui,'Geist Variable',system-ui,sans-serif);color:var(--color-text,#f2f1ee)}.ds-cover-art{aspect-ratio:2/3;border:1px solid var(--color-library-art-border,rgba(163,184,213,.15));border-radius:10px;background:var(--color-bg-raised,#282c32);transition:box-shadow 150ms cubic-bezier(0.2,0,0,1),border-color 150ms cubic-bezier(0.2,0,0,1)}.ds-cover:hover .ds-cover-art{border-color:var(--color-library-art-hover-border,rgba(163,184,213,.48));box-shadow:0 13px 26px rgb(0 0 0 / 33.3%)}.ds-cover h3{margin:16px 0 4px;font-size:1.125rem;font-weight:600;line-height:1.15}.ds-cover p{margin:0 0 16px;font-size:0.8125rem;color:var(--color-text-secondary,#b1b5be)}.ds-cover-foot{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--color-border,#34383f)}.ds-ready{font-size:0.8125rem;color:var(--color-success-text,#9bcfb3)}.ds-cover-play{font:600 0.8125rem/1 inherit;min-height:2rem;padding:0 10px;border:0;border-radius:6px;background:var(--color-primary-surface,#c9322b);color:var(--color-text-on-dark,#f5f3ee);cursor:pointer}.ds-cover-play:hover{background:var(--color-primary-hover,#a92b25)}.ds-cover-play:focus-visible{outline:3px solid var(--color-focus,#f2c94c);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Controller Shelf",
+    "overview": "Portcove is a tidy shelf of games in graphite and warm controller plastic. Surfaces are calm, dark and close in value, so the cover art and the game's next action carry the screen. Four console colors exist, and each has one job: red means Play, blue means selection and links, gold means keyboard or controller focus, green means checked readiness. Color never decorates.\n\nControls feel physical but restrained. Buttons sit flat with a hairline top highlight, lift slightly on raised surfaces and press down one pixel when clicked. Nothing glows. Density is that of a desktop tool: 14px body text, 40px controls and a fixed sidebar, enlarging through the native size preference rather than separate layouts.\n\nThe dark theme is the default identity. The light theme is warm controller-plastic gray with graphite text, never pure white paper. Both themes carry the same roles and contrast qualifications.",
+    "keyCharacteristics": [
+      "Graphite dark and warm-plastic light themes with identical roles.",
+      "Four meaning colors: Play red, selection cobalt, focus gold, ready green.",
+      "Whole-image 2:3 cover frames with metadata outside the artwork.",
+      "Tactile flat controls: hairline highlight, one-pixel press, no glow.",
+      "One sans family (Geist) at two weights, plus a monospace for paths and codes.",
+      "Lucide line icons at 16px beside labels. "
+    ],
+    "rules": [
+      {
+        "name": "The Four Jobs Rule",
+        "body": "Red is Play, blue is selection, gold is focus, green is checked readiness. A new use of any of them needs a meaning, not a mood.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Readiness Rule",
+        "body": "Success is quiet green text with an icon. It never becomes a filled green button or banner competing with Play.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Affiliation Rule",
+        "body": "The CSS primitives are prefixed `--n64-`, but the palette is described and extended by role. Never present it as a console brand's colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Only 400 and 600 exist. All bold tokens resolve to 600; do not add 700 or 800.",
+        "section": "typography"
+      },
+      {
+        "name": "The Exact Path Rule",
+        "body": "A real path, hash or command uses the mono face and forced left-to-right direction. Ordinary messages about paths do not.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Glow Rule",
+        "body": "Depth comes from tone, a hairline highlight or a cast shadow. No colored glows, neon outlines or blurred color halos.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Floating Means Overlay Rule",
+        "body": "The Floating shadow belongs only to content that sits above the workspace.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Play the only red filled button in a view.",
+      "Do show focus with the 3px Focus Gold outline at 3px offset for keyboard and controller input.",
+      "Do keep artwork whole in its 2:3 frame and put titles and status below it.",
+      "Do step surfaces by tone (Graphite → Elevated → Raised → Hover) before reaching for a shadow.",
+      "Do use the mono face only for exact paths, hashes, commands and shortcuts.",
+      "Do check both themes, reduced motion and the enlarged size for every change."
+    ],
+    "donts": [
+      "Don't use green as a filled action or banner; readiness is quiet text.",
+      "Don't add glows, gradients on controls, or colored halos.",
+      "Don't crop, recolor or overlay text on cover artwork to fit a layout.",
+      "Don't introduce font weights other than 400 and 600, or a second sans family.",
+      "Don't describe or extend the palette as a console brand's colors.",
+      "Don't add a new palette for a feature; reuse the info, neutral, warning and failure roles. "
+    ]
+  }
+}
