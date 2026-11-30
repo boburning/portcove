@@ -43,6 +43,13 @@ mod folder_setup;
 #[path = "machine_contract/ready_notices.rs"]
 mod ready_notices;
 
+// Built only with this crate's `qualification-fixtures` feature; hosted CI
+// runs it in a dedicated step (`fast-rust-quality`), so Core's production
+// configuration keeps its ordinary test and clippy coverage.
+#[cfg(feature = "qualification-fixtures")]
+#[path = "machine_contract/listing_frozen_binary.rs"]
+mod listing_frozen_binary_contract;
+
 #[cfg(all(windows, feature = "qualification-fixtures"))]
 #[path = "machine_contract/source_discovery.rs"]
 mod source_discovery_contract;
@@ -1097,6 +1104,22 @@ fn cancellation_from_another_cli_stops_discovery_with_a_durable_cancelled_result
 
 fn portcove(library: &std::path::Path, args: &[&str]) -> Output {
     Command::new(cli_binary())
+        .arg("--library")
+        .arg(library)
+        .args(args)
+        .output()
+        .expect("Portcove CLI should start")
+}
+
+/// The CLI with one extra environment variable, such as a qualification root.
+#[cfg(feature = "qualification-fixtures")]
+fn portcove_with(
+    library: &std::path::Path,
+    variable: (&str, &std::path::Path),
+    args: &[&str],
+) -> Output {
+    Command::new(cli_binary())
+        .env(variable.0, variable.1)
         .arg("--library")
         .arg(library)
         .args(args)

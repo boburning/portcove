@@ -22,12 +22,12 @@ fn owned_producer_command(
                 "historical producer refuses catalog overrides before spawn",
             ));
         }
-        if let Some(canonical) = BINDINGS.iter().find(|key| name.eq_ignore_ascii_case(key)) {
-            if bindings.insert(*canonical, value).is_some() {
-                return Err(PortcoveError::usage(
-                    "historical producer configuration has ambiguous case aliases",
-                ));
-            }
+        if let Some(canonical) = BINDINGS.iter().find(|key| name.eq_ignore_ascii_case(key))
+            && bindings.insert(*canonical, value).is_some()
+        {
+            return Err(PortcoveError::usage(
+                "historical producer configuration has ambiguous case aliases",
+            ));
         }
     }
     let mut command =
