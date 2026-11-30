@@ -11,7 +11,24 @@
       "format_version": 1,
       "id": "doom",
       "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Doom/d_check.pas#L72-L76"
+          ],
+          "system": "pc",
+          "title": "Doom (PC registered edition)",
+          "id": "doom-pc-registered"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Doom/d_check.pas#L72-L76"
+          ],
+          "system": "pc",
+          "title": "The Ultimate Doom (PC)",
+          "id": "doom-pc-ultimate"
+        }
+      ]
     },
     "original_game_title": "Doom"
   },

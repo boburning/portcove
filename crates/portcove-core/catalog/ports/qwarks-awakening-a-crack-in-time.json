@@ -4,14 +4,23 @@
     "id": "qwarks-awakening-a-crack-in-time",
     "project_url": "https://github.com/undecuple/qwarks-awakening",
     "name": "Ratchet & Clank Future: A Crack in Time (PS3) / Qwark's Awakening",
-    "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
     "issue_number": 8861,
     "listed_at": "2026-11-28",
     "original_game": {
       "format_version": 1,
       "id": "ratchet-and-clank-future-a-crack-in-time",
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-future-a-crack-in-time-playstation-3-bcus98124-update-1-20",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank Future: A Crack in Time (PlayStation 3, US, BCUS98124, update 1.20)"
+        }
+      ]
     },
     "original_game_title": "Ratchet & Clank Future: A Crack in Time",
     "artwork": {

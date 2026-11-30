@@ -4,14 +4,25 @@
     "id": "i-g-i-2-covert-strike-openigi",
     "project_url": "https://github.com/OpenIGI/OpenIGI",
     "name": "I.G.I. 2: Covert Strike / OpenIGI (OpenIGI)",
-    "summary": "A clean-room reimplementation of the Project I.G.I. and I.G.I. 2 engine in C#/.NET 10. It plays the original missions faithfully, with a modern renderer (D3D12, Vulkan, WebGPU, ray tracing, DLSS), co-op, mods and a launcher.",
+    "summary": "OpenIGI reads the original game data from your own retail I.G.I. 2 installation. Upstream includes the sequel in its prerelease builds.",
     "issue_number": 7395,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "i-g-i-2-covert-strike",
       "evidence_urls": ["https://github.com/OpenIGI/OpenIGI"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "i-g-i-2-covert-strike-pc-retail",
+          "title": "I.G.I. 2: Covert Strike (PC retail installation)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94",
+            "https://github.com/OpenIGI/OpenIGI/releases/tag/v0.6.9-beta.7#new"
+          ]
+        }
+      ]
     },
     "original_game_title": "I.G.I. 2: Covert Strike",
     "artwork": {

@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "mortal-kombat-armageddon",
       "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mortal-kombat-armageddon-xbox-4d570034",
+          "title": "Mortal Kombat: Armageddon (Xbox, USA, 4D570034)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mortal Kombat: Armageddon",
     "artwork": {

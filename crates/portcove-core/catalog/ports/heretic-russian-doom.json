@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "heretic",
       "evidence_urls": ["https://github.com/Russian-Doom/russian-doom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/Russian-Doom/russian-doom/blob/e97fdcbeaacad9402ec6893b72ec2488dbbaba8a/src/d_iwad.c#L51-L57"
+          ],
+          "system": "pc",
+          "title": "Heretic (PC)",
+          "id": "heretic-pc"
+        }
+      ]
     },
     "original_game_title": "Heretic",
     "artwork": {

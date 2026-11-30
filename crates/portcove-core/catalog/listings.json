@@ -48214,7 +48214,24 @@
         "evidence_urls": [
           "https://github.com/jval1972/DelphiDoom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Doom/d_check.pas#L72-L76"
+            ],
+            "system": "pc",
+            "title": "Doom (PC registered edition)",
+            "id": "doom-pc-registered"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Doom/d_check.pas#L72-L76"
+            ],
+            "system": "pc",
+            "title": "The Ultimate Doom (PC)",
+            "id": "doom-pc-ultimate"
+          }
+        ]
       },
       "original_game_title": "Doom",
       "mod_portals": [
@@ -49944,7 +49961,7 @@
       "id": "dragon-age-ii-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Dragon Age II / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7315,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -49953,7 +49970,32 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+            ],
+            "system": "windows",
+            "title": "Dragon Age II (Windows game data)",
+            "id": "dragon-age-ii-windows"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+            ],
+            "system": "xbox-360",
+            "title": "Dragon Age II (Xbox 360 game data)",
+            "id": "dragon-age-ii-xbox-360"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+            ],
+            "system": "playstation-3",
+            "title": "Dragon Age II (PlayStation 3 game data)",
+            "id": "dragon-age-ii-playstation-3"
+          }
+        ]
       },
       "original_game_title": "Dragon Age II",
       "artwork": {
@@ -50027,7 +50069,7 @@
       "id": "dragon-age-origins-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Dragon Age: Origins / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7313,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -50036,7 +50078,32 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+            ],
+            "system": "windows",
+            "title": "Dragon Age: Origins (Windows game data)",
+            "id": "dragon-age-origins-windows"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+            ],
+            "system": "xbox-360",
+            "title": "Dragon Age: Origins (Xbox 360)",
+            "id": "dragon-age-origins-xbox-360"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+            ],
+            "system": "playstation-3",
+            "title": "Dragon Age: Origins (PlayStation 3 game data)",
+            "id": "dragon-age-origins-playstation-3"
+          }
+        ]
       },
       "original_game_title": "Dragon Age: Origins",
       "artwork": {
@@ -66128,7 +66195,16 @@
         "evidence_urls": [
           "https://github.com/Toyz/piney_apples"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hack-infection-playstation-2-slus-20267",
+            "title": ".hack//Infection (PlayStation 2, North America, SLUS-20267)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+            ]
+          }
+        ]
       },
       "original_game_title": ".hack//Infection",
       "platforms": [],
@@ -66138,7 +66214,7 @@
       "id": "hack-mutation-piney-apples",
       "project_url": "https://github.com/Toyz/piney_apples",
       "name": ".hack//Mutation / piney_apples (Toyz)",
-      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "summary": "A native .hack engine reimplementation. To build Mutation, provide your own North American Mutation and Infection discs.",
       "issue_number": 7094,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -66147,7 +66223,16 @@
         "evidence_urls": [
           "https://github.com/Toyz/piney_apples"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hack-mutation-playstation-2-slus-20562",
+            "title": ".hack//Mutation (PlayStation 2, North America, SLUS-20562)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+            ]
+          }
+        ]
       },
       "original_game_title": ".hack//Mutation",
       "platforms": [],
@@ -66157,7 +66242,7 @@
       "id": "hack-outbreak-piney-apples",
       "project_url": "https://github.com/Toyz/piney_apples",
       "name": ".hack//Outbreak / piney_apples (Toyz)",
-      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "summary": "A native .hack engine reimplementation. To build Outbreak, provide your own North American Outbreak and Infection discs.",
       "issue_number": 7097,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -66166,7 +66251,16 @@
         "evidence_urls": [
           "https://github.com/Toyz/piney_apples"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hack-outbreak-playstation-2-slus-20563",
+            "title": ".hack//Outbreak (PlayStation 2, North America, SLUS-20563)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+            ]
+          }
+        ]
       },
       "original_game_title": ".hack//Outbreak",
       "platforms": [],
@@ -66176,7 +66270,7 @@
       "id": "hack-quarantine-piney-apples",
       "project_url": "https://github.com/Toyz/piney_apples",
       "name": ".hack//Quarantine / piney_apples (Toyz)",
-      "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+      "summary": "A native .hack engine reimplementation. To build Quarantine, provide your own North American Quarantine and Infection discs.",
       "issue_number": 7096,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -66185,7 +66279,16 @@
         "evidence_urls": [
           "https://github.com/Toyz/piney_apples"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hack-quarantine-playstation-2-slus-20564",
+            "title": ".hack//Quarantine (PlayStation 2, North America, SLUS-20564)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+            ]
+          }
+        ]
       },
       "original_game_title": ".hack//Quarantine",
       "platforms": [],
@@ -67936,7 +68039,16 @@
         "evidence_urls": [
           "https://github.com/Russian-Doom/russian-doom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Russian-Doom/russian-doom/blob/e97fdcbeaacad9402ec6893b72ec2488dbbaba8a/src/d_iwad.c#L51-L57"
+            ],
+            "system": "pc",
+            "title": "Heretic (PC)",
+            "id": "heretic-pc"
+          }
+        ]
       },
       "original_game_title": "Heretic",
       "artwork": {
@@ -68403,7 +68515,16 @@
         "evidence_urls": [
           "https://github.com/Russian-Doom/russian-doom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Russian-Doom/russian-doom/blob/e97fdcbeaacad9402ec6893b72ec2488dbbaba8a/src/d_iwad.c#L51-L57"
+            ],
+            "system": "pc",
+            "title": "Hexen (PC)",
+            "id": "hexen-pc"
+          }
+        ]
       },
       "original_game_title": "Hexen",
       "mod_portals": [
@@ -69536,7 +69657,7 @@
       "id": "i-g-i-2-covert-strike-openigi",
       "project_url": "https://github.com/OpenIGI/OpenIGI",
       "name": "I.G.I. 2: Covert Strike / OpenIGI (OpenIGI)",
-      "summary": "A clean-room reimplementation of the Project I.G.I. and I.G.I. 2 engine in C#/.NET 10. It plays the original missions faithfully, with a modern renderer (D3D12, Vulkan, WebGPU, ray tracing, DLSS), co-op, mods and a launcher.",
+      "summary": "OpenIGI reads the original game data from your own retail I.G.I. 2 installation. Upstream includes the sequel in its prerelease builds.",
       "issue_number": 7395,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -69545,7 +69666,18 @@
         "evidence_urls": [
           "https://github.com/OpenIGI/OpenIGI"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "i-g-i-2-covert-strike-pc-retail",
+            "title": "I.G.I. 2: Covert Strike (PC retail installation)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
+              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94",
+              "https://github.com/OpenIGI/OpenIGI/releases/tag/v0.6.9-beta.7#new"
+            ]
+          }
+        ]
       },
       "original_game_title": "I.G.I. 2: Covert Strike",
       "artwork": {
@@ -74039,7 +74171,17 @@
         "evidence_urls": [
           "https://github.com/Jstackzz/MK-3D-rollback"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mortal-kombat-armageddon-xbox-4d570034",
+            "title": "Mortal Kombat: Armageddon (Xbox, USA, 4D570034)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mortal Kombat: Armageddon",
       "artwork": {
@@ -74066,7 +74208,17 @@
         "evidence_urls": [
           "https://github.com/Jstackzz/MK-3D-rollback"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mortal-kombat-deadly-alliance-xbox-4d57000c",
+            "title": "Mortal Kombat: Deadly Alliance (Xbox, USA revision 1, 4D57000C)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mortal Kombat: Deadly Alliance",
       "artwork": {
@@ -74093,7 +74245,17 @@
         "evidence_urls": [
           "https://github.com/Jstackzz/MK-3D-rollback"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mortal-kombat-deception-xbox-4d570019",
+            "title": "Mortal Kombat: Deception (Xbox, USA, 4D570019)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+              "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mortal Kombat: Deception",
       "artwork": {
@@ -77056,7 +77218,30 @@
         "evidence_urls": [
           "https://github.com/IceReaper/OpenKrush"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kknd-english-original-disc",
+            "title": "KKnD (English original disc)",
+            "evidence_urls": [
+              "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/kknd_english.yaml#L1-L9"
+            ]
+          },
+          {
+            "id": "kknd-xtreme-english-disc",
+            "title": "KKnD Xtreme (English disc)",
+            "evidence_urls": [
+              "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/xtreme_english.yaml#L1-L9"
+            ]
+          },
+          {
+            "id": "kknd-xtreme-english-gog-steam",
+            "title": "KKnD Xtreme (English GOG or Steam copy)",
+            "evidence_urls": [
+              "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/gog.yaml#L1-L10",
+              "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/steam.yaml#L1-L10"
+            ]
+          }
+        ]
       },
       "original_game_title": "KKnD",
       "artwork": {
@@ -93452,7 +93637,7 @@
       "id": "need-for-speed-high-stakes-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed: High Stakes / OpenNFS (OpenNFS)",
-      "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+      "summary": "OpenNFS documents partial coverage of these original asset formats. The parser is being reworked, and some titles fail to load in current builds. Gameplay remains in development.",
       "issue_number": 6860,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -93461,7 +93646,24 @@
         "evidence_urls": [
           "https://github.com/OpenNFS/OpenNFS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "pc",
+            "title": "Need for Speed: High Stakes (PC game data)",
+            "id": "need-for-speed-high-stakes-pc"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "playstation",
+            "title": "Need for Speed High Stakes PS1 (PlayStation)",
+            "id": "need-for-speed-high-stakes-playstation"
+          }
+        ]
       },
       "original_game_title": "Need for Speed: High Stakes",
       "platforms": [],
@@ -93507,7 +93709,7 @@
       "id": "need-for-speed-ii-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed II / OpenNFS (OpenNFS)",
-      "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+      "summary": "OpenNFS documents partial coverage of these original asset formats. The parser is being reworked, and some titles fail to load in current builds. Gameplay remains in development.",
       "issue_number": 6858,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -93516,7 +93718,24 @@
         "evidence_urls": [
           "https://github.com/OpenNFS/OpenNFS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "pc",
+            "title": "Need for Speed II (PC game data)",
+            "id": "need-for-speed-ii-pc"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "playstation",
+            "title": "Need for Speed II (PlayStation game data)",
+            "id": "need-for-speed-ii-playstation"
+          }
+        ]
       },
       "original_game_title": "Need for Speed II",
       "artwork": {
@@ -93743,7 +93962,7 @@
       "id": "need-for-speed-iii-hot-pursuit-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed III: Hot Pursuit / OpenNFS (OpenNFS)",
-      "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+      "summary": "OpenNFS reads some assets from the documented original game data. Its parser and gameplay are still in development.",
       "issue_number": 6859,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -93752,7 +93971,24 @@
         "evidence_urls": [
           "https://github.com/OpenNFS/OpenNFS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "pc",
+            "title": "Need for Speed III: Hot Pursuit (PC)",
+            "id": "need-for-speed-iii-hot-pursuit-pc"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+            ],
+            "system": "playstation",
+            "title": "Need for Speed III: Hot Pursuit (PlayStation game data)",
+            "id": "need-for-speed-iii-hot-pursuit-playstation"
+          }
+        ]
       },
       "original_game_title": "Need for Speed III: Hot Pursuit",
       "artwork": {
@@ -94258,7 +94494,7 @@
       "id": "neverwinter-nights-2-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Neverwinter Nights 2 / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7310,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -94267,7 +94503,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn2/probes.cpp#L55-L74"
+            ],
+            "system": "windows",
+            "title": "Neverwinter Nights 2 (Windows game data)",
+            "id": "neverwinter-nights-2-windows"
+          }
+        ]
       },
       "original_game_title": "Neverwinter Nights 2",
       "artwork": {
@@ -94304,7 +94549,7 @@
       "id": "neverwinter-nights-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Neverwinter Nights / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the original Neverwinter Nights and displays parts of it in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7306,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -94313,7 +94558,35 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
+            ],
+            "system": "windows",
+            "title": "Neverwinter Nights (Windows original game data)",
+            "id": "neverwinter-nights-windows"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
+            ],
+            "system": "macos",
+            "title": "Neverwinter Nights (Mac OS X original game data)",
+            "id": "neverwinter-nights-macos"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
+            ],
+            "system": "linux",
+            "title": "Neverwinter Nights (Linux original game data)",
+            "id": "neverwinter-nights-linux"
+          }
+        ]
       },
       "original_game_title": "Neverwinter Nights",
       "platforms": [],
@@ -108545,7 +108818,17 @@
         "evidence_urls": [
           "https://github.com/OpenIGI/OpenIGI/blob/v0.6.9-beta.4/README.md#playing"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "project-i-g-i-im-going-in-pc-retail",
+            "title": "Project I.G.I. (PC retail installation)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
+              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94"
+            ]
+          }
+        ]
       },
       "artwork": {
         "game_id": 3201,
@@ -110886,7 +111169,7 @@
       "id": "qwarks-awakening-a-crack-in-time",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank Future: A Crack in Time (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8861,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -110895,7 +111178,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-future-a-crack-in-time-playstation-3-bcus98124-update-1-20",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank Future: A Crack in Time (PlayStation 3, US, BCUS98124, update 1.20)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank Future: A Crack in Time",
       "artwork": {
@@ -110913,7 +111205,7 @@
       "id": "qwarks-awakening-all-4-one",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank: All 4 One (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8862,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -110922,7 +111214,48 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-all-4-one-playstation-3-bcus98175-update-1-03",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: All 4 One (PlayStation 3, US, BCUS98175, update 1.03)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-all-4-one-playstation-3-bces01141-update-1-03",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: All 4 One (PlayStation 3, Europe, BCES01141, update 1.03)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-all-4-one-playstation-3-bces01142-update-1-03",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: All 4 One (PlayStation 3, Europe, BCES01142, update 1.03)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-all-4-one-playstation-3-bcas20200-update-1-03",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: All 4 One (PlayStation 3, Asia, BCAS20200, update 1.03)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-all-4-one-playstation-3-bcjs30081-update-1-03",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: All 4 One (PlayStation 3, Japan, BCJS30081, update 1.03)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank: All 4 One",
       "artwork": {
@@ -110940,7 +111273,7 @@
       "id": "qwarks-awakening-deadlocked-hd",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet: Deadlocked HD (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8868,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -110949,7 +111282,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-deadlocked-hd-playstation-3-npua80646-digital",
+            "system": "playstation-3",
+            "title": "Ratchet: Deadlocked HD (PlayStation 3, US, NPUA80646, digital)"
+          }
+        ]
       },
       "original_game_title": "Ratchet: Deadlocked HD",
       "artwork": {
@@ -110967,7 +111309,7 @@
       "id": "qwarks-awakening-full-frontal-assault",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank: Full Frontal Assault (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8863,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -110976,7 +111318,32 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bcus98380-update-1-05",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, US, BCUS98380, update 1.05)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bces01594-update-1-05",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, Europe, BCES01594, update 1.05)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bces01626-update-1-05",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, Europe, BCES01626, update 1.05)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank: Full Frontal Assault",
       "artwork": {
@@ -110994,7 +111361,7 @@
       "id": "qwarks-awakening-going-commando-hd",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank: Going Commando HD (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8866,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -111003,7 +111370,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-going-commando-hd-playstation-3-bcus98282-collection-disc",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Going Commando HD (PlayStation 3, US, BCUS98282, Collection disc)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank: Going Commando HD",
       "artwork": {
@@ -111021,7 +111397,7 @@
       "id": "qwarks-awakening-into-the-nexus",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank: Into the Nexus (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8864,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -111030,7 +111406,32 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-into-the-nexus-playstation-3-bcus99245-update-1-01",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, US, BCUS99245, update 1.01)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-into-the-nexus-playstation-3-bces01908-update-1-01",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, Europe, BCES01908, update 1.01)"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-into-the-nexus-playstation-3-bces01949-update-1-01",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, Europe, BCES01949, update 1.01)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank: Into the Nexus",
       "artwork": {
@@ -111048,7 +111449,7 @@
       "id": "qwarks-awakening-quest-for-booty",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank Future: Quest for Booty (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8860,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -111057,7 +111458,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-future-quest-for-booty-playstation-3-bces00301-disc",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank Future: Quest for Booty (PlayStation 3, Europe, BCES00301, disc)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank Future: Quest for Booty",
       "artwork": {
@@ -111075,7 +111485,7 @@
       "id": "qwarks-awakening-ratchet-clank-hd",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank HD (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8865,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -111084,7 +111494,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-hd-playstation-3-bcus98282-collection-disc",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank HD (PlayStation 3, US, BCUS98282, Collection disc)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank HD",
       "artwork": {
@@ -111102,7 +111521,7 @@
       "id": "qwarks-awakening-up-your-arsenal-hd",
       "project_url": "https://github.com/undecuple/qwarks-awakening",
       "name": "Ratchet & Clank: Up Your Arsenal HD (PS3) / Qwark's Awakening",
-      "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+      "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
       "issue_number": 8867,
       "listed_at": "2026-11-28",
       "original_game": {
@@ -111111,7 +111530,16 @@
         "evidence_urls": [
           "https://github.com/undecuple/qwarks-awakening"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+            ],
+            "id": "ratchet-and-clank-up-your-arsenal-hd-playstation-3-bcus98282-collection-disc",
+            "system": "playstation-3",
+            "title": "Ratchet & Clank: Up Your Arsenal HD (PlayStation 3, US, BCUS98282, Collection disc)"
+          }
+        ]
       },
       "original_game_title": "Ratchet & Clank: Up Your Arsenal HD",
       "artwork": {
@@ -125256,7 +125684,7 @@
       "id": "sonic-chronicles-the-dark-brotherhood-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Sonic Chronicles: The Dark Brotherhood / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7314,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -125265,7 +125693,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/sonic/probes.cpp#L47-L69"
+            ],
+            "system": "nintendo-ds",
+            "title": "Sonic Chronicles: The Dark Brotherhood (Nintendo DS game data)",
+            "id": "sonic-chronicles-the-dark-brotherhood-nintendo-ds"
+          }
+        ]
       },
       "original_game_title": "Sonic Chronicles: The Dark Brotherhood",
       "platforms": [],
@@ -129548,7 +129985,16 @@
         "evidence_urls": [
           "https://github.com/KobaltBlu/KotOR.js"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords-pc",
+            "title": "Star Wars: Knights of the Old Republic II: The Sith Lords (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/KobaltBlu/KotOR.js/blob/1dece875413dc82ce4e3762ccadca7226b17ec93/README.md#L29-L35"
+            ]
+          }
+        ]
       },
       "original_game_title": "Star Wars: Knights of the Old Republic II — The Sith Lords",
       "platforms": [],
@@ -129595,7 +130041,16 @@
         "evidence_urls": [
           "https://github.com/KobaltBlu/KotOR.js"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-wars-knights-of-the-old-republic-pc",
+            "title": "Star Wars: Knights of the Old Republic (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/KobaltBlu/KotOR.js/blob/1dece875413dc82ce4e3762ccadca7226b17ec93/README.md#L29-L35"
+            ]
+          }
+        ]
       },
       "original_game_title": "Star Wars: Knights of the Old Republic",
       "artwork": {
@@ -142575,7 +143030,7 @@
       "id": "the-witcher-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "The Witcher / xoreos (xoreos)",
-      "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7312,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -142584,7 +143039,16 @@
         "evidence_urls": [
           "https://github.com/xoreos/xoreos"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/witcher/probes.cpp#L46-L79"
+            ],
+            "system": "windows",
+            "title": "The Witcher (Windows game data)",
+            "id": "the-witcher-windows"
+          }
+        ]
       },
       "original_game_title": "The Witcher",
       "platforms": [],
@@ -150181,7 +150645,7 @@
       "id": "unreal-gold-surrealengine",
       "project_url": "https://github.com/dpjudas/SurrealEngine",
       "name": "Unreal Gold / SurrealEngine (dpjudas)",
-      "summary": "Unreal Engine 1 Reimplementation",
+      "summary": "SurrealEngine reports starting Unreal Gold versions 226 and 227i. Menus and engine features are still in development.",
       "issue_number": 6949,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -150190,7 +150654,22 @@
         "evidence_urls": [
           "https://github.com/dpjudas/SurrealEngine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+            ],
+            "title": "Unreal Gold (original installation, version 226)",
+            "id": "unreal-gold-original-installation-226"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+            ],
+            "title": "Unreal Gold (original installation, version 227i)",
+            "id": "unreal-gold-original-installation-227i"
+          }
+        ]
       },
       "original_game_title": "Unreal Gold",
       "platforms": [],
@@ -150200,7 +150679,7 @@
       "id": "unreal-tournament-surrealengine",
       "project_url": "https://github.com/dpjudas/SurrealEngine",
       "name": "Unreal Tournament / SurrealEngine (dpjudas)",
-      "summary": "Unreal Engine 1 Reimplementation",
+      "summary": "SurrealEngine reports starting Unreal Tournament versions 436 and 469c. Some map and touch-event behavior remains incomplete.",
       "issue_number": 6948,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -150209,7 +150688,22 @@
         "evidence_urls": [
           "https://github.com/dpjudas/SurrealEngine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+            ],
+            "title": "Unreal Tournament (1999, original installation, version 436)",
+            "id": "unreal-tournament-1999-original-installation-436"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+            ],
+            "title": "Unreal Tournament (1999, original installation, version 469c)",
+            "id": "unreal-tournament-1999-original-installation-469c"
+          }
+        ]
       },
       "original_game_title": "Unreal Tournament",
       "platforms": [],
@@ -157189,7 +157683,18 @@
         "evidence_urls": [
           "https://github.com/Kelsidavis/WoWee"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "world-of-warcraft-burning-crusade-original-client-data-2-4-3",
+            "title": "World of Warcraft: The Burning Crusade (original client data, 2.4.3)",
+            "evidence_urls": [
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L16-L22",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L165-L175",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L179-L207",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/Data/expansions/tbc/expansion.json#L1-L7"
+            ]
+          }
+        ]
       },
       "original_game_title": "World of Warcraft: The Burning Crusade",
       "artwork": {
@@ -157216,7 +157721,18 @@
         "evidence_urls": [
           "https://github.com/Kelsidavis/WoWee"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "world-of-warcraft-original-client-data-1-12",
+            "title": "World of Warcraft (original client data, 1.12)",
+            "evidence_urls": [
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L16-L22",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L165-L175",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L179-L207",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/Data/expansions/classic/expansion.json#L1-L7"
+            ]
+          }
+        ]
       },
       "original_game_title": "World of Warcraft",
       "artwork": {
@@ -157243,7 +157759,18 @@
         "evidence_urls": [
           "https://github.com/Kelsidavis/WoWee"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "world-of-warcraft-wrath-original-client-data-3-3-5a",
+            "title": "World of Warcraft: Wrath of the Lich King (original client data, 3.3.5a)",
+            "evidence_urls": [
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L16-L22",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L165-L175",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L179-L207",
+              "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/Data/expansions/wotlk/expansion.json#L1-L7"
+            ]
+          }
+        ]
       },
       "original_game_title": "World of Warcraft: Wrath of the Lich King",
       "artwork": {

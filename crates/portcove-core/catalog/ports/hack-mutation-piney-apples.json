@@ -16,14 +16,23 @@
     "id": "hack-mutation-piney-apples",
     "project_url": "https://github.com/Toyz/piney_apples",
     "name": ".hack//Mutation / piney_apples (Toyz)",
-    "summary": "A native port of the .hack engine (Infection, Mutation, Outbreak, Quarantine) in Rust, from reverse engineering. Bring your own discs.",
+    "summary": "A native .hack engine reimplementation. To build Mutation, provide your own North American Mutation and Infection discs.",
     "issue_number": 7094,
     "listed_at": "2026-11-29",
     "original_game": {
       "format_version": 1,
       "id": "hack-mutation",
       "evidence_urls": ["https://github.com/Toyz/piney_apples"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hack-mutation-playstation-2-slus-20562",
+          "title": ".hack//Mutation (PlayStation 2, North America, SLUS-20562)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+          ]
+        }
+      ]
     },
     "original_game_title": ".hack//Mutation"
   }
