@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { platforms } from "../apps/desktop/src/catalog-values.generated.ts";
 import { isRecord } from "./runtime-values.mts";
-import { observationHash, releaseTextFact, releaseTextWindow } from "./upstream-observer.mts";
+import {
+  compatibleGithubListingAssetUrl,
+  observationHash,
+  releaseTextFact,
+  releaseTextWindow,
+} from "./upstream-observer.mts";
 import type { ProviderObservation, ReleaseTextFact } from "./upstream-observer.mts";
 import { listingDeclarationHash } from "./listing-observation-declaration.mts";
 
@@ -268,7 +273,13 @@ function projectGitHubListingWindow<Listing extends Record<string, unknown>>(
         platform_hints: platformHints(listing, asset.name),
         id: asset.id,
         name: asset.name,
-        url: asset.browser_download_url,
+        url: compatibleGithubListingAssetUrl(
+          asset.browser_download_url,
+          observation.facts.repository.full_name,
+          release.tag_name,
+          asset.name,
+          "declared",
+        ),
         size: asset.size,
         // Provider claim only. It is not independent byte verification.
         sha256: asset.digest?.replace(/^sha256:/iu, "").toLowerCase() ?? null,
