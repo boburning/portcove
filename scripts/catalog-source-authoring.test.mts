@@ -567,8 +567,23 @@ void test("shared upstream family facts stay consistent while game and permissio
   const source = readCatalogSource(catalogRoot);
   const razeUrl = "https://github.com/ZDoom/Raze";
   const namcoUrl = "https://github.com/spacestate1/namco22-decompile";
-  const families = source.records.filter((entry) =>
-    [razeUrl, namcoUrl].includes(entry.listing.project_url),
+  const namcoExistingCopyGuideIds = new Set([
+    "dirt-dash-namco22",
+    "prop-cycle-namco22",
+    "rave-racer-namco22",
+    "time-crisis-namco22",
+    "tokyo-wars-namco22",
+  ]);
+  const namcoListings = source.records.filter((entry) => entry.listing.project_url === namcoUrl);
+  assert.equal(namcoListings.length, 13);
+  const editionIds = namcoListings.flatMap(
+    (entry) => entry.listing.original_game?.source_editions?.map((edition) => edition.id) ?? [],
+  );
+  assert.equal(editionIds.length, namcoListings.length);
+  assert.equal(new Set(editionIds).size, namcoListings.length);
+  const families = source.records.filter(
+    (entry) =>
+      entry.listing.project_url === razeUrl || namcoExistingCopyGuideIds.has(entry.listing.id),
   );
   const profileTitle = "Keep the shared profile this game uses";
   const ownershipTitle = "Keep upstream update ownership and platform handoffs";

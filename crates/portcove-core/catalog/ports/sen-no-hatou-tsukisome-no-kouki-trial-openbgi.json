@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sen-no-hatou-tsukisome-no-kouki-trial-openbgi",
+    "project_url": "https://github.com/Cytlan/openbgi",
+    "name": "Sen no Hatou, Tsukisome no Kouki (trial) (OpenBGI)",
+    "original_game_title": "Sen no Hatou, Tsukisome no Kouki",
+    "original_game": {
+      "format_version": 1,
+      "id": "sen-no-hatou-tsukisome-no-kouki",
+      "evidence_urls": [
+        "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+      ],
+      "source_editions": [
+        {
+          "id": "sen-no-hatou-tsukisome-no-kouki-trial-windows",
+          "title": "Sen no Hatou, Tsukisome no Kouki (trial) (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+          ]
+        }
+      ]
+    },
+    "summary": "OpenBGI identifies this Windows trial as a separate target still in development.",
+    "issue_number": 7291,
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/Cytlan/openbgi/releases",
+    "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "no-useful-route",
+        "explanation": "The v1.0 OpenBGI release identifies this Windows trial as not yet playable. Review a successor release that establishes a useful play path for this exact trial.",
+        "tracking_issue": 7291,
+        "reconsider_when": ["reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "sen-no-hatou-tsukisome-no-kouki-trial-openbgi",
+    "origin": {
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "repository": {
+        "host": "github.com",
+        "id": "308050815"
+      }
+    },
+    "decisions": []
+  }
+}
