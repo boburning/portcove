@@ -31,6 +31,34 @@
       "image_sha256": "0eb01a9e190dda911b8f9216ee23e69ca198691b5372f0b76f33652282498c9c",
       "game_slug": "final-fantasy-viii",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-439812-16f952e200ffad3115b8a532ee34b360879d7f370f2a6b44b9f7e221adccc8e4",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "final-fantasy-viii",
+          "source_edition_id": "final-fantasy-viii-playstation-spain"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc9fd0.png",
+        "sha256": "c5d5bb624107e4b2c61dd8850cc1e4af6d779a6084d1f835765799e87df50728",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/final-fantasy-viii",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 425,
+          "record_id": 439812,
+          "kind": "screenshot",
+          "image_id": "sc9fd0",
+          "game_slug": "final-fantasy-viii",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

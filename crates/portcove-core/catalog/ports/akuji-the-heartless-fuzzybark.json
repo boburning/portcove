@@ -28,6 +28,33 @@
       "image_sha256": "82b872c5f73e1c77f586f70f2c3390cdc0565eba67734b3287291035c9f93d2d",
       "game_slug": "akuji-the-heartless",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-11087-aeb4a82c92d99a9f483a962072c323ab6f303308f73d5deebdaca4a8e9103f58",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "akuji-the-heartless",
+          "source_edition_id": "akuji-the-heartless-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/txcoythypaghmcr4yvjq.png",
+        "sha256": "6a57213173340c2601651fabb46f914fa1506e545aba014eb77ed5f1eb315c2e",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/akuji-the-heartless",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 4145,
+          "record_id": 11087,
+          "kind": "screenshot",
+          "image_id": "txcoythypaghmcr4yvjq",
+          "game_slug": "akuji-the-heartless"
+        }
+      }
+    ]
   }
 }

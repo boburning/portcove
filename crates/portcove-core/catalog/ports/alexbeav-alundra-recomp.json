@@ -69,7 +69,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-387518-105305a3e114eb12696fb4bd66a97fd8eafd842e4da8149b2a3d30855608a557",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "alundra",
+          "source_edition_id": "alundra-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b0e.png",
+        "sha256": "5123eb3c8af731b50ef3e4fa9b18883e77fe8d9404403574c1248ff689ca36fe",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/alundra",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1175,
+          "record_id": 387518,
+          "kind": "screenshot",
+          "image_id": "sc8b0e",
+          "game_slug": "alundra",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {

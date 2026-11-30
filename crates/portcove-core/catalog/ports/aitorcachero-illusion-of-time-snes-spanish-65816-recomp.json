@@ -28,6 +28,33 @@
       "image_sha256": "4490e8fe2f0e1a8eb163a8e1c6ba6b1ed93cff244616816af8391ac96a372e62",
       "game_slug": "illusion-of-gaia",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-23571-62767fe3f76a7c4146fd5880d28bab6e160ba1c182cec75ccc7f667ead3d78cb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "illusion-of-time",
+          "source_edition_id": "illusion-of-time-super-nintendo"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/fhfxvvola0s0ffhluc3v.png",
+        "sha256": "980abf11159acf6a79a227e21b85d849c202d789abccb67e629a9854cefff17a",
+        "width": 900,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/illusion-of-gaia",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3016,
+          "record_id": 23571,
+          "kind": "screenshot",
+          "image_id": "fhfxvvola0s0ffhluc3v",
+          "game_slug": "illusion-of-gaia"
+        }
+      }
+    ]
   }
 }
