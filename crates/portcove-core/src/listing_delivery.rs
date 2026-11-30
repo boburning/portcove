@@ -603,6 +603,34 @@ mod projection_tests {
     }
 }
 
+/// Only the directory's format, read before any row is decoded strictly. A
+/// newer format may add row fields this reader refuses, so the format decides
+/// first and the result is a typed "unsupported", not a row parse error.
+#[derive(Deserialize)]
+struct FormatProbe {
+    directory: FormatProbeDirectory,
+}
+
+#[derive(Deserialize)]
+struct FormatProbeDirectory {
+    format_version: u32,
+}
+
+fn require_known_format(bytes: &[u8]) -> Result<()> {
+    // A document whose format cannot be read here is left to the strict
+    // decoder, which reports it precisely.
+    let Ok(probe) = serde_json::from_slice::<FormatProbe>(bytes) else {
+        return Ok(());
+    };
+    if probe.directory.format_version > crate::catalog::listings::MAX_LISTING_FORMAT {
+        return Err(PortcoveError::unsupported(format!(
+            "listing format {} is not supported",
+            probe.directory.format_version
+        )));
+    }
+    Ok(())
+}
+
 impl ListingDeliveryDocument {
     pub(crate) fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > MAX_BYTES {
@@ -610,6 +638,7 @@ impl ListingDeliveryDocument {
                 "listing delivery exceeds its byte bound",
             ));
         }
+        require_known_format(bytes)?;
         let value: crate::definition_entry::strict_json::UniqueValue =
             serde_json::from_slice(bytes)?;
         Self::validate_delivery(serde_json::from_value(value.0)?)
@@ -625,6 +654,7 @@ impl ListingDeliveryDocument {
                 "compact listing delivery exceeds its byte bound",
             ));
         }
+        require_known_format(bytes)?;
         let wire: DecodedCompactDirectory = serde_json::from_slice(bytes)?;
         Self::validate_delivery(Self {
             listing_delivery_schema: wire.listing_delivery_schema,
@@ -1437,4 +1467,43 @@ pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
 ) -> Result<ListingDeliveryStatus> {
     provisioning::installed_fixture_root(service.library(), root)?;
     refresh(service, source, root, transport, emit).await
+}
+
+#[cfg(test)]
+#[test]
+fn a_newer_listing_format_with_new_row_fields_is_unsupported_not_a_parse_error() {
+    let future = crate::catalog::listings::MAX_LISTING_FORMAT + 1;
+    let document = serde_json::json!({
+        "listing_delivery_schema": 1,
+        "revision": 2,
+        "withdrawn_ids": [],
+        "directory": {
+            "format_version": future,
+            "listings": [{"id": "future-port", "field_from_a_newer_format": true}],
+        },
+    });
+    let bytes = serde_json::to_vec(&document).unwrap();
+    for error in [
+        ListingDeliveryDocument::parse_compact(&bytes).unwrap_err(),
+        ListingDeliveryDocument::parse(&bytes).unwrap_err(),
+    ] {
+        assert_eq!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+        assert!(
+            error
+                .message
+                .contains(&format!("listing format {future} is not supported")),
+            "{error:?}"
+        );
+    }
+    // A supported format with an unknown row field is still refused strictly.
+    let mut current = document;
+    current["directory"]["format_version"] =
+        serde_json::json!(crate::catalog::listings::MAX_LISTING_FORMAT);
+    let bytes = serde_json::to_vec(&current).unwrap();
+    assert_ne!(
+        ListingDeliveryDocument::parse_compact(&bytes)
+            .unwrap_err()
+            .code,
+        crate::ErrorCode::Unsupported
+    );
 }
