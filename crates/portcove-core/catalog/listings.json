@@ -21233,7 +21233,7 @@
             "title": "Tyrian 2000 (PC)",
             "system": "pc",
             "evidence_urls": [
-              "https://github.com/andyvand/opentyrian2000/blob/49047938d80a6b5db791b9595e96f8737c8d13bf/README.md#L13-L19"
+              "https://github.com/andyvand/opentyrian2000/blob/49047938d80a6b5db791b9595e96f8737c8d13bf/README#L15-L19"
             ]
           }
         ]
@@ -86111,7 +86111,7 @@
             "title": "Super Smash Bros. Brawl (Wii)",
             "system": "wii",
             "evidence_urls": [
-              "https://github.com/BannedPenta01/META-K/blob/5d42568de72c46c55865ce3ab6f2aa2a39aeb97e/README.md#L19-L24"
+              "https://github.com/BannedPenta01/META-K/blob/5d42568de72c46c55865ce3ab6f2aa2a39aeb97e/README.md#L1-L24"
             ]
           }
         ]
