@@ -2812,8 +2812,8 @@ void test("a verified listing relocation retains its accepted cover", async () =
     assert.equal(accepted.listing.project_url, renamed);
     assert.equal(report.operational_changed, false);
     await assert.rejects(
-      preparePort({ ...options, outputDirectory: join(f.root, "recycled"), facts: facts(456) }),
-      /repository identit/iu,
+      preparePort({ ...options, facts: facts(456) }),
+      /repository ID and location/iu,
     );
     const { report: changedGame } = await preparePort({
       ...options,

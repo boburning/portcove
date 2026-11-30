@@ -905,11 +905,24 @@ export async function preparePort(options: PrepareOptions) {
     if (retainedConflict)
       throw new Error("This repository already has a retained origin. Review its lineage move.");
   }
+  const retainedExplicit = explicit
+    ? authored.authored.find(({ listing }) => listing.id === explicit.listing.id)
+    : undefined;
+  const movedRepository =
+    explicit &&
+    retainedExplicit &&
+    identityUrl(explicit.listing.project_url) !== identityUrl(retainedExplicit.listing.project_url)
+      ? checkLineageChange(retainedExplicit, explicit).current.repository
+      : undefined;
+  const movedRepositoryId =
+    movedRepository?.host === "github.com" && /^[1-9][0-9]*$/u.test(movedRepository.id)
+      ? Number(movedRepository.id)
+      : undefined;
   openCheckpoint(root);
   try {
     const facts = await collectPortFacts({
       ...options.facts,
-      expectedRepositoryId,
+      expectedRepositoryId: expectedRepositoryId ?? movedRepositoryId,
       projectUrl:
         options.projectUrl ?? explicit?.listing.project_url ?? selected?.listing.project_url,
       issue: options.issue,
@@ -1221,7 +1234,11 @@ export async function preparePort(options: PrepareOptions) {
     if (compact !== record) record = checkedAuthoredPort(compact);
     const records = authored.authored.filter((entry) => entry.listing.id !== id).concat(record);
     const inspector = artworkInspector(options, root, validatorIdentity);
-    const lastDecision = proposedLineage?.decisions.at(-1);
+    const lastDecision =
+      proposedLineage &&
+      proposedLineage.decisions.length === (previous?.upstream_lineage?.decisions.length ?? 0) + 1
+        ? proposedLineage.decisions.at(-1)
+        : undefined;
     const retainedArtwork =
       previous &&
       metadata.private === false &&
