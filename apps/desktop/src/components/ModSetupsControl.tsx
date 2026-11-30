@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -422,6 +423,7 @@ function BoundModSetupsControl(props: Props) {
   } = props;
   const state = useBoundModSetup(props);
   const [reviewDock, setReviewDock] = useState<HTMLElement | null>(null);
+  const dockContext = useMemo(() => ({ slot: reviewDock }), [reviewDock]);
   const { focus, inventory: inventoryState, draftStorage } = state;
   const { setupHeading, inventoryArea, headingId } = focus;
   const {
@@ -455,7 +457,7 @@ function BoundModSetupsControl(props: Props) {
   const warnAboutUnsavedDraft = draftSaveFailed && !waitingForAppliedSetup && !draft.receipt;
 
   return (
-    <ModReviewDockContext.Provider value={reviewDock}>
+    <ModReviewDockContext.Provider value={dockContext}>
       <section
         aria-labelledby={headingId}
         className="mod-workspace grid min-w-0 gap-3"
@@ -503,7 +505,8 @@ function BoundModSetupsControl(props: Props) {
             onAppliedFromPlay={onAppliedFromPlay}
           />
         </div>
-        <div ref={setReviewDock} className="mod-review-dock-slot" />
+        {/* Like the inventory, staged changes wait for the applied setup to be read. */}
+        <div ref={setReviewDock} hidden={waitingForAppliedSetup} className="mod-review-dock-slot" />
       </section>
     </ModReviewDockContext.Provider>
   );

@@ -1540,6 +1540,23 @@
     margin-inline-end: var(--space-3);
   }
 
+  /* An installed project can stage another file: both states stay readable. */
+  [data-layout="covers"] > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending) {
+    grid-template-rows: 1fr auto auto auto;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    .mod-catalog-pending {
+    grid-row: 3;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    :is(.mod-catalog-metric, .mod-catalog-action > button) {
+    grid-row: 4;
+  }
+
   @container library-query (width <= 34rem) {
     [data-layout="rows"] .mod-catalog-item {
       grid-template-columns: minmax(0, 1fr) minmax(0, auto);
