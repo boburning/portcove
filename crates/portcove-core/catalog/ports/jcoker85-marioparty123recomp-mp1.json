@@ -25,8 +25,8 @@
       "evidence_urls": ["https://github.com/jcoker85/MarioParty123Recomp"],
       "source_editions": [
         {
-          "id": "mario-party-nintendo-64-usa-1159bd56",
-          "title": "Mario Party (Nintendo 64, USA, ROM SHA-1 1159bd56…)",
+          "id": "mario-party-nintendo-64",
+          "title": "Mario Party (Nintendo 64)",
           "system": "nintendo-64",
           "evidence_urls": [
             "https://github.com/jcoker85/MarioParty123Recomp/blob/30ce4c616be36d0d54a66d829a29123451e612a0/README.md#L3-L11"

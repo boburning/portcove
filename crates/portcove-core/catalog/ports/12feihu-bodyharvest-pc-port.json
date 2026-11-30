@@ -16,7 +16,7 @@
     "id": "12feihu-bodyharvest-pc-port",
     "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
     "name": "Body Harvest (N64) / BodyHarvest-PC-Port (12feihu)",
-    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "summary": "A PC recompilation of Body Harvest. It uses your own copy of the US Nintendo 64 game.",
     "issue_number": 9052,
     "listed_at": "2026-11-29",
     "original_game": {

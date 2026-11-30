@@ -13,8 +13,8 @@
       "evidence_urls": ["https://github.com/oneup03/Goemon64Recomp3D"],
       "source_editions": [
         {
-          "id": "mystical-ninja-starring-goemon-nintendo-64-north-america",
-          "title": "Mystical Ninja Starring Goemon (Nintendo 64, North America)",
+          "id": "mystical-ninja-starring-goemon-nintendo-64",
+          "title": "Mystical Ninja Starring Goemon (Nintendo 64)",
           "system": "nintendo-64",
           "evidence_urls": [
             "https://github.com/oneup03/Goemon64Recomp3D/blob/3f1013ad7ec30f605d9e2ac336d0ef78a0471dc4/README.md#L36-L42"

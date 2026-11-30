@@ -14,7 +14,8 @@
       "source_editions": [
         {
           "evidence_urls": [
-            "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12"
+            "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12",
+            "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
           ],
           "system": "arcade",
           "title": "720 Degrees (arcade, revision 4)",
@@ -30,6 +31,20 @@
       "image_sha256": "addac1467d1e8ea6265520e5013ba46260838757b418ae4d6f27427b97b79ef8",
       "game_slug": "720-degrees",
       "match_kind": "underlying-game"
+    },
+    "manual_setup": {
+      "steps": [
+        {
+          "title": "Prepare the upstream release",
+          "instruction": "Follow the upstream Quick Start to prepare a release for your platform."
+        },
+        {
+          "title": "Add your arcade ROM files",
+          "instruction": "Put your own revision 4 ROM files or the 720.zip archive in the Game folder. If the program asks for ROM files when it starts, select the archive or loose files there."
+        }
+      ],
+      "warnings": ["You and upstream own updates, saves and settings. Keep your own backups."],
+      "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
     }
   }
 }
