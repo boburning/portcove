@@ -6131,7 +6131,21 @@ schedule left batches waiting most of a day. The concurrency group never
 cancels a running batch, and GitHub keeps at most one pending run, so slots
 that arrive during a run collapse into one. A dispatch queued while a run is
 active is usually replaced by the next scheduled slot, so dispatch when no
-run is active. While a batch pull request is open, no scheduled or live run
+run is active.
+
+GitHub also fires few of this repository's scheduled slots at all: on
+2026-11-29 and 2026-11-30 the batch went more than ten hours without a
+scheduled run. So, by owner decision on
+[#1422](https://github.com/boburning/portcove/issues/1422), the batch also
+starts when the `CI` workflow completes for a push to this repository's
+`main` (`workflow_run`). That run uses `main`'s own copy of this workflow,
+and `gate` admits a CI completion only when its event is `push`, its branch
+is `main` and its head repository is this repository. The branch filter
+alone would also match a fork's pull request from a branch named `main`.
+Such a run is a live run like a scheduled one. The concurrency group
+collapses the many CI completions into one running and one pending batch.
+
+While a batch pull request is open, no scheduled or live run
 derives a new batch: it evaluates the pull request at `gate` and merges it
 at `merge` once green. Otherwise retained inspections limit byte reads to new
 or changed releases.
@@ -6223,8 +6237,9 @@ run. The repository's
 Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
 entries. When the cache misses, the next deriving run restores the newest
 unexpired receipts artifact by that name. One repository-wide lookup finds
-it however many runs came between. The run it comes from must be a scheduled
-or dispatched run of this workflow on this repository's `main`. Artifacts
+it however many runs came between. The run it comes from must be a run of this
+workflow on this repository's `main`, started by the schedule, main's CI
+completion or a dispatch. Artifacts
 kept before the stable name, named
 `listing-facts-inspections-<run id>-<attempt>`, are still read from the 30
 most recent runs. It checks the archive against the digest GitHub records for the
@@ -6431,7 +6446,8 @@ or that removes this refusal, is held only by review.
 A change claims to be a batch when its branch is a batch branch or it
 changes the table's `provenance`. CI then also holds it to the path allowlist
 and checks the provenance against the run it names: that run must be this
-repository's batch workflow, started by the schedule or a dispatch, on `main`
+repository's batch workflow, started by the schedule, main's CI completion
+(`workflow_run`) or a dispatch, on `main`
 at the recorded source commit, the pull request branch must be that run's
 batch branch, and the run's retained `inputs.json` must have the recorded
 digest and match the observations and state retained beside it. The

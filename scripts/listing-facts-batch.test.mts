@@ -1376,10 +1376,14 @@ void test("a batch's provenance must name this repository's scheduled batch run 
     provenanceProblems(provenance, { ...run, event: "workflow_dispatch" }, context),
     [],
   );
+  // Main's CI completing after a push to main also starts a batch run.
+  assert.deepEqual(provenanceProblems(provenance, { ...run, event: "workflow_run" }, context), []);
   for (const [label, changed] of [
     ["path", { ...run, path: ".github/workflows/ci.yml" }],
     ["branch", { ...run, head_branch: "feature" }],
     ["event", { ...run, event: "pull_request" }],
+    ["event", { ...run, event: "push" }],
+    ["event", { ...run, event: "pull_request_target" }],
     ["sha", { ...run, head_sha: "b".repeat(40) }],
     ["repository", { ...run, repository: "someone/fork" }],
     ["id", { ...run, id: 1 }],
@@ -2787,8 +2791,28 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
     steps: Step[];
   };
   const workflow = parse(text) as { on: Record<string, unknown>; jobs: Record<string, Job> };
-  // Triggers unchanged: the schedule and a manual dispatch only.
-  assert.deepEqual(Object.keys(workflow.on).sort(), ["schedule", "workflow_dispatch"]);
+  // Triggers: the schedule, main's CI completing, and a manual dispatch only.
+  assert.deepEqual(Object.keys(workflow.on).sort(), [
+    "schedule",
+    "workflow_dispatch",
+    "workflow_run",
+  ]);
+  assert.deepEqual(workflow.on.workflow_run, {
+    workflows: ["CI"],
+    types: ["completed"],
+    branches: ["main"],
+  });
+  // The branch filter also matches a fork's pull request from its `main`, so
+  // the gate admits a CI completion only for a push to this repository's main.
+  const gateIf = workflow.jobs.gate!.if ?? "";
+  for (const clause of [
+    "github.event_name != 'workflow_run'",
+    "github.event.workflow_run.event == 'push'",
+    "github.event.workflow_run.head_branch == 'main'",
+    "github.event.workflow_run.head_repository.full_name == github.repository",
+    "github.ref == 'refs/heads/main'",
+  ])
+    assert.ok(gateIf.includes(clause), clause);
   const mint = "actions/create-github-app-token@";
   const pinned = /^actions\/create-github-app-token@[0-9a-f]{40}$/u;
   const appJobs = ["deliver", "merge"];
@@ -3553,8 +3577,12 @@ void test("one shared reproduction deadline bounds CI, the job and each identity
       { steps: { run?: string; "timeout-minutes"?: number }[]; strategy?: Record<string, unknown> }
     >;
   };
-  // Triggers: the schedule and a manual dispatch only.
-  assert.deepEqual(Object.keys(batch.on).toSorted(), ["schedule", "workflow_dispatch"]);
+  // Triggers: the schedule, main's CI completing, and a manual dispatch only.
+  assert.deepEqual(Object.keys(batch.on).toSorted(), [
+    "schedule",
+    "workflow_dispatch",
+    "workflow_run",
+  ]);
   const own = batch.jobs.reproduce!.steps.find((item) => item.run?.includes("verify --cli"))!;
   assert.doesNotMatch(own.run!, /--deadline-minutes/u);
   assert.ok(own["timeout-minutes"]! > reproductionDeadlineMinutes);
