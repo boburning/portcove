@@ -3593,7 +3593,8 @@ location. Cancelling refuses with a conflict, and keeps the record, in two cases
   reviewed version stops being listed: its row is removed in one transaction
   that rechecks every protection, as apply does, and release refuses if one
   appeared, naming every held version. A row that another client changed
-  after review stays listed and is reported as changed. Each version is
+  after review stays listed and is reported as changed; its listed folder may
+  then not hold that version's files, which stay at the reported path. Each version is
   reported with where its files are, or with no path when the location cannot
   be resolved. Moved-aside files under the library's `recovery/` folder are
   reported only in this result, so keep it until you have moved or deleted

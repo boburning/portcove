@@ -838,7 +838,7 @@ impl PortcoveService {
                 "A version this cleanup could not move back is in use again, so nothing was released. Finish what is using it, then release the cleanup again.",
             )
             .with_mutation_state(crate::MutationState::NoChanges)
-            .detail("install_id", held.join(", ")));
+            .detail("install_ids", held.join(", ")));
         }
         for id in &forget {
             transaction.execute(
@@ -855,7 +855,7 @@ impl PortcoveService {
                 );
             } else if changed.contains(&generation.install_id) {
                 generation.reason = format!(
-                    "{}; its record changed after review, so Portcove still lists it",
+                    "{}; its record changed after review, so Portcove still lists it, but its listed folder may not hold this version's files; they are at the reported path",
                     generation.reason
                 );
             }

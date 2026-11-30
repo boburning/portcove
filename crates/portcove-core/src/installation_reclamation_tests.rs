@@ -1234,3 +1234,46 @@ fn release_keeps_a_row_another_client_changed_after_review() {
     assert!(row_exists(&service, &first.id));
     assert!(read_record(service.library(), PORT).unwrap().is_none());
 }
+
+#[test]
+fn release_forgets_unchanged_rows_and_keeps_changed_ones_in_one_pass() {
+    let (temporary, service, [first, second, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    // Neither version can move back: the first has a folder at both
+    // locations and the second, still in place, has lost its folder.
+    fs::create_dir_all(&first.path).unwrap();
+    fs::remove_dir_all(&second.path).unwrap();
+    let path = record_path(service.library(), PORT);
+    let record: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert!(record["generations"].as_array().unwrap().len() >= 2);
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute(
+            "UPDATE installs SET version='rewritten' WHERE id=?1",
+            [&second.id],
+        )
+        .unwrap();
+    let released = service
+        .abandon_installation_reclamation(PORT, Some(&plan), true)
+        .unwrap();
+    // The unchanged, unrestored version is forgotten; its moved copy stays.
+    let forgotten = released
+        .unrestored
+        .iter()
+        .find(|generation| generation.install_id == first.id)
+        .unwrap();
+    assert!(forgotten.reason.contains("no longer lists"));
+    assert!(forgotten.path.as_ref().is_some_and(|path| path.is_dir()));
+    assert!(!row_exists(&service, &first.id));
+    // The changed version stays listed and says so.
+    let kept = released
+        .unrestored
+        .iter()
+        .find(|generation| generation.install_id == second.id)
+        .unwrap();
+    assert!(kept.reason.contains("changed after review"));
+    assert!(row_exists(&service, &second.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+}
