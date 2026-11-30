@@ -1686,13 +1686,52 @@ void test("B3: a job-token catalog run dispatches its own reconcile, after publi
     jobs: Record<string, Job>;
   };
   const job = catalog.jobs.reconcile!;
-  // Only a job-token dispatch (whose completion raises no workflow_run), and
+  // Only a job-token-origin dispatch (whose completion raises no workflow_run), and
   // only when the publish job ran (whatever it and the readback concluded,
   // like the workflow_run reconcile); never when nothing was due.
   assert.equal(
     job.if!.replace(/\s+/gu, " "),
-    "always() && needs.publish.result != 'skipped' && github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'",
+    "always() && needs.publish.result != 'skipped' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'",
   );
+  // The origin binding, evaluated: an initial job-token dispatch and a
+  // person's re-run of it (the actor stays the bot; the triggering actor is
+  // the person) keep the fallback; a person's own dispatch, a CI-started run
+  // and a run whose publish was skipped do not.
+  const evaluate = (context: Record<string, string>) =>
+    job
+      .if!.split("&&")
+      .map((clause) => clause.trim())
+      .every((clause) => {
+        if (clause === "always()") return true;
+        const match = /^([\w.-]+) (==|!=) '([^']*)'$/u.exec(clause);
+        assert.ok(match, `unexpected clause ${clause}`);
+        const value = context[match[1]!];
+        assert.notEqual(value, undefined, `no context for ${match[1]}`);
+        return match[2] === "==" ? value === match[3] : value !== match[3];
+      });
+  const run = (
+    actor: string,
+    triggering: string,
+    event = "workflow_dispatch",
+    publish = "success",
+  ) => ({
+    "needs.publish.result": publish,
+    "github.event_name": event,
+    "github.actor": actor,
+    "github.triggering_actor": triggering,
+  });
+  const bot = "github-actions[bot]";
+  assert.equal(evaluate(run(bot, bot)), true, "initial job-token dispatch");
+  assert.equal(evaluate(run(bot, "boburning")), true, "a person's re-run of it");
+  assert.equal(
+    evaluate(run(bot, bot, "workflow_dispatch", "failure")),
+    true,
+    "publish failed after running",
+  );
+  assert.equal(evaluate(run("boburning", "boburning")), false, "a person's own dispatch");
+  assert.equal(evaluate(run("boburning", bot)), false, "a job-token re-run of a person's dispatch");
+  assert.equal(evaluate(run("boburning", "boburning", "workflow_run")), false, "a CI-started run");
+  assert.equal(evaluate(run(bot, bot, "workflow_dispatch", "skipped")), false, "a coalesced no-op");
   assert.deepEqual(job.needs, ["publish", "readback"]);
   // A separate run, not a called workflow: its failure cannot fail this run.
   assert.equal(job.uses, undefined);

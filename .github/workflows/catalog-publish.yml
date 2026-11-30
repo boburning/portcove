@@ -692,11 +692,15 @@ jobs:
   # complete, and a failed dispatch only warns, so it never turns a successful
   # publication red. A run started by a person, by CI or by the schedule gets
   # its reconcile from `workflow_run` instead, so none is reconciled twice.
+  # The guard binds the run's origin (`github.actor`, which a re-run keeps),
+  # not who started this attempt (`github.triggering_actor`), so a person's
+  # re-run of a job-token run keeps the fallback; a duplicate with a
+  # `workflow_run` reconcile is then bounded (RELEASING, "Writes").
   reconcile:
     needs: [publish, readback]
     if: >-
       always() && needs.publish.result != 'skipped' &&
-      github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'
+      github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
