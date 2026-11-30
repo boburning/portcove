@@ -1170,7 +1170,8 @@ async fn process_kill_refresh_child() {
 }
 
 /// Run the child refresh, aborting at `step` when one is named. Its output is
-/// kept in a log beside the library as evidence for a failed assertion.
+/// kept in a log that a failed assertion prints, since unwinding removes the
+/// temporary directory.
 fn refresh_in_child(
     library: &std::path::Path,
     served: &Served,
@@ -1255,7 +1256,8 @@ async fn a_process_killed_at_each_step_leaves_one_whole_generation() {
         let (killed, log) = refresh_in_child(&library_path, &served, &root_path, Some(step));
         assert!(
             aborted(killed),
-            "{step:?} was not killed at its step: {killed:?}; see {log:?}"
+            "{step:?} was not killed at its step: {killed:?}\n{}",
+            fs::read_to_string(&log).unwrap_or_default()
         );
         // A new handle reads what the killed process left on disk.
         let reopened = Library::open(&library_path).unwrap();
@@ -1299,7 +1301,11 @@ async fn a_process_killed_at_each_step_leaves_one_whole_generation() {
 
         // The next process adopts, or finds the generation already adopted.
         let (recovered, log) = refresh_in_child(&library_path, &served, &root_path, None);
-        assert!(recovered.success(), "{step:?}: {recovered:?}; see {log:?}");
+        assert!(
+            recovered.success(),
+            "{step:?}: {recovered:?}\n{}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
         let reopened = Library::open(&library_path).unwrap();
         assert_eq!(
             reopened.listing_delivery_status().unwrap().revision,
