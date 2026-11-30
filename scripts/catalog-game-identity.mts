@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
   assembleCatalogRecords,
+  catalogSourceNames,
   checkedAuthoredPort,
   parseCatalogSource,
   projectAuthoredPort,
@@ -392,8 +393,8 @@ export function applyReviewedGameAssignments(
     input.assignments.length > 10000
   )
     throw new Error("Expected a finite format-1 reviewed assignment batch.");
-  const { records } = readCatalogSource(catalogRoot);
-  const byId = new Map(records.map((record) => [record.listing.id, record]));
+  const { authored, mod_ecosystems } = readCatalogSource(catalogRoot);
+  const byId = new Map(authored.map((record) => [record.listing.id, record]));
   const seen = new Set<string>();
   const plans = input.assignments.map((assignment) => {
     if (
@@ -421,7 +422,13 @@ export function applyReviewedGameAssignments(
     if (!existing) throw new Error(`Unknown authored port: ${assignment.port_id}`);
     const path = join(catalogRoot, "ports", `${assignment.port_id}.json`);
     const before = bytes(path);
-    if (sha256(before) !== assignment.expected_sha256)
+    if (
+      sha256(before) !== assignment.expected_sha256 ||
+      !isDeepStrictEqual(
+        checkedAuthoredPort(parseCatalogSource(before.toString("utf8")), assignment.port_id),
+        existing,
+      )
+    )
       throw new Error(`Stale authored input: ${assignment.port_id}`);
     if (
       existing.listing.original_game &&
@@ -453,11 +460,14 @@ export function applyReviewedGameAssignments(
   const shared = parseCatalogSource(
     bytes(join(catalogRoot, "catalog-shared.json"), 8 * 1024 * 1024).toString("utf8"),
   );
+  const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
   assembleCatalogRecords(
     shared,
-    records.map((record) => replacements.get(record.listing.id) ?? record),
-    undefined,
-    "validation-only",
+    authored.map((record) => replacements.get(record.listing.id) ?? record),
+    existsSync(factsPath)
+      ? parseCatalogSource(bytes(factsPath, 32 * 1024 * 1024).toString("utf8"))
+      : undefined,
+    mod_ecosystems,
   );
   const result = plans.map(({ port_id, before, after }) => ({
     port_id,

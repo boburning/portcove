@@ -12,10 +12,12 @@ import {
   type ReviewedGameAssignment,
 } from "./catalog-game-identity.mts";
 import {
+  catalogSourceNames,
   readCatalogSource,
   type AuthoredListing,
   type AuthoredPort,
 } from "./catalog-authoring.mts";
+import { checkListingFactsTable, digestOf } from "./catalog-generated-registration.mts";
 
 const game = (id = "original-game") => ({
   format_version: 1 as const,
@@ -83,20 +85,75 @@ function fixture(
 void test("the committed identity report verifies authored records with generated registrations", () => {
   const root = fileURLToPath(new URL("../crates/portcove-core/catalog/", import.meta.url));
   const { authored, generation } = readCatalogSource(root);
+  const projected = new Map(generation.records.map((record) => [record.listing.id, record]));
+  const enrolled = new Set(generation.enrollments.map(({ port_id }) => port_id));
   const raw = authored.find(
     ({ listing }) =>
-      !listing.platforms?.length &&
-      generation.enrollments.some(({ port_id }) => port_id === listing.id),
+      enrolled.has(listing.id) &&
+      listing.platforms?.length &&
+      !projected.get(listing.id)?.listing.platforms?.length,
   );
-  assert.ok(raw, "expected a generated registration without an authored platform hint");
+  assert.ok(
+    raw,
+    "expected an authored platform hint intentionally omitted by registration projection",
+  );
   const id = raw.listing.id;
   const report = catalogGameIdentityReport(root);
   const port = report.ports.find(({ port_id }) => port_id === id);
   assert.ok(port?.operational);
   assert.ok(port.source_facts.setup);
   assert.equal(port.source_sha256, hash(readFileSync(join(root, "ports", `${id}.json`))));
-  assert.ok(report.semantic_review.missing_authored_metadata.platforms.includes(id));
+  assert.ok(!report.semantic_review.missing_authored_metadata.platforms.includes(id));
   assert.equal(report.coverage.projection_identity_gaps, 0);
+});
+
+void test("reviewed assignments keep generated registrations out of authored files", (t) => {
+  const { root } = fixture(t);
+  const sample: unknown = JSON.parse(
+    readFileSync(new URL("./fixtures/listing-package-facts-sample.json", import.meta.url), "utf8"),
+  );
+  checkListingFactsTable(sample);
+  const id = "zz-sample-a-windows";
+  const entries = sample.entries.filter(({ port_id }) => port_id === id);
+  assert.equal(entries.length, 1);
+  const raw: AuthoredPort = {
+    format_version: 1,
+    listing: {
+      id,
+      name: "Game",
+      original_game_title: "Game",
+      summary: "A native runtime observed only through release facts.",
+      project_url: `https://github.com/fixture-owner/${id}`,
+      availability: "packages",
+      platforms: ["windows-x86-64"],
+    },
+  };
+  writeFileSync(
+    join(root, catalogSourceNames.listingPackageFacts),
+    json({ ...sample, entries, entries_sha256: digestOf(entries) }),
+  );
+  const path = join(root, "ports", `${id}.json`);
+  writeFileSync(path, json(raw));
+  const before = readCatalogSource(root);
+  assert.equal(before.generation.enrollments[0]?.port_id, id);
+  const input = {
+    format_version: 1 as const,
+    assignments: [
+      { port_id: id, expected_sha256: hash(readFileSync(path)), original_game: game() },
+    ],
+  };
+  const expected = json({ ...raw, listing: { ...raw.listing, original_game: game() } });
+  const dryRun = applyReviewedGameAssignments(root, input);
+  assert.equal(dryRun.records[0]?.after_sha256, hash(Buffer.from(expected)));
+  assert.equal(readFileSync(path, "utf8"), json(raw));
+  assert.equal(applyReviewedGameAssignments(root, input, true).written, true);
+  assert.equal(readFileSync(path, "utf8"), expected);
+  const after = readCatalogSource(root);
+  assert.equal(after.generation.enrollments[0]?.port_id, id);
+  assert.deepEqual(
+    after.records.find(({ listing }) => listing.id === id)?.listing.original_game,
+    game(),
+  );
 });
 
 void test("audit counts actual ports, exposes partial targets and same-title candidates without grouping them", (t) => {
