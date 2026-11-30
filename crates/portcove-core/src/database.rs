@@ -4686,6 +4686,7 @@ mod tests {
         schema_78: 78,
         schema_79: 79,
         schema_80: 80,
+        schema_81: 81,
     }
 
     #[test]
