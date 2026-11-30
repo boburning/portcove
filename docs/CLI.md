@@ -561,15 +561,18 @@ show for a listing-only port. Exports through format 15 omit the links.
 Pending setups and retained launch records use their existing formats.
 The current directory supplies links and withdrawals.
 
-The catalog listing document has its own format version. Readers accept formats
-1–16 with independent field gates: format 7 adds advice, format 8 adds GitLab
+The catalog listing document has its own format version with independent field
+gates. Format 7 adds advice, format 8 adds GitLab
 descriptive observations using provider-qualified project/tag identities, format 9
 adds the first-listed date, format 10 adds funding links, format 11 adds cover collections
 format 12 adds implementation descriptions, format 13 adds IGDB backgrounds and
 screenshots, format 14 adds verified source-edition bindings and format 15 adds
-typed acquisition restrictions. Format 16 adds mod website links. `catalog listings --format-version 8` preserves advice and
-GitLab observations and omits the date. Exports to 5/6 omit only
-inert advice; any GitLab-bearing export below 8 refuses. A reader that understands
+typed acquisition restrictions. Format 16 adds mod website links. Format 17
+adds immutable GitHub repository identities. A full directory containing these
+identities requires at least format 17. For an eligible historical directory,
+`catalog inspect-listings --path listings.json --format-version 8` preserves
+advice and GitLab observations and omits the date. A GitLab-bearing directory
+requires at least format 8. A reader that understands
 only format 6 cannot consume 7 or 8; failed refresh retains its previous accepted
 directory. CLI, Tauri and independent refresh share the same Core validation.
 Command capabilities and document-format negotiation remain separate.

@@ -2948,7 +2948,11 @@ mod tests {
                 expected,
                 "{case}"
             );
-            let exported = projected.listing_document().export_format(12).unwrap();
+            let exported = projected
+                .listing_document()
+                .legacy_fixture()
+                .export_format(12)
+                .unwrap();
             assert_eq!(
                 exported
                     .listings

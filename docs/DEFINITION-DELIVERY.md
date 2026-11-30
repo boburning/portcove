@@ -2303,8 +2303,9 @@ bundled one) until its application is updated. A reader at format 10 accepts a
 format-9 snapshot; the snapshot replaces its own records by ID, so a record it
 delivers without links shows none, while bundled records it omits keep theirs.
 Which format a publication uses is a publication decision; this contract does not
-change it. `catalog listings --format-version 9` produces the same directory
-without funding links, which format-9 readers accept.
+change it. `catalog inspect-listings --path listings.json --format-version 9`
+omits funding links from a supplied directory eligible for format 9. A directory
+containing immutable GitHub repository identities requires format 17 or later.
 
 CLI `catalog listing-refresh --metadata-base-url <https-base>
 --targets-base-url <https-base>` performs an explicit refresh under the installed

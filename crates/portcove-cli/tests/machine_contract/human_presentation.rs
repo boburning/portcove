@@ -340,9 +340,26 @@ fn setup_references_reach_human_current_and_explicit_legacy_consumers() {
             .references
             .is_empty()
     );
+    let current = invoke(temporary.path(), &["--json", "catalog", "listings"]);
+    assert!(current.status.success(), "{current:?}");
+    let mut input = super::json_stdout(&current)["data"].clone();
+    input["listings"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|row| row["id"] == "syphon-filter-sf-pc-port");
+    let input_path = temporary.path().join("setup-listing.json");
+    std::fs::write(&input_path, input.to_string()).unwrap();
     let legacy = invoke(
         temporary.path(),
-        &["--json", "catalog", "listings", "--format-version", "5"],
+        &[
+            "--json",
+            "catalog",
+            "inspect-listings",
+            "--path",
+            input_path.to_str().unwrap(),
+            "--format-version",
+            "5",
+        ],
     );
     assert!(legacy.status.success(), "{legacy:?}");
     let legacy: Value = serde_json::from_slice(&legacy.stdout).unwrap();
@@ -372,10 +389,10 @@ fn artwork_and_implementation_export_with_explicit_legacy_reader_fences() {
     let temporary = tempfile::tempdir().unwrap();
     let home = temporary.path().join("isolated-home");
     std::fs::create_dir_all(&home).unwrap();
-    let read = |arguments: &[&str]| {
+    let run = |arguments: &[&str]| {
         // The helper supplies explicit preferences and library paths. Keep
         // platform directory discovery intact while isolating the runtime lease.
-        let output = command(temporary.path())
+        command(temporary.path())
             .env(
                 "PORTCOVE_APPLICATION_RUNTIME_LOCK",
                 home.join("application-runtime.lock"),
@@ -383,13 +400,52 @@ fn artwork_and_implementation_export_with_explicit_legacy_reader_fences() {
             .current_dir(temporary.path())
             .args(arguments)
             .output()
-            .expect("compiled CLI should start in the isolated fixture");
+            .expect("compiled CLI should start in the isolated fixture")
+    };
+    let read = |arguments: &[&str]| {
+        let output = run(arguments);
         assert!(output.status.success(), "{output:?}");
         super::json_stdout(&output)["data"].clone()
     };
-    let current = read(&["--json", "catalog", "listings"]);
-    let implementation = read(&["--json", "catalog", "listings", "--format-version", "12"]);
-    let legacy = read(&["--json", "catalog", "listings", "--format-version", "11"]);
+    let mut current = read(&["--json", "catalog", "listings"]);
+    let rows = current["listings"].as_array_mut().unwrap();
+    let all_count = rows.len();
+    rows.retain(|row| {
+        !row["id"]
+            .as_str()
+            .and_then(|id| id.strip_prefix("github-"))
+            .filter(|id| !id.starts_with('0') && id.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|id| id.parse::<u64>().ok())
+            .is_some_and(|id| id <= 9_007_199_254_740_991)
+    });
+    assert!(
+        rows.len() < all_count,
+        "the current directory contains format-17 IDs"
+    );
+    let downgrade = run(&["--json", "catalog", "listings", "--format-version", "12"]);
+    assert!(!downgrade.status.success(), "{downgrade:?}");
+    let diagnostic = super::json_stdout(&downgrade);
+    assert!(
+        diagnostic["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("require listing format 17")
+    );
+    let input = temporary.path().join("legacy-eligible-listings.json");
+    std::fs::write(&input, current.to_string()).unwrap();
+    let inspect = |version| {
+        read(&[
+            "--json",
+            "catalog",
+            "inspect-listings",
+            "--path",
+            input.to_str().unwrap(),
+            "--format-version",
+            version,
+        ])
+    };
+    let implementation = inspect("12");
+    let legacy = inspect("11");
     assert!(current["format_version"].as_u64().unwrap() >= 16);
     assert_eq!(implementation["format_version"], 12);
     assert_eq!(legacy["format_version"], 11);
