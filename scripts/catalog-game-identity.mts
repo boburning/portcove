@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
   assembleCatalogRecords,
+  catalogSourceNames,
   checkedAuthoredPort,
   parseCatalogSource,
   projectAuthoredPort,
@@ -179,7 +180,8 @@ export function catalogSemanticReview(records: readonly AuthoredPort[]) {
 
 /** Every port appears once. Candidate labels/targets flag research, never establish identity. */
 export function catalogGameIdentityReport(catalogRoot: string) {
-  const { records, catalog, directory } = readCatalogSource(catalogRoot);
+  const { authored, records, catalog, directory } = readCatalogSource(catalogRoot);
+  const authoredById = new Map(authored.map((record) => [record.listing.id, record]));
   const revision = spawnSync("git", ["rev-parse", "HEAD"], {
     cwd: catalogRoot,
     encoding: "utf8",
@@ -234,7 +236,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
       if (
         !isDeepStrictEqual(
           checkedAuthoredPort(parseCatalogSource(content.toString("utf8")), listing.id),
-          record,
+          authoredById.get(listing.id),
         )
       )
         throw new Error(`Authored source changed while reporting: ${listing.id}`);
@@ -355,7 +357,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
         Object.values(projection).some((value) => value === false || value === "unavailable"),
       ).length,
     },
-    semantic_review: catalogSemanticReview(records),
+    semantic_review: catalogSemanticReview(authored),
     lineage_families: targets,
     title_candidates: [...titleFamilies]
       .filter(([, members]) => members.length > 1)
@@ -391,8 +393,8 @@ export function applyReviewedGameAssignments(
     input.assignments.length > 10000
   )
     throw new Error("Expected a finite format-1 reviewed assignment batch.");
-  const { records } = readCatalogSource(catalogRoot);
-  const byId = new Map(records.map((record) => [record.listing.id, record]));
+  const { authored, mod_ecosystems } = readCatalogSource(catalogRoot);
+  const byId = new Map(authored.map((record) => [record.listing.id, record]));
   const seen = new Set<string>();
   const plans = input.assignments.map((assignment) => {
     if (
@@ -420,7 +422,13 @@ export function applyReviewedGameAssignments(
     if (!existing) throw new Error(`Unknown authored port: ${assignment.port_id}`);
     const path = join(catalogRoot, "ports", `${assignment.port_id}.json`);
     const before = bytes(path);
-    if (sha256(before) !== assignment.expected_sha256)
+    if (
+      sha256(before) !== assignment.expected_sha256 ||
+      !isDeepStrictEqual(
+        checkedAuthoredPort(parseCatalogSource(before.toString("utf8")), assignment.port_id),
+        existing,
+      )
+    )
       throw new Error(`Stale authored input: ${assignment.port_id}`);
     if (
       existing.listing.original_game &&
@@ -452,11 +460,14 @@ export function applyReviewedGameAssignments(
   const shared = parseCatalogSource(
     bytes(join(catalogRoot, "catalog-shared.json"), 8 * 1024 * 1024).toString("utf8"),
   );
+  const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
   assembleCatalogRecords(
     shared,
-    records.map((record) => replacements.get(record.listing.id) ?? record),
-    undefined,
-    "validation-only",
+    authored.map((record) => replacements.get(record.listing.id) ?? record),
+    existsSync(factsPath)
+      ? parseCatalogSource(bytes(factsPath, 32 * 1024 * 1024).toString("utf8"))
+      : undefined,
+    mod_ecosystems,
   );
   const result = plans.map(({ port_id, before, after }) => ({
     port_id,
