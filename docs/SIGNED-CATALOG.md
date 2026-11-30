@@ -1158,6 +1158,14 @@ descriptive records, because a compact body states the format in its directory
 and each record's meaning depends on it. PR 4 added this field to the PR 3
 format; nothing had published it.
 
+**Interruption (T-INT).** Fault injection fails each step in process. A
+process-kill test, `a_process_killed_at_each_step_leaves_one_whole_generation`,
+aborts a child test process at each step through a test-only kill point:
+`planned`, `staged:1`, `fetched`, `assembled`, `adopting` (before commit) and
+`adopted` (after commit). A fresh library handle must then find one whole
+generation and unchanged floors, and the next process adopts the new
+generation or finds it already adopted.
+
 Not yet covered by this reader:
 
 - the listing safety floor (design PR SF), so a fallback to bundled behaves
