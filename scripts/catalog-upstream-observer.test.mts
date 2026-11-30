@@ -8508,14 +8508,16 @@ void test("GitHub stars batch many projects per request and leave unverified one
     options(async (subjects, account) => {
       account.admitRequest();
       batches.push(subjects.map(({ slug }) => Number(slug.split("-")[1])));
-      return new Map(
-        subjects
-          .filter(({ key }) => key !== "owner/project-7")
-          .map(({ key, slug }, index) => [
-            key,
-            { id: 100 + index, full_name: slug, stargazers_count: index },
-          ]),
-      );
+      return {
+        reads: new Map(
+          subjects
+            .filter(({ key }) => key !== "owner/project-7")
+            .map(({ key, slug }, index) => [
+              key,
+              { id: 100 + index, full_name: slug, stargazers_count: index },
+            ]),
+        ),
+      };
     }),
   );
   assert.deepEqual(
@@ -8529,6 +8531,13 @@ void test("GitHub stars batch many projects per request and leave unverified one
   assert.equal(summary.never_attempted, 0);
   // Two batched requests plus one REST read for the unverified project.
   assert.equal(summary.requests, 3);
+  assert.equal(summary.rest_requests, 1);
+  assert.deepEqual(summary.graphql, {
+    requests: 2,
+    submitted_projects: 150,
+    verified_projects: 149,
+    stopped: null,
+  });
   assert.equal(Object.keys(first.checkpoint.sources).length, 0);
   validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
 
@@ -8546,14 +8555,28 @@ void test("GitHub stars batch many projects per request and leave unverified one
   assert.equal(fallback.report.repository_popularity?.requests, 1 + rest.length);
   assert.ok(rest.length > 0 && rest.length <= 19);
   assert.equal(fallback.report.repository_popularity?.observed, rest.length);
+  assert.equal(fallback.report.repository_popularity?.rest_requests, rest.length);
+  assert.deepEqual(fallback.report.repository_popularity?.graphql, {
+    requests: 1,
+    submitted_projects: 100,
+    verified_projects: 0,
+    stopped: "rate-limit",
+  });
 
   // An unavailable batch path (no token or GraphQL quota) is the REST lane.
   rest.length = 0;
   const unavailable = await advanceCatalogObservations(
     input,
     null,
-    options(async () => undefined),
+    options(async () => ({ unavailable: "shared-quota-reserve" })),
   );
   assert.equal(unavailable.report.repository_popularity?.requests, rest.length);
+  assert.equal(unavailable.report.repository_popularity?.rest_requests, rest.length);
+  assert.deepEqual(unavailable.report.repository_popularity?.graphql, {
+    requests: 0,
+    submitted_projects: 0,
+    verified_projects: 0,
+    stopped: "shared-quota-reserve",
+  });
   assert.ok(rest.length > 0);
 });
