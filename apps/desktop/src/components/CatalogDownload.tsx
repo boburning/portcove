@@ -17,7 +17,13 @@ import {
   type DownloadChoice,
 } from "../features/browsing/download-choice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
-import { DownloadHoldNotice, downloadHoldRoute } from "../features/browsing/DownloadHoldNotice";
+import {
+  DownloadHoldDetails,
+  DownloadHoldNotice,
+  distinctReleaseHolds,
+  downloadHoldRoute,
+  useReleaseHoldCopy,
+} from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { pickInstallFolder } from "../file-picker";
 import { gameIdentityLabel } from "../port-identity";
@@ -167,20 +173,46 @@ function useDownloadChoices({
       window?: number,
     ) => {
       const observation = requests.current.begin();
+      const lookup = (release?: ReleaseReference) =>
+        window === undefined
+          ? desktopApi.catalogDownloadCandidates(entry.id, generation, release, selectedChannel)
+          : desktopApi.catalogDownloadCandidates(
+              entry.id,
+              generation,
+              release,
+              selectedChannel,
+              window,
+            );
       return Promise.resolve()
-        .then(() =>
-          window === undefined
-            ? desktopApi.catalogDownloadCandidates(entry.id, generation, releaseId, selectedChannel)
-            : desktopApi.catalogDownloadCandidates(
-                entry.id,
-                generation,
-                releaseId,
-                selectedChannel,
-                window,
-              ),
-        )
+        .then(() => lookup(releaseId))
         .then((next) => {
+          // A saved release that Core now holds is a stale preference, not a
+          // choice: forget it and use the current recommendation.
+          const chosen = next.releases.find(
+            (release) =>
+              next.selected_release_id != null &&
+              releaseKey(release.id) === releaseKey(next.selected_release_id),
+          );
+          if (releaseId === undefined || !chosen?.hold || !requests.current.isCurrent(observation))
+            return { next, forgotten: false };
+          return lookup(undefined).then((fresh) => ({ next: fresh, forgotten: true }));
+        })
+        .then(({ next, forgotten }) => {
           if (!requests.current.isCurrent(observation)) return;
+          const retained = forgotten ? undefined : retainedPackage;
+          if (forgotten) {
+            setReleaseChoice(undefined);
+            setPackageChoice("");
+            const { choice } = readDownloadChoice(libraryRoot, entry.id, upstream);
+            if (choice)
+              setChoiceWarning(
+                writeDownloadChoice(libraryRoot, entry.id, upstream, {
+                  ...choice,
+                  release: null,
+                  package: "",
+                }),
+              );
+          }
           if (
             next.port_id !== entry.id ||
             !next.candidates.every(validCandidate) ||
@@ -192,14 +224,14 @@ function useDownloadChoices({
           if (next.refusal && document.activeElement === checkButton.current)
             downloadRegion.current?.focus();
           setResult(next);
-          const retained = retainedPackage
-            ? next.candidates.find((candidate) => assetKey(candidate) === retainedPackage)
+          const retainedCandidate = retained
+            ? next.candidates.find((candidate) => assetKey(candidate) === retained)
             : undefined;
           const recommended = next.candidates.find((candidate) =>
             sameAsset(candidate.asset_id, next.recommended_asset_id),
           );
-          if (next.allowed && retained) setSelectedKey(assetKey(retained));
-          else if (next.allowed && retainedPackage)
+          if (next.allowed && retainedCandidate) setSelectedKey(assetKey(retainedCandidate));
+          else if (next.allowed && retained)
             setError(
               new Error(
                 "Your selected package is no longer available in this release. Choose another file or review upstream releases.",
@@ -217,7 +249,7 @@ function useDownloadChoices({
           setCheckingFromButton(false);
         });
     },
-    [entry.id, generation],
+    [entry.id, generation, libraryRoot, upstream],
   );
   const check = (
     releaseId?: ReleaseReference,
@@ -815,6 +847,8 @@ function DownloadOptions({
   | "canShowOlderReleases"
   | "chooseFolder"
 > & { result: CatalogDownloadCandidates }) {
+  const releaseHoldCopy = useReleaseHoldCopy();
+  const releaseHolds = distinctReleaseHolds(model.result.releases);
   return (
     (model.optionsOpen || !selected || !model.destination) && (
       <div id={model.optionsId} className="grid min-w-0 gap-3 pt-2">
@@ -846,14 +880,24 @@ function DownloadOptions({
             disabled={model.controlsBusy}
             options={[
               { value: "", label: "Choose a release" },
-              ...model.result.releases.map((release) => ({
-                value: releaseKey(release.id),
-                label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
-              })),
+              // Core marks a held release; it stays listed but can't be chosen.
+              ...model.result.releases.map((release) =>
+                release.hold
+                  ? {
+                      value: releaseKey(release.id),
+                      label: releaseHoldCopy.label(release.tag),
+                      disabled: true,
+                    }
+                  : {
+                      value: releaseKey(release.id),
+                      label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
+                    },
+              ),
             ]}
+            description={releaseHoldCopy.description(releaseHolds)}
             onChange={(value) => {
               const release = model.result.releases.find((item) => releaseKey(item.id) === value);
-              if (release) {
+              if (release && !release.hold) {
                 model.remember({ release: release.id, package: "" });
                 model.setReleaseChoice(release.id);
                 model.setPackageChoice("");
@@ -862,6 +906,13 @@ function DownloadOptions({
             }}
           />
         )}
+        {model.result.releases.length > 0 &&
+          releaseHolds.map((hold) => (
+            <DownloadHoldDetails
+              key={`${hold.reason}:${hold.explanation}:${hold.tracking_issue ?? ""}`}
+              hold={hold}
+            />
+          ))}
         {model.result.releases.length > 0 && model.canShowOlderReleases && (
           <Button
             variant="outline"

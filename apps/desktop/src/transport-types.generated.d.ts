@@ -4087,6 +4087,12 @@ export interface CatalogPackageAssessment {
 }
 export interface CatalogDownloadRelease {
   assets_complete: boolean;
+  /**
+   * The listing hold that keeps this release from being chosen for
+   * download on this device. A held release is listed as unavailable; the
+   * offer and the final check on the bytes still decide every package.
+   */
+  hold?: DownloadHoldSummary | null;
   id: CatalogDownloadReleaseId;
   preview: boolean;
   tag: string;

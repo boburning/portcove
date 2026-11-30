@@ -374,6 +374,9 @@ pub(crate) struct RestrictionSubject<'a> {
     pub artifact: Knowledge<SubjectArtifact<'a>>,
     pub input: Knowledge<&'a str>,
     pub component: Knowledge<&'a RestrictedComponent>,
+    /// Release selection: an exact-artifact permit can cancel a hold for a
+    /// known release with unknown bytes only when it names that release.
+    selection: bool,
 }
 
 impl<'a> RestrictionSubject<'a> {
@@ -387,7 +390,16 @@ impl<'a> RestrictionSubject<'a> {
             artifact: Knowledge::Deferred,
             input: Knowledge::Deferred,
             component: Knowledge::Deferred,
+            selection: false,
         }
+    }
+
+    /// A release choice before its bytes are known. Unlike an offer, an
+    /// exact-artifact permit for another release never counts as a possible
+    /// match, so a whole hold stays on releases no permit names.
+    pub(crate) const fn at_selection(mut self) -> Self {
+        self.selection = true;
+        self
     }
 
     /// The last gate before bytes are used: nothing is deferred any more, so a
@@ -643,6 +655,37 @@ impl EffectiveRestrictions {
         .or_else(|| find(E::Packages, |scope| !scope.artifacts.is_empty()))
     }
 
+    /// The hold that keeps one known release from being chosen for download on
+    /// `platform` before its bytes are known, or `None` when some package of it
+    /// may still be offered. Presentation and selection only: the offer and
+    /// the final check on the bytes repeat the full decision.
+    pub(crate) fn release_download_hold(
+        &self,
+        platform: Platform,
+        release: &str,
+    ) -> Option<DownloadHoldSummary> {
+        use DownloadHoldExtent as E;
+        let mut subject = RestrictionSubject::deferred(RestrictedOperation::Download)
+            .on(platform)
+            .at_selection();
+        subject.release = Knowledge::Known(release);
+        let outcome = self.evaluate(&subject);
+        if !outcome.is_held() {
+            return None;
+        }
+        let (decision, _) = outcome.decision.as_ref()?;
+        let extent = if !decision.scope.releases.is_empty() {
+            E::Releases
+        } else if self.has_scoped_permit(RestrictedOperation::Download) {
+            E::ReviewedPackagesOnly
+        } else if decision.scope.platforms.is_empty() {
+            E::Listing
+        } else {
+            E::Platform
+        };
+        Some(DownloadHoldSummary::of(decision, extent))
+    }
+
     /// Exact artifacts a permit names for this operation and platform.
     pub(crate) fn permitted_artifacts(
         &self,
@@ -803,14 +846,26 @@ fn fit(restriction: &AcquisitionRestriction, subject: &RestrictionSubject<'_>) -
         phase,
         |v, r| v == r,
     ))
-    .and(dimension(
-        &scope.artifacts,
-        subject.artifact,
-        hold,
-        phase,
-        // An unnamed subject satisfies a named hold, never a named permit.
-        |v, a| v.names(a.version, a.sha256, a.asset_name, hold),
-    ))
+    .and(
+        match (subject.selection, hold, subject.artifact, subject.release) {
+            // An artifact fixes its release, so a permit naming only other
+            // releases cannot match this one once its bytes are known.
+            (true, false, Knowledge::Deferred, Knowledge::Known(release))
+                if !scope.artifacts.is_empty()
+                    && !scope.artifacts.iter().any(|v| v.version == release) =>
+            {
+                Fit::No
+            }
+            _ => dimension(
+                &scope.artifacts,
+                subject.artifact,
+                hold,
+                phase,
+                // An unnamed subject satisfies a named hold, never a named permit.
+                |v, a| v.names(a.version, a.sha256, a.asset_name, hold),
+            ),
+        },
+    )
     // No Core path resolves inputs or components yet, so even an offer
     // cannot defer them: a hold on them fails closed, a permit never matches.
     .and(dimension(

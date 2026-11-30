@@ -131,6 +131,13 @@
       "upstreamProhibition": "Las condiciones del proyecto limitan cómo se pueden compartir estos paquetes.",
       "upstreamTransitionUnreviewed": "El proyecto cambió cómo publica sus paquetes y Portcove aún no ha revisado el cambio."
     },
+    "release": {
+      "lead": {
+        "releases": "Portcove no puede descargar las versiones marcadas como No disponible.",
+        "reviewedPackagesOnly": "Las versiones marcadas como No disponible no tienen ningún paquete revisado por Portcove."
+      },
+      "unavailable": "{{tag}} · No disponible"
+    },
     "status": {
       "listing": "Portcove no puede descargar este juego",
       "platform": "Portcove no puede descargar este juego en este dispositivo"

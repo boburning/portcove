@@ -149,7 +149,13 @@ impl CatalogDownloadProvider {
             }
             Self::Gitlab(provider) => {
                 provider
-                    .catalog_download_options(repository, selected, channel, rolling_tag)
+                    .catalog_download_options_held(
+                        repository,
+                        selected,
+                        channel,
+                        rolling_tag,
+                        github_scope.listing_rules,
+                    )
                     .await
             }
         }

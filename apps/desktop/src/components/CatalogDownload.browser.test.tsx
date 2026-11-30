@@ -538,6 +538,51 @@ it("retains a deliberate older release and package across refresh", async () => 
   );
 });
 
+it("lists a held release as unavailable with the player explanation and never chooses it", async () => {
+  const hold = {
+    extent: "releases" as const,
+    offer_withheld: false,
+    reason: "no-useful-route" as const,
+    explanation:
+      "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
+    tracking_issue: 7385,
+  };
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue({
+    ...candidates,
+    releases: [
+      { id: 43, tag: "test-2026-11-28-windows", preview: true, assets_complete: false, hold },
+      ...candidates.releases,
+    ],
+  });
+  await click("Check upstream downloads");
+  await click("Change download options");
+  const picker = page.getByRole("combobox", { name: /^Release v1.2/ });
+  await expect
+    .element(picker)
+    .toHaveAccessibleDescription(
+      "Portcove can’t download versions marked Unavailable. These packages don’t provide a usable copy of this game.",
+    );
+  // The authored note and tracking issue stay in Technical details.
+  const details = [...document.querySelectorAll("[data-download-hold-details]")];
+  expect(details.map((node) => node.textContent)).toEqual([
+    `Technical details${hold.explanation}Tracking issue #7385`,
+  ]);
+  const calls = vi.mocked(desktopApi.catalogDownloadCandidates).mock.calls.length;
+  await picker.click();
+  const held = page.getByRole("option", { name: "test-2026-11-28-windows · Unavailable" });
+  await expect.element(held).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(held).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(picker).toHaveFocus();
+  await expect.element(page.getByRole("combobox", { name: /^Release v1.2/ })).toBeVisible();
+  expect(vi.mocked(desktopApi.catalogDownloadCandidates).mock.calls).toHaveLength(calls);
+  await expect
+    .element(page.getByRole("button", { name: "Review download", exact: true }))
+    .toBeEnabled();
+});
+
 it("requires a new choice when an explicitly selected package disappears", async () => {
   await click("Check upstream downloads");
   // Selecting a listed file is a deliberate preference even if it was recommended.
@@ -1343,6 +1388,123 @@ it("presents interrupted downloads as recovery and never as launchable or ready 
   );
   expect(desktopApi.downloadCatalogPackage).not.toHaveBeenCalled();
   expect(desktopApi.forgetPendingSetup).not.toHaveBeenCalled();
+});
+
+it("forgets a saved release that Core now holds and uses the current recommendation", async () => {
+  const older = {
+    ...artifact,
+    release_id: 41,
+    asset_id: 8,
+    release_tag: "v1.1",
+    name: "older.zip",
+  };
+  const hold = {
+    extent: "releases" as const,
+    offer_withheld: false,
+    reason: "no-useful-route" as const,
+    explanation: "This test build needs an existing copy.",
+    tracking_issue: 7385,
+  };
+  const libraryRoot = "E:/held-release-preference-test";
+  for (const key of Object.keys(localStorage))
+    if (key.includes("held-release-preference-test")) localStorage.removeItem(key);
+  const listed = [
+    ...candidates.releases,
+    { id: 41, tag: "v1.1", preview: false, assets_complete: true },
+  ];
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue({
+    ...candidates,
+    releases: listed,
+  });
+  await root.rerender(
+    <CatalogDownloadControl
+      entry={entry}
+      generation={9}
+      libraryRoot={libraryRoot}
+      busy={false}
+      perform={perform}
+    />,
+  );
+  await click("Check upstream downloads");
+  await click("Change download options");
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockResolvedValue({
+    ...candidates,
+    selected_release_id: 41,
+    recommended_asset_id: 8,
+    releases: listed,
+    candidates: [older],
+    packages: [{ asset_id: 8, suitability: "suitable", reason: "Native archive" }],
+  });
+  await page.getByRole("combobox", { name: /^Release v/ }).click();
+  await page.getByRole("option", { name: /v1.1/ }).click();
+  // The saved release is now held: an explicit lookup returns it unavailable.
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockImplementation(
+    async (_port, _generation, release) =>
+      release === undefined
+        ? {
+            ...candidates,
+            releases: [
+              ...candidates.releases,
+              { id: 41, tag: "v1.1", preview: false, assets_complete: false, hold },
+            ],
+          }
+        : {
+            ...candidates,
+            selected_release_id: 41,
+            recommended_asset_id: null,
+            releases: [{ id: 41, tag: "v1.1", preview: false, assets_complete: true, hold }],
+            candidates: [],
+            packages: [],
+          },
+  );
+  await root.rerender(
+    <CatalogDownloadControl
+      autoCheck
+      entry={entry}
+      generation={10}
+      libraryRoot={libraryRoot}
+      busy={false}
+      perform={perform}
+    />,
+  );
+  await vi.waitFor(() =>
+    expect(desktopApi.catalogDownloadCandidates).toHaveBeenLastCalledWith(
+      entry.id,
+      10,
+      undefined,
+      "stable",
+    ),
+  );
+  expect(desktopApi.catalogDownloadCandidates).toHaveBeenCalledWith(entry.id, 10, 41, "stable");
+  await expect
+    .element(page.getByRole("button", { name: "Review download", exact: true }))
+    .toBeEnabled();
+  await click("Review download");
+  expect(desktopApi.previewCatalogDownload).toHaveBeenLastCalledWith(
+    { ...selection, destination_parent: candidates.default_destination_parent },
+    10,
+  );
+  await click("Cancel");
+  // The preference was forgotten, so the next visit asks for the recommendation.
+  vi.mocked(desktopApi.catalogDownloadCandidates).mockClear();
+  await root.rerender(
+    <CatalogDownloadControl
+      autoCheck
+      entry={entry}
+      generation={11}
+      libraryRoot={libraryRoot}
+      busy={false}
+      perform={perform}
+    />,
+  );
+  await vi.waitFor(() =>
+    expect(desktopApi.catalogDownloadCandidates).toHaveBeenCalledExactlyOnceWith(
+      entry.id,
+      11,
+      undefined,
+      "stable",
+    ),
+  );
 });
 
 it("restores deliberate download inputs after remount and isolates another library", async () => {

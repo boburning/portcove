@@ -18,14 +18,15 @@ export function ChoiceSelect<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  /** A disabled option stays listed and announced, and can't be chosen. */
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   disabled?: boolean | undefined;
   onChange: (value: T) => void;
   open?: boolean;
   onOpenChange?: (open: boolean, reason: string) => void;
   onOpenChangeComplete?: (open: boolean) => void;
   triggerId?: string;
-  description?: string;
+  description?: string | undefined;
   inline?: boolean;
   showInlineLabel?: boolean;
 }) {
@@ -79,7 +80,7 @@ export function ChoiceSelect<T extends string>({
           if (
             nextValue &&
             nextValue !== value &&
-            options.some((option) => option.value === nextValue)
+            options.some((option) => option.value === nextValue && !option.disabled)
           )
             onChange(nextValue);
         }}
@@ -123,7 +124,7 @@ export function ChoiceSelect<T extends string>({
         </SelectTrigger>
         <SelectContent align="start">
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
             </SelectItem>
           ))}

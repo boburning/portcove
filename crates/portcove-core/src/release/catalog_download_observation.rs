@@ -59,6 +59,7 @@ impl GithubReleaseProvider {
                 tag: release.tag_name.clone(),
                 preview: is_beta_release(release),
                 assets_complete: observed.assets_complete,
+                hold: scope.release_hold(release),
             })
             .collect();
         Some((

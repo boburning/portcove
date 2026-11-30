@@ -574,6 +574,7 @@ impl GitlabReleaseProvider {
         })
     }
 
+    #[cfg(test)]
     pub(crate) async fn catalog_download_options(
         &self,
         repository: &str,
@@ -586,6 +587,31 @@ impl GitlabReleaseProvider {
         Vec<CatalogDownloadRelease>,
         Option<CatalogDownloadReleaseId>,
     )> {
+        self.catalog_download_options_held(repository, selected, channel, rolling_tag, None)
+            .await
+    }
+
+    /// As above, with the listing's rules: a release held by its exact tag is
+    /// never recommended and is listed with its hold (#9627).
+    pub(crate) async fn catalog_download_options_held(
+        &self,
+        repository: &str,
+        selected: Option<&CatalogDownloadReleaseId>,
+        channel: ReleaseChannel,
+        rolling_tag: Option<&str>,
+        listing_rules: Option<(
+            &crate::acquisition_restriction::EffectiveRestrictions,
+            crate::Platform,
+        )>,
+    ) -> Result<(
+        Vec<CatalogDownloadCandidate>,
+        CatalogDownloadCoverage,
+        Vec<CatalogDownloadRelease>,
+        Option<CatalogDownloadReleaseId>,
+    )> {
+        let hold = |tag: &str| {
+            listing_rules.and_then(|(rules, platform)| rules.release_download_hold(platform, tag))
+        };
         if let Some(selected) = selected {
             selected.validate()?;
             if selected.github_id().is_some() {
@@ -630,9 +656,16 @@ impl GitlabReleaseProvider {
             // exactly. Otherwise the channel's release is found by the same
             // resumable history walk as resolution.
             let mut fallback = None;
+            let unheld: Vec<_> = releases
+                .iter()
+                .filter(|release| hold(&release.tag_name).is_none())
+                .cloned()
+                .collect();
             let decided = channel != ReleaseChannel::Rolling
-                && (consider_releases(&releases, channel, rolling_tag, &mut fallback).is_some()
+                && (consider_releases(&unheld, channel, rolling_tag, &mut fallback).is_some()
                     || history_complete);
+            // The history walk can return a held release; it is listed, never
+            // recommended.
             if !decided
                 && let Some(release) = self
                     .channel_release(&project_url, channel, rolling_tag)
@@ -667,7 +700,7 @@ impl GitlabReleaseProvider {
                     &releases,
                     channel,
                     rolling_tag,
-                    |release| !release.upcoming_release,
+                    |release| !release.upcoming_release && hold(&release.tag_name).is_none(),
                     |release| is_beta_tag(&release.tag_name),
                     |release| release.tag_name.as_str(),
                 )
@@ -716,6 +749,7 @@ impl GitlabReleaseProvider {
                 preview: is_beta_tag(&release.tag_name),
                 assets_complete: limitations.is_empty()
                     && chosen.is_some_and(|chosen| chosen.tag_name == release.tag_name),
+                hold: hold(&release.tag_name),
             })
             .collect();
         Ok((
