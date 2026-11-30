@@ -7222,7 +7222,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream thebradshaw/1080-Snowboarding-decomp, release 1.2.2, checked 2026-11-28. Windows: release file 1080SnowboardingRecompiled-windows-x64.zip contains 1080SnowboardingRecompiled.exe. Linux: release file 1080SnowboardingRecompiled-linux-x64.tar.gz contains 1080SnowboardingRecompiled. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream thebradshaw/1080-Snowboarding-decomp, release 1.2.2, checked 2026-11-30. Windows: release file 1080SnowboardingRecompiled-windows-x64.zip contains 1080SnowboardingRecompiled.exe. Linux: release file 1080SnowboardingRecompiled-linux-x64.tar.gz contains 1080SnowboardingRecompiled. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -7898,7 +7898,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream PlasticCog/720_Degrees-PC_Port, release v0.3.0, checked 2026-11-28. Windows: release file 720degrees-0.3.0-windows-x64.zip contains 720degrees.exe. Linux: release file 720degrees-0.3.0-linux-x64.zip contains 720degrees. macOS (Intel): release file 720degrees-0.3.0-macos-x64.zip contains 720degrees. macOS (Apple silicon): release file 720degrees-0.3.0-macos-arm64.zip contains 720degrees. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream PlasticCog/720_Degrees-PC_Port, release v0.3.0, checked 2026-11-30. Windows: release file 720degrees-0.3.0-windows-x64.zip contains 720degrees.exe. Linux: release file 720degrees-0.3.0-linux-x64.zip contains 720degrees. macOS (Intel): release file 720degrees-0.3.0-macos-x64.zip contains 720degrees. macOS (Apple silicon): release file 720degrees-0.3.0-macos-arm64.zip contains 720degrees. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -8284,7 +8284,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream abilliontokens/fuzionfrenzy-recomp, release v0.1.0, checked 2026-11-28. Windows: release file FuzionFrenzy-win64.zip contains FuzionFrenzy.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream abilliontokens/fuzionfrenzy-recomp, release v0.1.0, checked 2026-11-30. Windows: release file FuzionFrenzy-win64.zip contains FuzionFrenzy.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -10783,7 +10783,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream aitorcachero/Snatcher-Recomp, release v1.0.6, checked 2026-11-28. Windows: release file Snatcher-Recomp-v1.0.6-Windows-x64.zip contains Snatcher.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream aitorcachero/Snatcher-Recomp, release v1.0.6, checked 2026-11-30. Windows: release file Snatcher-Recomp-v1.0.6-Windows-x64.zip contains Snatcher.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -20251,7 +20251,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream ohackercego/AlisiaDragoonRecomp, release v0.1.0, checked 2026-11-28. Windows: release file AlisiaDragoonRecomp-windows-x64-v0.1.0.zip contains AlisiaDragoonRecomp.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream ohackercego/AlisiaDragoonRecomp, release v0.1.0, checked 2026-11-30. Windows: release file AlisiaDragoonRecomp-windows-x64-v0.1.0.zip contains AlisiaDragoonRecomp.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -20830,7 +20830,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream bertibertig/Amped2-Recomp, release v0.2.0, checked 2026-11-28. Windows: release file Amped2-Recomp-v0.2.0-windows-x86_64.zip contains amped2_recomp.exe. Linux: release file Amped2-Recomp-v0.2.0-linux-x86_64.tar.gz contains amped2_recomp. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream bertibertig/Amped2-Recomp, release v0.2.0, checked 2026-11-30. Windows: release file Amped2-Recomp-v0.2.0-windows-x86_64.zip contains amped2_recomp.exe. Linux: release file Amped2-Recomp-v0.2.0-linux-x86_64.tar.gz contains amped2_recomp. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -21570,7 +21570,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream x4rd4s/open1602, release v0.9.0, checked 2026-11-28. Windows: release file Open1602-0.9.0-windows-x64.zip contains open1602.exe. Linux: release file Open1602-0.9.0-linux-x64.tar.gz contains open1602. macOS (Intel): release file Open1602-0.9.0-macos-universal.zip contains Open1602. macOS (Apple silicon): release file Open1602-0.9.0-macos-universal.zip contains Open1602. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream x4rd4s/open1602, release v0.9.0, checked 2026-11-30. Windows: release file Open1602-0.9.0-windows-x64.zip contains open1602.exe. Linux: release file Open1602-0.9.0-linux-x64.tar.gz contains open1602. macOS (Intel): release file Open1602-0.9.0-macos-universal.zip contains Open1602. macOS (Apple silicon): release file Open1602-0.9.0-macos-universal.zip contains Open1602. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -22518,7 +22518,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream theurbanninja1993-sketch/army-men-sarges-heroes-recomp, release v0.1.7, checked 2026-11-28. Windows: release file army-men-sarges-heroes-recomp-v0.1.7-Windows-x64.zip contains army-men-sarges-heroes-recomp.exe. Linux: release file army-men-sarges-heroes-recomp-v0.1.7-linux-x86_64.tar.gz contains army-men-sarges-heroes-recomp. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream theurbanninja1993-sketch/army-men-sarges-heroes-recomp, release v0.1.7, checked 2026-11-29. Windows: release file army-men-sarges-heroes-recomp-v0.1.7-Windows-x64.zip contains army-men-sarges-heroes-recomp.exe. Linux: release file army-men-sarges-heroes-recomp-v0.1.7-linux-x86_64.tar.gz contains army-men-sarges-heroes-recomp. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -23110,7 +23110,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream goodshepherd23/AstroBoy-OmegaFactor-Recomp, release v0.1.0, checked 2026-11-28. Windows: release file AstroBoy-OmegaFactor-Recomp-v0.1.0-windows-x64.zip contains AstroBoy.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream goodshepherd23/AstroBoy-OmegaFactor-Recomp, release v0.1.0, checked 2026-11-30. Windows: release file AstroBoy-OmegaFactor-Recomp-v0.1.0-windows-x64.zip contains AstroBoy.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -24546,7 +24546,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream tanepiper/unbanished, release v0.5.0, checked 2026-11-28. Windows: release file unbanished-0.5.0-windows-x64.zip contains unbanished.exe. Linux: release file unbanished-0.5.0-linux-x64.zip contains unbanished. macOS (Intel): release file unbanished-0.5.0-macos-x64.zip contains unbanished. macOS (Apple silicon): release file unbanished-0.5.0-macos-arm64.zip contains unbanished. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream tanepiper/unbanished, release v0.5.0, checked 2026-11-30. Windows: release file unbanished-0.5.0-windows-x64.zip contains unbanished.exe. Linux: release file unbanished-0.5.0-linux-x64.zip contains unbanished. macOS (Intel): release file unbanished-0.5.0-macos-x64.zip contains unbanished. macOS (Apple silicon): release file unbanished-0.5.0-macos-arm64.zip contains unbanished. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -26718,7 +26718,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream yunophilia/BlackKnightRecomp, release v1.0.1, checked 2026-11-28. Windows: release file BlackKnightRecomp-v1.0.1-windows-x64.zip contains BlackKnightRecomp.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream yunophilia/BlackKnightRecomp, release v1.0.1, checked 2026-11-30. Windows: release file BlackKnightRecomp-v1.0.1-windows-x64.zip contains BlackKnightRecomp.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -26904,7 +26904,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream Adolanium/blackthorne-reborn, release v1.0.0, checked 2026-11-28. Windows: release file BlackthorneReborn-1.0.0-windows-x64.zip contains blackthorne.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream Adolanium/blackthorne-reborn, release v1.0.0, checked 2026-11-29. Windows: release file BlackthorneReborn-1.0.0-windows-x64.zip contains blackthorne.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -27440,7 +27440,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream pdromnt/blaze_decomp, release 0.1, checked 2026-11-28. Linux: release file blaze-0.1-linux-x64.tar.gz contains blaze. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream pdromnt/blaze_decomp, release 0.1, checked 2026-11-29. Linux: release file blaze-0.1-linux-x64.tar.gz contains blaze. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -27934,7 +27934,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream dagrigorev/OpenBlood, release v0.1.0.5, checked 2026-11-28. Windows: release file openblood-v0.1.0.5-windows-x64.zip contains openblood.exe. Linux: release file openblood-v0.1.0.5-linux-x64.tar.gz contains openblood. macOS (Intel): release file openblood-v0.1.0.5-macos-universal.tar.gz contains openblood. macOS (Apple silicon): release file openblood-v0.1.0.5-macos-universal.tar.gz contains openblood. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream dagrigorev/OpenBlood, release v0.1.0.5, checked 2026-11-29. Windows: release file openblood-v0.1.0.5-windows-x64.zip contains openblood.exe. Linux: release file openblood-v0.1.0.5-linux-x64.tar.gz contains openblood. macOS (Intel): release file openblood-v0.1.0.5-macos-universal.tar.gz contains openblood. macOS (Apple silicon): release file openblood-v0.1.0.5-macos-universal.tar.gz contains openblood. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -29056,7 +29056,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream alox-dev/redbound, release v1.2.0, checked 2026-11-28. Windows: release file redbound-1.2.0-windows-x86_64.zip contains redbound.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream alox-dev/redbound, release v1.2.0, checked 2026-11-30. Windows: release file redbound-1.2.0-windows-x86_64.zip contains redbound.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -29472,7 +29472,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream tmewett/BrogueCE, release v1.15.1, checked 2026-11-29. Windows: release file BrogueCE-1.15.1-windows-x86_64.zip contains brogue.exe. Linux: release file BrogueCE-1.15.1-linux-x86_64.tar.gz contains brogue. macOS (Intel): release file BrogueCE-1.15.1-macos-x86_64.zip contains brogue. macOS (Apple silicon): release file BrogueCE-1.15.1-macos-arm64.zip contains brogue. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream tmewett/BrogueCE, release v1.15.1, checked 2026-11-30. Windows: release file BrogueCE-1.15.1-windows-x86_64.zip contains brogue.exe. Linux: release file BrogueCE-1.15.1-linux-x86_64.tar.gz contains brogue. macOS (Intel): release file BrogueCE-1.15.1-macos-x86_64.zip contains brogue. macOS (Apple silicon): release file BrogueCE-1.15.1-macos-arm64.zip contains brogue. Your own copy may differ; Portcove does not compare it with these files."
           }
         ],
         "help_url": "https://github.com/tmewett/BrogueCE/blob/v1.15.1/README.md#playing"
@@ -30093,7 +30093,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/burgertime-arcade-landscape-recomp, release v1.3.0, checked 2026-11-26. Linux: release file BurgerTime-linux.tar.gz contains burgertime. macOS (Intel): release file BurgerTime-mac.zip contains burgertime. macOS (Apple silicon): release file BurgerTime-mac.zip contains burgertime. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/burgertime-arcade-landscape-recomp, release v1.3.0, checked 2026-11-30. Linux: release file BurgerTime-linux.tar.gz contains burgertime. macOS (Intel): release file BurgerTime-mac.zip contains burgertime. macOS (Apple silicon): release file BurgerTime-mac.zip contains burgertime. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -35797,7 +35797,7 @@
           },
           {
             "title": "How this route was added",
-            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream CrossplayGaming/megarocket, release v2.0.0, checked 2026-11-28. Windows: release file Megarocket-2.0.0-Windows.zip contains Megarocket.exe. Your own copy may differ; Portcove does not compare it with these files."
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream CrossplayGaming/megarocket, release v2.0.0, checked 2026-11-30. Windows: release file Megarocket-2.0.0-Windows.zip contains Megarocket.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
@@ -39715,10 +39715,6 @@
       "summary": "Set up the upstream Windows, Linux or PortMaster player with a copy of your original game data.",
       "issue_number": 5569,
       "listed_at": "2026-11-15",
-      "platforms": [
-        "windows-x86-64",
-        "linux-x86-64"
-      ],
       "availability": "packages",
       "release_url": "https://github.com/sebsebseb1982/crusader-no-remorse-decomp/releases",
       "setup_url": "https://github.com/sebsebseb1982/crusader-no-remorse-decomp/blob/v1.41.2/README.md#running-the-game",
@@ -39750,10 +39746,29 @@
           {
             "title": "Keep saves and settings",
             "instruction": "Close the game and keep the working data folder, especially SAVEGAME and CRUSADER.CFG, before replacing the upstream player. Back up any separately used mod save folder. On PortMaster also retain the port's conf folder. Keep your original media separate."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
           }
         ],
         "warnings": [
-          "The publisher owns the packages and setup. PortMaster is a separate Linux handheld route."
+          "The publisher owns the packages and setup. PortMaster is a separate Linux handheld route.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
+        ],
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream sebsebseb1982/crusader-no-remorse-decomp, release v1.89.1, checked 2026-11-30. Windows: release file crusader-no-remorse-1.89.1-windows-x64.zip contains crusader-no-remorse.exe. Linux: release file crusader-no-remorse-1.89.1-linux-x64.tar.gz contains crusader-no-remorse. Your own copy may differ; Portcove does not compare it with these files."
+          }
         ]
       },
       "original_game": {
@@ -39774,7 +39789,11 @@
             ]
           }
         ]
-      }
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ]
     },
     {
       "id": "cryo-s-dune-1992-cryogenic",
@@ -41127,9 +41146,6 @@
       "project_url": "https://github.com/kilnan/DarkRiftRecomp",
       "issue_number": 2190,
       "listed_at": "2026-10-23",
-      "platforms": [
-        "macos-aarch64"
-      ],
       "availability": "unknown",
       "setup_url": "https://github.com/kilnan/DarkRiftRecomp",
       "artwork": {
@@ -41148,7 +41164,45 @@
         ],
         "source_editions": []
       },
-      "original_game_title": "Dark Rift"
+      "original_game_title": "Dark Rift",
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select DarkRiftRecompiled in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/kilnan/DarkRiftRecomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream kilnan/DarkRiftRecomp, release v0.1.1, checked 2026-11-30. macOS (Apple silicon): release file DarkRiftRecompiled-macOS-arm64.zip contains DarkRiftRecompiled. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "macos-aarch64"
+      ]
     },
     {
       "id": "dark-souls-remastered-switch-edition-lordran-native",
@@ -41636,7 +41690,45 @@
         "game_slug": "ghost-squad",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/darkuni/ghost-squad-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/ghost-squad-recomp, release v0.2, checked 2026-11-29. Windows: release file GhostSquad-v0.2-win64.zip contains ghostsquad.exe. Linux: release file GhostSquad-v0.2-linux-x64.tar.gz contains ghostsquad. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -41817,7 +41909,45 @@
         "game_slug": "lost-in-shadow",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/darkuni/lost-in-shadow-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/lost-in-shadow-recomp, release v0.1, checked 2026-11-30. Windows: release file LostInShadow-v0.1-win64.zip contains lostinshadow.exe. Linux: release file LostInShadow-v0.1-linux-x64.tar.gz contains lostinshadow. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -41853,7 +41983,45 @@
         "game_slug": "martian-panic",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/darkuni/martian-panic-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/martian-panic-recomp, release v0.1, checked 2026-11-29. Windows: release file MartianPanic-v0.1-win64.zip contains martianpanic.exe. Linux: release file MartianPanic-v0.1-linux-x64.tar.gz contains martianpanic. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -42209,7 +42377,45 @@
         "game_slug": "resident-evil-the-darkside-chronicles",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/darkuni/resident-evil-darkside-chronicles-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/resident-evil-darkside-chronicles-recomp, release 1.0, checked 2026-11-30. Windows: release file DarksideChronicles-1.0-win64.zip contains darksidechronicles.exe. Linux: release file DarksideChronicles-1.0-linux-x64.tar.gz contains darksidechronicles. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -42341,7 +42547,45 @@
         ]
       },
       "original_game_title": "World of Dragon Warrior: Torneko — The Last Hope",
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/darkuni/Torneko-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream darkuni/Torneko-recomp, release v0.1, checked 2026-11-29. Windows: release file Torneko-v0.1-win64.zip contains torneko.exe. Linux: release file torneko-v0.1-linux-x86_64.tar.gz contains torneko. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -42433,7 +42677,44 @@
         "game_slug": "dave-mirra-freestyle-bmx",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select OpenFreestyleBMX.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/DenzoNL/open-freestyle-bmx",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream DenzoNL/open-freestyle-bmx, release v0.1.0, checked 2026-11-30. Windows: release file OpenFreestyleBMX-0.1.0-windows-x64.zip contains OpenFreestyleBMX.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -43949,7 +44230,44 @@
         "game_slug": "deathrow",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select Exonerated.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/AsukaNeo/Exonerated",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream AsukaNeo/Exonerated, release v1.0.0, checked 2026-11-30. Windows: release file Exonerated-1.0.0-windows-x64.zip contains Exonerated.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -47671,7 +47989,45 @@
         ]
       },
       "original_game_title": "Donkey Kong (Game Boy, 1994)",
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/gnome41/DK94-SGB",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream gnome41/DK94-SGB, release v1.3.0, checked 2026-11-29. Windows: release file DK94-Recomp-1.3.0-windows-x64.zip contains dk94.exe. Linux: release file DK94-Recomp-1.3.0-linux-x86_64.tar.gz contains dk94. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -47698,7 +48054,45 @@
         "game_slug": "donpachi",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/CapsLock4284/DonPachi-Recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream CapsLock4284/DonPachi-Recomp, release v0.17.0, checked 2026-11-29. Windows: release file DonPachi-0.17.0-win64.zip contains donpachi.exe. Linux: release file DonPachi-0.17.0-linux-x64.tar.gz contains donpachi. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -48318,15 +48712,24 @@
           {
             "title": "Find the Mac source build",
             "instruction": "The upstream source includes a macOS build target. The v6.3 release supplies no Mac binary. Intel and Apple Silicon builds and runtime behavior still need verification."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select doomretro.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
           }
         ],
         "warnings": [
-          "The upstream package or your external build owns runtime updates. Keep your game data separate and preserve the active profile before replacing the player."
+          "The upstream package or your external build owns runtime updates. Keep your game data separate and preserve the active profile before replacing the player.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "references": [
           {
             "title": "Keep your actual configuration and saves",
             "instruction": "The Windows ZIP stores settings and saves beside the executable. An installed Linux build writes to ~/.config/doomretro, with saves grouped by IWAD under savegames. If your Linux home lacks ~/.config, create it before the first run so the player can make its profile. A portable build can write beside the executable."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
           }
         ]
       },
@@ -48446,9 +48849,9 @@
       "listed_at": "2026-11-15",
       "platforms": [
         "windows-x86-64",
-        "linux-x86-64",
         "macos-x86-64",
-        "macos-aarch64"
+        "macos-aarch64",
+        "linux-x86-64"
       ],
       "availability": "packages",
       "setup_url": "https://github.com/dsda-org/dsda-doom#readme",
@@ -48470,16 +48873,25 @@
           {
             "title": "Start DSDA-Doom on a Mac",
             "instruction": "The publisher’s v0.30.1 universal ZIP has a Terminal executable for Intel and Apple Silicon. Both slices require macOS 26 or later. Keep dsda-doom and dsda-doom.wad together and run ./dsda-doom with your IWAD. Homebrew also packages DSDA-Doom for Apple Silicon and Linux, including Linux ARM64."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
           }
         ],
         "warnings": [
-          "The package manager or your external installation owns updates. The player owns its save and settings files."
+          "The package manager or your external installation owns updates. The player owns its save and settings files.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "help_url": "https://formulae.brew.sh/formula/dsda-doom",
         "references": [
           {
             "title": "Keep the profile and matching runtime",
             "instruction": "On Linux preserve $XDG_DATA_HOME/dsda-doom, normally ~/.local/share/dsda-doom. It holds dsda-doom.cfg and per-IWAD saves and statistics in dsda_doom_data. Keep the engine version, IWAD and any add-ons used by a save or demo when changing packages."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
           }
         ]
       },
@@ -48522,6 +48934,41 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select edge-classic.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/edge-classic/EDGE-classic",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream edge-classic/EDGE-classic, release 1.53, checked 2026-11-29. Windows: release file edge-classic-win64.zip contains edge-classic.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
       "mod_portals": [
         {
           "id": "family-idgames",
@@ -48531,7 +48978,9 @@
           "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
         }
       ],
-      "platforms": [],
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -48867,6 +49316,41 @@
         "source_editions": []
       },
       "original_game_title": "Doom",
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select MiniDoom.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/MiniLangProject/MiniDoom",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream MiniLangProject/MiniDoom, release v2.0.6, checked 2026-11-30. Windows: release file MiniDoom-v2.0.6-windows-x64.zip contains MiniDoom.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
       "mod_portals": [
         {
           "id": "family-idgames",
@@ -48876,7 +49360,9 @@
           "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
         }
       ],
-      "platforms": [],
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -48916,9 +49402,9 @@
       "listed_at": "2026-11-15",
       "platforms": [
         "windows-x86-64",
-        "linux-x86-64",
         "macos-x86-64",
-        "macos-aarch64"
+        "macos-aarch64",
+        "linux-x86-64"
       ],
       "availability": "packages",
       "setup_url": "https://github.com/MrAlaux/Nugget-Doom#readme",
@@ -48940,17 +49426,26 @@
           {
             "title": "Start Nugget Doom on a Mac",
             "instruction": "Extract the universal ZIP and keep the player, setup program, engine PK3 and soundfonts together. Run ./nugget-doom with your IWAD in Terminal. Both Intel and Apple Silicon slices of 6.1.0 require macOS 26 or later."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
           }
         ],
         "warnings": [
           "The publisher player can register a Discord link handler on startup. Installation, updates and user data stay with the upstream package or your own copy.",
-          "The packaged notices omit credits for some bundled engine assets. See the publisher’s Legalese section for those credits."
+          "The packaged notices omit credits for some bundled engine assets. See the publisher’s Legalese section for those credits.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "help_url": "https://github.com/MrAlaux/Nugget-Doom/blob/nugget-doom-6.1.0/README.md#legalese",
         "references": [
           {
             "title": "Preserve the profile with the matching IWAD",
             "instruction": "On Linux keep $XDG_DATA_HOME/nugget-doom, normally ~/.local/share/nugget-doom. It holds nugget-doom.cfg and per-IWAD savegames. Preserve your active profile, IWAD and add-ons before changing engine or package versions."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
           }
         ]
       },
@@ -49729,10 +50224,10 @@
       "issue_number": 1813,
       "listed_at": "2026-10-23",
       "platforms": [
-        "windows-x86-64",
-        "linux-x86-64",
         "macos-x86-64",
-        "macos-aarch64"
+        "macos-aarch64",
+        "windows-x86-64",
+        "linux-x86-64"
       ],
       "availability": "packages",
       "setup_url": "https://github.com/doukutsu-rs/doukutsu-rs/blob/8d85b0f69fd5a293a32f5d632f83ce6a0759cf7c/README.md",
@@ -49765,17 +50260,26 @@
           {
             "title": "Set up the upstream Android app",
             "instruction": "Install the official universal Android APK. Use Android Files to open the doukutsu-rs game-data location, then copy your permitted prepared Cave Story data folder there. Keep a separate copy of your game data and the app’s saved progress. Install newer releases through the same upstream channel."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select doukutsu-rs in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
           }
         ],
         "warnings": [
           "The 2026 Steam remaster is not established by this guide, and remastered saves are incompatible with original-version saves.",
-          "Its Advanced menu can open the user-data folder; keep a separate backup of it, including settings.json and saves, before changing versions or editions. Portcove does not back up, roll back or delete this external game/data tree."
+          "Its Advanced menu can open the user-data folder; keep a separate backup of it, including settings.json and saves, before changing versions or editions. Portcove does not back up, roll back or delete this external game/data tree.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "help_url": "https://github.com/doukutsu-rs/doukutsu-rs/blob/8d85b0f69fd5a293a32f5d632f83ce6a0759cf7c/README.md",
         "references": [
           {
             "title": "Keep the chosen edition and user data",
             "instruction": "You own updates to this external copy. Prepare another version separately and keep your current player, original data and saves until it works. The engine normally uses the operating system’s doukutsu-rs user-data folder, or a sibling user folder in portable mode. Its Advanced menu can open the user-data folder; keep a separate backup of it, including settings.json and saves, before changing versions or editions. Portcove does not back up, roll back or delete this external game/data tree."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
           }
         ]
       },
@@ -50554,7 +51058,44 @@
         "game_slug": "dragon-warrior-iv",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select dw4.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/jsp244/dw4-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream jsp244/dw4-recomp, release v1.3.0, checked 2026-11-29. Windows: release file dw4-win64.zip contains dw4.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -52368,7 +52909,47 @@
         "game_slug": "dungeon-rampage",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/Tutez64/Dungeon-Rampage-Haxe",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream Tutez64/Dungeon-Rampage-Haxe, release V19, checked 2026-11-29. Windows: release file Dungeon.Rampage.Haxe.V19.Windows.zip contains Dungeon Rampage Haxe.exe. Linux: release file Dungeon.Rampage.Haxe.V19.Linux.tar.gz contains Dungeon Rampage Haxe. macOS (Intel): release file Dungeon.Rampage.Haxe.V19.macOS.zip contains Dungeon Rampage Haxe. macOS (Apple silicon): release file Dungeon.Rampage.Haxe.V19.macOS.zip contains Dungeon Rampage Haxe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64",
+        "macos-x86-64",
+        "macos-aarch64"
+      ],
       "availability": "unknown"
     },
     {
@@ -52572,10 +53153,6 @@
       "original_game_title": "Digimon World 2",
       "summary": "Beta Digimon World 2 port prepared from your USA disc. Upstream’s broader gameplay claims have not been confirmed by Portcove; follow the extraction and build instructions below.",
       "project_url": "https://github.com/Wyrelade/DW2-PC",
-      "platforms": [
-        "windows-x86-64",
-        "linux-x86-64"
-      ],
       "availability": "unknown",
       "setup_url": "https://github.com/Wyrelade/DW2-PC",
       "manual_setup": {
@@ -52587,13 +53164,32 @@
           {
             "title": "Follow upstream setup",
             "instruction": "Follow upstream setup to extract your own disc into a local data pack. Release ZIPs and source-build instructions are offered; keep the matching player and prepared data together."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
           }
         ],
         "warnings": [
           "This beta native port is based on 1,088 matching functions. Upstream’s broader gameplay claims have not been confirmed by Portcove.",
-          "Portcove has not confirmed setup, gameplay, saves or updates for this experimental port."
+          "Portcove has not confirmed setup, gameplay, saves or updates for this experimental port.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
-        "help_url": "https://github.com/Wyrelade/DW2-PC"
+        "help_url": "https://github.com/Wyrelade/DW2-PC",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream Wyrelade/DW2-PC, release v0.2.2, checked 2026-11-29. Windows: release file DW2-PC-windows-x64.zip contains dw2.exe. Linux: release file DW2-PC-linux-x64.zip contains dw2. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
       },
       "issue_number": 3350,
       "listed_at": "2026-10-25",
@@ -52621,7 +53217,11 @@
             ]
           }
         ]
-      }
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ]
     },
     {
       "id": "dw2003recomp-gascarcella-digimon-world-2003",
@@ -54218,7 +54818,6 @@
       "project_url": "https://github.com/elmasas/lcs-recomp",
       "issue_number": 1836,
       "listed_at": "2026-10-23",
-      "platforms": [],
       "availability": "unknown",
       "setup_url": "https://github.com/elmasas/lcs-recomp",
       "artwork": {
@@ -54251,17 +54850,26 @@
           {
             "title": "Retain platform, terms and evidence limits",
             "instruction": "The selected Windows source uses its actual DirectX12 backend/configuration; Linux Vulkan/software choices are separate upstream paths. Preserve applicable MIT/component notices; these grant no Rockstar/Sony original-game rights. Keep the matching player and all data/config companions. No save compatibility, migration or Core-managed runtime lifecycle is promised."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select LCSNative.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
           }
         ],
         "warnings": [
           "An existing source-build batch file can establish a different settings environment; selecting its EXE directly does not reproduce that environment.",
           "Preserve the entire prepared game directory, including PSP/SAVEDATA/ and every actual per-save file, auxiliary file and original PSP_GAME data. The inspected title profile writes saves under its selected game root; upstream in-game save/delete operations remain upstream-owned.",
-          "Do not infer save compatibility or migration from another PSP port."
+          "Do not infer save compatibility or migration from another PSP port.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "references": [
           {
             "title": "Preserve game-side saves and all effective settings",
             "instruction": "Preserve the entire prepared game directory, including PSP/SAVEDATA/ and every actual per-save file, auxiliary file and original PSP_GAME data. The inspected title profile writes saves under its selected game root; upstream in-game save/delete operations remain upstream-owned. Runtime settings default to LCSNative.ini beside the executable, while an established PSPRECOMP_CONFIG overrides that exact file. Preserve it, every source-tree config used by your existing setup, complete executable folder, mods/caches and actual logs/custom/external roots. Do not infer save compatibility or migration from another PSP port."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
           }
         ]
       },
@@ -54298,7 +54906,10 @@
           }
         ]
       },
-      "original_game_title": "Grand Theft Auto: Liberty City Stories"
+      "original_game_title": "Grand Theft Auto: Liberty City Stories",
+      "platforms": [
+        "windows-x86-64"
+      ]
     },
     {
       "id": "elona-opennefia",
@@ -54480,7 +55091,45 @@
         "game_slug": "emergency-call-ambulance",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/thefixinhixon/emergency-call-ambulance-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream thefixinhixon/emergency-call-ambulance-recomp, release v0.2.0, checked 2026-11-29. Windows: release file eca-v0.2.0-windows-x86_64.zip contains eca.exe. Linux: release file eca-v0.2.0-linux-x86_64.tar.gz contains eca. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -55006,7 +55655,45 @@
         "game_slug": "escape-velocity-nova",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/wraitii/evnova-decomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream wraitii/evnova-decomp, release v0.1.0, checked 2026-11-30. Windows: release file evnova-windows-x64.zip contains evnova.exe. macOS (Apple silicon): release file evnova-macos-arm64.zip contains evnova. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "macos-aarch64"
+      ],
       "availability": "unknown"
     },
     {
@@ -55696,10 +56383,6 @@
       "original_game_title": "F-Zero X",
       "issue_number": 5939,
       "listed_at": "2026-11-18",
-      "platforms": [
-        "windows-x86-64",
-        "linux-x86-64"
-      ],
       "availability": "packages",
       "download_asset_hints": {
         "windows-x86-64": [
@@ -55722,16 +56405,33 @@
           {
             "title": "Load your original game",
             "instruction": "Choose Load ROM and select your own first-revision USA F-Zero X cartridge dump, a 16 MiB big-endian .z64. Then choose Start Game. Other regions and the 64DD expansion are outside this release’s ROM support."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
           }
         ],
         "references": [
           {
             "title": "Keep your racing records and settings",
             "instruction": "The project uses %LOCALAPPDATA%/FZeroXRecompiled on Windows and ~/.config/FZeroXRecompiled on Linux by default. Keep the actual profile if you use the project’s portable.txt marker or a Linux APP_FOLDER_PATH override. You maintain the downloaded program and should back up the profile separately."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream n64hub/f-zero-x-recomp, release v0.1.16, checked 2026-11-29. Windows: release file FZeroXRecompiled-v0.1.16-windows-x64.zip contains FZeroXRecompiled.exe. Linux: release file FZeroXRecompiled-v0.1.16-linux-x64.tar.gz contains FZeroXRecompiled. Your own copy may differ; Portcove does not compare it with these files."
           }
         ],
         "warnings": [
-          "The project’s game saves and settings stay outside Portcove’s backups."
+          "The project’s game saves and settings stay outside Portcove’s backups.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ]
       },
       "original_game": {
@@ -55758,7 +56458,11 @@
         "image_sha256": "d28061e0f604d699c051c903f3f5c54964d0fdff0817fd3172aac654258c862b",
         "game_slug": "f-zero-x",
         "match_kind": "underlying-game"
-      }
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ]
     },
     {
       "id": "fable-ii-recomp",
@@ -56310,7 +57014,46 @@
         "game_slug": "fallout-a-post-nuclear-role-playing-game",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/mikyowski-ui/vault-engine",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream mikyowski-ui/vault-engine, release v2.5.0, checked 2026-11-30. Windows: release file vault-engine-windows-x86_64.zip contains vault-engine.exe. Linux: release file vault-engine-linux-x86_64.tar.gz contains vault-engine. macOS (Apple silicon): release file vault-engine-macos-arm64.tar.gz contains vault-engine. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64",
+        "macos-aarch64"
+      ],
       "availability": "unknown"
     },
     {
@@ -57505,7 +58248,44 @@
         "game_slug": "final-fantasy",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select FF1-recomp.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/dr-pepper-408/ff1-recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream dr-pepper-408/ff1-recomp, release 0.1, checked 2026-11-30. Windows: release file FF1-recomp-windows.zip contains FF1-recomp.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -58819,7 +59599,44 @@
         "game_slug": "fracture",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select fracture.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/ASarafanov/fracturerecomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream ASarafanov/fracturerecomp, release v0.4.0, checked 2026-11-30. Windows: release file FractureRecomp-v0.4.0-windows-x64.zip contains fracture.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -59623,7 +60440,45 @@
         "game_slug": "futurama",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/hiburn8/Futurama-The-Game-The-Recomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream hiburn8/Futurama-The-Game-The-Recomp, release v1.8.0, checked 2026-11-29. Windows: release file FuturamaRecomp-v1.8.0-win64.zip contains FuturamaRecomp.exe. Linux: release file FuturamaRecomp-v1.8.0-linux-x64.tar.gz contains FuturamaRecomp. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -59716,7 +60571,44 @@
         "game_slug": "contra--1",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select contrarecomp.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/gabbycat4/ContraRecomp",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream gabbycat4/ContraRecomp, release v1.0.0, checked 2026-11-30. Windows: release file ContraRecomp-Windows-x64.zip contains contrarecomp.exe. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "windows-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -59735,7 +60627,45 @@
         "source_editions": []
       },
       "original_game_title": "Gabriel Knight 3",
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select the game program in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/kromenak/gengine",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream kromenak/gengine, release v0.5.1, checked 2026-11-29. Linux: release file GK3-Linux-0.5.1.zip contains Gabriel Knight 3. macOS (Intel): release file GK3-Mac-0.5.1.zip contains gk3. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "linux-x86-64",
+        "macos-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -59973,7 +60903,44 @@
         "source_editions": []
       },
       "original_game_title": "Galaga '94",
-      "platforms": [],
+      "manual_setup": {
+        "steps": [
+          {
+            "title": "Prepare your own copy",
+            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+          },
+          {
+            "title": "Add the original game files upstream needs",
+            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select galaga94 in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
+          }
+        ],
+        "warnings": [
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
+          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+        ],
+        "help_url": "https://github.com/HerbFargus/galaga94-port",
+        "references": [
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream HerbFargus/galaga94-port, release v1.0, checked 2026-11-30. Linux: release file galaga94-v1.0-linux-x86_64.tar.gz contains galaga94. Your own copy may differ; Portcove does not compare it with these files."
+          }
+        ]
+      },
+      "platforms": [
+        "linux-x86-64"
+      ],
       "availability": "unknown"
     },
     {
@@ -60725,18 +61692,35 @@
           {
             "title": "Add the prepared native player",
             "instruction": "Choose geometry_wars_retro_evolved_2.exe (on Linux, the GeometryWarsRetroEvolved2Recompiled AppImage) with its containing package folder as the working folder and no arguments for ordinary Play. Its built-in launcher starts the game in the same native process. Finish setup and any update or setting that requires Restart before adding or starting a tracked session; Restart and the separate updater may replace the process. Saving launch details and Play are separate actions. Use the actual selected copy, not a guessed path."
+          },
+          {
+            "title": "Select the game program",
+            "instruction": "Select geometry_wars_retro_evolved_2.exe in your prepared copy. Use its containing folder as the working folder. Leave arguments empty unless upstream documents some."
+          },
+          {
+            "title": "Review the registration, then choose Play",
+            "instruction": "Portcove records your selection after you review it. Play is a separate action. Portcove supervises only the program you selected."
           }
         ],
         "warnings": [
           "This guidance follows upstream source and release descriptions. Portcove has not inspected the package or tested launch, gameplay, saving or updates. Upstream calls its Linux AppImages experimental.",
           "Before the first upstream startup, back up the legacy Documents/geometry_wars_retro_evolved_2 profile and any portable user_data/ profile separately. When upstream migrates legacy data, it moves the legacy folder by rename, or uses a staged verified copy and then removes the legacy folder after activation; successful migration does not leave the old profile in place. A failed migration falls back to the legacy root for that run and retries on the next startup. If only legacy cleanup fails after activation, portable user_data/ stays active and the legacy folder may remain. An unwritable portable root can also fall back to the system root. --user_data_root=<folder> selects that root without migration; --cache_root can select a separate cache. Preserve every active root and the separate backups. Portcove does not own these external files or promise backup, rollback, save compatibility or deletion.",
-          "The package includes an unlicensed TRG launcher that the project license does not cover. Portcove downloads it only from the project’s own releases. You need your own original game files."
+          "The package includes an unlicensed TRG launcher that the project license does not cover. Portcove downloads it only from the project’s own releases. You need your own original game files.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
         "help_url": "https://github.com/saulob/geometry-wars-retro-evolved-2-recompiled#readme",
         "references": [
           {
             "title": "Preserve original and player data",
             "instruction": "Upstream/player remains the only runtime-replacement owner. Preserve game/, user_data/, logs/, the executable TOML and any chosen custom roots before changing versions. Portable user_data/ contains the 584108FF profile/local scores, achievements, cache and launcher settings. Before the first upstream startup, back up the legacy Documents/geometry_wars_retro_evolved_2 profile and any portable user_data/ profile separately. When upstream migrates legacy data, it moves the legacy folder by rename, or uses a staged verified copy and then removes the legacy folder after activation; successful migration does not leave the old profile in place. A failed migration falls back to the legacy root for that run and retries on the next startup. If only legacy cleanup fails after activation, portable user_data/ stays active and the legacy folder may remain. An unwritable portable root can also fall back to the system root. --user_data_root=<folder> selects that root without migration; --cache_root can select a separate cache. Preserve every active root and the separate backups. Portcove does not own these external files or promise backup, rollback, save compatibility or deletion."
+          },
+          {
+            "title": "Registration ownership and removal",
+            "instruction": "Portcove records the selected executable, working folder and literal arguments after review. Play is separate and only the selected process is supervised. You and upstream own replacement and updates; relink changed executable bytes after reviewing them. Removing this registration preserves every external file. Managed installation, backup, rollback, migration and deletion are not offered for this external copy."
+          },
+          {
+            "title": "How this route was added",
+            "instruction": "Portcove added this registration from observed release facts, without a title-specific review. Upstream saulob/geometry-wars-retro-evolved-2-recompiled, release v0.6.1, checked 2026-11-30. Windows: release file GeometryWarsRetroEvolved2-v0.6.1-windows-x64.zip contains geometry_wars_retro_evolved_2.exe. Your own copy may differ; Portcove does not compare it with these files."
           }
         ]
       },
