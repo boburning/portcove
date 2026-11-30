@@ -1175,12 +1175,18 @@ listings after the binary was built. It covers:
   fetched.
 
 The repository comes from `portcove_core::qualification_listing`, which only
-`qualification-fixtures` builds contain. The CLI's test build enables that
-feature through a dev-dependency, and release builds never do. Two hooks act
-only while `PORTCOVE_QUALIFICATION_DEFINITION_ROOT` names a root file:
+`qualification-fixtures` builds contain. The test is compiled only with the
+CLI's own `qualification-fixtures` feature, so ordinary workspace test and
+clippy builds keep Core's production configuration. Hosted CI runs it in one
+dedicated step of the Linux `fast-rust-quality` job. Release builds compile
+the CLI (`cargo build --release -p portcove-cli`) and Desktop without the
+feature. Two hooks act only while `PORTCOVE_QUALIFICATION_DEFINITION_ROOT`
+names a root file:
 
 - that root replaces the compiled definition root;
-- a source may be a canonical literal loopback HTTP origin instead of HTTPS.
+- a source whose metadata and targets are both a canonical literal loopback
+  HTTP origin replaces HTTPS. A mixed pair is refused, and a named root that
+  cannot be read is an error, not a fallback to the compiled root.
 
 TUF signatures, delegations, digests and floors still authenticate every byte.
 

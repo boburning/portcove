@@ -571,6 +571,11 @@ jobs:
           node scripts/run-rust-tests.mts --locked -p portcove-diagnostics --success-output immediate --failure-output immediate 2>&1 | tee "$PORTCOVE_DIAGNOSTICS_EVIDENCE_DIR/shared-host-tests.txt"
           node scripts/run-rust-tests.mts --locked -p portcove-cli --test runtime_diagnostics --test host_diagnostics --test desktop_host_diagnostics --success-output immediate --failure-output immediate 2>&1 | tee "$PORTCOVE_DIAGNOSTICS_EVIDENCE_DIR/runtime-tests.txt"
           node scripts/run-rust-tests.mts --locked -p portcove-core -E 'test(support_bundle_export)' --success-output immediate --failure-output immediate 2>&1 | tee "$PORTCOVE_DIAGNOSTICS_EVIDENCE_DIR/support-export-tests.txt"
+      - name: Test that a frozen binary receives later listing additions
+        if: contains(fromJSON(needs.classify.outputs.groups_json), 'rust') && needs.classify.outputs.linux_diagnostics != 'false'
+        # T-ADD (#9659): only this test target is built with the CLI's
+        # qualification-fixtures feature; every other build keeps production Core.
+        run: node scripts/run-rust-tests.mts --locked -p portcove-cli --features qualification-fixtures --test machine_contract -E 'test(/^listing_frozen_binary_contract::/)' --success-output immediate --failure-output immediate
       - name: Retain Linux runtime diagnostics acceptance evidence
         if: always() && contains(fromJSON(needs.classify.outputs.groups_json), 'rust') && needs.classify.outputs.linux_diagnostics != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

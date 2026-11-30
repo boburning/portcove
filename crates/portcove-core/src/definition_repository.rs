@@ -728,8 +728,21 @@ struct DefinitionHttpsTransport {
 
 impl DefinitionHttpsTransport {
     fn new(source: &DefinitionRepositorySource) -> Result<Self> {
+        // A fixture origin serves metadata and targets together; a mixed
+        // pair is refused here rather than failing late in the client.
         #[cfg(feature = "qualification-fixtures")]
-        let https_only = !crate::qualification_listing::loopback_http(&source.metadata_base_url);
+        let https_only = match (
+            crate::qualification_listing::loopback_http(&source.metadata_base_url),
+            crate::qualification_listing::loopback_http(&source.targets_base_url),
+        ) {
+            (true, true) => false,
+            (false, false) => true,
+            _ => {
+                return Err(PortcoveError::usage(
+                    "a qualification loopback origin must serve both metadata and targets",
+                ));
+            }
+        };
         #[cfg(not(feature = "qualification-fixtures"))]
         let https_only = true;
         let client = Client::builder()

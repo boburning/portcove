@@ -3,8 +3,11 @@
 //! Qualification builds only. A built `portcove` binary reads this repository
 //! over a loopback HTTP origin when [`ROOT_VARIABLE`] names its trusted root;
 //! TUF signatures, delegations, digests and floors still authenticate every
-//! byte. Release builds never contain this module or either hook.
+//! byte. Only `qualification-fixtures` builds contain this module or either
+//! hook. Release builds compile the CLI and Desktop without that feature
+//! (`cargo build --release -p portcove-cli`, Tauri's Desktop build).
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -38,8 +41,9 @@ pub fn row(id: &str, name: &str) -> Value {
 pub struct ManifestPublication {
     /// Every object the manifest names.
     pub objects: usize,
-    /// Objects the previous manifest publication did not name.
-    pub new_objects: usize,
+    /// Served paths of the objects the previous manifest publication did not
+    /// name, such as `/objects/sha256/<digest>.jsonl.gz`.
+    pub new_objects: BTreeSet<String>,
 }
 
 /// A served repository: `metadata/`, `targets/` and `objects/sha256/` under
@@ -142,7 +146,8 @@ impl ListingRepository {
                         .as_ref()
                         .is_none_or(|prior| !prior.objects.contains_key(*sha256))
                 })
-                .count(),
+                .map(|sha256| format!("/objects/sha256/{sha256}{}", carrier::OBJECT_SUFFIX))
+                .collect(),
         };
         self.publish(vec![(
             carrier::MANIFEST_TARGET.into(),
@@ -189,18 +194,42 @@ fn compact_carrier(document: &Value) -> Result<Vec<u8>> {
     }))?)
 }
 
+/// A fixture root is a signed TUF root document; this bounds its read.
+const MAX_FIXTURE_ROOT_BYTES: u64 = 1024 * 1024;
+
 /// The fixture root when [`ROOT_VARIABLE`] names one: read once, kept for
-/// the process, as the compiled root is.
-pub(crate) fn fixture_root() -> Option<&'static [u8]> {
-    static ROOT: std::sync::OnceLock<Option<Vec<u8>>> = std::sync::OnceLock::new();
-    ROOT.get_or_init(|| std::env::var_os(ROOT_VARIABLE).and_then(|path| std::fs::read(path).ok()))
-        .as_deref()
+/// the process, as the compiled root is. A named root that cannot be read is
+/// an error, never a silent fallback to the compiled root.
+pub(crate) fn fixture_root() -> Result<Option<&'static [u8]>> {
+    static ROOT: std::sync::OnceLock<std::result::Result<Option<Vec<u8>>, String>> =
+        std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        let Some(path) = std::env::var_os(ROOT_VARIABLE) else {
+            return Ok(None);
+        };
+        let read = || -> std::io::Result<Vec<u8>> {
+            use std::io::Read as _;
+            let mut bytes = Vec::new();
+            std::fs::File::open(&path)?
+                .take(MAX_FIXTURE_ROOT_BYTES + 1)
+                .read_to_end(&mut bytes)?;
+            Ok(bytes)
+        };
+        match read() {
+            Ok(bytes) if bytes.len() as u64 <= MAX_FIXTURE_ROOT_BYTES => Ok(Some(bytes)),
+            Ok(_) => Err(format!("{ROOT_VARIABLE} names a root over its byte bound")),
+            Err(error) => Err(format!("{ROOT_VARIABLE} names an unreadable root: {error}")),
+        }
+    })
+    .as_ref()
+    .map(Option::as_deref)
+    .map_err(|message| PortcoveError::usage(message.clone()))
 }
 
 /// Whether `url` is a canonical literal loopback HTTP base this fixture mode
 /// accepts in place of HTTPS.
 pub(crate) fn loopback_http(url: &reqwest::Url) -> bool {
-    fixture_root().is_some()
+    matches!(fixture_root(), Ok(Some(_)))
         && url.scheme() == "http"
         && url.port().is_some_and(|port| port != 0)
         && url.host_str().is_some_and(|host| {

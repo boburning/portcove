@@ -363,7 +363,7 @@ fn require_installed(library: &Library, bytes: &[u8], profile: InitialRootProfil
 
 pub(super) fn installed_compiled_root(library: &Library) -> Result<&'static [u8]> {
     #[cfg(feature = "qualification-fixtures")]
-    if let Some(root) = crate::qualification_listing::fixture_root() {
+    if let Some(root) = crate::qualification_listing::fixture_root()? {
         require_installed(library, root, InitialRootProfile::LegacyTwoOfThreeV1)?;
         return Ok(root);
     }

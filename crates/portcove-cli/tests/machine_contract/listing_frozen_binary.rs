@@ -2,6 +2,7 @@
 //! published after it was built, first through the compact carrier and then
 //! through the chunked manifest, fetching only the objects it lacks.
 
+use std::collections::BTreeSet;
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -11,7 +12,8 @@ use portcove_core::qualification_listing::{ListingRepository, ROOT_VARIABLE, row
 
 use super::{json_stdout, portcove_with};
 
-/// Serves a directory at a loopback HTTP origin and records each request path.
+/// Serves the published `metadata/`, `targets/` and `objects/` of a fixture
+/// directory at a loopback HTTP origin and records each request path.
 struct Origin {
     origin: String,
     requests: Arc<Mutex<Vec<String>>>,
@@ -19,6 +21,8 @@ struct Origin {
 
 impl Origin {
     fn serve(directory: PathBuf) -> Self {
+        let directory = directory.canonicalize().unwrap();
+        let published = ["metadata", "targets", "objects"].map(|name| directory.join(name));
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let requests = Arc::new(Mutex::new(Vec::new()));
@@ -42,7 +46,7 @@ impl Origin {
                 let response = match file
                     .canonicalize()
                     .ok()
-                    .filter(|file| file.starts_with(directory.canonicalize().unwrap()))
+                    .filter(|file| published.iter().any(|root| file.starts_with(root)))
                     .and_then(|file| std::fs::read(file).ok())
                 {
                     Some(body) => {
@@ -65,15 +69,16 @@ impl Origin {
         Self { origin, requests }
     }
 
-    /// Object requests since the last call.
-    fn take_object_requests(&self) -> usize {
+    /// The object paths requested since the last call, each at most once.
+    fn take_object_requests(&self) -> BTreeSet<String> {
         let mut requests = self.requests.lock().unwrap();
-        let count = requests
-            .iter()
+        let objects: Vec<String> = requests
+            .drain(..)
             .filter(|path| path.starts_with("/objects/sha256/"))
-            .count();
-        requests.clear();
-        count
+            .collect();
+        let unique: BTreeSet<String> = objects.iter().cloned().collect();
+        assert_eq!(unique.len(), objects.len(), "an object was fetched twice");
+        unique
     }
 }
 
@@ -123,35 +128,41 @@ fn a_frozen_binary_receives_later_additions_through_compact_then_the_manifest() 
     let root = repository.root_path().to_owned();
     let origin = Origin::serve(repository.directory().to_owned());
 
-    // Compact: the first publication, then a later addition.
+    // Compact: the first publication, then a later addition. No manifest is
+    // selected and no object is fetched.
     let status = refresh(&library, &root, &origin);
     assert_eq!(status["revision"], 1);
     assert_eq!(status["listing_count"], 2);
+    assert_ne!(status["listing_manifest"]["selected"], true);
     runtime
         .block_on(repository.publish_compact(2, &rows(3)))
         .unwrap();
     let status = refresh(&library, &root, &origin);
     assert_eq!(status["revision"], 2);
     assert_eq!(status["listing_count"], 3);
-    assert_eq!(origin.take_object_requests(), 0);
+    assert_ne!(status["listing_manifest"]["selected"], true);
+    assert!(origin.take_object_requests().is_empty());
 
-    // The manifest: every object once, then only what a later addition changed.
+    // The manifest: every object once, then exactly the objects a later
+    // addition changed.
     let first = runtime
         .block_on(repository.publish_manifest(3, &rows(3)))
         .unwrap();
     let status = refresh(&library, &root, &origin);
     assert_eq!(status["revision"], 3);
     assert_eq!(status["listing_manifest"]["selected"], true);
-    assert_eq!(origin.take_object_requests(), first.objects);
+    assert_eq!(origin.take_object_requests(), first.new_objects);
+    assert_eq!(first.new_objects.len(), first.objects);
     let next = runtime
         .block_on(repository.publish_manifest(4, &rows(4)))
         .unwrap();
     assert!(
-        next.new_objects > 0 && next.new_objects < next.objects,
+        !next.new_objects.is_empty() && next.new_objects.len() < next.objects,
         "{next:?}"
     );
     let status = refresh(&library, &root, &origin);
     assert_eq!(status["revision"], 4);
     assert_eq!(status["listing_count"], 4);
+    assert_eq!(status["listing_manifest"]["selected"], true);
     assert_eq!(origin.take_object_requests(), next.new_objects);
 }
