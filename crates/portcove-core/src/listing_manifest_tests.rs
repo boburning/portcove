@@ -1143,3 +1143,133 @@ async fn storage_errors_are_retryable_and_admission_refusals_are_recorded() {
         .unwrap();
     assert_eq!(last_failure(&library), None);
 }
+
+const KILL_CHILD: &str = "definition_repository::tests::publisher_policy_tests::listing_manifest_delivery::process_kill_refresh_child";
+const KILL_LIBRARY: &str = "PORTCOVE_TEST_LISTING_KILL_LIBRARY";
+const KILL_ROOT: &str = "PORTCOVE_TEST_LISTING_KILL_ROOT";
+const KILL_METADATA: &str = "PORTCOVE_TEST_LISTING_KILL_METADATA";
+const KILL_TARGETS: &str = "PORTCOVE_TEST_LISTING_KILL_TARGETS";
+
+/// One listing refresh in its own process, against the parent's library and
+/// served repository. The parent may name a step at which it aborts.
+#[tokio::test]
+#[ignore = "owned child entrypoint; run only through the process-kill parent"]
+async fn process_kill_refresh_child() {
+    let variable = |name| std::env::var_os(name).unwrap();
+    let library = Library::open(std::path::Path::new(&variable(KILL_LIBRARY))).unwrap();
+    let root = fs::read(variable(KILL_ROOT)).unwrap();
+    let url = |name| Url::parse(variable(name).to_str().unwrap()).unwrap();
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let source = DefinitionRepositorySource {
+        metadata_base_url: url(KILL_METADATA),
+        targets_base_url: url(KILL_TARGETS),
+    };
+    listing_delivery::refresh_fixture(&service, &source, &root, FilesystemTransport, |_| {})
+        .await
+        .unwrap();
+}
+
+/// Run the child refresh, aborting at `step` when one is named.
+fn refresh_in_child(
+    library: &std::path::Path,
+    served: &Served,
+    root: &std::path::Path,
+    step: Option<fault::Step>,
+) -> std::process::ExitStatus {
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", KILL_CHILD, "--ignored", "--nocapture"])
+        .env(KILL_LIBRARY, library)
+        .env(KILL_ROOT, root)
+        .env(KILL_METADATA, served.fixture.metadata_url().as_str())
+        .env(KILL_TARGETS, served.fixture.targets_url().as_str())
+        .env_remove(fault::ABORT_AT);
+    if let Some(step) = step {
+        command.env(fault::ABORT_AT, step.name());
+    }
+    command.status().unwrap()
+}
+
+/// T-INT by process kill: a process killed at each step leaves no mixed
+/// generation and unchanged floors. The next process either adopts the new
+/// generation or, after a kill past the commit, finds it already adopted.
+#[tokio::test]
+async fn a_process_killed_at_each_step_leaves_one_whole_generation() {
+    let (temp, library, mut served, mut prior) = adopted().await;
+    let library_path = library.root().to_path_buf();
+    let root_path = temp.path().join("trusted-root.json");
+    fs::write(&root_path, fs::read(&served.fixture.root_path).unwrap()).unwrap();
+    let mut listings = rows(40);
+    for (index, step) in [
+        fault::Step::Planned,
+        fault::Step::Staged(1),
+        fault::Step::Fetched,
+        fault::Step::Assembled,
+        fault::Step::Adopting,
+        fault::Step::Adopted,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        // Each step gets its own later generation: renamed rows and an addition.
+        let revision = 11 + index as u64;
+        for row in listings.iter_mut().step_by(3) {
+            row["name"] = json!(format!("Generation {revision}"));
+        }
+        let added = format!("manifest-port-added-{revision}");
+        listings.push(row(&added, "A later addition"));
+        let next = encode(revision, &listings, Some(&prior.manifest));
+        served.publish_encoded(&next).await;
+        let before = snapshot(&library);
+
+        let killed = refresh_in_child(&library_path, &served, &root_path, Some(step));
+        assert!(!killed.success(), "{step:?} was not killed: {killed:?}");
+        // A new handle reads what the killed process left on disk.
+        let reopened = Library::open(&library_path).unwrap();
+        let after = snapshot(&reopened);
+        let (catalog, _) = reopened.load_catalog().unwrap();
+        if step == fault::Step::Adopted {
+            // Killed after the commit: the whole new generation, nothing mixed.
+            assert_eq!(after.status_revision, Some(revision), "{step:?}");
+            assert_eq!(
+                after.selection.as_ref().map(|(_, revision)| *revision),
+                Some(revision as i64)
+            );
+            assert!(catalog.listing(&added).is_ok(), "{step:?}");
+        } else {
+            // Killed before the commit: the previous generation, whole.
+            assert_eq!(after, before, "{step:?}");
+            assert!(catalog.listing(&added).is_err(), "{step:?}");
+        }
+        assert_eq!(
+            listings
+                .iter()
+                .filter(|row| catalog.listing(row["id"].as_str().unwrap()).is_ok())
+                .count(),
+            listings.len() - usize::from(step != fault::Step::Adopted),
+            "{step:?}"
+        );
+
+        // The next process adopts, or finds the generation already adopted.
+        let recovered = refresh_in_child(&library_path, &served, &root_path, None);
+        assert!(recovered.success(), "{step:?}: {recovered:?}");
+        let reopened = Library::open(&library_path).unwrap();
+        assert_eq!(
+            reopened.listing_delivery_status().unwrap().revision,
+            Some(revision),
+            "{step:?}"
+        );
+        let (catalog, _) = reopened.load_catalog().unwrap();
+        assert!(catalog.listing(&added).is_ok(), "{step:?}");
+        assert_eq!(
+            catalog
+                .listing(listings[0]["id"].as_str().unwrap())
+                .unwrap()
+                .name,
+            listings[0]["name"].as_str().unwrap(),
+            "{step:?}"
+        );
+        assert_eq!(staged(&reopened), 0, "{step:?}");
+        prior = next;
+    }
+}
