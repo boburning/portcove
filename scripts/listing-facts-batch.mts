@@ -194,7 +194,7 @@ export function retainedInspectionRun(run: unknown, repo: string): boolean {
     isRecord(run.head_repository) &&
     run.head_repository.full_name === repo &&
     (run.event === "schedule" || run.event === "workflow_dispatch") &&
-    (run.path === undefined || run.path === ".github/workflows/listing-facts-batch.yml")
+    run.path === ".github/workflows/listing-facts-batch.yml"
   );
 }
 

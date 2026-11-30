@@ -4615,6 +4615,7 @@ void test("retained inspections come only from this repository's own main runs, 
     head_branch: "main",
     event: "schedule",
     head_repository: { full_name: repo },
+    path: ".github/workflows/listing-facts-batch.yml",
     ...extra,
   });
   const runs = {
@@ -4680,6 +4681,12 @@ void test("the stable receipts artifact is taken only from this repository's own
   };
   assert.equal(retainedInspectionRun(run, repo), true);
   assert.equal(retainedInspectionRun({ ...run, path: ".github/workflows/ci.yml" }, repo), false);
+  const { path: _path, ...withoutPath } = run;
+  assert.equal(retainedInspectionRun(withoutPath, repo), false);
+  assert.equal(
+    retainedInspectionRun({ ...run, path: "dynamic/pages/pages-build-deployment" }, repo),
+    false,
+  );
   assert.equal(retainedInspectionRun({ ...run, event: "push" }, repo), false);
   assert.equal(
     retainedInspectionRun({ ...run, head_repository: { full_name: "fork/portcove" } }, repo),
