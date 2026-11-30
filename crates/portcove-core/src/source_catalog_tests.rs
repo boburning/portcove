@@ -133,6 +133,7 @@ fn qualification(kind: SourceEvidenceKind, outcome: SourceEvidenceOutcome) -> So
         portcove_commit: Some("a".repeat(40)),
         method: "isolated lifecycle fixture".into(),
         evidence_ids: vec!["portcove-qualification-run".into()],
+        setup_coverage: Vec::new(),
     }
 }
 

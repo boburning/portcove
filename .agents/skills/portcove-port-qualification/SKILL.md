@@ -86,6 +86,10 @@ saves and failed evidence; never claim managed update/backup/deletion for unowne
 data. Record exact artifacts, source contracts, platform, checks, outcomes and
 evidence. A download, schema pass or launch alone does not prove gameplay or full
 lifecycle acceptance. Human comprehension remains intrinsically human.
+On a passed `automated_lifecycle` record, list in `setup_coverage` only the
+managed steps the run actually exercised on that artifact; recommendations derive
+setup evidence from that list, never from `method` prose. See
+[setup coverage](../../../docs/CATALOG.md#qualification-setup-coverage).
 
 For asset selection, materialization, persistence probes, maintenance declarations
 and multi-port identity joins, read the relevant [operation notes](references/operation-notes.md).

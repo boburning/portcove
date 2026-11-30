@@ -1288,6 +1288,7 @@ async fn successor_preparation_uses_authenticated_libraries_and_live_provider() 
         portcove_commit: None,
         method: "isolated fixture".into(),
         evidence_ids: vec!["fixture-qualification".into()],
+        setup_coverage: Vec::new(),
     };
     source.qualification = vec![
         observation(SourceEvidenceKind::HandsOn),

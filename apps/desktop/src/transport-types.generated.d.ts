@@ -288,6 +288,18 @@ export type SourceContractResult =
     };
 export type SourceEvidenceKind = "structural_check" | "automated_lifecycle" | "hands_on" | "known_failure";
 export type SourceEvidenceOutcome = "passed" | "failed" | "not_run" | "unknown";
+/**
+ * One managed setup step a qualification check exercised on the exact artifact.
+ */
+export type SetupCoverage =
+  | "install"
+  | "verify"
+  | "launch"
+  | "update"
+  | "rollback"
+  | "backup_restore"
+  | "removal_preservation"
+  | "interrupted_recovery";
 export type LaunchBlocker =
   | "missing_source"
   | "unreadable_source"
@@ -2531,6 +2543,12 @@ export interface SourceEvidence {
   portcove_commit: string | null;
   portcove_version: string | null;
   scope: SourceEvidenceScope;
+  /**
+   * Exactly which managed setup steps a passed automated lifecycle check
+   * exercised. Recommendations derive setup evidence only from this list,
+   * never from `method` prose; an empty list supplies no setup evidence.
+   */
+  setup_coverage?: SetupCoverage[];
   [k: string]: unknown;
 }
 export interface SourceEvidenceScope {

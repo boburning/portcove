@@ -257,6 +257,24 @@ keyboard, focus and controller-navigation behavior remains the interaction path.
 Late responses from another project/context/library cannot replace the current
 comparison. Unsupported optional responses retain the ordinary comparison.
 
+## Portcove setup qualification
+
+Portcove's own reviewed lifecycle qualification is setup evidence without
+authored recommendation metadata. For each candidate, Core combines the
+`setup_coverage` of passed `automated_lifecycle` records on the same port,
+platform and artifact digest into one `setup-observed` Setup observation. Its
+source is the record's reviewed `portcove_qualification` immutable evidence URL.
+Install, verify and launch rate 3 (repeatable setup with limitations); with update
+and rollback, 4; with backup and restore, removal preservation and interrupted
+recovery as well, 5. Fewer steps supply nothing, and `method` prose never sets a
+level ([setup coverage](../CATALOG.md#qualification-setup-coverage)).
+
+This covers only Setup (15% weight), so it cannot by itself reach the coverage a
+default needs, and launch coverage never counts as gameplay or stability. A newer
+release or artifact inherits nothing: it needs its own qualification. Known
+failures recorded beside a passed lifecycle run are not setup evidence and do not
+lower this rating; gameplay and stability failures belong to their own dimensions.
+
 ## Bounded calibration and evidence scope
 
 The retained catalog at main `6886393c69588a744789253878ce6962a2a6ea02`
