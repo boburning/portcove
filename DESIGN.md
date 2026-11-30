@@ -366,7 +366,7 @@ summaries use a small drawn chevron that rotates on open.
 
 ### Buttons
 
-Tactile and restrained: flat, hairline-lit, one-pixel press.
+Tactile and restrained: small drop shadow, one-pixel press.
 
 - **Shape:** 6px corners, 40px minimum height (36px small, 32px extra small),
   14px horizontal padding, label type at 600.
