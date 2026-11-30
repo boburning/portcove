@@ -61,7 +61,8 @@ safe before the switch and the switch itself is the cutover.
     even while it trails `gh-pages`, so a deferred chain heals. A pending
     producer-called deploy cancelled by a newer one is accepted by its
     dependents only after a containment readback that follows `previous`.
-  - The held controller's 6,000-file / 256 MiB bound warns instead of refusing:
+  - The 6,000-file / 256 MiB complete-site application bound (7.3) warns
+    instead of refusing:
     refusing would stop all publication whenever the body window is off.
     Mirroring before the switch has its own 256 MiB budget, so the switch waits
     for `window`.
@@ -460,8 +461,8 @@ files any other way.
 - any symlink or hard link, or a duplicate path;
 - an `updates/withdrawn.json` that is not a superset of the prior one;
 - a site over its bounds. These are the existing 900,000,000-byte Pages
-  check, and, while the held application controller exists, its 6,000-file /
-  256 MiB bound. Windowed, the site measures 1,569 files and 31 MB.
+  check, and the 6,000-file / 256 MiB complete-site bound that any future
+  application producer must meet (7.3). Windowed, the site measures 1,569 files and 31 MB.
 
 ### 4.2 Generation
 

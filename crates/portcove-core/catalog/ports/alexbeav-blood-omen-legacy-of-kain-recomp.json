@@ -69,7 +69,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-386333-d927d6664c81856e75f50fd25c2aaf4e8332169ce7a3750ce82c887999b6a7ff",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "blood-omen-legacy-of-kain",
+          "source_edition_id": "blood-omen-legacy-of-kain-playstation-slus-00027"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8a3h.png",
+        "sha256": "ab8a34e6785cf5ec970a7e930cec413e8c3b3d8c86b5972126788853d987f1fa",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/blood-omen-legacy-of-kain",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 7894,
+          "record_id": 386333,
+          "kind": "screenshot",
+          "image_id": "sc8a3h",
+          "game_slug": "blood-omen-legacy-of-kain",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {

@@ -45,6 +45,34 @@
       ],
       "warnings": ["You and upstream own updates, saves and settings. Keep your own backups."],
       "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-336875-ac3a3040d140573ad947c64b45f097af2079992afa14e36dbd162859ee0df511",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "720-degrees",
+          "source_edition_id": "720-degrees-arcade-revision-4"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc77xn.png",
+        "sha256": "b9eb6add9f50f09ca24a4c0e3b607f20cac87690da5c1f55f1ab0f1b6fab5766",
+        "width": 768,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/720-degrees",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 8580,
+          "record_id": 336875,
+          "kind": "screenshot",
+          "image_id": "sc77xn",
+          "game_slug": "720-degrees",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

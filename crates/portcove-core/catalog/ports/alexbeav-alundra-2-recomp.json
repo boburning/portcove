@@ -28,6 +28,34 @@
       "image_sha256": "272c1795a0e7cd3581d6ee8fd15ebfc0124ee3b8ed2e9c69f806556471929eeb",
       "game_slug": "alundra-2-a-new-legend-begins",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-387530-953327f9e4ea7893257e96a56364ab474d2375d4770d5f7d92dd0c431a0fcfa8",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "alundra-2",
+          "source_edition_id": "alundra-2-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b0q.png",
+        "sha256": "1d5fbbb693abe32de9b26d3453cc52c5db0b9755df49bc07ff7cd29e12cf930f",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/alundra-2-a-new-legend-begins",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1176,
+          "record_id": 387530,
+          "kind": "screenshot",
+          "image_id": "sc8b0q",
+          "game_slug": "alundra-2-a-new-legend-begins",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

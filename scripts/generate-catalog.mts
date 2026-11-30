@@ -22,7 +22,6 @@ import {
   reviewCompatibilityFixture,
   serializeCurrentCatalog,
   readCatalogSource,
-  catalogSourceNames,
 } from "./catalog-authoring.mts";
 import type { CurrentCatalog, NamedRecord } from "./catalog-authoring.mts";
 import { createHash } from "node:crypto";
@@ -60,6 +59,7 @@ import {
 } from "./shared-original-media.mts";
 import { previewReviewedOriginalMedia } from "./reviewed-original-media.mts";
 import { isDeepStrictEqual } from "node:util";
+import { generatedCatalogOutputs } from "./catalog-generated-outputs.mts";
 
 interface Difference {
   path: string;
@@ -69,27 +69,20 @@ interface Difference {
 type ProposalChecks = Record<"accepted" | "input" | "output", ProposalReceipt>;
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const catalogRoot = join(root, "crates", "portcove-core", "catalog");
-const outputPath = join(catalogRoot, "catalog.json");
-const listingsPath = join(catalogRoot, catalogSourceNames.listings);
-const managedSetupReviewPath = join(
-  root,
-  "apps",
-  "desktop",
-  "src",
-  "managed-setup-review.generated.json",
-);
-const enrollmentPath = join(catalogRoot, "route-enrollment.generated.json");
-const generatedRegistrationPath = join(catalogRoot, catalogSourceNames.generatedRegistration);
+const output = (name: keyof typeof generatedCatalogOutputs) =>
+  join(root, ...generatedCatalogOutputs[name].split("/"));
+const outputPath = output("catalog");
+const listingsPath = output("listings");
+const managedSetupReviewPath = output("managedSetupReview");
+const enrollmentPath = output("routeEnrollment");
+const generatedRegistrationPath = output("generatedRegistration");
 const routeTestRoot = join(root, "crates", "portcove-core", "src", "testdata");
 const routeTestPaths = {
-  prepared: join(routeTestRoot, "prepared-route-tests.generated.rs"),
-  managed: join(routeTestRoot, "managed-route-tests.generated.rs"),
-  retained: join(routeTestRoot, "retained-prepared-tests.generated.rs"),
+  prepared: output("preparedRouteTests"),
+  managed: output("managedRouteTests"),
+  retained: output("retainedPreparedTests"),
 };
-const acceptedRouteExpectationsPath = join(
-  routeTestRoot,
-  "accepted-route-expectations.generated.json",
-);
+const acceptedRouteExpectationsPath = output("acceptedRouteExpectations");
 const historicalPath = join(catalogRoot, "catalog-schema2-migration-fixture.json");
 
 function readJson(path: string): unknown {

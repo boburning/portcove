@@ -41,7 +41,7 @@ import {
   evidenceBudget,
   generationId,
   gitPort,
-  heldControllerBytes,
+  completeSiteBytes,
   inventoryDigest,
   listSite,
   materialize,
@@ -434,11 +434,11 @@ void test("composer: deterministic generations, refused links and paths, bounds"
   assert.throws(() => listSite(a), /PAGES_PATH_UNOWNED/u);
   rmSync(path.join(a, "index.html"));
   assert.throws(() => checkBounds([["catalog/x", 900_000_001, "0".repeat(64)]]), /PAGES_BOUND/u);
-  // The held controller's bound warns; refusing it would stop publication
+  // The complete-site application bound warns; refusing it would stop publication
   // whenever the body window is off.
   assert.match(
-    checkBounds([["catalog/x", heldControllerBytes + 1, "0".repeat(64)]]).warning ?? "",
-    /held application controller/u,
+    checkBounds([["catalog/x", completeSiteBytes + 1, "0".repeat(64)]]).warning ?? "",
+    /complete-site application bound/u,
   );
   assert.equal(checkBounds([["catalog/x", 1, "0".repeat(64)]]).warning, null);
 });
@@ -541,8 +541,8 @@ void test("T-PARITY: a realistic gh-pages tree mirrors through every body-window
     out: path.join(h.base, "covered"),
   });
   assert.equal(covered.parity.status, "covered");
-  // Under `all` a site over the held controller's bound is reported, not mirrored.
-  write(pages, "catalog/targets/big.policy/official/x.json", Buffer.alloc(heldControllerBytes));
+  // Under `all` a site over the complete-site application bound is reported, not mirrored.
+  write(pages, "catalog/targets/big.policy/official/x.json", Buffer.alloc(completeSiteBytes));
   const bound = planStage({
     mode: "legacy",
     component: "catalog",

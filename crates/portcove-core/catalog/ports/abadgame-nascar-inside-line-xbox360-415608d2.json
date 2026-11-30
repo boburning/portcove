@@ -28,6 +28,34 @@
       "image_sha256": "f3dc2496903f56cc90e5188ba335c4e389ebe61be0d30d1bc6a419f6da2423c0",
       "game_slug": "nascar-the-game-inside-line",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-684419-e77c99883d05cdc5853d2f10790da3407f26a0ec4068c7fff1dbf920da51db0f",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "nascar-the-game-inside-line",
+          "source_edition_id": "nascar-the-game-inside-line-xbox-360"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sceo3n.png",
+        "sha256": "d79171aad811f4323da21b70e69f491b354e6a1d35a42662fdc5993a2f8962ce",
+        "width": 1280,
+        "height": 719,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/nascar-the-game-inside-line",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5052,
+          "record_id": 684419,
+          "kind": "screenshot",
+          "image_id": "sceo3n",
+          "game_slug": "nascar-the-game-inside-line",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

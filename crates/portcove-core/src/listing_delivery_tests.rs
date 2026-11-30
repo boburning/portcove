@@ -1279,6 +1279,7 @@ async fn signed_listing_mod_portals_update_without_installation_or_operational_a
         service
             .catalog()
             .listing_document()
+            .legacy_fixture()
             .export_format(15)
             .unwrap()
             .listings
@@ -1800,7 +1801,11 @@ async fn signed_legacy_observation_directory_preserves_authored_comparison_descr
     let (_temp, library) = library();
     let embedded = Catalog::embedded().unwrap();
     let ids = ["2ship2harkinian", "zelda64-recomp"];
-    let mut legacy = embedded.listing_document().export_format(11).unwrap();
+    let mut legacy = embedded
+        .listing_document()
+        .legacy_fixture()
+        .export_format(11)
+        .unwrap();
     legacy
         .listings
         .retain(|listing| ids.contains(&listing.id.as_str()));

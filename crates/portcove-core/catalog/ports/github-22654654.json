@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "github-22654654",
+    "origin": {
+      "project_url": "https://github.com/jeff-1amstudios/OpenNFS1",
+      "repository": {
+        "host": "github.com",
+        "id": "22654654"
+      }
+    },
+    "decisions": []
+  },
+  "original_game_review": {
+    "disposition": "unresolved",
+    "reason": "Upstream identifies the original 1995 CD but does not name a specific edition or how it relates to the existing 3DO and Special Edition catalog identities.",
+    "evidence_urls": [
+      "https://github.com/jeff-1amstudios/OpenNFS1/blob/357fe6c3314a6f5bae47e243ca553c5491ecde79/readme.md"
+    ]
+  },
+  "listing": {
+    "id": "github-22654654",
+    "name": "The Need for Speed / OpenNFS1",
+    "project_url": "https://github.com/jeff-1amstudios/OpenNFS1",
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/jeff-1amstudios/OpenNFS1/releases",
+    "summary": "A C# and MonoGame remake of The Need for Speed that uses files from the original 1995 CD.",
+    "setup_url": "https://github.com/jeff-1amstudios/OpenNFS1/blob/357fe6c3314a6f5bae47e243ca553c5491ecde79/readme.md",
+    "original_game_title": "The Need for Speed"
+  }
+}
