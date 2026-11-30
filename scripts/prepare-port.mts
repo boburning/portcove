@@ -541,9 +541,8 @@ function preparedRecordOutputs(
   artworkResult: unknown,
   artworkReused: boolean,
   validatorIdentity: string | null,
-  sourceChange: "ordinary" | "listing-admission" | "cover-defaults" = "ordinary",
+  sourceChange: "ordinary" | "listing-admission" = "ordinary",
 ) {
-  const preserveFacts = sourceChange !== "ordinary";
   if (
     !isRecord(artworkResult) ||
     !isRecord(artworkResult.catalog) ||
@@ -575,7 +574,7 @@ function preparedRecordOutputs(
   const assembled = assembleCatalogRecords(
     shared,
     proposed,
-    preserveFacts ? authored.generation.facts : undefined,
+    authored.generation.facts,
     authored.mod_ecosystems,
   );
   if (sourceChange === "listing-admission") {
@@ -630,9 +629,7 @@ function preparedRecordOutputs(
         scope:
           "Listing structure checked locally; use --validator-cli or ordinary CI for Core validation.",
       };
-  const generatedIds = new Set(
-    preserveFacts ? assembled.generation.enrollments.map(({ port_id }) => port_id) : [],
-  );
+  const generatedIds = new Set(assembled.generation.enrollments.map(({ port_id }) => port_id));
   const compatibility = reviewCompatibilityFixture(
     {
       ...assembled.catalog,
@@ -641,10 +638,8 @@ function preparedRecordOutputs(
     readArtworkJson(join(options.catalogRoot, "catalog-schema1-fixture.json")),
     readFileSync(join(options.catalogRoot, "catalog-legacy-additions-fixture.json")),
   );
-  const currentRecords = preserveFacts ? authored.authored : authored.records;
-  const proposedRecords = preserveFacts ? assembled.authored : assembled.records;
-  const acceptedRecords = new Map(currentRecords.map((record) => [record.listing.id, record]));
-  const changed = proposedRecords.flatMap((entry) => {
+  const acceptedRecords = new Map(authored.authored.map((record) => [record.listing.id, record]));
+  const changed = assembled.authored.flatMap((entry) => {
     const before = acceptedRecords.get(entry.listing.id);
     const beforeHash = before ? observationHash(before) : null;
     const afterHash = observationHash(entry);
@@ -770,12 +765,12 @@ export async function preparePort(options: PrepareOptions) {
     : null;
   if (explicit && options.id && explicit.listing.id !== options.id)
     throw new Error("Record and selected stable ID differ.");
-  const selected = authored.records.find((record) => record.listing.id === options.id);
+  const selected = authored.authored.find((record) => record.listing.id === options.id);
   const resolveIdentity = (projectUrl: string, issuePortId?: string) => {
     const normalizeSource = bound || originalGame !== undefined;
     const sourceKey = normalizeSource ? identityUrl(projectUrl) : projectUrl;
     const sameProject = (url: string) => sourceKey === (normalizeSource ? identityUrl(url) : url);
-    const matching = authored.records.filter((record) => sameProject(record.listing.project_url));
+    const matching = authored.authored.filter((record) => sameProject(record.listing.project_url));
     const suppliedId = explicit?.listing.id ?? options.id ?? issuePortId;
     let matched: AuthoredPort | undefined;
     if (suppliedId === undefined) {
@@ -814,7 +809,7 @@ export async function preparePort(options: PrepareOptions) {
     if (!id) throw new Error("Supply a stable --id for this project.");
     if (issuePortId && issuePortId !== id)
       throw new Error("Canonical issue and proposed stable ID differ.");
-    const previous = authored.records.find((record) => record.listing.id === id);
+    const previous = authored.authored.find((record) => record.listing.id === id);
     if (bound && previous && !sameProject(previous.listing.project_url))
       throw new Error("The stable implementation ID already belongs to another project.");
     if (bound && !previous && !gameSelector && matching.length > 0)
@@ -880,7 +875,11 @@ export async function preparePort(options: PrepareOptions) {
       throw new Error(
         "Preparation cannot remove or change an authored download restriction; resolve its canonical condition in a reviewed source edit.",
       );
-    return { id, previous, base };
+    const generated =
+      !explicit && !base?.integration
+        ? authored.records.find((record) => record.listing.id === id && record.integration)
+        : undefined;
+    return { id, previous, base, generated };
   };
   const boundIdentity = bound ? resolveIdentity(options.projectUrl!) : undefined;
   if (boundIdentity?.previous)
@@ -920,14 +919,15 @@ export async function preparePort(options: PrepareOptions) {
           : route,
       releaseTag: options.releaseTag,
       resolveReleaseUrl: ({ projectUrl, issuePortId }) => {
-        const { base } = boundIdentity ?? resolveIdentity(projectUrl, issuePortId);
-        if (!base?.integration) {
-          const retainedUrl = base?.listing.release_url;
+        const { base, generated } = boundIdentity ?? resolveIdentity(projectUrl, issuePortId);
+        const current = generated ?? base;
+        if (!current?.integration) {
+          const retainedUrl = current?.listing.release_url;
           return bound && retainedUrl && new URL(retainedUrl).hostname !== "github.com"
             ? null
             : retainedUrl;
         }
-        const release = projectAuthoredPort(base)?.release;
+        const release = projectAuthoredPort(current)?.release;
         return isRecord(release) &&
           (release.provider === undefined || release.provider === "github") &&
           typeof release.repository === "string"
@@ -936,7 +936,7 @@ export async function preparePort(options: PrepareOptions) {
       },
       cacheDirectory: join(root, "facts"),
     });
-    const { id, previous, base } =
+    const { id, previous, base, generated } =
       boundIdentity ?? resolveIdentity(facts.project_url, facts.issue?.id);
     const metadata = isRecord(facts.project?.body) ? facts.project.body : {};
     if (
@@ -1065,6 +1065,7 @@ export async function preparePort(options: PrepareOptions) {
     checkObservedRepository(record, metadata.id);
     if (
       !record.integration &&
+      !generated &&
       !(
         record.listing.release_url &&
         /^\/[^/]+\/[^/]+\/releases\/?$/u.test(new URL(record.listing.release_url).pathname)
@@ -1218,13 +1219,13 @@ export async function preparePort(options: PrepareOptions) {
       compactN64RecompPersistence(compactGbaArchive(compactPsxManagedWindows(record))),
     );
     if (compact !== record) record = checkedAuthoredPort(compact);
-    const records = authored.records.filter((entry) => entry.listing.id !== id).concat(record);
+    const records = authored.authored.filter((entry) => entry.listing.id !== id).concat(record);
     const inspector = artworkInspector(options, root, validatorIdentity);
     const artwork = await prepareArtworkWorkset(
       artworkCatalog(records, authored.reviewedOriginalMedia.size > 0),
       {
         root,
-        acceptedCatalog: artworkCatalog(authored.records),
+        acceptedCatalog: artworkCatalog(authored.authored),
         inspector,
         identities: options.identities ?? {},
         reviewedOriginalMedia: authored.reviewedOriginalMedia,
@@ -1247,17 +1248,17 @@ export async function preparePort(options: PrepareOptions) {
     const report = {
       format_version: 1,
       port_id: id,
-      route: record.integration ? "existing-integration" : route,
+      route: record.integration || generated ? "existing-integration" : route,
       lineage: assessUpstreamLineage(record),
       original_game_grouping: originalGamePreparationFeedback(record, authored.records),
       ...(packageObservation === undefined ? {} : { package_observation: packageObservation }),
       ...(settingsQualification === undefined
         ? {}
         : { settings_qualification: settingsQualification }),
-      declarative_authoring: declarativePreparationFeedback(record),
+      declarative_authoring: declarativePreparationFeedback(generated ?? record),
       canonical_preparation: canonicalPreparationFeedback(record, facts),
-      portable_preparation: portablePreparationFeedback(record, facts),
-      download_preparation: downloadPreparationFeedback(record, facts),
+      portable_preparation: portablePreparationFeedback(generated ?? record, facts),
+      download_preparation: downloadPreparationFeedback(generated ?? record, facts),
       ...prepared,
       files: { ...prepared.files, upstream: immutableJson(root, "upstream", facts) },
       preparation_costs: preparationCosts(started),
@@ -1859,7 +1860,7 @@ export function prepareListingObservations(
     }
     observations.set(candidate.id, candidate.upstream_observation);
   }
-  const records = authored.records.map((record) => {
+  const records = authored.authored.map((record) => {
     const observation = observations.get(record.listing.id);
     return observation
       ? checkedAuthoredPort({
@@ -1882,7 +1883,7 @@ export function prepareListingObservations(
       root,
       authored,
       records,
-      { catalog: artworkCatalog(authored.records) },
+      { catalog: artworkCatalog(authored.authored) },
       true,
       validatorIdentity,
     );
@@ -2032,7 +2033,6 @@ export async function prepareSharedCoverBatch(
       { catalog: result, outcomes },
       true,
       validator,
-      "cover-defaults",
     );
     if (
       prepared.record_changes.length !== proposals.size ||
@@ -2181,11 +2181,10 @@ export async function prepareArtworkBatch(
       options,
       root,
       authored,
-      boundedDue ? authored.authored : authored.records,
+      authored.authored,
       artworkResult,
       artworkReused,
       validatorIdentity,
-      boundedDue ? "cover-defaults" : "ordinary",
     );
     if (!isRecord(artworkResult) || !Array.isArray(artworkResult.records))
       throw new Error("Malformed artwork batch receipt.");
