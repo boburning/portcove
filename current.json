@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "kind": "genesis",
+  "generation": "d70750b6932c2156ec8d5f032479795f53cec6825e769039b9e9b8b97a74427e",
+  "header": {
+    "schema_version": 1,
+    "composer_schema": 1,
+    "previous": null,
+    "components": {
+      "catalog": {
+        "inventory_sha256": "5959afa1e5e70eed30f195670f1ba82954896203b1c8d1cdeeb18b05915c0d74",
+        "producer_run": 46335242178,
+        "source_commit": "6dad6304bab6f7967f0cfc712e59da797c7f62b5",
+        "metadata_versions": {
+          "root": 1,
+          "timestamp": 129,
+          "snapshot": 129,
+          "official-definitions": 129,
+          "official-policy": 129
+        }
+      },
+      "updates": {
+        "inventory_sha256": "37eb7ad3e52dd7edf3f11c095822df4b7ad92f84c3f373aabe443e7ea4b439e4",
+        "producer_run": 46335242178,
+        "source_commit": "6dad6304bab6f7967f0cfc712e59da797c7f62b5",
+        "feed_versions": {
+          "beta": "0.1.0-preview.24",
+          "preview": "0.1.0-preview.24"
+        },
+        "withdrawn": []
+      },
+      "site": {
+        "inventory_sha256": "70c40c2908af346416c25e598964616e0548a6fc91b03d15efb19f512441f652"
+      }
+    },
+    "files_sha256": "ba9db61018c8b4f7dccc1c1e7693c086ec52169de064f134afb507add3bb272d"
+  },
+  "artifacts": {
+    "catalog": {
+      "run_id": 46335242178,
+      "artifact_id": 15339468390,
+      "name": "pages-genesis-46335242178",
+      "digest": "sha256:c4ed08f42be7a6c11824c1cb7eb6bf126b9314cd6245ab1ae155916e2ce04d52"
+    },
+    "updates": {
+      "run_id": 46335242178,
+      "artifact_id": 15339468390,
+      "name": "pages-genesis-46335242178",
+      "digest": "sha256:c4ed08f42be7a6c11824c1cb7eb6bf126b9314cd6245ab1ae155916e2ce04d52"
+    }
+  },
+  "component": null,
+  "legacy_commit": "31acbb8e0ca798819fdf9921d84c51727e745c9f",
+  "restore_pin": null,
+  "skipped": [],
+  "checkpoint": null
+}
