@@ -326,6 +326,20 @@ export interface RepositoryPopularityAccounting {
   reasons: Record<string, number>;
 }
 
+export interface RepositoryPopularityReport extends RepositoryPopularityAccounting {
+  attempted: number;
+  requests: number;
+  due: number;
+  capacity_blocked: boolean;
+  rest_requests: number;
+  graphql: {
+    requests: number;
+    submitted_projects: number;
+    verified_projects: number;
+    stopped: string | null;
+  };
+}
+
 /** Complete cohort accounting; unknown and failures are never counted as enriched. */
 export function repositoryPopularityAccounting(
   subjects: readonly RepositoryPopularitySubject[],
