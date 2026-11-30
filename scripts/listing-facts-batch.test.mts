@@ -2975,6 +2975,20 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
   const pushed = deliver.steps.find((step) => step.name === "Push the one-commit batch branch")!;
   const opened = deliver.steps.find((step) => /open-pull-request/u.test(step.run ?? ""))!;
   assert.ok(deliver.steps.indexOf(pushed) < deliver.steps.indexOf(opened));
+  const retained = deliver.steps.find(
+    (step) => step.name === "Retain the accepted worker checkpoint",
+  )!;
+  for (const step of [deliver.steps[mintDeliver]!, pushed, opened, retained])
+    assert.equal(step.if, "steps.batch.outputs.commit != ''", step.name);
+  assert.match(
+    qualification.run!,
+    /\[ "\$status" = 1 \] \|\| exit "\$status"\s+defer_stale_batch 'Main changed/u,
+  );
+  assert.match(
+    qualification.run!,
+    /defer_stale_batch 'Main advanced[\s\S]*echo "commit=\$commit"/u,
+  );
+  assert.match(qualification.run!, /defer_stale_batch\(\) \{[^}]*exit 0/u);
   const slugCheck =
     /\[\[ "\$EXPECTED_APP_SLUG" =~ [^\n]+ && "\$APP_SLUG" == "\$EXPECTED_APP_SLUG" \]\]/u;
   for (const step of [merge.steps[bound]!, pushed]) {
