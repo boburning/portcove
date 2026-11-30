@@ -1,6 +1,8 @@
 # Scaling signed catalog distribution (design, November 23, 2026)
 
-Proposed design, revision 3. Nothing here is implemented or activated. The
+Proposed design, revision 3. Nothing here is activated. PR 3 (the manifest
+format, #9622) and PR 4 (the Core reader, #9641) are implemented and inert
+until a manifest is published. The
 [signed catalog contract](../SIGNED-CATALOG.md), the
 [definition delivery contract](../DEFINITION-DELIVERY.md) and
 [RELEASING](../RELEASING.md) stay the current contracts until each step below
@@ -365,6 +367,7 @@ this pattern.
 {
   "manifest_schema": 1,
   "listing_revision": 50,
+  "listing_format": 15,
   "issued_at": 1764000000,
   "required_features": ["catalog.chunked-manifest-v1"],
   "withdrawn_ids": ["..."],
@@ -413,6 +416,10 @@ this pattern.
 
 - `prefix` is eight hex digits: a 32-bit key prefix, of which `depth` bits
   count.
+- `listing_format` is the listing directory format of every descriptive
+  record, which a compact body states in its directory. PR 4 added it to the
+  PR 3 format. A format above the reader's maximum is `update_required` before
+  any fetch.
 - `length` and `sha256` bind the stored gzip bytes. `decoded_length` and
   `decoded_sha256` bind the decoded lines.
 - `aggregate` must equal the sums, and the reader checks it before any fetch.
@@ -602,6 +609,19 @@ not committed.
    the stored compact row, then bundled, always under the safety floor. The
    previous manifest is kept only for garbage collection and diagnostics,
    never for loading.
+
+**As implemented in PR 4** ([SIGNED-CATALOG](../SIGNED-CATALOG.md#chunked-listing-manifest-reader)):
+
+- Step 2 falls back to compact only on `update_required`. Other refusals keep
+  the stored state.
+- Step 9 loads the stored carrier with the highest revision, and falls back to
+  bundled when it is not current, as the compact reader does today. Falling
+  back to a lower-revision compact row waits for the safety floor (SF), so a
+  fallback cannot resurrect a withdrawal.
+- The cache stores each object's stored (gzip) bytes rather than decoded
+  bytes. A cached object is therefore re-verified by the same carrier decoder,
+  and the store is about four times smaller.
+- Recorded codes are kept in `listing_manifest_attempt`.
 
 ### 3.7 Publisher algorithm (phase 2)
 
@@ -1064,7 +1084,7 @@ partitions.
 | O1            | After H1, H2                      | **Bootstrap** (owner)                                                                                                                                | Dispatch only                                                                                                                                                                                                                                                                    | Dry plan, then readback of pointer and checkpoint                                                                                                                    | None                                           |
 | T-ADD harness | **Now**                           | Frozen-binary harness against compact                                                                                                                | `crates/portcove-cli` tests, fixture repository builder                                                                                                                                                                                                                          | An unchanged binary sees an added row, with fetch counts asserted                                                                                                    | Revert; tests only                             |
 | 3             | Phase 2 (may start as groundwork) | Manifest and chunk format: split-only, decoded lengths, every bound in 3.9, fuzzing                                                                  | `crates/portcove-listing-carrier/src/manifest.rs` (new)                                                                                                                                                                                                                          | T-CHUNK; fuzz targets (PR 3 substituted a deterministic mutation sweep in its tests: this crate has no fuzz workspace, and Core's is scoped to archives)             | Revert; pure code                              |
-| 4             | Phase 2, after 3                  | Core reader, cache, assembled selection row, typed `update_required`, capability through CLI and Tauri. **Then release.**                            | `listing_delivery.rs`, `database.rs`, `types.rs` (`listing_delivery_carriers` ~2910), `definition_repository.rs`, CLI test, Tauri passthrough                                                                                                                                    | T-READ, T-INT, T-ADD                                                                                                                                                 | Inert without a manifest; withdraw the Preview |
+| 4             | Phase 2, after 3 (#9641)          | Core reader, cache, assembled selection row, typed `update_required`, capability through CLI and Tauri. **Then release.**                            | `listing_delivery.rs`, `database.rs`, `types.rs` (`listing_delivery_carriers` ~2910), `definition_repository.rs`, CLI test, Tauri passthrough                                                                                                                                    | T-READ, T-INT, T-ADD                                                                                                                                                 | Inert without a manifest; withdraw the Preview |
 | 6             | Phase 2, after 3 and 1            | Publisher manifest (`--manifest` off), signer checks, `observe` bound, `objects/` overlay, distinct revisions, `--return-to-compact`, rehearsal      | `listing-observation-delivery.mts`, release-tools `bundle.rs`, `signing.rs`, `repository.rs`, `catalog-pages-overlay.mts`, `scripts/listing-manifest-activation-rehearsal.mts`                                                                                                   | T-PUB; rehearsal against a copy of the live prior                                                                                                                    | Revert                                         |
 | R             | Phase 2                           | Generation retention for objects (L7)                                                                                                                | `catalog-publish.mts`, `catalog-pages-overlay.mts`                                                                                                                                                                                                                               | T-PUB served-size series                                                                                                                                             | Restore from Git                               |
 | 5             | Optional, low priority            | gzip transport for metadata                                                                                                                          | `Cargo.toml`, `definition_repository.rs`                                                                                                                                                                                                                                         | Decoded bounds still apply                                                                                                                                           | Revert                                         |

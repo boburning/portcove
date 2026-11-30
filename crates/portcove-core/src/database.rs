@@ -14,7 +14,7 @@ use crate::{PortcoveError, Result};
 mod concurrency_tests;
 
 // The native release source recipe reads this declaration as a literal.
-pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 80;
+pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 81;
 pub(crate) const SETTINGS_ACTIVATION_WRITER_SCHEMA_VERSION: i64 = 71;
 
 struct Migration {
@@ -504,6 +504,12 @@ const MIGRATIONS: &[Migration] = &[
         name: "player mod website preferences",
         apply: crate::mod_portal_preferences::migrate,
         verify: crate::mod_portal_preferences::verify,
+    },
+    Migration {
+        version: 81,
+        name: "chunked listing manifest cache and selection",
+        apply: crate::definition_repository::publisher_policy::listing_delivery::manifest::migrate,
+        verify: crate::definition_repository::publisher_policy::listing_delivery::manifest::verify,
     },
 ];
 

@@ -717,7 +717,9 @@ fn parse_https_base(value: &str) -> Result<Url> {
 #[derive(Debug, Clone)]
 struct DefinitionHttpsTransport {
     client: Client,
-    bases: [Url; 2],
+    /// Metadata, targets, and the listing manifest's object directory, which
+    /// is derived from the targets base and serves only digest-named objects.
+    bases: [Url; 3],
 }
 
 impl DefinitionHttpsTransport {
@@ -739,6 +741,9 @@ impl DefinitionHttpsTransport {
             bases: [
                 source.metadata_base_url.clone(),
                 source.targets_base_url.clone(),
+                publisher_policy::listing_delivery::manifest::objects_base(
+                    &source.targets_base_url,
+                )?,
             ],
         })
     }

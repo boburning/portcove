@@ -1048,6 +1048,85 @@ Removed with the cutover: the publisher's legacy byte-budget fitting, which
 omitted optional observations and non-required rows to fit 8 MiB, and the
 legacy hold successor's byte check.
 
+### Chunked listing manifest reader
+
+Core reads the chunked listing manifest of
+[catalog distribution phase 2](design/CATALOG-DISTRIBUTION-SCALING.md#36-reader-algorithm-phase-2)
+(design PR 4, #9641). It is inert: nothing publishes
+`policy/official/catalog.manifest.json` yet (the publisher is design PR 6), and
+with no manifest named every listing path behaves as before. Readers from this
+generation advertise `catalog.chunked-manifest-v1` in
+`listing_delivery_carriers`; the released-reader gate reads that capability
+before a publisher may depend on it.
+
+- **Trust.** The manifest is an `official-policy` target, acquired like the
+  compact carrier, within the 2,362,672-byte manifest bound. Its objects are
+  outside TUF. Each is named by stored length and SHA-256 and fetched only from
+  `objects/sha256/<digest>.jsonl.gz` beside the targets base
+  (`catalog/objects/sha256/` for the official source). The URL comes from the
+  validated digest, never from manifest text.
+- **Carrier choice.** The manifest is used when it is named and this reader
+  accepts it. A newer schema, feature, listing format or bound is
+  `update_required`; then compact is used while it is still named. Otherwise the
+  stored listings stay, and the player is told to update Portcove to receive
+  catalog updates.
+- **Before any object fetch.** The reader checks the manifest format, the
+  partitions, the aggregate against its sums and this release's bounds, the
+  listing format and the element budget. It also checks freshness, the replay
+  floor and the revision rule.
+- **Revision rule.** One listing revision floor spans every carrier. A
+  candidate must exceed the highest stored revision. An equal revision is
+  admitted only as an exact retry: the same manifest digest, or, for the legacy
+  and compact carriers, the same decoded bytes. An equal revision across the
+  manifest and another carrier is refused in both directions.
+- **Fetch.** Only absent objects are fetched, eight at a time. Each has a 20 s
+  request timeout and a 120 s progress timeout, under an overall deadline of
+  120 s plus planned stored bytes at 32 KiB/s, capped at 30 minutes. Metadata
+  and the manifest keep the existing 120 s acquisition limit.
+- **Verification and staging.** The carrier decoders verify each object's
+  stored and decoded identity, header and records. The object is then staged
+  in `catalog_object`, keyed by stored SHA-256, without authority. Staged
+  objects survive a refused, cancelled or timed-out attempt. A scheduled
+  refresh's 25 s limit therefore still makes progress for the next run.
+- **Assembly.** Rows are joined by `assemble_listings`. The result becomes a
+  canonical listing delivery document (schema 1, the manifest's revision,
+  withdrawals and `listing_format`). Core's compact parser and validators then
+  check it. They refuse, among other things, a generation that both lists and
+  withdraws one ID ("invalid or conflicting listing withdrawal").
+- **Adoption.** One `Immediate` transaction re-checks the floors. It upserts
+  `listing_manifest_selection` (the manifest, the assembled document and its
+  digest, provenance and revision) and advances `replay_floor_json`. It marks
+  the named objects active, collects objects named by neither the active nor
+  the previous manifest (and staged objects older than 7 days), and clears the
+  recorded refusal. A partial generation is never adopted.
+- **Read path.** Each load reads the assembled document and re-checks its
+  digests. It never reassembles chunks. The stored carrier with the highest
+  revision is loaded; a corrupt or expired selection falls back to bundled, as
+  a stored compact row does.
+- **Refusals.** A refusal leaves listings, floors and active objects unchanged.
+  It records one typed code in `listing_manifest_attempt`: `incomplete`,
+  `verification`, `unsupported`, `update_required` or `deadline`.
+  `catalog listing-status` and Desktop's `get_listing_delivery_status` report
+  it as `listing_manifest.last_failure`. The `listing_manifest` field is absent
+  until a manifest is adopted or refused.
+- **Storage.** Library schema 81 adds `catalog_object`,
+  `listing_manifest_selection` and `listing_manifest_attempt`. The migration is
+  additive, and older executables refuse the newer library rather than lose the
+  selection.
+
+The manifest carries `listing_format`, the listing directory format of its
+descriptive records, because a compact body states the format in its directory
+and each record's meaning depends on it. PR 4 added this field to the PR 3
+format; nothing had published it.
+
+Not yet covered by this reader:
+
+- the listing safety floor (design PR SF), so a fallback to bundled behaves
+  like the compact fallback today;
+- the publisher and its signer checks (design PR 6);
+- a frozen-binary T-ADD harness. The CLI reads only HTTPS sources, and no
+  fixture server exists. The in-process addition test covers the reader.
+
 ## Capacity diagnostics and retained representations
 
 Run `node scripts/catalog-capacity.mts --catalog PATH` for offline counts of the
