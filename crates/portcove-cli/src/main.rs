@@ -5854,7 +5854,11 @@ mod tests {
         );
         assert_eq!(
             capabilities.listing_delivery_carriers,
-            ["json-v1", "gzip-base64-json-v1"]
+            [
+                "json-v1",
+                "gzip-base64-json-v1",
+                "catalog.chunked-manifest-v1"
+            ]
         );
         // The released-reader gate distinguishes this generation by its limits.
         assert_eq!(
