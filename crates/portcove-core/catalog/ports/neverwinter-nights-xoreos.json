@@ -4,7 +4,7 @@
     "id": "neverwinter-nights-xoreos",
     "project_url": "https://github.com/xoreos/xoreos",
     "name": "Neverwinter Nights / xoreos (xoreos)",
-    "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
+    "summary": "xoreos recognizes the original Neverwinter Nights and displays parts of it in spectator mode. Upstream lists normal gameplay as unfinished.",
     "issue_number": 7306,
     "listed_at": "2026-11-24",
     "original_game": {
@@ -14,26 +14,29 @@
       "source_editions": [
         {
           "evidence_urls": [
-            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+            "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
           ],
           "system": "windows",
-          "title": "Neverwinter Nights (Windows game data)",
+          "title": "Neverwinter Nights (Windows original game data)",
           "id": "neverwinter-nights-windows"
         },
         {
           "evidence_urls": [
-            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+            "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
           ],
           "system": "macos",
-          "title": "Neverwinter Nights (Mac OS X game data)",
+          "title": "Neverwinter Nights (Mac OS X original game data)",
           "id": "neverwinter-nights-macos"
         },
         {
           "evidence_urls": [
-            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+            "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
           ],
           "system": "linux",
-          "title": "Neverwinter Nights (Linux game data)",
+          "title": "Neverwinter Nights (Linux original game data)",
           "id": "neverwinter-nights-linux"
         }
       ]

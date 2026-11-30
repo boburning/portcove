@@ -69657,7 +69657,7 @@
       "id": "i-g-i-2-covert-strike-openigi",
       "project_url": "https://github.com/OpenIGI/OpenIGI",
       "name": "I.G.I. 2: Covert Strike / OpenIGI (OpenIGI)",
-      "summary": "A clean-room reimplementation of the Project I.G.I. and I.G.I. 2 engine in C#/.NET 10. It plays the original missions faithfully, with a modern renderer (D3D12, Vulkan, WebGPU, ray tracing, DLSS), co-op, mods and a launcher.",
+      "summary": "OpenIGI reads the original game data from your own retail I.G.I. 2 installation. Upstream includes the sequel in its prerelease builds.",
       "issue_number": 7395,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -69673,7 +69673,8 @@
             "system": "pc",
             "evidence_urls": [
               "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
-              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94"
+              "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94",
+              "https://github.com/OpenIGI/OpenIGI/releases/tag/v0.6.9-beta.7#new"
             ]
           }
         ]
@@ -93636,7 +93637,7 @@
       "id": "need-for-speed-high-stakes-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed: High Stakes / OpenNFS (OpenNFS)",
-      "summary": "OpenNFS reads some assets from the documented original game data. Its parser and gameplay are still in development.",
+      "summary": "OpenNFS documents partial coverage of these original asset formats. The parser is being reworked, and some titles fail to load in current builds. Gameplay remains in development.",
       "issue_number": 6860,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -93708,7 +93709,7 @@
       "id": "need-for-speed-ii-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed II / OpenNFS (OpenNFS)",
-      "summary": "OpenNFS reads some assets from the documented original game data. Its parser and gameplay are still in development.",
+      "summary": "OpenNFS documents partial coverage of these original asset formats. The parser is being reworked, and some titles fail to load in current builds. Gameplay remains in development.",
       "issue_number": 6858,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -94548,7 +94549,7 @@
       "id": "neverwinter-nights-xoreos",
       "project_url": "https://github.com/xoreos/xoreos",
       "name": "Neverwinter Nights / xoreos (xoreos)",
-      "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
+      "summary": "xoreos recognizes the original Neverwinter Nights and displays parts of it in spectator mode. Upstream lists normal gameplay as unfinished.",
       "issue_number": 7306,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -94560,26 +94561,29 @@
         "source_editions": [
           {
             "evidence_urls": [
-              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
             ],
             "system": "windows",
-            "title": "Neverwinter Nights (Windows game data)",
+            "title": "Neverwinter Nights (Windows original game data)",
             "id": "neverwinter-nights-windows"
           },
           {
             "evidence_urls": [
-              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
             ],
             "system": "macos",
-            "title": "Neverwinter Nights (Mac OS X game data)",
+            "title": "Neverwinter Nights (Mac OS X original game data)",
             "id": "neverwinter-nights-macos"
           },
           {
             "evidence_urls": [
-              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106"
+              "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn/probes.cpp#L68-L106",
+              "https://github.com/xoreos/xoreos-web/blob/0dc639147aebf707da2a4a109f30429cdf80148a/source/games/index.markdown#L44"
             ],
             "system": "linux",
-            "title": "Neverwinter Nights (Linux game data)",
+            "title": "Neverwinter Nights (Linux original game data)",
             "id": "neverwinter-nights-linux"
           }
         ]
@@ -150641,7 +150645,7 @@
       "id": "unreal-gold-surrealengine",
       "project_url": "https://github.com/dpjudas/SurrealEngine",
       "name": "Unreal Gold / SurrealEngine (dpjudas)",
-      "summary": "Unreal Engine 1 Reimplementation",
+      "summary": "SurrealEngine reports starting Unreal Gold versions 226 and 227i. Menus and engine features are still in development.",
       "issue_number": 6949,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -150652,12 +150656,18 @@
         ],
         "source_editions": [
           {
-            "id": "unreal-gold-original-installation",
-            "title": "Unreal Gold (original installation)",
             "evidence_urls": [
-              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L5-L15",
-              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L30-L45"
-            ]
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+            ],
+            "title": "Unreal Gold (original installation, version 226)",
+            "id": "unreal-gold-original-installation-226"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+            ],
+            "title": "Unreal Gold (original installation, version 227i)",
+            "id": "unreal-gold-original-installation-227i"
           }
         ]
       },
@@ -150669,7 +150679,7 @@
       "id": "unreal-tournament-surrealengine",
       "project_url": "https://github.com/dpjudas/SurrealEngine",
       "name": "Unreal Tournament / SurrealEngine (dpjudas)",
-      "summary": "Unreal Engine 1 Reimplementation",
+      "summary": "SurrealEngine reports starting Unreal Tournament versions 436 and 469c. Some map and touch-event behavior remains incomplete.",
       "issue_number": 6948,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -150680,12 +150690,18 @@
         ],
         "source_editions": [
           {
-            "id": "unreal-tournament-1999-original-installation",
-            "title": "Unreal Tournament (1999, original installation)",
             "evidence_urls": [
-              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L5-L15",
-              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L30-L45"
-            ]
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+            ],
+            "title": "Unreal Tournament (1999, original installation, version 436)",
+            "id": "unreal-tournament-1999-original-installation-436"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+            ],
+            "title": "Unreal Tournament (1999, original installation, version 469c)",
+            "id": "unreal-tournament-1999-original-installation-469c"
           }
         ]
       },
