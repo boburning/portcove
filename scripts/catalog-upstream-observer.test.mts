@@ -5333,6 +5333,55 @@ void test("descriptive consumers share one repository collection without managed
   assert.equal(h.network.filter((url) => url === "identity:owner/shared").length, 1);
 });
 
+void test("retained canonical prose cannot crowd a new source out of the checkpoint", async () => {
+  const h = harness();
+  const listing = {
+    id: "shared-listing",
+    name: "Shared listing",
+    summary: "Current canonical description",
+    project_url: "https://github.com/owner/shared",
+    availability: "unknown",
+  };
+  const initial = { ports: [], listings: [listing] };
+  const [source] = catalogObservationSources(initial).sources;
+  const first = await advanceCatalogObservations(initial, null, h.options);
+  assert.ok(source);
+  const previous = first.checkpoint.sources[source.key]!;
+  const policy = previous.last_complete_policies[0]!;
+  assert.ok(isRecord(policy.listing_update));
+  assert.equal(policy.listing_update.summary, undefined);
+
+  const legacy = { ...structuredClone(first.checkpoint), fixture_padding: "" };
+  legacy.sources[source.key]!.last_complete_policies[0]!.listing_update = {
+    ...policy.listing_update,
+    summary: "Old description",
+    manual_setup: { obsolete_prose: "x".repeat(16_384) },
+  };
+  legacy.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit - Buffer.byteLength(JSON.stringify(legacy)),
+  );
+  assert.equal(Buffer.byteLength(JSON.stringify(legacy)), catalogCheckpointByteLimit);
+
+  const added = { ...listing, id: "other-listing", project_url: "https://github.com/owner/other" };
+  const second = await advanceCatalogObservations(
+    { ports: [], listings: [listing, added] },
+    legacy,
+    { ...h.options, excludedSources: new Set([source.key]) },
+  );
+  assert.equal(second.report.completed_source_keys.length, 1);
+  assert.deepEqual(second.report.failures, []);
+  assert.deepEqual(second.checkpoint.sources[source.key]!.last_complete_policies, [policy]);
+  assert.equal(
+    second.checkpoint.sources[source.key]!.freshness_observed_at,
+    previous.freshness_observed_at,
+  );
+  assert.equal(
+    second.checkpoint.sources[source.key]!.completed_scope_sha256,
+    previous.completed_scope_sha256,
+  );
+  assert.ok(second.report.checkpoint_storage.bytes < catalogCheckpointByteLimit);
+});
+
 void test("Core rebuilds retain pure listing completion and invalidate exact managed and mixed scopes", async () => {
   const h = harness();
   const catalog = {

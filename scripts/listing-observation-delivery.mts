@@ -94,6 +94,7 @@ import {
   listingPublicationUpdate,
   matchesListingReleaseScope,
 } from "./listing-upstream-observation.mts";
+import { releaseObservationListingFields } from "./listing-observation-declaration.mts";
 import {
   firstPartyListingModDefaults,
   listingReadmeProofs,
@@ -254,18 +255,8 @@ function withoutArtwork(record: Record<string, unknown>) {
   return comparable;
 }
 
-// The player-facing summary and manual setup guide are prose that release
-// collection never reads. Editing them keeps the signed observation; the
-// observer still binds the full declaration and re-reads that scope itself.
-function withoutPlayerProse(record: Record<string, unknown>) {
-  const comparable = { ...record };
-  delete comparable.summary;
-  delete comparable.manual_setup;
-  return comparable;
-}
-
 function releaseObservationListingHash(listing: Record<string, unknown>) {
-  return listingDeclarationHash(withoutPlayerProse(withoutArtwork(listing)));
+  return listingDeclarationHash(releaseObservationListingFields(listing));
 }
 
 /** Appended original-game evidence URLs and added descriptive editions do not
