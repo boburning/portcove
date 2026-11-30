@@ -338,6 +338,7 @@ function browserQuickViews({
         catalogUniverse ?? ports,
         favoriteIds,
       ),
+    announced: (port) => visibleUpdateAvailable(port.id, statuses.get(port.id), organization),
   });
 
   return { activeQuickView, quickViewCounts };
@@ -637,7 +638,6 @@ function usePortBrowser({
     unresolvedReadiness,
     readinessCount,
     declaredCandidates,
-    candidates,
     favoritesUnavailable,
     loadingResults,
     showingRetainedFavorites,
@@ -2543,17 +2543,12 @@ function LibraryUpdatesNotice({
   favorites: ReturnType<typeof usePortBrowser>["favorites"];
 }) {
   const { t } = useAppTranslation("browsing");
-  // The Updates view's count must be known; paused or skipped notices stay quiet.
-  const count =
-    typeof model.quickViewCounts.updates === "number"
-      ? (model.candidates ?? []).filter((port) =>
-          visibleUpdateAvailable(port.id, model.statuses.get(port.id), model.organization),
-        ).length
-      : undefined;
+  // Counted inside the Updates view's own scoped result; unknown shows nothing.
+  const count = model.quickViewCounts.announcedUpdates;
   if (
     !model.composedLibrary ||
     model.firstUseEmpty ||
-    count === undefined ||
+    typeof count !== "number" ||
     count < 1 ||
     model.activeQuickView === "updates" ||
     model.unresolvedFilter ||

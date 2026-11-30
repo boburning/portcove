@@ -663,6 +663,17 @@ it("states observed Library updates once and opens the Updates view from that li
   expect(invoke).not.toHaveBeenCalled();
 });
 
+it("counts the Library updates line within the same scope as the Updates view", async () => {
+  flushSync(() => root.render(<Fixture />));
+  await expect.element(button("Review updates")).toBeVisible();
+  // Only Linux is announced; a Windows-only scope leaves nothing to review.
+  await openAdvancedFilters("Filters (0)");
+  await userEvent.click(await filterChoice("Windows (2)"));
+  await closeFilters();
+  await expect.element(button("Remove Runs on: Windows filter")).toBeVisible();
+  await expect.element(button("Review updates")).not.toBeInTheDocument();
+});
+
 it("leaves paused update notices out of the Library updates line", async () => {
   pausedNotices = ["linux"];
   flushSync(() => root.render(<Fixture />));
