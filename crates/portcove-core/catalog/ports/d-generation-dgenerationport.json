@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "d-generation",
       "evidence_urls": ["https://github.com/uosdwashi/DGenerationPort"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "d-generation-dos-vga-v10",
+          "title": "D/Generation (DOS VGA v1.0)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/uosdwashi/DGenerationPort/blob/7d8a4368b1f2aa77d59c88776f35ec54bbbba90b/README.md",
+            "https://github.com/boburning/portcove/issues/5660"
+          ]
+        }
+      ]
     },
     "original_game_title": "D/Generation",
     "artwork": {

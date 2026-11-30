@@ -7546,7 +7546,17 @@
         "evidence_urls": [
           "https://github.com/ToolAssisted-run/Open4DBoxing"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "4d-sports-boxing-dos",
+            "title": "4D Sports Boxing (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/ToolAssisted-run/Open4DBoxing/blob/16459b6f9c38533aa8ffef9cdd8725a7290d07cf/README.md",
+              "https://github.com/boburning/portcove/issues/5474"
+            ]
+          }
+        ]
       },
       "original_game_title": "4D Sports Boxing",
       "platforms": [],
@@ -28825,7 +28835,17 @@
         "evidence_urls": [
           "https://github.com/abnotus/brctd-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "buck-rogers-countdown-to-doomsday-dos-v100",
+            "title": "Buck Rogers: Countdown to Doomsday (DOS v1.00)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/abnotus/brctd-port/blob/4d4030b712044619b33e053c34b80d30a581b793/README.md",
+              "https://github.com/boburning/portcove/issues/5565"
+            ]
+          }
+        ]
       },
       "original_game_title": "Buck Rogers: Countdown to Doomsday",
       "artwork": {
@@ -39243,7 +39263,17 @@
         "evidence_urls": [
           "https://github.com/uosdwashi/DGenerationPort"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "d-generation-dos-vga-v10",
+            "title": "D/Generation (DOS VGA v1.0)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/uosdwashi/DGenerationPort/blob/7d8a4368b1f2aa77d59c88776f35ec54bbbba90b/README.md",
+              "https://github.com/boburning/portcove/issues/5660"
+            ]
+          }
+        ]
       },
       "original_game_title": "D/Generation",
       "artwork": {
@@ -54175,7 +54205,17 @@
         "evidence_urls": [
           "https://github.com/killersheaven/hail-to-the-king-pc"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "evil-dead-hail-to-the-king-dreamcast",
+            "title": "Evil Dead: Hail to the King (Dreamcast)",
+            "system": "dreamcast",
+            "evidence_urls": [
+              "https://github.com/killersheaven/hail-to-the-king-pc/blob/e79c5ba816dc4ca3b08450457c2ac3a28df76bc9/README.md",
+              "https://github.com/boburning/portcove/issues/5530"
+            ]
+          }
+        ]
       },
       "original_game_title": "Evil Dead: Hail to the King",
       "platforms": [],
@@ -59068,7 +59108,17 @@
         "evidence_urls": [
           "https://github.com/GurekamDhillon/gd-melee-workspace"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+            "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://api.github.com/repos/GurekamDhillon/gd-melee-workspace/git/blobs/86d4c326c1f67a1c02d40f096573d539fc68c9dc",
+              "https://github.com/boburning/portcove/issues/3354"
+            ]
+          }
+        ]
       }
     },
     {
@@ -62660,7 +62710,17 @@
         "evidence_urls": [
           "https://github.com/UgaTEC/grand-prix-circuit-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "grand-prix-circuit-dos",
+            "title": "Grand Prix Circuit (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/UgaTEC/grand-prix-circuit-recomp/blob/f5f70dea9ea15a99cc5bc73037fe86f1ac8f7f53/README.md",
+              "https://github.com/boburning/portcove/issues/5751"
+            ]
+          }
+        ]
       },
       "original_game_title": "Grand Prix Circuit",
       "artwork": {
@@ -71190,7 +71250,17 @@
         "evidence_urls": [
           "https://github.com/griches/JamesPond2RobocodRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "james-pond-2-codename-robocod-amiga-kixx-rerelease",
+            "title": "James Pond 2: Codename RoboCod (Amiga, Kixx re-release)",
+            "system": "amiga",
+            "evidence_urls": [
+              "https://github.com/griches/JamesPond2RobocodRecomp/blob/1d1a4020c979b435596236199807040b14946d44/README.md",
+              "https://github.com/boburning/portcove/issues/5488"
+            ]
+          }
+        ]
       },
       "original_game_title": "James Pond 2: Codename RoboCod",
       "platforms": [],
@@ -75372,7 +75442,17 @@
         "evidence_urls": [
           "https://github.com/kingzmanh/star-trek-the-next-generation-a-final-unity-pc-native"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "star-trek-the-next-generation-a-final-unity-dos-cd",
+            "title": "Star Trek: The Next Generation — A Final Unity (DOS CD)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/kingzmanh/star-trek-the-next-generation-a-final-unity-pc-native/blob/d1c740d74bd46144d26cbe061d0cfe3a7afec133/README.md",
+              "https://github.com/boburning/portcove/issues/5016"
+            ]
+          }
+        ]
       },
       "original_game_title": "Star Trek: The Next Generation — A Final Unity",
       "platforms": [],
@@ -75848,7 +75928,17 @@
         "evidence_urls": [
           "https://github.com/ExpansionPak/ModernGekko"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kirby-s-return-to-dream-land-wii-na-suke01",
+            "title": "Kirby's Return to Dream Land (Wii North America, SUKE01)",
+            "system": "nintendo-wii",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/blob/eaf60a6f0cab3bb8c5691b9abbece5c7bb42c595/crates/portcove-core/catalog/ports/kirbys-return-to-dream-land-kirby-wii-recomp.json",
+              "https://github.com/boburning/portcove/issues/1131"
+            ]
+          }
+        ]
       },
       "original_game_title": "Kirby's Return to Dream Land"
     },
@@ -76372,7 +76462,17 @@
         "evidence_urls": [
           "https://github.com/hunkstalker/kult-atari-st-pc-port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "kult-the-temple-of-flying-saucers-atari-st",
+            "title": "Kult: The Temple of Flying Saucers (Atari ST)",
+            "system": "atari-st",
+            "evidence_urls": [
+              "https://github.com/hunkstalker/kult-atari-st-pc-port/blob/d30f109a6a91bd8079e7abcfe7ba2dac76e0d21e/README.md",
+              "https://github.com/boburning/portcove/issues/5944"
+            ]
+          }
+        ]
       },
       "original_game_title": "Kult: The Temple of Flying Saucers",
       "artwork": {
@@ -121057,7 +121157,17 @@
         "evidence_urls": [
           "https://github.com/Buyukcaglar/Civ64"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sid-meiers-civilization-for-windows-windows-31",
+            "title": "Sid Meier’s Civilization for Windows (1992 Windows 3.1)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Buyukcaglar/Civ64/blob/f5b7c8879a383d0867211075b76ca48a2ec208bd/README.md",
+              "https://github.com/boburning/portcove/issues/5485"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sid Meier's Civilization for Windows",
       "platforms": [],
@@ -122573,7 +122683,26 @@
         "evidence_urls": [
           "https://github.com/pedrocatalao/skyroads-sdl"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "skyroads-dos",
+            "title": "SkyRoads (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/pedrocatalao/skyroads-sdl/blob/04a65f9886e8d07d52582121c5a245676d5ac040/README.md",
+              "https://github.com/boburning/portcove/issues/5850"
+            ]
+          },
+          {
+            "id": "skyroads-xmas-special-dos",
+            "title": "SkyRoads Xmas Special (DOS, 1994)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/pedrocatalao/skyroads-sdl/blob/04a65f9886e8d07d52582121c5a245676d5ac040/README.md",
+              "https://github.com/boburning/portcove/issues/5850"
+            ]
+          }
+        ]
       },
       "original_game_title": "SkyRoads",
       "artwork": {

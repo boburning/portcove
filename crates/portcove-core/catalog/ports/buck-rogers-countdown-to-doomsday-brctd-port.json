@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "buck-rogers-countdown-to-doomsday",
       "evidence_urls": ["https://github.com/abnotus/brctd-port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "buck-rogers-countdown-to-doomsday-dos-v100",
+          "title": "Buck Rogers: Countdown to Doomsday (DOS v1.00)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/abnotus/brctd-port/blob/4d4030b712044619b33e053c34b80d30a581b793/README.md",
+            "https://github.com/boburning/portcove/issues/5565"
+          ]
+        }
+      ]
     },
     "original_game_title": "Buck Rogers: Countdown to Doomsday",
     "artwork": {

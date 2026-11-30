@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "kult-the-temple-of-flying-saucers",
       "evidence_urls": ["https://github.com/hunkstalker/kult-atari-st-pc-port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "kult-the-temple-of-flying-saucers-atari-st",
+          "title": "Kult: The Temple of Flying Saucers (Atari ST)",
+          "system": "atari-st",
+          "evidence_urls": [
+            "https://github.com/hunkstalker/kult-atari-st-pc-port/blob/d30f109a6a91bd8079e7abcfe7ba2dac76e0d21e/README.md",
+            "https://github.com/boburning/portcove/issues/5944"
+          ]
+        }
+      ]
     },
     "original_game_title": "Kult: The Temple of Flying Saucers",
     "artwork": {
