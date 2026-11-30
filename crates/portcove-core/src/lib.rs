@@ -167,6 +167,8 @@ mod quaddicted;
 mod quake_mod_browser;
 #[cfg(feature = "qualification-fixtures")]
 mod qualification_checkpoint;
+#[cfg(feature = "qualification-fixtures")]
+pub mod qualification_listing;
 mod recipe;
 mod recomp_companion_review;
 mod recomp_mod;

@@ -1162,9 +1162,27 @@ Not yet covered by this reader:
 
 - the listing safety floor (design PR SF), so a fallback to bundled behaves
   like the compact fallback today;
-- the publisher and its signer checks (design PR 6);
-- a frozen-binary T-ADD harness. The CLI reads only HTTPS sources, and no
-  fixture server exists. The in-process addition test covers the reader.
+- the publisher and its signer checks (design PR 6).
+
+**Frozen-binary addition (T-ADD).** The machine-contract test
+`a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
+runs one built `portcove` binary against a signed repository that gains
+listings after the binary was built. It covers:
+
+- a compact publication, then a compact addition;
+- a manifest publication, where every object is fetched once;
+- a manifest addition, where only the objects the addition changed are
+  fetched.
+
+The repository comes from `portcove_core::qualification_listing`, which only
+`qualification-fixtures` builds contain. The CLI's test build enables that
+feature through a dev-dependency, and release builds never do. Two hooks act
+only while `PORTCOVE_QUALIFICATION_DEFINITION_ROOT` names a root file:
+
+- that root replaces the compiled definition root;
+- a source may be a canonical literal loopback HTTP origin instead of HTTPS.
+
+TUF signatures, delegations, digests and floors still authenticate every byte.
 
 ## Capacity diagnostics and retained representations
 

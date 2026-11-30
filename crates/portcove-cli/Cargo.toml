@@ -32,6 +32,9 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+# The frozen-binary listing harness (#9659): its hooks are env-gated, so other
+# machine-contract tests observe production behaviour.
+portcove-core = { path = "../portcove-core", features = ["qualification-fixtures"] }
 portcove-diagnostics = { path = "../portcove-diagnostics", features = ["qualification-fixtures"] }
 async-trait.workspace = true
 rusqlite.workspace = true

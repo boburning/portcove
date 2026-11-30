@@ -362,6 +362,11 @@ fn require_installed(library: &Library, bytes: &[u8], profile: InitialRootProfil
 }
 
 pub(super) fn installed_compiled_root(library: &Library) -> Result<&'static [u8]> {
+    #[cfg(feature = "qualification-fixtures")]
+    if let Some(root) = crate::qualification_listing::fixture_root() {
+        require_installed(library, root, InitialRootProfile::LegacyTwoOfThreeV1)?;
+        return Ok(root);
+    }
     require_installed(library, COMPILED_ROOT, compiled_profile()?)?;
     Ok(COMPILED_ROOT)
 }
@@ -433,12 +438,12 @@ impl Library {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "qualification-fixtures"))]
 pub(crate) fn review_fixture(library: &Library, bytes: &[u8]) -> Result<DefinitionAuthorityReview> {
     review(library, bytes, InitialRootProfile::LegacyTwoOfThreeV1)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "qualification-fixtures"))]
 pub(crate) fn apply_fixture(
     library: &Library,
     bytes: &[u8],

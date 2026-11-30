@@ -43,6 +43,9 @@ mod folder_setup;
 #[path = "machine_contract/ready_notices.rs"]
 mod ready_notices;
 
+#[path = "machine_contract/listing_frozen_binary.rs"]
+mod listing_frozen_binary_contract;
+
 #[cfg(all(windows, feature = "qualification-fixtures"))]
 #[path = "machine_contract/source_discovery.rs"]
 mod source_discovery_contract;
