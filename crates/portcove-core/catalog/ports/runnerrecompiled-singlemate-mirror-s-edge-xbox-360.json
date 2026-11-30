@@ -4,11 +4,10 @@
     "id": "runnerrecompiled-singlemate-mirror-s-edge-xbox-360",
     "name": "Mirror's Edge (Xbox 360) — RunnerRecompiled (singlemate)",
     "original_game_title": "Mirror's Edge (Xbox 360)",
-    "summary": "Not playable: title screen/input/offline sign-in on one Lenovo tablet. See below for original-file requirements and setup. Portcove has not confirmed setup or gameplay.",
+    "summary": "The historical Xbox 360 prototype reached the Mirror’s Edge title screen on an Android tablet. The current RunnerRecompiled builder is for the separate Windows GOG edition.",
     "project_url": "https://github.com/singlemate/RunnerRecompiled",
     "platforms": [],
     "availability": "unknown",
-    "setup_url": "https://github.com/singlemate/RunnerRecompiled",
     "manual_setup": {
       "steps": [
         {
@@ -16,15 +15,14 @@
           "instruction": "Provide your own Mirror's Edge (Xbox 360) Xbox 360 complete extracted game files, including the original executable. This guide does not specify the exact supported region, revision or file hash. Check the project’s original-file requirements before setup."
         },
         {
-          "title": "Follow upstream setup",
-          "instruction": "Build the Android research app and generated modules locally using your own Mirror's Edge XEX and game data."
+          "title": "Check the historical prototype’s status",
+          "instruction": "The Xbox 360 prototype reached the title screen. Its playable runtime and accepted original executable fingerprint remain unverified. The current GOG builder uses different game files."
         }
       ],
       "warnings": [
         "Not playable: title screen/input/offline sign-in on one Lenovo tablet.",
         "Portcove has not confirmed setup, gameplay, saves or updates for this experimental port."
-      ],
-      "help_url": "https://github.com/singlemate/RunnerRecompiled"
+      ]
     },
     "issue_number": 3238,
     "listed_at": "2026-10-25",
@@ -39,9 +37,22 @@
     "original_game": {
       "format_version": 1,
       "id": "mirrors-edge-xbox-360",
-      "evidence_urls": ["https://github.com/singlemate/RunnerRecompiled"],
+      "evidence_urls": [
+        "https://api.github.com/repos/singlemate/RunnerRecompiled/git/blobs/3f5d102cc3e4733c629681673bd04bcdae04f211"
+      ],
       "source_editions": []
-    }
+    },
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "no-useful-route",
+        "explanation": "RunnerRecompiled’s current releases are for the separate Windows GOG edition. Reconsider when the Xbox 360 prototype identifies the accepted original executable and demonstrates controllable gameplay.",
+        "tracking_issue": 3238,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,
