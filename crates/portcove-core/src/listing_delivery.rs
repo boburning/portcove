@@ -1495,15 +1495,31 @@ fn a_newer_listing_format_with_new_row_fields_is_unsupported_not_a_parse_error()
             "{error:?}"
         );
     }
-    // A supported format with an unknown row field is still refused strictly.
+    // A supported format whose otherwise valid row gains an unknown field is
+    // still refused by the strict decoder, not reported as unsupported.
+    let catalog = Catalog::embedded().unwrap();
+    let mut row = serde_json::to_value(&catalog.listing_document().listings[0]).unwrap();
+    row["field_from_a_newer_format"] = serde_json::json!(true);
     let mut current = document;
     current["directory"]["format_version"] =
-        serde_json::json!(crate::catalog::listings::MAX_LISTING_FORMAT);
+        serde_json::json!(catalog.listing_document().format_version);
+    current["directory"]["listings"] = serde_json::json!([row.clone()]);
     let bytes = serde_json::to_vec(&current).unwrap();
-    assert_ne!(
-        ListingDeliveryDocument::parse_compact(&bytes)
-            .unwrap_err()
-            .code,
-        crate::ErrorCode::Unsupported
-    );
+    for error in [
+        ListingDeliveryDocument::parse_compact(&bytes).unwrap_err(),
+        ListingDeliveryDocument::parse(&bytes).unwrap_err(),
+    ] {
+        assert_ne!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+        assert!(
+            error.message.contains("field_from_a_newer_format"),
+            "{error:?}"
+        );
+    }
+    // Without the unknown field the same row is accepted.
+    row.as_object_mut()
+        .unwrap()
+        .remove("field_from_a_newer_format");
+    current["directory"]["listings"] = serde_json::json!([row]);
+    let bytes = serde_json::to_vec(&current).unwrap();
+    ListingDeliveryDocument::parse_compact(&bytes).unwrap();
 }

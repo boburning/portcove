@@ -145,7 +145,11 @@ bind every publication it must still read: the publisher keeps honoring them
 until a newer generation is released, the released-reader gate verifies it,
 and the publisher is changed to depend on it. The current generation advertises
 its limits as `listing_delivery_limits` in `capabilities`; older readers omit
-the field. Listing formats and bounds by released reader (from each tag's
+the field. From the first release containing #9653, a reader refuses a newer
+listing format as unsupported ("listing format N is not supported") before it
+decodes any row, so a format that adds row fields cannot surface as a row parse
+error. Earlier readers decode rows first, so such a format reaches them as a
+parse error (Preview 22 with format 22, for example). Listing formats and bounds by released reader (from each tag's
 `types.rs`, `listing_delivery.rs` and `portcove-listing-carrier`):
 
 | Released reader                                             | Listing formats | Compact carrier | Legacy target | Compact decoded, record | Entry count                |
