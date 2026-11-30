@@ -420,6 +420,14 @@ for (const [file, tests] of [
   ],
   ["scripts/prepare-port.mts", catalogPreparationContractTests],
   ["scripts/catalog-cover-mapping.mts", catalogPreparationContractTests],
+  [
+    "scripts/catalog-generated-outputs.mts",
+    [
+      "scripts/generate-catalog.test.mts",
+      "scripts/catalog-staged-check.test.mts",
+      "scripts/precommit-check.test.mts",
+    ],
+  ],
   ["scripts/catalog-capacity.mts", ["scripts/sign-catalog.test.mts"]],
   [
     "scripts/artwork-preparation-progress.mts",

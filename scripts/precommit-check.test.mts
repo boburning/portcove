@@ -229,6 +229,7 @@ void test("hook fixture runtime dependencies match the independently reviewed mo
       "scripts/catalog-authoring.mts",
       "scripts/catalog-cover-mapping.mts",
       "scripts/catalog-game-review.mts",
+      "scripts/catalog-generated-outputs.mts",
       "scripts/catalog-generated-registration.mts",
       "scripts/catalog-n64-recomp-persistence.mts",
       "scripts/catalog-psx-managed-windows.mts",
