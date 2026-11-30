@@ -28,6 +28,33 @@
       "image_sha256": "c86cbc145bd0c539737549c2640b1334bd17bef62b7b60051130afe9d7428772",
       "game_slug": "aggressive-inline",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-151578-72e844ab11b2167b0b77fcd0fe39306cddbd8eb6faf4d101d94f8012e8d85b56",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aggressive-inline",
+          "source_edition_id": "aggressive-inline-nintendo-gamecube"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/wphbqjlfturbhzguc50g.png",
+        "sha256": "a83e121034f57046e96513d099f667b5147f6db7145d4de58d35c530d75c7e14",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aggressive-inline",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3783,
+          "record_id": 151578,
+          "kind": "screenshot",
+          "image_id": "wphbqjlfturbhzguc50g",
+          "game_slug": "aggressive-inline"
+        }
+      }
+    ]
   }
 }

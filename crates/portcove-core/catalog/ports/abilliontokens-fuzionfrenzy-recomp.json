@@ -28,6 +28,34 @@
       "image_sha256": "1f08d230f3ce4dfddbc75effebb45cf866b64ded24a6e29d497dd5dbe52cb840",
       "game_slug": "fuzion-frenzy",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-587579-5d0eb975f7b109acfa43098fdebced7890e30772667c6a3fbf6a8f0d20633545",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "fuzion-frenzy",
+          "source_edition_id": "fuzion-frenzy-xbox"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sccldn.png",
+        "sha256": "17fe28c448b2053393bef409f9ee34de93163759d4ac3bbc7595c059bcfd0d51",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/fuzion-frenzy",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5842,
+          "record_id": 587579,
+          "kind": "screenshot",
+          "image_id": "sccldn",
+          "game_slug": "fuzion-frenzy",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

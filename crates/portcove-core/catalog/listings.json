@@ -1391,6 +1391,33 @@
           }
         ]
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-109165-36a136e1d11b31d30dbdbd3f7db952a18ad83afa4cfc860cdde246d3d1dc0143",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aerogauge",
+            "source_edition_id": "aerogauge-nintendo-64"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/heehhy7at6vbatfjpptp.png",
+          "sha256": "6e4291ce1473e23f875755739e7a5e6404f12cd7a92d30db825272f00b052696",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aerogauge",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3329,
+            "record_id": 109165,
+            "kind": "screenshot",
+            "image_id": "heehhy7at6vbatfjpptp",
+            "game_slug": "aerogauge"
+          }
+        }
+      ],
       "platforms": [
         "windows-x86-64",
         "linux-x86-64"
@@ -7066,7 +7093,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-22414-81895b76c97973a31f6ba0fc7b8546d9225d681c125f73943633dbcd7c8c62e1",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "007-from-russia-with-love",
+            "source_edition_id": "007-from-russia-with-love-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/mbtbezuwdby4vf0rwkie.png",
+          "sha256": "f26794c19b4deabb12144b5b79c6b67a593e05e95c2c81fbcbd4de07a8ee7880",
+          "width": 965,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/james-bond-007-from-russia-with-love",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1645,
+            "record_id": 22414,
+            "kind": "screenshot",
+            "image_id": "mbtbezuwdby4vf0rwkie",
+            "game_slug": "james-bond-007-from-russia-with-love"
+          }
+        }
+      ]
     },
     {
       "id": "1080-snowboarding-thebradshaw-native-recomp",
@@ -7102,6 +7156,33 @@
         "game_slug": "1080-snowboarding",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-10921-5200edf1e1b4ca778caa8e1468192f5e3f5168b679cb84515baeaaeea2bcbc3b",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "1080-snowboarding",
+            "source_edition_id": "1080-snowboarding-nintendo-64-usa"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/ut7osge57ot4s48o5zm9.png",
+          "sha256": "b428a658e85eb80585819dd26b3a853dcbfdfd71c49ec07cafe59fc831ac4cdb",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/1080-snowboarding",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3328,
+            "record_id": 10921,
+            "kind": "screenshot",
+            "image_id": "ut7osge57ot4s48o5zm9",
+            "game_slug": "1080-snowboarding"
+          }
+        }
+      ],
       "manual_setup": {
         "steps": [
           {
@@ -7222,6 +7303,33 @@
         "game_slug": "1944-the-loop-master",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-4956-b168691626687652ef62ae313652ca96315caded48ac40f06c194089e0dea1fb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "1944-the-loop-master",
+            "source_edition_id": "1944-the-loop-master-cps2-europe-000620"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/eonuscix1myihs20blp7.png",
+          "sha256": "b98f8657cb6596d866bc6f735852f5f02f03baf2af17ba776f6256c9ada0e6c3",
+          "width": 1234,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/1944-the-loop-master",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 6079,
+            "record_id": 4956,
+            "kind": "screenshot",
+            "image_id": "eonuscix1myihs20blp7",
+            "game_slug": "1944-the-loop-master"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7285,7 +7393,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1319047-3b752f56f26628caf2993fea57e398e2263a670b5b90c9081ca84a8f100e41ed",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "2xtreme",
+            "source_edition_id": "2xtreme-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scs9s7.png",
+          "sha256": "9bf4b3c438aa76d176fb729b0a95b741ee5836de76ff986edabb703f711a3842",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/2xtreme",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 45105,
+            "record_id": 1319047,
+            "kind": "screenshot",
+            "image_id": "scs9s7",
+            "game_slug": "2xtreme",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "3-on-3-nhl-arcade-pc-port-wndwsqrrl-3-on-3-nhl-arcade",
@@ -7341,7 +7477,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-577764-ea2ee975cb6c82d447ee4bc55340afc1042825a9942b793bfa41ece67edcefdb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "3-on-3-nhl-arcade",
+            "source_edition_id": "3-on-3-nhl-arcade-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sccdt0.png",
+          "sha256": "dbab14dbd902cb7477c3e18a3aa9a5d5bba07c79fc0b928acf6d065ba18c9865",
+          "width": 1280,
+          "height": 719,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/3-on-3-nhl-arcade",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 21258,
+            "record_id": 577764,
+            "kind": "screenshot",
+            "image_id": "sccdt0",
+            "game_slug": "3-on-3-nhl-arcade",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "3d-dot-game-heroes-cubic-heroes-irnutsmurt",
@@ -7377,6 +7541,33 @@
         "game_slug": "3d-dot-game-heroes",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-114929-9a9dda3d388a105a3b697d9e1a6ec817d17f98c738c2c2e30f5ff5f29dde2b3c",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "3d-dot-game-heroes",
+            "source_edition_id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/mfgqnjv388rqtwcjhixf.png",
+          "sha256": "cd5ed16d00ad397bfc9851805cb9a87a39ec7b0f86b0ce951c1d1e014a7d3f42",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/3d-dot-game-heroes",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 7265,
+            "record_id": 114929,
+            "kind": "screenshot",
+            "image_id": "mfgqnjv388rqtwcjhixf",
+            "game_slug": "3d-dot-game-heroes"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7531,7 +7722,34 @@
           }
         ]
       },
-      "original_game_title": "40 Winks"
+      "original_game_title": "40 Winks",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-4456-08e1c1e4d40984025e79d091e784d37297a1e1259ed869ab459a742845a99388",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "40-winks",
+            "source_edition_id": "40-winks-nintendo-64"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/cufobtl7asyomr9ekfz1.png",
+          "sha256": "b6631a569baeda47ef0b0446c110f01e26dd8923250cb637969bf73546b0db86",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/40-winks",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5568,
+            "record_id": 4456,
+            "kind": "screenshot",
+            "image_id": "cufobtl7asyomr9ekfz1",
+            "game_slug": "40-winks"
+          }
+        }
+      ]
     },
     {
       "id": "4d-sports-boxing-open4dboxing",
@@ -7745,6 +7963,34 @@
         "game_slug": "bmx-xxx",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-901384-dd5ffa212322018fc7b682e79ff532dbcaf9d62c3ade75bd6d1a492f34360b31",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "bmx-xxx",
+            "source_edition_id": "bmx-xxx-xbox-usa"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scjbig.png",
+          "sha256": "d1b2065e441d80e64d0f9bece9d1187389fbe12ac47532edc7926dec38cc6a61",
+          "width": 900,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/bmx-xxx",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3826,
+            "record_id": 901384,
+            "kind": "screenshot",
+            "image_id": "scjbig",
+            "game_slug": "bmx-xxx",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -7824,7 +8070,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-888066-616d7b2b0a2419557caf41d7be28322850df689a8bd1b0a67152161d10dd2d89",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-sims-bustin-out-console",
+            "source_edition_id": "the-sims-bustin-out-console-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scj18i.png",
+          "sha256": "ae57e62bc6e69858d50cb79dc9f12197a010151548481698128b19a3a8c9ea57",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-sims-bustin-out",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4151,
+            "record_id": 888066,
+            "kind": "screenshot",
+            "image_id": "scj18i",
+            "game_slug": "the-sims-bustin-out",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "abilliontokens-fuzionfrenzy-recomp",
@@ -7859,6 +8133,34 @@
         "game_slug": "fuzion-frenzy",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-587579-5d0eb975f7b109acfa43098fdebced7890e30772667c6a3fbf6a8f0d20633545",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "fuzion-frenzy",
+            "source_edition_id": "fuzion-frenzy-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sccldn.png",
+          "sha256": "17fe28c448b2053393bef409f9ee34de93163759d4ac3bbc7595c059bcfd0d51",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/fuzion-frenzy",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5842,
+            "record_id": 587579,
+            "kind": "screenshot",
+            "image_id": "sccldn",
+            "game_slug": "fuzion-frenzy",
+            "alpha_channel": false
+          }
+        }
+      ],
       "manual_setup": {
         "steps": [
           {
@@ -8063,7 +8365,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1070425-887c0d580618d977d33c5e5602648cdecac1a118fcfa194486e106eeefc5c39b",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-sims-2-console",
+            "source_edition_id": "the-sims-2-console-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scmxy1.png",
+          "sha256": "dec6e716c0b0f5fa754de9220c7b6ff4f430955a1ca0aa17f27afc436aef9929",
+          "width": 915,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-sims-2--6",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 225246,
+            "record_id": 1070425,
+            "kind": "screenshot",
+            "image_id": "scmxy1",
+            "game_slug": "the-sims-2--6",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "abilliontokens-urbz-recomp",
@@ -8135,7 +8465,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-426145-2097488c6d61124fe6dfab0356d1829f979ed9f10ccd33a14b337a10f761f04a",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-urbz-sims-in-the-city-console",
+            "source_edition_id": "the-urbz-sims-in-the-city-console-xbox"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc94td.png",
+          "sha256": "aee27b9c17d8c4f5941f4921031c53016230089c745744c6c73773d4ae6b1275",
+          "width": 1278,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-urbz-sims-in-the-city",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 2158,
+            "record_id": 426145,
+            "kind": "screenshot",
+            "image_id": "sc94td",
+            "game_slug": "the-urbz-sims-in-the-city",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "abuse-abuse-1996-antrad",
@@ -8300,7 +8658,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-288723-0310313769e799260919323b2ee5316433ab5d9366b2b8059e004741a4a3e9fb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "armored-core",
+            "source_edition_id": "armored-core-playstation-scus-94182"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc66s3.png",
+          "sha256": "cd9e2548c7f92bd076a7f1a72dc8f14524376d24198561386c0131554a4de20c",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/armored-core",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 4144,
+            "record_id": 288723,
+            "kind": "screenshot",
+            "image_id": "sc66s3",
+            "game_slug": "armored-core",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "ace-attorney-investigations-collection-nxnative-aa-port",
@@ -8423,7 +8809,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-10156-27a62e6b11f61be641168ea18313f5c9f89be5cecff4eb66f0c02adb4344d3ab",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-04-shattered-skies",
+            "source_edition_id": "ace-combat-04-ps2-usa-slus-20152"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/lsymgrlhgybtuogkqcdd.png",
+          "sha256": "3c800a510f31c4d96ccae6a41280453e34193017c3428ae6196fde9ec71f9d9c",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-04-shattered-skies",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 9763,
+            "record_id": 10156,
+            "kind": "screenshot",
+            "image_id": "lsymgrlhgybtuogkqcdd",
+            "game_slug": "ace-combat-04-shattered-skies"
+          }
+        }
+      ]
     },
     {
       "id": "ace-combat-2-aitorcachero",
@@ -8603,7 +9016,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1345952-dacf62b6b21f4f300089a4bc0078a8818052f80afb804e51eab7d6705bb7f1d4",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-3-electrosphere",
+            "source_edition_id": "ace-combat-3-electrosphere-ps1-usa-slus-00972"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scsujk.png",
+          "sha256": "87196bcf32b07529b37991ecb7d562b212868f4e0a759964ff8605a2c4242bd5",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-3-electrosphere--1",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 306600,
+            "record_id": 1345952,
+            "kind": "screenshot",
+            "image_id": "scsujk",
+            "game_slug": "ace-combat-3-electrosphere--1",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "ace-combat-5-static-recompilation",
@@ -8672,7 +9113,35 @@
           }
         ]
       },
-      "original_game_title": "Ace Combat 5: The Unsung War"
+      "original_game_title": "Ace Combat 5: The Unsung War",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-276765-85a3dd563be92df8068b660b705f3066fb2a762dfc79dc0a40afe317639348eb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-5-the-unsung-war",
+            "source_edition_id": "ace-combat-5-playstation-2-usa-slus20851"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5xjx.png",
+          "sha256": "1a4c57cedc3f53a0392b0feb58f0fae18212837bb37949d5ff4423cf454a6a7a",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-5-the-unsung-war",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 14753,
+            "record_id": 276765,
+            "kind": "screenshot",
+            "image_id": "sc5xjx",
+            "game_slug": "ace-combat-5-the-unsung-war",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "ace-combat-6-gracemeria-recomp",
@@ -8708,6 +9177,33 @@
         "game_slug": "ace-combat-6-fires-of-liberation",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-22447-d5e231bdedce56a11698bb3521fd3901cc6bd8e722eb627a73db998fdb931a12",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-6-fires-of-liberation",
+            "source_edition_id": "ace-combat-6-fires-of-liberation-xbox-360-north-america"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/b8qroarcsveo8rxw6pyy.png",
+          "sha256": "082622eaf00d64e7818bce5ad601bf239781d2b4f5aad65adda0e983c4ab320b",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-6-fires-of-liberation",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5476,
+            "record_id": 22447,
+            "kind": "screenshot",
+            "image_id": "b8qroarcsveo8rxw6pyy",
+            "game_slug": "ace-combat-6-fires-of-liberation"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -8775,6 +9271,33 @@
           }
         ]
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-22447-a79c083a2ce6a55e152ad217a233c2152f8fe341660dd8f133f6f12ea453085c",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-6-fires-of-liberation",
+            "source_edition_id": "ace-combat-6-fires-of-liberation-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/b8qroarcsveo8rxw6pyy.png",
+          "sha256": "082622eaf00d64e7818bce5ad601bf239781d2b4f5aad65adda0e983c4ab320b",
+          "width": 1280,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-6-fires-of-liberation",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5476,
+            "record_id": 22447,
+            "kind": "screenshot",
+            "image_id": "b8qroarcsveo8rxw6pyy",
+            "game_slug": "ace-combat-6-fires-of-liberation"
+          }
+        }
+      ],
       "platforms": [
         "windows-x86-64"
       ]
@@ -8847,7 +9370,35 @@
           }
         ]
       },
-      "original_game_title": "Ace Combat X: Skies of Deception"
+      "original_game_title": "Ace Combat X: Skies of Deception",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-276771-4d472cef0e8ece4a1ccc01bae1cd5a557624eecda9844e55666d5ab2861b76b2",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-x-skies-of-deception",
+            "source_edition_id": "ace-combat-x-skies-of-deception-playstation-portable"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5xk3.png",
+          "sha256": "f9199a269cd1291cb87e3df833bb2c676bb69cf2350ed7f9125391be9d70684e",
+          "width": 1271,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-x-skies-of-deception",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 14755,
+            "record_id": 276771,
+            "kind": "screenshot",
+            "image_id": "sc5xk3",
+            "game_slug": "ace-combat-x-skies-of-deception",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "ace-combat-x-uzir1127",
@@ -8882,6 +9433,34 @@
         "game_slug": "ace-combat-x-skies-of-deception",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-276771-4d472cef0e8ece4a1ccc01bae1cd5a557624eecda9844e55666d5ab2861b76b2",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-x-skies-of-deception",
+            "source_edition_id": "ace-combat-x-skies-of-deception-playstation-portable"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5xk3.png",
+          "sha256": "f9199a269cd1291cb87e3df833bb2c676bb69cf2350ed7f9125391be9d70684e",
+          "width": 1271,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-x-skies-of-deception",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 14755,
+            "record_id": 276771,
+            "kind": "screenshot",
+            "image_id": "sc5xk3",
+            "game_slug": "ace-combat-x-skies-of-deception",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -8984,6 +9563,33 @@
         "game_slug": "aces-of-the-pacific",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-15557-7969fd2431abdd529456841608fcb3b43c2f0bf76681a3f32def1c3a7e4483e1",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aces-of-the-pacific",
+            "source_edition_id": "aces-of-the-pacific-pc-dos-cd-rom-v1-2"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/pphrbtwaevhd1tfkpzv6.png",
+          "sha256": "d95c75227c91cde5a459d05bc97103b40dbfa71824b7d0d4f11bbb875c239718",
+          "width": 1152,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aces-of-the-pacific",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 12385,
+            "record_id": 15557,
+            "kind": "screenshot",
+            "image_id": "pphrbtwaevhd1tfkpzv6",
+            "game_slug": "aces-of-the-pacific"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -9041,7 +9647,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-41044-f46459754605b5989c3e3ef9f89bd59baf9f61936bd9b9913116aecb467c863a",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "action-man-mission-xtreme",
+            "source_edition_id": "action-man-mission-xtreme-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/duvqctmuv3tpnmrydyyn.png",
+          "sha256": "822eb623df875fd9c72746e2fc98c74456667d0ea29c972ec9b15ece096ed80b",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/action-man-operation-extreme",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 28090,
+            "record_id": 41044,
+            "kind": "screenshot",
+            "image_id": "duvqctmuv3tpnmrydyyn",
+            "game_slug": "action-man-operation-extreme"
+          }
+        }
+      ]
     },
     {
       "id": "adhd-tism-dave-mirra-freestyle-bmx-ps1-slus01026",
@@ -9076,6 +9709,34 @@
         "game_slug": "dave-mirra-freestyle-bmx",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1035386-d1a190b4be6308c942ded09170f600d6dffca0876c249497260d6c8901384f5a",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "dave-mirra-freestyle-bmx",
+            "source_edition_id": "dave-mirra-freestyle-bmx-playstation"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scm6wq.png",
+          "sha256": "6ddb527a5cff84279e266746332bc481e246f2eecb0199439873003a5ba387db",
+          "width": 787,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/dave-mirra-freestyle-bmx",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 26012,
+            "record_id": 1035386,
+            "kind": "screenshot",
+            "image_id": "scm6wq",
+            "game_slug": "dave-mirra-freestyle-bmx",
+            "alpha_channel": true
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -9113,6 +9774,34 @@
         "game_slug": "aliens-versus-predator-extinction",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-372320-dafad42094149916b5e5cf649f62e112ebea733b7f7116e6facaf0a64db4199c",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aliens-versus-predator-extinction",
+            "source_edition_id": "aliens-versus-predator-extinction-xbox-usa"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc7za8.png",
+          "sha256": "7ee59af38bc2649c4b51e677596c072e87dffc2e510f1dd9b5034bfbc8b51f7a",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aliens-versus-predator-extinction",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5720,
+            "record_id": 372320,
+            "kind": "screenshot",
+            "image_id": "sc7za8",
+            "game_slug": "aliens-versus-predator-extinction",
+            "alpha_channel": false
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -9150,6 +9839,34 @@
         "game_slug": "mario-kart-world",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-1496792-6ef0d2e8a67d2373ec600d8a68b33908b023a906b1562cce718fa6ba9ac3ec2c",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "mario-kart-world",
+            "source_edition_id": "mario-kart-world-nintendo-switch-2-1-0-0"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/scw2xk.png",
+          "sha256": "4de64f19897c9c3539d516407a1e063ca26027f4ac2b4f9c8e41ac4a7213d615",
+          "width": 1280,
+          "height": 652,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/mario-kart-world",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 338067,
+            "record_id": 1496792,
+            "kind": "screenshot",
+            "image_id": "scw2xk",
+            "game_slug": "mario-kart-world",
+            "alpha_channel": true
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -9335,7 +10052,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-2934-fbd98d2fb5dc906a10b1a020a39912d178a840542d12f2aa5d2988f6696010c4",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aegis-wing",
+            "source_edition_id": "aegis-wing-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/racbywzahyo7kmgp5ydx.png",
+          "sha256": "98ead371ab34c00b83fb2f3f65cae8c4cff3456181762d4ce90c60cf729ac005",
+          "width": 1279,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aegis-wing",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 2601,
+            "record_id": 2934,
+            "kind": "screenshot",
+            "image_id": "racbywzahyo7kmgp5ydx",
+            "game_slug": "aegis-wing"
+          }
+        }
+      ]
     },
     {
       "id": "after-burner-climax-pc-recompilation-sp00nznet-after-burner-climax",
@@ -9391,7 +10135,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-26794-60a4344e310cf264d31df4bd7625552b6b72b69fdef7f3f83329196bf20867cb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "after-burner-climax",
+            "source_edition_id": "after-burner-climax-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/x7xmp7funlbjqe3dwlmi.png",
+          "sha256": "257c4f9a03460326a60e96d1ffa92a59d0f7e8b1cbcac11319032d8f6dbe8586",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/after-burner-climax",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 20085,
+            "record_id": 26794,
+            "kind": "screenshot",
+            "image_id": "x7xmp7funlbjqe3dwlmi",
+            "game_slug": "after-burner-climax"
+          }
+        }
+      ]
     },
     {
       "id": "age-of-empires-ii-definitive-edition-freeage",
@@ -9464,6 +10235,33 @@
         "game_slug": "aggressive-inline",
         "match_kind": "underlying-game"
       },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-151578-72e844ab11b2167b0b77fcd0fe39306cddbd8eb6faf4d101d94f8012e8d85b56",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "aggressive-inline",
+            "source_edition_id": "aggressive-inline-nintendo-gamecube"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/wphbqjlfturbhzguc50g.png",
+          "sha256": "a83e121034f57046e96513d099f667b5147f6db7145d4de58d35c530d75c7e14",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/aggressive-inline",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 3783,
+            "record_id": 151578,
+            "kind": "screenshot",
+            "image_id": "wphbqjlfturbhzguc50g",
+            "game_slug": "aggressive-inline"
+          }
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -40498,6 +41296,33 @@
       },
       "platforms": [
         "windows-x86-64"
+      ],
+      "media": [
+        {
+          "id": "igdb-screenshot-original-26794-60a4344e310cf264d31df4bd7625552b6b72b69fdef7f3f83329196bf20867cb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "after-burner-climax",
+            "source_edition_id": "after-burner-climax-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/x7xmp7funlbjqe3dwlmi.png",
+          "sha256": "257c4f9a03460326a60e96d1ffa92a59d0f7e8b1cbcac11319032d8f6dbe8586",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/after-burner-climax",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 20085,
+            "record_id": 26794,
+            "kind": "screenshot",
+            "image_id": "x7xmp7funlbjqe3dwlmi",
+            "game_slug": "after-burner-climax"
+          }
+        }
       ]
     },
     {
@@ -49934,7 +50759,34 @@
         "match_kind": "underlying-game"
       },
       "platforms": [],
-      "availability": "unknown"
+      "availability": "unknown",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-4456-08e1c1e4d40984025e79d091e784d37297a1e1259ed869ab459a742845a99388",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "40-winks",
+            "source_edition_id": "40-winks-nintendo-64"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/cufobtl7asyomr9ekfz1.png",
+          "sha256": "b6631a569baeda47ef0b0446c110f01e26dd8923250cb637969bf73546b0db86",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/40-winks",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 5568,
+            "record_id": 4456,
+            "kind": "screenshot",
+            "image_id": "cufobtl7asyomr9ekfz1",
+            "game_slug": "40-winks"
+          }
+        }
+      ]
     },
     {
       "id": "drift-city-drift-city-rebuild",
@@ -106379,7 +107231,34 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-10156-27a62e6b11f61be641168ea18313f5c9f89be5cecff4eb66f0c02adb4344d3ab",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "ace-combat-04-shattered-skies",
+            "source_edition_id": "ace-combat-04-ps2-usa-slus-20152"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/lsymgrlhgybtuogkqcdd.png",
+          "sha256": "3c800a510f31c4d96ccae6a41280453e34193017c3428ae6196fde9ec71f9d9c",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/ace-combat-04-shattered-skies",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 9763,
+            "record_id": 10156,
+            "kind": "screenshot",
+            "image_id": "lsymgrlhgybtuogkqcdd",
+            "game_slug": "ace-combat-04-shattered-skies"
+          }
+        }
+      ]
     },
     {
       "id": "previouslevelgames-recharged",
@@ -129458,7 +130337,35 @@
             ]
           }
         ]
-      }
+      },
+      "media": [
+        {
+          "id": "igdb-screenshot-original-577764-ea2ee975cb6c82d447ee4bc55340afc1042825a9942b793bfa41ece67edcefdb",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "3-on-3-nhl-arcade",
+            "source_edition_id": "3-on-3-nhl-arcade-xbox-360"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sccdt0.png",
+          "sha256": "dbab14dbd902cb7477c3e18a3aa9a5d5bba07c79fc0b928acf6d065ba18c9865",
+          "width": 1280,
+          "height": 719,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/3-on-3-nhl-arcade",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 21258,
+            "record_id": 577764,
+            "kind": "screenshot",
+            "image_id": "sccdt0",
+            "game_slug": "3-on-3-nhl-arcade",
+            "alpha_channel": false
+          }
+        }
+      ]
     },
     {
       "id": "starwars-renegadesquadron-pc-gtteancum-star-wars-battlefront-renegade-squadron",

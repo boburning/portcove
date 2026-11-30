@@ -28,6 +28,34 @@
       "image_sha256": "8ddf87ad170cec3ba09ac6d675c18f0903ed9b791d1a75a6f524d57168084a84",
       "game_slug": "dave-mirra-freestyle-bmx",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1035386-d1a190b4be6308c942ded09170f600d6dffca0876c249497260d6c8901384f5a",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "dave-mirra-freestyle-bmx",
+          "source_edition_id": "dave-mirra-freestyle-bmx-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scm6wq.png",
+        "sha256": "6ddb527a5cff84279e266746332bc481e246f2eecb0199439873003a5ba387db",
+        "width": 787,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/dave-mirra-freestyle-bmx",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 26012,
+          "record_id": 1035386,
+          "kind": "screenshot",
+          "image_id": "scm6wq",
+          "game_slug": "dave-mirra-freestyle-bmx",
+          "alpha_channel": true
+        }
+      }
+    ]
   }
 }

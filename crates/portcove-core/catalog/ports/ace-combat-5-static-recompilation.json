@@ -63,6 +63,34 @@
         }
       ]
     },
-    "original_game_title": "Ace Combat 5: The Unsung War"
+    "original_game_title": "Ace Combat 5: The Unsung War",
+    "media": [
+      {
+        "id": "igdb-screenshot-original-276765-85a3dd563be92df8068b660b705f3066fb2a762dfc79dc0a40afe317639348eb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-5-the-unsung-war",
+          "source_edition_id": "ace-combat-5-playstation-2-usa-slus20851"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5xjx.png",
+        "sha256": "1a4c57cedc3f53a0392b0feb58f0fae18212837bb37949d5ff4423cf454a6a7a",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-5-the-unsung-war",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 14753,
+          "record_id": 276765,
+          "kind": "screenshot",
+          "image_id": "sc5xjx",
+          "game_slug": "ace-combat-5-the-unsung-war",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

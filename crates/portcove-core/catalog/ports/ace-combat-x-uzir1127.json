@@ -30,6 +30,34 @@
       "image_sha256": "affe730da2d39118160f0ced75be6bd7cd6b91a364495a7ec1fab2d69afe6a83",
       "game_slug": "ace-combat-x-skies-of-deception",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-276771-4d472cef0e8ece4a1ccc01bae1cd5a557624eecda9844e55666d5ab2861b76b2",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-x-skies-of-deception",
+          "source_edition_id": "ace-combat-x-skies-of-deception-playstation-portable"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5xk3.png",
+        "sha256": "f9199a269cd1291cb87e3df833bb2c676bb69cf2350ed7f9125391be9d70684e",
+        "width": 1271,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-x-skies-of-deception",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 14755,
+          "record_id": 276771,
+          "kind": "screenshot",
+          "image_id": "sc5xk3",
+          "game_slug": "ace-combat-x-skies-of-deception",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

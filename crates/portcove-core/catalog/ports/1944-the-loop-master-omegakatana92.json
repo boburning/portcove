@@ -30,6 +30,33 @@
       "image_sha256": "579ee10f2150de3901bd31cc14315637d91de1ad1b204b0f68d4ff66621571cb",
       "game_slug": "1944-the-loop-master",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-4956-b168691626687652ef62ae313652ca96315caded48ac40f06c194089e0dea1fb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "1944-the-loop-master",
+          "source_edition_id": "1944-the-loop-master-cps2-europe-000620"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/eonuscix1myihs20blp7.png",
+        "sha256": "b98f8657cb6596d866bc6f735852f5f02f03baf2af17ba776f6256c9ada0e6c3",
+        "width": 1234,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/1944-the-loop-master",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 6079,
+          "record_id": 4956,
+          "kind": "screenshot",
+          "image_id": "eonuscix1myihs20blp7",
+          "game_slug": "1944-the-loop-master"
+        }
+      }
+    ]
   }
 }
