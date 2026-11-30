@@ -532,6 +532,25 @@ export function renewalDue(site: string | null, now: Date, hours: number) {
   return at - now.getTime() < hours * 60 * 60 * 1000;
 }
 
+/** When the prior publication was planned, derived from its timestamp
+ * expiry (`plan` sets it to the planning time plus one day minus `margin`);
+ * null without a prior timestamp. */
+export function publishedAt(site: string | null) {
+  if (!site || !existsSync(path.join(site, "metadata", "timestamp.json"))) return null;
+  const timestamp = readJson(path.join(site, "metadata", "timestamp.json"));
+  const expires =
+    isRecord(timestamp) && isRecord(timestamp.signed) ? timestamp.signed.expires : undefined;
+  const at = typeof expires === "string" ? Date.parse(expires) : Number.NaN;
+  if (!Number.isFinite(at)) throw new Error("prior catalog timestamp expiry is malformed");
+  return at - day + margin;
+}
+
+/** A scheduled game-media receipt completed after the prior publication was
+ * planned, so that publication could not have consumed it. */
+export function scheduledMediaPending(published: number | null, completed: number | null) {
+  return published !== null && completed !== null && completed > published;
+}
+
 /** The newest first-parent `main` commit whose newest `CI` push run succeeded. */
 export function newestGreen(history: readonly string[], conclusion: (sha: string) => string) {
   return history.find((sha) => conclusion(sha) === "success") ?? null;
@@ -716,6 +735,21 @@ async function main(argv: string[]) {
     console.log(
       String(sameStaticPublicationTargets(bundleTargets(flag(args, "bundle")), published)),
     );
+  } else if (command === "media-pending") {
+    // A failed inventory read never blocks or forces a publication; the
+    // twice-daily renewal still consumes the receipt.
+    const site = flag(args, "prior");
+    const published = publishedAt(site === "none" ? null : site);
+    let completed: number | null = null;
+    try {
+      const { scheduledGameMediaCompletedAt } = await import("./listing-artwork-observation.mts");
+      completed = await scheduledGameMediaCompletedAt();
+    } catch (error) {
+      console.error(
+        `::warning::scheduled media receipt inventory unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "read failed"}`,
+      );
+    }
+    console.log(String(scheduledMediaPending(published, completed)));
   } else if (command === "renewal-due") {
     const site = flag(args, "prior");
     console.log(
@@ -732,7 +766,7 @@ async function main(argv: string[]) {
     console.log(treeDigest(path.resolve(flag(args, "dir"))));
   } else {
     throw new Error(
-      "usage: catalog-publish.mts green-main|prepare|unchanged|renewal-due|sign-config|write-key|assembly-config|site-history-config|tree-digest",
+      "usage: catalog-publish.mts green-main|prepare|unchanged|media-pending|renewal-due|sign-config|write-key|assembly-config|site-history-config|tree-digest",
     );
   }
 }

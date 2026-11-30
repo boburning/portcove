@@ -25,6 +25,8 @@ import {
   newestGreen,
   planPublication,
   priorVersions,
+  publishedAt,
+  scheduledMediaPending,
   publishedTargets,
   renewalDue,
   sameTargets,
@@ -827,6 +829,27 @@ void test("configs bind one plan, a fresh generation time and only the role's ow
     signed_roles: "roles",
     output: "repository",
   });
+});
+
+void test("a scheduled media receipt newer than the prior publication is a publish input", (t) => {
+  const dir = temp(t);
+  const planned = new Date("2026-11-30T16:53:00.000Z");
+  // The publication time is recovered exactly from the timestamp a plan signs.
+  put(dir, "metadata/timestamp.json", {
+    signed: { expires: planPublication(null, planned).expires.timestamp },
+  });
+  assert.equal(publishedAt(dir), planned.getTime());
+  assert.equal(publishedAt(null), null);
+  assert.equal(publishedAt(path.join(dir, "absent")), null);
+  const completed = Date.parse("2026-11-30T17:20:00.000Z");
+  // A receipt the prior publication could not have consumed publishes once;
+  // the next publication is planned after it and stops the repeat.
+  assert.equal(scheduledMediaPending(publishedAt(dir), completed), true);
+  assert.equal(scheduledMediaPending(Date.parse("2026-11-30T17:31:00.000Z"), completed), false);
+  assert.equal(scheduledMediaPending(publishedAt(dir), null), false);
+  assert.equal(scheduledMediaPending(null, completed), false);
+  put(dir, "metadata/timestamp.json", { signed: {} });
+  assert.throws(() => publishedAt(dir), /expiry is malformed/u);
 });
 
 void test("a CI-triggered run also renews a timestamp that expires within the window", (t) => {

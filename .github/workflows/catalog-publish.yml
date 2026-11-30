@@ -218,7 +218,10 @@ jobs:
             conditional=true; hours=20
           fi
           due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours "$hours")
-          if [ "$conditional" = true ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ]; then
+          # A scheduled game-media receipt newer than the prior publication is a
+          # publish input too, so new artwork does not wait for the renewal.
+          media=$(node scripts/catalog-publish.mts media-pending --prior "$PRIOR")
+          if [ "$conditional" = true ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ] && [ "$media" = false ]; then
             echo "The published catalog already serves this bundle."; echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
