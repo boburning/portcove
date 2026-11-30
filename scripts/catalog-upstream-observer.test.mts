@@ -57,7 +57,7 @@ import {
   reusableProviderObservation,
   validateObserverConfig,
 } from "./upstream-observer.mts";
-import { config, release } from "./fixtures/upstream-observation-fixtures.mts";
+import { asset, config, release } from "./fixtures/upstream-observation-fixtures.mts";
 import {
   collectObserverSnapshot,
   publishObserverSnapshot,
@@ -3491,7 +3491,19 @@ void test("operational coordinator isolates handoff files, preserves failure not
     inspectCatalog: async () =>
       new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
     now: h.options.now!,
-    observer: { fetch: h.options.fetch!, sleep: h.options.sleep! },
+    observer: {
+      fetch: async (
+        url: string,
+        init: Parameters<NonNullable<CatalogObservationOptions["fetch"]>>[1],
+      ) => {
+        const response = await h.options.fetch!(url, init);
+        if (new URL(url).pathname !== "/repos/owner/shared") return response;
+        const body: unknown = await response.json();
+        assert.ok(isRecord(body));
+        return Response.json({ ...body, full_name: "Owner/SHARED" }, { headers: response.headers });
+      },
+      sleep: h.options.sleep!,
+    },
     project: async (
       _cli: string,
       config: Parameters<typeof h.options.load>[0],
@@ -3501,7 +3513,7 @@ void test("operational coordinator isolates handoff files, preserves failure not
     repositoryMetadata: async (repository: string) => {
       const body = {
         id: repository === "owner/shared" ? 7 : 8,
-        full_name: repository,
+        full_name: repository === "owner/shared" ? "Owner/SHARED" : repository,
         archived: false,
       };
       return {
@@ -5589,7 +5601,15 @@ void test("descriptive projection retains asset identity without manufacturing p
   const { projectListingObservation, listingDeclarationHash } =
     await import("./listing-upstream-observation.mts");
   const h = harness();
-  await advanceCatalogObservations(h.input, null, h.options);
+  const providerUrl =
+    "https://github.com/Owner/SHARED/releases/download/v1.0.0/fixture-2-windows.zip";
+  await advanceCatalogObservations(h.input, null, {
+    ...h.options,
+    fetch: (url, options) =>
+      new URL(url).pathname === "/repos/owner/shared/releases/1/assets"
+        ? Promise.resolve(Response.json([{ ...asset(), browser_download_url: providerUrl }]))
+        : h.options.fetch!(url, options),
+  });
   const observed = h.exported.find((entry) => entry[0].repository === "owner/shared")![2].report
     .observation! as ProviderObservation;
   const listing = {
@@ -5604,6 +5624,11 @@ void test("descriptive projection retains asset identity without manufacturing p
   assert.equal(report.listing_update.availability, "unknown");
   assert.equal(report.listing_update.upstream_observation.status, "complete");
   assert.equal(report.listing_update.upstream_observation.facts_sha256, observed.facts_sha256);
+  const observedAsset = observed.facts.releases.flatMap((release) => release.assets)[0];
+  assert.equal(observedAsset?.browser_download_url, providerUrl);
+  assert.partialDeepStrictEqual(report.listing_update.upstream_observation.releases, [
+    { assets: [{ url: providerUrl.replace("Owner/SHARED", "owner/shared") }] },
+  ]);
   assert.equal(
     listingDeclarationHash(report.listing_update),
     listingDeclarationHash(listing),
@@ -5703,7 +5728,7 @@ void test("descriptive release windows and pin reconsideration are bounded obser
   assert.ok(!listingObservationReleaseIds(invalid).includes(invalid.facts.releases[0]!.id));
 });
 
-void test("only compatible listing-only repositories keep the shipped v2 projection binding", async () => {
+void test("the revised listing projection earns completion under its exact fingerprint", async () => {
   const { listingDeclarationHash } = await import("./listing-upstream-observation.mts");
   const whole = { id: "ordinary", project_url: "https://github.com/owner/shared" };
   const namespaced = {
@@ -5723,17 +5748,26 @@ void test("only compatible listing-only repositories keep the shipped v2 project
   });
   const v2 = "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
   const v3 = "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
-  assert.equal(resolver([whole]), observationHash([expectedListing(whole, v2)]));
-  assert.equal(resolver([namespaced]), observationHash([expectedListing(namespaced, v3)]));
+  const updatedPolicy = "ee273bd816089be2ad31974701c55e7a50a7c0caf87bec0e3de5090af4ac5a8f";
+  assert.notEqual(resolver([whole]), observationHash([expectedListing(whole, v2)]));
+  assert.notEqual(resolver([namespaced]), observationHash([expectedListing(namespaced, v3)]));
+  assert.equal(resolver([whole]), observationHash([expectedListing(whole, updatedPolicy)]));
+  assert.equal(
+    resolver([namespaced]),
+    observationHash([expectedListing(namespaced, updatedPolicy)]),
+  );
   assert.equal(
     resolver([namespaced, whole]),
-    observationHash([expectedListing(whole, v3), expectedListing(namespaced, v3)]),
+    observationHash([
+      expectedListing(whole, updatedPolicy),
+      expectedListing(namespaced, updatedPolicy),
+    ]),
   );
   assert.equal(
     resolver([whole], [managed]),
     observationHash([
       { id: managed.id, definition_sha256: observationHash(managed) },
-      expectedListing(whole, v3),
+      expectedListing(whole, updatedPolicy),
     ]),
   );
   const updated = { ...whole, name: "Updated reviewed listing" };

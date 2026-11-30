@@ -46,6 +46,7 @@ import {
   boundedProviderRetryTime,
   ObservationFailure,
   validateObserverConfig,
+  githubRepositoryMatches,
 } from "./upstream-observer.mts";
 import type { ObserverConfig } from "./upstream-observer.mts";
 import { observedHealthRepositoryIdentity } from "./upstream-health-monitor.mts";
@@ -574,7 +575,7 @@ export async function runCatalogUpstreams(
             !isRecord(response.body) ||
             !Number.isSafeInteger(response.body.id) ||
             Number(response.body.id) <= 0 ||
-            response.body.full_name !== source.repository ||
+            !githubRepositoryMatches(response.body.full_name, source.repository) ||
             typeof response.body.archived !== "boolean"
           )
             throw new ObservationFailure(

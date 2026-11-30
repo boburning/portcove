@@ -967,7 +967,6 @@ function compatibleObservation(observation: Record<string, unknown>) {
       if (
         !isRecord(release) ||
         typeof release.version !== "string" ||
-        !release.version.includes("/") ||
         !Array.isArray(release.assets)
       )
         return release;

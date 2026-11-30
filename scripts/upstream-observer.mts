@@ -509,10 +509,21 @@ function timestamp(value: unknown, label: string, nullable = false) {
   return value;
 }
 
+/** GitHub owner and repository names are ASCII and case-insensitive. Tags and filenames are not. */
+export function githubRepositoryMatches(observed: unknown, repository: string) {
+  return (
+    typeof observed === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/u.test(observed) &&
+    observed.toLowerCase() === repository.toLowerCase()
+  );
+}
+
 function downloadUrl(value: unknown, config: { repository: string }, tag: string, name: string) {
   const observed = textFact(value, "asset URL", 4096);
   const url = new URL(observed);
-  const prefix = `/${config.repository}/releases/download/`;
+  const repoEnd = config.repository.length + 1;
+  const path = url.pathname.slice(repoEnd);
+  const prefix = "/releases/download/";
   const filename = encodeURIComponent(name);
   const encodedPath = `${prefix}${encodeURIComponent(tag)}/${filename}`;
   const tagSegments = tag.split("/");
@@ -520,30 +531,39 @@ function downloadUrl(value: unknown, config: { repository: string }, tag: string
   const matchingSegmentedTag =
     tagSegments.length > 1 &&
     tagSegments.every((segment) => segment !== "" && segment !== "." && segment !== "..") &&
-    url.pathname === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
+    path === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
   requireFact(
     url.origin === "https://github.com" &&
       !url.username &&
       !url.password &&
-      !url.search &&
-      !url.hash &&
-      (url.pathname === encodedPath || matchingSegmentedTag),
+      !observed.includes("?") &&
+      !observed.includes("#") &&
+      githubRepositoryMatches(url.pathname.slice(1, repoEnd), config.repository) &&
+      (path === encodedPath || matchingSegmentedTag),
     "asset-scope",
     "asset URL does not match the configured repository, tag and filename",
   );
-  return { observed, encoded: `${url.origin}${encodedPath}` };
+  const declaredRoot = `${url.origin}/${config.repository}`;
+  return {
+    observed,
+    // A plain link changes only its literal repository spelling. Preserve other
+    // input spellings for the existing Core boundary.
+    declared: observed === `${url.origin}${url.pathname}` ? `${declaredRoot}${path}` : observed,
+    encoded: `${declaredRoot}${encodedPath}`,
+  };
 }
 
-/** Older descriptive readers require one exact encoded tag segment. */
+/** Keep the declared GitHub spelling. Signed delivery also requires an encoded tag segment. */
 export function compatibleGithubListingAssetUrl(
   value: string,
   repository: string,
   tag: string,
   name: string,
+  form: "declared" | "encoded" = "encoded",
 ) {
-  if (!tag.includes("/")) return value;
   try {
-    return downloadUrl(value, { repository }, tag, name).encoded;
+    const links = downloadUrl(value, { repository }, tag, name);
+    return form === "encoded" && tag.includes("/") ? links.encoded : links.declared;
   } catch (error) {
     // Leave an invalid observation to the existing Core verification boundary.
     if (
@@ -802,14 +822,14 @@ export function repositoryFact(
   requireFact(
     isRecord(repository) &&
       repository.id === config.repository_id &&
-      repository.full_name === config.repository &&
+      githubRepositoryMatches(repository.full_name, config.repository) &&
       typeof repository.archived === "boolean",
     "repository-identity",
     "configured repository identity changed",
   );
   return {
     id: repository.id,
-    full_name: repository.full_name,
+    full_name: config.repository,
     archived: repository.archived,
   };
 }
@@ -999,10 +1019,8 @@ export function validateGithubPinMetadata(
 
 function nextPage(link: string, pathname: string, page: number, config: ObserverConfig) {
   if (!link) return false;
-  const paths = [
-    pathname,
-    pathname.replace(`/repos/${config.repository}`, `/repositories/${config.repository_id}`),
-  ];
+  const namedRoot = `/repos/${config.repository}`;
+  const numericPath = pathname.replace(namedRoot, `/repositories/${config.repository_id}`);
   const relations = new Set();
   for (const part of link.split(",")) {
     const match = part.trim().match(/^<([^>]+)>; rel="(next|prev|first|last)"$/);
@@ -1019,7 +1037,14 @@ function nextPage(link: string, pathname: string, page: number, config: Observer
         !url.username &&
         !url.password &&
         !url.hash &&
-        paths.includes(url.pathname) &&
+        (url.pathname === numericPath ||
+          (pathname.startsWith(namedRoot) &&
+            url.pathname.startsWith("/repos/") &&
+            githubRepositoryMatches(
+              url.pathname.slice("/repos/".length, namedRoot.length),
+              config.repository,
+            ) &&
+            url.pathname.slice(namedRoot.length) === pathname.slice(namedRoot.length))) &&
         url.searchParams.get("per_page") === "100" &&
         [...url.searchParams.keys()].length === 2 &&
         Number.isInteger(number) &&

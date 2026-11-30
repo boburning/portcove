@@ -4003,7 +4003,7 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
   const raw = `${root}/download/${tag}/${name}`;
   const encoded = `${root}/download/${encodeURIComponent(tag)}/${name}`;
   const listing = { format_version: 11, listings: [fixtureListing] };
-  const deliver = (url: string) =>
+  const deliver = (url: string, version = tag) =>
     projectListingDelivery(
       listing,
       [
@@ -4014,8 +4014,8 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
             releases: [
               {
                 ...release,
-                version: tag,
-                release_url: `${root}/tag/${encodeURIComponent(tag)}`,
+                version,
+                release_url: `${root}/tag/${encodeURIComponent(version)}`,
                 assets: [{ ...asset, url }],
               },
             ],
@@ -4026,6 +4026,15 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
     );
   const result = deliver(raw);
   assert.deepEqual(result.bytes, deliver(encoded).bytes);
+  const plain = `${root}/download/v1.0/${name}`;
+  assert.deepEqual(
+    deliver(plain.replace("owner/game", "Owner/GAME"), "v1.0").bytes,
+    deliver(plain, "v1.0").bytes,
+  );
+  for (const suffix of ["?", "#"]) {
+    const invalid = plain.replace("owner/game", "Owner/GAME") + suffix;
+    assert.ok(deliver(invalid, "v1.0").bytes.toString().includes(invalid));
+  }
   const directory = fixtureRecord(fixtureRecord(JSON.parse(result.bytes.toString())).directory);
   const published = requiredFixture(fixtureRecords(directory.listings)[0]);
   const publishedObservation = fixtureRecord(published.upstream_observation);

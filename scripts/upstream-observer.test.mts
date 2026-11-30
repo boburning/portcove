@@ -970,11 +970,31 @@ void test("traverses complete asset pagination and rejects partial, repeated or 
   const next = `${root}/releases/1/assets?per_page=100&page=2`;
   server.replies.set(page, {
     body: Array.from({ length: 100 }, (_, index) => asset(index + 1)),
-    link: `<${next}>; rel="next"`,
+    link: `<${next.replace(config.repository, config.repository.toLowerCase())}>; rel="next"`,
   });
-  server.replies.set(next, { body: [asset(101)] });
+  const download = asset(101);
+  const mixedCase = {
+    ...download,
+    browser_download_url: download.browser_download_url.replace(
+      config.repository,
+      config.repository.toLowerCase(),
+    ),
+  };
+  server.replies.set(next, { body: [mixedCase] });
   const complete = await observeUpstream(config, { fetch: server.fetch });
   assert.equal(requiredFixture(complete.observation.facts.releases[0]).assets.length, 101);
+  assert.throws(
+    () =>
+      assetFact(
+        {
+          ...mixedCase,
+          browser_download_url: mixedCase.browser_download_url.replace("v1.0.0", "V1.0.0"),
+        },
+        config,
+        "v1.0.0",
+      ),
+    (error: unknown) => error instanceof ObservationFailure && error.rule === "asset-scope",
+  );
   server.replies.get(next).body = [asset(1)];
   await assert.rejects(
     observeUpstream(config, { fetch: server.fetch }),
@@ -984,6 +1004,12 @@ void test("traverses complete asset pagination and rejects partial, repeated or 
   await assert.rejects(
     observeUpstream(config, { fetch: server.fetch }),
     /nonterminal page is incomplete/,
+  );
+  server.replies.get(page).link =
+    `<${next.replace(config.repository, "other/project")}>; rel="next"`;
+  await assert.rejects(
+    observeUpstream(config, { fetch: server.fetch }),
+    /escaped its configured collection/,
   );
   server.replies.get(page).link =
     '<https://foreign.invalid/private?per_page=100&page=2>; rel="next"';
