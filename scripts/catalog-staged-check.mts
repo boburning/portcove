@@ -211,6 +211,11 @@ export function checkStagedCatalog(cwd = root) {
       "Indexed listing projection is stale; generate and stage matching listing bytes",
     );
   const registrationBlob = blobs.get(catalogGeneratedRegistration);
+  // The generator always writes the table; a staged deletion is not a source edit.
+  if (registrationBlob === undefined && changed.includes(catalogGeneratedRegistration))
+    throw new Error(
+      "Indexed generated registration table was removed; generate and stage it again",
+    );
   if (
     registrationBlob !== undefined &&
     serializeEnrollmentTable(enrollmentTable(assembled.generation)) !==

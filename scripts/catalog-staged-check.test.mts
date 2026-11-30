@@ -292,7 +292,20 @@ void test("the repository catalog with generated registrations passes the staged
     );
     git(root, "add", ".");
     assert.deepEqual(checkStagedCatalog(root), { checked: true });
-    // A hand-edited registration table is compared with its staged sources.
+    git(
+      root,
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "catalog",
+    );
+    // Staged alone, a hand-edited registration table still starts the check
+    // and is compared with the committed sources it derives from.
     const registration = path.join(root, catalogGeneratedRegistration);
     const committed = readFileSync(registration, "utf8");
     writeFileSync(registration, committed.replace(/\n$/u, " \n"));
@@ -300,7 +313,15 @@ void test("the repository catalog with generated registrations passes the staged
     assert.throws(() => checkStagedCatalog(root), /Indexed generated registration table is stale/);
     writeFileSync(registration, committed);
     git(root, "add", catalogGeneratedRegistration);
-    assert.deepEqual(checkStagedCatalog(root), { checked: true });
+    // Restored to the committed bytes, nothing catalog-related is staged.
+    assert.deepEqual(checkStagedCatalog(root), { checked: false });
+    // A staged deletion of the table is refused, as `generate-catalog --check` would.
+    git(root, "rm", "-q", "--cached", catalogGeneratedRegistration);
+    assert.throws(
+      () => checkStagedCatalog(root),
+      /Indexed generated registration table was removed/,
+    );
+    git(root, "add", catalogGeneratedRegistration);
     // Without the staged facts table the generated listings cannot assemble.
     git(root, "rm", "-q", "--cached", catalogPackageFactsInput);
     assert.throws(() => checkStagedCatalog(root), /Indexed embedded catalog is stale/);
