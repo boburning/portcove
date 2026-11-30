@@ -749,6 +749,7 @@ void test("scheduled listing preview resumes retained release evidence and binds
   const sourceOnlyLeads: LeadState = {
     ...leads,
     records: {
+      "4": lead(4, { external_lists: ["quiver"], release_hint: withoutAssets }),
       "5": leads.records["5"]!,
       "6": lead(6, {
         search_families: ["libultraship", "n64recomp"],
@@ -756,7 +757,7 @@ void test("scheduled listing preview resumes retained release evidence and binds
       }),
       "7": lead(7, { status: "researched", manifest, release_hint: withoutAssets }),
       "8": lead(8, { external_lists: ["quiver"], release_hint: withoutAssets }),
-      "9": lead(9, { release_hint: withoutAssets }),
+      "9": lead(9, { external_lists: ["quiver"], release_hint: withoutAssets }),
       "10": lead(10, { manifest, release_hint: withoutAssets }),
       "11": lead(11, { status: "held", manifest, release_hint: withoutAssets }),
       "12": lead(12, { search_families: ["source-port-topic"], release_hint: withoutAssets }),
@@ -776,10 +777,15 @@ void test("scheduled listing preview resumes retained release evidence and binds
   );
   assert.deepEqual(
     sourceOnlyPreview.handoff.candidates.map(({ id }) => id),
-    ["github-5", "github-7", "github-8", "github-12"],
+    ["github-4", "github-5", "github-8", "github-7", "github-9", "github-12"],
   );
-  const [withPackage, withManifest, withCurated, withTopic] =
+  const [cursorStart, withPackage, withCurated, withManifest, , withTopic] =
     sourceOnlyPreview.receipt.evidence.map(({ input }) => input);
+  assert.equal(cursorStart?.repository_id, sourceOnlyRound.first_id);
+  assert.deepEqual(
+    sourceOnlyPreview.handoff.candidates.map(({ evidence_sha256 }) => evidence_sha256),
+    sourceOnlyPreview.receipt.evidence.map(({ sha256: digest }) => digest),
+  );
   assert.ok(withPackage?.desktop_asset_hint);
   assert.ok(withManifest && !withManifest.desktop_asset_hint);
   assert.ok(withCurated && !withCurated.desktop_asset_hint);
@@ -805,8 +811,8 @@ void test("scheduled listing preview resumes retained release evidence and binds
     "source",
     () => undefined,
   );
-  assert.equal(subsequent.handoff.candidates[2]?.id, "github-8");
-  assert.equal(subsequent.receipt.evidence[2]?.input.desktop_asset_hint, true);
+  assert.equal(subsequent.handoff.candidates[4]?.id, "github-8");
+  assert.equal(subsequent.receipt.evidence[4]?.input.desktop_asset_hint, true);
 
   const first = nextListingPreviewRound(leads, undefined, start, covered);
   assert.ok(first);
@@ -867,11 +873,11 @@ void test("scheduled listing preview resumes retained release evidence and binds
   assert.deepEqual(parseWorkerState(memory.state()).listing_preview_round, first);
   memory.leads.set(1, leads.records["1"]);
   memory.leads.set(20, leads.records["20"]);
-  assert.deepEqual(await runPreview("2026-11-02T00:00:00Z"), [7, 8, 11]);
+  assert.deepEqual(await runPreview("2026-11-02T00:00:00Z"), [7, 11, 8]);
   assert.equal(parseWorkerState(memory.state()).listing_preview_round?.through_id, 11);
   assert.deepEqual(await runPreview("2026-11-03T00:00:00Z"), [8, 11]);
   assert.deepEqual(await runPreview("2026-11-04T00:00:00Z"), [11]);
-  assert.deepEqual(await runPreview("2026-11-05T00:00:00Z"), [1, 5, 7, 8, 11, 20]);
+  assert.deepEqual(await runPreview("2026-11-05T00:00:00Z"), [1, 5, 8, 7, 11, 20]);
 });
 
 void test(

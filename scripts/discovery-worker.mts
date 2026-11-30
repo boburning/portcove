@@ -940,7 +940,23 @@ export function scheduledListingPreview(
         : [];
     })
     .sort((a, b) => a.repository_id - b.repository_id);
-  const evidence = observed.map((input) => ({ input, sha256: sha256(input) }));
+  // The round advances past its lowest ID, so always prepare that candidate first.
+  // Share the rest of the deadline between direct upstream signals and curated leads.
+  const [first, ...remaining] = observed;
+  const direct: ListingPreviewInput[] = [];
+  const curated: ListingPreviewInput[] = [];
+  for (const input of remaining) {
+    if (!input.desktop_asset_hint && input.scope.kind === "curated-source") curated.push(input);
+    else direct.push(input);
+  }
+  const ordered = first ? [first] : [];
+  for (let index = 0; index < Math.max(direct.length, curated.length); index++) {
+    const directInput = direct[index];
+    const curatedInput = curated[index];
+    if (directInput) ordered.push(directInput);
+    if (curatedInput) ordered.push(curatedInput);
+  }
+  const evidence = ordered.map((input) => ({ input, sha256: sha256(input) }));
   return {
     handoff: {
       format: "portcove-discovery-listing-handoff",
