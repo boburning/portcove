@@ -39,6 +39,7 @@ import {
 import { checkedAuthoredPort, readCatalogSource } from "./catalog-authoring.mts";
 import { observationHash } from "./upstream-observer.mts";
 import { lineageDecisionDigest } from "./upstream-lineage.mts";
+import { listingProviderIdentity, listingTagNamespace } from "./listing-upstream-observation.mts";
 import { encodeCompactListing } from "./listing-directory-carrier.mts";
 import { isRecord } from "./runtime-values.mts";
 import { createIgdbInspector } from "./inspect-igdb-artwork.mts";
@@ -2735,11 +2736,12 @@ void test("shared cover proposals bind exact authored scope to the signed donor"
   }
 });
 
-void test("a verified listing relocation retains its accepted cover", async () => {
+void test("a verified listing relocation moves its own release feed and retains its cover", async () => {
   const f = fixture();
   try {
     const source = copiedCatalog(join(f.root, "source"));
     const renamed = "https://github.com/example/renamed-fixture";
+    const feedPath = "/releases/tag/android%2Fv1";
     const artwork = {
       game_id: 70,
       cover_id: 71,
@@ -2756,14 +2758,15 @@ void test("a verified listing relocation retains its accepted cover", async () =
         name: "Selected port",
         summary: "Selected fixture.",
         project_url: project,
+        release_url: project + feedPath,
         original_game_title: "Selected original",
         artwork,
       },
     };
     writeFileSync(join(source, "ports", "relocation-fixture.json"), JSON.stringify(previous));
     const repository = { host: "github.com", id: "123" };
-    const from = { project_url: project, repository };
-    const to = { project_url: renamed, repository };
+    const from = { project_url: project.replace("/fixture", "/Fixture") + "/", repository };
+    const to = { project_url: renamed + "/", repository };
     const lineage = { format_version: 1, target_key: "selected-original", origin: from };
     const decision = {
       from,
@@ -2793,14 +2796,41 @@ void test("a verified listing relocation retains its accepted cover", async () =
       },
     };
     const facts = (id: number) => ({
-      fetcher: f.fetcher(() =>
-        json({ ...metadata, id, full_name: "example/renamed-fixture", private: false }),
-      ),
+      fetcher: f.fetcher((url) => {
+        if (url.endsWith("/repos/example/renamed-fixture"))
+          return json({ ...metadata, id, full_name: "example/renamed-fixture", private: false });
+        if (url.endsWith("/repos/example/distribution"))
+          return json({ id: 789, full_name: "example/distribution", private: false });
+        const inspected = "https://github.com/example/distribution/releases";
+        if (url.endsWith("/repositories/789/releases/tags/inspected%2Ftag"))
+          return json({
+            id: 801,
+            draft: false,
+            tag_name: "inspected/tag",
+            html_url: inspected + "/tag/inspected%2Ftag",
+          });
+        if (url.includes("/repositories/789/releases/801/assets?"))
+          return json([
+            {
+              id: 802,
+              name: "setup.exe",
+              size: 123,
+              browser_download_url: inspected + "/download/inspected%2Ftag/setup.exe",
+            },
+          ]);
+        if (
+          url.includes("/repositories/123/releases?") ||
+          url.includes("/repositories/789/releases?")
+        )
+          return json([]);
+        return assert.fail(`Unexpected request ${url}`);
+      }),
     });
     const options = {
       catalogRoot: source,
       outputDirectory: join(f.root, "renamed"),
       record,
+      route: "download" as const,
       facts: facts(123),
       artwork: { inspectGame: () => [] },
     };
@@ -2810,6 +2840,13 @@ void test("a verified listing relocation retains its accepted cover", async () =
     );
     assert.deepEqual(accepted.listing.artwork, artwork);
     assert.equal(accepted.listing.project_url, renamed);
+    assert.equal(accepted.listing.release_url, renamed + feedPath);
+    assert.deepEqual(listingProviderIdentity(accepted.listing), {
+      provider: "github",
+      repository: "example/renamed-fixture",
+    });
+    assert.equal(listingTagNamespace(accepted.listing), "android/");
+    assert.ok(f.requests.some((url) => url.includes("/repositories/123/releases?")));
     assert.equal(report.operational_changed, false);
     await assert.rejects(
       preparePort({ ...options, facts: facts(456) }),
@@ -2827,6 +2864,20 @@ void test("a verified listing relocation retains its accepted cover", async () =
       JSON.parse(readFileSync(changedGame.files.records[0]!.path, "utf8")),
     );
     assert.equal(changed.listing.artwork, undefined);
+    const separateFeed = "https://github.com/example/distribution/releases/tag/stable%2Fkeep";
+    const { report: separate } = await preparePort({
+      ...options,
+      outputDirectory: join(f.root, "separate-feed"),
+      releaseTag: "inspected/tag",
+      record: { ...record, listing: { ...record.listing, release_url: separateFeed } },
+    });
+    const retained = checkedAuthoredPort(
+      JSON.parse(readFileSync(separate.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(retained.listing.release_url, separateFeed);
+    assert.ok(
+      f.requests.some((url) => url.endsWith("/repositories/789/releases/tags/inspected%2Ftag")),
+    );
   } finally {
     f.clean();
   }
