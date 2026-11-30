@@ -63616,7 +63616,24 @@
         "evidence_urls": [
           "https://github.com/mathewdouglas/Project-Tourline-5"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-5-playstation-3-bcus98114-disc-2-00-update-1-04",
+            "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, disc 2.00 with on-disc update 1.04)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/mathewdouglas/Project-Tourline-5/blob/b56bb98888bb0f3caf0d0deffd35a03c8ca2873a/README.md#L20-L30"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bcus98114-update-2-11",
+            "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, experimental update 2.11)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/mathewdouglas/Project-Tourline-5/blob/b56bb98888bb0f3caf0d0deffd35a03c8ca2873a/docs/setup-v211.md#L1-L16"
+            ]
+          }
+        ]
       },
       "original_game_title": "Gran Turismo 5",
       "artwork": {
@@ -63643,7 +63660,17 @@
         "evidence_urls": [
           "https://github.com/mathewdouglas/Tourline-Prologue"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-5-prologue-playstation-3-bcus98158-v3-00",
+            "title": "Gran Turismo 5 Prologue (PlayStation 3, North America BCUS98158, disc 3.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/mathewdouglas/Tourline-Prologue/blob/7d0ab12d71537e602b266e82f5e01548753d4aa3/docs/player-setup.md#L174-L180",
+              "https://github.com/mathewdouglas/Tourline-Prologue/blob/7d0ab12d71537e602b266e82f5e01548753d4aa3/docs/player-setup.md#L274-L285"
+            ]
+          }
+        ]
       },
       "original_game_title": "Gran Turismo 5 Prologue",
       "artwork": {
@@ -88857,7 +88884,7 @@
       "id": "mormonftp-gt5-recomp",
       "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
       "name": "Gran Turismo 5 (PS3) / gt5-recomp (MormonFTP-hub)",
-      "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Needs your own GT5 disc, EBOOT v1.00, no update: Europe BCES00569 (tested) or US BCUS98114 (untested). Code and tools only: no game files, keys or firmware.",
+      "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Uses a dump of your own European, North American, or Asian PS3 game disc. See the source editions for documented disc and update versions. Includes code and tools only.",
       "issue_number": 8819,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -88866,7 +88893,59 @@
         "evidence_urls": [
           "https://github.com/MormonFTP-hub/gt5-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-5-playstation-3-bces00569-disc-1-00",
+            "title": "Gran Turismo 5 (PlayStation 3, Europe BCES00569, disc 1.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L37-L38",
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L558"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bcus98114-disc-1-00",
+            "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, disc 1.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L37-L38",
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L558"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bcas20108-disc-1-00",
+            "title": "Gran Turismo 5 (PlayStation 3, Asia BCAS20108, disc 1.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L37-L38",
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L558"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bcas20108-update-2-01",
+            "title": "Gran Turismo 5 (PlayStation 3, Asia BCAS20108, update 2.01)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L559"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bcus98114-update-2-17",
+            "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, update 2.17)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L560"
+            ]
+          },
+          {
+            "id": "gran-turismo-5-playstation-3-bces00569-update-2-17",
+            "title": "Gran Turismo 5 (PlayStation 3, Europe BCES00569, update 2.17)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L561"
+            ]
+          }
+        ]
       },
       "original_game_title": "Gran Turismo 5",
       "artwork": {
@@ -107554,7 +107633,16 @@
         "evidence_urls": [
           "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gran-turismo-6-playstation-3-bces01893-update-1-22",
+            "title": "Gran Turismo 6 (PlayStation 3, Europe BCES01893, update 1.22)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced/blob/ff3d77241c2db32643caac01a862ad465724fe5c/README.md#L3-L18"
+            ]
+          }
+        ]
       },
       "original_game_title": "Gran Turismo 6",
       "platforms": [],
