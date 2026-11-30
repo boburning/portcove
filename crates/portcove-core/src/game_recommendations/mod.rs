@@ -229,5 +229,7 @@ pub(crate) fn evaluation_time(request: &GameComparisonRequest) -> Result<u64> {
     )
 }
 
+mod qualification_setup;
+pub(crate) use qualification_setup::qualification_setup_evidence;
 #[cfg(test)]
 mod tests;

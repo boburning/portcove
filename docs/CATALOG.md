@@ -3731,6 +3731,32 @@ label requires a fresh successful scoped selector result and must expire after
 a later failed operation, withdrawal or scope change. Prior local update
 snapshots remain available as history.
 
+### Qualification setup coverage
+
+A passed `automated_lifecycle` record in `source_catalog.qualification[]` may list
+`setup_coverage`: the managed steps that run exercised on its exact artifact
+(`install`, `verify`, `launch`, `update`, `rollback`, `backup_restore`,
+`removal_preservation`, `interrupted_recovery`). List a step only when the run
+performed it; a reinstall counts as `install`, a responsive start and ordinary
+close as `launch`; a no-op update, a refused rollback, an update from an adopted
+copy of the same release, and removing an external registration count as
+nothing. Catalog validation refuses the list on any other record kind or outcome,
+and requires its known steps to be distinct and in declaration order. Released
+readers ignore the optional field. A reader that meets a step it does not know
+parses it as unrecognized, still accepts the catalog, and derives nothing from
+that step; this repository's own catalog may list known steps only. Because signed catalog updates may
+not rewrite existing qualification records, coverage for an existing record
+reaches clients with an application release or a new record.
+
+Recommendations turn the combined coverage of passed lifecycle records on the
+offered artifact, platform and port into one setup observation
+([policy](reference/port-recommendation-policy.md#portcove-setup-qualification)),
+with the record's reviewed immutable evidence URL as its source. Install, verify
+and launch support level 3; adding update and rollback, level 4; adding backup and
+restore, removal preservation and interrupted recovery, level 5. Fewer steps, or a
+record without the list, supply no setup evidence. `method` prose never sets a
+level, and launch coverage is never gameplay.
+
 ### Qualification evidence preparation
 
 For the repeated managed setup sequence owned by #1742, the existing report tool

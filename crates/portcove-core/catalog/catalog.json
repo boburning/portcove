@@ -27905,6 +27905,13 @@
         "method": "Actual isolated policy-bearing Core/CLI and native Windows process: visible title-menu startup, ordinary close, active synthetic-probe backup/restore/removal/reinstall preservation, matching-marker corrupted-source recreation and unchanged originals. Cache-check screenshot black; no menu claim for that session. No gameplay, GUI workflow, in-game save/load, version update/rollback or minimum-OS qualification.",
         "evidence_ids": [
           "f-zero-managed-windows-path-policy-2026-10-19"
+        ],
+        "setup_coverage": [
+          "install",
+          "launch",
+          "backup_restore",
+          "removal_preservation",
+          "interrupted_recovery"
         ]
       },
       {
@@ -27959,6 +27966,13 @@
         "method": "Actual isolated Core/CLI install, native title/menu startup and ordinary close; synthetic persistence probe backup/restore, reviewed removal, reinstall and corrupted runtime-source recreation with matching retained marker. Protected and registered originals unchanged. No gameplay, input, audio, in-game save/load, GUI workflow, version-to-version update/rollback or minimum-OS claim.",
         "evidence_ids": [
           "f-zero-managed-windows-2026-10-19"
+        ],
+        "setup_coverage": [
+          "install",
+          "launch",
+          "backup_restore",
+          "removal_preservation",
+          "interrupted_recovery"
         ]
       },
       {
@@ -28013,6 +28027,12 @@
         "method": "Exact archive registration, mismatch rejection, install, verify, responsive native launch, backup restore, update, rollback, and immutable-install isolation",
         "evidence_ids": [
           "snap64-recomp-windows-2026-09-13"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore"
         ]
       },
       {
@@ -28094,6 +28114,13 @@
         "method": "Exact source admission and malformed rejection, fresh install, 2,516-file verification, three responsive native launches, collection, backup restore, removal preservation, reinstall, and restored-state relaunch",
         "evidence_ids": [
           "yu-gi-oh-forbidden-memories-recompiled-windows-2026-09-15"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
         ]
       },
       {
@@ -28121,6 +28148,12 @@
         "method": "Exact v0.5.7 install and immutable verification, v0.5.7-to-v0.6.1 update, rollback, retained-version reactivation, interrupted-preparation recovery, and bounded canonical persistence and backup preservation",
         "evidence_ids": [
           "yu-gi-oh-forbidden-memories-recompiled-windows-cross-version-2026-09-15"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "update",
+          "rollback"
         ]
       },
       {
@@ -28175,6 +28208,14 @@
         "method": "Exact v0.1.0 install, v0.1.1 update, no-op, rollback, retained-version reactivation, fail-closed verification, repaired native launches, 2,094-file verification, collection, and backup restore",
         "evidence_ids": [
           "revelations-persona-recompiled-windows-2026-09-15"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "update",
+          "rollback",
+          "backup_restore"
         ]
       },
       {
@@ -28202,6 +28243,12 @@
         "method": "Exact v0.1.1 fresh install and verification, responsive launcher, managed removal, canonical configuration preservation, clean reinstall with a new identity, generated runtime-copy restoration, final 2,094-file verification, and healthy backup",
         "evidence_ids": [
           "revelations-persona-recompiled-windows-reinstall-2026-09-15"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "removal_preservation"
         ]
       },
       {
@@ -28256,6 +28303,12 @@
         "method": "Exact source verification, one-byte mismatch rejection, install, 83-file verification, three responsive D3D12 launches, normal close, no-op update, absent-rollback refusal, removal preservation, clean reinstall, and restored-state relaunch",
         "evidence_ids": [
           "dr-mario-64-recompiled-windows-2026-09-15"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "removal_preservation"
         ]
       },
       {
@@ -28337,6 +28390,13 @@
         "method": "Exact source admission, live GitLab resolution, install, 47-file verification, responsive native launches, fail-closed and successful restore, adopted-to-downloaded update, rollback, retained reuse, removal, reinstall, and persistent-state preservation",
         "evidence_ids": [
           "duke-nukem-zero-hour-windows-lifecycle-2026-09-16"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
         ]
       },
       {
@@ -28391,6 +28451,13 @@
         "method": "Exact source admission, live GitHub resolution, install, 287-file post-launch verification with bounded dynamic diagnostics, responsive native launch, persistent-only backup and guarded restore, adopted-to-downloaded update, rollback, retained reuse, removal, reinstall, and persistent-state preservation",
         "evidence_ids": [
           "ape-escape-recompiled-windows-lifecycle-2026-09-16"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
         ]
       },
       {
@@ -28445,6 +28512,13 @@
         "method": "Exact source admission, live GitHub resolution, install, 287-file post-launch verification with bounded dynamic diagnostics, responsive native launch, persistent-only backup and guarded restore, adopted-to-downloaded update, rollback, retained reuse, removal, reinstall, and persistent-state preservation",
         "evidence_ids": [
           "mega-man-x5-recompiled-windows-lifecycle-2026-09-16"
+        ],
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
         ]
       },
       {
@@ -28472,7 +28546,10 @@
         ],
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Exact prepared package/source registration, use-time positional launch, responsive owned SDL/OpenGL window, ordinary close with positive captured-process wait, and registration removal preserving all 26 external files and original inputs; no managed acquisition/update/backup/rollback, gameplay, visual, controller, audio, save/load or macOS claim"
+        "method": "Exact prepared package/source registration, use-time positional launch, responsive owned SDL/OpenGL window, ordinary close with positive captured-process wait, and registration removal preserving all 26 external files and original inputs; no managed acquisition/update/backup/rollback, gameplay, visual, controller, audio, save/load or macOS claim",
+        "setup_coverage": [
+          "launch"
+        ]
       },
       {
         "scope": {
@@ -28553,7 +28630,14 @@
         "observed_at": 1792456302,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -28634,7 +28718,14 @@
         "observed_at": 1792456368,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -28688,7 +28779,14 @@
         "observed_at": 1792456433,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -28742,7 +28840,14 @@
         "observed_at": 1792456490,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -28796,7 +28901,15 @@
         "observed_at": 1792456889,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. A separate post-reinstall launch recreated a poisoned ZIP-derived runtime copy with the real matching marker retained, preserving original ZIP and both prior synthetic probes. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. A separate post-reinstall launch recreated a poisoned ZIP-derived runtime copy with the real matching marker retained, preserving original ZIP and both prior synthetic probes. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation",
+          "interrupted_recovery"
+        ]
       },
       {
         "scope": {
@@ -28850,7 +28963,14 @@
         "observed_at": 1792456624,
         "kind": "automated_lifecycle",
         "outcome": "passed",
-        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim."
+        "method": "Actual owned managed process startup, checked materialized original, synthetic active-runtime persistence probe, ordinary close, terminal exit and immutable verification; backup/restore, reviewed removal preserving data/backups, and reviewed same-version reinstall. Probe preservation is administrative, not in-game save/load; no gameplay, new-version update/rollback, Portcove GUI or other-platform claim.",
+        "setup_coverage": [
+          "install",
+          "verify",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -28904,7 +29024,14 @@
         "outcome": "passed",
         "observed_at": 1792461955,
         "kind": "automated_lifecycle",
-        "method": "Two actual isolated Windows supervised process starts and ordinary closes; one fully visible main menu and an incomplete second startup capture; all 48 private copies checked, compatible local profile and synthetic persistence probes; deliberately corrupted private LFD recreated, actual removal hold and manual preservation verified; backup/restore, reviewed removal preserving canonical data/backups and same-version reinstall. No mission gameplay, save/load, version update/rollback, Portcove GUI or support promotion."
+        "method": "Two actual isolated Windows supervised process starts and ordinary closes; one fully visible main menu and an incomplete second startup capture; all 48 private copies checked, compatible local profile and synthetic persistence probes; deliberately corrupted private LFD recreated, actual removal hold and manual preservation verified; backup/restore, reviewed removal preserving canonical data/backups and same-version reinstall. No mission gameplay, save/load, version update/rollback, Portcove GUI or support promotion.",
+        "setup_coverage": [
+          "install",
+          "launch",
+          "backup_restore",
+          "removal_preservation",
+          "interrupted_recovery"
+        ]
       },
       {
         "scope": {
@@ -28958,7 +29085,13 @@
         "outcome": "passed",
         "observed_at": 1792467404,
         "kind": "automated_lifecycle",
-        "method": "Actual supervised Windows startup/ordinary close with durable exit0 and exact private original; screenshot shows logo/water startup, not menu arrival. Synthetic ordinary persistence probe backup/restore/removal/reinstall passes. Synthetic credential filenames stay version-local, are excluded from canonical data/backups, retained during restore and removed with version; no credential payload inspection. No real sign-in, gameplay, save/load, new-version update/rollback, GUI or support promotion."
+        "method": "Actual supervised Windows startup/ordinary close with durable exit0 and exact private original; screenshot shows logo/water startup, not menu arrival. Synthetic ordinary persistence probe backup/restore/removal/reinstall passes. Synthetic credential filenames stay version-local, are excluded from canonical data/backups, retained during restore and removed with version; no credential payload inspection. No real sign-in, gameplay, save/load, new-version update/rollback, GUI or support promotion.",
+        "setup_coverage": [
+          "install",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       },
       {
         "scope": {
@@ -29012,7 +29145,13 @@
         "outcome": "passed",
         "observed_at": 1792470030,
         "kind": "automated_lifecycle",
-        "method": "Actual supervised Windows startup/ordinary close with durable exit0 and exact private original; inspected screenshot shows copyright/startup, not menu arrival. Synthetic local persistence probe backup/restore/reviewed removal/reinstall passes with fresh explicit acceptance. Account-wide preferences remain absent and untouched. No gameplay, save/load, changed-account native execution, new-version update/rollback, GUI or support promotion."
+        "method": "Actual supervised Windows startup/ordinary close with durable exit0 and exact private original; inspected screenshot shows copyright/startup, not menu arrival. Synthetic local persistence probe backup/restore/reviewed removal/reinstall passes with fresh explicit acceptance. Account-wide preferences remain absent and untouched. No gameplay, save/load, changed-account native execution, new-version update/rollback, GUI or support promotion.",
+        "setup_coverage": [
+          "install",
+          "launch",
+          "backup_restore",
+          "removal_preservation"
+        ]
       }
     ]
   },

@@ -133,6 +133,7 @@ fn qualification(kind: SourceEvidenceKind, outcome: SourceEvidenceOutcome) -> So
         portcove_commit: Some("a".repeat(40)),
         method: "isolated lifecycle fixture".into(),
         evidence_ids: vec!["portcove-qualification-run".into()],
+        setup_coverage: Vec::new(),
     }
 }
 
@@ -575,4 +576,64 @@ fn incomplete_or_misaligned_qualification_scopes_fail_closed() {
         catalog.qualification.push(record);
         assert!(catalog.validate(["sample-port"]).is_err(), "case {case}");
     }
+}
+
+#[test]
+fn setup_coverage_belongs_only_to_passed_lifecycle_runs_as_distinct_known_steps() {
+    use crate::SetupCoverage as C;
+    let with = |kind, outcome, steps: Vec<C>| {
+        let mut catalog = fixture();
+        let mut record = qualification(kind, outcome);
+        record.setup_coverage = steps;
+        catalog.qualification.push(record);
+        catalog.validate(["sample-port"])
+    };
+    let passed = (
+        SourceEvidenceKind::AutomatedLifecycle,
+        SourceEvidenceOutcome::Passed,
+    );
+    with(passed.0, passed.1, vec![C::Install, C::Verify, C::Launch]).unwrap();
+    for (kind, outcome, steps) in [
+        (
+            SourceEvidenceKind::StructuralCheck,
+            SourceEvidenceOutcome::Passed,
+            vec![C::Install],
+        ),
+        (
+            SourceEvidenceKind::KnownFailure,
+            SourceEvidenceOutcome::Failed,
+            vec![C::Install],
+        ),
+        (passed.0, passed.1, vec![C::Verify, C::Install]),
+        (passed.0, passed.1, vec![C::Install, C::Install]),
+    ] {
+        assert!(with(kind, outcome, steps).is_err());
+    }
+    // A step from a newer catalog parses as unrecognized and the whole catalog
+    // still validates, so an older reader keeps working.
+    let parsed: Vec<C> = serde_json::from_str(r#"["install","future_step"]"#).unwrap();
+    assert_eq!(parsed, vec![C::Install, C::Unrecognized]);
+    with(passed.0, passed.1, parsed).unwrap();
+    with(
+        passed.0,
+        passed.1,
+        vec![C::Unrecognized, C::Install, C::Verify],
+    )
+    .unwrap();
+}
+
+#[test]
+fn this_repository_records_only_known_setup_steps() {
+    let catalog = crate::Catalog::embedded().unwrap();
+    let records = &catalog.source_catalog().unwrap().qualification;
+    assert!(
+        records
+            .iter()
+            .any(|record| !record.setup_coverage.is_empty())
+    );
+    assert!(records.iter().all(|record| {
+        !record
+            .setup_coverage
+            .contains(&crate::SetupCoverage::Unrecognized)
+    }));
 }

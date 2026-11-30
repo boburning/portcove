@@ -5435,6 +5435,7 @@ mod tests {
             portcove_commit: None,
             method: "fixture".into(),
             evidence_ids: vec!["qualification-fixture".into()],
+            setup_coverage: Vec::new(),
         });
         let error = Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap_err();
         assert!(error.to_string().contains("undeclared platform"));
@@ -8825,6 +8826,7 @@ mod tests {
             portcove_commit: None,
             method: "isolated structural fixture; no runtime execution".into(),
             evidence_ids: vec!["ghostship-applicability-fixture".into()],
+            setup_coverage: Vec::new(),
         });
         Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap();
         let mut unbound = document.clone();

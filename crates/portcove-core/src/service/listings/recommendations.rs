@@ -506,6 +506,16 @@ impl PortcoveService {
                 } else {
                     operation.clone()
                 };
+                // Portcove's own reviewed lifecycle qualification of this exact
+                // artifact is setup evidence; authored metadata is unchanged.
+                // A candidate from another edition never inherits this one's evidence.
+                let mut evidence = prepared.metadata.evidence;
+                if edition_ids.contains(edition_id) {
+                    evidence.extend(crate::game_recommendations::qualification_setup_evidence(
+                        self.catalog.source_catalog(),
+                        &scope,
+                    ));
+                }
                 candidates.push(RecommendationCandidate {
                     capabilities: capability_states(
                         &prepared.metadata.capabilities,
@@ -514,7 +524,7 @@ impl PortcoveService {
                     ),
                     scope,
                     operation_eligibility: assessment_operation,
-                    evidence: prepared.metadata.evidence,
+                    evidence,
                 });
             }
             if prepared.port.is_none() {

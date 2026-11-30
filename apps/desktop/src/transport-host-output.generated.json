@@ -5081,6 +5081,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -5374,6 +5424,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5894,6 +5951,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -6187,6 +6294,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -6889,6 +7003,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -7340,6 +7504,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -17927,6 +18098,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -18315,6 +18536,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -20230,6 +20458,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -20618,6 +20896,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -32758,6 +33043,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SetupDownloadSelection": {
         "description": "The exact download reviewed during a user-selected setup or replacement.",
         "properties": {
@@ -33305,6 +33640,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [

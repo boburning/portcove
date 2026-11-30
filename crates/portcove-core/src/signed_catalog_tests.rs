@@ -128,6 +128,7 @@ fn append_exact_qualification(payload: &mut SignedCatalogPayload) -> crate::Sour
         portcove_commit: Some("a".repeat(40)),
         method: "isolated signed-catalog fixture".into(),
         evidence_ids: vec![qualification_evidence_id.into()],
+        setup_coverage: Vec::new(),
     };
     source_catalog.qualification.push(record.clone());
     record
