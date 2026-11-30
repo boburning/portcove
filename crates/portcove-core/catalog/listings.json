@@ -9960,6 +9960,55 @@
       "availability": "unknown"
     },
     {
+      "id": "ace-driver-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Ace Driver (Namco 2x)",
+      "original_game_title": "Ace Driver",
+      "original_game": {
+        "format_version": 1,
+        "id": "ace-driver",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "ace-driver-namco-system-22-acedrive",
+            "title": "Ace Driver (Namco System 22, World AD2)",
+            "system": "namco-system-22",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#ace-driver",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos22.cpp#L6439"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7363,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7363,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "ace-of-spades-openspades",
       "name": "Ace of Spades / OpenSpades",
       "original_game_title": "Ace of Spades",
@@ -22043,6 +22092,55 @@
       "original_game_title": "Tyrian"
     },
     {
+      "id": "angler-king-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Angler King (Namco 2x)",
+      "original_game_title": "Angler King",
+      "original_game": {
+        "format_version": 1,
+        "id": "angler-king",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "angler-king-namco-super-system-23-aking",
+            "title": "Angler King (Namco Super System 23, Japan AG1 Ver.A)",
+            "system": "namco-super-system-23",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#angler-king",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos23.cpp#L9012"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7369,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7369,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "angry-birds-re-hatched-collection",
       "project_url": "https://github.com/TekRantGaming/angry-birds-re-hatched-collection",
       "name": "Angry Birds Re-Hatched Collection / TekRantGaming",
@@ -22932,6 +23030,54 @@
       "availability": "unknown"
     },
     {
+      "id": "arcana-alchemia-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Arcana Alchemia (OpenBGI)",
+      "original_game_title": "Arcana Alchemia",
+      "original_game": {
+        "format_version": 1,
+        "id": "arcana-alchemia",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "arcana-alchemia-windows",
+            "title": "Arcana Alchemia (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+      "issue_number": 7296,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+          "tracking_issue": 7296,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "arcanum-community-edition",
       "name": "Arcanum Community Edition",
       "summary": "Use a prepared Arcanum Community Edition runtime with a separate copy of your own Arcanum game files.",
@@ -23091,6 +23237,55 @@
         "game_slug": "dragon-warrior-iv",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "armadillo-racing-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Armadillo Racing (Namco 2x)",
+      "original_game_title": "Armadillo Racing",
+      "original_game": {
+        "format_version": 1,
+        "id": "armadillo-racing",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "armadillo-racing-namco-super-system-22-adillor",
+            "title": "Armadillo Racing (Namco Super System 22, World AM2 Ver.A)",
+            "system": "namco-super-system-22",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#armadillo-racing",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos22.cpp#L6466"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7361,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7361,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -40475,6 +40670,55 @@
       "availability": "unknown"
     },
     {
+      "id": "crisis-zone-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Crisis Zone (Namco 2x)",
+      "original_game_title": "Crisis Zone",
+      "original_game": {
+        "format_version": 1,
+        "id": "crisis-zone",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "crisis-zone-namco-system-23-evolution-2-crszone",
+            "title": "Crisis Zone (Namco System 23 Evolution 2, World CSZO4 Ver.B)",
+            "system": "namco-system-23-evolution-2",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#crisis-zone",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos23.cpp#L9015"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7367,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7367,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "cristalis-claudio5702-crystal-defenders-xbox-live-arcade",
       "name": "Crystal Defenders (Xbox Live Arcade) — Cristalis (Claudio5702)",
       "original_game_title": "Crystal Defenders",
@@ -41102,6 +41346,104 @@
         "source_editions": []
       },
       "original_game_title": "Cut the Rope"
+    },
+    {
+      "id": "cyber-commando-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Cyber Commando (Namco 2x)",
+      "original_game_title": "Cyber Commando",
+      "original_game": {
+        "format_version": 1,
+        "id": "cyber-commando",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "cyber-commando-namco-system-22-cybrcomm",
+            "title": "Cyber Commando (Namco System 22, Japan CYC1)",
+            "system": "namco-system-22",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#cyber-commando",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos22.cpp#L6435"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7364,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7364,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "cyber-sled-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Cyber Sled (Namco 2x)",
+      "original_game_title": "Cyber Sled",
+      "original_game": {
+        "format_version": 1,
+        "id": "cyber-sled",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "cyber-sled-namco-system-21-cybsled",
+            "title": "Cyber Sled (Namco System 21, World CY2)",
+            "system": "namco-system-21",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#cyber-sled",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos21_c67.cpp#L1304"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7366,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7366,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "cyberbots-fullmetal-madness-cps2-recomp",
@@ -69144,6 +69486,54 @@
       "availability": "unknown"
     },
     {
+      "id": "haruka-ao-no-hanayome-ni-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Haruka Ao no Hanayome ni (OpenBGI)",
+      "original_game_title": "Haruka Ao no Hanayome ni",
+      "original_game": {
+        "format_version": 1,
+        "id": "haruka-ao-no-hanayome-ni",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "haruka-ao-no-hanayome-ni-windows",
+            "title": "Haruka Ao no Hanayome ni (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+      "issue_number": 7299,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+          "tracking_issue": 7299,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "harvest-moon-btn-psx-recomp-jorgenachtigall-harvest-moon-back-to-nature",
       "name": "Harvest Moon: Back to Nature — harvest-moon-btn-psx-recomp (JorgeNachtigall)",
       "original_game_title": "Harvest Moon: Back to Nature",
@@ -83496,6 +83886,54 @@
       "availability": "unknown"
     },
     {
+      "id": "madohi-shiroki-no-kamikakushi-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Madohi Shiroki no Kamikakushi (OpenBGI)",
+      "original_game_title": "Madohi Shiroki no Kamikakushi",
+      "original_game": {
+        "format_version": 1,
+        "id": "madohi-shiroki-no-kamikakushi",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "madohi-shiroki-no-kamikakushi-windows",
+            "title": "Madohi Shiroki no Kamikakushi (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+      "issue_number": 7294,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+          "tracking_issue": 7294,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mage-bros-magebrosnative",
       "name": "Mage Bros. / Mage Bros. Native",
       "summary": "Play the original Mage Bros. levels with widescreen, modern controls and local co-op.",
@@ -96334,6 +96772,54 @@
         "game_slug": "need-for-speed-underground-2",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "nekotsuku-sakura-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Nekotsuku, Sakura. (OpenBGI)",
+      "original_game_title": "Nekotsuku, Sakura.",
+      "original_game": {
+        "format_version": 1,
+        "id": "nekotsuku-sakura",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "nekotsuku-sakura-windows",
+            "title": "Nekotsuku, Sakura. (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+      "issue_number": 7295,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+          "tracking_issue": 7295,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -117502,6 +117988,55 @@
       "availability": "unknown"
     },
     {
+      "id": "ridge-racer-2-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Ridge Racer 2 (Namco 2x)",
+      "original_game_title": "Ridge Racer 2",
+      "original_game": {
+        "format_version": 1,
+        "id": "ridge-racer-2",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "ridge-racer-2-namco-system-22-ridgera2",
+            "title": "Ridge Racer 2 (Namco System 22, World RRS2)",
+            "system": "namco-system-22",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#ridge-racer-2",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos22.cpp#L6431"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7365,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7365,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "ridge-racer-6-ridge-racer-6-recomp",
       "name": "Ridge Racer 6 (Ridge Racer 6 Recomp)",
       "summary": "Attach an independently permitted, prepared Ridge Racer 6 Windows native game with its exact USA executable and explicit prepared game folder. Preserve the actual Documents data root; the official asset’s internal TestBuild-09 folder label differs from its 0.1.5 release tag.",
@@ -123973,6 +124508,52 @@
         "game_slug": "sekai-to-sekai-no-mannaka-de",
         "match_kind": "underlying-game"
       }
+    },
+    {
+      "id": "sen-no-hatou-tsukisome-no-kouki-trial-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Sen no Hatou, Tsukisome no Kouki (trial) (OpenBGI)",
+      "original_game_title": "Sen no Hatou, Tsukisome no Kouki",
+      "original_game": {
+        "format_version": 1,
+        "id": "sen-no-hatou-tsukisome-no-kouki",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "sen-no-hatou-tsukisome-no-kouki-trial-windows",
+            "title": "Sen no Hatou, Tsukisome no Kouki (trial) (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "OpenBGI identifies this Windows trial as a separate target still in development.",
+      "issue_number": 7291,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "The v1.0 OpenBGI release identifies this Windows trial as not yet playable. Review a successor release that establishes a useful play path for this exact trial.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "no-useful-route",
+          "explanation": "The v1.0 OpenBGI release identifies this Windows trial as not yet playable. Review a successor release that establishes a useful play path for this exact trial.",
+          "tracking_issue": 7291,
+          "reconsider_when": [
+            "reviewed-successor-release"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "sengoku-basara-4-sumeragi-basara4-native-pc-razzconnect",
@@ -146657,6 +147238,55 @@
       "availability": "unknown"
     },
     {
+      "id": "time-crisis-ii-namco22",
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "name": "Time Crisis II (Namco 2x)",
+      "original_game_title": "Time Crisis II",
+      "original_game": {
+        "format_version": 1,
+        "id": "time-crisis-ii",
+        "evidence_urls": [
+          "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "time-crisis-ii-namco-system-23-timecrs2",
+            "title": "Time Crisis II (Namco System 23, US TSS3 Ver.B)",
+            "system": "namco-system-23",
+            "evidence_urls": [
+              "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#time-crisis-ii",
+              "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos23.cpp#L8999"
+            ]
+          }
+        ]
+      },
+      "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+      "issue_number": 7368,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+      "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+      "download_block_reason": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "bundled-game-data",
+          "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+          "tracking_issue": 7368,
+          "reconsider_when": [
+            "attributable-grant",
+            "clean-upstream-package",
+            "owned-input-preparation"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "time-crisis-namco22",
       "name": "Time Crisis Native (Namco22)",
       "summary": "Conditional existing-copy route for Time Crisis using your own World TS2 Ver.B timecris.zip. Ver.A and Japanese program revisions are different inputs. Permission for the bundled original C71 BIOS and Namco-derived program remains unresolved; the project MIT terms do not settle it.",
@@ -163212,6 +163842,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "yumahorome-openbgi",
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "name": "Yumahorome (OpenBGI)",
+      "original_game_title": "Yumahorome",
+      "original_game": {
+        "format_version": 1,
+        "id": "yumahorome",
+        "evidence_urls": [
+          "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+        ],
+        "source_editions": [
+          {
+            "id": "yumahorome-windows",
+            "title": "Yumahorome (Windows PC)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+            ]
+          }
+        ]
+      },
+      "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+      "issue_number": 7297,
+      "listed_at": "2026-11-30",
+      "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+      "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+      "download_block_reason": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+          "tracking_issue": 7297,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "z-bitmap-brothers-rts-zod-sdl3",

@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "cyber-commando-namco22",
+    "project_url": "https://github.com/spacestate1/namco22-decompile",
+    "name": "Cyber Commando (Namco 2x)",
+    "original_game_title": "Cyber Commando",
+    "original_game": {
+      "format_version": 1,
+      "id": "cyber-commando",
+      "evidence_urls": [
+        "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "cyber-commando-namco-system-22-cybrcomm",
+          "title": "Cyber Commando (Namco System 22, Japan CYC1)",
+          "system": "namco-system-22",
+          "evidence_urls": [
+            "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/docs/ROM_CHECKSUMS.md#cyber-commando",
+            "https://github.com/mamedev/mame/blob/d3cbbf6ffb30dc8d11a4bd456ac88eaafae2299a/src/mame/namco/namcos22.cpp#L6435"
+          ]
+        }
+      ]
+    },
+    "summary": "A native arcade port from the Namco 2x project. It requires the matching original arcade ROM set.",
+    "issue_number": 7364,
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/spacestate1/namco22-decompile/releases",
+    "setup_url": "https://github.com/spacestate1/namco22-decompile/blob/8f3ccbec682cbad53f0f693e0705528a9e8c3667/README.md",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "bundled-game-data",
+        "explanation": "Permission for firmware and Namco-derived program code in the upstream packages remains unresolved. Reconsider after an attributable grant or an upstream preparation route that removes the ungranted content.",
+        "tracking_issue": 7364,
+        "reconsider_when": [
+          "attributable-grant",
+          "clean-upstream-package",
+          "owned-input-preparation"
+        ]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "cyber-commando-namco22",
+    "origin": {
+      "project_url": "https://github.com/spacestate1/namco22-decompile",
+      "repository": {
+        "host": "github.com",
+        "id": "1382337569"
+      }
+    },
+    "decisions": []
+  }
+}

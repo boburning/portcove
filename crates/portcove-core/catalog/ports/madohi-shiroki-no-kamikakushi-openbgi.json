@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "madohi-shiroki-no-kamikakushi-openbgi",
+    "project_url": "https://github.com/Cytlan/openbgi",
+    "name": "Madohi Shiroki no Kamikakushi (OpenBGI)",
+    "original_game_title": "Madohi Shiroki no Kamikakushi",
+    "original_game": {
+      "format_version": 1,
+      "id": "madohi-shiroki-no-kamikakushi",
+      "evidence_urls": [
+        "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+      ],
+      "source_editions": [
+        {
+          "id": "madohi-shiroki-no-kamikakushi-windows",
+          "title": "Madohi Shiroki no Kamikakushi (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+          ]
+        }
+      ]
+    },
+    "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+    "issue_number": 7294,
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+    "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Upstream documents this edition for OpenBGI v1.0. Other releases have different game support. Portcove needs an exact reviewed v1.0 asset before it can offer downloads for this edition.",
+        "tracking_issue": 7294,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "madohi-shiroki-no-kamikakushi-openbgi",
+    "origin": {
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "repository": {
+        "host": "github.com",
+        "id": "308050815"
+      }
+    },
+    "decisions": []
+  }
+}
