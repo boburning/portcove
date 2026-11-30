@@ -649,9 +649,8 @@ environment's branch policies:
 | `unrecognised` | anything else, or other branch | the check exits non-zero    |
 
 Tag policies on the environment, such as one left by the retired application
-controller,
-are listed under `tagPolicies`, never decide the stage and are never changed;
-an apply fails if they differ afterwards. `--plan-pages-cutover` prints the
+controller, are listed under `tagPolicies`, never decide the stage and are never
+changed; an apply fails if they differ afterwards. `--plan-pages-cutover` prints the
 observed stage and the exact requests of every step allowed from it.
 `--apply-pages-cutover <step>` refuses any other starting stage, sends the
 step's requests, reads both settings back and prints the classified stage; it
