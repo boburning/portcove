@@ -34155,6 +34155,79 @@
           "listing_directory_unavailable"
         ],
         "type": "string"
+      },
+      "ListingManifestAttempt": {
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "code": {
+            "$ref": "#/$defs/ListingManifestFailure"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason",
+          "attempted_at"
+        ],
+        "type": "object"
+      },
+      "ListingManifestFailure": {
+        "description": "Why a manifest generation was not adopted (design 3.6 step 8). The stored\nlisting state and every floor are unchanged by each of these.",
+        "oneOf": [
+          {
+            "const": "incomplete",
+            "description": "A named object or the manifest could not be fetched completely.",
+            "type": "string"
+          },
+          {
+            "const": "verification",
+            "description": "The manifest, an object or the assembled generation failed verification,\nreplay or revision checks.",
+            "type": "string"
+          },
+          {
+            "const": "unsupported",
+            "description": "Core validation refused the assembled generation as unsupported.",
+            "type": "string"
+          },
+          {
+            "const": "update_required",
+            "description": "A well-formed manifest beyond this release: a newer schema, feature,\nlisting format or bound. The application updater is the path forward.",
+            "type": "string"
+          },
+          {
+            "const": "deadline",
+            "description": "A request, the progress timeout or the overall deadline expired.",
+            "type": "string"
+          }
+        ]
+      },
+      "ListingManifestStatus": {
+        "description": "Manifest delivery state, present only when a manifest was adopted or refused.",
+        "properties": {
+          "last_failure": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingManifestAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest refusal since the last adoption. It changed no stored state."
+          },
+          "selected": {
+            "description": "Whether the selected listings are an adopted manifest generation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "selected"
+        ],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -34196,6 +34269,17 @@
         "format": "uint",
         "minimum": 0,
         "type": "integer"
+      },
+      "listing_manifest": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ListingManifestStatus"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Chunked manifest delivery state. Absent unless a manifest generation was\nadopted or refused, so a client with no published manifest sees the\nearlier shape exactly."
       },
       "repository_root_sha256": {
         "type": [
@@ -41981,6 +42065,17 @@
             "minimum": 0,
             "type": "integer"
           },
+          "listing_manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingManifestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chunked manifest delivery state. Absent unless a manifest generation was\nadopted or refused, so a client with no published manifest sees the\nearlier shape exactly."
+          },
           "repository_root_sha256": {
             "type": [
               "string",
@@ -42029,6 +42124,79 @@
           "listing_count",
           "withdrawn_ids",
           "fallback_reason"
+        ],
+        "type": "object"
+      },
+      "ListingManifestAttempt": {
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "code": {
+            "$ref": "#/$defs/ListingManifestFailure"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason",
+          "attempted_at"
+        ],
+        "type": "object"
+      },
+      "ListingManifestFailure": {
+        "description": "Why a manifest generation was not adopted (design 3.6 step 8). The stored\nlisting state and every floor are unchanged by each of these.",
+        "oneOf": [
+          {
+            "const": "incomplete",
+            "description": "A named object or the manifest could not be fetched completely.",
+            "type": "string"
+          },
+          {
+            "const": "verification",
+            "description": "The manifest, an object or the assembled generation failed verification,\nreplay or revision checks.",
+            "type": "string"
+          },
+          {
+            "const": "unsupported",
+            "description": "Core validation refused the assembled generation as unsupported.",
+            "type": "string"
+          },
+          {
+            "const": "update_required",
+            "description": "A well-formed manifest beyond this release: a newer schema, feature,\nlisting format or bound. The application updater is the path forward.",
+            "type": "string"
+          },
+          {
+            "const": "deadline",
+            "description": "A request, the progress timeout or the overall deadline expired.",
+            "type": "string"
+          }
+        ]
+      },
+      "ListingManifestStatus": {
+        "description": "Manifest delivery state, present only when a manifest was adopted or refused.",
+        "properties": {
+          "last_failure": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingManifestAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest refusal since the last adoption. It changed no stored state."
+          },
+          "selected": {
+            "description": "Whether the selected listings are an adopted manifest generation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "selected"
         ],
         "type": "object"
       },
