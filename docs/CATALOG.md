@@ -732,6 +732,61 @@ network, decides nothing and clears no hold. The [November 22, 2026 restriction 
 records the upstream facts and a proposed scoped decision for every migrated
 row.
 
+#### Held-release review pass
+
+A hold that names exact release tags does not cover a release upstream
+publishes later. The [held-release decision](design/RELEASE-CLASS-HOLDS.md#21-a-review-report-run-at-each-pass-slice-s0)
+keeps exact tags and adds a review pass twice a day (owner decision D2), run
+by a person or an authorized agent session:
+
+```sh
+node scripts/held-release-review.mts --since <previous pass time> [--json]
+```
+
+No workflow, schedule or pipeline runs it; CI runs only its tests.
+
+- **Reads.** The committed catalog source, for every repository whose listings
+  or managed definitions carry a download hold scoped by exact release tags,
+  and each such repository's GitHub release list through the REST API.
+  GitHub orders that list by creation time, not publication, so a release
+  published in the window can sit on any page: the report reads every page of
+  100 until a short page ends the list and filters each by `published_at`. A
+  list longer than 1,000 releases is reported as `page-budget` for review by
+  hand. It writes nothing and needs no secret: it sends `GITHUB_TOKEN`, else
+  `GH_TOKEN`, when set, for reading only, and is anonymous otherwise. It
+  needs the repository's installed packages (`pnpm install`) for the GitHub
+  client, and network access to the GitHub REST API for the held
+  repositories.
+- **`--since`.** The pass time the previous run printed (`36h` and `14d` also
+  work). Without it the window is 36 hours, which covers one missed pass of an
+  uneven twice-daily schedule. After more than one missed pass, give the last
+  completed pass's time.
+- **Output.** One entry per repository, however many listings share it: its
+  hold ids and tracking issues, then every release published since `--since`
+  that no hold names. Each shows its tag, publication time, age, prerelease
+  flag, assets with sizes and its first body line. A tag held on only some of
+  the repository's listings is shown with that count. Upstream text is quoted
+  as inert code, so the human form can be posted as the review comment on the
+  tracking issue; it carries the next `--since`. `--json` gives the same report
+  as data. A repository with nothing new says so in one line.
+- **Errors.** A repository that could not be read is reported with a typed
+  reason (`not-found`, `rate-limited`, `forbidden`, `transport`,
+  `invalid-response`, `page-budget` or `unsupported-provider`) without hiding
+  the others. The exit status is 0 when every repository was read and 1
+  otherwise; any error that stops the report, such as a usage error or missing
+  packages, exits 2 with no report.
+- **For each listed release,** read its release text. If it is applied over an
+  existing copy, or is otherwise unusable as a fresh download, prepare the
+  "hold this tag" data change as an ordinary reviewed pull request: add the tag
+  to the hold on every listing that carries it, with independent review,
+  required checks and the normal guarded merge. If it is eligible, do nothing;
+  it stops appearing once it is older than `--since`.
+- **It does not guarantee** that anything is withheld in the gap: a new release
+  is offered until its hold change is published. A release edited after
+  publication, such as a replaced asset or an edited body, keeps its
+  `published_at` and is not reported. Repositories without a release-scoped
+  hold are not covered.
+
 ### Upstream listing and distribution requests
 
 Upstream maintainers and rights holders can open a
@@ -6310,7 +6365,9 @@ Each run, in one concurrency group (`listing-facts-batch`):
    protected main. It qualifies only the exact data-only composition, with
    unchanged baseline facts, enrollment and qualification rules. If these
    checks fail or main advances during qualification, delivery preserves the
-   artifacts and leaves the worker state in place. An opened pull request runs
+   artifacts and leaves the worker state in place. A verified change to the
+   baseline or main tip before credentials are minted defers the batch to the
+   next fresh run. An opened pull request runs
    its required checks normally. Only after it opens is the worker state saved.
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.

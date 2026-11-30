@@ -1245,6 +1245,10 @@ jobs:
         timeout-minutes: 4
         run: |
           set -euo pipefail
+          defer_stale_batch() {
+            echo "::notice::$1 A fresh run will derive against current main. The worker checkpoint was preserved."
+            exit 0
+          }
           isolated_git() {
             HOME="$RUNNER_TEMP/git-home" XDG_CONFIG_HOME="$RUNNER_TEMP/git-home" \
               GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 \
@@ -1279,11 +1283,12 @@ jobs:
               crates/portcove-core/catalog/listing-package-facts.generated.json
               crates/portcove-core/catalog/generated-registration.generated.json
             )
-            if ! git diff --quiet "$base" "$target" -- "${inputs[@]}" \
-              .node-version package.json pnpm-lock.yaml pnpm-workspace.yaml; then
-              echo '::error::Main changed the batch baseline or locked development tools. Requalify the batch.'
-              exit 1
-            fi
+            git diff --quiet "$base" "$target" -- "${inputs[@]}" \
+              .node-version package.json pnpm-lock.yaml pnpm-workspace.yaml || {
+              status=$?
+              [ "$status" = 1 ] || exit "$status"
+              defer_stale_batch 'Main changed the batch baseline or locked development tools.'
+            }
             node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" delivery-rules-check --base "$base" --head "$target"
             tree=$(isolated_git merge-tree --write-tree --no-messages "$target" "$commit")
             git diff --quiet "$commit" "$tree" -- "${inputs[@]}"
@@ -1312,9 +1317,13 @@ jobs:
               --record "$record" --patch "$patch" --run-id "$GITHUB_RUN_ID" --producer-sha "$base"
           fi
           test "$(git show -s --format=%P "$commit")" = "$target"
-          if [ "$(git ls-remote --exit-code origin refs/heads/main)" != "$(printf '%s\trefs/heads/main' "$target")" ]; then
-            echo '::error::Main advanced during delivery qualification. The retained batch and cursor are unchanged.'
+          remote_main=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ ! "$remote_main" =~ ^[a-f0-9]{40}$'\t'refs/heads/main$ ]]; then
+            echo '::error::Could not establish the current main ref.'
             exit 1
+          fi
+          if [ "$remote_main" != "$(printf '%s\trefs/heads/main' "$target")" ]; then
+            defer_stale_batch 'Main advanced during delivery qualification.'
           fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       # The only step that references the App's key, immediately before the
@@ -1328,6 +1337,7 @@ jobs:
       # behind the path allowlist). Revoked when the job ends.
       - name: Mint the short-lived App token for delivery
         id: app
+        if: steps.batch.outputs.commit != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         timeout-minutes: 2
         with:
@@ -1339,6 +1349,7 @@ jobs:
       # credential is given to this one `git push` through its environment:
       # nothing is written to the git configuration or the remote URL.
       - name: Push the one-commit batch branch
+        if: steps.batch.outputs.commit != ''
         timeout-minutes: 2
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
@@ -1362,6 +1373,7 @@ jobs:
       # Opened by the App, so its required checks start without a person.
       # Main's script, reading the batch's provenance from the checked commit.
       - name: Open the batch pull request
+        if: steps.batch.outputs.commit != ''
         timeout-minutes: 3
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
@@ -1377,6 +1389,7 @@ jobs:
       # Only now does the cursor move: a delivery that failed above saves no
       # state, so the next run derives these identities again.
       - name: Retain the accepted worker checkpoint
+        if: steps.batch.outputs.commit != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
