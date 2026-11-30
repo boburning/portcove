@@ -755,20 +755,28 @@ else does, so the code is safe before the switch and the switch is the cutover.
   on `workflow_run` when any producer run completes, whatever its conclusion:
   `Catalog publish`, `Nightly preview`, `App release` and `Withdraw release`.
   The schedule remains only as a backstop.
-  - **Admission.** Only a run of this repository's own producer files, from
-    their own trigger events (`push`, `schedule`, `workflow_run`,
-    `workflow_dispatch`), starts a reconcile. The `mode` job requires the
-    producer run's head repository to be this one, its event to be on that
-    list and its path to be one of the four producer files. Every other job
-    needs `mode`. A fork pull request whose workflow merely carries a
-    producer's name, and any pull-request run, therefore get a run whose jobs
-    are all skipped: no runner and no API call. This only protects the shared
-    token budget. Such a run never gained a write or a deploy beyond what any
-    reconcile makes (below): the reconcile runs `main`'s workflow and scripts,
-    and reads only the producer run's jobs. Provenance admits only artifacts of
-    runs whose commit is reachable from `main`: runs from `main`, and the
-    reviewed tag exception for `app-release.yml`, a run from a `v*` release
-    tag that names the run's commit.
+  - **Admission.** Only a run of this repository's own producer files, each
+    from its own trigger events, starts a reconcile. The `mode` job requires
+    the producer run's head repository to be this one, and its path and event
+    to be one of these exact pairs: the per-file provenance rules of
+    `producerWorkflows` in `pages-site.mts`, as a test checks.
+
+    | File                                                                        | Events                                                  |
+    | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+    | `catalog-publish.yml`                                                       | `push`, `schedule`, `workflow_run`, `workflow_dispatch` |
+    | `nightly-preview.yml`                                                       | `schedule`, `workflow_dispatch`                         |
+    | `app-release.yml`                                                           | `push`                                                  |
+    | `withdraw-release.yml`                                                      | `workflow_dispatch`                                     | Every other job |
+    | needs `mode`. A fork pull request whose workflow merely carries a           |
+    | producer's name, and any pull-request run, therefore get a run whose jobs   |
+    | are all skipped: no runner and no API call. This only protects the shared   |
+    | token budget. Such a run never gained a write or a deploy beyond what any   |
+    | reconcile makes (below): the reconcile runs `main`'s workflow and scripts,  |
+    | and reads only the producer run's jobs. Provenance admits only artifacts of |
+    | runs whose commit is reachable from `main`: runs from `main`, and the       |
+    | reviewed tag exception for `app-release.yml`, a run from a `v*` release     |
+    | tag that names the run's commit.                                            |
+
   - **Writes.** Every reconcile can write, even when the tip is already
     served:
     - Under the workflow source, its `deploy` job deploys only when the tip is
@@ -789,7 +797,9 @@ else does, so the code is safe before the switch and the switch is the cutover.
     as a catalog run after pull-request CI, is ignored. One read of the jobs of
     the attempt that triggered the reconcile decides this. A re-run keeps its
     run ID, so a later all-skipped attempt never suppresses the reconcile of an
-    earlier attempt that did work. A failed read reconciles anyway. The read never happens inside a
+    earlier attempt that did work. A failed read reconciles anyway, and so
+    does a call from an older workflow revision without `--attempt` (a queued
+    or re-run reconcile from before this change), with no read. The read never happens inside a
     producer's call of `pages-deploy.yml`: there the event is the caller's,
     such as the CI run that started a catalog run.
   - **Run name.** The run name ends `after producer run <id> attempt <n>`,

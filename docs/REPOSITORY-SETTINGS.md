@@ -402,6 +402,11 @@ before O-H4 and before O-H2b.
     ends; the lead repeats the `check` then. A `check` on a record without the
     anchor records it, and the record keeps it even when the `check` fails.
   - An unreadable clock fails the step closed.
+  - **Restart.** Whenever `pause` or a `check` sees a producer or held writer
+    active or running, or a hold lost, it clears the anchor and saves the
+    record. A `check` saves it even when it fails. The next confirmed drain
+    takes a fresh anchor, so the full 10 minutes run again from after the last
+    producer run.
   - A catalog run started with the job token dispatches its own reconcile
     before it completes (RELEASING, "Reconcile driver"). That reconcile
     therefore exists before the producers drain, and the drain below catches
@@ -423,8 +428,20 @@ before O-H4 and before O-H2b.
   start from a completed producer run.
   - **A reconcile in between.** Something can still start between that
     `check` and the change: a scheduled reconcile, or a `workflow_run` event
-    later than 10 minutes. The next transition's `check` catches it from its
-    tip read, and the lead reads its run like any other moved tip (below).
+    later than 10 minutes. The next transition's `check` catches it only in
+    two ways:
+    - if it is still running, by the drain;
+    - if it moved the `pages-state` tip (a checkpoint or repair), by the tip
+      read, and the lead reads its run like any other moved tip (below).
+
+    A reconcile that completed in between without moving the pointer leaves
+    no mark in the pointer. For example, a deploy can serve content and then
+    fail before its checkpoint. So before accepting each epoch, the lead
+    lists the controller's recent runs
+    (`gh run list --workflow pages-deploy.yml --limit 20`) and reads every
+    run created since the previous `check`, beyond the one intended
+    reconcile. A deploy or a failure among them stops the cutover for
+    investigation on #1422.
 - **Source.** Before O-H4 the Pages source must read `legacy`; with
   `--after-switch` it must read `workflow`. A mismatch stops the step.
 - **Tip.** The `pages-state` tip must equal the previous epoch's tip. A

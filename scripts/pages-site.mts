@@ -2724,13 +2724,17 @@ export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unkno
  * not suppress the reconcile of an earlier one that did work (or the reverse).
  * An attempt whose every job was skipped (catalog publication after
  * pull-request CI) did none. An unreadable answer, or more jobs than one page
- * holds, counts as work: the reconcile runs. */
+ * holds, counts as work: the reconcile runs. An older workflow revision (a
+ * queued or re-run reconcile from before the attempt was passed) calls
+ * without `--attempt`; it cannot be told which attempt it follows, so it
+ * reconciles without a read. */
 export async function producerRunDidWork(
   run: string,
-  attempt: string,
+  attempt: string | undefined,
   read: (pathname: string) => Promise<Record<string, unknown> | null> = apiJson,
 ) {
   if (!/^[1-9]\d*$/u.test(run)) throw new Error("--run must be a workflow run ID");
+  if (attempt === undefined) return true;
   if (!/^[1-9]\d*$/u.test(attempt)) throw new Error("--attempt must be a run attempt number");
   let value: Record<string, unknown> | null;
   try {
@@ -2943,12 +2947,16 @@ async function main(argv: string[]) {
     return;
   }
   if (command === "producer-run") {
-    const relevant = await producerRunDidWork(values.run ?? "", values.attempt ?? "");
+    const relevant = await producerRunDidWork(values.run ?? "", values.attempt);
     output({ relevant });
+    const attempt =
+      values.attempt === undefined
+        ? " (attempt not given: reconciled)"
+        : ` attempt ${values.attempt}`;
     summary(
       relevant
-        ? `Reconcile after producer run ${values.run} attempt ${values.attempt}.`
-        : `Reconcile skipped: producer run ${values.run} attempt ${values.attempt} skipped every job.`,
+        ? `Reconcile after producer run ${values.run}${attempt}.`
+        : `Reconcile skipped: producer run ${values.run}${attempt} skipped every job.`,
     );
     return;
   }

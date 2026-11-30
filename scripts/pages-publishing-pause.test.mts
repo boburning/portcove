@@ -1040,6 +1040,97 @@ void test("B1: the quiet period runs on GitHub's clock from the drain, whatever 
     assert.ok((publishers as readonly string[]).includes(producer), producer);
 });
 
+void test("B1: an active or running producer, or a lost hold, restarts the quiet period in pause and in a persisted check", async () => {
+  const { checkRecorded } = await import("./pages-publishing-pause.mts");
+  // The looping pause: a producer run seen after the first anchor clears it,
+  // and the next confirmed drain takes a fresh one.
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z");
+  const file = recordFile();
+  const anchors: (string | undefined)[] = [];
+  const waits: string[] = [];
+  const steps: (() => void)[] = [
+    () => {
+      gh.running["catalog-publish.yml"] = 1; // a re-run, against the runbook
+      gh.setClock("2026-11-30T10:05:00Z");
+    },
+    () => {
+      gh.running["catalog-publish.yml"] = 0;
+      gh.setClock("2026-11-30T10:09:00Z");
+    },
+    () => gh.setClock("2026-11-30T10:12:00Z"), // past the first anchor's period
+    () => gh.setClock("2026-11-30T10:19:01Z"),
+  ];
+  await pause(gh.api, file, rehearsal, {
+    git: gh.git,
+    log: (line) => {
+      if (line.startsWith("Waiting for")) waits.push(line);
+    },
+    sleep: () => {
+      anchors.push(readRecord(file).producers_drained_at);
+      steps.shift()!();
+      return Promise.resolve();
+    },
+  });
+  assert.equal(steps.length, 0, "waited through every step");
+  assert.deepEqual(anchors, [
+    "2026-11-30T10:00:01.000Z",
+    undefined, // cleared and persisted while the producer ran
+    "2026-11-30T10:09:01.000Z",
+    "2026-11-30T10:09:01.000Z",
+  ]);
+  assert.deepEqual(waits, [
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:10:01.000Z, GitHub time)",
+    "Waiting for: catalog-publish.yml (1)",
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:19:01.000Z, GitHub time)",
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:19:01.000Z, GitHub time)",
+  ]);
+  assert.equal(readRecord(file).producers_drained_at, "2026-11-30T10:09:01.000Z");
+  // The persisted standalone check: each observation clears the saved anchor,
+  // and a later check after the drain starts a fresh period.
+  const observations: [string, () => void, () => void, RegExp][] = [
+    [
+      "a running producer",
+      () => (gh.running["nightly-preview.yml"] = 1),
+      () => (gh.running["nightly-preview.yml"] = 0),
+      /nightly-preview\.yml has 1 run/u,
+    ],
+    [
+      "an active producer",
+      () => (gh.state["withdraw-release.yml"] = "active"),
+      () => (gh.state["withdraw-release.yml"] = "disabled_manually"),
+      /withdraw-release\.yml is active/u,
+    ],
+    [
+      "a lost hold",
+      () => (gh.state["application-update-production.yml"] = "active"),
+      () => (gh.state["application-update-production.yml"] = "disabled_manually"),
+      /application-update-production\.yml reads active/u,
+    ],
+  ];
+  let hour = 11;
+  for (const [name, observe, restore, refusal] of observations) {
+    gh.setClock(`2026-11-30T${hour}:00:00Z`);
+    await checkRecorded(gh.api, file, { git: gh.git, log: quiet }).catch(() => {});
+    assert.ok(readRecord(file).producers_drained_at, `${name}: anchored before`);
+    observe();
+    await assert.rejects(checkRecorded(gh.api, file, { git: gh.git, log: quiet }), refusal);
+    assert.equal(readRecord(file).producers_drained_at, undefined, `${name}: cleared and saved`);
+    restore();
+    // The previous anchor's period has long passed, but the check after the
+    // drain anchors afresh and is unsettled for 10 minutes.
+    gh.setClock(`2026-11-30T${hour}:30:00Z`);
+    await assert.rejects(
+      checkRecorded(gh.api, file, { git: gh.git, log: quiet }),
+      new RegExp(`until 2026-11-30T${hour}:40:01\\.000Z`, "u"),
+    );
+    assert.equal(readRecord(file).producers_drained_at, `2026-11-30T${hour}:30:01.000Z`);
+    gh.setClock(`2026-11-30T${hour}:40:01Z`);
+    await checkRecorded(gh.api, file, { git: gh.git, log: quiet });
+    hour += 1;
+  }
+});
+
 void test("B1: an unreadable GitHub clock or anchor fails closed", async () => {
   const gh = fakeGitHub();
   const file = recordFile();

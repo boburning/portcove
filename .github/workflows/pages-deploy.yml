@@ -86,8 +86,8 @@ env:
 jobs:
   mode:
     # F1: a `workflow_run` reconcile starts only for a run of this repository's
-    # own producer files from their own trigger events (the union of
-    # `producerWorkflows` in pages-site.mts). A fork pull request whose workflow
+    # own producer files, each from its own trigger events (per file, exactly
+    # `producerWorkflows` in pages-site.mts, the provenance rules). A fork pull request whose workflow
     # merely carries a producer's name has another head repository, and any
     # pull-request run has another event, so neither spends the shared token
     # budget. Nothing else changes: the run uses main's workflow and scripts and
@@ -97,9 +97,11 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' || inputs.called == true ||
-      (github.event.workflow_run.head_repository.full_name == github.repository &&
-      contains(fromJSON('["push","schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event) &&
-      contains(fromJSON('[".github/workflows/catalog-publish.yml",".github/workflows/nightly-preview.yml",".github/workflows/app-release.yml",".github/workflows/withdraw-release.yml"]'), github.event.workflow_run.path)))
+      (github.event.workflow_run.head_repository.full_name == github.repository && (
+      (github.event.workflow_run.path == '.github/workflows/catalog-publish.yml' && contains(fromJSON('["push","schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/nightly-preview.yml' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/app-release.yml' && contains(fromJSON('["push"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/withdraw-release.yml' && contains(fromJSON('["workflow_dispatch"]'), github.event.workflow_run.event)))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

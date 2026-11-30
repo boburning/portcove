@@ -1624,27 +1624,36 @@ void test("the reconcile follows every producer run, not the clock, within the p
     deploy["run-name"]!,
     /github\.event_name == 'workflow_run' && format\(', after producer run \{0\} attempt \{1\}', github\.event\.workflow_run\.id, github\.event\.workflow_run\.run_attempt\)/u,
   );
-  // F1: only this repository's own producer files, from their own events.
+  // F1: only this repository's own producer files, each from exactly its own
+  // provenance events (per file, not a cross product of two lists).
   const files = Object.keys(producerWorkflows).filter((file) => !file.endsWith("pages-deploy.yml"));
-  const events = [...new Set(files.flatMap((file) => producerWorkflows[file]!.events))].sort();
-  const gate = mode.if!.replace(/\s+/gu, " ");
+  const gate = mode.if!.replace(/\s+/gu, " ").replace(/\( /gu, "(");
   assert.ok(gate.startsWith("github.ref == 'refs/heads/main' && "), gate);
   assert.ok(
     gate.includes(
-      "(github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && ",
+      "(github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && (",
     ),
     gate,
   );
-  const lists = [
-    ...gate.matchAll(/contains\(fromJSON\('([^']+)'\), github\.event\.workflow_run\.(\w+)\)/gu),
+  const clauses = [
+    ...gate.matchAll(
+      /\(github\.event\.workflow_run\.path == '([^']+)' && contains\(fromJSON\('([^']+)'\), github\.event\.workflow_run\.event\)\)/gu,
+    ),
   ];
   assert.deepEqual(
-    Object.fromEntries(
-      lists.map((match) => [match[2], (JSON.parse(match[1]!) as string[]).sort()]),
-    ),
-    { event: events, path: [...files].sort() },
+    Object.fromEntries(clauses.map((match) => [match[1], JSON.parse(match[2]!) as string[]])),
+    Object.fromEntries(files.map((file) => [file, [...producerWorkflows[file]!.events]])),
   );
-  assert.ok(!events.some((event) => event.startsWith("pull_request")));
+  // Nothing but these clauses admits a producer run.
+  assert.equal(
+    gate.replace(clauses.map((match) => match[0]).join(" || "), "<clauses>"),
+    "github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && (<clauses>)))",
+  );
+  assert.ok(
+    !files.some((file) =>
+      producerWorkflows[file]!.events.some((e) => e.startsWith("pull_request")),
+    ),
+  );
   // Every job runs only after mode succeeded or from its outputs, so the gate
   // on mode stops the whole run.
   for (const [name, job] of Object.entries(deploy.jobs).filter(([name]) => name !== "mode"))
@@ -1749,6 +1758,13 @@ void test("a producer run that skipped every job did no work; anything unreadabl
   assert.equal(await producerRunDidWork("7", "1", () => Promise.reject(new Error("502"))), true);
   await assert.rejects(producerRunDidWork("../x", "1", jobs()), /workflow run ID/u);
   await assert.rejects(producerRunDidWork("7", "", jobs()), /run attempt number/u);
+  // An older workflow revision calls without --attempt: it reconciles, with no read.
+  assert.equal(
+    await producerRunDidWork("7", undefined, () => Promise.reject(new Error("no read expected"))),
+    true,
+  );
+  assert.equal(await producerRunDidWork("7", undefined, jobs("skipped")), true);
+  await assert.rejects(producerRunDidWork("x", undefined, jobs()), /workflow run ID/u);
   await assert.rejects(producerRunDidWork("7", "0", jobs()), /run attempt number/u);
   // Attempt-scoped: a re-run keeps the run ID, and each attempt is judged by
   // its own jobs, in both orders of work and all-skipped attempts.

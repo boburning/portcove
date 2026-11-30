@@ -388,7 +388,9 @@ export async function runsInFlight(
  * anchor (`producers_drained_at`, rounded up a second), read after that
  * verification, so every producer completion, of any run or attempt, precedes
  * it. A later call compares GitHub's clock, rounded down, with anchor + 10
- * minutes. An unreadable clock throws. */
+ * minutes. An unreadable clock throws. Observing a producer or held writer
+ * active or running, or a hold lost, clears the anchor (`checkPause`, the
+ * `pause` wait), so the quiet period restarts at the next confirmed drain. */
 export async function producerSettle(api: Api, record: PauseRecord) {
   if (!api.serverTime) throw new PauseError("GitHub's clock is unavailable");
   if (!record.producers_drained_at)
@@ -687,14 +689,23 @@ export async function checkPause(
   } = {},
 ) {
   const log = options.log ?? console.log;
-  await verifyHolds(api, record);
-  const inFlight = await runsInFlight(api, publishers, options.sleep);
-  for (const file of publishers) {
-    const state = await workflowState(api, file);
-    if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
-    if (!record.disabled_by_pause.includes(file) && state !== record.initial[file])
-      throw new PauseError(`${file} reads ${state}, but it was ${record.initial[file]}`);
-    if (inFlight[file]) throw new PauseError(`${file} has ${inFlight[file]} run(s) not completed`);
+  try {
+    await verifyHolds(api, record);
+    const inFlight = await runsInFlight(api, publishers, options.sleep);
+    for (const file of publishers) {
+      const state = await workflowState(api, file);
+      if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
+      if (!record.disabled_by_pause.includes(file) && state !== record.initial[file])
+        throw new PauseError(`${file} reads ${state}, but it was ${record.initial[file]}`);
+      if (inFlight[file])
+        throw new PauseError(`${file} has ${inFlight[file]} run(s) not completed`);
+    }
+  } catch (error) {
+    // B1: an active or running producer, a lost hold or an unreadable answer
+    // may mean a producer run completes later, so the quiet period restarts:
+    // the next confirmed drain takes a fresh anchor (the caller persists it).
+    delete record.producers_drained_at;
+    throw error;
   }
   const gate = await rehearsalGate(api, record.rehearsal_commit, options.git);
   if (gate.changed.length)
@@ -784,7 +795,13 @@ export async function pause(
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   const watched = [...publishers, ...heldWriters, ...controllers];
   for (;;) {
-    let waiting = busy(await runsInFlight(api, watched, sleep), watched);
+    const counts = await runsInFlight(api, watched, sleep);
+    let waiting = busy(counts, watched);
+    // B1: a producer or held writer still running restarts the quiet period.
+    if (busy(counts, [...publishers, ...heldWriters]).length && record.producers_drained_at) {
+      delete record.producers_drained_at;
+      saveRecord(file, record);
+    }
     if (!waiting.length) {
       const settles = await producerSettle(api, record);
       saveRecord(file, record);
@@ -1117,6 +1134,30 @@ export async function followTags(
   return reports;
 }
 
+/** The `check` command: verifies the journal at `file` and saves it whether
+ * the check passed or not, so an anchor taken or cleared by a failing check
+ * persists (B1). The epoch is appended only when every check passed. */
+export async function checkRecorded(
+  api: Api,
+  file: string,
+  options: {
+    afterSwitch?: boolean;
+    accept?: string | undefined;
+    git?: Git;
+    log?: (line: string) => void;
+  } = {},
+) {
+  const record = readRecord(file);
+  try {
+    return await checkPause(api, record, {
+      ...options,
+      step: options.afterSwitch ? "check after the switch" : "check",
+    });
+  } finally {
+    saveRecord(file, record);
+  }
+}
+
 async function main(argv: string[]) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -1140,18 +1181,10 @@ async function main(argv: string[]) {
   if (command === "pause") {
     await pause(api, file, values["rehearsal-commit"] ?? "", { waitMinutes });
   } else if (command === "check") {
-    const record = readRecord(file);
-    try {
-      await checkPause(api, record, {
-        afterSwitch: values["after-switch"] ?? false,
-        accept: values["accept-tip"],
-        step: values["after-switch"] ? "check after the switch" : "check",
-      });
-    } finally {
-      // Keeps a settle anchor recorded by a failing check; the epoch is
-      // appended only when every check passed.
-      saveRecord(file, record);
-    }
+    await checkRecorded(api, file, {
+      afterSwitch: values["after-switch"] ?? false,
+      accept: values["accept-tip"],
+    });
   } else if (command === "resume") {
     if (values.pending !== undefined && values.pending !== "restored" && values.pending !== "retry")
       throw new PauseError("--pending must be restored or retry");
