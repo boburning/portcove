@@ -1242,6 +1242,7 @@ export async function preparePort(options: PrepareOptions) {
     const retainedArtwork =
       previous &&
       metadata.private === false &&
+      movedRepositoryId !== undefined &&
       recordedRepositoryId &&
       lastDecision?.relationship === "relocation" &&
       lastDecision.outcome === "accepted" &&
