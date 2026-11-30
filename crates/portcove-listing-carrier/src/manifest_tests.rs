@@ -84,6 +84,7 @@ fn encode(listings: &[Value], prior: Option<&Manifest>) -> EncodedManifest {
     encode_manifest(
         &ManifestInput {
             listing_revision: 50,
+            listing_format: 15,
             issued_at: 1_764_000_000,
             withdrawn_ids: &["gone".to_owned()],
             listings,
@@ -382,7 +383,7 @@ fn an_oversize_record_gets_a_single_record_chunk_up_to_its_bound() {
     let too_large = vec![listing("huge", MAX_COMPACT_RECORD_BYTES, false)];
     assert!(matches!(
         encode_manifest(
-            &ManifestInput { listing_revision: 1, issued_at: 1, withdrawn_ids: &[], listings: &too_large },
+            &ManifestInput { listing_revision: 1, listing_format: 15, issued_at: 1, withdrawn_ids: &[], listings: &too_large },
             None
         ),
         Err(EncodeError::RecordTooLarge { id }) if id == "huge"
@@ -415,6 +416,7 @@ fn records_sharing_all_key_bits_split_to_full_depth_then_refuse_past_the_chunk_b
         encode_manifest(
             &ManifestInput {
                 listing_revision: 1,
+                listing_format: 15,
                 issued_at: 1,
                 withdrawn_ids: &[],
                 listings: &pair(140 * 1024)
@@ -853,6 +855,7 @@ fn invalid_publication_input_is_refused() {
         encode_manifest(
             &ManifestInput {
                 listing_revision: 1,
+                listing_format: 15,
                 issued_at: 1,
                 withdrawn_ids: &withdrawn,
                 listings: &listings,
@@ -919,6 +922,7 @@ fn invalid_publication_input_is_refused() {
     let empty = encode_manifest(
         &ManifestInput {
             listing_revision: 1,
+            listing_format: 15,
             issued_at: 1,
             withdrawn_ids: &[],
             listings: &[],
@@ -1022,6 +1026,7 @@ fn records_allow_integers_only_on_encode_and_decode() {
         encode_manifest(
             &ManifestInput {
                 listing_revision: 1,
+                listing_format: 15,
                 issued_at: 1,
                 withdrawn_ids: &[],
                 listings: &floats
@@ -1039,6 +1044,7 @@ fn records_allow_integers_only_on_encode_and_decode() {
         encode_manifest(
             &ManifestInput {
                 listing_revision: 1,
+                listing_format: 15,
                 issued_at: 1,
                 withdrawn_ids: &[],
                 listings: &[observed]
@@ -1164,6 +1170,7 @@ fn the_manifest_byte_bound_is_derived_from_its_parts() {
     let fixed = Manifest {
         manifest_schema: MANIFEST_SCHEMA,
         listing_revision: u64::MAX,
+        listing_format: 15,
         issued_at: u64::MAX,
         required_features: vec![CHUNKED_MANIFEST_FEATURE.into()],
         withdrawn_ids: Vec::new(),
@@ -1210,6 +1217,7 @@ fn maximum_withdrawals_and_maximum_objects_fit_the_manifest() {
     let encoded = encode_manifest(
         &ManifestInput {
             listing_revision: u64::MAX,
+            listing_format: 15,
             issued_at: u64::MAX,
             withdrawn_ids: &withdrawn,
             listings: &catalog(40, 100),
@@ -1283,6 +1291,7 @@ fn withdrawn_ids_follow_the_listing_id_grammar() {
         encode_manifest(
             &ManifestInput {
                 listing_revision: 1,
+                listing_format: 15,
                 issued_at: 1,
                 withdrawn_ids: &ids,
                 listings: &[],
@@ -1330,6 +1339,10 @@ fn measure_rewrite_fraction_of_real_transitions() {
         encode_manifest(
             &ManifestInput {
                 listing_revision: document["revision"].as_u64().unwrap(),
+                listing_format: u32::try_from(
+                    document["directory"]["format_version"].as_u64().unwrap(),
+                )
+                .unwrap(),
                 issued_at: 0,
                 withdrawn_ids: &withdrawn,
                 listings,
@@ -1464,6 +1477,7 @@ fn a_withdrawn_id_that_is_also_listed_is_refused() {
     let refused = encode_manifest(
         &ManifestInput {
             listing_revision: 1,
+            listing_format: 15,
             issued_at: 1,
             withdrawn_ids: &[listed],
             listings: &listings,
@@ -1471,4 +1485,19 @@ fn a_withdrawn_id_that_is_also_listed_is_refused() {
         None,
     );
     assert!(matches!(refused, Err(EncodeError::InvalidInput(_))));
+}
+
+/// The manifest states its records' listing format; zero is refused. Core
+/// refuses a format above its own maximum as `update_required`.
+#[test]
+fn the_listing_format_is_stated_and_positive() {
+    let encoded = fixture();
+    assert_eq!(decode_manifest(&encoded.bytes).unwrap().listing_format, 15);
+    let zero = edited(&encoded.manifest, |manifest| manifest.listing_format = 0);
+    assert_eq!(
+        decode_manifest(&zero),
+        Err(ManifestError::Invalid(
+            "the listing format must be positive"
+        ))
+    );
 }

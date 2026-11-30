@@ -1041,6 +1041,11 @@ export type LibraryRecoveryExclusion =
   | "unknown_save_locations"
   | "host_credentials";
 export type LibrarySelectionSource = "invocation" | "saved" | "platform_default";
+/**
+ * Why a manifest generation was not adopted (design 3.6 step 8). The stored
+ * listing state and every floor are unchanged by each of these.
+ */
+export type ListingManifestFailure = "incomplete" | "verification" | "unsupported" | "update_required" | "deadline";
 export type ListingAction = "attach-existing" | "relink-existing" | "launch" | "remove-registration";
 export type AdvisoryApplicability = "current-route" | "historical" | "context-required";
 export type CapabilityFeature =
@@ -6430,6 +6435,12 @@ export interface ListingDeliveryStatus {
   fallback_code?: CatalogFallbackCode | null;
   fallback_reason: string | null;
   listing_count: number;
+  /**
+   * Chunked manifest delivery state. Absent unless a manifest generation was
+   * adopted or refused, so a client with no published manifest sees the
+   * earlier shape exactly.
+   */
+  listing_manifest?: ListingManifestStatus | null;
   repository_root_sha256: string | null;
   revision: number | null;
   selected: boolean;
@@ -6439,6 +6450,26 @@ export interface ListingDeliveryStatus {
    */
   transport_target_sha256?: string | null;
   withdrawn_ids: string[];
+  [k: string]: unknown;
+}
+/**
+ * Manifest delivery state, present only when a manifest was adopted or refused.
+ */
+export interface ListingManifestStatus {
+  /**
+   * The latest refusal since the last adoption. It changed no stored state.
+   */
+  last_failure?: ListingManifestAttempt | null;
+  /**
+   * Whether the selected listings are an adopted manifest generation.
+   */
+  selected: boolean;
+  [k: string]: unknown;
+}
+export interface ListingManifestAttempt {
+  attempted_at: string;
+  code: ListingManifestFailure;
+  reason: string;
   [k: string]: unknown;
 }
 export interface PortListingStatus {

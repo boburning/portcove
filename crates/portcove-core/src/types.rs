@@ -3108,6 +3108,8 @@ impl CapabilityDocument {
                 "json-v1".into(),
                 crate::definition_repository::publisher_policy::listing_delivery::COMPACT_CARRIER
                     .into(),
+                crate::definition_repository::publisher_policy::listing_delivery::manifest::MANIFEST_CARRIER
+                    .into(),
             ],
             definition_features: crate::definition_capabilities::supported_definition_features(),
             listing_delivery_limits: Some(ListingDeliveryLimits::current()),

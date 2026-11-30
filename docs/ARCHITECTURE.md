@@ -365,6 +365,11 @@ identity, including a retained pending setup or registration after its current
 listing disappears. The first directory is bundled with the client.
 `listing_delivery.rs` already implements the signed descriptive-directory reader
 and its accepted local state; it is not awaiting a second feed implementation.
+Its `listing_manifest.rs` submodule reads the chunked listing manifest when
+signed policy names it: a digest-keyed object cache, one assembled-document
+selection row and a typed `update_required` refusal, all Core-owned. CLI and
+Tauri only pass its status and capability through
+([chunked manifest reader](SIGNED-CATALOG.md#chunked-listing-manifest-reader)).
 Actual protected provisioning/publication and unchanged-client production
 acceptance remain with #246/#534 through the existing
 [descriptive-directory delivery contract](DEFINITION-DELIVERY.md#descriptive-directory-delivery).

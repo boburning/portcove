@@ -229,6 +229,12 @@ pub struct Aggregate {
 pub struct Manifest {
     pub manifest_schema: u32,
     pub listing_revision: u64,
+    /// The listing directory format of every descriptive record (Core's
+    /// `CatalogListingDocument::format_version`). A compact body states it in
+    /// its directory; a manifest states it here, because each record's meaning
+    /// depends on it. Core refuses a format above its own maximum as
+    /// `update_required` before any object fetch.
+    pub listing_format: u32,
     pub issued_at: u64,
     pub required_features: Vec<String>,
     #[serde(deserialize_with = "bounded_entries")]
@@ -418,6 +424,9 @@ impl Manifest {
         }
         if self.required_features != [CHUNKED_MANIFEST_FEATURE] {
             return invalid("required features must name the chunked manifest exactly once");
+        }
+        if self.listing_format == 0 {
+            return invalid("the listing format must be positive");
         }
         if self.continuation.is_some() {
             return Err(ManifestError::UpdateRequired(
@@ -843,6 +852,8 @@ pub fn assemble_listings(
 /// The listing directory content of one publication.
 pub struct ManifestInput<'a> {
     pub listing_revision: u64,
+    /// The directory format of `listings`.
+    pub listing_format: u32,
     pub issued_at: u64,
     pub withdrawn_ids: &'a [String],
     /// Format-15+ listing rows, each with a string `id`.
@@ -1164,6 +1175,7 @@ pub fn encode_manifest(
     let manifest = Manifest {
         manifest_schema: MANIFEST_SCHEMA,
         listing_revision: input.listing_revision,
+        listing_format: input.listing_format,
         issued_at: input.issued_at,
         required_features: vec![CHUNKED_MANIFEST_FEATURE.into()],
         withdrawn_ids,

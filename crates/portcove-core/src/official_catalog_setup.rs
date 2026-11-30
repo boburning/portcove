@@ -276,7 +276,7 @@ async fn refresh_automatically<T, F>(
     emit: impl FnMut(crate::OperationEvent),
 ) -> Result<OfficialCatalogAutomaticRefresh>
 where
-    T: tough::Transport + Send + Sync + 'static,
+    T: tough::Transport + Clone + Send + Sync + 'static,
     F: Fn() -> Result<(DefinitionRepositorySource, T)>,
 {
     use OfficialCatalogAutomaticOutcome::*;
@@ -294,6 +294,9 @@ where
     // Both operations read the same authenticated repository snapshot, and
     // retain their existing independent admission and replay checks.
     let (source, transport) = connect()?;
+    let objects_transport = transport.clone();
+    let objects_base =
+        super::super::listing_delivery::manifest::objects_base(&source.targets_base_url)?;
     let deadline = tokio::time::Instant::now() + super::super::super::ACQUISITION_TIMEOUT;
     let repository = tokio::time::timeout_at(
         deadline,
@@ -316,7 +319,15 @@ where
     };
     let listings = tokio::time::timeout_at(
         deadline.min(tokio::time::Instant::now() + SCHEDULED_LISTING_TIMEOUT),
-        super::super::listing_delivery::acquire_admissible(service.library(), &repository, root),
+        super::super::listing_delivery::acquire_admissible(
+            service.library(),
+            &repository,
+            root,
+            super::super::listing_delivery::manifest::ObjectSource {
+                transport: &objects_transport,
+                base: &objects_base,
+            },
+        ),
     )
     .await
     .unwrap_or_else(|_| {
