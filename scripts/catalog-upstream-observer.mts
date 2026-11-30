@@ -873,6 +873,7 @@ type ObservationTurn = {
   appointment: boolean;
   /** A healthy source serving a managed port. */
   managed: boolean;
+  listingOnly: boolean;
   freshnessObservedAt: string | null;
   attemptedSequence: number;
 };
@@ -899,19 +900,30 @@ export function orderHostedObservationTurns<T extends ObservationTurn>(
   const expiringManaged: T[] = [];
   const ordinaryManaged: T[] = [];
   const recovery: T[] = [];
+  const expiringListings: T[] = [];
   const remaining: T[] = [];
   for (const turn of byRole) {
+    const expires = expiry(turn);
     if (turn.appointment) {
       appointments.push(turn);
-    } else if (turn.managed && expiry(turn) <= freshness.deadline) {
+    } else if (turn.managed && expires <= freshness.deadline) {
       expiringManaged.push(turn);
     } else if (turn.managed) {
       ordinaryManaged.push(turn);
-    } else if (expiry(turn) <= freshness.now) {
+    } else if (expires <= freshness.now) {
       recovery.push(turn);
+    } else if (turn.listingOnly && expires <= freshness.deadline) {
+      expiringListings.push(turn);
     } else {
       remaining.push(turn);
     }
+  }
+
+  // Alternate expiring listings with stale recovery inside the existing turn allotment.
+  const recoveryTurns: T[] = [];
+  for (let index = 0; index < Math.max(expiringListings.length, recovery.length); index++) {
+    if (index < expiringListings.length) recoveryTurns.push(expiringListings[index]!);
+    if (index < recovery.length) recoveryTurns.push(recovery[index]!);
   }
 
   // Give the first expiring managed source an early turn. The remaining urgent
@@ -920,10 +932,11 @@ export function orderHostedObservationTurns<T extends ObservationTurn>(
   const managed = expiringManaged.slice(1).concat(ordinaryManaged);
   let recovered = 0;
   for (let index = 0; index < managed.length; index++) {
-    if (index % 3 === 0 && recovered < recovery.length) ordered.push(recovery[recovered++]!);
+    if (index % 3 === 0 && recovered < recoveryTurns.length)
+      ordered.push(recoveryTurns[recovered++]!);
     ordered.push(managed[index]!);
   }
-  return ordered.concat(recovery.slice(recovered), remaining);
+  return ordered.concat(recoveryTurns.slice(recovered), remaining);
 }
 
 /** Finite shared runtime/quota, fair durable source turns, existing per-source continuation. */
@@ -1146,6 +1159,7 @@ export async function advanceCatalogObservations(
         key: source.key,
         appointment: earlyTurn(source),
         managed: servesManagedPort(source),
+        listingOnly: listingOnly(source),
         freshnessObservedAt: state.sources[source.key]?.freshness_observed_at ?? null,
         attemptedSequence: state.sources[source.key]?.attempted_sequence ?? -1,
       })),
