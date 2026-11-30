@@ -4117,7 +4117,9 @@ void test("last-good data must be referenced in the verified role and exact phys
 void test("completed source observations stay bound to current canonical provider, hints and route facts", async () => {
   const { fixtureListing, fixturePolicy } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");
-  const { completedListingCandidates } = await import("./listing-observation-delivery.mts");
+  const { completedListingCandidates, projectListingDelivery } =
+    await import("./listing-observation-delivery.mts");
+  const { releaseObservationListingFields } = await import("./listing-observation-declaration.mts");
   const { checkpoint, progress, keyOf } =
     await import("./fixtures/upstream-checkpoint-fixture.mts");
   const policy = fixturePolicy(),
@@ -4135,7 +4137,27 @@ void test("completed source observations stay bound to current canonical provide
     checkpoint: state,
     catalog: { ports: [], listings: [fixtureListing] },
   };
-  assert.equal(completedListingCandidates(input, { ports: [] }, canonical).length, 1);
+  const retained = completedListingCandidates(input, { ports: [] }, canonical);
+  assert.equal(retained.length, 1);
+  const compactInput = {
+    ...input,
+    checkpoint: checkpoint({
+      [keyOf("owner/game")]: progress("owner/game", [], {
+        repository_id: 42,
+        last_complete_facts_sha256: policy.facts_sha256,
+        last_complete_policies: [
+          { ...policy, listing_update: releaseObservationListingFields(policy.listing_update) },
+        ],
+      }),
+    }),
+  };
+  const compactCandidates = completedListingCandidates(compactInput, { ports: [] }, canonical);
+  assert.equal(compactCandidates.length, 1);
+  const now = Date.now();
+  assert.deepEqual(
+    projectListingDelivery(canonical, compactCandidates, null, { now }),
+    projectListingDelivery(canonical, retained, null, { now }),
+  );
   const original = {
     format_version: 1,
     id: "original-game",

@@ -1,5 +1,17 @@
 import { observationHash } from "./upstream-observer.mts";
 
+/** Artwork and player-facing prose come from the canonical listing. They are
+ * independent of the retained release observation and its publication binding. */
+export function releaseObservationListingFields(listing: Record<string, unknown>) {
+  const comparable = { ...listing };
+  delete comparable.artwork;
+  delete comparable.collection_covers;
+  delete comparable.media;
+  delete comparable.summary;
+  delete comparable.manual_setup;
+  return comparable;
+}
+
 export function listingDeclarationHash(listing: Record<string, unknown>) {
   const declaration = { ...listing };
   delete declaration.upstream_observation;

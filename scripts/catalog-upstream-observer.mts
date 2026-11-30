@@ -69,6 +69,7 @@ import {
   listingTagNamespace,
   listingDeclarationHash,
 } from "./listing-upstream-observation.mts";
+import { releaseObservationListingFields } from "./listing-observation-declaration.mts";
 import {
   accountProviderQuota,
   observeProviderSource,
@@ -260,6 +261,13 @@ function retainedListingClocks(source: ObservableSource, progress: SourceProgres
     }
   }
   return source.ports.every(({ id }) => clocks.has(id)) ? clocks : null;
+}
+
+function retainedReleasePolicy(policy: Record<string, unknown>) {
+  const update = policy.listing_update;
+  return isRecord(update)
+    ? { ...policy, listing_update: releaseObservationListingFields(update) }
+    : policy;
 }
 
 interface SelectionProgress {
@@ -951,6 +959,9 @@ export async function advanceCatalogObservations(
   }
   for (const progress of Object.values(state.sources)) {
     progress.retry_at = boundedRetainedRetryClock(now(), progress.retry_at);
+    // Older checkpoints duplicated canonical artwork and prose in every listing
+    // projection. Keep the release scope and observations, including their clocks.
+    progress.last_complete_policies = progress.last_complete_policies.map(retainedReleasePolicy);
     if (
       progress.coverage?.retry_at &&
       boundedRetainedRetryClock(now(), progress.coverage.retry_at) === null
@@ -2507,7 +2518,9 @@ export async function advanceCatalogObservations(
         }
         progress.completed_scope_sha256 = binding;
         progress.last_complete_facts_sha256 = String(result.observations[0]!.facts_sha256);
-        progress.last_complete_policies = result.policies.map((p) => p as Record<string, unknown>);
+        progress.last_complete_policies = result.policies.map((policy) =>
+          retainedReleasePolicy(policy as Record<string, unknown>),
+        );
         progress.result_sha256 = observationHash({
           observations: result.observations.map((o) => o.facts_sha256),
           policies: result.policies,
@@ -3296,7 +3309,7 @@ export async function advanceCatalogObservations(
         progress.policy_progress = null;
         progress.last_complete_policies = policies.map((policy) => {
           if (!isRecord(policy)) throw new Error("Missing complete Core projection");
-          return structuredClone(policy);
+          return retainedReleasePolicy(structuredClone(policy));
         });
         progress.result_sha256 = observationHash({
           facts_sha256: result.report.observation?.facts_sha256,
