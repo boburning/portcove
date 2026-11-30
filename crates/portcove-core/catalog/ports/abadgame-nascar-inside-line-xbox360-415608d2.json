@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "NASCAR The Game: Inside Line"
+    "original_game_title": "NASCAR The Game: Inside Line",
+    "artwork": {
+      "game_id": 5052,
+      "cover_id": 94080,
+      "image_id": "co20lc",
+      "image_sha256": "f3dc2496903f56cc90e5188ba335c4e389ebe61be0d30d1bc6a419f6da2423c0",
+      "game_slug": "nascar-the-game-inside-line",
+      "match_kind": "underlying-game"
+    }
   }
 }

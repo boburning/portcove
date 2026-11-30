@@ -25,6 +25,14 @@
       "evidence_urls": ["https://github.com/openairlinetycoon/OpenATDeluxe"],
       "source_editions": []
     },
-    "original_game_title": "Airline Tycoon Deluxe"
+    "original_game_title": "Airline Tycoon Deluxe",
+    "artwork": {
+      "game_id": 11086,
+      "cover_id": 106683,
+      "image_id": "co2abf",
+      "image_sha256": "a351013da2ffb6ce21a5f31679c378a03f7d165e51f37d91fea3cb331c627594",
+      "game_slug": "airline-tycoon-deluxe",
+      "match_kind": "underlying-game"
+    }
   }
 }
