@@ -745,6 +745,8 @@ export interface CatalogObservationOptions extends Pick<
 > {
   now?: () => number;
   deadline?: number;
+  /** Hosted opportunity horizon for due listing receipts. Batch limits still govern execution. */
+  listingFreshnessDeadline?: number;
   excludedSources?: ReadonlySet<string>;
   /** Hard cap on provider requests this operation may admit (#4779). */
   requestLimit?: number;
@@ -881,7 +883,7 @@ type ObservationTurn = {
 /** Order already-due and retry-admitted sources before the existing request fences. */
 export function orderHostedObservationTurns<T extends ObservationTurn>(
   turns: T[],
-  freshness?: { now: number; deadline: number; freshnessMs: number },
+  freshness?: { now: number; deadline: number; listingDeadline?: number; freshnessMs: number },
 ): T[] {
   const byRole = turns.toSorted(
     (a, b) =>
@@ -912,7 +914,7 @@ export function orderHostedObservationTurns<T extends ObservationTurn>(
       ordinaryManaged.push(turn);
     } else if (expires <= freshness.now) {
       recovery.push(turn);
-    } else if (turn.listingOnly && expires <= freshness.deadline) {
+    } else if (turn.listingOnly && expires <= (freshness.listingDeadline ?? freshness.deadline)) {
       expiringListings.push(turn);
     } else {
       remaining.push(turn);
@@ -1164,7 +1166,12 @@ export async function advanceCatalogObservations(
         attemptedSequence: state.sources[source.key]?.attempted_sequence ?? -1,
       })),
     options.rotateStaleSources === true
-      ? { now: now(), deadline, freshnessMs: template.stale_after_hours * 3600000 }
+      ? {
+          now: now(),
+          deadline,
+          listingDeadline: options.listingFreshnessDeadline ?? deadline,
+          freshnessMs: template.stale_after_hours * 3600000,
+        }
       : undefined,
   ).map(({ source }) => source);
   const earlyTurns = new Set(pending.filter(earlyTurn).map((source) => source.key));

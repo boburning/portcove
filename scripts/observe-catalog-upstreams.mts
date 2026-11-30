@@ -498,6 +498,9 @@ export async function runCatalogUpstreams(
       config,
       now,
       deadline: operationDeadline,
+      ...(runtime.rotateStaleSources && runtime.deadline !== undefined
+        ? { listingFreshnessDeadline: runtime.deadline }
+        : {}),
       ...(runtime.excludedSources ? { excludedSources: runtime.excludedSources } : {}),
       ...(runtime.requestLimit === undefined ? {} : { requestLimit: runtime.requestLimit }),
       offlinePolicyOnly: runtime.offlinePolicyOnly === true,

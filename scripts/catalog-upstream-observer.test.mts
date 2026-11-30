@@ -2593,7 +2593,12 @@ void test("hosted rotation gives due listings a turn before their freshness expi
   const hour = 3_600_000;
   const minute = 60_000;
   const now = Date.parse("2026-11-30T14:20:31Z");
-  const freshness = { now, deadline: now + 40 * minute, freshnessMs: 12 * hour };
+  const freshness = {
+    now,
+    deadline: now + 3 * minute,
+    listingDeadline: now + 40 * minute,
+    freshnessMs: 12 * hour,
+  };
   const turn = (
     key: string,
     attemptedSequence: number,
@@ -2623,7 +2628,8 @@ void test("hosted rotation gives due listings a turn before their freshness expi
     failedManaged,
     expiring[1]!,
     otherStale,
-    turn("managed-expiring", 25, 5, "managed"),
+    turn("managed-expiring", 25, 2, "managed"),
+    turn("managed-beyond-batch", 14, 10, "managed"),
     turn("managed-ordinary", 0, 60, "managed"),
     stale,
     expiring[0]!,
@@ -2637,6 +2643,7 @@ void test("hosted rotation gives due listings a turn before their freshness expi
       "managed-expiring",
       "listing-due-first",
       "managed-ordinary",
+      "managed-beyond-batch",
       "listing-never",
       "listing-due-next",
       "listing-stale",
@@ -2774,6 +2781,21 @@ void test("hosted listing turns protect expiring managed work and reduce purely 
     Date.parse(resumed.checkpoint.sources[critical.key]!.freshness_observed_at!) >
       Date.parse(initial),
   );
+
+  h.advanceClock(baselineTime - options.now!() - 16 * 60_000);
+  h.states.clear();
+  for (const [key, value] of beforeSourceCheckpoints) h.states.set(key, value);
+  const opportunityStart = options.now!();
+  const horizonPrior = structuredClone(prior);
+  horizonPrior.sources[deferred.key]!.retry_at = null;
+  const withinOpportunity = await advanceCatalogObservations(input, horizonPrior, {
+    ...displace,
+    rotateStaleSources: true,
+    deadline: opportunityStart + 3 * 60_000,
+    listingFreshnessDeadline: opportunityStart + 40 * 60_000,
+  });
+  assert.equal(withinOpportunity.report.attempted_source_keys[0], deferred.key);
+  assert.ok(withinOpportunity.report.completed_source_keys.includes(deferred.key));
 });
 
 void test("failing managed sources rejoin ordinary rotation instead of starving listings", async () => {
