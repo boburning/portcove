@@ -70,7 +70,9 @@ Portcove's window uses Microsoft Edge WebView2 on Windows. Portcove turns off
 WebView2's own crash-report upload to Microsoft. Windows and WebView2 still send
 Microsoft the diagnostic data that Windows requires and that your Windows
 diagnostic-data setting allows, and WebView2 updates itself through Microsoft
-Edge Update. Portcove can't control those. On Linux and macOS, the operating
+Edge Update. When Portcove's window opens, WebView2 also contacts other
+Microsoft services on its own, for example to get its settings and for
+SmartScreen. Portcove can't control those. On Linux and macOS, the operating
 system's own crash reporting follows your system settings.
 
 ## Games, mods and other programs
