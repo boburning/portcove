@@ -3757,6 +3757,16 @@ restore, removal preservation and interrupted recovery, level 5. Fewer steps, or
 record without the list, supply no setup evidence. `method` prose never sets a
 level, and launch coverage is never gameplay.
 
+To plan re-qualification (#9649), refresh and export the authenticated listing
+directory with a client (`portcove --json catalog listings > LISTINGS.json` after
+`catalog listing-refresh`), then run
+`node scripts/requalification-targets.mts --listings LISTINGS.json [--json]`. It
+lists every group of two or more managed ports of one game edition on a platform
+and marks each port `current`, `stale`, `never` or `unobserved` by comparing its
+newest observed release with its newest passed lifecycle qualification that
+records coverage. It reads only those two files, executes nothing, and a version
+match only plans work; a real run binds the exact artifact digest.
+
 ### Qualification evidence preparation
 
 For the repeated managed setup sequence owned by #1742, the existing report tool
