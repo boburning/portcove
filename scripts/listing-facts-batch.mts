@@ -174,6 +174,55 @@ export const inputsArtifactPrefix = "listing-facts-batch-inputs-";
 export const outputsArtifactPrefix = "listing-facts-batch-outputs-";
 /** The combining job's inspection receipts, kept apart from the evictable cache. */
 export const inspectionsArtifactPrefix = "listing-facts-inspections-";
+/**
+ * The receipts artifact's stable name. One repository-wide lookup by this
+ * name finds the newest copy however many gate-only runs came between; the
+ * per-run names above are still read for artifacts kept before it.
+ */
+export const inspectionsArtifactName = "listing-facts-inspections";
+
+/** Whether a workflow run of this job may have kept receipts to reuse. */
+export function retainedInspectionRun(run: unknown, repo: string): boolean {
+  return (
+    isRecord(run) &&
+    typeof run.id === "number" &&
+    Number.isSafeInteger(run.id) &&
+    typeof run.run_attempt === "number" &&
+    Number.isSafeInteger(run.run_attempt) &&
+    run.run_attempt >= 1 &&
+    run.head_branch === "main" &&
+    isRecord(run.head_repository) &&
+    run.head_repository.full_name === repo &&
+    (run.event === "schedule" || run.event === "workflow_dispatch") &&
+    (run.path === undefined || run.path === ".github/workflows/listing-facts-batch.yml")
+  );
+}
+
+/**
+ * Runs holding an unexpired stable-name receipts artifact, newest first, from
+ * a repository-wide artifact listing: only `main` and never a fork's head.
+ * Each run is still read and checked with `retainedInspectionRun` before use.
+ */
+export function stableInspectionRuns(artifacts: unknown): string[] {
+  if (!isRecord(artifacts) || !Array.isArray(artifacts.artifacts)) return [];
+  const runs: string[] = [];
+  for (const artifact of artifacts.artifacts) {
+    if (
+      !isRecord(artifact) ||
+      artifact.name !== inspectionsArtifactName ||
+      artifact.expired !== false ||
+      !isRecord(artifact.workflow_run) ||
+      typeof artifact.workflow_run.id !== "number" ||
+      !Number.isSafeInteger(artifact.workflow_run.id) ||
+      artifact.workflow_run.head_branch !== "main" ||
+      artifact.workflow_run.repository_id !== artifact.workflow_run.head_repository_id
+    )
+      continue;
+    const id = String(artifact.workflow_run.id);
+    if (!runs.includes(id)) runs.push(id);
+  }
+  return runs;
+}
 
 /**
  * Earlier runs whose retained inspection receipts may be reused, newest first:
@@ -189,18 +238,7 @@ export function retainedInspectionCandidates(
   if (!isRecord(runs) || !Array.isArray(runs.workflow_runs)) return [];
   const names: { runId: string; name: string }[] = [];
   for (const run of runs.workflow_runs) {
-    if (
-      !isRecord(run) ||
-      typeof run.id !== "number" ||
-      !Number.isSafeInteger(run.id) ||
-      typeof run.run_attempt !== "number" ||
-      !Number.isSafeInteger(run.run_attempt) ||
-      run.run_attempt < 1 ||
-      run.head_branch !== "main" ||
-      !isRecord(run.head_repository) ||
-      run.head_repository.full_name !== repo ||
-      (run.event !== "schedule" && run.event !== "workflow_dispatch")
-    )
+    if (!retainedInspectionRun(run, repo) || !isRecord(run) || typeof run.run_attempt !== "number")
       continue;
     const id = String(run.id);
     const last =
@@ -3931,6 +3969,40 @@ async function main(argv: string[]): Promise<string> {
       const credential = token();
       if (!credential) return "No token to read retained inspection receipts.\n";
       const repo = repository();
+      const write = (facts: Buffer, name: string) => {
+        // Written beside the target and moved in whole: a partial file would
+        // hide the receipts from the later recovery step.
+        mkdirSync(path.dirname(option.output!), { recursive: true });
+        const temporary = `${option.output}.${process.pid}.tmp`;
+        writeFileSync(temporary, facts, { flag: "wx" });
+        renameSync(temporary, option.output!);
+        return `Restored retained inspections ${name} (${facts.length} bytes).\n`;
+      };
+      const unavailable = (what: string) => (error: unknown) => {
+        process.stderr.write(
+          `${what} unavailable: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        return undefined;
+      };
+      // The stable name first: one repository-wide read, whatever the cadence.
+      const stable = await githubJson(
+        `https://api.github.com/repos/${repo}/actions/artifacts?name=${inspectionsArtifactName}&per_page=20`,
+        credential,
+      ).catch(unavailable("The retained inspection artifacts are"));
+      for (const runId of stableInspectionRuns(stable).slice(0, 5)) {
+        const run = await githubJson(
+          `https://api.github.com/repos/${repo}/actions/runs/${runId}`,
+          credential,
+        ).catch(unavailable(`Run ${runId} is`));
+        if (!retainedInspectionRun(run, repo)) continue;
+        const facts = await readRetainedInspections(
+          runId,
+          inspectionsArtifactName,
+          credential,
+        ).catch(unavailable(`Retained inspections of run ${runId} are`));
+        if (facts) return write(facts, `${inspectionsArtifactName} of run ${runId}`);
+      }
+      // Artifacts kept before the stable name: one per run and attempt.
       const runs = await githubJson(
         `https://api.github.com/repos/${repo}/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30`,
         credential,
@@ -3954,14 +4026,7 @@ async function main(argv: string[]): Promise<string> {
           );
           return undefined;
         });
-        if (!facts) continue;
-        // Written beside the target and moved in whole: a partial file would
-        // hide the receipts from the later recovery step.
-        mkdirSync(path.dirname(option.output), { recursive: true });
-        const temporary = `${option.output}.${process.pid}.tmp`;
-        writeFileSync(temporary, facts, { flag: "wx" });
-        renameSync(temporary, option.output);
-        return `Restored retained inspections ${candidate.name} (${facts.length} bytes).\n`;
+        if (facts) return write(facts, candidate.name);
       }
       return "No retained inspection artifact was found.\n";
     }

@@ -668,9 +668,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         with:
-          name: listing-facts-inspections-${{ github.run_id }}-${{ github.run_attempt }}
+          # One stable name, so `prepare` finds the newest copy in one
+          # repository-wide read however many gate-only runs came between.
+          name: listing-facts-inspections
           path: work/listing-facts-batch/inspection-receipts/facts.json
           retention-days: 14
+          overwrite: true
           if-no-files-found: ignore
       - name: Regenerate the catalog from merged inspection facts
         id: generate
