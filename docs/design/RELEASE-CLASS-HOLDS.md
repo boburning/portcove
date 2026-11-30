@@ -1,6 +1,6 @@
 # Holding unreviewed releases of a held line (design, November 30, 2026)
 
-> **Status: PROPOSED design, revision 4.** Nothing here is implemented or
+> **Status: PROPOSED design, revision 5.** Nothing here is implemented or
 > activated, and every choice below is a recommendation until the owner decides
 > it ([section 10](#10-for-the-owner-what-changes-in-plain-language)). The
 > [catalog contract](../CATALOG.md#acquisition-restrictions), the
@@ -25,9 +25,17 @@
     - activation conditions missing;
     - a queue that could lose releases;
     - released copy that would be false for this case.
-  - Revision 4 repairs those findings. It builds the form only from restriction
-    shapes that are already live on the listing carrier. Dispositions are in
-    the pull request description.
+  - Revision 4 repaired those findings and built the form only from
+    restriction shapes already live on the listing carrier.
+  - Revision 5 repairs its third review:
+    - which released clients show which copy;
+    - the provider-digest dependency at selection and offer, with a proposed
+      Core precision repair;
+    - a reviewer contract and a pending hold, so no release leaves the queue;
+    - the definition of a package;
+    - a consistent slice order.
+
+    Dispositions are in the pull request description.
 - **Source:** code read at `main` `48e6291f9` and rechecked at the head of `main`
   on 2026-11-30, which carries #9626 (`d6e6d0be5`) and listing format 23 for
   upstream mod support (#9599). Bundled directories were read at the tags
@@ -36,7 +44,8 @@
 - **Measurements:** committed catalog data; the live signed compact listing
   targets of policy 123 (delivery revision 109) and policy 128 (revision 113),
   both listing format 21; the frozen legacy target (revision 49); and the
-  upstream reads recorded on #9627 and by the independent review. Method and
+  upstream reads recorded on #9627 and by the independent review; and an
+  anonymous tag listing of `tmcleroy/cps2recomp` on 2026-11-30. Method and
   digests are in the [appendix](#appendix-measurement-method). Values these
   inputs cannot settle are UNKNOWN.
 - **Out of scope:** which holds exist and why, rights decisions, per-game code,
@@ -100,15 +109,15 @@ The goals:
 | Question                                | Recommendation                                                                                                                                                                                                                          | Decision | Section                                                    |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- |
 | How unclassified releases are held      | **Reviewed-only form:** a whole-listing download hold, artifact permits for reviewed usable packages, and the existing exact overlay hold. It uses only shapes already live on the listing carrier, so released readers enforce it now. | D1, D10  | [4.1](#41-the-reviewed-only-form)                          |
-| Which reason it carries                 | `package-facts-unresolved`, chosen by the copy released clients already show                                                                                                                                                            | D8       | [4.1](#41-the-reviewed-only-form)                          |
+| Which reason it carries                 | `package-facts-unresolved`, picked by the copy released clients already show                                                                                                                                                            | D8       | [4.1](#41-the-reviewed-only-form)                          |
 | Where it applies                        | Listings with a reviewed held release on a line whose kind the tag cannot show: the 32 CPS-2 listings                                                                                                                                   | D2       | [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) |
 | How a line leaves it                    | Named exit conditions; the report signals each, and the owner decides                                                                                                                                                                   | D9       | [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) |
-| Queue                                   | One grouped entry per repository, with ages and a deterministic `unknown` rule. Releases outside the observed window are never lost.                                                                                                    | —        | [4.3](#43-typed-outcomes-and-the-grouped-queue)            |
+| Queue                                   | One grouped entry per repository, with ages, a deterministic `unknown` rule, and a pending hold that keeps every deferred release reported.                                                                                             | —        | [4.3](#43-typed-outcomes-and-the-grouped-queue)            |
 | Who drafts review changes and how often | Owner decisions; cadence goes into acceptance                                                                                                                                                                                           | D7, D11  | [4.7](#47-review-cadence-and-authorship)                   |
 | Recommendation                          | A held release is never recommended. Every listing this changes is named.                                                                                                                                                               | —        | [7.1](#71-recommendation)                                  |
 | Picker                                  | Held releases omitted, with one summary line                                                                                                                                                                                            | D5       | [7.2](#72-release-picker)                                  |
-| A later line hold                       | Deferred; it needs a new listing format and two conditions                                                                                                                                                                              | D4       | [5](#5-the-line-hold-option-deferred)                      |
-| Slice order                             | S3, the CPS-2 data change, only after S1 is in a released preview and S2's queue is live, and before the next Preview is cut                                                                                                            | —        | [11](#11-slices)                                           |
+| A later line hold                       | Recommended not now; it needs a new listing format and two conditions                                                                                                                                                                   | D4       | [5](#5-the-line-hold-option-not-recommended-now)           |
+| Slice order                             | S3, the CPS-2 data change, after S1 is in a released preview and S2's queue is live, and before the Preview after that one is cut                                                                                                       | D12      | [11](#11-slices)                                           |
 
 ## 4. Withheld until classified
 
@@ -119,35 +128,72 @@ For each CPS-2 listing, the restrictions become:
 | Restriction                                   | Effect             | Scope                                                                          | Reason                        | Rank          |
 | --------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ | ----------------------------- | ------------- |
 | `unreviewed-releases`                         | hold, `download`   | whole listing                                                                  | `package-facts-unresolved`    | 1             |
-| `upstream-overlay-test-builds`                | hold, `download`   | the reviewed overlay tags                                                      | `no-useful-route` (unchanged) | 5 (releases)  |
-| `reviewed-packages`, `reviewed-packages-2`, … | permit, `download` | exact artifacts (version, SHA-256, file name) of every reviewed usable package | —                             | 6 (artifacts) |
+| `upstream-overlay-test-builds`                | hold, `download`   | the reviewed overlay tags                                                      | `no-useful-route` (unchanged) | 4 (releases)  |
+| `reviewed-packages`, `reviewed-packages-2`, … | permit, `download` | exact artifacts (version, SHA-256, file name) of every reviewed usable package | —                             | 5 (artifacts) |
 
 Every shape here is already live on the listing carrier:
 
 - 158 listings carry a whole-listing hold, 29 of them with
   `package-facts-unresolved`;
-- 5 listings carry artifact download permits;
-- 32 listings carry a release-scoped hold.
+- 5 listings combine a whole-listing hold with artifact download permits, for
+  example `linewars-ii-sdl3`;
+- 36 listings carry a release-scoped hold (32 CPS-2 and 4 OpenGromada).
 
-No new field, reason or permit scope reaches a released reader.
+No new field, reason or permit scope reaches a released reader. What is new
+is combining all three in one listing across a repository's whole history.
+S3 tests that combination.
 
-How Core evaluates it (`acquisition_restriction.rs`):
+How Core evaluates it (`acquisition_restriction.rs`). Ranks come from
+`specificity` (170–182): artifacts 5, releases 4, inputs or components 3,
+platforms 2, whole 1.
 
-- **Offer, release deferred:** a possible higher-ranked permit clears the offer
-  (`evaluate_carrier` 865), so the listing reports that reviewed packages are
-  available.
-- **Selection** (`release/catalog_download.rs` 39–48): a release with a
-  permitted package is selectable, because its artifact permits are possible.
-  Core prefers it explicitly through `prefers_reviewed_listing_downloads`
-  (671–677) when provider digests exist. A release with no permitted package
-  is held by the whole hold. An overlay tag is held with its own explanation,
-  because the release-scoped hold outranks the whole hold.
+- **Status view, release deferred.** A possible higher-ranked permit clears
+  the offer (`evaluate_carrier` 865), so the listing reports that reviewed
+  packages are available.
+- **Selection filters nothing.** `selectable` (`release/catalog_download.rs`
+  39–48) evaluates with the release known and the artifact unknown. With the
+  artifact unknown, every artifact permit is a possible match (`dimension`
+  ~778). A possible permit at rank 5 outranks both the whole hold (1) and the
+  overlay release hold (4), so `evaluate_carrier` returns clear (~878). Every
+  release is therefore selectable, overlays and unseen releases included.
+- **What does select correctly** is the `prefers_reviewed_listing_downloads`
+  branch (`release/catalog_download.rs` ~53–100):
+  - it applies when a whole-listing hold has scoped permits (671–677);
+  - it picks the newest release with a package that a permit names by its
+    provider digest.
+
+  It needs provider digests. Without them it finds nothing, and the ordinary
+  choice, the newest release of the channel, stands.
+
 - **Offer per package** (`withhold_restricted_candidates`,
-  `service/catalog_download.rs` 682–721) and **final check**: a package is
-  offered only if an artifact permit names its version, SHA-256 and file name.
-  Downloaded bytes must match (`artifact()` fixes the release, 413–417).
-- **A release nobody has seen** is held from the moment Core reads it.
-  Observations, publication and formats are not involved.
+  `service/catalog_download.rs` 682–721) also depends on digests:
+  - `download_artifact_subject` (26–45) makes the artifact known only when the
+    provider reports a SHA-256;
+  - a package with a digest that no permit names is withheld at offer;
+  - a package without a digest stays unknown and is offered, overlays
+    included, and is refused only at the final check on its bytes.
+- **Final check:** an artifact fixes its release (`artifact()`, 413–417).
+  Downloaded bytes are refused unless a permit names them. Nothing unreviewed
+  is downloaded in any case.
+
+**The digest dependency.** The review measured all 36 releases and 184 assets
+of `tmcleroy/cps2recomp` with provider digests, so for CPS-2 the stated
+outcome holds on every released client. For a provider or asset without
+digests:
+
+- with artifact permits, an unreviewed package is **offered** and recommended
+  until the final check refuses it. Nothing unusable is installed, but the
+  offer misleads.
+- Release permits avoid that: the release is always known, so an unseen
+  release falls to the whole hold at selection and offer. Their cost is D10's:
+  they admit a re-uploaded package or a re-created tag.
+- **Recommended Core precision repair (S1).** When the release is known, an
+  artifact permit none of whose artifacts names that release cannot match, so
+  it counts as no match, not a possible one. Selection and offer then hold
+  overlays and unseen releases whether or not digests exist. Only an unpermitted
+  extra package inside a permitted release still waits for the final check.
+  Released clients keep the current behaviour, which is correct for CPS-2
+  because its digests exist.
 
 **Reason (D8).** Released clients show a reason line chosen by the reason code
 (`apps/desktop/src/locales/en/installation.json` 112–124):
@@ -169,6 +215,11 @@ versions and digests from the observation; nothing is typed by hand.
 
 ### 4.2 One line definition
 
+- **Package.** An asset that `assess_package_name`
+  (`service/package_selection.rs` 98) rates suitable for a supported desktop
+  platform. Checksums (`SHA256SUMS.txt`), update notes (`update-*.txt`) and
+  other non-package files need no decision, so a full release can be fully
+  decided.
 - **Withholding** is Core's evaluation of exact decisions alone. No heuristic
   takes part.
 - **The queue** lists the same set: every observed release of the repository
@@ -221,18 +272,28 @@ It returns one entry per repository that has a reviewed-only listing:
 | `unknown`             | The observation is absent or incomplete, a publication time is missing, or the window is `open`           |
 | `exit-candidate`      | An exit condition of [4.6](#46-where-the-form-applies-and-how-a-line-leaves-it) is met; the owner decides |
 
-**Deterministic window rule.**
+**Reviewer contract and pending hold.** A covered window alone proves
+nothing if reviews skip releases. A release left undecided while newer ones are
+decided would leave the four-release window, stay held, and stop being queued.
+So:
 
-- `window` is `covered` when the oldest observed release, by `published_at`,
-  has every package named by an exact decision. Every release older than it
-  was then reviewed or predates the hold.
-- Otherwise `window` is `open`, and the entry is `unknown` and still listed.
-  More unreviewed releases may exist beyond the observed four (register DM-01).
-- Nothing is offered meanwhile, because Core holds every package that no
-  permit names. `unknown` costs only review latency.
-- The reviewer reads the upstream release page until the window is covered
-  again. The interface asked of the observer lead is in
-  [4.5](#45-observation-gaps-and-the-observer-interface).
+- **Contract.** A decision change must decide every release published before
+  the newest release it decides. Releases it does not decide yet go into an
+  exact release hold, `pending-review` (reason `package-facts-unresolved`,
+  same explanation). This hold is the persisted queue state. It lives in the
+  catalog itself, so no second store exists.
+- **The queue always reports** every tag in `pending-review`, observed or not.
+- **S0 checks the contract** on each catalog change. A change that decides a
+  release while an older observed release stays undecided outside
+  `pending-review` fails the check.
+- **Window rule.** `window` is `covered` when the oldest observed release, by
+  `published_at`, has every package decided or is in `pending-review`. Under
+  the contract, every older release is then decided, pending or older than the
+  hold. Otherwise `window` is `open`. The entry is then `unknown`, still listed,
+  and the reviewer reads the upstream release page until it is covered.
+- Nothing is offered meanwhile: Core holds every package that no permit names.
+  `unknown` costs only review latency. The observer interface in
+  [4.5](#45-observation-gaps-and-the-observer-interface) shortens it.
 
 **Ages.**
 
@@ -315,13 +376,15 @@ the owner decides. Nothing leaves automatically.
   not at all, so nothing relies on a schedule. Safety never depends on review
   speed.
 - **Workload (D7):** about 1.8 CPS-2 releases a day, plus window reads when an
-  entry is `unknown`. A pass "within a few hours of each receipt" means
+  entry is `unknown`. At a weekly cadence the window is mostly `open`, because
+  about 13 releases arrive between passes and the observer sees four. A pass "within a few hours of each receipt" means
   checking receipts several times a day, because publications follow every
   green push. A daily pass means one check a day. The usable-release wait is
   the review, plus CI and publication, plus the client's 12-hour refresh.
 - **Authorship (D11):** whether an agent session may draft the review change.
-  - The owner rule excludes an AI service from the pipeline, meaning nothing an
-    automated workflow runs on its own.
+  - The owner rule excludes an AI service from the pipeline. This design reads
+    that as nothing an automated workflow runs on its own. The owner confirms
+    or corrects that reading under D11.
   - An agent session that drafts a data pull request is development work under
     the normal review: an independent non-writing reviewer, required CI, and
     the guarded merge with its existing authority.
@@ -329,10 +392,10 @@ the owner decides. Nothing leaves automatically.
   - The recommendation is to allow it. It is the largest lever on friction:
     without it, every CPS-2 release costs the owner a manual edit.
 
-## 5. The line hold option (deferred)
+## 5. The line hold option (not recommended now)
 
 A line hold would let new full releases flow without review and hold only new
-test builds. It is deferred (D4).
+test builds. This design recommends not pursuing it now (D4).
 
 - **It needs a new listing format.** Released readers refuse unknown scope
   keys. Format 23 is already taken by upstream mod support (#9599), so it would
@@ -355,29 +418,30 @@ test builds. It is deferred (D4).
 - **Kept for that option:**
   - a hold-only `release_patterns` dimension: anchored, case-sensitive `*`
     globs, 1–255 bytes, two-pointer matching, no regular expressions;
-  - rank order artifacts 6, releases 5, patterns 4, inputs or components 3,
-    platforms 2, whole 1.
+  - patterns ranked between releases and inputs, so artifacts 6, releases 5,
+    patterns 4, inputs or components 3, platforms 2, whole 1. That renumbers
+    today's artifacts 5 and releases 4.
 
 | Option for naming a class            | On the CPS-2 data                                                 | Status                              |
 | ------------------------------------ | ----------------------------------------------------------------- | ----------------------------------- |
-| Tag line `test-*` as a property hold | Holds 12 overlays and 3 usable builds                             | Wrong                               |
-| Core `is_prerelease`                 | Holds every test build and every `v1.6.0-beta.*`                  | Wrong                               |
-| Provider flag alone                  | Holds the test builds plus three full releases                    | Wrong                               |
+| Tag line `test-*` as a property hold | Holds 12 overlays and 3 usable builds                             | Fails on CPS-2                      |
+| Core `is_prerelease`                 | Holds every test build and every `v1.6.0-beta.*`                  | Fails on CPS-2                      |
+| Provider flag alone                  | Holds the test builds plus three full releases                    | Fails on CPS-2                      |
 | Reviewed-only form                   | Holds overlays and every unseen release; offers reviewed packages | **Recommended (D1)**                |
-| Line hold plus exact decisions       | Only new test builds wait                                         | Deferred (D4)                       |
+| Line hold plus exact decisions       | Only new test builds wait                                         | Recommended not now (D4)            |
 | Generated exact holds at publication | Holds observed unreviewed tags                                    | Not recommended: fails open on gaps |
 
 ## 6. Compatibility with released clients
 
 ### 6.1 What each generation does
 
-| Generation                                       | Listing it reads                             | Today (revision 113)                                                                                                                                                  | With the reviewed-only form (S3)                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Preview 13 and earlier                           | Frozen legacy target, format 11, revision 49 | 12 CPS-2 rows, none held                                                                                                                                              | Unchanged                                                                                                                                                                                                                                                                                                    |
-| Previews 14–21                                   | Compact; each refuses the live format 21     | Last accepted directory, then the bundled one, which has no CPS-2 hold                                                                                                | Unchanged. Already exposed; only an update helps.                                                                                                                                                                                                                                                            |
-| Preview 22 (maximum 21)                          | Live target                                  | 12-tag hold. No download-hold notice in this release, and no listing rules in selection (independent review). It recommends the newest release, often an empty offer. | Reviewed packages offered, everything else held. Same recommendation behaviour, and no notice.                                                                                                                                                                                                               |
-| Preview 23 (maximum 21), Preview 24 (maximum 22) | Live target                                  | 12-tag hold with the existing notice                                                                                                                                  | Reviewed packages only. Notice: "Portcove can download only reviewed packages for this game." "This doesn't apply to packages Portcove has reviewed." Reason line per D8. The 12 rows with a definition have no listing rules in selection, so they recommend the newest release, often with an empty offer. |
-| Previews with S1                                 | Live target                                  | n/a                                                                                                                                                                   | Recommend the newest reviewed release                                                                                                                                                                                                                                                                        |
+| Generation                      | Listing it reads                             | Today (revision 113)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | With the reviewed-only form (S3)                                                                                                                                                                                                                                                                        |
+| ------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preview 13 and earlier          | Frozen legacy target, format 11, revision 49 | 12 CPS-2 rows, none held                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Unchanged                                                                                                                                                                                                                                                                                               |
+| Previews 14–21                  | Compact; each refuses the live format 21     | Last accepted directory, then the bundled one, which has no CPS-2 hold                                                                                                                                                                                                                                                                                                                                                                                                                         | Unchanged. Already exposed; only an update helps.                                                                                                                                                                                                                                                       |
+| Previews 22 and 23 (maximum 21) | Live target                                  | 12-tag hold. No download-hold notice: its strings and `DownloadHoldNotice.tsx` arrived with #9524, in Preview 24 only. A withheld package appears only in Core's coverage status line, "Some upstream files are unavailable through Portcove. <file>: <authored explanation> … Open upstream setup for those files." (`service/catalog_download.rs` 118–119 and 990/1000 and `CatalogDownload.tsx` 379–383 at the tags). Preview 22 passes no listing rules to selection (independent review). | Reviewed packages offered, everything else held. Players read the authored explanation in that status line. On Preview 23 the 20 listing-only rows can recommend an unreviewed release with an empty Beta offer when the default 10-release page holds no reviewed release ([7.1](#71-recommendation)). |
+| Preview 24 (maximum 22)         | Live target                                  | 12-tag hold with the download-hold notice                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Notice: "Portcove can download only reviewed packages for this game." "This doesn't apply to packages Portcove has reviewed." Reason line per D8. Recommendations behave as on Preview 23.                                                                                                              |
+| Previews with S1                | Live target                                  | n/a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Recommend the newest reviewed release                                                                                                                                                                                                                                                                   |
 
 - **No generation becomes less restricted.** The form only adds holds:
   - at format 14 or lower, the legacy string is a whole-listing hold;
@@ -387,9 +451,9 @@ test builds. It is deferred (D4).
   that format onto their last accepted directory, and then their bundled one.
   Format 22 affects Previews 22–23; format 23 also affects Preview 24.
   - The bundles of 23 and 24 carry the 11-tag hold. Preview 22's carries none.
-  - So S3 should land before the next Preview is cut. That Preview's bundle
-    then carries the reviewed-only form, and it becomes the floor its players
-    fall back to.
+  - So S3 should land before the Preview after the one that ships S1 is cut
+    (D12). That Preview's bundle then carries the reviewed-only form, and it
+    becomes the floor its players fall back to.
 
 ### 6.2 The 64-value cap
 
@@ -431,6 +495,24 @@ but name only `activate`.
     digest where one is reported.
 
   A package without a digest stays selectable, and the final check applies.
+
+  In the reviewed-only form the first condition filters nothing on its own,
+  because a possible artifact permit clears every release at that step
+  ([4.1](#41-the-reviewed-only-form)). S1 relies on the second condition and on
+  the Core precision repair. With the repair, a release none of whose permits
+  names it is held at selection, so the browse window counts it as held. If no
+  reviewed release is in the first page, Core falls back to full discovery
+  (~360–376) and finds one.
+
+- **Without S1, on Previews 23 and 24:**
+  - the default window is one page of 10 releases;
+  - if those 10 hold no reviewed release, selection still returns the newest
+    Beta release (an unreviewed one), so the fallback never runs;
+  - the 20 listing-only CPS-2 rows then recommend that release with an empty
+    Beta offer until a review lands. At about 1.8 releases a day, that happens
+    after about 5.5 days without review. A daily cadence avoids it; a weekly
+    one does not.
+  - Stable is unaffected: it recommends `v1.5.0`.
 
 **Every recommendation S1 changes.** `require_download_available`
 (`service/catalog_download.rs` 723–736, early return at 907) refuses a listing
@@ -508,14 +590,31 @@ releases. All 24 that are not reviewed overlays must stay offered:
 - the 21 that are not test builds, including Stable's `v1.5.0` (#9626's read-back);
 - the 3 fresh test builds.
 
-At about four platform packages per full release, the initial permits need
-about 90 artifacts, so two or three permit lists. Exact counts come from the
-observation at activation.
+At about four desktop archives per full release, the initial permits need
+about 74 desktop archives, or about 85 with the Android package, so two
+permit lists. Exact counts come from the observation at activation.
 
-**Review load.** About 20 releases appeared in 11 days: 15 test builds and at
-least 5 full betas. That is about 1.8 a day, of which about 1.1 a day are
-overlays and at least 3.5 a week are full releases. The publication times of
-`beta.3` to `.6` are UNKNOWN to this document.
+**Review load.**
+
+- Upstream annotated tag dates for full releases (anonymous `git ls-remote`
+  and tag fetch, 2026-11-30):
+
+  | Tag             | Date              |
+  | --------------- | ----------------- |
+  | `v1.6.0-beta.2` | 2026-11-16        |
+  | `v1.6.0-beta.4` | 2026-11-20        |
+  | `v1.6.0-beta.5` | 2026-11-21        |
+  | `v1.6.0-beta.6` | 2026-11-25        |
+  | `v1.6.0-beta.7` | 2026-11-27        |
+  | `v2.0.0`        | 2026-11-30 02:37Z |
+
+- Tag `v1.6.0-beta.3` (2026-11-19) has no release (independent review).
+- Whether `v2.0.0` is a published release is UNKNOWN: git cannot show it. If it
+  is, it is the first full release that would wait for review under the form,
+  and the newest Stable choice on released clients today.
+- That is about 3 full releases a week. With 15 test builds in 11 days, about
+  1.8 releases a day arrive, about 1.1 of them overlays.
+- Tag dates are not release publication times; the queue uses `published_at`.
 
 **Observation gap.** 0 of 32 CPS-2 rows observed at revision 113, against 31
 of 32 at revision 109. The cause is in
@@ -562,14 +661,20 @@ recommends review before adoption.
 
 **What older applications show.**
 
-- Previews 23 and 24 show "Portcove can download only reviewed packages for
-  this game." with the reason "Portcove hasn't confirmed the right package and
-  its terms yet." The words "and its terms" don't fit CPS-2; that is the cost
-  of using copy those versions already have (D8).
-- Preview 22 shows no notice.
-- In these versions, the 12 CPS-2 games with a definition may show an empty
-  download offer until a reviewed release is the newest, or until the player
-  updates.
+- Preview 24 shows "Portcove can download only reviewed packages for this
+  game." with the reason "Portcove hasn't confirmed the right package and its
+  terms yet." The words "and its terms" don't fit CPS-2; that is the cost of
+  using copy Preview 24 already has (D8).
+- Previews 22 and 23 show no notice. They show one status line: "Some upstream
+  files are unavailable through Portcove." followed by the file name and the
+  authored explanation.
+- In Previews 22–24:
+  - the 12 CPS-2 games with a definition may show an empty download offer
+    until a reviewed release is the newest;
+  - on Previews 23 and 24, the 20 others can do the same on Beta after about
+    5.5 days without review (D7).
+
+  Updating the application removes both.
 
 **Maintainer work.** About two CPS-2 releases a day to check, grouped in one
 queue entry with the release text and its age. One change covers all 32
@@ -588,8 +693,11 @@ says so (D9).
 - Previews 13 and earlier, and Previews 14–21 on bundled data, still offer
   CPS-2 overlay builds.
 - Future activations of formats 22 and 23 send Previews 22–24 to their bundled
-  directories eventually. Landing S3 before the next Preview makes that
-  Preview's bundle carry the form.
+  directories eventually. Landing S3 before the Preview after the one that
+  ships S1 makes that Preview's bundle carry the form (D12).
+- For a provider or asset without digests, the form offers an unreviewed
+  package until its bytes are refused, unless S1's Core precision repair is
+  in the client. CPS-2's assets all carry digests.
 
 ### Decisions that are the owner's
 
@@ -598,12 +706,12 @@ replacing ([section 13](#13-proposed-acceptance-and-test-wording-for-9627)).
 
 #### D1. How unclassified releases are held
 
-| Option                               | Effect                                                                              | Cost                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Reviewed-only form (recommended)** | Every unreviewed package is held at decision time on every reader receiving updates | About 1.8 releases a day to review, full betas included                                 |
-| Line hold behind a new format        | Only new test builds wait                                                           | Format raise, bundled fallback, projection gaps ([5](#5-the-line-hold-option-deferred)) |
-| Generated exact holds at publication | No review of full releases                                                          | Fails open after every review and on bursts                                             |
-| Hold every `test-*`                  | No review                                                                           | Withholds usable builds for good                                                        |
+| Option                               | Effect                                                                              | Cost                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Reviewed-only form (recommended)** | Every unreviewed package is held at decision time on every reader receiving updates | About 1.8 releases a day to review, full betas included                                            |
+| Line hold behind a new format        | Only new test builds wait                                                           | Format raise, bundled fallback, projection gaps ([5](#5-the-line-hold-option-not-recommended-now)) |
+| Generated exact holds at publication | No review of full releases                                                          | Fails open after every review and on bursts                                                        |
+| Hold every `test-*`                  | No review                                                                           | Withholds usable builds for good                                                                   |
 
 #### D2. Where the form applies
 
@@ -614,13 +722,16 @@ replacing ([section 13](#13-proposed-acceptance-and-test-wording-for-9627)).
 
 #### D3. What rules may do
 
-**Evidence only (recommended).** A rule may never permit. A rule that only
-holds adds nothing here, because unreviewed packages are already held.
+| Option                                           | Effect                                 | Cost                                                                                                          |
+| ------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Evidence only (recommended)**                  | Rules sort and annotate the queue      | The reviewer reads each release                                                                               |
+| A rule may record an overlay hold without review | Overlays leave the queue automatically | Small, because unreviewed packages are already held. A rule error keeps a usable build held until noticed.    |
+| A rule may permit                                | Usable builds flow without review      | A heuristic grants a download. The CPS-2 text shows the same words in both kinds. Not offered by this design. |
 
 #### D4. Whether to pursue the line hold later
 
 **Not now (recommended).** If chosen later, it needs a new listing format and
-the conditions in [section 5](#5-the-line-hold-option-deferred).
+the conditions in [section 5](#5-the-line-hold-option-not-recommended-now).
 
 #### D5. Picker
 
@@ -634,11 +745,11 @@ nightly of a nightly-only listing wait.
 
 #### D7. Review cadence
 
-| Option                                                 | Workload             | Usable-release wait    |
-| ------------------------------------------------------ | -------------------- | ---------------------- |
-| Several receipt checks a day                           | Several checks a day | About one day          |
-| **Daily (recommended unless D11 allows agent drafts)** | One check a day      | Up to about two days   |
-| Weekly                                                 | One check a week     | Up to about eight days |
+| Option                                                 | Workload             | Usable-release wait                                                                                                                               |
+| ------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Several receipt checks a day                           | Several checks a day | About one day                                                                                                                                     |
+| **Daily (recommended unless D11 allows agent drafts)** | One check a day      | Up to about two days                                                                                                                              |
+| Weekly                                                 | One check a week     | Up to about eight days. The window is mostly `open`, and on Previews 23 and 24 the listing-only rows show empty Beta offers after about 5.5 days. |
 
 #### D8. Reason code on released clients
 
@@ -662,10 +773,20 @@ prompt, not a limit.
 
 #### D11. May an agent session draft review changes?
 
+The owner also confirms or corrects this design's reading of the no-AI rule
+([4.7](#47-review-cadence-and-authorship)).
+
 | Option                                                                                                                                  | Effect                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | **Yes, as reviewed data pull requests with independent review and the normal guarded merge; never invoked by a pipeline (recommended)** | Review cost falls to approving a drafted change       |
 | No                                                                                                                                      | The owner or a maintainer edits each decision by hand |
+
+#### D12. Preview timing for S3
+
+| Option                                                                               | Effect                                                                              |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| **S3 after S1 ships in a Preview, and before the next Preview is cut (recommended)** | The next bundle carries the form, and S1's selection is in clients first            |
+| S3 once S1 is merged, before any Preview ships it                                    | Earlier withholding, but released clients show the empty offers above until updated |
 
 ## 11. Slices
 
@@ -681,12 +802,21 @@ agreement on the 15 test builds.
   - fixtures for `current`, `unreviewed-releases`, `unknown` from both an
     absent observation and an open window, a renamed line, and
     `exit-candidate`;
-  - every held release inside a covered window is queued;
+  - every held release inside a covered window is queued, and every tag in
+    `pending-review` is reported whether observed or not;
+  - the reviewer-contract check refuses a decision change that leaves an older
+    observed release undecided outside `pending-review`;
+  - only platform-suitable packages need decisions; checksum and note files
+    do not;
   - ages bounded by hold start.
 - _Skew:_ none until S2.
 
-**S1. Recommendation and picker.** The combined carriers in selection, the
-selectable rule, `hold`, `held_release_count`, the window count and the copy.
+**S1. Recommendation and picker.** Covers:
+
+- the combined carriers in selection, and the selectable rule;
+- the Core precision repair for artifact permits on a known release
+  ([4.1](#41-the-reviewed-only-form));
+- `hold`, `held_release_count`, the window count and the copy.
 
 - _Owner decision:_ D5.
 - _Collides with:_ the catalog download service and `CatalogDownload.tsx`.
@@ -694,6 +824,9 @@ selectable rule, `hold`, `held_release_count`, the window count and the copy.
   - catalog-download tests: no held release is recommended, for listing-only
     and managed listings, including a window full of held releases;
   - the changes in [7.1](#71-recommendation) asserted per listing;
+  - precision-repair tests: with the release known, an artifact permit naming
+    other releases is no match. An overlay and an unseen release are held at
+    selection and at offer, with and without provider digests.
   - Desktop browser tests;
   - a native observation against the live catalog of a CPS-2 row with a
     definition (for example `cps2recomp-street-fighter-alpha`), the
@@ -721,9 +854,12 @@ selectable rule, `hold`, `held_release_count`, the window count and the copy.
 - _Contents:_ the whole hold, the unchanged overlay hold, artifact permits for
   every package of the 24 releases offered today, and the exit
   `reconsider_when`.
-- _Preconditions:_ S1 is in a released preview, S2's queue is live, D1, D2,
-  D8 and D10 are decided, and the review cadence (D7) is staffed.
-  Recommended: land before the next Preview is cut.
+- _Preconditions:_
+  - S1 ships in a released Preview, and S2's queue is live;
+  - D1, D2, D8, D10 and D12 are decided, and the review cadence (D7) is
+    staffed;
+  - recommended timing (D12): before the Preview after the one that ships S1
+    is cut.
 - _Collides with:_ catalog data, owned by the #9626 author.
 - _Acceptance:_
   - an equivalence test over all 36 recorded upstream tags: the offered set
@@ -731,8 +867,16 @@ selectable rule, `hold`, `held_release_count`, the window count and the copy.
   - the 12 overlays held, an unseen `test-2099-01-01-windows` and an unseen
     `v1.6.0-beta.99` held;
   - the legacy projection test;
-  - tests for the first use on the listing carrier of a whole hold combined
-    with download artifact permits across a whole repository's history;
+  - tests for the new combination on the listing carrier: a whole hold, a
+    release-scoped hold and download artifact permits together, across a
+    whole repository's history. A whole hold with artifact permits alone is
+    already live on 5 listings;
+  - a recommendation-equivalence test on the Preview 23 and 24 code path
+    (listing rules for listing-only rows only, no precision repair). It shows
+    the recommended release and offer for each CPS-2 row, with digests;
+  - a fixture with an asset that has no provider digest. It shows the package
+    offered but refused at the final check on that path, and held at offer
+    with S1;
   - a native run per replacement criterion 5;
   - read-back on Previews 23 and 24, including after provenance expiry, of
     holds at least their bundled level.
@@ -740,11 +884,11 @@ selectable rule, `hold`, `held_release_count`, the window count and the copy.
   CI-green commit; no workflow change.
 
 **S4. Line hold (only under D4).** As
-[section 5](#5-the-line-hold-option-deferred), with its conditions as
+[section 5](#5-the-line-hold-option-not-recommended-now), with its conditions as
 acceptance.
 
-S0 and S1 can start now. S2 needs D7 and the publication lead. S3 needs S1
-released, S2 live and the decisions above.
+S0 and S1 can start now. S2 needs D7 and the publication lead. S3 needs S1 in
+a released Preview, S2 live and the decisions above.
 
 ## 12. Answers to the issue's open questions
 
@@ -755,8 +899,10 @@ released, S2 live and the decisions above.
    reports and gathers evidence.
 3. **Class vocabulary.** For CPS-2, none of tag line, Core's prerelease verdict
    or provider flag fits. The property is in the release text.
-4. **Precedence.** Existing: artifact permits (rank 6) and release holds
-   (rank 5) outrank the whole hold (rank 1), and a hold wins a tie.
+4. **Precedence.** Existing: artifact permits (rank 5) and release holds
+   (rank 4) outrank the whole hold (rank 1), and a hold wins a tie. At
+   selection and offer without a digest, a possible artifact permit clears
+   both until S1's precision repair ([4.1](#41-the-reviewed-only-form)).
 5. **#8538, #8496 and #9619.** Uses #8538 unchanged; needs neither of the
    others.
 6. **Stale-line signal.** Nothing goes stale in this form. Every unnamed
@@ -795,6 +941,7 @@ Each publication receipt reports, per repository with a reviewed-only listing:
 - the hold, reason and tracking issue;
 - the unreviewed tags, with rule evidence and age (from `published_at`,
   bounded by the hold's start);
+- every tag in the `pending-review` hold;
 - the window state;
 - exit signals.
 
@@ -821,7 +968,10 @@ their bundled holds."
   at offer, selection and final check.
 - A real-catalog equivalence test of the offered set before and after S3 over
   the 36 recorded tags.
-- Queue report tests for every outcome and the window rule.
+- Queue report tests for every outcome, the window rule, the reviewer-contract
+  check and the pending hold.
+- Selection and offer tests with and without provider digests, on the released
+  code path and with S1's precision repair.
 - Catalog-download tests that the recommendation skips held releases for
   listing-only and managed listings, including a window full of held releases.
 - Desktop browser tests for the picker.
@@ -839,7 +989,9 @@ unless D4 chooses the line hold.
     `linewars-ii-sdl3`, `naev` and `teeworlds`.
   - Hold reasons on listings: 158 whole-listing holds, 29 of them
     `package-facts-unresolved`.
-  - 5 listings carry artifact download permits.
+  - 5 listings carry artifact download permits, each with a whole-listing
+    hold.
+  - 36 listings carry a release-scoped hold.
 - **Bundled directories.** `git show nightly-0.1.0-preview.N:crates/portcove-core/catalog/listings.json`
   for N = 14 to 24. Each has 32 CPS-2 rows.
   - 14 to 22: no restriction or legacy string on them.
@@ -874,4 +1026,8 @@ unless D4 chooses the line hold.
   - The 2026-11-29 release-list read on #9627.
   - Asset names and judged text from the independent review's upstream read.
   - Sizes from the revision-109 observation.
-  - This session could not read the repository itself.
+  - Tags and annotated tag dates from an anonymous `git ls-remote` and tag
+    fetch on 2026-11-30: 39 tags, including `v1.6.0-beta.3` and `v2.0.0`.
+  - Provider digests on all 36 releases and 184 assets: the independent
+    review's measurement. This session has git reads only and cannot read the
+    releases API.
