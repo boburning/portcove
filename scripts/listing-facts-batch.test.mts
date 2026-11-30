@@ -136,7 +136,9 @@ import {
   stopConditionNames,
   stopIssueBody,
   tableDelta,
-  inspectionsArtifactPrefix,
+  inspectionsArtifactName,
+  retainedInspectionRun,
+  stableInspectionRuns,
   retainedInspectionCandidates,
   type ProviderRelease,
   type RunRecord,
@@ -4261,7 +4263,13 @@ void test("the workflow retains inspections independently and binds reuse to the
           run?: string;
           uses?: string;
           "continue-on-error"?: boolean;
-          with?: { path?: string; key?: string; name?: string; "retention-days"?: number };
+          with?: {
+            path?: string;
+            key?: string;
+            name?: string;
+            "retention-days"?: number;
+            overwrite?: boolean;
+          };
         }[];
       }
     >;
@@ -4309,10 +4317,9 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.match(kept.uses ?? "", /^actions\/upload-artifact@[0-9a-f]{40}$/u);
   assert.match(kept.if ?? "", /env\.DRY_RUN != 'true'/u);
   assert.equal(kept.with?.path, restored?.with?.path);
-  assert.equal(
-    kept.with?.name,
-    "listing-facts-inspections-${{ github.run_id }}-${{ github.run_attempt }}",
-  );
+  // One stable name, overwritten by a re-run, found by one repository read.
+  assert.equal(kept.with?.name, inspectionsArtifactName);
+  assert.equal(kept.with?.overwrite, true);
   assert.ok(combine!.steps.indexOf(kept) < generate);
   assert.equal(fromArtifact["continue-on-error"], true);
   assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(fromArtifact));
@@ -4321,7 +4328,6 @@ void test("the workflow retains inspections independently and binds reuse to the
     fromArtifact.run ?? "",
     /listing-facts-batch\.mts restore-retained-inspections[\s\S]*--run-id "\$GITHUB_RUN_ID" --run-attempt "\$GITHUB_RUN_ATTEMPT"[\s\S]*--output "\$WORK\/inspection-receipts\/facts\.json"/u,
   );
-  assert.ok(kept.with?.name?.startsWith(inspectionsArtifactPrefix));
   assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",
@@ -4609,6 +4615,7 @@ void test("retained inspections come only from this repository's own main runs, 
     head_branch: "main",
     event: "schedule",
     head_repository: { full_name: repo },
+    path: ".github/workflows/listing-facts-batch.yml",
     ...extra,
   });
   const runs = {
@@ -4635,4 +4642,54 @@ void test("retained inspections come only from this repository's own main runs, 
     [],
   );
   assert.deepEqual(retainedInspectionCandidates(undefined, repo, { runId: "1", attempt: 1 }), []);
+});
+
+void test("the stable receipts artifact is taken only from this repository's own main runs", () => {
+  const artifact = (
+    id: number,
+    extra: Record<string, unknown> = {},
+    run: Record<string, unknown> = {},
+  ) => ({
+    name: "listing-facts-inspections",
+    expired: false,
+    workflow_run: { id, head_branch: "main", repository_id: 1, head_repository_id: 1, ...run },
+    ...extra,
+  });
+  assert.deepEqual(
+    stableInspectionRuns({
+      artifacts: [
+        artifact(90),
+        artifact(80, { expired: true }),
+        artifact(70, {}, { head_branch: "feature" }),
+        artifact(60, {}, { head_repository_id: 2 }),
+        artifact(50, { name: "listing-facts-inspections-50-1" }),
+        artifact(90),
+        artifact(40),
+      ],
+    }),
+    ["90", "40"],
+  );
+  assert.deepEqual(stableInspectionRuns(undefined), []);
+  const repo = "boburning/portcove";
+  const run = {
+    id: 90,
+    run_attempt: 1,
+    head_branch: "main",
+    event: "schedule",
+    head_repository: { full_name: repo },
+    path: ".github/workflows/listing-facts-batch.yml",
+  };
+  assert.equal(retainedInspectionRun(run, repo), true);
+  assert.equal(retainedInspectionRun({ ...run, path: ".github/workflows/ci.yml" }, repo), false);
+  const { path: _path, ...withoutPath } = run;
+  assert.equal(retainedInspectionRun(withoutPath, repo), false);
+  assert.equal(
+    retainedInspectionRun({ ...run, path: "dynamic/pages/pages-build-deployment" }, repo),
+    false,
+  );
+  assert.equal(retainedInspectionRun({ ...run, event: "push" }, repo), false);
+  assert.equal(
+    retainedInspectionRun({ ...run, head_repository: { full_name: "fork/portcove" } }, repo),
+    false,
+  );
 });

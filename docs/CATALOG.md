@@ -6125,6 +6125,17 @@ upstream release downloads the worker already reads. The dispatch input
 bypasses nothing: without the variable it can only dry-run, and a dry run
 never reaches the jobs that hold the App's key.
 
+The schedule fires hourly. GitHub drops or delays many scheduled slots, and a
+green batch merges only when a later run reaches `merge`, so a six-hourly
+schedule left batches waiting most of a day. The concurrency group never
+cancels a running batch, and GitHub keeps at most one pending run, so slots
+that arrive during a run collapse into one. A dispatch queued while a run is
+active is usually replaced by the next scheduled slot, so dispatch when no
+run is active. While a batch pull request is open, no scheduled or live run
+derives a new batch: it evaluates the pull request at `gate` and merges it
+at `merge` once green. Otherwise retained inspections limit byte reads to new
+or changed releases.
+
 Each run, in one concurrency group (`listing-facts-batch`):
 
 1. Any open issue titled `Listing facts batch stopped: …` stops the run.
@@ -6207,11 +6218,16 @@ Each run, in one concurrency group (`listing-facts-batch`):
    publishes the exception queues.
 
 The combining job also keeps its inspection receipts as a 14-day
-`listing-facts-inspections-<run id>-<attempt>` artifact. The repository's
+`listing-facts-inspections` artifact, overwritten by a re-run of the same
+run. The repository's
 Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
 entries. When the cache misses, the next deriving run restores the newest
-unexpired receipts artifact from one of this workflow's 30 most recent
-scheduled or dispatched runs of this repository's `main`. It checks the archive against the digest GitHub records for the
+unexpired receipts artifact by that name. One repository-wide lookup finds
+it however many runs came between. The run it comes from must be a scheduled
+or dispatched run of this workflow on this repository's `main`. Artifacts
+kept before the stable name, named
+`listing-facts-inspections-<run id>-<attempt>`, are still read from the 30
+most recent runs. It checks the archive against the digest GitHub records for the
 artifact. `attach-inspections` then validates the receipts under the same
 rules as cached ones.
 
