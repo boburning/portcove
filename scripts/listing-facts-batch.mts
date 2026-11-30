@@ -172,6 +172,12 @@ export const batchBranchPrefix = "automation/listing-facts-batch-";
 export const inputsArtifactPrefix = "listing-facts-batch-inputs-";
 /** The run's outputs record: digests of the facts table and batch patch it produced. */
 export const outputsArtifactPrefix = "listing-facts-batch-outputs-";
+/**
+ * The events that start a batch run: the schedule, completion of main's CI
+ * after a push to main (admitted by the workflow's `gate`), and a dispatch.
+ */
+export const batchRunEvents: readonly string[] = ["schedule", "workflow_run", "workflow_dispatch"];
+
 /** The combining job's inspection receipts, kept apart from the evictable cache. */
 export const inspectionsArtifactPrefix = "listing-facts-inspections-";
 /**
@@ -193,7 +199,8 @@ export function retainedInspectionRun(run: unknown, repo: string): boolean {
     run.head_branch === "main" &&
     isRecord(run.head_repository) &&
     run.head_repository.full_name === repo &&
-    (run.event === "schedule" || run.event === "workflow_dispatch") &&
+    typeof run.event === "string" &&
+    batchRunEvents.includes(run.event) &&
     run.path === ".github/workflows/listing-facts-batch.yml"
   );
 }
@@ -226,7 +233,8 @@ export function stableInspectionRuns(artifacts: unknown): string[] {
 
 /**
  * Earlier runs whose retained inspection receipts may be reused, newest first:
- * only this repository's scheduled or dispatched `main` runs of this workflow,
+ * only this repository's `main` runs of this workflow started by an event in
+ * `batchRunEvents`,
  * and after a re-run this run's own earlier attempts. Each entry names the
  * exact artifact to look up.
  */
@@ -1716,8 +1724,10 @@ export function provenanceProblems(
   if (run.path !== batchWorkflowPath)
     problems.push(`Run ${run.id} is ${run.path}, not the batch workflow ${batchWorkflowPath}.`);
   if (run.head_branch !== "main") problems.push(`Run ${run.id} did not run from main.`);
-  if (!["schedule", "workflow_dispatch"].includes(run.event))
-    problems.push(`Run ${run.id} was started by ${run.event}, not by the schedule or a dispatch.`);
+  if (!batchRunEvents.includes(run.event))
+    problems.push(
+      `Run ${run.id} was started by ${run.event}, not by the schedule, main's CI or a dispatch.`,
+    );
   if (run.head_sha !== provenance.source_commit)
     problems.push(
       `Run ${run.id} ran ${run.head_sha}, not the recorded ${provenance.source_commit}.`,
@@ -2169,7 +2179,7 @@ export const reproductionBatchRequests = reproductionHourlyRequests / reproducti
  * alphabet is never starved by newer ones: each batch lands the oldest
  * waiting entries, and every carried entry lands within its queue position
  * divided by one batch's entries. The rest is carried: each keeps its
- * baseline entry (or stays absent when it is new), so the next scheduled run
+ * baseline entry (or stays absent when it is new), so the next batch run
  * derives it again, reusing its inspection receipts (`waiting` returned,
  * saved as the worker state's `carried`), and a later batch lands it.
  * Carried work is never dropped and never reported complete
@@ -2748,7 +2758,7 @@ export function stopIssueBody(condition: StopCondition, runUrl: string) {
       : []),
     "The job does nothing while any issue titled `" +
       stopIssuePrefix +
-      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next scheduled run continue. A recurrence reopens this same issue.",
+      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next batch run continue. A recurrence reopens this same issue.",
   ].join("\n");
 }
 /** The freshness alert body; the alert does not stop the job, whose next batch is the remedy. */
