@@ -479,6 +479,43 @@ pub(crate) mod fault {
         Assembled,
         /// Inside the adoption transaction, after every write, before commit.
         Adopting,
+        /// After the adoption transaction committed. Only a process kill
+        /// observes this point; an injected error here would misreport a commit.
+        Adopted,
+    }
+
+    #[cfg(test)]
+    impl Step {
+        /// The process-kill name: `planned`, `staged:N`, `fetched`,
+        /// `assembled`, `adopting` or `adopted`.
+        pub(crate) fn name(self) -> String {
+            match self {
+                Self::Planned => "planned".into(),
+                Self::Staged(count) => format!("staged:{count}"),
+                Self::Fetched => "fetched".into(),
+                Self::Assembled => "assembled".into(),
+                Self::Adopting => "adopting".into(),
+                Self::Adopted => "adopted".into(),
+            }
+        }
+    }
+
+    /// The process-kill harness variable: the test child aborts at the named
+    /// step, as a kill would, without unwinding or closing the library. Every
+    /// in-process listing test passes these points too, so a shell that sets
+    /// it aborts the whole test binary; the parent sets it only for its child.
+    #[cfg(test)]
+    pub(crate) const ABORT_AT: &str = "PORTCOVE_TEST_LISTING_ABORT_AT";
+
+    /// Abort the test process when the harness names this step. Outside
+    /// tests it does nothing.
+    #[cfg_attr(not(test), inline)]
+    pub(crate) fn kill_point(step: Step) {
+        #[cfg(test)]
+        if std::env::var(ABORT_AT).is_ok_and(|name| name == step.name()) {
+            std::process::abort();
+        }
+        let _ = step;
     }
 
     #[cfg(test)]
@@ -508,6 +545,7 @@ pub(crate) mod fault {
 
     #[cfg_attr(not(test), inline)]
     pub(crate) fn check(step: Step) -> crate::Result<()> {
+        kill_point(step);
         #[cfg(test)]
         if FAULT.with(std::cell::Cell::get) == Some(step) {
             return Err(crate::PortcoveError::network(

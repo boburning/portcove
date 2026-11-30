@@ -1387,6 +1387,9 @@ impl Library {
             params![serde_json::to_string(provenance)?, provenance.anchor_sha256],
         )?;
         transaction.commit()?;
+        if matches!(candidate.proof, ListingAdmissionProof::Manifest(_)) {
+            manifest::fault::kill_point(manifest::fault::Step::Adopted);
+        }
         Ok(candidate.status())
     }
 }
