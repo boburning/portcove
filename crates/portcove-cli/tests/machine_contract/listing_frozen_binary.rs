@@ -5,12 +5,11 @@
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use portcove_core::qualification_listing::{ListingRepository, ROOT_VARIABLE, row};
 
-use super::{cli_binary, json_stdout};
+use super::{json_stdout, portcove_with};
 
 /// Serves a directory at a loopback HTTP origin and records each request path.
 struct Origin {
@@ -79,21 +78,21 @@ impl Origin {
 }
 
 fn refresh(library: &Path, root: &Path, origin: &Origin) -> serde_json::Value {
-    let output = Command::new(cli_binary())
-        .env(ROOT_VARIABLE, root)
-        .arg("--library")
-        .arg(library)
-        .args([
+    let metadata = format!("{}/metadata/", origin.origin);
+    let targets = format!("{}/targets/", origin.origin);
+    let output = portcove_with(
+        library,
+        (ROOT_VARIABLE, root),
+        &[
             "--json",
             "catalog",
             "listing-refresh",
             "--metadata-base-url",
-            &format!("{}/metadata/", origin.origin),
+            &metadata,
             "--targets-base-url",
-            &format!("{}/targets/", origin.origin),
-        ])
-        .output()
-        .unwrap();
+            &targets,
+        ],
+    );
     assert!(output.status.success(), "{output:?}");
     json_stdout(&output)["data"].clone()
 }

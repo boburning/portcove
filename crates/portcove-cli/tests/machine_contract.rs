@@ -1128,6 +1128,21 @@ fn portcove(library: &std::path::Path, args: &[&str]) -> Output {
         .expect("Portcove CLI should start")
 }
 
+/// The CLI with one extra environment variable, such as a qualification root.
+fn portcove_with(
+    library: &std::path::Path,
+    variable: (&str, &std::path::Path),
+    args: &[&str],
+) -> Output {
+    Command::new(cli_binary())
+        .env(variable.0, variable.1)
+        .arg("--library")
+        .arg(library)
+        .args(args)
+        .output()
+        .expect("Portcove CLI should start")
+}
+
 fn portcove_preferences(preferences: &std::path::Path, args: &[&str]) -> Output {
     Command::new(cli_binary())
         .env("PORTCOVE_PREFERENCES", preferences)
