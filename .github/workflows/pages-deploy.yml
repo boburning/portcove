@@ -24,14 +24,17 @@
 # after pull-request CI) is ignored. The `workflow_run` reconcile uses the
 # reconciler budget (150), so it also heals a chain whose producer mirrors
 # deferred; it never rehearses (dispatch and schedule do). Its run name names
-# the producer run attempt (`after producer run <id> attempt <n>`), which the
-# publishing pause reads to wait for it (B1). Only a run of one of this repository's own producer
-# files, from one of their own trigger events, starts a reconcile (F1).
+# the producer run attempt (`after producer run <id> attempt <n>`). Only a run
+# of one of this repository's own producer files, from one of their own
+# trigger events, starts a reconcile (F1). A run started with the job token
+# raises no `workflow_run`, so the one such producer (a catalog run that the
+# observation dispatcher starts) dispatches its own reconcile with
+# `producer_run`, which never rehearses either (B3).
 #
 # Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
 # in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
 name: Pages deploy
-run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }}${{ github.event_name == 'workflow_run' && format(', after producer run {0} attempt {1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }})
+run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }}${{ github.event_name == 'workflow_run' && format(', after producer run {0} attempt {1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }}${{ inputs.producer_run && format(', after producer run {0}', inputs.producer_run) || '' }})
 
 on:
   workflow_run:
@@ -50,6 +53,13 @@ on:
         description: restore only - the pin-store entry name (release/catalog-publication-pins.json on main)
         type: string
         default: ""
+      producer_run:
+        # B3: set by a job-token producer run, whose completion raises no
+        # `workflow_run`, when it starts its own reconcile. Such a reconcile
+        # never rehearses and its run name names the producer run.
+        description: reconcile only - the producer run this reconcile follows (set by a job-token catalog run; empty otherwise)
+        type: string
+        default: ""
       evidence_budget:
         description: GitHub API calls each job may spend, an integer from 1 to 900 (empty - 150; PH-19). Raise only to catch up stale checkpoints.
         type: string
@@ -62,12 +72,6 @@ on:
         description: Set by producers; skips reconciler maintenance
         type: boolean
         default: true
-      reconcile:
-        # B3, prepared: a producer whose completion starts no `workflow_run`
-        # reconcile calls the reconciler in its own run (`called: false`).
-        description: Set with called false by a producer run that starts no workflow_run reconcile; never rehearses
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -369,9 +373,10 @@ jobs:
   rehearsal:
     needs: [mode, dry-run]
     # Dispatch and schedule only: a rehearsal after every producer run would
-    # spend the API budget for no gate value (S1).
+    # spend the API budget for no gate value (S1), and so would one after a
+    # job-token producer run's own reconcile dispatch (B3, `producer_run`).
     if: >-
-      always() && github.event_name != 'workflow_run' && inputs.reconcile != true &&
+      always() && github.event_name != 'workflow_run' && inputs.producer_run == '' &&
       needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -9,6 +9,7 @@ import {
   linkSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -1617,7 +1618,7 @@ void test("the reconcile follows every producer run, not the clock, within the p
   assert.match(deploy.jobs["pages-api"]!.if!, /needs\.mode\.outputs\.relevant != 'false'/u);
   // The rehearsal never follows a producer run.
   assert.match(deploy.jobs.rehearsal!.if!, /github\.event_name != 'workflow_run'/u);
-  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.reconcile != true/u);
+  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.producer_run == ''/u);
   // B1: the run name names the producer run, which the publishing pause reads.
   assert.match(
     deploy["run-name"]!,
@@ -1658,30 +1659,69 @@ void test("the reconcile follows every producer run, not the clock, within the p
   assert.equal(deploy.jobs["dry-run"]!["timeout-minutes"], 30);
 });
 
-void test("B3: the in-run reconcile is prepared, inert and the same reconciler without a rehearsal", () => {
-  type Job = { if?: string; uses?: string; with?: Record<string, unknown>; needs?: string[] };
+void test("B3: a job-token catalog run dispatches its own reconcile, after publishing, without blocking it", () => {
+  type Step = { run?: string; env?: Record<string, string>; "continue-on-error"?: unknown };
+  type Job = {
+    if?: string;
+    needs?: string[];
+    permissions?: Record<string, string>;
+    steps?: Step[];
+    uses?: string;
+  };
   const catalog = parse(readFileSync(".github/workflows/catalog-publish.yml", "utf8")) as {
     jobs: Record<string, Job>;
   };
   const deploy = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
-    env: Record<string, string>;
-    on: { workflow_call: { inputs: Record<string, { default: unknown }> } };
+    "run-name": string;
+    on: { workflow_dispatch: { inputs: Record<string, { default: unknown }> } };
+    jobs: Record<string, Job>;
   };
   const job = catalog.jobs.reconcile!;
-  // Inert until the lead's observation: the guard leads with a literal false.
-  assert.match(job.if!, /^false && /u);
-  assert.match(job.if!, /github\.triggering_actor == 'github-actions\[bot\]'/u);
-  // The observation dispatcher is the only job-token dispatch of the workflow.
-  assert.match(job.if!, /github\.event_name == 'workflow_dispatch'/u);
-  assert.deepEqual(job.needs, ["publish", "readback"]);
-  assert.equal(job.uses, "./.github/workflows/pages-deploy.yml");
-  assert.deepEqual(job.with, { called: false, reconcile: true });
-  assert.equal(deploy.on.workflow_call.inputs.reconcile!.default, false);
-  // called: false selects the reconciler budget (150), not the producer's 60.
-  assert.match(
-    deploy.env.PORTCOVE_PAGES_EVIDENCE_BUDGET!,
-    /inputs\.called == true && '60' \|\| '150'/u,
+  // Only a job-token dispatch (whose completion raises no workflow_run), and
+  // only when the publish job ran (whatever it and the readback concluded,
+  // like the workflow_run reconcile); never when nothing was due.
+  assert.equal(
+    job.if!.replace(/\s+/gu, " "),
+    "always() && needs.publish.result != 'skipped' && github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'",
   );
+  assert.deepEqual(job.needs, ["publish", "readback"]);
+  // A separate run, not a called workflow: its failure cannot fail this run.
+  assert.equal(job.uses, undefined);
+  assert.deepEqual(job.permissions, { actions: "write" });
+  const [step] = job.steps!;
+  assert.equal(job.steps!.length, 1);
+  assert.match(
+    step!.run!,
+    /^if gh workflow run pages-deploy\.yml --repo "\$REPOSITORY" --ref main -f operation=reconcile -f producer_run="\$RUN_ID"; then\n/u,
+  );
+  // A failed dispatch only warns: the publication stays green.
+  assert.match(step!.run!, /\n\s*echo "::warning title=Pages reconcile not started::/u);
+  assert.doesNotMatch(step!.run!, /\bexit\b/u);
+  // The dispatched reconcile names the producer run and never rehearses.
+  assert.equal(deploy.on.workflow_dispatch.inputs.producer_run!.default, "");
+  assert.match(
+    deploy["run-name"],
+    /inputs\.producer_run && format\(', after producer run \{0\}', inputs\.producer_run\)/u,
+  );
+  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.producer_run == ''/u);
+  // The only job-token dispatch of any producer (whose completion would raise
+  // no workflow_run) is the observation dispatcher's catalog run, which this
+  // job covers. Every other producer run is started by a person, CI or the
+  // schedule.
+  const producerFiles = Object.keys(producerWorkflows)
+    .filter((file) => !file.endsWith("pages-deploy.yml"))
+    .map((file) => path.basename(file));
+  const dispatches = readdirSync(".github/workflows").flatMap((name) =>
+    [
+      ...readFileSync(path.join(".github/workflows", name), "utf8").matchAll(
+        /gh workflow run ([\w.-]+)/gu,
+      ),
+    ]
+      .map((match) => match[1]!)
+      .filter((file) => producerFiles.includes(file))
+      .map((file) => `${name} -> ${file}`),
+  );
+  assert.deepEqual(dispatches, ["catalog-publish-after-observation.yml -> catalog-publish.yml"]);
 });
 
 void test("a producer run that skipped every job did no work; anything unreadable did (S1)", async () => {

@@ -680,29 +680,39 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pages-deploy.yml
 
-  # B3, prepared and inert (the leading `false`) until the lead observes it: if
-  # a catalog run that catalog-publish-after-observation.yml dispatches with the
-  # job token starts no `workflow_run` reconcile when it completes, this job
-  # runs that reconcile inside the run, after the readback. That dispatcher is
-  # this workflow's only job-token dispatch, hence the actor guard. It is the
-  # same reconciler, sourced like the deploy call above (this run's revision of
-  # pages-deploy.yml, main's scripts at job start), with the reconciler budget
-  # (150 a job, no producer-run read, PH-19), maintenance and never a rehearsal. Enabling it removes only the leading `false`; a run whose
-  # completion also starts a reconcile would then reconcile twice.
+  # B3 (the lead's observation, 2026-11-30): a run started with the job token
+  # raises no `workflow_run` for other workflows, so no reconcile follows a
+  # catalog run that catalog-publish-after-observation.yml dispatches (this
+  # workflow's only job-token dispatch). This job starts that reconcile itself:
+  # one `workflow_dispatch` of pages-deploy.yml on main, naming this run, after
+  # the readback, whenever the publish job ran (like the `workflow_run`
+  # reconcile, whatever it concluded: a failed publish may already have advanced
+  # pages-state), and never when nothing was due. The reconcile is its own
+  # run: this job never stops, delays or alters the publication, which is
+  # complete, and a failed dispatch only warns, so it never turns a successful
+  # publication red. A run started by a person, by CI or by the schedule gets
+  # its reconcile from `workflow_run` instead, so none is reconciled twice.
   reconcile:
     needs: [publish, readback]
     if: >-
-      false && always() && needs.publish.result == 'success' &&
+      always() && needs.publish.result != 'skipped' &&
       github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
-      contents: write
-      actions: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages-deploy.yml
-    with:
-      called: false
-      reconcile: true
+      actions: write
+    steps:
+      - name: Start the reconcile that this run's completion cannot start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if gh workflow run pages-deploy.yml --repo "$REPOSITORY" --ref main -f operation=reconcile -f producer_run="$RUN_ID"; then
+            echo "Started the Pages reconcile after producer run $RUN_ID." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Pages reconcile not started::the dispatch failed; the next producer run's reconcile or the schedule reconciles this publication."
+          fi
 
   readback:
     needs: [prepare, publish, deploy]

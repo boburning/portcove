@@ -402,6 +402,10 @@ before O-H4 and before O-H2b.
     ends; the lead repeats the `check` then. A `check` on a record without the
     anchor records it, and the record keeps it even when the `check` fails.
   - An unreadable clock fails the step closed.
+  - A catalog run started with the job token dispatches its own reconcile
+    before it completes (RELEASING, "Reconcile driver"). That reconcile
+    therefore exists before the producers drain, and the drain below catches
+    it.
   - Nobody re-runs a producer run in the window (a re-run would complete
     after the anchor). A re-run still in flight stops every `check`. One that
     completed between two checks is caught only by the tip read below.

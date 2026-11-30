@@ -803,22 +803,43 @@ else does, so the code is safe before the switch and the switch is the cutover.
   - **Effect.** A checkpoint follows every producer advance. A deferral
     therefore needs about 18 consecutive producer advances whose reconciles
     all failed or never ran, not 18 hours.
-  - **Catalog runs dispatched with the job token.** It is UNKNOWN until the
-    lead observes it whether a catalog run that
-    `catalog-publish-after-observation.yml` dispatches with the job token
-    starts a reconcile when it completes.
-    - If it does, nothing changes.
-    - If it does not, such a run's advance is checkpointed by the next
-      producer run's reconcile or the schedule. A run of them only brings a
-      deferral closer, and the pause's quiet period covers it as it covers
-      any producer run. The prepared `reconcile` job in `catalog-publish.yml` then runs
-      the same reconcile inside those runs, after the readback. It runs only
-      for a dispatch by `github-actions[bot]`, has the reconciler budget and
-      never rehearses. It stays inert, with a leading `false` in its
-      condition, until a reviewed change removes that `false` on the lead's
-      observation. Enabling it while the event also fires would reconcile
-      twice. The second reconcile adds only the writes under "Writes" above: a
-      receipt artifact, and a checkpoint only if the first did not record one.
+  - **Catalog runs dispatched with the job token.** A run started with the
+    job token raises no `workflow_run` for other workflows. The lead observed
+    this on 2026-11-30: catalog run 46326526467, dispatched by
+    `catalog-publish-after-observation.yml`, was followed by no
+    `pages-deploy.yml` run in 18 minutes. Such a run therefore starts its
+    reconcile itself:
+    - Its `reconcile` job runs after the readback, whenever the `publish` job
+      ran, whatever it concluded, like the `workflow_run` reconcile.
+    - The job dispatches `pages-deploy.yml` on `main` with
+      `producer_run=<its run ID>`, and only for a `workflow_dispatch` by
+      `github-actions[bot]`.
+    - The reconcile is a separate run, with the reconciler budget. It never
+      rehearses, and its run name ends `after producer run <id>`.
+    - The job never stops, delays or alters the publication, which is already
+      complete. A failed dispatch only warns, so the publication stays green,
+      and the next producer run's reconcile or the schedule reconciles it.
+    - Runs started by a person, by CI or by the schedule get no such dispatch.
+      Their completion starts the `workflow_run` reconcile, so no publication
+      is reconciled twice. Should both ever fire, the second reconcile adds
+      only the writes under "Writes" above: a receipt artifact, and a
+      checkpoint only if the first did not record one. Its cost is bounded by
+      PH-19.
+  - **Which driver reconciles each publication.** The schedule is a late
+    backstop for all of them; none depends on it.
+
+    | Publication                                 | Started by                            | Reconcile driver                                         | Evidence                                                                                                                    |
+    | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+    | Catalog run after CI on `main`              | `workflow_run` of CI (a push)         | `workflow_run` reconcile                                 | Observed: catalog run 46324188991 completed 23:37:49, and reconcile 46324359367 was created 23:37:53.                       |
+    | Catalog run from the observation dispatcher | the job token (`github-actions[bot]`) | the run's own `reconcile` job (`producer_run`)           | Observed: no `workflow_run` reconcile after run 46326526467. The only job-token dispatch of any producer, as a test checks. |
+    | Catalog run dispatched by the owner account | a person                              | `workflow_run` reconcile                                 | GitHub starts no run only for events from the job token. Not yet observed; the lead reads the first one.                    |
+    | Scheduled catalog run, nightly preview      | the schedule (or a person)            | `workflow_run` reconcile                                 | As above: a scheduled run is not a job-token event. Not yet observed.                                                       |
+    | Tag release (`app-release.yml`)             | the owner's tag push                  | `workflow_run` reconcile (the run has no deploy job)     | As above. Not yet observed.                                                                                                 |
+    | Withdrawal                                  | the owner's dispatch                  | its own called deploy, then the `workflow_run` reconcile | As above. Not yet observed.                                                                                                 |
+
+    If a row marked "not yet observed" turns out to start no reconcile, the
+    schedule backstops it until a reviewed change gives that publication its
+    own dispatch, like the catalog `reconcile` job.
 - **Rehearsal.** A dispatched (or scheduled) reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact
