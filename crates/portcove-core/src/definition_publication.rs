@@ -60,7 +60,21 @@ pub struct DefinitionPublicationInspection {
     pub listings: Option<ListingPublicationIdentity>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cover_checkpoint: Option<CoverCheckpointPublicationIdentity>,
+    /// The chunked listing manifest beside compact (design PR 6). Its objects
+    /// are served outside TUF and are checked by the publisher, not here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub listing_manifest: Option<ListingManifestPublicationIdentity>,
     pub scope: &'static str,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingManifestPublicationIdentity {
+    pub target: String,
+    pub revision: u64,
+    pub sha256: String,
+    pub object_count: usize,
+    pub withdrawn_count: usize,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -116,6 +130,47 @@ fn inspect_listing_publication(
     ))
 }
 
+const MANIFEST_TARGET: &str = portcove_listing_carrier::manifest::MANIFEST_TARGET;
+
+/// A staged chunked manifest beside compact: canonical, in a listing format
+/// this reader supports, above compact's revision and with every compact
+/// withdrawal (design 3.2). Its objects are outside TUF.
+fn inspect_manifest_publication(
+    bytes: &[u8],
+    files: &BTreeMap<String, Vec<u8>>,
+    compact: Option<&ListingPublicationIdentity>,
+) -> Result<ListingManifestPublicationIdentity> {
+    use crate::definition_repository::publisher_policy::listing_delivery::ListingDeliveryDocument;
+    let compact = compact.ok_or_else(invalid)?;
+    let manifest = portcove_listing_carrier::manifest::decode_manifest(bytes)
+        .map_err(|error| PortcoveError::verification(error.to_string()))?;
+    if manifest.to_canonical_bytes() != bytes {
+        return Err(invalid());
+    }
+    crate::catalog::listings::require_supported_listing_format(u64::from(manifest.listing_format))?;
+    let (decoded, _) =
+        portcove_listing_carrier::decode(files.get(COMPACT_TARGET).ok_or_else(invalid)?)
+            .map_err(|error| PortcoveError::verification(error.to_string()))?;
+    let compact_document = ListingDeliveryDocument::parse_compact(&decoded)
+        .map_err(|error| PortcoveError::verification(error.to_string()))?;
+    let withdrawn: BTreeSet<&str> = manifest.withdrawn_ids.iter().map(String::as_str).collect();
+    if manifest.listing_revision <= compact.revision
+        || !compact_document
+            .withdrawn_ids
+            .iter()
+            .all(|id| withdrawn.contains(id.as_str()))
+    {
+        return Err(invalid());
+    }
+    Ok(ListingManifestPublicationIdentity {
+        target: MANIFEST_TARGET.into(),
+        revision: manifest.listing_revision,
+        sha256: hash(bytes),
+        object_count: manifest.aggregate.objects,
+        withdrawn_count: manifest.withdrawn_ids.len(),
+    })
+}
+
 /// Reuse existing parsers and the complete semantic projection. Unsupported
 /// capabilities retain Core's Unsupported error, distinct from malformed input.
 pub fn inspect_definition_publication_bytes(
@@ -128,6 +183,8 @@ pub fn inspect_definition_publication_bytes(
     for (name, bytes) in files {
         let bound = if portcove_listing_carrier::is_listing_target(name) {
             portcove_listing_carrier::MAX_BYTES
+        } else if name == MANIFEST_TARGET {
+            portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES
         } else if name == COVER_CHECKPOINT_TARGET {
             COVER_CHECKPOINT_MAX
         } else if name == INDEX {
@@ -170,6 +227,15 @@ pub fn inspect_definition_publication_bytes(
         {
             return Err(invalid());
         }
+    }
+    let listing_manifest = files
+        .get(MANIFEST_TARGET)
+        .map(|bytes| {
+            inspect_manifest_publication(bytes, files, compact.as_ref().map(|(record, _)| record))
+        })
+        .transpose()?;
+    if listing_manifest.is_some() {
+        expected.insert(MANIFEST_TARGET.into());
     }
     let cover_checkpoint = files
         .get(COVER_CHECKPOINT_TARGET)
@@ -273,6 +339,7 @@ pub fn inspect_definition_publication_bytes(
             "inert-managed-definition-publication-inspection"
         },
         listings,
+        listing_manifest,
         cover_checkpoint,
     };
     // Leave space for the existing CLI machine envelope under its caller's
@@ -381,6 +448,8 @@ fn read_bundle(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
                 }
                 let cap = if portcove_listing_carrier::is_listing_target(&target) {
                     portcove_listing_carrier::MAX_BYTES
+                } else if target == MANIFEST_TARGET {
+                    portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES
                 } else if target == COVER_CHECKPOINT_TARGET {
                     COVER_CHECKPOINT_MAX
                 } else if target == INDEX {

@@ -457,3 +457,66 @@ fn a_refused_listing_target_is_a_verification_refusal_for_either_carrier() {
     );
     assert_eq!(code(&files), crate::ErrorCode::Verification);
 }
+
+/// Design PR 6: a chunked manifest is publishable only beside compact,
+/// canonical, in a supported listing format and above compact's revision.
+#[test]
+fn publication_inspects_a_manifest_only_beside_and_above_compact() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let mut files = BTreeMap::from([(
+        INDEX.into(),
+        br#"{"index_schema":1,"definitions":[],"contents":[]}"#.to_vec(),
+    )]);
+    files.insert(
+        portcove_listing_carrier::LEGACY_TARGET.into(),
+        include_bytes!("testdata/listing-observation-delivery.generated.json").to_vec(),
+    );
+    files.insert(
+        portcove_listing_carrier::COMPACT_TARGET.into(),
+        include_bytes!("testdata/compact-listing-delivery.generated.json").to_vec(),
+    );
+    let rows = [json!({"id": "manifest-row", "name": "Manifest row"})];
+    let manifest = |revision: u64, format: u32| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: format,
+                issued_at: 1,
+                withdrawn_ids: &[],
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let format = crate::catalog::listings::MAX_LISTING_FORMAT;
+    let staged = manifest(2, format);
+    files.insert(MANIFEST_TARGET.into(), staged.clone());
+    let report = inspect_definition_publication_bytes(&files).unwrap();
+    let identity = report.listing_manifest.unwrap();
+    assert_eq!(identity.target, MANIFEST_TARGET);
+    assert_eq!(identity.revision, 2);
+    assert_eq!(identity.sha256, hash(&staged));
+    assert!(identity.object_count > 0);
+    assert!(
+        report
+            .files
+            .iter()
+            .any(|file| file.target == MANIFEST_TARGET)
+    );
+
+    // Not above compact (revision 1), a newer listing format, or non-canonical.
+    for refused in [manifest(1, format), manifest(2, format + 1), {
+        let mut padded = staged.clone();
+        padded.push(b' ');
+        padded
+    }] {
+        files.insert(MANIFEST_TARGET.into(), refused);
+        assert!(inspect_definition_publication_bytes(&files).is_err());
+    }
+    // Never without compact.
+    files.insert(MANIFEST_TARGET.into(), staged);
+    files.remove(portcove_listing_carrier::COMPACT_TARGET);
+    assert!(inspect_definition_publication_bytes(&files).is_err());
+}

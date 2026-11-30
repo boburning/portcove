@@ -13,6 +13,17 @@ struct Inspection {
     listings: Option<ListingIdentity>,
     #[serde(default)]
     cover_checkpoint: Option<CoverCheckpointIdentity>,
+    #[serde(default)]
+    listing_manifest: Option<ManifestIdentity>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ManifestIdentity {
+    target: String,
+    revision: u64,
+    sha256: String,
+    object_count: usize,
+    withdrawn_count: usize,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -489,6 +500,22 @@ pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
             allowed.insert(COVER_CHECKPOINT_TARGET.into());
         }
         _ => return invalid("cover checkpoint/inspection identity differs"),
+    }
+    // The manifest is signed only beside compact and only as Core inspected
+    // it; `listing_targets` already enforced its revision and withdrawals.
+    match (&report.listing_manifest, &listing_targets.manifest) {
+        (None, None) => {}
+        (Some(reported), Some(active))
+            if reported.target == portcove_listing_carrier::manifest::MANIFEST_TARGET
+                && reported.sha256
+                    == sha(&files[portcove_listing_carrier::manifest::MANIFEST_TARGET])
+                && reported.revision == active.revision
+                && reported.withdrawn_count == active.withdrawn_ids.len()
+                && reported.object_count > 0 =>
+        {
+            allowed.insert(portcove_listing_carrier::manifest::MANIFEST_TARGET.into());
+        }
+        _ => return invalid("listing manifest/inspection identity differs"),
     }
     let mut content = BTreeMap::new();
     for c in &index.contents {
