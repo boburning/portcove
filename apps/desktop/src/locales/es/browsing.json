@@ -112,9 +112,9 @@
     "portsLabel": "Adaptaciones de {{title}}"
   },
   "libraryUpdates": {
-    "available_one": "Hay una actualización disponible para {{count}} port",
-    "available_many": "Hay actualizaciones disponibles para {{count}} ports",
-    "available_other": "Hay actualizaciones disponibles para {{count}} ports",
+    "available_one": "Hay una actualización disponible para {{count}} adaptación",
+    "available_many": "Hay actualizaciones disponibles para {{count}} adaptaciones",
+    "available_other": "Hay actualizaciones disponibles para {{count}} adaptaciones",
     "review": "Revisar actualizaciones"
   },
   "maintenance": {

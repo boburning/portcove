@@ -1,3 +1,4 @@
+import type { LibraryOrganization } from "../types";
 import { captureParityState } from "../../test/parity-capture";
 import { filterChoice } from "../../test/filter-fields";
 import { DirectionProvider } from "@base-ui/react/direction-provider";
@@ -107,6 +108,8 @@ for (const id of ["windows", "linux"]) {
     },
   });
 }
+/** Ports whose update notice the player paused; empty leaves organization unset. */
+let pausedNotices: string[] = [];
 const remember = () => {};
 const switchLibrary = async () => {};
 let host: HTMLDivElement;
@@ -178,6 +181,28 @@ function Session({ library }: { library: string }) {
           query={ui.query}
           setFilter={ui.setFilter}
           onSelect={() => setDetail(true)}
+          organization={
+            pausedNotices.length
+              ? {
+                  snapshot: {
+                    revision: 1,
+                    collections: {},
+                    followed_port_ids: [],
+                    followed_release_acknowledgments: {},
+                    hidden_port_ids: [],
+                    saved_game_ids: [],
+                    update_notices: Object.fromEntries(
+                      pausedNotices.map((id) => [id, { paused: true }]),
+                    ),
+                    setup_confirmations: [],
+                  } as unknown as LibraryOrganization,
+                  busy: false,
+                  failure: undefined,
+                  refresh: async () => true,
+                  commit: async () => true,
+                }
+              : undefined
+          }
           loading={!facts}
           favorites={{
             only,
@@ -215,6 +240,7 @@ function Fixture() {
   );
 }
 beforeEach(() => {
+  pausedNotices = [];
   localStorage.clear();
   invoke.mockClear();
   host = document.body.appendChild(document.createElement("div"));
@@ -626,7 +652,8 @@ it("selects one quick view at a time with counts from the shared search and filt
 
 it("states observed Library updates once and opens the Updates view from that line", async () => {
   flushSync(() => root.render(<Fixture />));
-  const notice = page.getByText("Updates are available for 2 ports", { exact: true });
+  // Windows already has its update saved for later; only Linux is announced.
+  const notice = page.getByText("An update is available for 1 port", { exact: true });
   await expect.element(notice).toBeVisible();
   await button("Review updates").click();
   await expect.element(quickView("Updates")).toHaveAttribute("aria-checked", "true");
@@ -634,6 +661,14 @@ it("states observed Library updates once and opens the Updates view from that li
   await quickView("All").click();
   await expect.element(notice).toBeVisible();
   expect(invoke).not.toHaveBeenCalled();
+});
+
+it("leaves paused update notices out of the Library updates line", async () => {
+  pausedNotices = ["linux"];
+  flushSync(() => root.render(<Fixture />));
+  await expect.element(quickView("Updates")).toBeVisible();
+  await expect.element(button("Review updates")).not.toBeInTheDocument();
+  expect(document.body.textContent).not.toContain("An update is available");
 });
 
 it("keeps selected filter labels and their popover bounded at 320px with enlarged text", async () => {

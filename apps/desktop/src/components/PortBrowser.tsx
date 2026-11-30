@@ -637,6 +637,7 @@ function usePortBrowser({
     unresolvedReadiness,
     readinessCount,
     declaredCandidates,
+    candidates,
     favoritesUnavailable,
     loadingResults,
     showingRetainedFavorites,
@@ -1286,6 +1287,22 @@ function RowFacts({ status }: { status: PortStatus | undefined }) {
   );
 }
 
+/** An observed update the player has not paused or skipped. */
+function visibleUpdateAvailable(
+  portId: string,
+  status: PortStatus | undefined,
+  organization: Organization | undefined,
+) {
+  const release = currentUpdateSnapshot(status)?.check.release;
+  const hiddenNotice = updateNoticeHidden(
+    organization?.snapshot?.update_notices[portId],
+    release?.asset.sha256
+      ? { version: release.version, artifact_sha256: release.asset.sha256 }
+      : undefined,
+  );
+  return !hiddenNotice && observedUpdateCandidate(portId, status)?.availableAtLastCheck === true;
+}
+
 type CardState = {
   label: string;
   action: ReturnType<typeof readinessPresentation>["action"];
@@ -1329,15 +1346,7 @@ const PortCard = memo(function PortCard({
   const setupDescriptionId = useId();
   const resolveCardPresentation = () => {
     const { input, state } = browsePortPresentation(port, status, view, readiness);
-    const release = currentUpdateSnapshot(status)?.check.release;
-    const hiddenNotice = updateNoticeHidden(
-      organization?.snapshot?.update_notices[port.id],
-      release?.asset.sha256
-        ? { version: release.version, artifact_sha256: release.asset.sha256 }
-        : undefined,
-    );
-    const updateAvailable =
-      !hiddenNotice && observedUpdateCandidate(port.id, status)?.availableAtLastCheck === true;
+    const updateAvailable = visibleUpdateAvailable(port.id, status, organization);
     return { input, state, updateAvailable };
   };
   const { input, state, updateAvailable } = resolveCardPresentation();
@@ -2534,11 +2543,17 @@ function LibraryUpdatesNotice({
   favorites: ReturnType<typeof usePortBrowser>["favorites"];
 }) {
   const { t } = useAppTranslation("browsing");
-  const count = model.quickViewCounts.updates;
+  // The Updates view's count must be known; paused or skipped notices stay quiet.
+  const count =
+    typeof model.quickViewCounts.updates === "number"
+      ? (model.candidates ?? []).filter((port) =>
+          visibleUpdateAvailable(port.id, model.statuses.get(port.id), model.organization),
+        ).length
+      : undefined;
   if (
     !model.composedLibrary ||
     model.firstUseEmpty ||
-    typeof count !== "number" ||
+    count === undefined ||
     count < 1 ||
     model.activeQuickView === "updates" ||
     model.unresolvedFilter ||

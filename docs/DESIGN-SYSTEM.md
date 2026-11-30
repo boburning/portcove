@@ -739,14 +739,16 @@ width is below 60rem, including enlarged root text, without changing
 the artwork frame. Search matches the game, project, variant and stable port ID;
 name sorting uses the game title. Matching game titles never combine cards.
 
+When observed update results show available updates the player has not paused or
+skipped, and the Updates view is not selected, one quiet line below Continue states
+how many ports have one and opens the Updates view; unchecked or unavailable counts
+show nothing. In Rows, each entry adds its installed version and when it was last
+played under the project.
+
 Library uses Recently played only when no sort preference exists; explicit legacy Catalog
 order and saved sorts remain available. Unreadable stored preferences retain Catalog
 order for explicit recovery and are not replaced without an explicit save. Discover
 retains Suggested order. Everyday
-When observed update results show available updates and the Updates view is not
-selected, one quiet line below Continue states how many ports have one and opens the
-Updates view; unchecked or unavailable counts show nothing. In Rows, each entry adds
-its installed version and when it was last played under the project.
 Library quick views (All, Favorites, Needs attention, Updates) are one exclusive
 choice exposed as a radio group with a single tab stop; arrow, Home and End keys move
 and select. Selecting a view clears the other views' state, never search, the
