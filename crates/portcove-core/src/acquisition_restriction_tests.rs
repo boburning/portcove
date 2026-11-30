@@ -908,7 +908,11 @@ fn an_unseen_identity_gains_a_scoped_permit_through_data_alone() {
     );
     assert!(restrictions.evaluate(&bytes(SHA_B)).is_held());
     // Older readers still see the whole legacy hold.
-    let legacy = changed.listing_document().export_format(14).unwrap();
+    let legacy = changed
+        .listing_document()
+        .legacy_fixture()
+        .export_format(14)
+        .unwrap();
     let exported = legacy.listings.iter().find(|l| l.id == id).unwrap();
     assert!(exported.restrictions.is_empty());
     assert_eq!(
@@ -922,6 +926,7 @@ fn a_format_14_reader_refuses_typed_restrictions_and_a_diverging_legacy_string()
     let catalog = Catalog::embedded().unwrap();
     let document = catalog
         .listing_document()
+        .legacy_fixture()
         .export_format(RESTRICTION_LISTING_FORMAT)
         .unwrap();
     let mut older = document.clone();

@@ -119,7 +119,8 @@ pub fn admitted_github_repository_id(listing_id: &str) -> Option<u64> {
 /// held only scenes is omitted, as Core omits an empty list. Observations are
 /// never copied into a legacy row. Every other descriptive fact (name, summary,
 /// project URL, media, download hints, the legacy hold string, ...) is kept.
-/// Core's tests prove this equals its own export for every committed row.
+/// Core's tests prove this equals its own export for every committed row
+/// representable in format 11.
 pub fn legacy_row_projection(row: &serde_json::Value) -> serde_json::Value {
     let mut row = row.clone();
     let Some(fields) = row.as_object_mut() else {
