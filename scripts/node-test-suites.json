@@ -243,210 +243,123 @@
   },
   "tests": [
     {
-      "file": "apps/desktop/scripts/cli-command-shell.native.test.mts",
-      "memberships": [["native-tools", 0]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-appimage-update.native.test.mts",
-      "memberships": [["native-tools", 100]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-application-update-journey.native.test.mts",
-      "memberships": [["native-tools", 200]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-artwork-correction.native.test.mts",
-      "memberships": [["native-tools", 300]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-artwork-observations.native.test.mts",
-      "memberships": [["native-tools", 400]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-artwork.native.test.mts",
-      "memberships": [["native-tools", 500]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-bootstrap-recovery.native.test.mts",
-      "memberships": [["native-tools", 600]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-catalog-update.native.test.mts",
-      "memberships": [["native-tools", 700]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-completion-focus.native.test.mts",
-      "memberships": [["native-tools", 800]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-default-cover.native.test.mts",
-      "memberships": [["native-tools", 900]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-design-compatibility.native.test.mts",
-      "memberships": [["native-tools", 1000]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-harness.native.test.mts",
-      "memberships": [["native-tools", 1100]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-install-fixture.native.test.mts",
-      "memberships": [["native-tools", 1200]],
-      "platform_skips": [
-        {
-          "platform": "win32",
-          "owner": "native-tools",
-          "category": "platform",
-          "prerequisite": "Actual win32 process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
-          "cases": [
-            "Windows acquisition fixture waits for the marker in its assigned library",
-            "Windows owned probe explicit mode works in empty isolated cwd and preserves the legacy mode route"
-          ],
-          "suite": "owned Windows probe fixture"
-        }
-      ]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-install.native.test.mts",
-      "memberships": [["native-tools", 1300]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-installed-library-busy.native.test.mts",
-      "memberships": [["native-tools", 1350]],
-      "platform_skips": [
-        {
-          "platform": "linux",
-          "owner": "native-tools",
-          "category": "platform",
-          "prerequisite": "Actual Linux child-process, executable-script and pipe semantics",
-          "reason": "Controller protocol and kernel launch-refusal components only; no Core, installed application or release acceptance follows. Execute every declared case on the maintained Linux route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
-          "cases": [
-            "component fake producer: explicit release retains actual child close exit 0",
-            "component fake producer: bad-ready fails and preserves actual owned EOF/exit outcome",
-            "component fake producer: early-exit fails and preserves actual owned EOF/exit outcome",
-            "component fake producer: OS exit 0 cannot accept a foreign terminal activity",
-            "component noexec probe never runs an inert surrogate on an exec mount"
-          ]
-        },
-        {
-          "platform": ["linux", "win32"],
-          "owner": "native-tools",
-          "category": "platform",
-          "prerequisite": "Actual Linux or Windows CLI argument validation and child-process semantics",
-          "reason": "Fail-closed admission of the actual installed driver before output or launch; frontend dependencies are stubbed to reject UI use. No installed application acceptance follows.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
-          "cases": [
-            "ordinary driver refuses busy helper without hash before creating output or launching",
-            "ordinary driver refuses busy helper without real-data before creating output or launching"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-linux-native-session.native.test.mts",
-      "memberships": [["native-tools", 1400]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-linux-public-update.native.test.mts",
-      "memberships": [["native-tools", 1500]],
-      "platform_skips": [
-        {
-          "platform": "linux",
-          "owner": "native-tools",
-          "category": "platform",
-          "prerequisite": "Actual linux process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
-          "cases": [
-            "actual Linux profile snapshot restores full library/WebView bytes and refuses changed or imported paths",
-            "settled profile snapshots refuse unsafe names, writable entries and symlinks before publication"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-macos-installed-update.native.test.mts",
-      "memberships": [["native-tools", 1600]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-main-webview-boundary.native.test.mts",
-      "memberships": [["native-tools", 1700]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-native-observations.native.test.mts",
-      "memberships": [["native-tools", 1800]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-public-update-state.native.test.mts",
-      "memberships": [["native-tools", 1900]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-qualification-history.native.test.mts",
-      "memberships": [["native-tools", 2000]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-readiness.native.test.mts",
-      "memberships": [["native-tools", 2100]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-reload.native.test.mts",
-      "memberships": [["native-tools", 2200]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-remainder-scenarios.native.test.mts",
-      "memberships": [["native-tools", 2300]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-review-controls.native.test.mts",
-      "memberships": [["native-tools", 2350]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-scenario-state.native.test.mts",
-      "memberships": [["native-tools", 2400]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-staged-layout.native.test.mts",
-      "memberships": [["native-tools", 2500]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-webview-boundary.native.test.mts",
-      "memberships": [["native-tools", 2600]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-windows-public-update.native.test.mts",
-      "memberships": [["native-tools", 2700]],
-      "platform_skips": [
-        {
-          "platform": "win32",
-          "owner": "native-tools",
-          "category": "platform",
-          "prerequisite": "Actual win32 process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
-          "cases": [
-            "actual installer public-entry guards refuse unappointed source and version before account access"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-windows-update.native.test.mts",
-      "memberships": [["native-tools", 2800]]
-    },
-    {
-      "file": "apps/desktop/scripts/desktop-workspace-refresh.native.test.mts",
-      "memberships": [["native-tools", 2900]]
-    },
-    {
       "file": "scripts/acquire-release-admission.test.mts",
       "memberships": [
         ["frontend-full-6", 1900],
         ["release-check", 2800]
       ]
+    },
+    {
+      "file": "scripts/catalog-literal-launch-publication.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3507],
+        ["release-check", 4307]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/n64-original-publication.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3550],
+        ["release-check", 4350]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-prepare-publication.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3503],
+        ["release-check", 4303]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/listing-compact-activation-rehearsal.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3504],
+        ["release-check", 4304]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-released-reader.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3505],
+        ["release-check", 4305]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/github-release-attestation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3506],
+        ["release-check", 4306]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-publish.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3502],
+        ["release-check", 4302]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-definition-requirements.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3510],
+        ["release-check", 4310]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/listing-artwork-checkpoint.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3511],
+        ["release-check", 4311]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-cover-replacement-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3512],
+        ["release-check", 4312]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-body-window.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3508],
+        ["release-check", 4308]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/pages-site.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3513],
+        ["release-check", 4313]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/pages-publishing-pause.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3514],
+        ["release-check", 4314]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-readback-depth.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3509],
+        ["release-check", 4309]
+      ],
+      "ordinary_families": ["release-contract-tests"]
     },
     {
       "file": "scripts/app-release.test.mts",
@@ -521,13 +434,6 @@
       "ordinary_families": ["application-release-contract-tests"]
     },
     {
-      "file": "scripts/artifact-preservation.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8915],
-        ["repository-tools-2", 3915]
-      ]
-    },
-    {
       "file": "scripts/assembler-job-identity.test.mts",
       "memberships": [
         ["frontend-full-6", 500],
@@ -562,20 +468,6 @@
         ["development-tools", 1400]
       ],
       "ordinary_families": ["selection-contract-tests"]
-    },
-    {
-      "file": "scripts/backfill-listing-dates.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8914],
-        ["repository-tools-2", 3914]
-      ]
-    },
-    {
-      "file": "scripts/browser-shard-balance.test.mts",
-      "memberships": [
-        ["catalog-full-2", 5003],
-        ["repository-tools-2", 603]
-      ]
     },
     {
       "file": "scripts/capture-target.test.mts",
@@ -626,80 +518,6 @@
       "ordinary_families": ["catalog-generator-feature-tests", "catalog-generator-contract-tests"]
     },
     {
-      "file": "scripts/catalog-body-window.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3508],
-        ["release-check", 4308]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-chip-gaps.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8922],
-        ["repository-tools-2", 3922]
-      ]
-    },
-    {
-      "file": "scripts/catalog-cover-replacement-review.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3512],
-        ["release-check", 4312]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-definition-requirements.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3510],
-        ["release-check", 4310]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-game-identity.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8921],
-        ["repository-tools-2", 3921]
-      ],
-      "ordinary_families": ["catalog-generator-contract-tests", "catalog-authoring-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-game-review.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8919],
-        ["repository-tools-2", 3919]
-      ],
-      "ordinary_families": [
-        "catalog-generator-contract-tests",
-        "catalog-authoring-contract-tests",
-        "catalog-preparation-contract-tests"
-      ]
-    },
-    {
-      "file": "scripts/catalog-generated-registration.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8926],
-        ["repository-tools-2", 3926]
-      ]
-    },
-    {
-      "file": "scripts/catalog-literal-launch-publication.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3507],
-        ["release-check", 4307]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-prepare-publication.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3503],
-        ["release-check", 4303]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/catalog-proposal-comparison.test.mts",
       "memberships": [
         ["catalog-full-2", 8920],
@@ -716,87 +534,10 @@
       "ordinary_families": ["catalog-generator-contract-tests", "catalog-authoring-contract-tests"]
     },
     {
-      "file": "scripts/catalog-publish.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3502],
-        ["release-check", 4302]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-readback-depth.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3509],
-        ["release-check", 4309]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/catalog-recovery-vault.test.mts",
-      "memberships": [
-        ["catalog-full-2", 11940],
-        ["release-check", 14140]
-      ],
-      "qualification": {
-        "linux-x86_64": "catalog-full-2"
-      },
-      "platform_skips": [
-        {
-          "platform": ["linux", "win32", "darwin"],
-          "owner": "catalog-full-2",
-          "category": "explicit-acceptance",
-          "prerequisite": "Independently pinned local release-tools binary and qualified public age tool cache; disposable fixture only",
-          "reason": "The opt-in actual age/Tough recovery observation remains distinct from ordinary public-plan fixtures and production custody acceptance.",
-          "intended_route": "scripts/catalog-recovery-vault.test.mts; bounded local disposable recovery qualification",
-          "cases": [
-            "actual age and Tough recover the complete disposable appointed catalog set with refusal controls",
-            "actual private-terminal age passphrase create, lost-primary restore and interruption preserve the complete catalog set"
-          ],
-          "required_environment": [
-            "PORTCOVE_CATALOG_RECOVERY_QUALIFICATION_TOOL",
-            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
-          ]
-        },
-        {
-          "platform": "linux",
-          "owner": "catalog-full-2",
-          "category": "platform",
-          "prerequisite": "Linux ordinary UID and private filesystem ownership",
-          "reason": "The offline vault and custody reader currently require ordinary-owner Linux filesystem semantics.",
-          "intended_route": "scripts/catalog-recovery-vault.test.mts; catalog-full-2",
-          "cases": [
-            "authorized custody reader enforces offline owner and bounded single-link acquisition"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "scripts/catalog-released-reader.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3505],
-        ["release-check", 4305]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/catalog-route-facts.test.mts",
       "memberships": [
         ["catalog-full-2", 8911],
         ["repository-tools-2", 3911]
-      ]
-    },
-    {
-      "file": "scripts/catalog-route-fit.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8923],
-        ["repository-tools-2", 3923]
-      ]
-    },
-    {
-      "file": "scripts/catalog-rust-edit-report.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8913],
-        ["repository-tools-2", 3913]
       ]
     },
     {
@@ -807,10 +548,115 @@
       ]
     },
     {
+      "file": "scripts/catalog-rust-edit-report.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8913],
+        ["repository-tools-2", 3913]
+      ]
+    },
+    {
+      "file": "scripts/backfill-listing-dates.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8914],
+        ["repository-tools-2", 3914]
+      ]
+    },
+    {
+      "file": "scripts/promote-listing.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8918],
+        ["repository-tools-2", 3918]
+      ]
+    },
+    {
+      "file": "scripts/catalog-chip-gaps.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8922],
+        ["repository-tools-2", 3922]
+      ]
+    },
+    {
+      "file": "scripts/catalog-route-fit.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8923],
+        ["repository-tools-2", 3923]
+      ]
+    },
+    {
+      "file": "scripts/catalog-generated-registration.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8926],
+        ["repository-tools-2", 3926]
+      ]
+    },
+    {
+      "file": "scripts/listing-facts-batch.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8927],
+        ["repository-tools-2", 3927]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-program-view.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8924],
+        ["repository-tools-2", 3924]
+      ]
+    },
+    {
+      "file": "scripts/restriction-recheck.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8925],
+        ["repository-tools-2", 3925]
+      ]
+    },
+    {
+      "file": "scripts/listing-funding.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8917],
+        ["repository-tools-2", 3917]
+      ]
+    },
+    {
+      "file": "scripts/artifact-preservation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8915],
+        ["repository-tools-2", 3915]
+      ]
+    },
+    {
+      "file": "scripts/package-player-observation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8912],
+        ["repository-tools-2", 3912]
+      ],
+      "ordinary_families": ["catalog-preparation-contract-tests"]
+    },
+    {
       "file": "scripts/catalog-source-authoring.test.mts",
       "memberships": [
         ["catalog-full-2", 8910],
         ["repository-tools-2", 3910]
+      ],
+      "ordinary_families": ["catalog-generator-contract-tests", "catalog-authoring-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-game-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8919],
+        ["repository-tools-2", 3919]
+      ],
+      "ordinary_families": [
+        "catalog-generator-contract-tests",
+        "catalog-authoring-contract-tests",
+        "catalog-preparation-contract-tests"
+      ]
+    },
+    {
+      "file": "scripts/catalog-game-identity.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8921],
+        ["repository-tools-2", 3921]
       ],
       "ordinary_families": ["catalog-generator-contract-tests", "catalog-authoring-contract-tests"]
     },
@@ -828,6 +674,92 @@
         ["repository-tools", 402]
       ],
       "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/mod-ecosystems.test.mts",
+      "memberships": [
+        ["catalog-full", 1208],
+        ["repository-tools", 422]
+      ],
+      "ordinary_families": ["catalog-authoring-contract-tests"]
+    },
+    {
+      "file": "scripts/mod-support-statements.test.mts",
+      "memberships": [
+        ["catalog-full", 1484],
+        ["repository-tools", 553]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/quiver-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1207],
+        ["repository-tools", 421]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/gamebanana-port-sections.test.mts",
+      "memberships": [
+        ["catalog-full", 1206],
+        ["repository-tools", 420]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/requalification-targets.test.mts",
+      "memberships": [
+        ["catalog-full", 1485],
+        ["repository-tools", 554]
+      ],
+      "ordinary_families": ["catalog-contract-tests"]
+    },
+    {
+      "file": "scripts/repository-popularity.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/readme-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1205],
+        ["repository-tools", 419]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/public-catalog.test.mts",
+      "memberships": [
+        ["catalog-full", 550],
+        ["repository-tools", 550]
+      ],
+      "ordinary_families": ["catalog-contract-tests"]
+    },
+    {
+      "file": "scripts/scheduled-package-drift.test.mts",
+      "memberships": [
+        ["catalog-full", 1204],
+        ["repository-tools", 417]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/observer-checkpoint-artifact.test.mts",
+      "memberships": [
+        ["catalog-full", 1203],
+        ["repository-tools", 404]
+      ]
+    },
+    {
+      "file": "scripts/provider-release-observation.test.mts",
+      "memberships": [
+        ["catalog-full", 1202],
+        ["repository-tools", 403]
+      ]
     },
     {
       "file": "scripts/check-catalog-repositories.test.mts",
@@ -919,15 +851,6 @@
       ]
     },
     {
-      "file": "scripts/ci-frontend-workflow.test.mts",
-      "memberships": [
-        ["windows-storage-3", 101],
-        ["catalog-full-2", 4501],
-        ["repository-tools-2", 101]
-      ],
-      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
-    },
-    {
       "file": "scripts/ci-health.test.mts",
       "memberships": [
         ["catalog-full-2", 5000],
@@ -935,11 +858,24 @@
       ]
     },
     {
-      "file": "scripts/ci-job-timeout-probe.test.mts",
+      "file": "scripts/rust-timing-hints.test.mts",
       "memberships": [
-        ["windows-storage-3", 1000001],
-        ["catalog-full-2", 1000001],
-        ["repository-tools-2", 1000001]
+        ["catalog-full-2", 5001],
+        ["repository-tools-2", 601]
+      ]
+    },
+    {
+      "file": "scripts/browser-shard-balance.test.mts",
+      "memberships": [
+        ["catalog-full-2", 5003],
+        ["repository-tools-2", 603]
+      ]
+    },
+    {
+      "file": "scripts/ci-supersede.test.mts",
+      "memberships": [
+        ["catalog-full-2", 5002],
+        ["repository-tools-2", 602]
       ]
     },
     {
@@ -948,6 +884,31 @@
         ["catalog-full-2", 900],
         ["development-tools", 1100]
       ]
+    },
+    {
+      "file": "scripts/ci-result-gate.test.mts",
+      "memberships": [
+        ["catalog-full-2", 5900],
+        ["repository-tools-2", 1500]
+      ]
+    },
+    {
+      "file": "scripts/ci-workflow.test.mts",
+      "memberships": [
+        ["windows-storage-3", 100],
+        ["catalog-full-2", 4500],
+        ["repository-tools-2", 100]
+      ],
+      "ordinary_families": ["workflow-contract-tests"]
+    },
+    {
+      "file": "scripts/ci-frontend-workflow.test.mts",
+      "memberships": [
+        ["windows-storage-3", 101],
+        ["catalog-full-2", 4501],
+        ["repository-tools-2", 101]
+      ],
+      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
     },
     {
       "file": "scripts/ci-native-workflow.test.mts",
@@ -968,13 +929,6 @@
       "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
     },
     {
-      "file": "scripts/ci-result-gate.test.mts",
-      "memberships": [
-        ["catalog-full-2", 5900],
-        ["repository-tools-2", 1500]
-      ]
-    },
-    {
       "file": "scripts/ci-rust-workflow.test.mts",
       "memberships": [
         ["windows-storage-3", 105],
@@ -988,27 +942,29 @@
       ]
     },
     {
-      "file": "scripts/ci-supersede.test.mts",
+      "file": "scripts/native-backup-evidence.test.mts",
       "memberships": [
-        ["catalog-full-2", 5002],
-        ["repository-tools-2", 602]
-      ]
-    },
-    {
-      "file": "scripts/ci-windows-helpers.test.mts",
-      "memberships": [
-        ["windows-helpers-3", 700],
-        ["windows-storage-4", 3300],
-        ["development-tools", 5500]
+        ["windows-storage-3", 104],
+        ["catalog-full-2", 4504],
+        ["repository-tools-2", 104]
       ],
       "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
     },
     {
-      "file": "scripts/ci-workflow-fixture.test.mts",
+      "file": "scripts/rust-toolchain-reader.test.mts",
       "memberships": [
-        ["windows-storage-3", 1000003],
-        ["catalog-full-2", 1000004],
-        ["repository-tools-2", 1000003]
+        ["windows-storage-3", 106],
+        ["catalog-full-2", 4506],
+        ["repository-tools-2", 106]
+      ],
+      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
+    },
+    {
+      "file": "scripts/windows-rust-tests.test.mts",
+      "memberships": [
+        ["windows-storage-3", 107],
+        ["catalog-full-2", 4507],
+        ["repository-tools-2", 107]
       ],
       "ordinary_families": [
         "rust-workflow-contract-tests",
@@ -1017,13 +973,12 @@
       ]
     },
     {
-      "file": "scripts/ci-workflow.test.mts",
+      "file": "scripts/rust-coverage.test.mts",
       "memberships": [
-        ["windows-storage-3", 100],
-        ["catalog-full-2", 4500],
-        ["repository-tools-2", 100]
-      ],
-      "ordinary_families": ["workflow-contract-tests"]
+        ["windows-storage-3", 108],
+        ["catalog-full-2", 4508],
+        ["repository-tools-2", 108]
+      ]
     },
     {
       "file": "scripts/cleanup-intel-artifacts.test.mts",
@@ -1143,10 +1098,10 @@
       ]
     },
     {
-      "file": "scripts/desktop-boundary-wiring.test.mts",
+      "file": "scripts/lock-maintenance-policy.test.mts",
       "memberships": [
-        ["catalog-full-2", 1000124],
-        ["development-tools", 5400]
+        ["catalog-full-2", 4001],
+        ["repository-tools-2", 2201]
       ]
     },
     {
@@ -1165,11 +1120,11 @@
       ]
     },
     {
-      "file": "scripts/desktop-execution-plan.test.mts",
+      "file": "scripts/desktop-runtime-exit-observation.test.mts",
       "memberships": [
-        ["windows-storage-4", 300],
-        ["frontend-full-4", 300],
-        ["development-tools", 2100]
+        ["windows-storage-4", 298],
+        ["frontend-full-4", 298],
+        ["development-tools", 2098]
       ]
     },
     {
@@ -1178,6 +1133,38 @@
         ["windows-storage-4", 299],
         ["frontend-full-4", 299],
         ["development-tools", 2099]
+      ]
+    },
+    {
+      "file": "scripts/desktop-setup-batch-fixture.test.mts",
+      "memberships": [
+        ["windows-storage-4", 3301],
+        ["frontend-full-4", 1401],
+        ["development-tools", 5501]
+      ]
+    },
+    {
+      "file": "scripts/desktop-execution-plan.test.mts",
+      "memberships": [
+        ["windows-storage-4", 300],
+        ["frontend-full-4", 300],
+        ["development-tools", 2100]
+      ]
+    },
+    {
+      "file": "scripts/native-qualification-inventory.test.mts",
+      "memberships": [
+        ["windows-storage-4", 301],
+        ["frontend-full-4", 301],
+        ["development-tools", 2101]
+      ]
+    },
+    {
+      "file": "scripts/desktop-staged-layout.test.mts",
+      "memberships": [
+        ["windows-storage-4", 302],
+        ["frontend-full-4", 302],
+        ["development-tools", 2102]
       ]
     },
     {
@@ -1256,19 +1243,19 @@
       ]
     },
     {
+      "file": "scripts/desktop-source-reuse.test.mts",
+      "memberships": [
+        ["windows-storage-4", 510],
+        ["frontend-full-4", 510],
+        ["development-tools", 2310]
+      ]
+    },
+    {
       "file": "scripts/desktop-real-runtime.test.mts",
       "memberships": [
         ["windows-storage-4", 500],
         ["frontend-full-4", 500],
         ["development-tools", 2300]
-      ]
-    },
-    {
-      "file": "scripts/desktop-runtime-exit-observation.test.mts",
-      "memberships": [
-        ["windows-storage-4", 298],
-        ["frontend-full-4", 298],
-        ["development-tools", 2098]
       ]
     },
     {
@@ -1304,30 +1291,6 @@
             "actual installer public-entry guards refuse unappointed source and version before account access"
           ]
         }
-      ]
-    },
-    {
-      "file": "scripts/desktop-setup-batch-fixture.test.mts",
-      "memberships": [
-        ["windows-storage-4", 3301],
-        ["frontend-full-4", 1401],
-        ["development-tools", 5501]
-      ]
-    },
-    {
-      "file": "scripts/desktop-source-reuse.test.mts",
-      "memberships": [
-        ["windows-storage-4", 510],
-        ["frontend-full-4", 510],
-        ["development-tools", 2310]
-      ]
-    },
-    {
-      "file": "scripts/desktop-staged-layout.test.mts",
-      "memberships": [
-        ["windows-storage-4", 302],
-        ["frontend-full-4", 302],
-        ["development-tools", 2102]
       ]
     },
     {
@@ -1496,38 +1459,10 @@
       ]
     },
     {
-      "file": "scripts/discovery-admission-receipt.test.mts",
-      "memberships": [
-        ["catalog-full", 1282],
-        ["repository-tools", 418]
-      ]
-    },
-    {
       "file": "scripts/discovery-checkpoint.test.mts",
       "memberships": [
         ["catalog-full", 500],
         ["roadmap-check", 500]
-      ]
-    },
-    {
-      "file": "scripts/discovery-distribution-parsers.test.mts",
-      "memberships": [
-        ["catalog-full", 1002],
-        ["roadmap-check", 1002]
-      ]
-    },
-    {
-      "file": "scripts/discovery-ecosystems.test.mts",
-      "memberships": [
-        ["catalog-full", 1100],
-        ["roadmap-check", 1100]
-      ]
-    },
-    {
-      "file": "scripts/discovery-github.test.mts",
-      "memberships": [
-        ["catalog-full", 1260],
-        ["roadmap-check", 1260]
       ]
     },
     {
@@ -1538,20 +1473,6 @@
       ]
     },
     {
-      "file": "scripts/discovery-leads.test.mts",
-      "memberships": [
-        ["catalog-full", 1000],
-        ["roadmap-check", 1000]
-      ]
-    },
-    {
-      "file": "scripts/discovery-primary-progress.test.mts",
-      "memberships": [
-        ["catalog-full", 1250],
-        ["roadmap-check", 1250]
-      ]
-    },
-    {
       "file": "scripts/discovery-recompsoftware.test.mts",
       "memberships": [
         ["catalog-full", 1381],
@@ -1559,10 +1480,17 @@
       ]
     },
     {
-      "file": "scripts/discovery-reconciliation.test.mts",
+      "file": "scripts/upstream-progress.test.mts",
       "memberships": [
-        ["catalog-full", 1200],
-        ["roadmap-check", 1200]
+        ["catalog-full", 1481],
+        ["repository-tools", 517]
+      ]
+    },
+    {
+      "file": "scripts/discovery-leads.test.mts",
+      "memberships": [
+        ["catalog-full", 1000],
+        ["roadmap-check", 1000]
       ]
     },
     {
@@ -1573,41 +1501,10 @@
       ]
     },
     {
-      "file": "scripts/discovery-worker.test.mts",
+      "file": "scripts/discovery-distribution-parsers.test.mts",
       "memberships": [
-        ["catalog-full", 1279],
-        ["repository-tools", 414]
-      ],
-      "platform_skips": [
-        {
-          "platform": ["linux", "darwin"],
-          "owner": "catalog-full",
-          "category": "prerequisite",
-          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
-          "reason": "The integration proof needs real PostgreSQL clusters; a skipped observation is not execution.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full on ubuntu-latest",
-          "cases": [
-            "fenced discovery leases refuse stale writers, resume committed state and deduplicate replays",
-            "watch evidence changes open new episodes and unchanged evidence stays quiet",
-            "a restored store starts discovery collection inactive and refuses pre-restore leases",
-            "local lead state imports once with its recorded strength",
-            "a local runner reads the shared store's leads without a lease and keeps its research",
-            "stored collector state is not capped at a fixed size",
-            "stored lead records round-trip through PostgreSQL and unchanged rows are not rewritten",
-            "local seed hydration continues beyond its index page and reconciles the tail",
-            "the status export reports an unmigrated store instead of failing",
-            "the store omits state only for the exact revision, generation and definition a caller holds",
-            "status reconciliation distinguishes retained repository evidence from research signals"
-          ],
-          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
-        }
-      ]
-    },
-    {
-      "file": "scripts/entry-module-cycles.test.mts",
-      "memberships": [
-        ["catalog-full-2", 4901],
-        ["repository-tools-2", 501]
+        ["catalog-full", 1002],
+        ["roadmap-check", 1002]
       ]
     },
     {
@@ -1688,14 +1585,6 @@
       ]
     },
     {
-      "file": "scripts/gamebanana-port-sections.test.mts",
-      "memberships": [
-        ["catalog-full", 1206],
-        ["repository-tools", 420]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
       "file": "scripts/generate-catalog.test.mts",
       "memberships": [
         ["catalog-full-2", 8900],
@@ -1719,13 +1608,6 @@
       ]
     },
     {
-      "file": "scripts/github-body.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1100],
-        ["development-tools", 1300]
-      ]
-    },
-    {
       "file": "scripts/github-client.test.mts",
       "memberships": [
         ["catalog-full-2", 7801],
@@ -1733,12 +1615,11 @@
       ]
     },
     {
-      "file": "scripts/github-release-attestation.test.mts",
+      "file": "scripts/github-body.test.mts",
       "memberships": [
-        ["catalog-full-2", 3506],
-        ["release-check", 4306]
-      ],
-      "ordinary_families": ["release-contract-tests"]
+        ["catalog-full-2", 1100],
+        ["development-tools", 1300]
+      ]
     },
     {
       "file": "scripts/handoff-evidence.test.mts",
@@ -1773,48 +1654,6 @@
       "ordinary_families": ["containment-contract-tests"]
     },
     {
-      "file": "scripts/hosted-discovery-intake-entry.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9692],
-        ["roadmap-check", 192]
-      ],
-      "platform_skips": [
-        {
-          "platform": ["linux", "darwin"],
-          "owner": "catalog-full-2",
-          "category": "prerequisite",
-          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
-          "reason": "The scheduled receipt pass needs a real migrated PostgreSQL store; a skipped observation is not execution.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2 on ubuntu-latest",
-          "cases": [
-            "scheduled receipt CLI records a passed receipt against a migrated local store where admission is bypassed"
-          ],
-          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
-        }
-      ]
-    },
-    {
-      "file": "scripts/hosted-discovery-intake-runner.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9691],
-        ["roadmap-check", 191]
-      ]
-    },
-    {
-      "file": "scripts/hosted-discovery-intake.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9690],
-        ["roadmap-check", 190]
-      ]
-    },
-    {
-      "file": "scripts/hosted-discovery-receipt-wire.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9693],
-        ["roadmap-check", 193]
-      ]
-    },
-    {
       "file": "scripts/hosted-installed-update.test.mts",
       "memberships": [
         ["catalog-full-2", 2501],
@@ -1845,55 +1684,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/initial-key-custody.test.mts",
-      "memberships": [
-        ["catalog-full-2", 11945],
-        ["release-check", 14145]
-      ],
-      "qualification": {
-        "linux-x86_64": "catalog-full-2"
-      },
-      "platform_skips": [
-        {
-          "platform": ["linux", "win32", "darwin"],
-          "owner": "catalog-full-2",
-          "category": "explicit-acceptance",
-          "prerequisite": "Independently pinned release-tools binary and qualified public age cache; disposable keys only",
-          "reason": "Actual initial-snapshot crypto and private-terminal observations are opt-in and do not establish production custody.",
-          "intended_route": "scripts/initial-key-custody.test.mts; bounded local disposable recovery qualification",
-          "cases": [
-            "actual shared vault engine restores the complete disposable initial set and refuses wrong keys and purpose"
-          ],
-          "required_environment": [
-            "PORTCOVE_CATALOG_RECOVERY_QUALIFICATION_TOOL",
-            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
-          ]
-        },
-        {
-          "platform": ["linux", "win32", "darwin"],
-          "owner": "catalog-full-2",
-          "category": "explicit-acceptance",
-          "prerequisite": "Independently pinned complete-custody release-tools binary/source, qualified public age cache and repository-pinned Tauri CLI; disposable keys only",
-          "reason": "Actual complete-snapshot crypto qualification is opt-in and does not establish production credential creation or custody.",
-          "intended_route": "scripts/initial-key-custody.test.mts; bounded Linux x64 disposable complete-custody recovery qualification",
-          "cases": [
-            "actual complete vault reprojects a disposable Tauri payload and restores all sixteen roles without primary keys"
-          ],
-          "required_environment": [
-            "PORTCOVE_COMPLETE_CUSTODY_QUALIFICATION_TOOL",
-            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "scripts/installed-game-data-fixture.test.mts",
-      "memberships": [
-        ["catalog-full-2", 2651],
-        ["release-check", 751]
-      ]
-    },
-    {
       "file": "scripts/linux-beta-risk-706-controller.test.mts",
       "memberships": [
         ["catalog-full-2", 3900],
@@ -1908,49 +1698,12 @@
       ]
     },
     {
-      "file": "scripts/listing-artwork-checkpoint.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3511],
-        ["release-check", 4311]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/listing-compact-activation-rehearsal.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3504],
-        ["release-check", 4304]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/listing-facts-batch.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8927],
-        ["repository-tools-2", 3927]
-      ]
-    },
-    {
-      "file": "scripts/listing-funding.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8917],
-        ["repository-tools-2", 3917]
-      ]
-    },
-    {
       "file": "scripts/local-validation.test.mts",
       "memberships": [
         ["windows-storage-4", 2200],
         ["development-tools", 3900]
       ],
       "ordinary_families": ["selection-contract-tests"]
-    },
-    {
-      "file": "scripts/lock-maintenance-policy.test.mts",
-      "memberships": [
-        ["catalog-full-2", 4001],
-        ["repository-tools-2", 2201]
-      ]
     },
     {
       "file": "scripts/maintainer-config.test.mts",
@@ -1960,31 +1713,10 @@
       ]
     },
     {
-      "file": "scripts/maintenance-assessment-scope.test.mts",
-      "memberships": [
-        ["catalog-full", 1482],
-        ["repository-tools", 551]
-      ]
-    },
-    {
       "file": "scripts/maintenance-digest-delivery.test.mts",
       "memberships": [
         ["catalog-full", 60],
         ["repository-tools", 60]
-      ]
-    },
-    {
-      "file": "scripts/maintenance-handoffs.test.mts",
-      "memberships": [
-        ["catalog-full", 1275],
-        ["repository-tools", 410]
-      ]
-    },
-    {
-      "file": "scripts/maintenance-hosted-intake.test.mts",
-      "memberships": [
-        ["catalog-full", 1274],
-        ["repository-tools", 409]
       ]
     },
     {
@@ -2031,17 +1763,17 @@
       ]
     },
     {
-      "file": "scripts/maintenance-program-view.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8924],
-        ["repository-tools-2", 3924]
-      ]
-    },
-    {
       "file": "scripts/maintenance-public-summary.test.mts",
       "memberships": [
         ["catalog-full", 1278],
         ["repository-tools", 413]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-release-health.test.mts",
+      "memberships": [
+        ["catalog-full", 1272],
+        ["repository-tools", 407]
       ]
     },
     {
@@ -2052,10 +1784,38 @@
       ]
     },
     {
-      "file": "scripts/maintenance-release-health.test.mts",
+      "file": "scripts/maintenance-upstream.test.mts",
       "memberships": [
-        ["catalog-full", 1272],
-        ["repository-tools", 407]
+        ["catalog-full", 1273],
+        ["repository-tools", 408]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-hosted-intake.test.mts",
+      "memberships": [
+        ["catalog-full", 1274],
+        ["repository-tools", 409]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-handoffs.test.mts",
+      "memberships": [
+        ["catalog-full", 1275],
+        ["repository-tools", 410]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-assessment-scope.test.mts",
+      "memberships": [
+        ["catalog-full", 1482],
+        ["repository-tools", 551]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-universe.test.mts",
+      "memberships": [
+        ["catalog-full", 1276],
+        ["repository-tools", 411]
       ]
     },
     {
@@ -2092,24 +1852,41 @@
       ]
     },
     {
-      "file": "scripts/maintenance-universe.test.mts",
+      "file": "scripts/discovery-admission-receipt.test.mts",
       "memberships": [
-        ["catalog-full", 1276],
-        ["repository-tools", 411]
+        ["catalog-full", 1282],
+        ["repository-tools", 418]
       ]
     },
     {
-      "file": "scripts/maintenance-upstream.test.mts",
+      "file": "scripts/discovery-worker.test.mts",
       "memberships": [
-        ["catalog-full", 1273],
-        ["repository-tools", 408]
-      ]
-    },
-    {
-      "file": "scripts/migrate-acquisition-restrictions.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9501],
-        ["repository-tools-2", 4501]
+        ["catalog-full", 1279],
+        ["repository-tools", 414]
+      ],
+      "platform_skips": [
+        {
+          "platform": ["linux", "darwin"],
+          "owner": "catalog-full",
+          "category": "prerequisite",
+          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
+          "reason": "The integration proof needs real PostgreSQL clusters; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full on ubuntu-latest",
+          "cases": [
+            "fenced discovery leases refuse stale writers, resume committed state and deduplicate replays",
+            "watch evidence changes open new episodes and unchanged evidence stays quiet",
+            "a restored store starts discovery collection inactive and refuses pre-restore leases",
+            "local lead state imports once with its recorded strength",
+            "a local runner reads the shared store's leads without a lease and keeps its research",
+            "stored collector state is not capped at a fixed size",
+            "stored lead records round-trip through PostgreSQL and unchanged rows are not rewritten",
+            "local seed hydration continues beyond its index page and reconciles the tail",
+            "the status export reports an unmigrated store instead of failing",
+            "the store omits state only for the exact revision, generation and definition a caller holds",
+            "status reconciliation distinguishes retained repository evidence from research signals"
+          ],
+          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
+        }
       ]
     },
     {
@@ -2120,37 +1897,11 @@
       ]
     },
     {
-      "file": "scripts/mod-ecosystems.test.mts",
+      "file": "scripts/migrate-acquisition-restrictions.test.mts",
       "memberships": [
-        ["catalog-full", 1208],
-        ["repository-tools", 422]
-      ],
-      "ordinary_families": ["catalog-authoring-contract-tests"]
-    },
-    {
-      "file": "scripts/mod-support-statements.test.mts",
-      "memberships": [
-        ["catalog-full", 1484],
-        ["repository-tools", 553]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
-      "file": "scripts/n64-original-publication.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3550],
-        ["release-check", 4350]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/native-backup-evidence.test.mts",
-      "memberships": [
-        ["windows-storage-3", 104],
-        ["catalog-full-2", 4504],
-        ["repository-tools-2", 104]
-      ],
-      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
+        ["catalog-full-2", 9501],
+        ["repository-tools-2", 4501]
+      ]
     },
     {
       "file": "scripts/native-compatibility.test.mts",
@@ -2334,14 +2085,6 @@
       ]
     },
     {
-      "file": "scripts/native-qualification-inventory.test.mts",
-      "memberships": [
-        ["windows-storage-4", 301],
-        ["frontend-full-4", 301],
-        ["development-tools", 2101]
-      ]
-    },
-    {
       "file": "scripts/native-qualification-linux-supervisor.test.mts",
       "memberships": [
         ["catalog-full-2", 15700],
@@ -2415,6 +2158,14 @@
       "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
     },
     {
+      "file": "scripts/qualification-nextest.test.mts",
+      "memberships": [
+        ["windows-storage-3", 109],
+        ["catalog-full-2", 6352],
+        ["repository-tools-2", 2352]
+      ]
+    },
+    {
       "file": "scripts/nextest-outcomes.test.mts",
       "memberships": [
         ["catalog-full-2", 6351],
@@ -2422,10 +2173,10 @@
       ]
     },
     {
-      "file": "scripts/node-platform-skips.test.mts",
+      "file": "scripts/entry-module-cycles.test.mts",
       "memberships": [
-        ["catalog-full-3", 200],
-        ["development-tools", 5300]
+        ["catalog-full-2", 4901],
+        ["repository-tools-2", 501]
       ]
     },
     {
@@ -2434,13 +2185,6 @@
         ["windows-storage-3", 500],
         ["catalog-full-2", 4900],
         ["repository-tools-2", 500]
-      ]
-    },
-    {
-      "file": "scripts/observer-checkpoint-artifact.test.mts",
-      "memberships": [
-        ["catalog-full", 1203],
-        ["repository-tools", 404]
       ]
     },
     {
@@ -2458,45 +2202,11 @@
       ]
     },
     {
-      "file": "scripts/package-player-observation.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8912],
-        ["repository-tools-2", 3912]
-      ],
-      "ordinary_families": ["catalog-preparation-contract-tests"]
-    },
-    {
-      "file": "scripts/pages-publishing-pause.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3514],
-        ["release-check", 4314]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/pages-site.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3513],
-        ["release-check", 4313]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/pnpm-lock-inventory.test.mts",
       "memberships": [
         ["catalog-full-2", 6900],
         ["repository-tools-2", 2900]
       ]
-    },
-    {
-      "file": "scripts/port-descriptor.test.mts",
-      "memberships": [
-        ["catalog-full-2", 50000],
-        ["release-check", 50000]
-      ],
-      "qualification": {
-        "linux-x86_64": "catalog-full-2"
-      }
     },
     {
       "file": "scripts/postmerge-ci.test.mts",
@@ -2546,6 +2256,22 @@
       ]
     },
     {
+      "file": "scripts/settings-consumer-qualification.test.mts",
+      "ordinary_families": ["catalog-preparation-contract-tests"],
+      "memberships": [
+        ["catalog-full-2", 9104],
+        ["repository-tools-2", 4104]
+      ]
+    },
+    {
+      "file": "scripts/settings-qualification.test.mts",
+      "ordinary_families": ["catalog-preparation-contract-tests"],
+      "memberships": [
+        ["catalog-full-2", 9105],
+        ["repository-tools-2", 4105]
+      ]
+    },
+    {
       "file": "scripts/prepare-port.test.mts",
       "memberships": [
         ["catalog-full-2", 9100],
@@ -2591,26 +2317,11 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/promote-listing.test.mts",
+      "file": "scripts/release-job-authorities.test.mts",
       "memberships": [
-        ["catalog-full-2", 8918],
-        ["repository-tools-2", 3918]
+        ["frontend-full-6", 250],
+        ["release-check", 1550]
       ]
-    },
-    {
-      "file": "scripts/provider-release-observation.test.mts",
-      "memberships": [
-        ["catalog-full", 1202],
-        ["repository-tools", 403]
-      ]
-    },
-    {
-      "file": "scripts/public-catalog.test.mts",
-      "memberships": [
-        ["catalog-full", 550],
-        ["repository-tools", 550]
-      ],
-      "ordinary_families": ["catalog-contract-tests"]
     },
     {
       "file": "scripts/python-test-results.test.mts",
@@ -2634,27 +2345,12 @@
       ]
     },
     {
-      "file": "scripts/qualification-nextest.test.mts",
-      "memberships": [
-        ["windows-storage-3", 109],
-        ["catalog-full-2", 6352],
-        ["repository-tools-2", 2352]
-      ]
-    },
-    {
       "file": "scripts/qualification-preparation.test.mts",
       "memberships": [
         ["windows-storage-2", 200],
         ["release-check", 4600]
       ],
       "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/qualification-rustdoc.test.mts",
-      "memberships": [
-        ["catalog-full-2", 6353],
-        ["repository-tools-2", 2353]
-      ]
     },
     {
       "file": "scripts/quality-tools.test.mts",
@@ -2703,22 +2399,6 @@
       ]
     },
     {
-      "file": "scripts/quiver-mod-sources.test.mts",
-      "memberships": [
-        ["catalog-full", 1207],
-        ["repository-tools", 421]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
-      "file": "scripts/readme-mod-sources.test.mts",
-      "memberships": [
-        ["catalog-full", 1205],
-        ["repository-tools", 419]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
       "file": "scripts/reconcile-release-assets.test.mts",
       "memberships": [
         ["catalog-full-2", 3000],
@@ -2761,6 +2441,108 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
+      "file": "scripts/release-acceptance-evidence.test.mts",
+      "memberships": [
+        ["catalog-full-2", 10200],
+        ["release-check", 7800]
+      ]
+    },
+    {
+      "file": "scripts/release-admitted-aggregate-controller.test.mts",
+      "memberships": [
+        ["frontend-full-6", 8100],
+        ["release-check", 14600]
+      ]
+    },
+    {
+      "file": "scripts/release-artifact-archive.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3200],
+        ["release-check", 1000]
+      ]
+    },
+    {
+      "file": "scripts/catalog-recovery-vault.test.mts",
+      "memberships": [
+        ["catalog-full-2", 11940],
+        ["release-check", 14140]
+      ],
+      "qualification": {
+        "linux-x86_64": "catalog-full-2"
+      },
+      "platform_skips": [
+        {
+          "platform": ["linux", "win32", "darwin"],
+          "owner": "catalog-full-2",
+          "category": "explicit-acceptance",
+          "prerequisite": "Independently pinned local release-tools binary and qualified public age tool cache; disposable fixture only",
+          "reason": "The opt-in actual age/Tough recovery observation remains distinct from ordinary public-plan fixtures and production custody acceptance.",
+          "intended_route": "scripts/catalog-recovery-vault.test.mts; bounded local disposable recovery qualification",
+          "cases": [
+            "actual age and Tough recover the complete disposable appointed catalog set with refusal controls",
+            "actual private-terminal age passphrase create, lost-primary restore and interruption preserve the complete catalog set"
+          ],
+          "required_environment": [
+            "PORTCOVE_CATALOG_RECOVERY_QUALIFICATION_TOOL",
+            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
+          ]
+        },
+        {
+          "platform": "linux",
+          "owner": "catalog-full-2",
+          "category": "platform",
+          "prerequisite": "Linux ordinary UID and private filesystem ownership",
+          "reason": "The offline vault and custody reader currently require ordinary-owner Linux filesystem semantics.",
+          "intended_route": "scripts/catalog-recovery-vault.test.mts; catalog-full-2",
+          "cases": [
+            "authorized custody reader enforces offline owner and bounded single-link acquisition"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "scripts/initial-key-custody.test.mts",
+      "memberships": [
+        ["catalog-full-2", 11945],
+        ["release-check", 14145]
+      ],
+      "qualification": {
+        "linux-x86_64": "catalog-full-2"
+      },
+      "platform_skips": [
+        {
+          "platform": ["linux", "win32", "darwin"],
+          "owner": "catalog-full-2",
+          "category": "explicit-acceptance",
+          "prerequisite": "Independently pinned release-tools binary and qualified public age cache; disposable keys only",
+          "reason": "Actual initial-snapshot crypto and private-terminal observations are opt-in and do not establish production custody.",
+          "intended_route": "scripts/initial-key-custody.test.mts; bounded local disposable recovery qualification",
+          "cases": [
+            "actual shared vault engine restores the complete disposable initial set and refuses wrong keys and purpose"
+          ],
+          "required_environment": [
+            "PORTCOVE_CATALOG_RECOVERY_QUALIFICATION_TOOL",
+            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
+          ]
+        },
+        {
+          "platform": ["linux", "win32", "darwin"],
+          "owner": "catalog-full-2",
+          "category": "explicit-acceptance",
+          "prerequisite": "Independently pinned complete-custody release-tools binary/source, qualified public age cache and repository-pinned Tauri CLI; disposable keys only",
+          "reason": "Actual complete-snapshot crypto qualification is opt-in and does not establish production credential creation or custody.",
+          "intended_route": "scripts/initial-key-custody.test.mts; bounded Linux x64 disposable complete-custody recovery qualification",
+          "cases": [
+            "actual complete vault reprojects a disposable Tauri payload and restores all sixteen roles without primary keys"
+          ],
+          "required_environment": [
+            "PORTCOVE_COMPLETE_CUSTODY_QUALIFICATION_TOOL",
+            "PORTCOVE_CATALOG_RECOVERY_TOOL_PARENT"
+          ]
+        }
+      ]
+    },
+    {
       "file": "scripts/recovery-tools.test.mts",
       "memberships": [
         ["catalog-full-2", 11950],
@@ -2781,27 +2563,6 @@
             "warm recovery cache rechecks bounded fixture archives, binaries and proof rather than trusting receipt hashes"
           ]
         }
-      ]
-    },
-    {
-      "file": "scripts/release-acceptance-evidence.test.mts",
-      "memberships": [
-        ["catalog-full-2", 10200],
-        ["release-check", 7800]
-      ]
-    },
-    {
-      "file": "scripts/release-admitted-aggregate-controller.test.mts",
-      "memberships": [
-        ["frontend-full-6", 8100],
-        ["release-check", 14600]
-      ]
-    },
-    {
-      "file": "scripts/release-artifact-archive.test.mts",
-      "memberships": [
-        ["catalog-full-2", 3200],
-        ["release-check", 1000]
       ]
     },
     {
@@ -2989,24 +2750,6 @@
       ]
     },
     {
-      "file": "scripts/release-checkpoint-store.test.mts",
-      "memberships": [
-        ["frontend-full-6", 2334],
-        ["release-check", 3134]
-      ],
-      "platform_skips": {
-        "platform": "linux",
-        "owner": "frontend-full-6",
-        "prerequisite": "Actual Linux owned capture-store filesystem custody",
-        "reason": "Native owned capture stores require Linux; run the complete Linux frontend-full-6 qualification owner.",
-        "cases": [
-          "native Linux App custody keeps ordinary file/storage limits",
-          "native Linux checkpoint custody keeps ordinary file/storage limits",
-          "native proof custody admits the exact capture allowance and complete bounded exchange without widening other stores"
-        ]
-      }
-    },
-    {
       "file": "scripts/release-classification-request.test.mts",
       "memberships": [
         ["frontend-full-6", 6000],
@@ -3084,20 +2827,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-content-scan.test.mts",
-      "memberships": [
-        ["catalog-full", 1280],
-        ["repository-tools", 415]
-      ]
-    },
-    {
-      "file": "scripts/release-content-signals.test.mts",
-      "memberships": [
-        ["catalog-full", 1281],
-        ["repository-tools", 416]
-      ]
-    },
-    {
       "file": "scripts/release-control-handshake.test.mts",
       "memberships": [
         ["catalog-full-2", 2300],
@@ -3125,6 +2854,20 @@
       "memberships": [
         ["frontend-full-6", 5400],
         ["release-check", 7100]
+      ]
+    },
+    {
+      "file": "scripts/release-content-scan.test.mts",
+      "memberships": [
+        ["catalog-full", 1280],
+        ["repository-tools", 415]
+      ]
+    },
+    {
+      "file": "scripts/release-content-signals.test.mts",
+      "memberships": [
+        ["catalog-full", 1281],
+        ["repository-tools", 416]
       ]
     },
     {
@@ -3188,6 +2931,45 @@
       "ordinary_families": ["coordinator-state-contract-tests", "release-contract-tests"]
     },
     {
+      "file": "scripts/release-native-checkpoint-custody.test.mts",
+      "memberships": [
+        ["frontend-full-6", 2331],
+        ["release-check", 3131]
+      ]
+    },
+    {
+      "file": "scripts/release-coordinator-signing-custody.test.mts",
+      "memberships": [
+        ["frontend-full-6", 2332],
+        ["release-check", 3132]
+      ]
+    },
+    {
+      "file": "scripts/release-coordinator-native-deadline.test.mts",
+      "memberships": [
+        ["frontend-full-6", 2333],
+        ["release-check", 3133]
+      ]
+    },
+    {
+      "file": "scripts/release-checkpoint-store.test.mts",
+      "memberships": [
+        ["frontend-full-6", 2334],
+        ["release-check", 3134]
+      ],
+      "platform_skips": {
+        "platform": "linux",
+        "owner": "frontend-full-6",
+        "prerequisite": "Actual Linux owned capture-store filesystem custody",
+        "reason": "Native owned capture stores require Linux; run the complete Linux frontend-full-6 qualification owner.",
+        "cases": [
+          "native Linux App custody keeps ordinary file/storage limits",
+          "native Linux checkpoint custody keeps ordinary file/storage limits",
+          "native proof custody admits the exact capture allowance and complete bounded exchange without widening other stores"
+        ]
+      }
+    },
+    {
       "file": "scripts/release-coordinator-checkpoint-signing.test.mts",
       "memberships": [
         ["frontend-full-6", 2500],
@@ -3224,13 +3006,6 @@
         ["release-check", 3150]
       ],
       "ordinary_families": ["coordinator-state-contract-tests", "release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-coordinator-native-deadline.test.mts",
-      "memberships": [
-        ["frontend-full-6", 2333],
-        ["release-check", 3133]
-      ]
     },
     {
       "file": "scripts/release-coordinator-owned-executor.test.mts",
@@ -3304,13 +3079,6 @@
       "ordinary_families": ["coordinator-state-contract-tests", "release-contract-tests"]
     },
     {
-      "file": "scripts/release-coordinator-signing-custody.test.mts",
-      "memberships": [
-        ["frontend-full-6", 2332],
-        ["release-check", 3132]
-      ]
-    },
-    {
       "file": "scripts/release-coordinator-signing-exchange.test.mts",
       "desktop_dependencies": true,
       "memberships": [
@@ -3353,251 +3121,12 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-hosted-native-acceptance.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15125],
-        ["release-check", 13425]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-history.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15126],
-        ["release-check", 13426]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-installation.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15147],
-        ["release-check", 13447]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-job.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15144],
-        ["release-check", 13444]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-linux-capture.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15140],
-        ["release-check", 13440]
-      ],
-      "platform_skips": [
-        {
-          "platform": "linux",
-          "owner": "catalog-full-2",
-          "category": "platform",
-          "prerequisite": "Actual linux process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
-          "cases": [
-            "default original-request payload-signing capture composition preserves identity, refusal, lifetime and byte custody",
-            "default original-request release-publication capture composition preserves identity, refusal, lifetime and byte custody"
-          ]
-        }
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-linux-report.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15142],
-        ["release-check", 13442]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-proof-producer.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15143],
-        ["release-check", 13443]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-proof.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15150],
-        ["release-check", 13450]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-runner.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15145],
-        ["release-check", 13445]
-      ],
-      "platform_skips": [
-        {
-          "platform": "linux",
-          "owner": "catalog-full-2",
-          "category": "prerequisite",
-          "prerequisite": "Ordinary Linux owner identity",
-          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
-          "cases": [
-            "Linux executing custody refuses writable/link/replaced inputs and retains ancestry",
-            "Linux private launch preparation preserves original Node identity and partial effects without spawning a worker",
-            "Linux runtime uses original controlled providers, exact inputs and prepared support without compiler fallback",
-            "Linux workflow handoff keeps actual original process identity across both uploads and refuses drift",
-            "native source bootstrap with real Linux custody shares one original clock and refuses drift before importing the runner"
-          ],
-          "requires_non_root": true
-        },
-        {
-          "platform": "linux",
-          "owner": "catalog-full-2",
-          "category": "prerequisite",
-          "prerequisite": "prepared original Linux custody fixture unavailable",
-          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
-          "cases": [
-            "actual prepared reaper supervises both fixed children and closes detached descendants or timeout"
-          ],
-          "skip_reason_prefix": "prepared original Linux custody fixture unavailable"
-        }
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-runtime.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000022],
-        ["release-check", 16222]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-bootstrap.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000002],
-        ["release-check", 16203]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-capture.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000023],
-        ["release-check", 16223]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-dependency-files.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000006],
-        ["release-check", 16205]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-host.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000008],
-        ["release-check", 16207]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-installation.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000007],
-        ["release-check", 16206]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-runner.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000024],
-        ["release-check", 16224]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-session.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000020],
-        ["release-check", 16220]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-setup.test.mts",
-      "memberships": [
-        ["windows-helpers-3", 500],
-        ["catalog-full-2", 16002],
-        ["release-check", 16202]
-      ],
-      "platform_skips": [
-        {
-          "platform": "win32",
-          "owner": "windows-helpers-3",
-          "category": "platform",
-          "prerequisite": "Actual win32 process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-helpers-3",
-          "cases": [
-            "actual Windows access check enforces candidate deny against generic group grants",
-            "actual Windows private desktop readback matches explicit rights and still refuses changed security",
-            "audit controls detach and close owned objects and read actual restored privilege",
-            "audit diagnostic retention keeps the primary failure after observation or record I/O fails",
-            "audit recovery restores independent objects, policy and privilege without overwriting drift",
-            "finite Security event read timeout supplies no evidence and preserves other errors",
-            "hosted Windows setup creates a fresh private directory atomically and never adopts retained bytes",
-            "hosted adapter working directory and state environment satisfy the existing native launcher contract",
-            "hosted membership call binds the created LocalUser as a LocalPrincipal without group mutation",
-            "hosted proposal preserves station ACEs and restricts the exact candidate SID without inheritance",
-            "hosted setup checks original parent generation and deadline before its first directory effect",
-            "hosted-only access audit preserves SACL labels and rejects unrelated or overbound Security records",
-            "inert own-window show refuses hidden state and leaves acceptance to the broker",
-            "mandatory label reads use existing READ_CONTROL and retain raw label-only descriptor",
-            "owner audit station name query requires read attributes without privilege changes",
-            "real Windows observer waits for an owned visible responsive inert form",
-            "structured audit queries retain exact per-object selectors and compile without reading records"
-          ]
-        }
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-source.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000005],
-        ["release-check", 16204]
-      ]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-worker-contract.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000021],
-        ["release-check", 16221]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-hosted-native-windows-workflow.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000025],
-        ["release-check", 16225]
-      ]
-    },
-    {
       "file": "scripts/release-immutable-publication.test.mts",
       "memberships": [
         ["catalog-full-2", 10100],
         ["release-check", 7500]
       ],
       "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-job-authorities.test.mts",
-      "memberships": [
-        ["frontend-full-6", 250],
-        ["release-check", 1550]
-      ]
     },
     {
       "file": "scripts/release-live-control-admission.test.mts",
@@ -3827,13 +3356,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-native-checkpoint-custody.test.mts",
-      "memberships": [
-        ["frontend-full-6", 2331],
-        ["release-check", 3131]
-      ]
-    },
-    {
       "file": "scripts/release-native-linux-driver.test.mts",
       "memberships": [
         ["catalog-full-2", 15600],
@@ -3886,13 +3408,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-native-presign-readiness.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15901],
-        ["release-check", 16101]
-      ]
-    },
-    {
       "file": "scripts/release-native-public-attempt-contract.test.mts",
       "memberships": [
         ["catalog-full-2", 14900],
@@ -3933,33 +3448,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-native-runtime-custody.test.mts",
-      "memberships": [
-        ["windows-helpers-3", 400],
-        ["catalog-full-2", 16001],
-        ["release-check", 16201]
-      ],
-      "platform_skips": [
-        {
-          "platform": "win32",
-          "owner": "windows-helpers-3",
-          "category": "platform",
-          "prerequisite": "Actual Windows PowerShell process/filesystem semantics",
-          "reason": "Original shared Windows guard; ordinary Windows unit contracts remain required.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-helpers-3",
-          "cases": [
-            "fixed Windows source-system custody observes only its two host-image files",
-            "Windows custody retains real owner/ACL/identity and refuses same-byte replacement",
-            "Windows custody refuses hard links, junction ancestry and noncanonical requests",
-            "Windows custody refuses foreign file writers and ancestor replacement in owned fixtures",
-            "Windows custody classifies the real hosted runtime and source before candidate work",
-            "fixed Windows custody reader preserves trusted principals and closed foreign-rights refusals"
-          ]
-        }
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/release-native-scheduler.test.mts",
       "memberships": [
         ["catalog-full-2", 15000],
@@ -3992,12 +3480,159 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
+      "file": "scripts/release-hosted-native-acceptance.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15125],
+        ["release-check", 13425]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-history.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15126],
+        ["release-check", 13426]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-job.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15144],
+        ["release-check", 13444]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-installation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15147],
+        ["release-check", 13447]
+      ]
+    },
+    {
+      "file": "scripts/release-pnpm-runtime.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15148],
+        ["release-check", 13448]
+      ]
+    },
+    {
+      "file": "scripts/release-native-presign-readiness.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15901],
+        ["release-check", 16101]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-runner.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15145],
+        ["release-check", 13445]
+      ],
+      "platform_skips": [
+        {
+          "platform": "linux",
+          "owner": "catalog-full-2",
+          "category": "prerequisite",
+          "prerequisite": "Ordinary Linux owner identity",
+          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
+          "cases": [
+            "Linux executing custody refuses writable/link/replaced inputs and retains ancestry",
+            "Linux private launch preparation preserves original Node identity and partial effects without spawning a worker",
+            "Linux runtime uses original controlled providers, exact inputs and prepared support without compiler fallback",
+            "Linux workflow handoff keeps actual original process identity across both uploads and refuses drift",
+            "native source bootstrap with real Linux custody shares one original clock and refuses drift before importing the runner"
+          ],
+          "requires_non_root": true
+        },
+        {
+          "platform": "linux",
+          "owner": "catalog-full-2",
+          "category": "prerequisite",
+          "prerequisite": "prepared original Linux custody fixture unavailable",
+          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
+          "cases": [
+            "actual prepared reaper supervises both fixed children and closes detached descendants or timeout"
+          ],
+          "skip_reason_prefix": "prepared original Linux custody fixture unavailable"
+        }
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-bootstrap.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000002],
+        ["release-check", 16203]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-source.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000005],
+        ["release-check", 16204]
+      ]
+    },
+    {
+      "file": "scripts/release-routing-marker.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15146],
+        ["release-check", 13446]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-proof-producer.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15143],
+        ["release-check", 13443]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-linux-report.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15142],
+        ["release-check", 13442]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
       "file": "scripts/release-native-source-provider.test.mts",
       "memberships": [
         ["catalog-full-2", 14002],
         ["release-check", 12002]
       ],
       "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-linux-capture.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15140],
+        ["release-check", 13440]
+      ],
+      "platform_skips": [
+        {
+          "platform": "linux",
+          "owner": "catalog-full-2",
+          "category": "platform",
+          "prerequisite": "Actual linux process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2",
+          "cases": [
+            "default original-request payload-signing capture composition preserves identity, refusal, lifetime and byte custody",
+            "default original-request release-publication capture composition preserves identity, refusal, lifetime and byte custody"
+          ]
+        }
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-proof.test.mts",
+      "memberships": [
+        ["catalog-full-2", 15150],
+        ["release-check", 13450]
+      ]
     },
     {
       "file": "scripts/release-native-stage-capture.test.mts",
@@ -4086,27 +3721,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-owned-windows-proof-store.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000009],
-        ["release-check", 16208],
-        ["windows-storage-3", 1000006]
-      ],
-      "platform_skips": {
-        "platform": "win32",
-        "owner": "windows-storage-3",
-        "prerequisite": "Windows local file identities, write-through and broker/system ACL custody",
-        "reason": "These bounded current-token controls require Windows APIs; the complete Windows owner runs them without account, GUI or protected acceptance.",
-        "cases": [
-          "Windows proof storage exclusively flushes bounded public records and never adopts attempts",
-          "Windows proof storage detects prior-file and directory substitution and retains partial attempts",
-          "Windows proof storage refuses a deliberately foreign-writable fixture and nonlocal paths",
-          "Windows proof storage permanently refuses concurrent writes including the in-flight result",
-          "Windows proof storage refuses oversized and escaping records before writing"
-        ]
-      }
-    },
-    {
       "file": "scripts/release-package-policy.test.mts",
       "memberships": [
         ["catalog-full-2", 1900],
@@ -4180,13 +3794,6 @@
         ["release-check", 15800]
       ],
       "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-pnpm-runtime.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15148],
-        ["release-check", 13448]
-      ]
     },
     {
       "file": "scripts/release-preparation-source.test.mts",
@@ -4302,14 +3909,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-resource-observation.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000011],
-        ["release-check", 16210]
-      ],
-      "ordinary_families": ["release-contract-tests"]
-    },
-    {
       "file": "scripts/release-result-gate.test.mts",
       "memberships": [
         ["catalog-full-2", 3700],
@@ -4358,13 +3957,6 @@
         }
       ],
       "ordinary_families": ["release-contract-tests"]
-    },
-    {
-      "file": "scripts/release-routing-marker.test.mts",
-      "memberships": [
-        ["catalog-full-2", 15146],
-        ["release-check", 13446]
-      ]
     },
     {
       "file": "scripts/release-run-artifact-inventory.test.mts",
@@ -4616,14 +4208,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/release-windows-webview-driver.test.mts",
-      "memberships": [
-        ["catalog-full-2", 1000010],
-        ["release-check", 16209],
-        ["windows-helpers-3", 800]
-      ]
-    },
-    {
       "file": "scripts/release-workflow.test.mts",
       "memberships": [
         ["catalog-full-2", 3500],
@@ -4654,19 +4238,18 @@
       ]
     },
     {
+      "file": "scripts/roadmap-rest-intake.test.mts",
+      "memberships": [
+        ["catalog-full", 810],
+        ["roadmap-check", 810]
+      ]
+    },
+    {
       "file": "scripts/repository-issue-inventory.test.mts",
       "memberships": [
         ["catalog-full", 800],
         ["roadmap-check", 800]
       ]
-    },
-    {
-      "file": "scripts/repository-popularity.test.mts",
-      "memberships": [
-        ["catalog-full", 1483],
-        ["repository-tools", 552]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
       "file": "scripts/repository-settings.test.mts",
@@ -4682,21 +4265,6 @@
         ["prose-checks", 200],
         ["catalog-full-2", 7300],
         ["development-tools", 4600]
-      ]
-    },
-    {
-      "file": "scripts/requalification-targets.test.mts",
-      "memberships": [
-        ["catalog-full", 1485],
-        ["repository-tools", 554]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
-      "file": "scripts/required-node-test-reporter.test.mts",
-      "memberships": [
-        ["catalog-full-2", 6350],
-        ["repository-tools-2", 2350]
       ]
     },
     {
@@ -4740,13 +4308,6 @@
       "memberships": [
         ["catalog-full-2", 700],
         ["development-tools", 900]
-      ]
-    },
-    {
-      "file": "scripts/restriction-recheck.test.mts",
-      "memberships": [
-        ["catalog-full-2", 8925],
-        ["repository-tools-2", 3925]
       ]
     },
     {
@@ -4812,6 +4373,14 @@
       "ordinary_families": ["roadmap-feature-tests", "roadmap-contract-tests"]
     },
     {
+      "file": "scripts/roadmap-sdk.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9675],
+        ["roadmap-check", 175]
+      ],
+      "ordinary_families": ["roadmap-feature-tests", "roadmap-contract-tests"]
+    },
+    {
       "file": "scripts/roadmap-publish.test.mts",
       "memberships": [
         ["catalog-full-2", 9730],
@@ -4844,10 +4413,45 @@
       "ordinary_families": ["roadmap-feature-tests", "roadmap-contract-tests"]
     },
     {
-      "file": "scripts/roadmap-rest-intake.test.mts",
+      "file": "scripts/hosted-discovery-intake-runner.test.mts",
       "memberships": [
-        ["catalog-full", 810],
-        ["roadmap-check", 810]
+        ["catalog-full-2", 9691],
+        ["roadmap-check", 191]
+      ]
+    },
+    {
+      "file": "scripts/hosted-discovery-intake-entry.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9692],
+        ["roadmap-check", 192]
+      ],
+      "platform_skips": [
+        {
+          "platform": ["linux", "darwin"],
+          "owner": "catalog-full-2",
+          "category": "prerequisite",
+          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
+          "reason": "The scheduled receipt pass needs a real migrated PostgreSQL store; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2 on ubuntu-latest",
+          "cases": [
+            "scheduled receipt CLI records a passed receipt against a migrated local store where admission is bypassed"
+          ],
+          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
+        }
+      ]
+    },
+    {
+      "file": "scripts/hosted-discovery-intake.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9690],
+        ["roadmap-check", 190]
+      ]
+    },
+    {
+      "file": "scripts/hosted-discovery-receipt-wire.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9693],
+        ["roadmap-check", 193]
       ]
     },
     {
@@ -4856,14 +4460,6 @@
         ["catalog-full-2", 9700],
         ["roadmap-check", 200]
       ]
-    },
-    {
-      "file": "scripts/roadmap-sdk.test.mts",
-      "memberships": [
-        ["catalog-full-2", 9675],
-        ["roadmap-check", 175]
-      ],
-      "ordinary_families": ["roadmap-feature-tests", "roadmap-contract-tests"]
     },
     {
       "file": "scripts/roadmap-views.test.mts",
@@ -4924,14 +4520,6 @@
         }
       ],
       "ordinary_families": ["containment-contract-tests"]
-    },
-    {
-      "file": "scripts/rust-coverage.test.mts",
-      "memberships": [
-        ["windows-storage-3", 108],
-        ["catalog-full-2", 4508],
-        ["repository-tools-2", 108]
-      ]
     },
     {
       "file": "scripts/rust-support-cache.test.mts",
@@ -5012,70 +4600,6 @@
       "ordinary_families": ["containment-contract-tests"]
     },
     {
-      "file": "scripts/rust-timing-hints.test.mts",
-      "memberships": [
-        ["catalog-full-2", 5001],
-        ["repository-tools-2", 601]
-      ]
-    },
-    {
-      "file": "scripts/rust-toolchain-reader.test.mts",
-      "memberships": [
-        ["windows-storage-3", 106],
-        ["catalog-full-2", 4506],
-        ["repository-tools-2", 106]
-      ],
-      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
-    },
-    {
-      "file": "scripts/rust-validation-setup.test.mts",
-      "memberships": [
-        ["windows-storage-3", 1000002],
-        ["catalog-full-2", 1000003],
-        ["repository-tools-2", 1000002]
-      ],
-      "platform_skips": [
-        {
-          "platform": ["linux", "win32", "darwin"],
-          "owner": "windows-storage-3",
-          "category": "prerequisite",
-          "prerequisite": "PowerShell unavailable; required Windows job executes this contract",
-          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-storage-3; Mac complement macos-platform-contracts",
-          "cases": [
-            "Windows analyzer acquisition retains the exact pin and both mandatory gates",
-            "Rust action records consumed toolchain context and stops at each failed probe",
-            "Rust pin reader consumes the repository TOML and refuses malformed inputs without partial outputs"
-          ],
-          "skip_reason_prefix": "PowerShell unavailable; required Windows job executes this contract"
-        },
-        {
-          "platform": "win32",
-          "owner": "windows-storage-3",
-          "category": "platform",
-          "prerequisite": "Actual win32 process/filesystem semantics",
-          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
-          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-storage-3",
-          "cases": [
-            "Windows fixture setup exports a usable directory and rejects invalid roots without partial exports"
-          ]
-        }
-      ],
-      "ordinary_families": [
-        "rust-workflow-contract-tests",
-        "workflow-feature-tests",
-        "workflow-contract-tests"
-      ]
-    },
-    {
-      "file": "scripts/scheduled-package-drift.test.mts",
-      "memberships": [
-        ["catalog-full", 1204],
-        ["repository-tools", 417]
-      ],
-      "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
       "file": "scripts/select-ci-plan.test.mts",
       "memberships": [
         ["catalog-full-2", 5800],
@@ -5105,22 +4629,6 @@
         ["release-check", 2500]
       ],
       "ordinary_families": ["python-contract-tests"]
-    },
-    {
-      "file": "scripts/settings-consumer-qualification.test.mts",
-      "ordinary_families": ["catalog-preparation-contract-tests"],
-      "memberships": [
-        ["catalog-full-2", 9104],
-        ["repository-tools-2", 4104]
-      ]
-    },
-    {
-      "file": "scripts/settings-qualification.test.mts",
-      "ordinary_families": ["catalog-preparation-contract-tests"],
-      "memberships": [
-        ["catalog-full-2", 9105],
-        ["repository-tools-2", 4105]
-      ]
     },
     {
       "file": "scripts/sign-catalog.test.mts",
@@ -5248,12 +4756,26 @@
       ]
     },
     {
+      "file": "scripts/installed-game-data-fixture.test.mts",
+      "memberships": [
+        ["catalog-full-2", 2651],
+        ["release-check", 751]
+      ]
+    },
+    {
       "file": "scripts/upstream-health-accounting.test.mts",
       "memberships": [
         ["catalog-full", 130],
         ["repository-tools", 130]
       ],
       "ordinary_families": ["upstream-health-observation-tests", "upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/upstream-health-triage.test.mts",
+      "memberships": [
+        ["catalog-full", 401],
+        ["repository-tools", 401]
+      ]
     },
     {
       "file": "scripts/upstream-health-monitor.test.mts",
@@ -5296,13 +4818,6 @@
       "ordinary_families": ["upstream-health-observation-tests", "upstream-health-contract-tests"]
     },
     {
-      "file": "scripts/upstream-health-triage.test.mts",
-      "memberships": [
-        ["catalog-full", 401],
-        ["repository-tools", 401]
-      ]
-    },
-    {
       "file": "scripts/upstream-health.test.mts",
       "memberships": [
         ["catalog-full", 200],
@@ -5325,13 +4840,6 @@
         ["repository-tools", 100]
       ],
       "ordinary_families": ["upstream-health-contract-tests"]
-    },
-    {
-      "file": "scripts/upstream-progress.test.mts",
-      "memberships": [
-        ["catalog-full", 1481],
-        ["repository-tools", 517]
-      ]
     },
     {
       "file": "scripts/validation-evidence.test.mts",
@@ -5382,6 +4890,15 @@
       ]
     },
     {
+      "file": "scripts/ci-windows-helpers.test.mts",
+      "memberships": [
+        ["windows-helpers-3", 700],
+        ["windows-storage-4", 3300],
+        ["development-tools", 5500]
+      ],
+      "ordinary_families": ["workflow-feature-tests", "workflow-contract-tests"]
+    },
+    {
       "file": "scripts/windows-historical-bootstrap.test.mts",
       "memberships": [
         ["windows-helpers-2", 1300],
@@ -5400,13 +4917,6 @@
             "historical bootstrap refuses changed identities and shared browser profiles before installation"
           ]
         }
-      ]
-    },
-    {
-      "file": "scripts/windows-installed-game-data.test.mts",
-      "memberships": [
-        ["catalog-full-2", 2652],
-        ["release-check", 752]
       ]
     },
     {
@@ -5459,19 +4969,6 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
-      "file": "scripts/windows-rust-tests.test.mts",
-      "memberships": [
-        ["windows-storage-3", 107],
-        ["catalog-full-2", 4507],
-        ["repository-tools-2", 107]
-      ],
-      "ordinary_families": [
-        "rust-workflow-contract-tests",
-        "workflow-feature-tests",
-        "workflow-contract-tests"
-      ]
-    },
-    {
       "file": "scripts/workflow-provenance.test.mts",
       "memberships": [
         ["catalog-full-2", 5100],
@@ -5499,6 +4996,509 @@
         ["release-check", 500]
       ],
       "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/required-node-test-reporter.test.mts",
+      "memberships": [
+        ["catalog-full-2", 6350],
+        ["repository-tools-2", 2350]
+      ]
+    },
+    {
+      "file": "scripts/discovery-ecosystems.test.mts",
+      "memberships": [
+        ["catalog-full", 1100],
+        ["roadmap-check", 1100]
+      ]
+    },
+    {
+      "file": "scripts/discovery-github.test.mts",
+      "memberships": [
+        ["catalog-full", 1260],
+        ["roadmap-check", 1260]
+      ]
+    },
+    {
+      "file": "scripts/discovery-primary-progress.test.mts",
+      "memberships": [
+        ["catalog-full", 1250],
+        ["roadmap-check", 1250]
+      ]
+    },
+    {
+      "file": "scripts/discovery-reconciliation.test.mts",
+      "memberships": [
+        ["catalog-full", 1200],
+        ["roadmap-check", 1200]
+      ]
+    },
+    {
+      "file": "scripts/release-native-runtime-custody.test.mts",
+      "memberships": [
+        ["windows-helpers-3", 400],
+        ["catalog-full-2", 16001],
+        ["release-check", 16201]
+      ],
+      "platform_skips": [
+        {
+          "platform": "win32",
+          "owner": "windows-helpers-3",
+          "category": "platform",
+          "prerequisite": "Actual Windows PowerShell process/filesystem semantics",
+          "reason": "Original shared Windows guard; ordinary Windows unit contracts remain required.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-helpers-3",
+          "cases": [
+            "fixed Windows source-system custody observes only its two host-image files",
+            "Windows custody retains real owner/ACL/identity and refuses same-byte replacement",
+            "Windows custody refuses hard links, junction ancestry and noncanonical requests",
+            "Windows custody refuses foreign file writers and ancestor replacement in owned fixtures",
+            "Windows custody classifies the real hosted runtime and source before candidate work",
+            "fixed Windows custody reader preserves trusted principals and closed foreign-rights refusals"
+          ]
+        }
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/ci-job-timeout-probe.test.mts",
+      "memberships": [
+        ["windows-storage-3", 1000001],
+        ["catalog-full-2", 1000001],
+        ["repository-tools-2", 1000001]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-setup.test.mts",
+      "memberships": [
+        ["windows-helpers-3", 500],
+        ["catalog-full-2", 16002],
+        ["release-check", 16202]
+      ],
+      "platform_skips": [
+        {
+          "platform": "win32",
+          "owner": "windows-helpers-3",
+          "category": "platform",
+          "prerequisite": "Actual win32 process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-helpers-3",
+          "cases": [
+            "actual Windows access check enforces candidate deny against generic group grants",
+            "actual Windows private desktop readback matches explicit rights and still refuses changed security",
+            "audit controls detach and close owned objects and read actual restored privilege",
+            "audit diagnostic retention keeps the primary failure after observation or record I/O fails",
+            "audit recovery restores independent objects, policy and privilege without overwriting drift",
+            "finite Security event read timeout supplies no evidence and preserves other errors",
+            "hosted Windows setup creates a fresh private directory atomically and never adopts retained bytes",
+            "hosted adapter working directory and state environment satisfy the existing native launcher contract",
+            "hosted membership call binds the created LocalUser as a LocalPrincipal without group mutation",
+            "hosted proposal preserves station ACEs and restricts the exact candidate SID without inheritance",
+            "hosted setup checks original parent generation and deadline before its first directory effect",
+            "hosted-only access audit preserves SACL labels and rejects unrelated or overbound Security records",
+            "inert own-window show refuses hidden state and leaves acceptance to the broker",
+            "mandatory label reads use existing READ_CONTROL and retain raw label-only descriptor",
+            "owner audit station name query requires read attributes without privilege changes",
+            "real Windows observer waits for an owned visible responsive inert form",
+            "structured audit queries retain exact per-object selectors and compile without reading records"
+          ]
+        }
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "apps/desktop/scripts/cli-command-shell.native.test.mts",
+      "memberships": [["native-tools", 0]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-appimage-update.native.test.mts",
+      "memberships": [["native-tools", 100]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-application-update-journey.native.test.mts",
+      "memberships": [["native-tools", 200]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-artwork-correction.native.test.mts",
+      "memberships": [["native-tools", 300]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-artwork-observations.native.test.mts",
+      "memberships": [["native-tools", 400]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-artwork.native.test.mts",
+      "memberships": [["native-tools", 500]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-bootstrap-recovery.native.test.mts",
+      "memberships": [["native-tools", 600]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-catalog-update.native.test.mts",
+      "memberships": [["native-tools", 700]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-completion-focus.native.test.mts",
+      "memberships": [["native-tools", 800]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-default-cover.native.test.mts",
+      "memberships": [["native-tools", 900]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-design-compatibility.native.test.mts",
+      "memberships": [["native-tools", 1000]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-harness.native.test.mts",
+      "memberships": [["native-tools", 1100]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-install-fixture.native.test.mts",
+      "memberships": [["native-tools", 1200]],
+      "platform_skips": [
+        {
+          "platform": "win32",
+          "owner": "native-tools",
+          "category": "platform",
+          "prerequisite": "Actual win32 process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
+          "cases": [
+            "Windows acquisition fixture waits for the marker in its assigned library",
+            "Windows owned probe explicit mode works in empty isolated cwd and preserves the legacy mode route"
+          ],
+          "suite": "owned Windows probe fixture"
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-install.native.test.mts",
+      "memberships": [["native-tools", 1300]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-installed-library-busy.native.test.mts",
+      "memberships": [["native-tools", 1350]],
+      "platform_skips": [
+        {
+          "platform": "linux",
+          "owner": "native-tools",
+          "category": "platform",
+          "prerequisite": "Actual Linux child-process, executable-script and pipe semantics",
+          "reason": "Controller protocol and kernel launch-refusal components only; no Core, installed application or release acceptance follows. Execute every declared case on the maintained Linux route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
+          "cases": [
+            "component fake producer: explicit release retains actual child close exit 0",
+            "component fake producer: bad-ready fails and preserves actual owned EOF/exit outcome",
+            "component fake producer: early-exit fails and preserves actual owned EOF/exit outcome",
+            "component fake producer: OS exit 0 cannot accept a foreign terminal activity",
+            "component noexec probe never runs an inert surrogate on an exec mount"
+          ]
+        },
+        {
+          "platform": ["linux", "win32"],
+          "owner": "native-tools",
+          "category": "platform",
+          "prerequisite": "Actual Linux or Windows CLI argument validation and child-process semantics",
+          "reason": "Fail-closed admission of the actual installed driver before output or launch; frontend dependencies are stubbed to reject UI use. No installed application acceptance follows.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
+          "cases": [
+            "ordinary driver refuses busy helper without hash before creating output or launching",
+            "ordinary driver refuses busy helper without real-data before creating output or launching"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-linux-native-session.native.test.mts",
+      "memberships": [["native-tools", 1400]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-linux-public-update.native.test.mts",
+      "memberships": [["native-tools", 1500]],
+      "platform_skips": [
+        {
+          "platform": "linux",
+          "owner": "native-tools",
+          "category": "platform",
+          "prerequisite": "Actual linux process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
+          "cases": [
+            "actual Linux profile snapshot restores full library/WebView bytes and refuses changed or imported paths",
+            "settled profile snapshots refuse unsafe names, writable entries and symlinks before publication"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-macos-installed-update.native.test.mts",
+      "memberships": [["native-tools", 1600]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-main-webview-boundary.native.test.mts",
+      "memberships": [["native-tools", 1700]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-native-observations.native.test.mts",
+      "memberships": [["native-tools", 1800]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-public-update-state.native.test.mts",
+      "memberships": [["native-tools", 1900]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-qualification-history.native.test.mts",
+      "memberships": [["native-tools", 2000]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-readiness.native.test.mts",
+      "memberships": [["native-tools", 2100]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-reload.native.test.mts",
+      "memberships": [["native-tools", 2200]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-remainder-scenarios.native.test.mts",
+      "memberships": [["native-tools", 2300]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-review-controls.native.test.mts",
+      "memberships": [["native-tools", 2350]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-scenario-state.native.test.mts",
+      "memberships": [["native-tools", 2400]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-staged-layout.native.test.mts",
+      "memberships": [["native-tools", 2500]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-webview-boundary.native.test.mts",
+      "memberships": [["native-tools", 2600]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-windows-public-update.native.test.mts",
+      "memberships": [["native-tools", 2700]],
+      "platform_skips": [
+        {
+          "platform": "win32",
+          "owner": "native-tools",
+          "category": "platform",
+          "prerequisite": "Actual win32 process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
+          "cases": [
+            "actual installer public-entry guards refuse unappointed source and version before account access"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-windows-update.native.test.mts",
+      "memberships": [["native-tools", 2800]]
+    },
+    {
+      "file": "apps/desktop/scripts/desktop-workspace-refresh.native.test.mts",
+      "memberships": [["native-tools", 2900]]
+    },
+    {
+      "file": "scripts/qualification-rustdoc.test.mts",
+      "memberships": [
+        ["catalog-full-2", 6353],
+        ["repository-tools-2", 2353]
+      ]
+    },
+    {
+      "file": "scripts/node-platform-skips.test.mts",
+      "memberships": [
+        ["catalog-full-3", 200],
+        ["development-tools", 5300]
+      ]
+    },
+    {
+      "file": "scripts/rust-validation-setup.test.mts",
+      "memberships": [
+        ["windows-storage-3", 1000002],
+        ["catalog-full-2", 1000003],
+        ["repository-tools-2", 1000002]
+      ],
+      "platform_skips": [
+        {
+          "platform": ["linux", "win32", "darwin"],
+          "owner": "windows-storage-3",
+          "category": "prerequisite",
+          "prerequisite": "PowerShell unavailable; required Windows job executes this contract",
+          "reason": "The original prerequisite/admission guard remains required; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-storage-3; Mac complement macos-platform-contracts",
+          "cases": [
+            "Windows analyzer acquisition retains the exact pin and both mandatory gates",
+            "Rust action records consumed toolchain context and stops at each failed probe",
+            "Rust pin reader consumes the repository TOML and refuses malformed inputs without partial outputs"
+          ],
+          "skip_reason_prefix": "PowerShell unavailable; required Windows job executes this contract"
+        },
+        {
+          "platform": "win32",
+          "owner": "windows-storage-3",
+          "category": "platform",
+          "prerequisite": "Actual win32 process/filesystem semantics",
+          "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite windows-storage-3",
+          "cases": [
+            "Windows fixture setup exports a usable directory and rejects invalid roots without partial exports"
+          ]
+        }
+      ],
+      "ordinary_families": [
+        "rust-workflow-contract-tests",
+        "workflow-feature-tests",
+        "workflow-contract-tests"
+      ]
+    },
+    {
+      "file": "scripts/ci-workflow-fixture.test.mts",
+      "memberships": [
+        ["windows-storage-3", 1000003],
+        ["catalog-full-2", 1000004],
+        ["repository-tools-2", 1000003]
+      ],
+      "ordinary_families": [
+        "rust-workflow-contract-tests",
+        "workflow-feature-tests",
+        "workflow-contract-tests"
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-dependency-files.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000006],
+        ["release-check", 16205]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-installation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000007],
+        ["release-check", 16206]
+      ]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-host.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000008],
+        ["release-check", 16207]
+      ]
+    },
+    {
+      "file": "scripts/release-owned-windows-proof-store.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000009],
+        ["release-check", 16208],
+        ["windows-storage-3", 1000006]
+      ],
+      "platform_skips": {
+        "platform": "win32",
+        "owner": "windows-storage-3",
+        "prerequisite": "Windows local file identities, write-through and broker/system ACL custody",
+        "reason": "These bounded current-token controls require Windows APIs; the complete Windows owner runs them without account, GUI or protected acceptance.",
+        "cases": [
+          "Windows proof storage exclusively flushes bounded public records and never adopts attempts",
+          "Windows proof storage detects prior-file and directory substitution and retains partial attempts",
+          "Windows proof storage refuses a deliberately foreign-writable fixture and nonlocal paths",
+          "Windows proof storage permanently refuses concurrent writes including the in-flight result",
+          "Windows proof storage refuses oversized and escaping records before writing"
+        ]
+      }
+    },
+    {
+      "file": "scripts/release-windows-webview-driver.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000010],
+        ["release-check", 16209],
+        ["windows-helpers-3", 800]
+      ]
+    },
+    {
+      "file": "scripts/release-resource-observation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000011],
+        ["release-check", 16210]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-session.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000020],
+        ["release-check", 16220]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-worker-contract.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000021],
+        ["release-check", 16221]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-runtime.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000022],
+        ["release-check", 16222]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-capture.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000023],
+        ["release-check", 16223]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-runner.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000024],
+        ["release-check", 16224]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/release-hosted-native-windows-workflow.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000025],
+        ["release-check", 16225]
+      ]
+    },
+    {
+      "file": "scripts/desktop-boundary-wiring.test.mts",
+      "memberships": [
+        ["catalog-full-2", 1000124],
+        ["development-tools", 5400]
+      ]
+    },
+    {
+      "file": "scripts/windows-installed-game-data.test.mts",
+      "memberships": [
+        ["catalog-full-2", 2652],
+        ["release-check", 752]
+      ]
+    },
+    {
+      "file": "scripts/port-descriptor.test.mts",
+      "memberships": [
+        ["catalog-full-2", 50000],
+        ["release-check", 50000]
+      ],
+      "qualification": {
+        "linux-x86_64": "catalog-full-2"
+      }
     }
   ]
 }
