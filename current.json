@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "kind": "checkpoint",
-  "generation": "e6898744e5dfb0b18ef7433461815f93af4ba0b206e1d2adba8c3b8c0ebbf54c",
+  "kind": "advance",
+  "generation": "ab1fdfb412541340f6113ad229b378d3809c8265a42e9177c602c8ca3acae2f1",
   "header": {
     "schema_version": 1,
     "composer_schema": 1,
-    "previous": "a76e3f215d87b4d79e1451d312be9e83b46114d6135dc52a67c9f10ff9344eb1",
+    "previous": "e6898744e5dfb0b18ef7433461815f93af4ba0b206e1d2adba8c3b8c0ebbf54c",
     "components": {
       "catalog": {
         "inventory_sha256": "ee2d76c51045764ac428ce16b603b9c90af0aa10b259d316f6bcbb6d1b25db6e",
@@ -20,12 +20,12 @@
         }
       },
       "updates": {
-        "inventory_sha256": "37eb7ad3e52dd7edf3f11c095822df4b7ad92f84c3f373aabe443e7ea4b439e4",
-        "producer_run": 46335242178,
-        "source_commit": "6dad6304bab6f7967f0cfc712e59da797c7f62b5",
+        "inventory_sha256": "c8ee2245e0424260147462166106943548876e2a0a3277f2ad778985c1148b52",
+        "producer_run": 46452961195,
+        "source_commit": "13380a7196f559368e220166880672a0ac25b27e",
         "feed_versions": {
-          "beta": "0.1.0-preview.24",
-          "preview": "0.1.0-preview.24"
+          "beta": "0.1.0-preview.25",
+          "preview": "0.1.0-preview.25"
         },
         "withdrawn": []
       },
@@ -33,7 +33,7 @@
         "inventory_sha256": "70c40c2908af346416c25e598964616e0548a6fc91b03d15efb19f512441f652"
       }
     },
-    "files_sha256": "3382c9f263de4f86859fc392ac64e7c9ef14d2eb84f5cf1343cc4610bfae2681"
+    "files_sha256": "2748e41d8cf99bbe3685b7cb3f546521f5487ca09231511e4159d51bf5df670b"
   },
   "artifacts": {
     "catalog": {
@@ -43,23 +43,15 @@
       "digest": "sha256:79e4e7aa71bfbff9f71dd1e637f4f213a3f119061505c1614a62fba73ec6dcc9"
     },
     "updates": {
-      "run_id": 46335242178,
-      "artifact_id": 15339468390,
-      "name": "pages-genesis-46335242178",
-      "digest": "sha256:c4ed08f42be7a6c11824c1cb7eb6bf126b9314cd6245ab1ae155916e2ce04d52"
+      "run_id": 46452961195,
+      "artifact_id": 15398168680,
+      "name": "pages-updates-46452961195-1-mx3hn3is",
+      "digest": "sha256:500d6ebd8a084c386e9691809aa14c2fc42e61af90df89092ac44d7348ec0a58"
     }
   },
   "component": null,
-  "legacy_commit": "b3e62d229bea5a7e0fd31c3e0dd47ba860fae0b0",
+  "legacy_commit": "17996f5c6a05bc33afeb8da9d7684419fd763483",
   "restore_pin": null,
   "skipped": [],
-  "checkpoint": {
-    "commit": "47b40de80a28b6e77880bca7eb9c8d7429c7e648",
-    "receipt": {
-      "run_id": 46462160661,
-      "artifact_id": 15399846849,
-      "name": "pages-deployed-47b40de80a28b6e77880bca7eb9c8d7429c7e648",
-      "digest": "sha256:720f63f5220fb6b8295c0803072b5a5715f51d5a1b71cec54c1190a548e596a3"
-    }
-  }
+  "checkpoint": null
 }
