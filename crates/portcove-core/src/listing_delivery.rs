@@ -406,7 +406,11 @@ mod projection_tests {
         let baseline = Catalog::embedded().unwrap();
         let original = baseline.listing("zelda64-recomp").unwrap();
         assert!(original.implementation.is_some());
-        let legacy = baseline.listing_document().export_format(11).unwrap();
+        let legacy = baseline
+            .listing_document()
+            .legacy_fixture()
+            .export_format(11)
+            .unwrap();
         let legacy = legacy
             .listings
             .iter()
@@ -529,7 +533,11 @@ mod projection_tests {
             })
             .unwrap()
             .clone();
-        let legacy = baseline.listing_document().export_format(11).unwrap();
+        let legacy = baseline
+            .listing_document()
+            .legacy_fixture()
+            .export_format(11)
+            .unwrap();
         let legacy = legacy
             .listings
             .iter()
