@@ -1,8 +1,9 @@
 # New releases on a held upstream line (decision record, November 30, 2026)
 
-> **Status: PROPOSED, revision 7.** Nothing here is implemented. Every choice
-> is a recommendation until the owner decides it in
-> [section 4](#4-owner-decisions). The
+> **Status: DECIDED, revision 8.** The owner decided D1 to D4 on 2026-11-30
+> (recorded on [#9627](https://github.com/boburning/portcove/issues/9627#issuecomment-7278507647),
+> about 12:45 UTC); see [section 4](#4-owner-decisions). Nothing here is
+> implemented yet. The
 > [catalog contract](../CATALOG.md#acquisition-restrictions) and the
 > [signed catalog contract](../SIGNED-CATALOG.md#compact-listing-delivery-and-the-minimum-supported-preview)
 > stay current until a slice changes them.
@@ -13,8 +14,9 @@
   #9626 (`d6e6d0be5`). Release tags read at `nightly-0.1.0-preview.22` to
   `.24`. Core paths are relative to `crates/portcove-core/src/`.
 - **Revisions 1 to 6** tried to specify every mechanism at once. Each review
-  round found new holes, so revision 7 cuts scope to one small recommended path
-  and records the alternatives without repairing them.
+  round found new holes, so revision 7 cut scope to one small path and recorded
+  the alternatives without repairing them. Revision 8 records the owner's
+  decisions. The alternatives and measured costs remain as their basis.
 
 ## 1. What happened
 
@@ -51,7 +53,7 @@ The real gap: a new overlay is offered, and may be recommended, until someone
 reads its release text and adds its tag. Separately, the client sometimes
 recommends a release it then refuses to download.
 
-## 2. Recommended path
+## 2. Decided path
 
 Keep today's form, exact overlay tags held. Add only what is cheap, sound and
 verifiable.
@@ -101,11 +103,13 @@ These help under every option and need no format change.
    - An artifact permit counts at selection only when it names the known
      release. Today any artifact permit counts as a possible match when the
      artifact is unknown (`acquisition_restriction.rs` `dimension` ~778).
-3. **The picker marks or omits held releases** (D3), with the player
-   explanation. `CatalogDownloadRelease` gains an additive
-   `hold: Option<DownloadHoldSummary>`.
+3. **The picker shows held releases as unavailable** (D3), with the player
+   explanation, rather than hiding them. `CatalogDownloadRelease` gains an
+   additive `hold: Option<DownloadHoldSummary>`. A held release cannot be
+   chosen, and Desktop decides nothing beyond presenting Core's mark.
 4. **The browse window counts selectable releases.** `RELEASE_LIMIT`, 10, is
-   met by releases the player can choose.
+   met by releases the player can choose. Held releases inside the range read
+   are listed as unavailable in addition.
 
 ### 2.3 Cost of the gap
 
@@ -132,7 +136,7 @@ them overlays in 11 days. The figures below use upstream `published_at`
 - The likely cost is a download of up to 178 MB and a failed or odd setup,
   until the player picks a full release.
 
-## 3. Alternatives not recommended now
+## 3. Alternatives not adopted now
 
 - **(i) Hold every unreviewed release now.** A whole-listing hold plus exact
   permits for reviewed packages. Released readers would enforce it.
@@ -147,7 +151,7 @@ them overlays in 11 days. The figures below use upstream `published_at`
     bundled directories. Preview 22's has no CPS-2 hold, and 23's and 24's the
     11-tag hold. A bundled floor would have to be set.
   - Every release must be decided from a recorded starting point.
-  - _Revisit_ under D4.
+  - _Revisit_ under D4, once S1 has shipped in a released Preview.
 - **(iv) Generated holds by tag shape.** These hold new test-shaped releases at
   publication.
   - The observer's four-release window, an accidental ceiling (DM-01), would
@@ -167,35 +171,22 @@ them overlays in 11 days. The figures below use upstream `published_at`
 
 ## 4. Owner decisions
 
-**D1. The path.**
+Decided by the owner on 2026-11-30, about 12:45 UTC, and recorded on #9627.
+Sections 2.3 and 3 give the measured costs they rest on.
 
-| Option                                                        | Effect                                            |
-| ------------------------------------------------------------- | ------------------------------------------------- |
-| **Section 2: notification plus client repairs (recommended)** | Overlays exposed for hours, no empty offers added |
-| An alternative from section 3                                 | Its stated cost                                   |
-
-**D2. Review cadence and who reviews.**
-
-- **Cadence:** once a day, about 10–12 h mean exposure, or twice a day,
-  about 5–6 h. **Recommended: twice a day while CPS-2 is active.**
-- **Who:** the owner or a maintainer. Alternatively, an authorized agent
-  session may prepare the "hold this tag" change as an ordinary reviewed pull
-  request: independent review, required checks and the normal guarded merge,
-  never run by the pipeline itself. **Recommended: allow it.** The owner
-  confirms that this fits the rule against an AI service in the pipeline.
-
-**D3. Held releases in the picker.**
-
-| Option                                                                        | Effect                                                                      |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| **Omit them, with one line saying some versions aren't listed (recommended)** | Every listed version works                                                  |
-| Show them as unavailable                                                      | All versions visible, but the list fills with ones the player cannot choose |
-
-**D4. Revisit hold-every-unreviewed-release later?**
-
-**Recommended:** revisit only after S1 has shipped in every Preview that still
-receives listing updates, and if the notification shows that review cannot
-keep up.
+- **D1. Path: section 2.** Exact-tag holds stay. The notification (S0) and the
+  client repairs (S1) are added. Nothing is withheld automatically in the gap.
+  - Accepted cost: a new overlay stays offered for about 5 to 6 hours on
+    average at two review passes a day (worst case 24 hours at one pass).
+  - Not adopted now: the reviewed-only form, generated holds by tag shape, and
+    a tag-line scope.
+- **D2. Review twice a day.** An authorized agent session may prepare the
+  "hold this tag" data change as an ordinary reviewed pull request: independent
+  review, required checks and the normal guarded merge. No pipeline runs it.
+- **D3. The picker shows held releases as unavailable,** with the player
+  explanation. It does not hide them.
+- **D4. Revisit the reviewed-only form** once the client repair (S1) has
+  shipped in a released Preview.
 
 ## 5. Slices
 
@@ -233,7 +224,8 @@ keep up.
   - the fallback for Beta and Stable;
   - with and without provider digests;
   - an artifact permit naming another release does not count;
-  - Desktop browser tests for D3;
+  - Desktop browser tests: held releases are listed as unavailable with the
+    explanation and cannot be chosen;
   - native observations of `final-fight-cps2-recomp` and of one CPS-2 row with
     a definition (for example `cps2recomp-street-fighter-alpha`) against the
     live catalog: no held release recommended, and an offerable release
@@ -250,15 +242,15 @@ keep up.
 
 1. **New releases are reported and reviewed.** A new release in a repository
    with a release-scoped download hold is reported within one observer pass,
-   with its tag, age and evidence. It is reviewed within the owner's recorded
-   cadence. A burst beyond the observer's window is reported as such.
+   with its tag, age and evidence. It is reviewed within the owner's decided
+   cadence of twice a day (D2). A burst beyond the observer's window is reported as such.
 2. **No format change.** Released readers keep every hold they have today.
 3. **Holds stay exact.** CPS-2's 12 reviewed overlay tags stay held. The three
    fresh test builds, `v1.6.0-beta.7`, `v1.5.0` and `v2.0.0` stay offered.
 4. **Recommendation and picker.** A held release is never the recommended
    download, for listing-only rows and rows with a definition. Selection falls
-   back to the newest offerable release of the channel. The picker omits or
-   marks held releases per D3, with the player explanation. The browse window
+   back to the newest offerable release of the channel. The picker shows held
+   releases as unavailable, with the player explanation. The browse window
    counts selectable releases.
 5. **Verified natively.** Native runs of `final-fight-cps2-recomp` and of one
    CPS-2 row with a definition against the live catalog show no held release
