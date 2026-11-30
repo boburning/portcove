@@ -11,7 +11,25 @@
       "format_version": 1,
       "id": "anno-1602",
       "evidence_urls": ["https://github.com/x4rd4s/open1602"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "anno-1602-windows-gog-konigsedition",
+          "title": "Anno 1602: Creation of a New World (GOG Königsedition)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L12-L25",
+            "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L44-L61"
+          ]
+        },
+        {
+          "id": "anno-1602-windows-ubisoft-history-edition",
+          "title": "Anno 1602 History Edition (Ubisoft)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L12-L25"
+          ]
+        }
+      ]
     },
     "original_game_title": "Anno 1602"
   }

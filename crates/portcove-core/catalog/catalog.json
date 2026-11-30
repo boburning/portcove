@@ -56793,7 +56793,25 @@
           "evidence_urls": [
             "https://github.com/x4rd4s/open1602"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "anno-1602-windows-gog-konigsedition",
+              "title": "Anno 1602: Creation of a New World (GOG Königsedition)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L12-L25",
+                "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L44-L61"
+              ]
+            },
+            {
+              "id": "anno-1602-windows-ubisoft-history-edition",
+              "title": "Anno 1602 History Edition (Ubisoft)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/x4rd4s/open1602/blob/d944027319fdba30e1eb11345163b4392261127a/docs/install.md#L12-L25"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -60957,7 +60975,17 @@
           "evidence_urls": [
             "https://github.com/Link4Electronics/Carpocalypse2"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "carmageddon-2-windows-game-data",
+              "title": "Carmageddon II: Carpocalypse Now (Windows game data)",
+              "system": "windows",
+              "evidence_urls": [
+                "https://github.com/Link4Electronics/Carpocalypse2/blob/5a20d41e688213bd90d1108b651c2ff52ff1ef59/README.md#L17-L29",
+                "https://github.com/Link4Electronics/Carpocalypse2/blob/5a20d41e688213bd90d1108b651c2ff52ff1ef59/reccmp-project.yml#L1-L16"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
@@ -88971,7 +88999,16 @@
             "https://github.com/rzrbld/vurus/blob/v202610242327-beta/docs/data_import.md",
             "https://github.com/rzrbld/vurus"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "id": "vyruz-destruction-of-the-untel-empire-original-disc",
+              "title": "Vyruz: Destruction of the Untel Empire (original disc data)",
+              "evidence_urls": [
+                "https://github.com/rzrbld/vurus/blob/b69096d74c933b7451ecaa8bd9b453f6016fd440/docs/data_import.md#L1-L7",
+                "https://github.com/rzrbld/vurus/blob/b69096d74c933b7451ecaa8bd9b453f6016fd440/docs/data_import.md#L22-L33"
+              ]
+            }
+          ]
         },
         "manual_setup": {
           "help_url": "https://github.com/rzrbld/vurus/blob/v202610242327-beta/docs/data_import.md",
