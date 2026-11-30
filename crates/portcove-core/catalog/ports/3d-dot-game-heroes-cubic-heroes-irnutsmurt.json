@@ -33,6 +33,33 @@
       "image_sha256": "3fd8af4d3905cace5735714fce10ee1a11146b874ecb9956c82426e17379ed24",
       "game_slug": "3d-dot-game-heroes",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-114929-9a9dda3d388a105a3b697d9e1a6ec817d17f98c738c2c2e30f5ff5f29dde2b3c",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "3d-dot-game-heroes",
+          "source_edition_id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/mfgqnjv388rqtwcjhixf.png",
+        "sha256": "cd5ed16d00ad397bfc9851805cb9a87a39ec7b0f86b0ce951c1d1e014a7d3f42",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/3d-dot-game-heroes",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 7265,
+          "record_id": 114929,
+          "kind": "screenshot",
+          "image_id": "mfgqnjv388rqtwcjhixf",
+          "game_slug": "3d-dot-game-heroes"
+        }
+      }
+    ]
   }
 }

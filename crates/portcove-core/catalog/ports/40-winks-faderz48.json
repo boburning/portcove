@@ -66,6 +66,33 @@
         }
       ]
     },
-    "original_game_title": "40 Winks"
+    "original_game_title": "40 Winks",
+    "media": [
+      {
+        "id": "igdb-screenshot-original-4456-08e1c1e4d40984025e79d091e784d37297a1e1259ed869ab459a742845a99388",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "40-winks",
+          "source_edition_id": "40-winks-nintendo-64"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/cufobtl7asyomr9ekfz1.png",
+        "sha256": "b6631a569baeda47ef0b0446c110f01e26dd8923250cb637969bf73546b0db86",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/40-winks",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5568,
+          "record_id": 4456,
+          "kind": "screenshot",
+          "image_id": "cufobtl7asyomr9ekfz1",
+          "game_slug": "40-winks"
+        }
+      }
+    ]
   }
 }

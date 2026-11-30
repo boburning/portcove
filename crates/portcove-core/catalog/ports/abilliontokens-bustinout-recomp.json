@@ -53,7 +53,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-888066-616d7b2b0a2419557caf41d7be28322850df689a8bd1b0a67152161d10dd2d89",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "the-sims-bustin-out-console",
+          "source_edition_id": "the-sims-bustin-out-console-xbox"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scj18i.png",
+        "sha256": "ae57e62bc6e69858d50cb79dc9f12197a010151548481698128b19a3a8c9ea57",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/the-sims-bustin-out",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 4151,
+          "record_id": 888066,
+          "kind": "screenshot",
+          "image_id": "scj18i",
+          "game_slug": "the-sims-bustin-out",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

@@ -33,6 +33,34 @@
       "image_sha256": "8e7d571003da38b03fe25072f38b2d76d31743b93a0d4c9838e1c0394d83927a",
       "game_slug": "mario-kart-world",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1496792-6ef0d2e8a67d2373ec600d8a68b33908b023a906b1562cce718fa6ba9ac3ec2c",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "mario-kart-world",
+          "source_edition_id": "mario-kart-world-nintendo-switch-2-1-0-0"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scw2xk.png",
+        "sha256": "4de64f19897c9c3539d516407a1e063ca26027f4ac2b4f9c8e41ac4a7213d615",
+        "width": 1280,
+        "height": 652,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/mario-kart-world",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 338067,
+          "record_id": 1496792,
+          "kind": "screenshot",
+          "image_id": "scw2xk",
+          "game_slug": "mario-kart-world",
+          "alpha_channel": true
+        }
+      }
+    ]
   }
 }

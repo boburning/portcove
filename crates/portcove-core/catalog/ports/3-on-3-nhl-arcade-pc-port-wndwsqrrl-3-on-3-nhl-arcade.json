@@ -50,7 +50,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-577764-ea2ee975cb6c82d447ee4bc55340afc1042825a9942b793bfa41ece67edcefdb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "3-on-3-nhl-arcade",
+          "source_edition_id": "3-on-3-nhl-arcade-xbox-360"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sccdt0.png",
+        "sha256": "dbab14dbd902cb7477c3e18a3aa9a5d5bba07c79fc0b928acf6d065ba18c9865",
+        "width": 1280,
+        "height": 719,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/3-on-3-nhl-arcade",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 21258,
+          "record_id": 577764,
+          "kind": "screenshot",
+          "image_id": "sccdt0",
+          "game_slug": "3-on-3-nhl-arcade",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

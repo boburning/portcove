@@ -56,7 +56,35 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1319047-3b752f56f26628caf2993fea57e398e2263a670b5b90c9081ca84a8f100e41ed",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "2xtreme",
+          "source_edition_id": "2xtreme-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scs9s7.png",
+        "sha256": "9bf4b3c438aa76d176fb729b0a95b741ee5836de76ff986edabb703f711a3842",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/2xtreme",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 45105,
+          "record_id": 1319047,
+          "kind": "screenshot",
+          "image_id": "scs9s7",
+          "game_slug": "2xtreme",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

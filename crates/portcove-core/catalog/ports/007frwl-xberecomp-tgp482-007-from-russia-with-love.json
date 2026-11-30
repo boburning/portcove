@@ -60,7 +60,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-22414-81895b76c97973a31f6ba0fc7b8546d9225d681c125f73943633dbcd7c8c62e1",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "007-from-russia-with-love",
+          "source_edition_id": "007-from-russia-with-love-xbox"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/mbtbezuwdby4vf0rwkie.png",
+        "sha256": "f26794c19b4deabb12144b5b79c6b67a593e05e95c2c81fbcbd4de07a8ee7880",
+        "width": 965,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/james-bond-007-from-russia-with-love",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1645,
+          "record_id": 22414,
+          "kind": "screenshot",
+          "image_id": "mbtbezuwdby4vf0rwkie",
+          "game_slug": "james-bond-007-from-russia-with-love"
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,
