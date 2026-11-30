@@ -281,6 +281,10 @@
           }
         ]
       },
+      "platforms": [
+        "windows-x86-64",
+        "linux-x86-64"
+      ],
       "media": [
         {
           "id": "igdb-screenshot-original-951657",
@@ -308,10 +312,6 @@
             "alpha_channel": true
           }
         }
-      ],
-      "platforms": [
-        "windows-x86-64",
-        "linux-x86-64"
       ]
     },
     {
