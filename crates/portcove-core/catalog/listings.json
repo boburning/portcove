@@ -21227,7 +21227,16 @@
           "https://github.com/andyvand/opentyrian2000#readme",
           "https://github.com/andyvand/opentyrian2000"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tyrian-2000-pc",
+            "title": "Tyrian 2000 (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/andyvand/opentyrian2000/blob/49047938d80a6b5db791b9595e96f8737c8d13bf/README#L15-L19"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tyrian"
     },
@@ -86096,7 +86105,16 @@
         "evidence_urls": [
           "https://github.com/BannedPenta01/META-K"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-smash-bros-brawl-wii",
+            "title": "Super Smash Bros. Brawl (Wii)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://github.com/BannedPenta01/META-K/blob/5d42568de72c46c55865ce3ab6f2aa2a39aeb97e/README.md#L1-L24"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126595,7 +126613,17 @@
           "https://teamforeveronline.wixsite.com/home/sonic-1-forever",
           "https://github.com/ElspethThePict/S1Forever"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-the-hedgehog-2013-android-mobile",
+            "title": "Sonic the Hedgehog (2013 Android mobile edition)",
+            "system": "android",
+            "evidence_urls": [
+              "https://github.com/ElspethThePict/S1Forever/blob/bb542dd13c7e66b68792779ecf372e95d0701f51/README.md#L1-L5",
+              "https://teamforeveronline.wixsite.com/home/sonic-1-forever"
+            ]
+          }
+        ]
       },
       "original_game_title": "Sonic the Hedgehog"
     },

@@ -57,7 +57,17 @@
         "https://teamforeveronline.wixsite.com/home/sonic-1-forever",
         "https://github.com/ElspethThePict/S1Forever"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sonic-the-hedgehog-2013-android-mobile",
+          "title": "Sonic the Hedgehog (2013 Android mobile edition)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/ElspethThePict/S1Forever/blob/bb542dd13c7e66b68792779ecf372e95d0701f51/README.md#L1-L5",
+            "https://teamforeveronline.wixsite.com/home/sonic-1-forever"
+          ]
+        }
+      ]
     },
     "original_game_title": "Sonic the Hedgehog"
   }
