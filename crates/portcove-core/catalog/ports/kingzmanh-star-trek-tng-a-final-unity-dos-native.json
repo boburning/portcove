@@ -13,7 +13,17 @@
       "evidence_urls": [
         "https://github.com/kingzmanh/star-trek-the-next-generation-a-final-unity-pc-native"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "star-trek-the-next-generation-a-final-unity-dos-cd",
+          "title": "Star Trek: The Next Generation — A Final Unity (DOS CD)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kingzmanh/star-trek-the-next-generation-a-final-unity-pc-native/blob/d1c740d74bd46144d26cbe061d0cfe3a7afec133/README.md",
+            "https://github.com/boburning/portcove/issues/5016"
+          ]
+        }
+      ]
     },
     "original_game_title": "Star Trek: The Next Generation — A Final Unity"
   }
