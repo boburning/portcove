@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   applyReviewedGameAssignments,
   catalogGameIdentityReport,
@@ -78,6 +79,25 @@ function fixture(
   });
   return { root, records, assignment };
 }
+
+void test("the committed identity report verifies authored records with generated registrations", () => {
+  const root = fileURLToPath(new URL("../crates/portcove-core/catalog/", import.meta.url));
+  const { authored, generation } = readCatalogSource(root);
+  const raw = authored.find(
+    ({ listing }) =>
+      !listing.platforms?.length &&
+      generation.enrollments.some(({ port_id }) => port_id === listing.id),
+  );
+  assert.ok(raw, "expected a generated registration without an authored platform hint");
+  const id = raw.listing.id;
+  const report = catalogGameIdentityReport(root);
+  const port = report.ports.find(({ port_id }) => port_id === id);
+  assert.ok(port?.operational);
+  assert.ok(port.source_facts.setup);
+  assert.equal(port.source_sha256, hash(readFileSync(join(root, "ports", `${id}.json`))));
+  assert.ok(report.semantic_review.missing_authored_metadata.platforms.includes(id));
+  assert.equal(report.coverage.projection_identity_gaps, 0);
+});
 
 void test("audit counts actual ports, exposes partial targets and same-title candidates without grouping them", (t) => {
   const { root } = fixture(t);

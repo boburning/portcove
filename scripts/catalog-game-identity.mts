@@ -179,7 +179,8 @@ export function catalogSemanticReview(records: readonly AuthoredPort[]) {
 
 /** Every port appears once. Candidate labels/targets flag research, never establish identity. */
 export function catalogGameIdentityReport(catalogRoot: string) {
-  const { records, catalog, directory } = readCatalogSource(catalogRoot);
+  const { authored, records, catalog, directory } = readCatalogSource(catalogRoot);
+  const authoredById = new Map(authored.map((record) => [record.listing.id, record]));
   const revision = spawnSync("git", ["rev-parse", "HEAD"], {
     cwd: catalogRoot,
     encoding: "utf8",
@@ -234,7 +235,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
       if (
         !isDeepStrictEqual(
           checkedAuthoredPort(parseCatalogSource(content.toString("utf8")), listing.id),
-          record,
+          authoredById.get(listing.id),
         )
       )
         throw new Error(`Authored source changed while reporting: ${listing.id}`);
@@ -355,7 +356,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
         Object.values(projection).some((value) => value === false || value === "unavailable"),
       ).length,
     },
-    semantic_review: catalogSemanticReview(records),
+    semantic_review: catalogSemanticReview(authored),
     lineage_families: targets,
     title_candidates: [...titleFamilies]
       .filter(([, members]) => members.length > 1)
