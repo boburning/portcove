@@ -606,7 +606,7 @@ impl PortcoveService {
                     return Err(not_restored(port_id, &record, &unrestored));
                 }
                 if release_unrestored {
-                    self.forget_unrestored(port_id, &mut unrestored)?;
+                    self.forget_unrestored(&record, &mut unrestored)?;
                 }
                 drop_record(&self.library, port_id)?;
                 Ok(InstallationReclamationAbandonment {
@@ -789,16 +789,22 @@ impl PortcoveService {
     /// longer tracks. Their rows are deleted in one immediate transaction that
     /// rechecks every protection, as apply does; no file is deleted, and each
     /// version's reported location tells the player where its files are.
+    ///
+    /// Only a row still equal to the reviewed installation is forgotten; a row
+    /// another client rewrote since review stays listed and is reported.
     fn forget_unrestored(
         &self,
-        port_id: &str,
+        record: &ReclamationRecord,
         unrestored: &mut [UnrestoredGeneration],
     ) -> Result<()> {
+        let port_id = record.port_id.as_str();
         let mut connection = self.library.connection()?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let state = ProtectingState::read(&transaction, port_id)?;
         let port_wide = port_holds(&self.library, port_id)?;
         let mut forget = Vec::new();
+        let mut changed = Vec::new();
+        let mut held = Vec::new();
         for generation in unrestored.iter() {
             let Some(row) = state
                 .installs
@@ -807,14 +813,32 @@ impl PortcoveService {
             else {
                 continue;
             };
+            let reviewed = record
+                .generations
+                .iter()
+                .find(|planned| planned.install.id == generation.install_id);
+            let same = match reviewed {
+                Some(planned) => {
+                    serde_json::to_value(row)? == serde_json::to_value(&planned.install)?
+                }
+                None => false,
+            };
+            if !same {
+                changed.push(generation.install_id.clone());
+                continue;
+            }
             if !state.holds(row).is_empty() || !port_wide.is_empty() {
-                return Err(PortcoveError::conflict(
-                    "A version this cleanup could not move back is in use again, so nothing was released. Finish what is using it, then release the cleanup again.",
-                )
-                .with_mutation_state(crate::MutationState::NoChanges)
-                .detail("install_id", &generation.install_id));
+                held.push(generation.install_id.clone());
+                continue;
             }
             forget.push(generation.install_id.clone());
+        }
+        if !held.is_empty() {
+            return Err(PortcoveError::conflict(
+                "A version this cleanup could not move back is in use again, so nothing was released. Finish what is using it, then release the cleanup again.",
+            )
+            .with_mutation_state(crate::MutationState::NoChanges)
+            .detail("install_ids", held.join(", ")));
         }
         for id in &forget {
             transaction.execute(
@@ -827,6 +851,11 @@ impl PortcoveService {
             if forget.contains(&generation.install_id) {
                 generation.reason = format!(
                     "{}; Portcove no longer lists this version, and its files stay where reported",
+                    generation.reason
+                );
+            } else if changed.contains(&generation.install_id) {
+                generation.reason = format!(
+                    "{}; its record changed after review, so Portcove still lists it, but its listed folder may not hold this version's files; they are at the reported path",
                     generation.reason
                 );
             }
