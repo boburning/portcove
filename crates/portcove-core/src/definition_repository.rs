@@ -697,7 +697,10 @@ fn parse_https_base(value: &str) -> Result<Url> {
     let mut url = Url::parse(value)
         .map_err(|_| PortcoveError::usage("invalid definition repository HTTPS URL"))?;
     #[cfg(feature = "qualification-fixtures")]
-    let qualification_loopback = crate::qualification_listing::loopback_http(&url);
+    // A named fixture root that cannot be read reports itself here, not as
+    // a refused HTTP origin.
+    let qualification_loopback = crate::qualification_listing::fixture_root()?.is_some()
+        && crate::qualification_listing::loopback_http(&url);
     #[cfg(not(feature = "qualification-fixtures"))]
     let qualification_loopback = false;
     if (url.scheme() != "https" && !qualification_loopback)
