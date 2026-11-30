@@ -36315,7 +36315,17 @@
         "evidence_urls": [
           "https://github.com/sandroct/CoNRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "champions-of-norrath-realms-of-everquest-playstation-2-slus-20565",
+            "title": "Champions of Norrath: Realms of EverQuest (PlayStation 2 USA, SLUS-20565)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/issues/3048",
+              "https://github.com/0xjjjjjj/halogen/blob/53833285106aa91352707841771d86ef2d00ff0c/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -69111,7 +69121,16 @@
         "evidence_urls": [
           "https://github.com/ant0-blase/HPCOS-GC-RECOMP"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "harry-potter-and-the-chamber-of-secrets-gamecube-na-ghse69",
+            "title": "Harry Potter and the Chamber of Secrets (GameCube North America, GHSE69)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/ant0-blase/HPCOS-GC-RECOMP/blob/9844390914e1aabe6d656b9ba263d2717a1234ba/README.md"
+            ]
+          }
+        ]
       }
     },
     {
@@ -79322,9 +79341,57 @@
           "https://github.com/linkzenic/2ship2harkinian-Android/blob/v5.0.1-android.3/README.md",
           "https://github.com/linkzenic/2ship2harkinian-Android"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "majoras-mask-n64-usa-1-0",
+            "title": "The Legend of Zelda: Majora's Mask (Nintendo 64, USA 1.0)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/linkzenic/2ship2harkinian-Ports/blob/c0b987f092e84aa9014aa3d5f153016057608a15/docs/supportedHashes.json",
+              "https://github.com/HarbourMasters/2ship2harkinian/blob/8a24047fbce8915993804e7819f4df4fa591551f/docs/supportedHashes.json",
+              "https://github.com/Zelda64Recomp/Zelda64Recomp/blob/54950a10408599d1d63802ee21cc2c4b05bfd378/README.md"
+            ]
+          },
+          {
+            "id": "majoras-mask-gamecube-usa",
+            "title": "The Legend of Zelda: Majora's Mask (GameCube USA re-release ROM)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/linkzenic/2ship2harkinian-Ports/blob/c0b987f092e84aa9014aa3d5f153016057608a15/docs/supportedHashes.json",
+              "https://github.com/HarbourMasters/2ship2harkinian/blob/8a24047fbce8915993804e7819f4df4fa591551f/docs/supportedHashes.json"
+            ]
+          }
+        ]
       },
-      "original_game_title": "The Legend of Zelda: Majora's Mask"
+      "original_game_title": "The Legend of Zelda: Majora's Mask",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-951657",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-legend-of-zelda-majoras-mask",
+            "source_edition_id": "majoras-mask-n64-usa-1-0"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sckeax.png",
+          "sha256": "4354f2e76b81ab02f7ccf692ddcfb4d1c971143aebf7c79c3fbc87e99cf4e23b",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1030,
+            "record_id": 951657,
+            "kind": "screenshot",
+            "image_id": "sckeax",
+            "game_slug": "the-legend-of-zelda-majora-s-mask",
+            "alpha_channel": true
+          }
+        }
+      ]
     },
     {
       "id": "linkzenic-zelda64recomp-android",
@@ -79366,9 +79433,48 @@
           "https://github.com/linkzenic/Zelda64Recomp-Android/blob/0.6.10/README.md",
           "https://github.com/linkzenic/Zelda64Recomp-Android"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "majoras-mask-n64-usa-1-0",
+            "title": "The Legend of Zelda: Majora's Mask (Nintendo 64, USA 1.0)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/linkzenic/Zelda64Recomp-Android/blob/e29c4ff7d9339b8acac1ae92b1e06543efca4d60/BUILDING.md",
+              "https://github.com/HarbourMasters/2ship2harkinian/blob/8a24047fbce8915993804e7819f4df4fa591551f/docs/supportedHashes.json",
+              "https://github.com/Zelda64Recomp/Zelda64Recomp/blob/54950a10408599d1d63802ee21cc2c4b05bfd378/README.md"
+            ]
+          }
+        ]
       },
-      "original_game_title": "The Legend of Zelda: Majora's Mask"
+      "original_game_title": "The Legend of Zelda: Majora's Mask",
+      "media": [
+        {
+          "id": "igdb-screenshot-original-951657",
+          "role": "screenshot",
+          "subject": {
+            "kind": "original",
+            "game_id": "the-legend-of-zelda-majoras-mask",
+            "source_edition_id": "majoras-mask-n64-usa-1-0"
+          },
+          "caption": "Original game screenshot",
+          "url": "https://images.igdb.com/igdb/image/upload/t_720p/sckeax.png",
+          "sha256": "4354f2e76b81ab02f7ccf692ddcfb4d1c971143aebf7c79c3fbc87e99cf4e23b",
+          "width": 960,
+          "height": 720,
+          "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+          "source_url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+          "license": "LicenseRef-IGDB-Terms",
+          "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+          "igdb": {
+            "game_id": 1030,
+            "record_id": 951657,
+            "kind": "screenshot",
+            "image_id": "sckeax",
+            "game_slug": "the-legend-of-zelda-majora-s-mask",
+            "alpha_channel": true
+          }
+        }
+      ]
     },
     {
       "id": "linuxopt-mp4-recomp-switch-prime4-beyond-linux",
@@ -111619,7 +111725,35 @@
           "https://github.com/AliveTeam/alive_reversing#readme",
           "https://github.com/AliveTeam/alive_reversing"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "oddworld-abes-exoddus-pc-steam",
+            "title": "Oddworld: Abe's Exoddus (PC, Steam)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          },
+          {
+            "id": "oddworld-abes-exoddus-pc-gog",
+            "title": "Oddworld: Abe's Exoddus (PC, GOG)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          },
+          {
+            "id": "oddworld-abes-exoddus-pc-early-disc",
+            "title": "Oddworld: Abe's Exoddus (PC, early disc release)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          }
+        ]
       },
       "original_game_title": "Oddworld: Abe's Exoddus"
     },
@@ -111689,7 +111823,35 @@
           "https://github.com/AliveTeam/alive_reversing#readme",
           "https://github.com/AliveTeam/alive_reversing"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "oddworld-abes-oddysee-pc-steam",
+            "title": "Oddworld: Abe's Oddysee (PC, Steam)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          },
+          {
+            "id": "oddworld-abes-oddysee-pc-gog",
+            "title": "Oddworld: Abe's Oddysee (PC, GOG)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          },
+          {
+            "id": "oddworld-abes-oddysee-pc-early-disc",
+            "title": "Oddworld: Abe's Oddysee (PC, early disc release)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/faq.md",
+              "https://github.com/AliveTeam/AliveTeam.github.io/blob/6dbe6764f12362f96a2dadd0162739f3134f02ff/install.html"
+            ]
+          }
+        ]
       },
       "original_game_title": "Oddworld: Abe's Oddysee"
     },
@@ -118680,7 +118842,16 @@
         "evidence_urls": [
           "https://github.com/Bitsandbreakpoints/scrabble-psx-pc-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "scrabble-1999-playstation-usa-slus-00903",
+            "title": "Scrabble (1999) (PlayStation USA, SLUS-00903)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/issues/3567"
+            ]
+          }
+        ]
       }
     },
     {
@@ -126561,7 +126732,16 @@
         "evidence_urls": [
           "https://github.com/JackyPendrag0n/Sonic-Ultimate-Rivals"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "sonic-rivals-2-psp-usa-ulus-10323",
+            "title": "Sonic Rivals 2 (PSP USA, ULUS-10323)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/issues/3579"
+            ]
+          }
+        ]
       }
     },
     {
@@ -134444,7 +134624,36 @@
           "https://github.com/new-coke/strikers#readme",
           "https://github.com/new-coke/strikers"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "super-mario-strikers-gamecube-ntsc-g4qe01",
+            "title": "Super Mario Strikers (GameCube, NTSC, G4QE01)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/new-coke/strikers/wiki",
+              "https://github.com/new-coke/strikers/releases/tag/v2.0.0",
+              "https://github.com/aharonahdoot/StrikersRecomp/blob/cd88f71f5a836c103484c038454b4143000d883c/README.md#L3-L11"
+            ]
+          },
+          {
+            "id": "super-mario-strikers-gamecube-europe-g4qp01",
+            "title": "Mario Smash Football (GameCube Europe, G4QP01)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/new-coke/strikers/wiki",
+              "https://github.com/new-coke/strikers/releases/tag/v2.0.0"
+            ]
+          },
+          {
+            "id": "super-mario-strikers-gamecube-japan-g4qj01",
+            "title": "Super Mario Strikers (GameCube Japan, G4QJ01)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/new-coke/strikers/wiki",
+              "https://github.com/new-coke/strikers/releases/tag/v2.0.0"
+            ]
+          }
+        ]
       },
       "original_game_title": "Super Mario Strikers"
     },
@@ -143285,7 +143494,16 @@
         "evidence_urls": [
           "https://github.com/miguel-apereira/TheGetawayRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-getaway-playstation-2-usa-scus-97133",
+            "title": "The Getaway (PlayStation 2 USA, SCUS-97133)",
+            "system": "playstation-2",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/issues/3015"
+            ]
+          }
+        ]
       }
     },
     {
@@ -160277,7 +160495,16 @@
         "evidence_urls": [
           "https://github.com/canersaka/Yakuza-Dead-Souls-Recompiled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "yakuza-dead-souls-playstation-3-usa-blus-30826-1-00",
+            "title": "Yakuza: Dead Souls (PlayStation 3 North America, BLUS-30826 v1.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/boburning/portcove/issues/3382"
+            ]
+          }
+        ]
       }
     },
     {

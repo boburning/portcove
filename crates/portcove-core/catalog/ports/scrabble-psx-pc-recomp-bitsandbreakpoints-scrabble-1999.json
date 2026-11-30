@@ -40,7 +40,14 @@
       "format_version": 1,
       "id": "scrabble-1999",
       "evidence_urls": ["https://github.com/Bitsandbreakpoints/scrabble-psx-pc-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "scrabble-1999-playstation-usa-slus-00903",
+          "title": "Scrabble (1999) (PlayStation USA, SLUS-00903)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/boburning/portcove/issues/3567"]
+        }
+      ]
     }
   },
   "upstream_lineage": {
