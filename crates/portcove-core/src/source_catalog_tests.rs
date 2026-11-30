@@ -606,11 +606,34 @@ fn setup_coverage_belongs_only_to_passed_lifecycle_runs_as_distinct_known_steps(
         ),
         (passed.0, passed.1, vec![C::Verify, C::Install]),
         (passed.0, passed.1, vec![C::Install, C::Install]),
-        (passed.0, passed.1, vec![C::Install, C::Unrecognized]),
     ] {
         assert!(with(kind, outcome, steps).is_err());
     }
-    // A future step parses as unrecognized rather than rejecting the catalog.
+    // A step from a newer catalog parses as unrecognized and the whole catalog
+    // still validates, so an older reader keeps working.
     let parsed: Vec<C> = serde_json::from_str(r#"["install","future_step"]"#).unwrap();
     assert_eq!(parsed, vec![C::Install, C::Unrecognized]);
+    with(passed.0, passed.1, parsed).unwrap();
+    with(
+        passed.0,
+        passed.1,
+        vec![C::Unrecognized, C::Install, C::Verify],
+    )
+    .unwrap();
+}
+
+#[test]
+fn this_repository_records_only_known_setup_steps() {
+    let catalog = crate::Catalog::embedded().unwrap();
+    let records = &catalog.source_catalog().unwrap().qualification;
+    assert!(
+        records
+            .iter()
+            .any(|record| !record.setup_coverage.is_empty())
+    );
+    assert!(records.iter().all(|record| {
+        !record
+            .setup_coverage
+            .contains(&crate::SetupCoverage::Unrecognized)
+    }));
 }

@@ -175,9 +175,9 @@ pub enum SetupCoverage {
     RemovalPreservation,
     /// Recover from an interrupted preparation or corrupted runtime copy.
     InterruptedRecovery,
-    /// A step this reader does not know. Older readers keep parsing a catalog
-    /// that adds steps; an unknown step never contributes setup evidence, and
-    /// catalog validation refuses it in authored records.
+    /// A step this reader does not know. A reader keeps accepting a newer
+    /// catalog that adds steps; an unknown step never contributes setup
+    /// evidence, and this repository's own catalog may not use it.
     #[serde(other)]
     Unrecognized,
 }

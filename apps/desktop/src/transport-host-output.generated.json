@@ -5126,7 +5126,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
@@ -5996,7 +5996,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
@@ -7048,7 +7048,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
@@ -18143,7 +18143,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
@@ -20503,7 +20503,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
@@ -33088,7 +33088,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A step this reader does not know. Older readers keep parsing a catalog\nthat adds steps; an unknown step never contributes setup evidence, and\ncatalog validation refuses it in authored records.",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
             "type": "string"
           }
         ]
