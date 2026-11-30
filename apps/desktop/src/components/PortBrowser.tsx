@@ -1481,10 +1481,11 @@ function LibraryEntry({
             >
               {project}
             </span>
-            {layout === "rows" && <RowFacts status={status} />}
           </span>
         </button>
         <div className="library-entry-chips">
+          {/* Outside the details button, whose accessible name is the identity. */}
+          {layout === "rows" && <RowFacts status={status} />}
           <IdentityChips
             port={{
               ...port,
