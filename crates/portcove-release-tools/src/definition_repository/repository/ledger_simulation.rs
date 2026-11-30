@@ -512,3 +512,44 @@ fn a_lowered_entry_cannot_replace_the_latest_legacy_body_after_the_cutover() {
 fn a_lowered_entry_cannot_replace_the_latest_compact_body_after_a_legacy_return() {
     latest_named_body_is_required(&legacy_return(), COMPACT_TARGET, LEGACY_TARGET);
 }
+
+/// Design 3.2: a proposed carrier may reuse a historical listing revision only
+/// with that revision's exact identity, so a compact successor cannot take a
+/// revision a manifest already published (or the reverse).
+#[test]
+fn a_proposed_carrier_cannot_reuse_a_revision_another_carrier_published() {
+    let withdrawn: Vec<String> = Vec::new();
+    let legacy_body = legacy(3, &withdrawn, "r3");
+    let mut floors = HistoricalRevisionFloors::default();
+    // Revision 9 was published by a manifest: its identity is the manifest digest.
+    floors.listing_revisions.insert(9, "f".repeat(64));
+    floors.listing_revisions.insert(3, sha(&legacy_body));
+    let proposal = |compact_revision: u64| {
+        [
+            (LEGACY_TARGET.to_owned(), legacy_body.clone()),
+            (
+                COMPACT_TARGET.to_owned(),
+                compact(compact_revision, &withdrawn, "next", 6),
+            ),
+        ]
+        .into_iter()
+        .collect::<Files>()
+    };
+    let failure = floors
+        .check_proposed_revisions(&proposal(9))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        failure.contains("already published by another carrier"),
+        "{failure}"
+    );
+    floors.check_proposed_revisions(&proposal(10)).unwrap();
+    // Legacy and compact at one revision decode to the same bytes, as today.
+    floors
+        .check_proposed_revisions(
+            &[(LEGACY_TARGET.to_owned(), legacy_body.clone())]
+                .into_iter()
+                .collect::<Files>(),
+        )
+        .unwrap();
+}

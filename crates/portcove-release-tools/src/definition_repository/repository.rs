@@ -369,6 +369,11 @@ pub(super) async fn inspect_prior(
         floors.compact_listing.as_ref(),
         floors.manifest_listing.as_ref(),
     )?;
+    // Distinct revisions across carriers (design 3.2): a proposed carrier may
+    // reuse a historical revision only with that revision's exact identity.
+    // Legacy and compact at one revision decode to the same bytes, so only a
+    // manifest identity can differ from a body carrier's.
+    floors.check_proposed_revisions(&context.targets)?;
     // A schema-1 history checkpoint records only the legacy and compact
     // carriers; adding the manifest is a carrier-set change that needs the
     // schema-2 checkpoint (design 6.5, H1).
@@ -920,6 +925,23 @@ from a pinned publication (docs/RELEASING.md) before publishing"
                     "catalog newest listing body is outside the served tree; restore it from a \
 pinned publication (docs/RELEASING.md) before publishing",
                 );
+            }
+        }
+        Ok(())
+    }
+
+    fn check_proposed_revisions(&self, new: &Files) -> Result<()> {
+        let next = bundle::listing_targets(new)?;
+        for carrier in [&next.legacy, &next.compact, &next.manifest]
+            .into_iter()
+            .flatten()
+        {
+            if self
+                .listing_revisions
+                .get(&carrier.revision)
+                .is_some_and(|identity| identity != &carrier.decoded_sha256)
+            {
+                return invalid("catalog listing revision is already published by another carrier");
             }
         }
         Ok(())
