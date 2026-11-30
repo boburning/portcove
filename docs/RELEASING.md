@@ -755,9 +755,57 @@ else does, so the code is safe before the switch and the switch is the cutover.
   on `workflow_run` when any producer run completes, whatever its conclusion:
   `Catalog publish`, `Nightly preview`, `App release` and `Withdraw release`.
   The schedule remains only as a backstop.
-  - **Skipped runs.** A producer run whose jobs were all skipped, such as a
-    catalog run after pull-request CI, is ignored. One read of its jobs decides
-    this, and a failed read reconciles anyway.
+  - **Admission.** Only a run of this repository's own producer files, each
+    from its own trigger events, starts a reconcile. The `mode` job requires
+    the producer run's head repository to be this one, and its path and event
+    to be one of these exact pairs: the per-file provenance rules of
+    `producerWorkflows` in `pages-site.mts`, as a test checks.
+
+    | File                                                                        | Events                                                  |
+    | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+    | `catalog-publish.yml`                                                       | `push`, `schedule`, `workflow_run`, `workflow_dispatch` |
+    | `nightly-preview.yml`                                                       | `schedule`, `workflow_dispatch`                         |
+    | `app-release.yml`                                                           | `push`                                                  |
+    | `withdraw-release.yml`                                                      | `workflow_dispatch`                                     | Every other job |
+    | needs `mode`. A fork pull request whose workflow merely carries a           |
+    | producer's name, and any pull-request run, therefore get a run whose jobs   |
+    | are all skipped: no runner and no API call. This only protects the shared   |
+    | token budget. Such a run never gained a write or a deploy beyond what any   |
+    | reconcile makes (below): the reconcile runs `main`'s workflow and scripts,  |
+    | and reads only the producer run's jobs. Provenance admits only artifacts of |
+    | runs whose commit is reachable from `main`: runs from `main`, and the       |
+    | reviewed tag exception for `app-release.yml`, a run from a `v*` release     |
+    | tag that names the run's commit.                                            |
+
+  - **Writes.** Every reconcile can write, even when the tip is already
+    served:
+    - Under the workflow source, its `deploy` job deploys only when the tip is
+      not served. It still uploads a `pages-deployed-<commit>` receipt artifact
+      (kept 90 days) and runs `checkpoint`. That appends a checkpoint record to
+      `pages-state` unless the newest checkpoint already names the commit or
+      the walk is not verified.
+    - Under the branch source, the dry run records its checkpoint the same
+      way.
+    - Either may also repair a known-bad pointer suffix (it alarms), and
+      `refresh` (`pages-maintenance`) may write refresh records and pin
+      prereleases.
+
+    A duplicate reconcile therefore adds a receipt artifact and, at most, a
+    checkpoint the first one did not record.
+
+  - **Skipped runs.** A producer run attempt whose jobs were all skipped, such
+    as a catalog run after pull-request CI, is ignored. One read of the jobs of
+    the attempt that triggered the reconcile decides this. A re-run keeps its
+    run ID, so a later all-skipped attempt never suppresses the reconcile of an
+    earlier attempt that did work. A failed read reconciles anyway, and so
+    does a call from an older workflow revision without `--attempt` (a queued
+    or re-run reconcile from before this change), with no read. The read never happens inside a
+    producer's call of `pages-deploy.yml`: there the event is the caller's,
+    such as the CI run that started a catalog run.
+  - **Run name.** The run name ends `after producer run <id> attempt <n>`,
+    for the lead reading runs. The publishing pause does not rely on it: it
+    waits out a quiet period on GitHub's clock after the producers drained
+    (REPOSITORY-SETTINGS, "Settled").
   - **Chain depth.** The chain CI → `Catalog publish` → `Pages deploy` is
     within GitHub's three-level `workflow_run` limit.
   - **Source.** The workflow and scripts come from `main` at job start, as for
@@ -765,6 +813,60 @@ else does, so the code is safe before the switch and the switch is the cutover.
   - **Effect.** A checkpoint follows every producer advance. A deferral
     therefore needs about 18 consecutive producer advances whose reconciles
     all failed or never ran, not 18 hours.
+  - **Catalog runs dispatched with the job token.** A run started with the
+    job token raises no `workflow_run` for other workflows, as GitHub
+    documents for job-token events.
+    - **What was observed.** On 2026-11-30 the lead saw catalog run
+      46326526467, dispatched by `catalog-publish-after-observation.yml`,
+      followed by no `pages-deploy.yml` run at all in 18 minutes, not even a
+      skipped one. That run was a coalesced no-op: its `publish` job was
+      skipped. It shows the event is not raised. It did not exercise the
+      fallback below, which runs only when `publish` ran.
+    - **The fallback.** Such a run starts its reconcile itself:
+      - Its `reconcile` job runs after the readback, whenever the `publish`
+        job ran, whatever it concluded, like the `workflow_run` reconcile.
+      - It runs only for a `workflow_dispatch` whose origin is
+        `github-actions[bot]` (`github.actor`). A person's re-run of such a run
+        keeps that origin, and so the fallback, although its
+        `github.triggering_actor` is the person.
+      - The job dispatches `pages-deploy.yml` on `main` with
+        `producer_run=<its run ID>`.
+      - The reconcile is a separate run, with the reconciler budget. It never
+        rehearses, and its run name ends `after producer run <id>`.
+      - The job never stops, delays or alters the publication, which is
+        already complete. A failed dispatch only warns, so the publication
+        stays green, and the next producer run's reconcile or the schedule
+        reconciles it.
+    - **Duplicates.** Runs started by a person, by CI or by the schedule get no
+      such dispatch; their completion starts the `workflow_run` reconcile. A
+      person's re-run of a job-token run may raise `workflow_run` as well
+      (UNKNOWN), and then two reconciles follow it. The second adds only the
+      writes under "Writes" above: a receipt artifact, and a checkpoint only
+      if the first did not record one. Its cost is bounded by PH-19.
+    - **Acceptance still open.** Read the first job-token catalog run that
+      publishes, changing the served generation. Expect exactly one
+      `pages-deploy.yml` run after it: the dispatched one, named
+      `after producer run <id>`, and no `workflow_run` reconcile. Its deploy,
+      or its dry run before the switch, should checkpoint that generation. A
+      second, `workflow_run` reconcile would mean the event is raised after
+      all. It is bounded as above, and the guard would then be narrowed by a
+      reviewed change. Until this is read, the row below rests on the no-op
+      observation and the documented token rule.
+  - **Which driver reconciles each publication.** The schedule is a late
+    backstop for all of them; none depends on it.
+
+    | Publication                                 | Started by                            | Reconcile driver                                         | Evidence                                                                                                                                                                                                                                    |
+    | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | Catalog run after CI on `main`              | `workflow_run` of CI (a push)         | `workflow_run` reconcile                                 | Observed: catalog run 46324188991 completed 23:37:49, and reconcile 46324359367 was created 23:37:53.                                                                                                                                       |
+    | Catalog run from the observation dispatcher | the job token (`github-actions[bot]`) | the run's own `reconcile` job (`producer_run`)           | Observed for a coalesced no-op: no `workflow_run` reconcile after run 46326526467 (its `publish` was skipped). The first publishing case is an open acceptance item (above). The only job-token dispatch of any producer, as a test checks. |
+    | Catalog run dispatched by the owner account | a person                              | `workflow_run` reconcile                                 | Verified by the owner on #9634: an owner-origin publication (signed catalog 129) and its `workflow_run` reconcile.                                                                                                                          |
+    | Scheduled catalog run, nightly preview      | the schedule (or a person)            | `workflow_run` reconcile                                 | As above: a scheduled run is not a job-token event. Not yet observed.                                                                                                                                                                       |
+    | Tag release (`app-release.yml`)             | the owner's tag push                  | `workflow_run` reconcile (the run has no deploy job)     | As above. Not yet observed.                                                                                                                                                                                                                 |
+    | Withdrawal                                  | the owner's dispatch                  | its own called deploy, then the `workflow_run` reconcile | As above. Not yet observed.                                                                                                                                                                                                                 |
+
+    If a row marked "not yet observed" turns out to start no reconcile, the
+    schedule backstops it until a reviewed change gives that publication its
+    own dispatch, like the catalog `reconcile` job.
 - **Rehearsal.** A dispatched (or scheduled) reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact
@@ -794,9 +896,17 @@ else does, so the code is safe before the switch and the switch is the cutover.
     starts: its mode read (5) and deploy (30);
   - 10 for event latency.
 
-  A failing reconcile deploy has no automatic successor, so the proof fails
-  closed. Catalog `readback` turns red and the withdrawal mark is skipped, and
-  the lead dispatches `pages-deploy.yml`.
+  The window assumes no third deploy is queued in `pages` ahead of these and
+  no job waits for a runner. A longer chain fails closed, just like a failing
+  reconcile deploy, which has no automatic successor: catalog `readback` turns
+  red after the publication, or the withdrawal `release` job fails before its
+  mark. Both are recoverable:
+  1. Once no `pages-deploy.yml` run is in flight, dispatch
+     `gh workflow run pages-deploy.yml --ref main` and wait for its `deploy` job
+     to succeed.
+  2. Re-run the red run's failed jobs (`gh run rerun <id> --failed`). The
+     catalog `readback` repeats its proof, read-only. The withdrawal `release`
+     job proves the generation served, then marks the release.
 
 - **Source skew.** A workflow runs from its own revision, but some jobs run
   scripts from another checkout, so every job's source is fixed and checked:
@@ -846,12 +956,19 @@ else does, so the code is safe before the switch and the switch is the cutover.
   starts when that `App release` run completes (`workflow_run`, on `main`),
   minutes later. A deploy job in that run would be refused by the
   environment.
-- **Cancelled called deploys.** Whether GitHub reports a pending called deploy
-  cancelled by the `pages` group as `needs.deploy.result == 'cancelled'`
-  without cancelling the caller's run is UNKNOWN until observed. If the
-  caller's run is cancelled instead, the catalog readback still runs (it uses
-  `always()` and only reads), while the withdrawal's release mark is skipped
-  (`!cancelled()`, fail-closed); the withdrawal is then re-run.
+- **Cancelled called deploys.** How GitHub concludes a producer run whose
+  pending called deploy the `pages` group cancelled is UNKNOWN until the lead
+  observes it. Either way, the run's completion starts its reconcile.
+  - **Only the deploy job is cancelled.** The run continues with
+    `needs.deploy.result == 'cancelled'`. The catalog `readback` and the
+    withdrawal `release` job prove the generation and decide the run's
+    conclusion as usual, and nothing else is needed.
+  - **The caller's run is cancelled.** The catalog `readback` still runs (it
+    uses `always()` and only reads), but the run concludes `cancelled` even
+    when the readback proved the generation. Judge the publication by the
+    `readback` job's result, not the run's conclusion. The withdrawal's
+    release mark is skipped (`!cancelled()`, fail-closed); re-run the
+    withdrawal once its reconcile has served the generation.
 
 The [cutover runbook](https://github.com/boburning/portcove/pull/9551) and
 [repository settings](REPOSITORY-SETTINGS.md#pages-publication-cutover) own the

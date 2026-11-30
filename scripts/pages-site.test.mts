@@ -9,6 +9,7 @@ import {
   linkSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -51,6 +52,7 @@ import {
   planStage,
   pointerText,
   producerEvidenceBudget,
+  producerWorkflows,
   pushPointer,
   readState,
   recordCheckpoint,
@@ -1579,6 +1581,7 @@ void test("the reconcile follows every producer run, not the clock, within the p
   const load = (name: string) =>
     parse(readFileSync(path.join(".github/workflows", name), "utf8")) as {
       name: string;
+      "run-name"?: string;
       on: { workflow_run?: { workflows: string[]; types: string[] }; schedule?: unknown };
       jobs: Record<string, Job>;
     };
@@ -1595,8 +1598,17 @@ void test("the reconcile follows every producer run, not the clock, within the p
   // A run whose jobs were all skipped is ignored; anything unreadable reconciles.
   const mode = deploy.jobs.mode!;
   const producer = mode.steps!.find((step) => step.id === "producer")!;
-  assert.equal(producer.if, "github.event_name == 'workflow_run'");
-  assert.equal(producer.run, 'node scripts/pages-site.mts producer-run --run "$RUN"');
+  // F4: never inside a producer call, where github.event is the caller's.
+  assert.equal(producer.if, "github.event_name == 'workflow_run' && inputs.called != true");
+  assert.equal(
+    producer.run,
+    'node scripts/pages-site.mts producer-run --run "$RUN" --attempt "$ATTEMPT"',
+  );
+  assert.deepEqual((producer as Step & { env?: Record<string, string> }).env, {
+    GH_TOKEN: "${{ github.token }}",
+    RUN: "${{ github.event.workflow_run.id }}",
+    ATTEMPT: "${{ github.event.workflow_run.run_attempt }}",
+  });
   assert.equal(
     mode.steps!.find((step) => step.id === "mode")!.if,
     "steps.producer.outputs.relevant != 'false'",
@@ -1606,10 +1618,158 @@ void test("the reconcile follows every producer run, not the clock, within the p
   assert.match(deploy.jobs["pages-api"]!.if!, /needs\.mode\.outputs\.relevant != 'false'/u);
   // The rehearsal never follows a producer run.
   assert.match(deploy.jobs.rehearsal!.if!, /github\.event_name != 'workflow_run'/u);
+  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.producer_run == ''/u);
+  // B1: the run name names the producer run, which the publishing pause reads.
+  assert.match(
+    deploy["run-name"]!,
+    /github\.event_name == 'workflow_run' && format\(', after producer run \{0\} attempt \{1\}', github\.event\.workflow_run\.id, github\.event\.workflow_run\.run_attempt\)/u,
+  );
+  // F1: only this repository's own producer files, each from exactly its own
+  // provenance events (per file, not a cross product of two lists).
+  const files = Object.keys(producerWorkflows).filter((file) => !file.endsWith("pages-deploy.yml"));
+  const gate = mode.if!.replace(/\s+/gu, " ").replace(/\( /gu, "(");
+  assert.ok(gate.startsWith("github.ref == 'refs/heads/main' && "), gate);
+  assert.ok(
+    gate.includes(
+      "(github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && (",
+    ),
+    gate,
+  );
+  const clauses = [
+    ...gate.matchAll(
+      /\(github\.event\.workflow_run\.path == '([^']+)' && contains\(fromJSON\('([^']+)'\), github\.event\.workflow_run\.event\)\)/gu,
+    ),
+  ];
+  assert.deepEqual(
+    Object.fromEntries(clauses.map((match) => [match[1], JSON.parse(match[2]!) as string[]])),
+    Object.fromEntries(files.map((file) => [file, [...producerWorkflows[file]!.events]])),
+  );
+  // Nothing but these clauses admits a producer run.
+  assert.equal(
+    gate.replace(clauses.map((match) => match[0]).join(" || "), "<clauses>"),
+    "github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || inputs.called == true || (github.event.workflow_run.head_repository.full_name == github.repository && (<clauses>)))",
+  );
+  assert.ok(
+    !files.some((file) =>
+      producerWorkflows[file]!.events.some((e) => e.startsWith("pull_request")),
+    ),
+  );
+  // Every job runs only after mode succeeded or from its outputs, so the gate
+  // on mode stops the whole run.
+  for (const [name, job] of Object.entries(deploy.jobs).filter(([name]) => name !== "mode"))
+    assert.match(
+      String((job as Job & { needs?: unknown }).needs),
+      /\bmode\b|dry-run/u,
+      `${name} depends on mode`,
+    );
   // The proof window (F5) is derived from these limits.
   assert.equal(mode["timeout-minutes"], 5);
   assert.equal(deploy.jobs.deploy!["timeout-minutes"], 30);
   assert.equal(deploy.jobs["dry-run"]!["timeout-minutes"], 30);
+});
+
+void test("B3: a job-token catalog run dispatches its own reconcile, after publishing, without blocking it", () => {
+  type Step = { run?: string; env?: Record<string, string>; "continue-on-error"?: unknown };
+  type Job = {
+    if?: string;
+    needs?: string[];
+    permissions?: Record<string, string>;
+    steps?: Step[];
+    uses?: string;
+  };
+  const catalog = parse(readFileSync(".github/workflows/catalog-publish.yml", "utf8")) as {
+    jobs: Record<string, Job>;
+  };
+  const deploy = parse(readFileSync(".github/workflows/pages-deploy.yml", "utf8")) as {
+    "run-name": string;
+    on: { workflow_dispatch: { inputs: Record<string, { default: unknown }> } };
+    jobs: Record<string, Job>;
+  };
+  const job = catalog.jobs.reconcile!;
+  // Only a job-token-origin dispatch (whose completion raises no workflow_run), and
+  // only when the publish job ran (whatever it and the readback concluded,
+  // like the workflow_run reconcile); never when nothing was due.
+  assert.equal(
+    job.if!.replace(/\s+/gu, " "),
+    "always() && needs.publish.result != 'skipped' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'",
+  );
+  // The origin binding, evaluated: an initial job-token dispatch and a
+  // person's re-run of it (the actor stays the bot; the triggering actor is
+  // the person) keep the fallback; a person's own dispatch, a CI-started run
+  // and a run whose publish was skipped do not.
+  const evaluate = (context: Record<string, string>) =>
+    job
+      .if!.split("&&")
+      .map((clause) => clause.trim())
+      .every((clause) => {
+        if (clause === "always()") return true;
+        const match = /^([\w.-]+) (==|!=) '([^']*)'$/u.exec(clause);
+        assert.ok(match, `unexpected clause ${clause}`);
+        const value = context[match[1]!];
+        assert.notEqual(value, undefined, `no context for ${match[1]}`);
+        return match[2] === "==" ? value === match[3] : value !== match[3];
+      });
+  const run = (
+    actor: string,
+    triggering: string,
+    event = "workflow_dispatch",
+    publish = "success",
+  ) => ({
+    "needs.publish.result": publish,
+    "github.event_name": event,
+    "github.actor": actor,
+    "github.triggering_actor": triggering,
+  });
+  const bot = "github-actions[bot]";
+  assert.equal(evaluate(run(bot, bot)), true, "initial job-token dispatch");
+  assert.equal(evaluate(run(bot, "boburning")), true, "a person's re-run of it");
+  assert.equal(
+    evaluate(run(bot, bot, "workflow_dispatch", "failure")),
+    true,
+    "publish failed after running",
+  );
+  assert.equal(evaluate(run("boburning", "boburning")), false, "a person's own dispatch");
+  assert.equal(evaluate(run("boburning", bot)), false, "a job-token re-run of a person's dispatch");
+  assert.equal(evaluate(run("boburning", "boburning", "workflow_run")), false, "a CI-started run");
+  assert.equal(evaluate(run(bot, bot, "workflow_dispatch", "skipped")), false, "a coalesced no-op");
+  assert.deepEqual(job.needs, ["publish", "readback"]);
+  // A separate run, not a called workflow: its failure cannot fail this run.
+  assert.equal(job.uses, undefined);
+  assert.deepEqual(job.permissions, { actions: "write" });
+  const [step] = job.steps!;
+  assert.equal(job.steps!.length, 1);
+  assert.match(
+    step!.run!,
+    /^if gh workflow run pages-deploy\.yml --repo "\$REPOSITORY" --ref main -f operation=reconcile -f producer_run="\$RUN_ID"; then\n/u,
+  );
+  // A failed dispatch only warns: the publication stays green.
+  assert.match(step!.run!, /\n\s*echo "::warning title=Pages reconcile not started::/u);
+  assert.doesNotMatch(step!.run!, /\bexit\b/u);
+  // The dispatched reconcile names the producer run and never rehearses.
+  assert.equal(deploy.on.workflow_dispatch.inputs.producer_run!.default, "");
+  assert.match(
+    deploy["run-name"],
+    /inputs\.producer_run && format\(', after producer run \{0\}', inputs\.producer_run\)/u,
+  );
+  assert.match(deploy.jobs.rehearsal!.if!, /inputs\.producer_run == ''/u);
+  // The only job-token dispatch of any producer (whose completion would raise
+  // no workflow_run) is the observation dispatcher's catalog run, which this
+  // job covers. Every other producer run is started by a person, CI or the
+  // schedule.
+  const producerFiles = Object.keys(producerWorkflows)
+    .filter((file) => !file.endsWith("pages-deploy.yml"))
+    .map((file) => path.basename(file));
+  const dispatches = readdirSync(".github/workflows").flatMap((name) =>
+    [
+      ...readFileSync(path.join(".github/workflows", name), "utf8").matchAll(
+        /gh workflow run ([\w.-]+)/gu,
+      ),
+    ]
+      .map((match) => match[1]!)
+      .filter((file) => producerFiles.includes(file))
+      .map((file) => `${name} -> ${file}`),
+  );
+  assert.deepEqual(dispatches, ["catalog-publish-after-observation.yml -> catalog-publish.yml"]);
 });
 
 void test("a producer run that skipped every job did no work; anything unreadable did (S1)", async () => {
@@ -1621,21 +1781,50 @@ void test("a producer run that skipped every job did no work; anything unreadabl
         total_count: conclusions.length,
         jobs: conclusions.map((conclusion) => ({ conclusion })),
       });
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "skipped")), false);
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "success")), true);
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "failure")), true);
-  assert.equal(await producerRunDidWork("7", jobs()), false);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "skipped")), false);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "success")), true);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "failure")), true);
+  assert.equal(await producerRunDidWork("7", "1", jobs()), false);
   // More jobs than one page, a missing run, a malformed answer or a failed read.
   assert.equal(
-    await producerRunDidWork("7", () =>
+    await producerRunDidWork("7", "1", () =>
       Promise.resolve({ total_count: 101, jobs: [{ conclusion: "skipped" }] }),
     ),
     true,
   );
-  assert.equal(await producerRunDidWork("7", () => Promise.resolve(null)), true);
-  assert.equal(await producerRunDidWork("7", () => Promise.resolve({ jobs: "x" })), true);
-  assert.equal(await producerRunDidWork("7", () => Promise.reject(new Error("502"))), true);
-  await assert.rejects(producerRunDidWork("../x", jobs()), /workflow run ID/u);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.resolve(null)), true);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.resolve({ jobs: "x" })), true);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.reject(new Error("502"))), true);
+  await assert.rejects(producerRunDidWork("../x", "1", jobs()), /workflow run ID/u);
+  await assert.rejects(producerRunDidWork("7", "", jobs()), /run attempt number/u);
+  // An older workflow revision calls without --attempt: it reconciles, with no read.
+  assert.equal(
+    await producerRunDidWork("7", undefined, () => Promise.reject(new Error("no read expected"))),
+    true,
+  );
+  assert.equal(await producerRunDidWork("7", undefined, jobs("skipped")), true);
+  await assert.rejects(producerRunDidWork("x", undefined, jobs()), /workflow run ID/u);
+  await assert.rejects(producerRunDidWork("7", "0", jobs()), /run attempt number/u);
+  // Attempt-scoped: a re-run keeps the run ID, and each attempt is judged by
+  // its own jobs, in both orders of work and all-skipped attempts.
+  const byAttempt =
+    (attempts: Record<string, string[]>) =>
+    (pathname: string): Promise<Record<string, unknown> | null> => {
+      const match = /\/actions\/runs\/7\/attempts\/(\d+)\/jobs\?per_page=100$/u.exec(pathname);
+      const conclusions = match ? attempts[match[1]!] : undefined;
+      return conclusions
+        ? Promise.resolve({
+            total_count: conclusions.length,
+            jobs: conclusions.map((conclusion) => ({ conclusion })),
+          })
+        : Promise.reject(new Error(`unexpected ${pathname}`));
+    };
+  const workThenSkipped = byAttempt({ "1": ["success"], "2": ["skipped", "skipped"] });
+  assert.equal(await producerRunDidWork("7", "1", workThenSkipped), true);
+  assert.equal(await producerRunDidWork("7", "2", workThenSkipped), false);
+  const skippedThenWork = byAttempt({ "1": ["skipped"], "2": ["skipped", "success"] });
+  assert.equal(await producerRunDidWork("7", "1", skippedThenWork), false);
+  assert.equal(await producerRunDidWork("7", "2", skippedThenWork), true);
 });
 
 void test("the API budget is a validated, capped integer (F3)", () => {

@@ -18,6 +18,7 @@ import {
   PauseError,
   publishers,
   readRecord,
+  reconcileProducers,
   resume,
 } from "./pages-publishing-pause.mts";
 
@@ -51,6 +52,11 @@ function fakeGitHub() {
   const tagRuns: Record<string, Run[]> = {};
   const releases: Record<string, unknown> = {};
   const calls: string[] = [];
+  // GitHub's clock (B1): each read returns the time, then advances it by the
+  // step. By default every read is 11 minutes later, so a quiet period
+  // anchored on one read has passed by the next.
+  let clock = Date.parse("2026-11-30T10:00:00Z");
+  let clockStep = 11 * 60_000;
   let onEnable: (file: string) => void = () => {};
   const unreadableAfterEnable = new Set<string>();
   const unreadable = new Set<string>();
@@ -144,6 +150,12 @@ function fakeGitHub() {
     if (pathname === `${repo}/pages`) return Promise.resolve({ build_type: build });
     return Promise.reject(new PauseError(`unexpected ${method} ${pathname}`));
   };
+  api.serverTime = () => {
+    calls.push("clock");
+    const now = clock;
+    clock += clockStep;
+    return Promise.resolve(new Date(now));
+  };
   return {
     api,
     git,
@@ -155,6 +167,11 @@ function fakeGitHub() {
     tagRuns,
     releases,
     calls,
+    /** Sets GitHub's clock and how far each read advances it. */
+    setClock: (iso: string, step = 0) => {
+      clock = Date.parse(iso);
+      clockStep = step;
+    },
     /** A new commit on main touching `files`. */
     commit: (sha: string, files: string[] = []) => {
       history.push(sha);
@@ -734,6 +751,40 @@ void test("without a proven disabled interval for app-release.yml every new tag 
   assert.equal(settled.reports[0]?.verdict, "recover");
 });
 
+/** Module specifiers a source loads: static `import … from` and `export … from`,
+ * side-effect `import "./x"`, and `import()` with a literal specifier (quoted,
+ * or a template literal without substitutions). A computed `import()` cannot be
+ * resolved statically, so it fails the test instead of being skipped. */
+function importSpecifiers(source: string) {
+  const specifiers: string[] = [];
+  for (const match of source.matchAll(
+    /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)(?:(["'])([^"'\n]+)\1|`([^`$\n]+)`)/gu,
+  ))
+    specifiers.push(match[2] ?? match[3]!);
+  const computed = /\bimport\s*\(\s*(?!["'][^"'\n]+["']\s*\)|`[^`$\n]+`\s*\))/u.exec(source);
+  assert.equal(computed, null, `a computed import() cannot be resolved: ${computed?.[0]}`);
+  return specifiers;
+}
+
+void test("the import scan covers static, re-export, side-effect and literal dynamic imports", () => {
+  assert.deepEqual(
+    importSpecifiers(
+      [
+        'import { a } from "./a.mts";',
+        "export { b } from './b.mts';",
+        'import "./side-effect.mts";',
+        "import './single.mts';",
+        'const c = await import("./c.mts");',
+        "const d = await import(`./d.mts`);",
+        'import type { E } from "./e.mts";',
+      ].join("\n"),
+    ),
+    ["./a.mts", "./b.mts", "./side-effect.mts", "./single.mts", "./c.mts", "./d.mts", "./e.mts"],
+  );
+  assert.throws(() => importSpecifiers("await import(name);"), /computed import\(\)/u);
+  assert.throws(() => importSpecifiers("await import(`./${name}.mts`);"), /computed import\(\)/u);
+});
+
 void test("the gate paths are exactly the Pages workflows, the runtime manifests and the import closure of pages-site.mts", () => {
   const root = path.resolve(import.meta.dirname, "..");
   const closure = new Set<string>();
@@ -744,8 +795,7 @@ void test("the gate paths are exactly the Pages workflows, the runtime manifests
     if (closure.has(file)) continue;
     closure.add(file);
     const source = readFileSync(path.join(root, file), "utf8");
-    for (const match of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["']([^"']+)["']/gu)) {
-      const specifier = match[1]!;
+    for (const specifier of importSpecifiers(source)) {
       if (specifier.startsWith(".")) {
         const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
         assert.ok(existsSync(path.join(root, target)), `${file} imports a missing ${specifier}`);
@@ -915,10 +965,257 @@ void test("a status whose runs span pages falls back to exact per-workflow count
     }
     return value;
   };
+  api.serverTime = inner.serverTime!;
   await assert.rejects(
     checkPause(api, readRecord(dupFile), { git: dup.git, log: quiet }),
     /runs not completed: pages-deploy\.yml \(1\)/u,
   );
+});
+
+void test("B1: the quiet period runs on GitHub's clock from the drain, whatever the run inventory or local clock shows", async () => {
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z");
+  const file = recordFile();
+  // pause anchors the quiet period after the drain, then waits it out.
+  const log: string[] = [];
+  let polls = 0;
+  await pause(gh.api, file, rehearsal, {
+    git: gh.git,
+    log: (line) => log.push(line),
+    sleep: () => {
+      polls += 1;
+      gh.setClock(polls < 10 ? `2026-11-30T10:0${polls}:00Z` : "2026-11-30T10:10:01Z");
+      return Promise.resolve();
+    },
+  });
+  const record = readRecord(file);
+  // The Date header has whole seconds: the anchor is rounded up.
+  assert.equal(record.producers_drained_at, "2026-11-30T10:00:01.000Z");
+  assert.equal(polls, 10, "waited the quiet period out");
+  assert.equal(
+    log.find((line) => line.startsWith("Waiting for")),
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:10:01.000Z, GitHub time)",
+  );
+  // No run inventory is read. A newly completed retry on a later page, an
+  // earlier attempt still due while the latest attempt's reconcile completed,
+  // or completions out of order cannot shorten the period: every completion
+  // precedes the anchor.
+  assert.ok(!gh.calls.some((call) => /status=completed|event=workflow_run/u.test(call)));
+  // A check inside the period fails and names the GitHub time it ends; a local
+  // clock eleven minutes fast does not shorten it.
+  // A record without an anchor (a check is the first to verify the drain).
+  const freshRecord = readRecord(file);
+  delete freshRecord.producers_drained_at;
+  freshRecord.epochs = [];
+  const fresh = gh;
+  fresh.setClock("2026-11-30T10:00:00Z");
+  const localFast = () => new Date("2026-11-30T10:11:00Z");
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet, now: localFast }),
+    /the producers drained at 2026-11-30T10:00:01\.000Z \(GitHub time\), and a reconcile their last runs start may appear until 2026-11-30T10:10:01\.000Z; repeat this step then/u,
+  );
+  assert.equal(freshRecord.producers_drained_at, "2026-11-30T10:00:01.000Z", "anchor kept");
+  assert.equal(freshRecord.epochs.length, 0, "no epoch while unsettled");
+  fresh.setClock("2026-11-30T10:10:00Z");
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet, now: localFast }),
+    /until 2026-11-30T10:10:01\.000Z/u,
+  );
+  fresh.setClock("2026-11-30T10:10:01Z");
+  await checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet });
+  assert.equal(freshRecord.epochs.length, 1);
+  // The drain is read after the settle check, so a reconcile that appeared in
+  // the period and is still running stops the step.
+  fresh.running["pages-deploy.yml"] = 1;
+  fresh.calls.length = 0;
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet }),
+    /runs not completed: pages-deploy\.yml \(1\)/u,
+  );
+  const clockRead = fresh.calls.indexOf("clock");
+  const lastDrain = fresh.calls.findLastIndex((call) => call.includes("/actions/runs?status="));
+  assert.ok(clockRead >= 0 && lastDrain > clockRead, "the controller drain is read last");
+  // Every producer whose completion starts a reconcile is a publisher.
+  for (const producer of reconcileProducers)
+    assert.ok((publishers as readonly string[]).includes(producer), producer);
+});
+
+void test("B1: an active or running producer, or a lost hold, restarts the quiet period in pause and in a persisted check", async () => {
+  const { checkRecorded } = await import("./pages-publishing-pause.mts");
+  // The looping pause: a producer run seen after the first anchor clears it,
+  // and the next confirmed drain takes a fresh one.
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z");
+  const file = recordFile();
+  const anchors: (string | undefined)[] = [];
+  const waits: string[] = [];
+  const steps: (() => void)[] = [
+    () => {
+      gh.running["catalog-publish.yml"] = 1; // a re-run, against the runbook
+      gh.setClock("2026-11-30T10:05:00Z");
+    },
+    () => {
+      gh.running["catalog-publish.yml"] = 0;
+      gh.setClock("2026-11-30T10:09:00Z");
+    },
+    () => gh.setClock("2026-11-30T10:12:00Z"), // past the first anchor's period
+    () => gh.setClock("2026-11-30T10:19:01Z"),
+  ];
+  await pause(gh.api, file, rehearsal, {
+    git: gh.git,
+    log: (line) => {
+      if (line.startsWith("Waiting for")) waits.push(line);
+    },
+    sleep: () => {
+      anchors.push(readRecord(file).producers_drained_at);
+      steps.shift()!();
+      return Promise.resolve();
+    },
+  });
+  assert.equal(steps.length, 0, "waited through every step");
+  assert.deepEqual(anchors, [
+    "2026-11-30T10:00:01.000Z",
+    undefined, // cleared and persisted while the producer ran
+    "2026-11-30T10:09:01.000Z",
+    "2026-11-30T10:09:01.000Z",
+  ]);
+  assert.deepEqual(waits, [
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:10:01.000Z, GitHub time)",
+    "Waiting for: catalog-publish.yml (1)",
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:19:01.000Z, GitHub time)",
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:19:01.000Z, GitHub time)",
+  ]);
+  assert.equal(readRecord(file).producers_drained_at, "2026-11-30T10:09:01.000Z");
+  // The persisted standalone check: each observation clears the saved anchor,
+  // and a later check after the drain starts a fresh period.
+  const observations: [string, () => void, () => void, RegExp][] = [
+    [
+      "a running producer",
+      () => (gh.running["nightly-preview.yml"] = 1),
+      () => (gh.running["nightly-preview.yml"] = 0),
+      /nightly-preview\.yml has 1 run/u,
+    ],
+    [
+      "an active producer",
+      () => (gh.state["withdraw-release.yml"] = "active"),
+      () => (gh.state["withdraw-release.yml"] = "disabled_manually"),
+      /withdraw-release\.yml is active/u,
+    ],
+    [
+      "a lost hold",
+      () => (gh.state["application-update-production.yml"] = "active"),
+      () => (gh.state["application-update-production.yml"] = "disabled_manually"),
+      /application-update-production\.yml reads active/u,
+    ],
+  ];
+  let hour = 11;
+  for (const [name, observe, restore, refusal] of observations) {
+    gh.setClock(`2026-11-30T${hour}:00:00Z`);
+    await checkRecorded(gh.api, file, { git: gh.git, log: quiet }).catch(() => {});
+    assert.ok(readRecord(file).producers_drained_at, `${name}: anchored before`);
+    observe();
+    await assert.rejects(checkRecorded(gh.api, file, { git: gh.git, log: quiet }), refusal);
+    assert.equal(readRecord(file).producers_drained_at, undefined, `${name}: cleared and saved`);
+    restore();
+    // The previous anchor's period has long passed, but the check after the
+    // drain anchors afresh and is unsettled for 10 minutes.
+    gh.setClock(`2026-11-30T${hour}:30:00Z`);
+    await assert.rejects(
+      checkRecorded(gh.api, file, { git: gh.git, log: quiet }),
+      new RegExp(`until 2026-11-30T${hour}:40:01\\.000Z`, "u"),
+    );
+    assert.equal(readRecord(file).producers_drained_at, `2026-11-30T${hour}:30:01.000Z`);
+    gh.setClock(`2026-11-30T${hour}:40:01Z`);
+    await checkRecorded(gh.api, file, { git: gh.git, log: quiet });
+    hour += 1;
+  }
+});
+
+void test("B1: pause's final check persists a cleared anchor, so a later check re-anchors", async () => {
+  const { checkRecorded } = await import("./pages-publishing-pause.mts");
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z", 11 * 60_000);
+  // The wait loop anchors and settles (two clock reads); a producer then
+  // starts before the final check, which must clear the anchor and save it.
+  let reads = 0;
+  const api: Api = (method, pathname) => gh.api(method, pathname);
+  api.serverTime = () => {
+    reads += 1;
+    if (reads === 2) gh.running["catalog-publish.yml"] = 1;
+    return gh.api.serverTime!();
+  };
+  const file = recordFile();
+  await assert.rejects(
+    pause(api, file, rehearsal, { git: gh.git, log: quiet, sleep: noWait }),
+    /catalog-publish\.yml has 1 run/u,
+  );
+  // Read back from the journal, not from memory.
+  assert.equal(readRecord(file).producers_drained_at, undefined);
+  // Once the producer finishes, a standalone check anchors afresh and holds.
+  gh.running["catalog-publish.yml"] = 0;
+  gh.setClock("2026-11-30T11:00:00Z");
+  await assert.rejects(
+    checkRecorded(api, file, { git: gh.git, log: quiet }),
+    /until 2026-11-30T11:10:01\.000Z/u,
+  );
+  assert.equal(readRecord(file).producers_drained_at, "2026-11-30T11:00:01.000Z");
+  gh.setClock("2026-11-30T11:10:01Z");
+  await checkRecorded(api, file, { git: gh.git, log: quiet });
+});
+
+void test("B1: an unreadable GitHub clock or anchor fails closed", async () => {
+  const gh = fakeGitHub();
+  const file = recordFile();
+  await pause(gh.api, file, rehearsal, { git: gh.git, log: quiet });
+  const record = readRecord(file);
+  const blind: Api = (method, pathname) => gh.api(method, pathname);
+  await assert.rejects(
+    checkPause(blind, record, { git: gh.git, log: quiet }),
+    /GitHub's clock is unavailable/u,
+  );
+  blind.serverTime = () => Promise.reject(new PauseError("GET /rate_limit returned 502"));
+  await assert.rejects(checkPause(blind, record, { git: gh.git, log: quiet }), /returned 502/u);
+  const text = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  writeFileSync(file, JSON.stringify({ ...text, producers_drained_at: "yesterday" }));
+  assert.throws(() => readRecord(file), /producers_drained_at/u);
+});
+
+void test("F3: a transient run-list failure is retried within the poll; any other fails at once", async () => {
+  const { ApiError, runsInFlight, transientRetryDelays } =
+    await import("./pages-publishing-pause.mts");
+  const gh = fakeGitHub();
+  gh.running["pages-deploy.yml"] = 1;
+  const flaky = (statuses: (number | null)[]): Api => {
+    const queue = [...statuses];
+    return (method, pathname) => {
+      if (pathname.includes("/actions/runs?status=requested") && queue.length) {
+        const status = queue.shift()!;
+        return Promise.reject(new ApiError(`${method} ${pathname} returned ${status}`, status));
+      }
+      return gh.api(method, pathname);
+    };
+  };
+  for (const statuses of [[503, 403], [null], [429, 502]]) {
+    const slept: number[] = [];
+    const counts = await runsInFlight(flaky(statuses), controllers, (ms) => {
+      slept.push(ms);
+      return Promise.resolve();
+    });
+    assert.deepEqual(counts, { "pages-deploy.yml": 1 });
+    assert.deepEqual(slept, transientRetryDelays.slice(0, statuses.length));
+  }
+  // Exhausted retries fail closed, never an empty queue.
+  await assert.rejects(runsInFlight(flaky([503, 503, 503]), controllers, noWait), /returned 503/u);
+  // A permanent answer is not retried.
+  let slept = 0;
+  await assert.rejects(
+    runsInFlight(flaky([404]), controllers, () => {
+      slept += 1;
+      return Promise.resolve();
+    }),
+    /returned 404/u,
+  );
+  assert.equal(slept, 0);
 });
 
 void test("the REST adapter turns any failed or unreachable answer into a PauseError", async () => {
@@ -940,10 +1237,17 @@ void test("the REST adapter turns any failed or unreachable answer into a PauseE
     assert.deepEqual(await api("GET", "/ok"), { state: "active" });
     await assert.rejects(
       api("GET", "/runs"),
-      (error: unknown) => error instanceof PauseError && /returned 502/u.test(error.message),
+      (error: unknown) =>
+        error instanceof PauseError &&
+        /returned 502/u.test(error.message) &&
+        (error as PauseError & { status?: unknown }).status === 502,
     );
   } finally {
     server.close();
   }
-  await assert.rejects(restApi("http://127.0.0.1:9", "x")("GET", "/x"), PauseError);
+  await assert.rejects(
+    restApi("http://127.0.0.1:9", "x")("GET", "/x"),
+    (error: unknown) =>
+      error instanceof PauseError && (error as PauseError & { status?: unknown }).status === null,
+  );
 });

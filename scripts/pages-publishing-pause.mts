@@ -140,6 +140,29 @@ export const pagesPaths = [
 export const maximumWaitMinutes = 60;
 export const pollSeconds = 60;
 
+/** B1: producers whose completion starts a `workflow_run` reconcile. Each is
+ * a publisher, so the pause disables and drains it. */
+export const reconcileProducers = [
+  "catalog-publish.yml",
+  "nightly-preview.yml",
+  "app-release.yml",
+  "withdraw-release.yml",
+] as const;
+
+/** PH-21: the quiet period after the producers drained. A reconcile starts
+ * seconds to minutes after its producer run completes, and GitHub documents no
+ * delivery bound (UNKNOWN); 10 minutes is the event-latency allowance the
+ * superseded-deploy proof window already uses. Measured on GitHub's own clock
+ * from a point after the drain read that found every producer disabled and
+ * idle, so every completion precedes it whatever page or attempt it is on,
+ * and the local clock is never consulted. */
+export const reconcileSettleMinutes = 10;
+
+/** PH-21: retries of one run-list read within a poll after a transient answer
+ * (no response, 403 or 429 as a possible secondary rate limit, or 5xx), before
+ * the read fails closed. Any other answer fails at once. */
+export const transientRetryDelays = [5_000, 20_000] as const;
+
 /** Run statuses that are not completed. */
 export const activeStatuses = [
   "requested",
@@ -177,6 +200,9 @@ export type PauseRecord = {
   release_disabled?: { tags: Record<string, string> };
   /** Tag snapshots just before and just after the `app-release.yml` enable. */
   release_bracket?: { before: Record<string, string>; after?: Record<string, string> };
+  /** GitHub time just after the producers were first verified disabled and
+   * idle (B1): the anchor of the reconcile quiet period. */
+  producers_drained_at?: string;
   /** Set once restoration completes; resume then refuses and `tags` follows up. */
   restoration?: {
     completed_at: string;
@@ -190,31 +216,86 @@ export type PauseEpoch = { at: string; step: string; build_type: string; tip: st
 
 export class PauseError extends Error {}
 
-/** The REST calls this script makes; every non-success answer throws. */
-export type Api = (method: string, pathname: string) => Promise<unknown>;
+/** A REST answer that was not a success; `status` is null when no response arrived. */
+export class ApiError extends PauseError {
+  readonly status: number | null;
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Whether a failed read may succeed when repeated shortly (F3). */
+export const transientFailure = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === null || error.status === 403 || error.status === 429 || error.status >= 500);
+
+const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** One run-list read, repeated after a transient failure (`transientRetryDelays`). */
+async function readRuns(api: Api, pathname: string, sleep: (ms: number) => Promise<void>) {
+  for (const delay of [0, ...transientRetryDelays]) {
+    if (delay) await sleep(delay);
+    try {
+      return await api("GET", pathname);
+    } catch (error) {
+      if (!transientFailure(error) || delay === transientRetryDelays.at(-1)) throw error;
+    }
+  }
+  throw new PauseError(`GET ${pathname} was not attempted`);
+}
+
+/** The REST calls this script makes; every non-success answer throws.
+ * `serverTime` reads GitHub's own clock (B1); without it the settle check
+ * fails closed. */
+export type Api = ((method: string, pathname: string) => Promise<unknown>) & {
+  serverTime?: () => Promise<Date>;
+};
 
 export function restApi(
   base = process.env.GITHUB_API_URL ?? "https://api.github.com",
   token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "",
 ): Api {
-  return async (method, pathname) => {
+  const headers = {
+    accept: "application/vnd.github+json",
+    "x-github-api-version": "2022-11-28",
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+  };
+  const call = async (method: string, pathname: string) => {
     let response: Response;
     try {
       response = await fetch(`${base.replace(/\/+$/u, "")}${pathname}`, {
         method,
-        headers: {
-          accept: "application/vnd.github+json",
-          "x-github-api-version": "2022-11-28",
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        },
+        headers,
         signal: AbortSignal.timeout(60_000),
       });
     } catch (error) {
-      throw new PauseError(`${method} ${pathname} failed: ${errorMessage(error)}`);
+      throw new ApiError(`${method} ${pathname} failed: ${errorMessage(error)}`, null);
     }
-    if (!response.ok) throw new PauseError(`${method} ${pathname} returned ${response.status}`);
+    if (!response.ok)
+      throw new ApiError(`${method} ${pathname} returned ${response.status}`, response.status);
     return response.status === 204 ? null : await response.json();
   };
+  // The `Date` header of a rate-limit read, which no rate limit counts. It has
+  // whole seconds: the true time is in [date, date + 1 s).
+  const serverTime = async () => {
+    let response: Response;
+    try {
+      response = await fetch(`${base.replace(/\/+$/u, "")}/rate_limit`, {
+        headers,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      throw new ApiError(`GET /rate_limit failed: ${errorMessage(error)}`, null);
+    }
+    if (!response.ok)
+      throw new ApiError(`GET /rate_limit returned ${response.status}`, response.status);
+    await response.arrayBuffer();
+    const date = Date.parse(response.headers.get("date") ?? "");
+    if (!Number.isFinite(date)) throw new PauseError("GitHub's clock (Date header) is unreadable");
+    return new Date(date);
+  };
+  return Object.assign(call, { serverTime });
 }
 
 /** Reads a published feed's version; a missing or unreadable feed throws. */
@@ -256,12 +337,17 @@ export async function workflowState(api: Api, file: string) {
  * later can miss one) or whose page is inconsistent falls back to exact
  * per-workflow counts for that status. Any unreadable answer throws: never read
  * as none. */
-export async function runsInFlight(api: Api, files: readonly string[]) {
+export async function runsInFlight(
+  api: Api,
+  files: readonly string[],
+  sleep: (ms: number) => Promise<void> = realSleep,
+) {
   const counts: Record<string, number> = {};
   for (const status of activeStatuses) {
-    const value = await api(
-      "GET",
+    const value = await readRuns(
+      api,
       `/repos/${repository}/actions/runs?status=${status}&per_page=100`,
+      sleep,
     );
     const total = isRecord(value) ? value.total_count : undefined;
     const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
@@ -282,9 +368,10 @@ export async function runsInFlight(api: Api, files: readonly string[]) {
       continue;
     }
     for (const file of files) {
-      const exact = await api(
-        "GET",
+      const exact = await readRuns(
+        api,
         `/repos/${repository}/actions/workflows/${file}/runs?status=${status}&per_page=1`,
+        sleep,
       );
       const count = isRecord(exact) ? exact.total_count : undefined;
       if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
@@ -293,6 +380,25 @@ export async function runsInFlight(api: Api, files: readonly string[]) {
     }
   }
   return counts;
+}
+
+/** B1: the GitHub time until which a reconcile started by a producer run's
+ * completion may still appear, or null once it has passed. Callers verify
+ * first that every producer is disabled and idle. The first call records the
+ * anchor (`producers_drained_at`, rounded up a second), read after that
+ * verification, so every producer completion, of any run or attempt, precedes
+ * it. A later call compares GitHub's clock, rounded down, with anchor + 10
+ * minutes. An unreadable clock throws. Observing a producer or held writer
+ * active or running, or a hold lost, clears the anchor (`checkPause`, the
+ * `pause` wait), so the quiet period restarts at the next confirmed drain. */
+export async function producerSettle(api: Api, record: PauseRecord) {
+  if (!api.serverTime) throw new PauseError("GitHub's clock is unavailable");
+  if (!record.producers_drained_at)
+    record.producers_drained_at = new Date(
+      (await api.serverTime()).getTime() + 1_000,
+    ).toISOString();
+  const settles = Date.parse(record.producers_drained_at) + reconcileSettleMinutes * 60_000;
+  return (await api.serverTime()).getTime() >= settles ? null : new Date(settles).toISOString();
 }
 
 /** The workflows among `files` with runs in flight, as `file (count)`. */
@@ -444,9 +550,10 @@ export async function verifyEpoch(
     source?: "legacy" | "workflow" | undefined;
     accept?: string | undefined;
     now?: () => Date;
+    sleep?: (ms: number) => Promise<void>;
   } = {},
 ) {
-  const draining = busy(await runsInFlight(api, controllers), controllers);
+  const draining = busy(await runsInFlight(api, controllers, options.sleep), controllers);
   if (draining.length)
     throw new PauseError(
       `runs not completed: ${draining.join(", ")}; wait for them to finish, then repeat this step`,
@@ -530,6 +637,12 @@ export function readRecord(file: string): PauseRecord {
       record.restored.length !== record.disabled_by_pause.length)
   )
     throw invalid("restoration");
+  if (
+    record.producers_drained_at !== undefined &&
+    (typeof record.producers_drained_at !== "string" ||
+      !Number.isFinite(Date.parse(record.producers_drained_at)))
+  )
+    throw invalid("producers_drained_at");
   return record;
 }
 
@@ -557,8 +670,11 @@ async function verifyHolds(api: Api, record: PauseRecord) {
 /** Verifies the pause holds: every publisher this pause owns is disabled and
  * every other one keeps its initial state, all of them and the held writers
  * are idle, no reviewed path changed on live `main` since the rehearsal, the
- * controller is drained, and the Pages source and tip are the expected ones.
- * The verified epoch is appended to `record`. */
+ * quiet period after the producers drained has passed on GitHub's clock (B1), the
+ * controller is drained in every non-completed status (read last, so nothing
+ * that appeared during the earlier reads passes), and the Pages source and tip
+ * are the expected ones. The verified epoch is appended to `record`. The lead
+ * makes each settings change straight after this passes. */
 export async function checkPause(
   api: Api,
   record: PauseRecord,
@@ -568,17 +684,28 @@ export async function checkPause(
     step?: string;
     log?: (line: string) => void;
     git?: Git;
+    now?: () => Date;
+    sleep?: (ms: number) => Promise<void>;
   } = {},
 ) {
   const log = options.log ?? console.log;
-  await verifyHolds(api, record);
-  const inFlight = await runsInFlight(api, publishers);
-  for (const file of publishers) {
-    const state = await workflowState(api, file);
-    if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
-    if (!record.disabled_by_pause.includes(file) && state !== record.initial[file])
-      throw new PauseError(`${file} reads ${state}, but it was ${record.initial[file]}`);
-    if (inFlight[file]) throw new PauseError(`${file} has ${inFlight[file]} run(s) not completed`);
+  try {
+    await verifyHolds(api, record);
+    const inFlight = await runsInFlight(api, publishers, options.sleep);
+    for (const file of publishers) {
+      const state = await workflowState(api, file);
+      if (state === "active") throw new PauseError(`${file} is active; the pause does not hold`);
+      if (!record.disabled_by_pause.includes(file) && state !== record.initial[file])
+        throw new PauseError(`${file} reads ${state}, but it was ${record.initial[file]}`);
+      if (inFlight[file])
+        throw new PauseError(`${file} has ${inFlight[file]} run(s) not completed`);
+    }
+  } catch (error) {
+    // B1: an active or running producer, a lost hold or an unreadable answer
+    // may mean a producer run completes later, so the quiet period restarts:
+    // the next confirmed drain takes a fresh anchor (the caller persists it).
+    delete record.producers_drained_at;
+    throw error;
   }
   const gate = await rehearsalGate(api, record.rehearsal_commit, options.git);
   if (gate.changed.length)
@@ -588,13 +715,20 @@ export async function checkPause(
           ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4), then resume --abort"
           : "; resume --abort and repeat the pre-switch gate"),
     );
+  const settles = await producerSettle(api, record);
+  if (settles)
+    throw new PauseError(
+      `the producers drained at ${record.producers_drained_at} (GitHub time), and a reconcile their last runs start may appear until ${settles}; repeat this step then`,
+    );
   const epoch = await verifyEpoch(api, record, options.step ?? "check", {
     source: options.afterSwitch ? "workflow" : "legacy",
     accept: options.accept,
+    ...(options.now ? { now: options.now } : {}),
+    ...(options.sleep ? { sleep: options.sleep } : {}),
   });
   log(`Publishing pause holds; live main ${gate.live} keeps the rehearsal valid.`);
   log(
-    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; ${controllers.join(", ")} drained.`,
+    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; producer reconciles settled; ${controllers.join(", ")} drained.`,
   );
   return { ...gate, epoch };
 }
@@ -655,23 +789,44 @@ export async function pause(
       saveRecord(file, record);
     }
   }
+  // Wait for every run to drain, then (B1) for the quiet period in which a
+  // reconcile of the last producer runs may still start; one that does is
+  // drained too.
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   const watched = [...publishers, ...heldWriters, ...controllers];
   for (;;) {
-    const waiting = busy(await runsInFlight(api, watched), watched);
+    const counts = await runsInFlight(api, watched, sleep);
+    let waiting = busy(counts, watched);
+    // B1: a producer or held writer still running restarts the quiet period.
+    if (busy(counts, [...publishers, ...heldWriters]).length && record.producers_drained_at) {
+      delete record.producers_drained_at;
+      saveRecord(file, record);
+    }
+    if (!waiting.length) {
+      const settles = await producerSettle(api, record);
+      saveRecord(file, record);
+      if (settles)
+        waiting = [`a reconcile of the last producer runs (until ${settles}, GitHub time)`];
+    }
     if (!waiting.length) break;
     if (Date.now() >= deadline)
       throw new PauseError(`runs still not completed: ${waiting.join(", ")}`);
     log(`Waiting for: ${waiting.join(", ")}`);
     await sleep(pollSeconds * 1000);
   }
-  const result = await checkPause(api, record, {
-    log,
-    step: "pause",
-    ...(options.git ? { git: options.git } : {}),
-  });
-  saveRecord(file, record);
-  return result;
+  // Saved whether the final check passes or not, like `checkRecorded`: an
+  // anchor it clears must not survive in the journal (B1).
+  try {
+    return await checkPause(api, record, {
+      log,
+      sleep,
+      ...(options.now ? { now: options.now } : {}),
+      step: "pause",
+      ...(options.git ? { git: options.git } : {}),
+    });
+  } finally {
+    saveRecord(file, record);
+  }
 }
 
 export type TagReport = {
@@ -983,6 +1138,30 @@ export async function followTags(
   return reports;
 }
 
+/** The `check` command: verifies the journal at `file` and saves it whether
+ * the check passed or not, so an anchor taken or cleared by a failing check
+ * persists (B1). The epoch is appended only when every check passed. */
+export async function checkRecorded(
+  api: Api,
+  file: string,
+  options: {
+    afterSwitch?: boolean;
+    accept?: string | undefined;
+    git?: Git;
+    log?: (line: string) => void;
+  } = {},
+) {
+  const record = readRecord(file);
+  try {
+    return await checkPause(api, record, {
+      ...options,
+      step: options.afterSwitch ? "check after the switch" : "check",
+    });
+  } finally {
+    saveRecord(file, record);
+  }
+}
+
 async function main(argv: string[]) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -1006,13 +1185,10 @@ async function main(argv: string[]) {
   if (command === "pause") {
     await pause(api, file, values["rehearsal-commit"] ?? "", { waitMinutes });
   } else if (command === "check") {
-    const record = readRecord(file);
-    await checkPause(api, record, {
+    await checkRecorded(api, file, {
       afterSwitch: values["after-switch"] ?? false,
       accept: values["accept-tip"],
-      step: values["after-switch"] ? "check after the switch" : "check",
     });
-    saveRecord(file, record);
   } else if (command === "resume") {
     if (values.pending !== undefined && values.pending !== "restored" && values.pending !== "retry")
       throw new PauseError("--pending must be restored or retry");
