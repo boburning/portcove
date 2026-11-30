@@ -6273,7 +6273,9 @@ Each run, in one concurrency group (`listing-facts-batch`):
    protected main. It qualifies only the exact data-only composition, with
    unchanged baseline facts, enrollment and qualification rules. If these
    checks fail or main advances during qualification, delivery preserves the
-   artifacts and leaves the worker state in place. An opened pull request runs
+   artifacts and leaves the worker state in place. A verified change to the
+   baseline or main tip before credentials are minted defers the batch to the
+   next fresh run. An opened pull request runs
    its required checks normally. Only after it opens is the worker state saved.
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
