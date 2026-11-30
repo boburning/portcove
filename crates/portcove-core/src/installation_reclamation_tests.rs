@@ -1207,3 +1207,30 @@ fn a_committed_cleanup_with_an_unavailable_location_can_be_released() {
     assert_eq!(fs::read(&save).unwrap(), b"player progress");
     service.library().rollback(PORT).unwrap();
 }
+
+#[test]
+fn release_keeps_a_row_another_client_changed_after_review() {
+    let (temporary, service, [first, ..]) = four_generations();
+    let (service, plan) = interrupted_after_first_move(&temporary, service);
+    fs::create_dir_all(&first.path).unwrap();
+    service
+        .library()
+        .connection()
+        .unwrap()
+        .execute(
+            "UPDATE installs SET version='rewritten' WHERE id=?1",
+            [&first.id],
+        )
+        .unwrap();
+    let released = service
+        .abandon_installation_reclamation(PORT, Some(&plan), true)
+        .unwrap();
+    let kept = released
+        .unrestored
+        .iter()
+        .find(|generation| generation.install_id == first.id)
+        .unwrap();
+    assert!(kept.reason.contains("changed after review"));
+    assert!(row_exists(&service, &first.id));
+    assert!(read_record(service.library(), PORT).unwrap().is_none());
+}
