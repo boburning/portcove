@@ -2718,18 +2718,25 @@ export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unkno
   }
 }
 
-/** S1: whether a completed producer run did any work, so the reconcile that
- * its completion starts is worth running. A run whose every job was skipped
- * (catalog publication after pull-request CI) did none. An unreadable answer,
- * or more jobs than one page holds, counts as work: the reconcile runs. */
+/** S1: whether the completed producer run attempt that started this reconcile
+ * did any work, so the reconcile is worth running. The jobs read is scoped to
+ * that attempt: a re-run keeps the run ID, and a later all-skipped attempt must
+ * not suppress the reconcile of an earlier one that did work (or the reverse).
+ * An attempt whose every job was skipped (catalog publication after
+ * pull-request CI) did none. An unreadable answer, or more jobs than one page
+ * holds, counts as work: the reconcile runs. */
 export async function producerRunDidWork(
   run: string,
+  attempt: string,
   read: (pathname: string) => Promise<Record<string, unknown> | null> = apiJson,
 ) {
   if (!/^[1-9]\d*$/u.test(run)) throw new Error("--run must be a workflow run ID");
+  if (!/^[1-9]\d*$/u.test(attempt)) throw new Error("--attempt must be a run attempt number");
   let value: Record<string, unknown> | null;
   try {
-    value = await read(`/repos/${repository}/actions/runs/${run}/jobs?per_page=100`);
+    value = await read(
+      `/repos/${repository}/actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`,
+    );
   } catch (error) {
     if (error instanceof PagesStateError) throw error;
     return true;
@@ -2904,6 +2911,7 @@ async function main(argv: string[]) {
       base: { type: "string" },
       rehearse: { type: "boolean" },
       run: { type: "string" },
+      attempt: { type: "string" },
     },
   });
   const checkout = path.resolve(".");
@@ -2935,12 +2943,12 @@ async function main(argv: string[]) {
     return;
   }
   if (command === "producer-run") {
-    const relevant = await producerRunDidWork(values.run ?? "");
+    const relevant = await producerRunDidWork(values.run ?? "", values.attempt ?? "");
     output({ relevant });
     summary(
       relevant
-        ? `Reconcile after producer run ${values.run}.`
-        : `Reconcile skipped: producer run ${values.run} skipped every job.`,
+        ? `Reconcile after producer run ${values.run} attempt ${values.attempt}.`
+        : `Reconcile skipped: producer run ${values.run} attempt ${values.attempt} skipped every job.`,
     );
     return;
   }

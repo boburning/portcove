@@ -18,6 +18,7 @@ import {
   PauseError,
   publishers,
   readRecord,
+  reconcileProducers,
   resume,
 } from "./pages-publishing-pause.mts";
 
@@ -51,9 +52,11 @@ function fakeGitHub() {
   const tagRuns: Record<string, Run[]> = {};
   const releases: Record<string, unknown> = {};
   const calls: string[] = [];
-  /** Completed runs per producer (newest first) and the workflow_run reconciles. */
-  const completed: Record<string, { id: number; run_attempt: number; updated_at: string }[]> = {};
-  const reconciles: { id: number; display_title: string; status: string }[] = [];
+  // GitHub's clock (B1): each read returns the time, then advances it by the
+  // step. By default every read is 11 minutes later, so a quiet period
+  // anchored on one read has passed by the next.
+  let clock = Date.parse("2026-11-30T10:00:00Z");
+  let clockStep = 11 * 60_000;
   let onEnable: (file: string) => void = () => {};
   const unreadableAfterEnable = new Set<string>();
   const unreadable = new Set<string>();
@@ -97,10 +100,6 @@ function fakeGitHub() {
         const params = new URLSearchParams(query);
         const branch = params.get("branch");
         if (branch) return Promise.resolve({ workflow_runs: tagRuns[branch] ?? [] });
-        if (params.get("status") === "completed")
-          return Promise.resolve({ workflow_runs: completed[file] ?? [] });
-        if (params.get("event") === "workflow_run")
-          return Promise.resolve({ workflow_runs: file === "pages-deploy.yml" ? reconciles : [] });
         // Exact per-workflow count for one status (the fallback).
         return Promise.resolve({
           total_count: params.get("status") === "in_progress" ? (running[file] ?? 0) : 0,
@@ -151,6 +150,12 @@ function fakeGitHub() {
     if (pathname === `${repo}/pages`) return Promise.resolve({ build_type: build });
     return Promise.reject(new PauseError(`unexpected ${method} ${pathname}`));
   };
+  api.serverTime = () => {
+    calls.push("clock");
+    const now = clock;
+    clock += clockStep;
+    return Promise.resolve(new Date(now));
+  };
   return {
     api,
     git,
@@ -162,8 +167,11 @@ function fakeGitHub() {
     tagRuns,
     releases,
     calls,
-    completed,
-    reconciles,
+    /** Sets GitHub's clock and how far each read advances it. */
+    setClock: (iso: string, step = 0) => {
+      clock = Date.parse(iso);
+      clockStep = step;
+    },
     /** A new commit on main touching `files`. */
     commit: (sha: string, files: string[] = []) => {
       history.push(sha);
@@ -957,130 +965,96 @@ void test("a status whose runs span pages falls back to exact per-workflow count
     }
     return value;
   };
+  api.serverTime = inner.serverTime!;
   await assert.rejects(
     checkPause(api, readRecord(dupFile), { git: dup.git, log: quiet }),
     /runs not completed: pages-deploy\.yml \(1\)/u,
   );
 });
 
-void test("B1: check and pause wait for the reconcile each recently completed producer run starts", async () => {
+void test("B1: the quiet period runs on GitHub's clock from the drain, whatever the run inventory or local clock shows", async () => {
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z");
+  const file = recordFile();
+  // pause anchors the quiet period after the drain, then waits it out.
+  const log: string[] = [];
+  let polls = 0;
+  await pause(gh.api, file, rehearsal, {
+    git: gh.git,
+    log: (line) => log.push(line),
+    sleep: () => {
+      polls += 1;
+      gh.setClock(polls < 10 ? `2026-11-30T10:0${polls}:00Z` : "2026-11-30T10:10:01Z");
+      return Promise.resolve();
+    },
+  });
+  const record = readRecord(file);
+  // The Date header has whole seconds: the anchor is rounded up.
+  assert.equal(record.producers_drained_at, "2026-11-30T10:00:01.000Z");
+  assert.equal(polls, 10, "waited the quiet period out");
+  assert.equal(
+    log.find((line) => line.startsWith("Waiting for")),
+    "Waiting for: a reconcile of the last producer runs (until 2026-11-30T10:10:01.000Z, GitHub time)",
+  );
+  // No run inventory is read. A newly completed retry on a later page, an
+  // earlier attempt still due while the latest attempt's reconcile completed,
+  // or completions out of order cannot shorten the period: every completion
+  // precedes the anchor.
+  assert.ok(!gh.calls.some((call) => /status=completed|event=workflow_run/u.test(call)));
+  // A check inside the period fails and names the GitHub time it ends; a local
+  // clock eleven minutes fast does not shorten it.
+  // A record without an anchor (a check is the first to verify the drain).
+  const freshRecord = readRecord(file);
+  delete freshRecord.producers_drained_at;
+  freshRecord.epochs = [];
+  const fresh = gh;
+  fresh.setClock("2026-11-30T10:00:00Z");
+  const localFast = () => new Date("2026-11-30T10:11:00Z");
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet, now: localFast }),
+    /the producers drained at 2026-11-30T10:00:01\.000Z \(GitHub time\), and a reconcile their last runs start may appear until 2026-11-30T10:10:01\.000Z; repeat this step then/u,
+  );
+  assert.equal(freshRecord.producers_drained_at, "2026-11-30T10:00:01.000Z", "anchor kept");
+  assert.equal(freshRecord.epochs.length, 0, "no epoch while unsettled");
+  fresh.setClock("2026-11-30T10:10:00Z");
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet, now: localFast }),
+    /until 2026-11-30T10:10:01\.000Z/u,
+  );
+  fresh.setClock("2026-11-30T10:10:01Z");
+  await checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet });
+  assert.equal(freshRecord.epochs.length, 1);
+  // The drain is read after the settle check, so a reconcile that appeared in
+  // the period and is still running stops the step.
+  fresh.running["pages-deploy.yml"] = 1;
+  fresh.calls.length = 0;
+  await assert.rejects(
+    checkPause(fresh.api, freshRecord, { git: fresh.git, log: quiet }),
+    /runs not completed: pages-deploy\.yml \(1\)/u,
+  );
+  const clockRead = fresh.calls.indexOf("clock");
+  const lastDrain = fresh.calls.findLastIndex((call) => call.includes("/actions/runs?status="));
+  assert.ok(clockRead >= 0 && lastDrain > clockRead, "the controller drain is read last");
+  // Every producer whose completion starts a reconcile is a publisher.
+  for (const producer of reconcileProducers)
+    assert.ok((publishers as readonly string[]).includes(producer), producer);
+});
+
+void test("B1: an unreadable GitHub clock or anchor fails closed", async () => {
   const gh = fakeGitHub();
   const file = recordFile();
   await pause(gh.api, file, rehearsal, { git: gh.git, log: quiet });
   const record = readRecord(file);
-  const finished = Date.parse("2026-11-30T10:00:00Z");
-  const at = (minutes: number) => () => new Date(finished + minutes * 60_000);
-  gh.completed["catalog-publish.yml"] = [
-    { id: 501, run_attempt: 1, updated_at: new Date(finished).toISOString() },
-    { id: 400, run_attempt: 1, updated_at: "2026-11-30T08:00:00Z" },
-  ];
-  // Finished two minutes ago and its reconcile has not appeared: not settled,
-  // although the controller reads drained.
+  const blind: Api = (method, pathname) => gh.api(method, pathname);
   await assert.rejects(
-    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(2) }),
-    /catalog-publish\.yml run 501 attempt 1 \(no reconcile yet; settles at 2026-11-30T10:10:00\.000Z\)/u,
+    checkPause(blind, record, { git: gh.git, log: quiet }),
+    /GitHub's clock is unavailable/u,
   );
-  // Its reconcile appeared and is queued behind the pages group.
-  gh.reconciles.push({
-    id: 900,
-    display_title: "Pages deploy (workflow_run, after producer run 501 attempt 1)",
-    status: "pending",
-  });
-  await assert.rejects(
-    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(3) }),
-    /catalog-publish\.yml run 501 attempt 1 \(reconcile 900 pending\)/u,
-  );
-  // Completed: settled. The drain is read after the settle check, so a
-  // reconcile that appears between the two reads is still caught.
-  gh.reconciles[0]!.status = "completed";
-  gh.calls.length = 0;
-  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(4) });
-  const settle = gh.calls.findIndex((call) => call.includes("event=workflow_run"));
-  const drains = gh.calls.flatMap((call, index) =>
-    call.includes("/actions/runs?status=") ? [index] : [],
-  );
-  assert.ok(settle >= 0 && drains.at(-1)! > settle, "the controller drain is read last");
-  // A re-run keeps the run ID: its attempt starts a reconcile of its own, and
-  // the first attempt's completed reconcile does not settle it.
-  gh.completed["catalog-publish.yml"][0] = {
-    id: 501,
-    run_attempt: 2,
-    updated_at: new Date(finished + 5 * 60_000).toISOString(),
-  };
-  await assert.rejects(
-    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(6) }),
-    /catalog-publish\.yml run 501 attempt 2 \(no reconcile yet; settles at 2026-11-30T10:15:00\.000Z\)/u,
-  );
-  gh.reconciles.push({
-    id: 902,
-    display_title: "Pages deploy (workflow_run, after producer run 501 attempt 2)",
-    status: "completed",
-  });
-  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(7) });
-  // A producer run whose completion starts no reconcile (B3) settles once the
-  // interval has passed.
-  gh.completed["nightly-preview.yml"] = [
-    { id: 777, run_attempt: 1, updated_at: new Date(finished).toISOString() },
-  ];
-  await assert.rejects(
-    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(9) }),
-    /nightly-preview\.yml run 777 attempt 1 \(no reconcile yet/u,
-  );
-  await checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(11) });
-  // A full page whose oldest run is recent may hide another recent run.
-  gh.completed["withdraw-release.yml"] = Array.from({ length: 100 }, (_, index) => ({
-    id: 2000 - index,
-    run_attempt: 1,
-    updated_at: new Date(finished + 30 * 60_000).toISOString(),
-  }));
-  await assert.rejects(
-    checkPause(gh.api, record, { git: gh.git, log: quiet, now: at(31) }),
-    /withdraw-release\.yml \(more runs completed in the last 10 minutes than one page holds\)/u,
-  );
-});
-
-void test("B1: pause waits past the drain until the last producer run's reconcile completes", async () => {
-  const gh = fakeGitHub();
-  const finished = Date.parse("2026-11-30T10:00:00Z");
-  const now = () => new Date(finished + 60_000);
-  gh.running["catalog-publish.yml"] = 1;
-  const log: string[] = [];
-  let polls = 0;
-  await pause(gh.api, recordFile(), rehearsal, {
-    git: gh.git,
-    log: (line) => log.push(line),
-    now,
-    sleep: () => {
-      polls += 1;
-      if (polls === 1) {
-        // The producer finishes; its reconcile has not started yet.
-        gh.running["catalog-publish.yml"] = 0;
-        gh.completed["catalog-publish.yml"] = [
-          { id: 601, run_attempt: 1, updated_at: new Date(finished).toISOString() },
-        ];
-      } else if (polls === 2) {
-        gh.reconciles.push({
-          id: 901,
-          display_title: "Pages deploy (workflow_run, after producer run 601 attempt 1)",
-          status: "in_progress",
-        });
-        gh.running["pages-deploy.yml"] = 1;
-      } else {
-        gh.reconciles[0]!.status = "completed";
-        gh.running["pages-deploy.yml"] = 0;
-      }
-      return Promise.resolve();
-    },
-  });
-  assert.equal(polls, 3);
-  assert.deepEqual(
-    log.filter((line) => line.startsWith("Waiting for")),
-    [
-      "Waiting for: catalog-publish.yml (1)",
-      "Waiting for: catalog-publish.yml run 601 attempt 1 (no reconcile yet; settles at 2026-11-30T10:10:00.000Z)",
-      "Waiting for: pages-deploy.yml (1)",
-    ],
-  );
+  blind.serverTime = () => Promise.reject(new PauseError("GET /rate_limit returned 502"));
+  await assert.rejects(checkPause(blind, record, { git: gh.git, log: quiet }), /returned 502/u);
+  const text = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  writeFileSync(file, JSON.stringify({ ...text, producers_drained_at: "yesterday" }));
+  assert.throws(() => readRecord(file), /producers_drained_at/u);
 });
 
 void test("F3: a transient run-list failure is retried within the poll; any other fails at once", async () => {

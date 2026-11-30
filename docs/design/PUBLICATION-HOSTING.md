@@ -73,9 +73,10 @@ safe before the switch and the switch itself is the cutover.
     at all, so the schedule is only a backstop. That reconcile never rehearses,
     and the superseded-deploy proof waits 105 minutes, derived from job limits
     rather than the clock (RELEASING, Cancelled deploys). Only this
-    repository's own producer runs from their own events start it, and its run
-    name names the producer run, so the publishing pause waits for it before
-    each settings change.
+    repository's own producer runs from their own events start it. Its
+    relevance read is scoped to the triggering attempt. The publishing pause
+    waits out a quiet period on GitHub's clock after the producers drained,
+    so it does not start between a check and a settings change.
   - A tagged release's feed is deployed by the reconcile that follows its
     `App release` run, because the `github-pages` environment admits `main`,
     not `v*` tags.

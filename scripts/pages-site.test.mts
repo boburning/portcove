@@ -1599,7 +1599,15 @@ void test("the reconcile follows every producer run, not the clock, within the p
   const producer = mode.steps!.find((step) => step.id === "producer")!;
   // F4: never inside a producer call, where github.event is the caller's.
   assert.equal(producer.if, "github.event_name == 'workflow_run' && inputs.called != true");
-  assert.equal(producer.run, 'node scripts/pages-site.mts producer-run --run "$RUN"');
+  assert.equal(
+    producer.run,
+    'node scripts/pages-site.mts producer-run --run "$RUN" --attempt "$ATTEMPT"',
+  );
+  assert.deepEqual((producer as Step & { env?: Record<string, string> }).env, {
+    GH_TOKEN: "${{ github.token }}",
+    RUN: "${{ github.event.workflow_run.id }}",
+    ATTEMPT: "${{ github.event.workflow_run.run_attempt }}",
+  });
   assert.equal(
     mode.steps!.find((step) => step.id === "mode")!.if,
     "steps.producer.outputs.relevant != 'false'",
@@ -1685,21 +1693,43 @@ void test("a producer run that skipped every job did no work; anything unreadabl
         total_count: conclusions.length,
         jobs: conclusions.map((conclusion) => ({ conclusion })),
       });
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "skipped")), false);
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "success")), true);
-  assert.equal(await producerRunDidWork("7", jobs("skipped", "failure")), true);
-  assert.equal(await producerRunDidWork("7", jobs()), false);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "skipped")), false);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "success")), true);
+  assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "failure")), true);
+  assert.equal(await producerRunDidWork("7", "1", jobs()), false);
   // More jobs than one page, a missing run, a malformed answer or a failed read.
   assert.equal(
-    await producerRunDidWork("7", () =>
+    await producerRunDidWork("7", "1", () =>
       Promise.resolve({ total_count: 101, jobs: [{ conclusion: "skipped" }] }),
     ),
     true,
   );
-  assert.equal(await producerRunDidWork("7", () => Promise.resolve(null)), true);
-  assert.equal(await producerRunDidWork("7", () => Promise.resolve({ jobs: "x" })), true);
-  assert.equal(await producerRunDidWork("7", () => Promise.reject(new Error("502"))), true);
-  await assert.rejects(producerRunDidWork("../x", jobs()), /workflow run ID/u);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.resolve(null)), true);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.resolve({ jobs: "x" })), true);
+  assert.equal(await producerRunDidWork("7", "1", () => Promise.reject(new Error("502"))), true);
+  await assert.rejects(producerRunDidWork("../x", "1", jobs()), /workflow run ID/u);
+  await assert.rejects(producerRunDidWork("7", "", jobs()), /run attempt number/u);
+  await assert.rejects(producerRunDidWork("7", "0", jobs()), /run attempt number/u);
+  // Attempt-scoped: a re-run keeps the run ID, and each attempt is judged by
+  // its own jobs, in both orders of work and all-skipped attempts.
+  const byAttempt =
+    (attempts: Record<string, string[]>) =>
+    (pathname: string): Promise<Record<string, unknown> | null> => {
+      const match = /\/actions\/runs\/7\/attempts\/(\d+)\/jobs\?per_page=100$/u.exec(pathname);
+      const conclusions = match ? attempts[match[1]!] : undefined;
+      return conclusions
+        ? Promise.resolve({
+            total_count: conclusions.length,
+            jobs: conclusions.map((conclusion) => ({ conclusion })),
+          })
+        : Promise.reject(new Error(`unexpected ${pathname}`));
+    };
+  const workThenSkipped = byAttempt({ "1": ["success"], "2": ["skipped", "skipped"] });
+  assert.equal(await producerRunDidWork("7", "1", workThenSkipped), true);
+  assert.equal(await producerRunDidWork("7", "2", workThenSkipped), false);
+  const skippedThenWork = byAttempt({ "1": ["skipped"], "2": ["skipped", "success"] });
+  assert.equal(await producerRunDidWork("7", "1", skippedThenWork), false);
+  assert.equal(await producerRunDidWork("7", "2", skippedThenWork), true);
 });
 
 void test("the API budget is a validated, capped integer (F3)", () => {

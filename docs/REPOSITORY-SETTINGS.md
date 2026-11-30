@@ -386,17 +386,25 @@ before O-H4 and before O-H2b.
 - **Settled.** A producer run that completes starts its reconcile
   (`workflow_run`) seconds to minutes later. That can be after a drain read
   that found nothing in flight, so a drain alone does not protect the next
-  settings change. `pause` and `check` therefore read each producer's recent
-  completed runs: `catalog-publish.yml`, `nightly-preview.yml`,
-  `app-release.yml` and `withdraw-release.yml`. A run that completed in the
-  last 10 minutes (PH-21) is settled only once the reconcile named after it
-  (`after producer run <id> attempt <n>` in its run name) has completed, or once those 10
-  minutes have passed with none appearing. The event may never fire, for
-  example for a job-token dispatch (RELEASING, "Reconcile driver"). `pause`
-  waits for this after the drain. A `check` that finds a run unsettled fails
-  and names it, with the time it settles at; the lead waits and repeats the
-  `check`. A full page of 100 runs whose oldest completed in those 10 minutes
-  is unsettled, because the page may hide another such run.
+  settings change. The producers whose completion starts one
+  (`catalog-publish.yml`, `nightly-preview.yml`, `app-release.yml` and
+  `withdraw-release.yml`) are publishers, so once the pause has them disabled
+  and idle, no producer run completes again. Right after the first read that
+  verifies this, the pause records GitHub's own time, from the `Date` header
+  of a rate-limit read that no limit counts, rounded up a second, as
+  `producers_drained_at`. Every producer completion, of any run or attempt,
+  precedes it. No run inventory is read, so pagination, attempts and
+  completion order cannot hide one. A reconcile may then still start until
+  `producers_drained_at` plus 10 minutes (PH-21), compared on GitHub's
+  clock, never the local one.
+  - `pause` waits out the quiet period after the drain.
+  - A `check` inside the period fails and names the GitHub time at which it
+    ends; the lead repeats the `check` then. A `check` on a record without the
+    anchor records it, and the record keeps it even when the `check` fails.
+  - An unreadable clock fails the step closed.
+  - Nobody re-runs a producer run in the window (a re-run would complete
+    after the anchor). A re-run still in flight stops every `check`. One that
+    completed between two checks is caught only by the tip read below.
 - **Drained.** An epoch then requires no `pages-deploy.yml` run of any mode in
   `requested`, `queued`, `pending`, `waiting`, `action_required` or
   `in_progress`. This is read last, so a reconcile that appeared during the

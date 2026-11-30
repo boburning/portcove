@@ -763,18 +763,39 @@ else does, so the code is safe before the switch and the switch is the cutover.
     needs `mode`. A fork pull request whose workflow merely carries a
     producer's name, and any pull-request run, therefore get a run whose jobs
     are all skipped: no runner and no API call. This only protects the shared
-    token budget. Such a run never gained a write or a deploy: the reconcile
-    runs `main`'s workflow and scripts, reads only the producer run's jobs, and
-    writes what any reconcile writes. Provenance admits only artifacts of runs
-    from `main` whose commit is reachable from `main`.
-  - **Skipped runs.** A producer run whose jobs were all skipped, such as a
-    catalog run after pull-request CI, is ignored. One read of its jobs decides
-    this, and a failed read reconciles anyway. The read never happens inside a
+    token budget. Such a run never gained a write or a deploy beyond what any
+    reconcile makes (below): the reconcile runs `main`'s workflow and scripts,
+    and reads only the producer run's jobs. Provenance admits only artifacts of
+    runs whose commit is reachable from `main`: runs from `main`, and the
+    reviewed tag exception for `app-release.yml`, a run from a `v*` release
+    tag that names the run's commit.
+  - **Writes.** Every reconcile can write, even when the tip is already
+    served:
+    - Under the workflow source, its `deploy` job deploys only when the tip is
+      not served. It still uploads a `pages-deployed-<commit>` receipt artifact
+      (kept 90 days) and runs `checkpoint`. That appends a checkpoint record to
+      `pages-state` unless the newest checkpoint already names the commit or
+      the walk is not verified.
+    - Under the branch source, the dry run records its checkpoint the same
+      way.
+    - Either may also repair a known-bad pointer suffix (it alarms), and
+      `refresh` (`pages-maintenance`) may write refresh records and pin
+      prereleases.
+
+    A duplicate reconcile therefore adds a receipt artifact and, at most, a
+    checkpoint the first one did not record.
+
+  - **Skipped runs.** A producer run attempt whose jobs were all skipped, such
+    as a catalog run after pull-request CI, is ignored. One read of the jobs of
+    the attempt that triggered the reconcile decides this. A re-run keeps its
+    run ID, so a later all-skipped attempt never suppresses the reconcile of an
+    earlier attempt that did work. A failed read reconciles anyway. The read never happens inside a
     producer's call of `pages-deploy.yml`: there the event is the caller's,
     such as the CI run that started a catalog run.
-  - **Run name.** The run name ends `after producer run <id> attempt <n>`. The publishing
-    pause reads it to wait for the reconcile of each producer run that
-    completed in the last 10 minutes (REPOSITORY-SETTINGS, "Drained").
+  - **Run name.** The run name ends `after producer run <id> attempt <n>`,
+    for the lead reading runs. The publishing pause does not rely on it: it
+    waits out a quiet period on GitHub's clock after the producers drained
+    (REPOSITORY-SETTINGS, "Settled").
   - **Chain depth.** The chain CI → `Catalog publish` → `Pages deploy` is
     within GitHub's three-level `workflow_run` limit.
   - **Source.** The workflow and scripts come from `main` at job start, as for
@@ -789,15 +810,15 @@ else does, so the code is safe before the switch and the switch is the cutover.
     - If it does, nothing changes.
     - If it does not, such a run's advance is checkpointed by the next
       producer run's reconcile or the schedule. A run of them only brings a
-      deferral closer, and the publishing pause settles such a run after 10
-      minutes. The prepared `reconcile` job in `catalog-publish.yml` then runs
+      deferral closer, and the pause's quiet period covers it as it covers
+      any producer run. The prepared `reconcile` job in `catalog-publish.yml` then runs
       the same reconcile inside those runs, after the readback. It runs only
       for a dispatch by `github-actions[bot]`, has the reconciler budget and
       never rehearses. It stays inert, with a leading `false` in its
       condition, until a reviewed change removes that `false` on the lead's
       observation. Enabling it while the event also fires would reconcile
-      twice. The second reconcile then finds the checkpoint already recorded and
-      spends only its reads.
+      twice. The second reconcile adds only the writes under "Writes" above: a
+      receipt artifact, and a checkpoint only if the first did not record one.
 - **Rehearsal.** A dispatched (or scheduled) reconcile also rehearses the
   workflow-source producer path in its own `rehearsal` job, after the dry run's
   receipt and checkpoint: a generation worktree, workflow staging, an artifact

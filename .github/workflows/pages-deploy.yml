@@ -115,8 +115,10 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      # S1: a producer run whose every job was skipped touched nothing. Any
-      # read failure, or more jobs than one page, counts as work. Never inside
+      # S1: a producer run attempt whose every job was skipped touched
+      # nothing. The read is scoped to the attempt that triggered this run (a
+      # re-run keeps the run ID). Any read failure, or more jobs than one page,
+      # counts as work. Never inside
       # a producer call (F4): there github.event is the caller's trigger, for
       # example the CI run that started a catalog run.
       - name: Read whether the completed producer run did any work
@@ -125,7 +127,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
-        run: node scripts/pages-site.mts producer-run --run "$RUN"
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node scripts/pages-site.mts producer-run --run "$RUN" --attempt "$ATTEMPT"
       - name: Read the live Pages source
         if: steps.producer.outputs.relevant != 'false'
         id: mode

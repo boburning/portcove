@@ -140,8 +140,8 @@ export const pagesPaths = [
 export const maximumWaitMinutes = 60;
 export const pollSeconds = 60;
 
-/** B1: producers whose completion starts a `workflow_run` reconcile
- * (`pages-deploy.yml` names the producer run in its run name). */
+/** B1: producers whose completion starts a `workflow_run` reconcile. Each is
+ * a publisher, so the pause disables and drains it. */
 export const reconcileProducers = [
   "catalog-publish.yml",
   "nightly-preview.yml",
@@ -149,11 +149,13 @@ export const reconcileProducers = [
   "withdraw-release.yml",
 ] as const;
 
-/** PH-21: how long after a producer run completes the pause waits for the
- * reconcile its completion starts to appear. GitHub documents no delivery bound
- * for `workflow_run` (UNKNOWN); 10 minutes is the event-latency allowance the
- * superseded-deploy proof window already uses. A reconcile that has appeared
- * is waited for until it completes, however long that takes. */
+/** PH-21: the quiet period after the producers drained. A reconcile starts
+ * seconds to minutes after its producer run completes, and GitHub documents no
+ * delivery bound (UNKNOWN); 10 minutes is the event-latency allowance the
+ * superseded-deploy proof window already uses. Measured on GitHub's own clock
+ * from a point after the drain read that found every producer disabled and
+ * idle, so every completion precedes it whatever page or attempt it is on,
+ * and the local clock is never consulted. */
 export const reconcileSettleMinutes = 10;
 
 /** PH-21: retries of one run-list read within a poll after a transient answer
@@ -198,6 +200,9 @@ export type PauseRecord = {
   release_disabled?: { tags: Record<string, string> };
   /** Tag snapshots just before and just after the `app-release.yml` enable. */
   release_bracket?: { before: Record<string, string>; after?: Record<string, string> };
+  /** GitHub time just after the producers were first verified disabled and
+   * idle (B1): the anchor of the reconcile quiet period. */
+  producers_drained_at?: string;
   /** Set once restoration completes; resume then refuses and `tags` follows up. */
   restoration?: {
     completed_at: string;
@@ -240,23 +245,28 @@ async function readRuns(api: Api, pathname: string, sleep: (ms: number) => Promi
   throw new PauseError(`GET ${pathname} was not attempted`);
 }
 
-/** The REST calls this script makes; every non-success answer throws. */
-export type Api = (method: string, pathname: string) => Promise<unknown>;
+/** The REST calls this script makes; every non-success answer throws.
+ * `serverTime` reads GitHub's own clock (B1); without it the settle check
+ * fails closed. */
+export type Api = ((method: string, pathname: string) => Promise<unknown>) & {
+  serverTime?: () => Promise<Date>;
+};
 
 export function restApi(
   base = process.env.GITHUB_API_URL ?? "https://api.github.com",
   token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "",
 ): Api {
-  return async (method, pathname) => {
+  const headers = {
+    accept: "application/vnd.github+json",
+    "x-github-api-version": "2022-11-28",
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+  };
+  const call = async (method: string, pathname: string) => {
     let response: Response;
     try {
       response = await fetch(`${base.replace(/\/+$/u, "")}${pathname}`, {
         method,
-        headers: {
-          accept: "application/vnd.github+json",
-          "x-github-api-version": "2022-11-28",
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        },
+        headers,
         signal: AbortSignal.timeout(60_000),
       });
     } catch (error) {
@@ -266,6 +276,26 @@ export function restApi(
       throw new ApiError(`${method} ${pathname} returned ${response.status}`, response.status);
     return response.status === 204 ? null : await response.json();
   };
+  // The `Date` header of a rate-limit read, which no rate limit counts. It has
+  // whole seconds: the true time is in [date, date + 1 s).
+  const serverTime = async () => {
+    let response: Response;
+    try {
+      response = await fetch(`${base.replace(/\/+$/u, "")}/rate_limit`, {
+        headers,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (error) {
+      throw new ApiError(`GET /rate_limit failed: ${errorMessage(error)}`, null);
+    }
+    if (!response.ok)
+      throw new ApiError(`GET /rate_limit returned ${response.status}`, response.status);
+    await response.arrayBuffer();
+    const date = Date.parse(response.headers.get("date") ?? "");
+    if (!Number.isFinite(date)) throw new PauseError("GitHub's clock (Date header) is unreadable");
+    return new Date(date);
+  };
+  return Object.assign(call, { serverTime });
 }
 
 /** Reads a published feed's version; a missing or unreadable feed throws. */
@@ -352,75 +382,21 @@ export async function runsInFlight(
   return counts;
 }
 
-/** B1: the reconciles not yet settled. A producer run that completed within
- * the last `reconcileSettleMinutes` starts a `pages-deploy.yml` reconcile
- * (`workflow_run`) seconds to minutes later, which could land between a passing
- * drain and a settings change. Each such run is settled once a reconcile named
- * after it (`after producer run <id> attempt <n>` in its run name) has completed, or once
- * the settle interval has passed with none appearing (the event may not fire at
- * all, B3). Reads are newest first, 100 runs a page: a full page whose oldest
- * run completed within the interval may hide another such run, so it is
- * unsettled. Callers read the controller drain after this, so a reconcile that
- * appears in between is still caught. Any unreadable answer throws. */
-export async function unsettledReconciles(
-  api: Api,
-  now: Date,
-  sleep: (ms: number) => Promise<void> = realSleep,
-) {
-  const cutoff = now.getTime() - reconcileSettleMinutes * 60_000;
-  const recent: { file: string; id: number; attempt: number; completed: number }[] = [];
-  const waiting: string[] = [];
-  for (const file of reconcileProducers) {
-    const value = await readRuns(
-      api,
-      `/repos/${repository}/actions/workflows/${file}/runs?status=completed&per_page=100`,
-      sleep,
-    );
-    const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
-    if (!runs) throw new PauseError(`${file}: the completed runs are unreadable`);
-    let oldest = Number.POSITIVE_INFINITY;
-    for (const run of runs) {
-      const id = isRecord(run) ? run.id : undefined;
-      const attempt = isRecord(run) ? run.run_attempt : undefined;
-      const completed =
-        isRecord(run) && typeof run.updated_at === "string" ? Date.parse(run.updated_at) : NaN;
-      if (typeof id !== "number" || typeof attempt !== "number" || !Number.isFinite(completed))
-        throw new PauseError(`${file}: a completed run is unreadable`);
-      if (completed >= cutoff) recent.push({ file, id, attempt, completed });
-      oldest = completed;
-    }
-    if (runs.length >= 100 && oldest >= cutoff)
-      waiting.push(
-        `${file} (more runs completed in the last ${reconcileSettleMinutes} minutes than one page holds)`,
-      );
-  }
-  if (!recent.length) return waiting;
-  const value = await readRuns(
-    api,
-    `/repos/${repository}/actions/workflows/${controllers[0]}/runs?event=workflow_run&per_page=100`,
-    sleep,
-  );
-  const runs = isRecord(value) && Array.isArray(value.workflow_runs) ? value.workflow_runs : null;
-  if (!runs) throw new PauseError("the workflow_run reconciles are unreadable");
-  // Keyed by run and attempt: a re-run keeps its run ID, and each completed
-  // attempt starts a reconcile of its own.
-  const linked = new Map<string, { id: unknown; status: unknown }>();
-  for (const run of runs) {
-    const title = isRecord(run) && typeof run.display_title === "string" ? run.display_title : "";
-    const producer = /\bafter producer run (\d+) attempt (\d+)\)$/u.exec(title);
-    if (producer && isRecord(run))
-      linked.set(`${producer[1]}/${producer[2]}`, { id: run.id, status: run.status });
-  }
-  for (const run of recent) {
-    const name = `${run.file} run ${run.id} attempt ${run.attempt}`;
-    const reconcile = linked.get(`${run.id}/${run.attempt}`);
-    if (!reconcile) {
-      const settles = new Date(run.completed + reconcileSettleMinutes * 60_000).toISOString();
-      waiting.push(`${name} (no reconcile yet; settles at ${settles})`);
-    } else if (reconcile.status !== "completed")
-      waiting.push(`${name} (reconcile ${String(reconcile.id)} ${String(reconcile.status)})`);
-  }
-  return waiting;
+/** B1: the GitHub time until which a reconcile started by a producer run's
+ * completion may still appear, or null once it has passed. Callers verify
+ * first that every producer is disabled and idle. The first call records the
+ * anchor (`producers_drained_at`, rounded up a second), read after that
+ * verification, so every producer completion, of any run or attempt, precedes
+ * it. A later call compares GitHub's clock, rounded down, with anchor + 10
+ * minutes. An unreadable clock throws. */
+export async function producerSettle(api: Api, record: PauseRecord) {
+  if (!api.serverTime) throw new PauseError("GitHub's clock is unavailable");
+  if (!record.producers_drained_at)
+    record.producers_drained_at = new Date(
+      (await api.serverTime()).getTime() + 1_000,
+    ).toISOString();
+  const settles = Date.parse(record.producers_drained_at) + reconcileSettleMinutes * 60_000;
+  return (await api.serverTime()).getTime() >= settles ? null : new Date(settles).toISOString();
 }
 
 /** The workflows among `files` with runs in flight, as `file (count)`. */
@@ -659,6 +635,12 @@ export function readRecord(file: string): PauseRecord {
       record.restored.length !== record.disabled_by_pause.length)
   )
     throw invalid("restoration");
+  if (
+    record.producers_drained_at !== undefined &&
+    (typeof record.producers_drained_at !== "string" ||
+      !Number.isFinite(Date.parse(record.producers_drained_at)))
+  )
+    throw invalid("producers_drained_at");
   return record;
 }
 
@@ -686,7 +668,7 @@ async function verifyHolds(api: Api, record: PauseRecord) {
 /** Verifies the pause holds: every publisher this pause owns is disabled and
  * every other one keeps its initial state, all of them and the held writers
  * are idle, no reviewed path changed on live `main` since the rehearsal, the
- * reconcile of every recently completed producer run has settled (B1), the
+ * quiet period after the producers drained has passed on GitHub's clock (B1), the
  * controller is drained in every non-completed status (read last, so nothing
  * that appeared during the earlier reads passes), and the Pages source and tip
  * are the expected ones. The verified epoch is appended to `record`. The lead
@@ -722,10 +704,10 @@ export async function checkPause(
           ? "; flip back (REPOSITORY-SETTINGS, abort after O-H4), then resume --abort"
           : "; resume --abort and repeat the pre-switch gate"),
     );
-  const unsettled = await unsettledReconciles(api, options.now?.() ?? new Date(), options.sleep);
-  if (unsettled.length)
+  const settles = await producerSettle(api, record);
+  if (settles)
     throw new PauseError(
-      `reconciles not settled: ${unsettled.join(", ")}; wait for them, then repeat this step`,
+      `the producers drained at ${record.producers_drained_at} (GitHub time), and a reconcile their last runs start may appear until ${settles}; repeat this step then`,
     );
   const epoch = await verifyEpoch(api, record, options.step ?? "check", {
     source: options.afterSwitch ? "workflow" : "legacy",
@@ -735,7 +717,7 @@ export async function checkPause(
   });
   log(`Publishing pause holds; live main ${gate.live} keeps the rehearsal valid.`);
   log(
-    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; recent producer reconciles settled; ${controllers.join(", ")} drained.`,
+    `Pages source ${epoch.build_type}; pages-state tip ${epoch.tip}; producer reconciles settled; ${controllers.join(", ")} drained.`,
   );
   return { ...gate, epoch };
 }
@@ -796,14 +778,19 @@ export async function pause(
       saveRecord(file, record);
     }
   }
-  // Wait for every run to drain, then (B1) for the reconcile each recently
-  // completed producer run starts; one that appears later is drained too.
+  // Wait for every run to drain, then (B1) for the quiet period in which a
+  // reconcile of the last producer runs may still start; one that does is
+  // drained too.
   const deadline = Date.now() + (options.waitMinutes ?? 30) * 60_000;
   const watched = [...publishers, ...heldWriters, ...controllers];
   for (;;) {
     let waiting = busy(await runsInFlight(api, watched, sleep), watched);
-    if (!waiting.length)
-      waiting = await unsettledReconciles(api, options.now?.() ?? new Date(), sleep);
+    if (!waiting.length) {
+      const settles = await producerSettle(api, record);
+      saveRecord(file, record);
+      if (settles)
+        waiting = [`a reconcile of the last producer runs (until ${settles}, GitHub time)`];
+    }
     if (!waiting.length) break;
     if (Date.now() >= deadline)
       throw new PauseError(`runs still not completed: ${waiting.join(", ")}`);
@@ -1154,12 +1141,17 @@ async function main(argv: string[]) {
     await pause(api, file, values["rehearsal-commit"] ?? "", { waitMinutes });
   } else if (command === "check") {
     const record = readRecord(file);
-    await checkPause(api, record, {
-      afterSwitch: values["after-switch"] ?? false,
-      accept: values["accept-tip"],
-      step: values["after-switch"] ? "check after the switch" : "check",
-    });
-    saveRecord(file, record);
+    try {
+      await checkPause(api, record, {
+        afterSwitch: values["after-switch"] ?? false,
+        accept: values["accept-tip"],
+        step: values["after-switch"] ? "check after the switch" : "check",
+      });
+    } finally {
+      // Keeps a settle anchor recorded by a failing check; the epoch is
+      // appended only when every check passed.
+      saveRecord(file, record);
+    }
   } else if (command === "resume") {
     if (values.pending !== undefined && values.pending !== "restored" && values.pending !== "retry")
       throw new PauseError("--pending must be restored or retry");
