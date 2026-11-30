@@ -4458,6 +4458,19 @@ fn parse_batch_item(value: &str) -> Result<portcove_core::InstallBatchRequestIte
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cancellation_keeps_the_machine_error_code_and_exit_status() {
+        let error = portcove_core::PortcoveError::new(
+            portcove_core::ErrorCode::Cancelled,
+            "Operation cancelled",
+        );
+        assert_eq!(super::exit_code(&error), 130);
+        assert_eq!(
+            serde_json::to_value(super::api_error(&error)).unwrap()["code"],
+            "cancelled"
+        );
+    }
+
     fn launcher_inventory(entries: serde_json::Value) -> portcove_core::LauncherLibraryInventory {
         serde_json::from_value(serde_json::json!({
             "launcher": "quiver",
