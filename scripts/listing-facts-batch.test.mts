@@ -51,6 +51,8 @@ import {
   type NameClassifier,
 } from "./listing-package-facts.mts";
 import {
+  acceptedWorkerCheckpoint,
+  completedWorkerRuns,
   authoredSourceProblem,
   batchAllowlist,
   batchBranchPrefix,
@@ -2730,10 +2732,12 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   assert.match(workflow.jobs.combine!.if!, /needs\.inspect\.result == 'success'/u);
   assert.doesNotMatch(text, /maxIdentities|maxBytes|cadence-hours|reproductionBudget/u);
   // A dry run never saves the worker state.
-  const save = workflow.jobs.decide!.steps.find((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+  const checkpoints = workflow.jobs.decide!.steps.filter((step) =>
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
-  assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
+  assert.equal(checkpoints.length, 2);
+  for (const save of checkpoints)
+    assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
   // The merge reads commit statuses for the guarded route (U2) and checks
   // the batch composed onto the current main (D3).
   assert.equal(workflow.jobs.merge!.permissions!.statuses, "read");
@@ -2756,13 +2760,23 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   const deliverSteps = workflow.jobs.deliver!.steps;
   const opened = deliverSteps.findIndex((step) => /open-pull-request/u.test(step.run ?? ""));
   const saved = deliverSteps.findIndex((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
   assert.ok(
     opened >= 0 && saved > opened,
     "deliver saves the state after opening the pull request",
   );
-  assert.match(String((save as { if?: string }).if), /steps\.ready\.outputs\.ready != 'true'/u);
+  assert.ok(
+    checkpoints.some((step) =>
+      /steps\.ready\.outputs\.ready != 'true'/u.test(String((step as { if?: string }).if)),
+    ),
+  );
+  const prepareSteps = workflow.jobs.prepare!.steps;
+  const restored = prepareSteps.findIndex((step) => /worker-state-check/u.test(step.run ?? ""));
+  const build = prepareSteps.findIndex((step) => /cargo build/u.test(step.run ?? ""));
+  assert.ok(restored >= 0 && build > restored);
+  for (const job of ["prepare", "decide", "deliver"])
+    assert.match(workflow.jobs[job]!.if!, /github\.run_attempt == 1/u, job);
   // The delivered patch is the one this run recorded, and the outputs
   // record is retained for the pull-request check (F5).
   assert.match(text, /outputs-check --revision "\$commit" \\\n\s*--record/u);
@@ -4467,12 +4481,68 @@ void test("the decide job withholds refused identities and re-checks the batch b
   assert.equal(ready.if, "needs.combine.result == 'success'");
   const save = steps.find(
     (step) =>
-      step.with?.key?.startsWith("listing-facts-batch-v2-") &&
+      step.with?.name?.startsWith("listing-facts-worker-checkpoint-") &&
       step.if?.includes("steps.effective.outputs.material == 'false'"),
   );
   assert.match(save?.if ?? "", /needs\.combine\.result == 'success'/u);
   assert.equal(ready.env!.MATERIAL, "${{ steps.effective.outputs.material }}");
   assert.match(ready.env!.REPRODUCE!, /steps\.withhold\.outcome == 'failure' && 'failure'/u);
+});
+
+void test("worker checkpoint recovery distinguishes committed proposals from handoffs", () => {
+  const open = { name: "Open the batch pull request", conclusion: "success" };
+  const upload = { name: "Retain the accepted worker checkpoint", conclusion: "failure" };
+  const noChange = { name: "Retain the accepted no-change checkpoint", conclusion: "success" };
+  const legacy = {
+    name: "Persist the run history of a transient reproduction",
+    conclusion: "success",
+  };
+  assert.equal(
+    acceptedWorkerCheckpoint([
+      {
+        name: "decide",
+        steps: [{ name: "Hand the worker state to delivery", conclusion: "success" }],
+      },
+    ]),
+    undefined,
+  );
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open, upload] }]), "accepted");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open] }]), "legacy-delivery");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [upload] }]), undefined);
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [legacy] }]), "legacy-cache");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [noChange] }]), "accepted");
+  assert.throws(
+    () =>
+      acceptedWorkerCheckpoint([
+        { name: "decide", steps: [noChange] },
+        { name: "deliver", steps: [open, upload] },
+      ]),
+    /conflicting accepted checkpoints/u,
+  );
+});
+
+void test("worker recovery checks later completions and paginates past gate-only runs", async () => {
+  const run = (number: number, status: string, second: number, attempt = 1) => ({
+    workflow_id: 7,
+    run_number: number,
+    run_attempt: attempt,
+    status,
+    updated_at: `2026-11-30T19:00:${String(second).padStart(2, "0")}Z`,
+  });
+  const first = Array.from({ length: 100 }, (_, offset) => run(103 - offset, "queued", 0));
+  first[0] = run(103, "completed", 15);
+  first[1] = run(102, "completed", 20);
+  const second = [run(3, "completed", 22, 2), run(2, "queued", 23, 2), run(1, "completed", 7)];
+  const inventory = (remaining: typeof second) => (page: number) =>
+    Promise.resolve({ total_count: 103, workflow_runs: page === 1 ? first : remaining });
+  const collect = async (remaining: typeof second) => {
+    const runs = [];
+    for await (const completed of completedWorkerRuns(7, inventory(remaining)))
+      runs.push(completed.run_number);
+    return runs;
+  };
+  assert.deepEqual(await collect(second), [2, 3, 102, 103, 1]);
+  await assert.rejects(collect(second.slice(1)), /missing or duplicate identities/u);
 });
 
 void test("repeat refusals wait behind other entries, and an unbuilt withheld batch is its own stop (#1422 2)", () => {
