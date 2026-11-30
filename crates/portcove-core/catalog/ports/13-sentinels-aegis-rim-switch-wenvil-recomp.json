@@ -23,7 +23,35 @@
       "format_version": 1,
       "id": "13-sentinels-aegis-rim",
       "evidence_urls": ["https://github.com/WenVil/13SentinelsRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+          ],
+          "system": "nintendo-switch",
+          "title": "13 Sentinels: Aegis Rim (Nintendo Switch, Asia, 1.00)",
+          "id": "13-sentinels-aegis-rim-nintendo-switch-01008d7016438000-1-00"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+          ],
+          "system": "nintendo-switch",
+          "title": "13 Sentinels: Aegis Rim (Nintendo Switch, US and Europe, 1.00)",
+          "id": "13-sentinels-aegis-rim-nintendo-switch-01003fc01670c000-1-00"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+            "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+          ],
+          "system": "nintendo-switch",
+          "title": "13 Sentinels: Aegis Rim (Nintendo Switch, US and Europe, 1.10)",
+          "id": "13-sentinels-aegis-rim-nintendo-switch-01003fc01670c000-1-10"
+        }
+      ]
     },
     "original_game_title": "13 Sentinels: Aegis Rim",
     "artwork": {

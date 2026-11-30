@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "a2-racer-ii",
       "evidence_urls": ["https://github.com/jjmhalew/A2RacerIIRE"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L29-L34",
+            "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L185-L187"
+          ],
+          "system": "windows",
+          "title": "A2 Racer II (Windows, Dutch CD, 1.01)",
+          "id": "a2-racer-ii-windows-dutch-cd-1-01"
+        }
+      ]
     },
     "original_game_title": "A2 Racer II",
     "artwork": {

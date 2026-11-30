@@ -7236,7 +7236,7 @@
       "id": "12feihu-bodyharvest-pc-port",
       "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
       "name": "Body Harvest (N64) / BodyHarvest-PC-Port (12feihu)",
-      "summary": "Upstream project; setup requirements have not been reviewed.",
+      "summary": "A PC recompilation of Body Harvest. It uses your own copy of the US Nintendo 64 game.",
       "issue_number": 9052,
       "listed_at": "2026-11-29",
       "original_game": {
@@ -7245,7 +7245,16 @@
         "evidence_urls": [
           "https://github.com/12feihu/BodyHarvest-PC-Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/12feihu/BodyHarvest-PC-Port/blob/9d5228dadc9a2eb5fbbbdd6c2fff482f0c9eb54a/README.md#L3-L8"
+            ],
+            "system": "nintendo-64",
+            "title": "Body Harvest (Nintendo 64, USA)",
+            "id": "body-harvest-nintendo-64-usa"
+          }
+        ]
       },
       "original_game_title": "Body Harvest",
       "artwork": {
@@ -7272,7 +7281,35 @@
         "evidence_urls": [
           "https://github.com/WenVil/13SentinelsRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+            ],
+            "system": "nintendo-switch",
+            "title": "13 Sentinels: Aegis Rim (Nintendo Switch, Asia, 1.00)",
+            "id": "13-sentinels-aegis-rim-nintendo-switch-01008d7016438000-1-00"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+            ],
+            "system": "nintendo-switch",
+            "title": "13 Sentinels: Aegis Rim (Nintendo Switch, US and Europe, 1.00)",
+            "id": "13-sentinels-aegis-rim-nintendo-switch-01003fc01670c000-1-00"
+          },
+          {
+            "evidence_urls": [
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L3-L7",
+              "https://github.com/WenVil/13SentinelsRecomp/blob/b208ec8539ed5911f3629417410c4e0c7ced723b/README.md#L20-L27"
+            ],
+            "system": "nintendo-switch",
+            "title": "13 Sentinels: Aegis Rim (Nintendo Switch, US and Europe, 1.10)",
+            "id": "13-sentinels-aegis-rim-nintendo-switch-01003fc01670c000-1-10"
+          }
+        ]
       },
       "original_game_title": "13 Sentinels: Aegis Rim",
       "artwork": {
@@ -7809,7 +7846,17 @@
         "evidence_urls": [
           "https://github.com/PlasticCog/720_Degrees-PC_Port"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12",
+              "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
+            ],
+            "system": "arcade",
+            "title": "720 Degrees (arcade, revision 4)",
+            "id": "720-degrees-arcade-revision-4"
+          }
+        ]
       },
       "original_game_title": "720 Degrees",
       "artwork": {
@@ -7823,12 +7870,12 @@
       "manual_setup": {
         "steps": [
           {
-            "title": "Prepare your own copy",
-            "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+            "title": "Prepare the upstream release",
+            "instruction": "Follow the upstream Quick Start to prepare a release for your platform."
           },
           {
-            "title": "Add the original game files upstream needs",
-            "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+            "title": "Add your arcade ROM files",
+            "instruction": "Put your own revision 4 ROM files or the 720.zip archive in the Game folder. If the program asks for ROM files when it starts, select the archive or loose files there."
           },
           {
             "title": "Select the game program",
@@ -7840,10 +7887,10 @@
           }
         ],
         "warnings": [
-          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
-          "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+          "You and upstream own updates, saves and settings. Keep your own backups.",
+          "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
         ],
-        "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port",
+        "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22",
         "references": [
           {
             "title": "Registration ownership and removal",
@@ -7876,7 +7923,18 @@
         "evidence_urls": [
           "https://github.com/xvilo/a2-racer-davilex-decomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L1-L5",
+              "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L16-L18",
+              "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L67-L75"
+            ],
+            "system": "windows",
+            "title": "A2 Racer (Windows, Dutch CD-ROM, 1997)",
+            "id": "a2-racer-windows-dutch-cd-rom-1997"
+          }
+        ]
       },
       "original_game_title": "A2 Racer",
       "artwork": {
@@ -7903,7 +7961,17 @@
         "evidence_urls": [
           "https://github.com/jjmhalew/A2RacerIIRE"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L29-L34",
+              "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L185-L187"
+            ],
+            "system": "windows",
+            "title": "A2 Racer II (Windows, Dutch CD, 1.01)",
+            "id": "a2-racer-ii-windows-dutch-cd-1-01"
+          }
+        ]
       },
       "original_game_title": "A2 Racer II",
       "artwork": {
@@ -20614,7 +20682,17 @@
           "https://github.com/Pyrdacor/Ambermoon.net",
           "https://github.com/Pyrdacor/Ambermoon.net/blob/v1.15.2/README.md"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "ambermoon-amiga-1-22",
+            "title": "Ambermoon (Amiga, 1.22)",
+            "system": "amiga",
+            "evidence_urls": [
+              "https://github.com/Pyrdacor/Ambermoon.net/blob/d77a1f29453ac868df91625b31beb6564605ecd9/README.md#L7-L10",
+              "https://github.com/Pyrdacor/Ambermoon/blob/0916d76620c3976deff46c9d998cbe5d0b8c4c6a/README.md#L11-L31"
+            ]
+          }
+        ]
       }
     },
     {
@@ -26880,7 +26958,16 @@
         "evidence_urls": [
           "https://github.com/ha7rock/blade2-mobile"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/ha7rock/blade2-mobile/blob/d0ce64278e3ff252c7f359c49f80f72effd1278c/README.md#L29-L44"
+            ],
+            "system": "nintendo-switch",
+            "title": "Blade II: The Return of Evil (Nintendo Switch, update 131072)",
+            "id": "blade-ii-the-return-of-evil-nintendo-switch-01009cc00e224000-update-131072"
+          }
+        ]
       }
     },
     {
@@ -72580,7 +72667,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/MarioParty123Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-party-nintendo-64",
+            "title": "Mario Party (Nintendo 64)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/jcoker85/MarioParty123Recomp/blob/30ce4c616be36d0d54a66d829a29123451e612a0/README.md#L3-L11"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario Party",
       "platforms": [],
@@ -72599,7 +72695,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/MarioParty123Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-party-2-nintendo-64",
+            "title": "Mario Party 2 (Nintendo 64)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/jcoker85/MarioParty123Recomp/blob/30ce4c616be36d0d54a66d829a29123451e612a0/README.md#L3-L11"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario Party 2",
       "platforms": [],
@@ -72618,7 +72723,16 @@
         "evidence_urls": [
           "https://github.com/jcoker85/MarioParty123Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mario-party-3-nintendo-64",
+            "title": "Mario Party 3 (Nintendo 64)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/jcoker85/MarioParty123Recomp/blob/30ce4c616be36d0d54a66d829a29123451e612a0/README.md#L3-L11"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mario Party 3",
       "platforms": [],
@@ -98074,7 +98188,16 @@
         "evidence_urls": [
           "https://github.com/oneup03/Goemon64Recomp3D"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "mystical-ninja-starring-goemon-nintendo-64",
+            "title": "Mystical Ninja Starring Goemon (Nintendo 64)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/oneup03/Goemon64Recomp3D/blob/3f1013ad7ec30f605d9e2ac336d0ef78a0471dc4/README.md#L36-L42"
+            ]
+          }
+        ]
       },
       "original_game_title": "Mystical Ninja Starring Goemon",
       "platforms": [],
@@ -140828,7 +140951,17 @@
         "evidence_urls": [
           "https://github.com/Muhammad1259-sigma/totk-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "evidence_urls": [
+              "https://github.com/Muhammad1259-sigma/totk-recomp/blob/a32f709e1e6a0d19160323e57e96d7701ad0d5ed/README.md#L3-L5",
+              "https://github.com/Muhammad1259-sigma/totk-recomp/blob/a32f709e1e6a0d19160323e57e96d7701ad0d5ed/README.md#L19-L27"
+            ],
+            "system": "nintendo-switch",
+            "title": "The Legend of Zelda: Tears of the Kingdom (Nintendo Switch, 1.0.0)",
+            "id": "the-legend-of-zelda-tears-of-the-kingdom-switch-1-0-0"
+          }
+        ]
       }
     },
     {

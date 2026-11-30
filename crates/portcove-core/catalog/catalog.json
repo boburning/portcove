@@ -43066,17 +43066,27 @@
           "evidence_urls": [
             "https://github.com/PlasticCog/720_Degrees-PC_Port"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "evidence_urls": [
+                "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12",
+                "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
+              ],
+              "system": "arcade",
+              "title": "720 Degrees (arcade, revision 4)",
+              "id": "720-degrees-arcade-revision-4"
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
             {
-              "title": "Prepare your own copy",
-              "instruction": "Get and prepare the game program yourself, following the upstream project's own instructions. Portcove does not download, build or repair it."
+              "title": "Prepare the upstream release",
+              "instruction": "Follow the upstream Quick Start to prepare a release for your platform."
             },
             {
-              "title": "Add the original game files upstream needs",
-              "instruction": "Upstream decides which original game files are needed and where they go. Portcove does not know them for this game and does not check them."
+              "title": "Add your arcade ROM files",
+              "instruction": "Put your own revision 4 ROM files or the 720.zip archive in the Game folder. If the program asks for ROM files when it starts, select the archive or loose files there."
             },
             {
               "title": "Select the game program",
@@ -43088,10 +43098,10 @@
             }
           ],
           "warnings": [
-            "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide.",
-            "You and upstream own updates, saves and settings. Portcove does not back up, update, migrate or delete this installation you maintain."
+            "You and upstream own updates, saves and settings. Keep your own backups.",
+            "Portcove added this game from release data without checking this game by hand. Upstream's instructions take precedence over this guide."
           ],
-          "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port",
+          "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22",
           "references": [
             {
               "title": "Registration ownership and removal",
