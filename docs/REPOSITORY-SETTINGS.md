@@ -436,12 +436,32 @@ before O-H4 and before O-H2b.
 
     A reconcile that completed in between without moving the pointer leaves
     no mark in the pointer. For example, a deploy can serve content and then
-    fail before its checkpoint. So before accepting each epoch, the lead
-    lists the controller's recent runs
-    (`gh run list --workflow pages-deploy.yml --limit 20`) and reads every
-    run created since the previous `check`, beyond the one intended
-    reconcile. A deploy or a failure among them stops the cutover for
-    investigation on #1422.
+    fail before its checkpoint. A run listing cannot prove that none ran: a
+    re-run keeps its run's creation time, and the controller has more runs
+    than one listing holds. So before each settings step, the lead
+    establishes the interval since the previous `check` from complete
+    sources, and treats anything not established as a hold on that
+    protected transition:
+    - **Served content.** Every run of the `deploy` job, in any attempt, runs
+      in the `github-pages` environment and creates a deployment there,
+      whether or not it served anything. Every branch build does as well. List
+      them newest first:
+      `gh api 'repos/boburning/portcove/deployments?environment=github-pages&per_page=100'`.
+      Read every one created in the interval, following pages until an entry
+      predates it. A deployment beyond the one intended reconcile's holds the
+      step until the lead reads the run that made it. One that served
+      content, or that cannot be traced to a readable run, stops the cutover
+      for investigation on #1422. A page that cannot be read holds the step.
+    - **Pointer writes.** The `check` tip read covers them: checkpoints,
+      repairs and refresh records all move `pages-state`.
+    - **Runs still running.** The `check` drain covers every non-completed
+      status.
+    - **Runs created in the interval.** List them with
+      `gh run list --workflow pages-deploy.yml --created ">=<previous check time, UTC>" --limit 200`.
+      The list is complete only with fewer rows than `--limit`. Read each run
+      beyond the one intended reconcile. A failure, or a run that cannot be
+      read, stops the cutover for investigation on #1422.
+
 - **Source.** Before O-H4 the Pages source must read `legacy`; with
   `--after-switch` it must read `workflow`. A mismatch stops the step.
 - **Tip.** The `pages-state` tip must equal the previous epoch's tip. A

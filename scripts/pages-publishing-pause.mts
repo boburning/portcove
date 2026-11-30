@@ -814,15 +814,19 @@ export async function pause(
     log(`Waiting for: ${waiting.join(", ")}`);
     await sleep(pollSeconds * 1000);
   }
-  const result = await checkPause(api, record, {
-    log,
-    sleep,
-    ...(options.now ? { now: options.now } : {}),
-    step: "pause",
-    ...(options.git ? { git: options.git } : {}),
-  });
-  saveRecord(file, record);
-  return result;
+  // Saved whether the final check passes or not, like `checkRecorded`: an
+  // anchor it clears must not survive in the journal (B1).
+  try {
+    return await checkPause(api, record, {
+      log,
+      sleep,
+      ...(options.now ? { now: options.now } : {}),
+      step: "pause",
+      ...(options.git ? { git: options.git } : {}),
+    });
+  } finally {
+    saveRecord(file, record);
+  }
 }
 
 export type TagReport = {

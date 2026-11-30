@@ -1131,6 +1131,38 @@ void test("B1: an active or running producer, or a lost hold, restarts the quiet
   }
 });
 
+void test("B1: pause's final check persists a cleared anchor, so a later check re-anchors", async () => {
+  const { checkRecorded } = await import("./pages-publishing-pause.mts");
+  const gh = fakeGitHub();
+  gh.setClock("2026-11-30T10:00:00Z", 11 * 60_000);
+  // The wait loop anchors and settles (two clock reads); a producer then
+  // starts before the final check, which must clear the anchor and save it.
+  let reads = 0;
+  const api: Api = (method, pathname) => gh.api(method, pathname);
+  api.serverTime = () => {
+    reads += 1;
+    if (reads === 2) gh.running["catalog-publish.yml"] = 1;
+    return gh.api.serverTime!();
+  };
+  const file = recordFile();
+  await assert.rejects(
+    pause(api, file, rehearsal, { git: gh.git, log: quiet, sleep: noWait }),
+    /catalog-publish\.yml has 1 run/u,
+  );
+  // Read back from the journal, not from memory.
+  assert.equal(readRecord(file).producers_drained_at, undefined);
+  // Once the producer finishes, a standalone check anchors afresh and holds.
+  gh.running["catalog-publish.yml"] = 0;
+  gh.setClock("2026-11-30T11:00:00Z");
+  await assert.rejects(
+    checkRecorded(api, file, { git: gh.git, log: quiet }),
+    /until 2026-11-30T11:10:01\.000Z/u,
+  );
+  assert.equal(readRecord(file).producers_drained_at, "2026-11-30T11:00:01.000Z");
+  gh.setClock("2026-11-30T11:10:01Z");
+  await checkRecorded(api, file, { git: gh.git, log: quiet });
+});
+
 void test("B1: an unreadable GitHub clock or anchor fails closed", async () => {
   const gh = fakeGitHub();
   const file = recordFile();
