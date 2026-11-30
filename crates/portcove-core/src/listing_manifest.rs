@@ -340,7 +340,12 @@ fn cached(connection: &Connection, digests: &[&str]) -> Result<BTreeMap<String, 
         }
     }
     for sha256 in corrupt {
-        connection.execute("DELETE FROM catalog_object WHERE sha256=?1", [sha256])?;
+        // Re-check the state: another process may have adopted this object since
+        // the select, and collection must never remove an active object.
+        connection.execute(
+            "DELETE FROM catalog_object WHERE sha256=?1 AND state='staged'",
+            [sha256],
+        )?;
     }
     Ok(found)
 }
@@ -373,7 +378,12 @@ fn collect_unplanned(connection: &Connection, planned: &BTreeSet<&str>) -> Resul
         .collect();
     drop(select);
     for sha256 in unplanned {
-        connection.execute("DELETE FROM catalog_object WHERE sha256=?1", [sha256])?;
+        // Re-check the state: another process may have adopted this object since
+        // the select, and collection must never remove an active object.
+        connection.execute(
+            "DELETE FROM catalog_object WHERE sha256=?1 AND state='staged'",
+            [sha256],
+        )?;
     }
     Ok(())
 }

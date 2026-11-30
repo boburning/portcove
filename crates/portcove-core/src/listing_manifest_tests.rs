@@ -1063,6 +1063,18 @@ async fn an_abandoned_attempt_does_not_accumulate_staged_objects() {
             .all(|sha256| superseding.objects.contains_key(sha256)),
         "{remaining:?}"
     );
+    // Collecting unplanned staged objects never touches the adopted
+    // generation: every object the first manifest names is still active.
+    for sha256 in first.objects.keys() {
+        let state: String = connection
+            .query_row(
+                "SELECT state FROM catalog_object WHERE sha256=?1",
+                [sha256],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(state, "active", "{sha256}");
+    }
 }
 
 /// N5: a local storage error while staging is retryable (`incomplete`), and a
