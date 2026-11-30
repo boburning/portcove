@@ -1,5 +1,5 @@
 import { ObservationFailure } from "./upstream-observer.mts";
-import type { RepositoryPopularityAccounting } from "./repository-popularity.mts";
+import type { RepositoryPopularityReport } from "./repository-popularity.mts";
 import { isRecord } from "./runtime-values.mts";
 /** Core's typed statement of how completely one observation covered the
  * provider's pages and assets (`fact_provenance.coverage`). Core's GitHub
@@ -260,12 +260,7 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
-  repository_popularity?: RepositoryPopularityAccounting & {
-    attempted: number;
-    requests: number;
-    due: number;
-    capacity_blocked: boolean;
-  };
+  repository_popularity?: RepositoryPopularityReport;
   readme_mod_sources?: {
     enrolled: number;
     ports: number;
@@ -420,9 +415,11 @@ export async function continueCatalogBatches<
         observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
         requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
       };
-    // Cohort accounting is the latest snapshot; work done is summed.
+    // Keep the latest cohort snapshot and sum work done across the opportunity.
     const popularity = result.report.repository_popularity;
-    if (popularity)
+    if (popularity) {
+      const previous = popularityProgress?.graphql;
+      const current = popularity.graphql;
       popularityProgress = {
         ...popularity,
         attempted: (popularityProgress?.attempted ?? 0) + popularity.attempted,
@@ -430,7 +427,15 @@ export async function continueCatalogBatches<
         capacity_blocked: Boolean(
           popularityProgress?.capacity_blocked || popularity.capacity_blocked,
         ),
+        rest_requests: (popularityProgress?.rest_requests ?? 0) + popularity.rest_requests,
+        graphql: {
+          requests: (previous?.requests ?? 0) + current.requests,
+          submitted_projects: (previous?.submitted_projects ?? 0) + current.submitted_projects,
+          verified_projects: (previous?.verified_projects ?? 0) + current.verified_projects,
+          stopped: current.stopped ?? previous?.stopped ?? null,
+        },
       };
+    }
     const readme = result.report.readme_mod_sources;
     if (readme)
       readmeProgress = {

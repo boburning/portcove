@@ -803,8 +803,8 @@ export async function runCatalogUpstreams(
       ...(popularityMetadata
         ? {
             // One verified GraphQL read for many projects. It shares the
-            // launcher root query's GraphQL quota view; any failure leaves
-            // every project due for its ordinary REST read below.
+            // launcher root query's GraphQL quota view. Projects without a
+            // verified result stay due for their ordinary REST read below.
             ...(runtime.batchRepositoryPopularity &&
             observationToken &&
             launcherRootToken === observationToken
@@ -821,11 +821,11 @@ export async function runCatalogUpstreams(
                         Date.parse(quota.resetAt ?? "") > now())
                     )
                       return { unavailable: "shared-quota-reserve" };
+                    // A slow batch must not consume the release lanes' time.
+                    const batchDeadline = Math.min(githubScope.deadline, performance.now() + 5000);
                     const client = await createGitHubClient({
                       credential: { kind: "explicit", token: observationToken },
-                      // A slow batch must not consume the release lanes' time;
-                      // REST reads remain the fallback.
-                      deadline: Math.min(githubScope.deadline, performance.now() + 5000),
+                      deadline: batchDeadline,
                       maxBytes: Math.min(256 * 1024, config.budget.response_bytes),
                       deferral: githubScope.deferral,
                       ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
@@ -833,6 +833,9 @@ export async function runCatalogUpstreams(
                         method === "POST" && url.href === "https://api.github.com/graphql",
                     });
                     let accountingFailure: ObservationFailure | undefined;
+                    let partialReads:
+                      | ReturnType<typeof verifiedRepositoryPopularityReads>
+                      | undefined;
                     try {
                       const response = await client.request({
                         method: "POST",
@@ -843,6 +846,20 @@ export async function runCatalogUpstreams(
                             replay: "pure-query",
                             attempts: 0,
                             maxAttempts: 1,
+                            retainResponse: ({
+                              status,
+                              data,
+                            }: {
+                              status: number;
+                              data: unknown;
+                            }) => {
+                              if (status === 200 && isRecord(data) && Array.isArray(data.errors))
+                                partialReads = verifiedRepositoryPopularityReads(
+                                  subjects,
+                                  data.data,
+                                );
+                              return Promise.resolve();
+                            },
                             reserve: () => {
                               account.admitRequest();
                               return {
@@ -877,6 +894,17 @@ export async function runCatalogUpstreams(
                     } catch (error) {
                       if (accountingFailure) throw accountingFailure;
                       if (!(error instanceof GitHubApiError)) throw error;
+                      // The shared client reports HTTP 200 GraphQL errors after retaining
+                      // the bounded response. Commit only independently verified aliases
+                      // from a timely response without a rate-limit error.
+                      if (
+                        error.code === "graphql_error" &&
+                        error.status === 200 &&
+                        partialReads?.size &&
+                        !runtime.observer?.signal?.aborted &&
+                        performance.now() < batchDeadline
+                      )
+                        return { reads: partialReads };
                       if (
                         error.code === "rate_limited" &&
                         githubScope.deferral.secondary > Date.now()

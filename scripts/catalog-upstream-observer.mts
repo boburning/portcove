@@ -9,7 +9,7 @@ import {
   validateRepositoryPopularityProgress,
 } from "./repository-popularity.mts";
 import type {
-  RepositoryPopularityAccounting,
+  RepositoryPopularityReport,
   RepositoryPopularityBatchSubject,
   RepositoryPopularityProgress,
   RepositoryPopularityRead,
@@ -2027,21 +2027,7 @@ export async function advanceCatalogObservations(
   // GitHub stars for each listing's own project repository. Its own allowance
   // and checkpoint lane keep it from delaying release observation, and its
   // results never enter release facts, projections or their digests.
-  let popularitySummary:
-    | (RepositoryPopularityAccounting & {
-        attempted: number;
-        requests: number;
-        due: number;
-        capacity_blocked: boolean;
-        rest_requests: number;
-        graphql: {
-          requests: number;
-          submitted_projects: number;
-          verified_projects: number;
-          stopped: string | null;
-        };
-      })
-    | undefined;
+  let popularitySummary: RepositoryPopularityReport | undefined;
   let stagedPopularity:
     | {
         old: Record<string, RepositoryPopularityProgress>;

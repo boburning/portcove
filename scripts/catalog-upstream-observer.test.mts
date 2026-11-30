@@ -8256,6 +8256,80 @@ void test("the hosted coordinator wires GitHub stars through conditional reposit
   assert.equal(moved?.outcome, "observed");
   assert.equal(moved?.last_success?.full_name, "new-owner/shared");
   assert.equal(moved?.last_success?.stargazers_count, 2);
+
+  // A missing alias must not discard an independently verified sibling.
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/listings.json"),
+    JSON.stringify({
+      format_version: 1,
+      listings: [
+        { id: "missing-port", project_url: "https://github.com/owner/missing" },
+        { id: "stable-port", project_url: "https://github.com/owner/shared" },
+      ],
+    }),
+  );
+  const token = "synthetic-stars-partial";
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = token;
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
+  let throttled = false;
+  t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
+    const url = typeof request === "object" && "url" in request ? request.url : String(request);
+    assert.equal(url, "https://api.github.com/graphql");
+    return Response.json({
+      data: {
+        project0: null,
+        project1: {
+          databaseId: 7,
+          nameWithOwner: "owner/shared",
+          isPrivate: false,
+          stargazerCount: throttled ? 99 : 17,
+        },
+      },
+      errors: [
+        throttled
+          ? { type: "RATE_LIMITED", message: "rate limit exceeded" }
+          : { type: "NOT_FOUND", path: ["project0"], message: "Could not resolve to a Repository" },
+      ],
+    });
+  });
+  const batchRuntime = {
+    ...runtime,
+    observer: { ...runtime.observer, token },
+    batchRepositoryPopularity: true,
+    repositoryPopularityMetadata: async (repository: string) => {
+      reads.push({ repository, etag: undefined });
+      return { status: 404, headers: new Map<string, string>(), body: null, bodyBytes: 0 };
+    },
+  };
+  const partial = await runCatalogUpstreams(["--cli", cli], batchRuntime);
+  assert.deepEqual(reads, [{ repository: "owner/missing", etag: undefined }]);
+  assert.equal(
+    partial.checkpoint.repository_popularity?.["owner/shared"]?.last_success?.stargazers_count,
+    17,
+  );
+  assert.equal(partial.report.repository_popularity?.rest_requests, 1);
+  assert.deepEqual(partial.report.repository_popularity?.graphql, {
+    requests: 1,
+    submitted_projects: 2,
+    verified_projects: 1,
+    stopped: null,
+  });
+
+  h.advanceClock(4 * 24 * 3_600_000);
+  throttled = true;
+  const deferred = await runCatalogUpstreams(["--cli", cli], batchRuntime);
+  assert.equal(
+    deferred.checkpoint.repository_popularity?.["owner/shared"]?.last_success?.stargazers_count,
+    17,
+  );
+  assert.equal(deferred.report.repository_popularity?.graphql.verified_projects, 0);
+  assert.equal(deferred.report.repository_popularity?.graphql.stopped, "rate-limit");
 });
 
 void test("a failed stars read cannot exhaust the release identity read of the same repository", async (t) => {
@@ -8472,6 +8546,88 @@ void test("bounded batches charge only provider-charged requests against the opp
   assert.deepEqual(limits, [1000, 700, 400, 100]);
   assert.equal(result.report.requests, 1800);
   assert.equal(result.report.uncharged_conditional_requests, 800);
+});
+
+void test("bounded batches retain repository popularity transport totals and the last reported stop", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const popularity = {
+    enrolled_projects: 100,
+    enrolled_listings: 110,
+    observed: 70,
+    fresh: 70,
+    stale_retained: 0,
+    unavailable_without_count: 0,
+    held_identity: 0,
+    never_attempted: 30,
+    zero_stars: 0,
+    reasons: {},
+    attempted: 4,
+    requests: 3,
+    due: 30,
+    capacity_blocked: false,
+    rest_requests: 2,
+    graphql: {
+      requests: 1,
+      submitted_projects: 4,
+      verified_projects: 2,
+      stopped: null as string | null,
+    },
+  };
+  const batches = [
+    popularity,
+    {
+      ...popularity,
+      observed: 72,
+      fresh: 72,
+      never_attempted: 28,
+      attempted: 2,
+      requests: 3,
+      due: 28,
+      capacity_blocked: true,
+      graphql: { requests: 1, submitted_projects: 3, verified_projects: 0, stopped: "rate-limit" },
+    },
+    {
+      ...popularity,
+      observed: 72,
+      fresh: 72,
+      never_attempted: 28,
+      attempted: 0,
+      requests: 0,
+      due: 28,
+      rest_requests: 0,
+      graphql: { requests: 0, submitted_projects: 0, verified_projects: 0, stopped: null },
+    },
+  ];
+  let index = 0;
+  const result = await continueCatalogBatches(
+    async () => {
+      const batch = batches[index++]!;
+      return {
+        report: {
+          pending_source_keys: index < batches.length ? ["remaining"] : [],
+          attempted_source_keys: [],
+          completed_source_keys: [],
+          failures: [],
+          requests: batch.requests,
+          response_bytes_charged: 0,
+          repository_popularity: batch,
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 20 },
+  );
+  assert.equal(result.batches, 3);
+  assert.deepEqual(result.report.repository_popularity, {
+    ...batches[2],
+    attempted: 6,
+    requests: 6,
+    capacity_blocked: true,
+    rest_requests: 4,
+    graphql: { requests: 2, submitted_projects: 7, verified_projects: 2, stopped: "rate-limit" },
+  });
 });
 
 void test("GitHub stars batch many projects per request and leave unverified ones to REST", async () => {
