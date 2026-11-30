@@ -6125,6 +6125,15 @@ upstream release downloads the worker already reads. The dispatch input
 bypasses nothing: without the variable it can only dry-run, and a dry run
 never reaches the jobs that hold the App's key.
 
+The schedule fires hourly. GitHub drops or delays many scheduled slots, and a
+green batch merges only when a later run reaches `merge`, so a six-hourly
+schedule left batches waiting most of a day. The concurrency group never
+cancels a running batch, and GitHub keeps at most one pending run, so slots
+that arrive during a run collapse into one. While a batch pull request is
+open, a run evaluates or merges it at `gate` and `merge` and derives no new
+batch. Otherwise retained inspections limit byte reads to new or changed
+releases.
+
 Each run, in one concurrency group (`listing-facts-batch`):
 
 1. Any open issue titled `Listing facts batch stopped: …` stops the run.

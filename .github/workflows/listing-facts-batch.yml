@@ -55,8 +55,12 @@ name: Listing facts batch
 
 on:
   schedule:
-    # Every six hours: how soon a new release is seen, never how much lands.
-    - cron: "41 */6 * * *"
+    # Hourly: how soon a new release is seen and a green batch merges, never
+    # how much lands. GitHub drops or delays many scheduled slots, so a
+    # six-hourly cron left green batches waiting a day. The concurrency group
+    # never cancels a running batch and keeps at most one run pending, so
+    # slots that arrive during a run collapse into one.
+    - cron: "41 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
