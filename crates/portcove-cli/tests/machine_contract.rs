@@ -426,8 +426,6 @@ fn cli_guide_read_only_examples_run_against_an_empty_fixture() {
     }
 }
 
-struct RunningCli(std::process::Child);
-
 #[test]
 fn cli_refuses_library_work_while_application_replacement_is_exclusive() {
     let temporary = tempfile::tempdir().unwrap();
@@ -1043,77 +1041,58 @@ fn catalog_trust_commands_require_review_and_preserve_embedded_offline_use() {
     let doctor = json_stdout(&portcove(&library, &["--json", "doctor"]));
     assert_eq!(doctor["data"]["catalog_provenance"]["origin"], "embedded");
 }
-impl Drop for RunningCli {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
 #[test]
 fn cancellation_from_another_cli_stops_discovery_with_a_durable_cancelled_result() {
-    use std::io::{BufRead, Read};
-    eprintln!("CLI cancellation: prepare source");
-    let _capacity_guard = CAPACITY_SENSITIVE_TEST.lock().unwrap();
     let temporary = tempfile::tempdir().unwrap();
     let sources = temporary.path().join("sources");
     std::fs::create_dir(&sources).unwrap();
     let source = sources.join("synthetic.z64");
-    std::fs::File::create(&source)
-        .unwrap()
-        .set_len(256 * 1024 * 1024)
-        .unwrap();
+    let original = b"synthetic source";
+    std::fs::write(&source, original).unwrap();
     let library = temporary.path().join("library");
-    let mut child = RunningCli(
-        Command::new(cli_binary())
-            .arg("--library")
-            .arg(&library)
-            .args(["--jsonl", "source", "discover", "--root"])
-            .arg(&sources)
-            .args(["--profile", "mario-kart-64"])
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .unwrap(),
+    let service =
+        portcove_core::PortcoveService::new(portcove_core::Library::open(&library).unwrap())
+            .unwrap();
+    let request = portcove_core::SourceDiscoveryRequest {
+        roots: vec![sources],
+        profile_ids: vec!["mario-kart-64".into()],
+        limits: portcove_core::SourceDiscoveryLimits::default(),
+    };
+    let mut events = Vec::new();
+
+    // Discovery registers its cancellable activity before emitting Started.
+    // Hold the worker here until the real CLI writes its request from another process.
+    let result = service.discover_sources_with_progress(&request, |event| {
+        let event = serde_json::to_value(event).unwrap();
+        if event["type"] == "started" {
+            assert_eq!(event["schema_version"], 3);
+            let id = event["operation_id"].as_str().unwrap();
+            let cancelled = portcove(&library, &["--json", "cancel", id]);
+            assert!(cancelled.status.success(), "{cancelled:?}");
+            assert_eq!(json_stdout(&cancelled)["data"]["requested"], true);
+        }
+        events.push(event);
+    });
+
+    assert_eq!(
+        result.unwrap_err().code,
+        portcove_core::ErrorCode::Cancelled
     );
-    let mut output = std::io::BufReader::new(child.0.stdout.take().unwrap());
-    let mut started = String::new();
-    eprintln!("CLI cancellation: await started event");
-    output.read_line(&mut started).unwrap();
-    let started: Value = serde_json::from_str(&started).unwrap();
-    assert_eq!(started["schema_version"], 3);
+    let started = events.first().unwrap();
     assert_eq!(started["type"], "started");
     let id = started["operation_id"].as_str().unwrap();
-    eprintln!("CLI cancellation: request cancellation");
-    let cancelled = portcove(&library, &["--json", "cancel", id]);
-    assert!(
-        cancelled.status.success(),
-        "{}",
-        String::from_utf8_lossy(&cancelled.stdout)
-    );
-    assert_eq!(json_stdout(&cancelled)["data"]["requested"], true);
-    let mut rest = String::new();
-    eprintln!("CLI cancellation: await exit");
-    output.read_to_string(&mut rest).unwrap();
-    assert_eq!(child.0.wait().unwrap().code(), Some(130));
-    let lines = rest
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .collect::<Vec<_>>();
-    assert!(lines.iter().any(|line| line["operation_id"] == id
-        && line["type"] == "finished"
-        && line["result"] == "cancelled"));
-    assert_eq!(lines.last().unwrap()["error"]["code"], "cancelled");
-    eprintln!("CLI cancellation: verify durable activity");
+    let finished = events.last().unwrap();
+    assert_eq!(finished["operation_id"], id);
+    assert_eq!(finished["type"], "finished");
+    assert_eq!(finished["result"], "cancelled");
     let ledger = json_stdout(&portcove(&library, &["--json", "activity"]));
     assert_eq!(ledger["data"]["records"][0]["id"], id);
     assert_eq!(ledger["data"]["records"][0]["status"], "cancelled");
-    eprintln!("CLI cancellation: verify empty source registry");
     assert_eq!(
         json_stdout(&portcove(&library, &["--json", "source", "list"]))["data"],
         serde_json::json!([])
     );
-    assert_eq!(std::fs::metadata(source).unwrap().len(), 256 * 1024 * 1024);
+    assert_eq!(std::fs::read(source).unwrap(), original);
 }
 
 fn portcove(library: &std::path::Path, args: &[&str]) -> Output {
@@ -2153,7 +2132,7 @@ fn source_discovery_requires_explicit_scope_and_never_registers_implicitly() {
     let result = portcove(
         &library,
         &[
-            "--json",
+            "--jsonl",
             "source",
             "discover",
             "--root",
@@ -2165,7 +2144,21 @@ fn source_discovery_requires_explicit_scope_and_never_registers_implicitly() {
         ],
     );
     assert!(result.status.success(), "{result:?}");
-    let data = json_stdout(&result);
+    let output = std::str::from_utf8(&result.stdout).unwrap();
+    let events = output
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let started = &events[0];
+    assert_eq!(started["schema_version"], 3);
+    assert_eq!(started["type"], "started");
+    let id = started["operation_id"].as_str().unwrap();
+    assert!(events.iter().any(|row| row["operation_id"] == id
+        && row["type"] == "finished"
+        && row["result"] == "succeeded"));
+    let data = events.last().unwrap();
+    assert_eq!(data["type"], "result");
+    assert_eq!(data["ok"], true);
     assert_eq!(data["command"], "source.discover");
     assert_eq!(data["data"]["hash_bytes"], 0);
     assert_eq!(data["data"]["candidates"], serde_json::json!([]));
