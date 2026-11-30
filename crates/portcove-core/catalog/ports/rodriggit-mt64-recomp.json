@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rodriggit-mt64-recomp",
+    "name": "Mario Tennis / mt64-recomp",
+    "original_game_title": "Mario Tennis",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-tennis",
+      "evidence_urls": [
+        "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27"
+      ],
+      "source_editions": [
+        {
+          "id": "mario-tennis-nintendo-64",
+          "title": "Mario Tennis (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27"
+          ]
+        }
+      ]
+    },
+    "summary": "A native PC build for your own USA NM8E revision 0 cartridge. The published release currently contains source archives.",
+    "project_url": "https://github.com/rodriggit/mt64-recomp",
+    "issue_number": 9050,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
+        "tracking_issue": 9050,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "rodriggit-mt64-recomp",
+    "origin": {
+      "project_url": "https://github.com/rodriggit/mt64-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1425102227"
+      }
+    },
+    "decisions": []
+  }
+}

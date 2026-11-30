@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-legends-arceus-lz-a-recomp-mrwifi1143",
+    "name": "Pokémon Legends: Arceus / LZ&A Recomp",
+    "original_game_title": "Pokémon Legends: Arceus",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-legends-arceus",
+      "evidence_urls": [
+        "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-legends-arceus-nintendo-switch-1-1-1",
+          "title": "Pokémon Legends: Arceus (Nintendo Switch, 1.1.1)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20"
+          ]
+        }
+      ]
+    },
+    "summary": "The LegendsA branch of LZ&A Recomp documents a native PC port using your own Nintendo Switch game with update 1.1.1.",
+    "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+    "issue_number": 3018,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20",
+    "release_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/releases/LegendsA-v1.4.0",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "This repository releases two different games plus hotfix archives. Verify the exact Arceus package and its local input preparation before Portcove offers downloads.",
+        "tracking_issue": 3018,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pokemon-legends-arceus-lz-a-recomp-mrwifi1143",
+    "origin": {
+      "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+      "repository": {
+        "host": "gitlab.com",
+        "id": "88608822"
+      }
+    },
+    "decisions": []
+  }
+}

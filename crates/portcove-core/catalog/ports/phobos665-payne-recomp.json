@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "phobos665-payne-recomp",
+    "name": "Max Payne / payne-recomp",
+    "original_game_title": "Max Payne",
+    "original_game": {
+      "format_version": 1,
+      "id": "max-payne",
+      "evidence_urls": [
+        "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38"
+      ],
+      "source_editions": [
+        {
+          "id": "max-payne-xbox-pal",
+          "title": "Max Payne (Xbox, PAL)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38"
+          ]
+        }
+      ]
+    },
+    "summary": "Upstream documents Windows and Apple Silicon builds using your own PAL Xbox disc. Its test loaded all levels, with level completion and save loading still unverified.",
+    "project_url": "https://github.com/phobos665/payne-recomp",
+    "issue_number": 8892,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
+        "tracking_issue": 8892,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "phobos665-payne-recomp",
+    "origin": {
+      "project_url": "https://github.com/phobos665/payne-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1409273496"
+      }
+    },
+    "decisions": []
+  }
+}

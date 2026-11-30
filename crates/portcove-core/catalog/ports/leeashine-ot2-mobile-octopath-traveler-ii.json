@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "leeashine-ot2-mobile-octopath-traveler-ii",
+    "name": "Octopath Traveler II / ot2-mobile",
+    "original_game_title": "Octopath Traveler II",
+    "original_game": {
+      "format_version": 1,
+      "id": "octopath-traveler-ii",
+      "evidence_urls": [
+        "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15"
+      ],
+      "source_editions": [
+        {
+          "id": "octopath-traveler-ii-switch-1-1-1",
+          "title": "Octopath Traveler II (Nintendo Switch, 1.1.1)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15"
+          ]
+        }
+      ]
+    },
+    "summary": "Upstream reports the opening, first battle and save reload on Mac. The port requires your own Nintendo Switch copy at version 1.1.1.",
+    "project_url": "https://github.com/leeashine/ot2-mobile",
+    "issue_number": 3853,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
+        "tracking_issue": 3853,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "leeashine-ot2-mobile-octopath-traveler-ii",
+    "origin": {
+      "project_url": "https://github.com/leeashine/ot2-mobile",
+      "repository": {
+        "host": "github.com",
+        "id": "1433140773"
+      }
+    },
+    "decisions": []
+  }
+}

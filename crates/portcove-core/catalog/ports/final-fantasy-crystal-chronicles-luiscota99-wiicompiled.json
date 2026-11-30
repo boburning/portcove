@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "final-fantasy-crystal-chronicles-luiscota99-wiicompiled",
+    "name": "Final Fantasy Crystal Chronicles / WiiCompiled FFCC",
+    "original_game_title": "Final Fantasy Crystal Chronicles",
+    "original_game": {
+      "format_version": 1,
+      "id": "final-fantasy-crystal-chronicles",
+      "evidence_urls": [
+        "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26"
+      ],
+      "source_editions": [
+        {
+          "id": "final-fantasy-crystal-chronicles-gamecube-pal-gccp01",
+          "title": "Final Fantasy Crystal Chronicles (GameCube, PAL GCCP01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26"
+          ]
+        }
+      ]
+    },
+    "summary": "This WiiCompiled branch uses your own PAL GameCube disc. Upstream shows character creation and dungeon combat. The current release contains demonstration media.",
+    "project_url": "https://github.com/luiscota99/Wiicompiled",
+    "issue_number": 8749,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
+        "tracking_issue": 8749,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "final-fantasy-crystal-chronicles-luiscota99-wiicompiled",
+    "origin": {
+      "project_url": "https://github.com/luiscota99/Wiicompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1376215045"
+      }
+    },
+    "decisions": []
+  }
+}

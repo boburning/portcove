@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "animal-crossing-chrissotraidis-bellpad",
+    "name": "Animal Crossing / BellPad",
+    "original_game_title": "Animal Crossing",
+    "original_game": {
+      "format_version": 1,
+      "id": "animal-crossing",
+      "evidence_urls": [
+        "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130"
+      ],
+      "source_editions": [
+        {
+          "id": "animal-crossing-nintendo-gamecube-usa-rev0",
+          "title": "Animal Crossing (GameCube, USA GAFE01 revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130"
+          ]
+        }
+      ]
+    },
+    "summary": "BellPad builds for Apple devices using your own US revision 0 GameCube disc. The release contains a build recipe and checksums.",
+    "project_url": "https://github.com/chrissotraidis/bellpad",
+    "issue_number": 8756,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
+        "tracking_issue": 8756,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "animal-crossing-chrissotraidis-bellpad",
+    "origin": {
+      "project_url": "https://github.com/chrissotraidis/bellpad",
+      "repository": {
+        "host": "github.com",
+        "id": "1321475885"
+      }
+    },
+    "decisions": []
+  }
+}
