@@ -11,6 +11,7 @@ import {
   parseCatalogSource,
 } from "./catalog-authoring.mts";
 import { errorMessage } from "./runtime-values.mts";
+import { factsTableName } from "./catalog-generated-registration.mts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const catalogCoherenceInputs = [
@@ -23,6 +24,8 @@ export const catalogCoherenceInputs = [
 export const catalogPortSourcePrefix = "crates/portcove-core/catalog/ports/";
 /** Optional reviewed input the generator reads when present. */
 export const catalogModEcosystemInput = `crates/portcove-core/catalog/${modEcosystemRegistryName}`;
+/** Optional generated facts the generator reads to register listing-only ports. */
+export const catalogPackageFactsInput = `crates/portcove-core/catalog/${factsTableName}`;
 /** Every committed file that `generate-catalog.mts` writes; none is an authoring source. */
 export const generatedCatalogAggregates = [
   "crates/portcove-core/catalog/catalog.json",
@@ -106,6 +109,7 @@ export function checkStagedCatalog(cwd = root) {
       (file) =>
         catalogCoherenceInputs.includes(file) ||
         file === catalogModEcosystemInput ||
+        file === catalogPackageFactsInput ||
         file.startsWith(catalogPortSourcePrefix),
     )
   )
@@ -119,6 +123,7 @@ export function checkStagedCatalog(cwd = root) {
       "--",
       ...catalogCoherenceInputs,
       catalogModEcosystemInput,
+      catalogPackageFactsInput,
       catalogPortSourcePrefix,
     );
   const before = snapshot();
@@ -189,10 +194,12 @@ export function checkStagedCatalog(cwd = root) {
     });
   const ecosystemBlob = blobs.get(catalogModEcosystemInput);
   const ecosystems = ecosystemBlob === undefined ? undefined : contents.get(ecosystemBlob);
+  const factsBlob = blobs.get(catalogPackageFactsInput);
+  const facts = factsBlob === undefined ? undefined : contents.get(factsBlob);
   const assembled = assembleCatalogRecords(
     parseCatalogSource(shared),
     records,
-    undefined,
+    facts === undefined ? undefined : parseCatalogSource(facts),
     ecosystems === undefined ? undefined : checkModEcosystemRegistry(JSON.parse(ecosystems)),
   );
   if (serializeCurrentCatalog(assembled.catalog) !== embedded)
@@ -203,8 +210,11 @@ export function checkStagedCatalog(cwd = root) {
     throw new Error(
       "Indexed listing projection is stale; generate and stage matching listing bytes",
     );
+  // As in generate-catalog.mts: generated registrations are reviewed through
+  // their own gate, not the independent compatibility fixture.
+  const generated = new Set(assembled.generation.enrollments.map(({ port_id }) => port_id));
   const compatibility = reviewCompatibilityFixture(
-    current,
+    { ...current, ports: current.ports.filter(({ id }) => !generated.has(id)) },
     JSON.parse(legacy),
     Buffer.from(additions),
   );
