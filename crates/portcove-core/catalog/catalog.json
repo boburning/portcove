@@ -43066,7 +43066,16 @@
           "evidence_urls": [
             "https://github.com/PlasticCog/720_Degrees-PC_Port"
           ],
-          "source_editions": []
+          "source_editions": [
+            {
+              "evidence_urls": [
+                "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12"
+              ],
+              "system": "arcade",
+              "title": "720 Degrees (arcade, revision 4)",
+              "id": "720-degrees-arcade-revision-4"
+            }
+          ]
         },
         "manual_setup": {
           "steps": [
