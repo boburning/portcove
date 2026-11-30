@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "unreal-gold",
       "evidence_urls": ["https://github.com/dpjudas/SurrealEngine"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "unreal-gold-original-installation",
+          "title": "Unreal Gold (original installation)",
+          "evidence_urls": [
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L5-L15",
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/README.md#L30-L45"
+          ]
+        }
+      ]
     },
     "original_game_title": "Unreal Gold"
   }

@@ -4,14 +4,39 @@
     "id": "qwarks-awakening-full-frontal-assault",
     "project_url": "https://github.com/undecuple/qwarks-awakening",
     "name": "Ratchet & Clank: Full Frontal Assault (PS3) / Qwark's Awakening",
-    "summary": "Qwark's Awakening: Ratchet & Clank (PS3) // Unofficial PC Port (static recompilation). Early work: in our tests Tools of Destruction plays its first levels; not playable yet.",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
     "issue_number": 8863,
     "listed_at": "2026-11-28",
     "original_game": {
       "format_version": 1,
       "id": "ratchet-and-clank-full-frontal-assault",
       "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bcus98380-update-1-05",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, US, BCUS98380, update 1.05)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bces01594-update-1-05",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, Europe, BCES01594, update 1.05)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-full-frontal-assault-playstation-3-bces01626-update-1-05",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Full Frontal Assault (PlayStation 3, Europe, BCES01626, update 1.05)"
+        }
+      ]
     },
     "original_game_title": "Ratchet & Clank: Full Frontal Assault",
     "artwork": {

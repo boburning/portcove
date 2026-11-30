@@ -4,14 +4,31 @@
     "id": "need-for-speed-high-stakes-opennfs",
     "project_url": "https://github.com/OpenNFS/OpenNFS",
     "name": "Need for Speed: High Stakes / OpenNFS (OpenNFS)",
-    "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+    "summary": "OpenNFS reads some assets from the documented original game data. Its parser and gameplay are still in development.",
     "issue_number": 6860,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "need-for-speed-high-stakes",
       "evidence_urls": ["https://github.com/OpenNFS/OpenNFS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "pc",
+          "title": "Need for Speed: High Stakes (PC game data)",
+          "id": "need-for-speed-high-stakes-pc"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "playstation",
+          "title": "Need for Speed High Stakes PS1 (PlayStation)",
+          "id": "need-for-speed-high-stakes-playstation"
+        }
+      ]
     },
     "original_game_title": "Need for Speed: High Stakes"
   }
