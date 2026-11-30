@@ -501,7 +501,9 @@ pub(crate) mod fault {
     }
 
     /// The process-kill harness variable: the test child aborts at the named
-    /// step, as a kill would, without unwinding or closing the library.
+    /// step, as a kill would, without unwinding or closing the library. Every
+    /// in-process listing test passes these points too, so a shell that sets
+    /// it aborts the whole test binary; the parent sets it only for its child.
     #[cfg(test)]
     pub(crate) const ABORT_AT: &str = "PORTCOVE_TEST_LISTING_ABORT_AT";
 

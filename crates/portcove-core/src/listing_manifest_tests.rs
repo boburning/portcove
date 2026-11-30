@@ -1169,25 +1169,55 @@ async fn process_kill_refresh_child() {
         .unwrap();
 }
 
-/// Run the child refresh, aborting at `step` when one is named.
+/// Run the child refresh, aborting at `step` when one is named. Its output is
+/// kept in a log beside the library as evidence for a failed assertion.
 fn refresh_in_child(
     library: &std::path::Path,
     served: &Served,
     root: &std::path::Path,
     step: Option<fault::Step>,
-) -> std::process::ExitStatus {
-    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+) -> (std::process::ExitStatus, std::path::PathBuf) {
+    let label = step.map_or_else(
+        || "recover".to_owned(),
+        |step| step.name().replace(':', "-"),
+    );
+    let log = root.with_file_name(format!("child-{label}.log"));
+    let output = fs::File::create(&log).unwrap();
+    // The reviewed policy starts from a cleared environment, so a developer's
+    // shell cannot name an abort step for the recovery run.
+    let mut command = crate::ChildProcessPolicy::native_command(
+        crate::ChildProcessClass::HostTool,
+        std::env::current_exe().unwrap(),
+    )
+    .unwrap();
     command
         .args(["--exact", KILL_CHILD, "--ignored", "--nocapture"])
         .env(KILL_LIBRARY, library)
         .env(KILL_ROOT, root)
         .env(KILL_METADATA, served.fixture.metadata_url().as_str())
         .env(KILL_TARGETS, served.fixture.targets_url().as_str())
-        .env_remove(fault::ABORT_AT);
+        .env_remove(fault::ABORT_AT)
+        .stdin(std::process::Stdio::null())
+        .stdout(output.try_clone().unwrap())
+        .stderr(output);
     if let Some(step) = step {
         command.env(fault::ABORT_AT, step.name());
     }
-    command.status().unwrap()
+    (command.status().unwrap(), log)
+}
+
+/// Whether the child ended by `std::process::abort`, not a panic or an error.
+fn aborted(status: std::process::ExitStatus) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt as _;
+        status.signal() == Some(libc::SIGABRT)
+    }
+    #[cfg(windows)]
+    {
+        // Rust's abort is `__fastfail`: STATUS_STACK_BUFFER_OVERRUN.
+        status.code() == Some(0xC000_0409_u32 as i32)
+    }
 }
 
 /// T-INT by process kill: a process killed at each step leaves no mixed
@@ -1222,24 +1252,41 @@ async fn a_process_killed_at_each_step_leaves_one_whole_generation() {
         served.publish_encoded(&next).await;
         let before = snapshot(&library);
 
-        let killed = refresh_in_child(&library_path, &served, &root_path, Some(step));
-        assert!(!killed.success(), "{step:?} was not killed: {killed:?}");
+        let (killed, log) = refresh_in_child(&library_path, &served, &root_path, Some(step));
+        assert!(
+            aborted(killed),
+            "{step:?} was not killed at its step: {killed:?}; see {log:?}"
+        );
         // A new handle reads what the killed process left on disk.
         let reopened = Library::open(&library_path).unwrap();
         let after = snapshot(&reopened);
         let (catalog, _) = reopened.load_catalog().unwrap();
         if step == fault::Step::Adopted {
-            // Killed after the commit: the whole new generation, nothing mixed.
+            // Killed after the commit: the whole new generation, nothing
+            // mixed, with its floor advanced in the same transaction.
             assert_eq!(after.status_revision, Some(revision), "{step:?}");
             assert_eq!(
                 after.selection.as_ref().map(|(_, revision)| *revision),
-                Some(revision as i64)
+                Some(revision as i64),
+                "{step:?}"
             );
-            assert!(catalog.listing(&added).is_ok(), "{step:?}");
+            assert_ne!(after.replay_floor, before.replay_floor, "{step:?}");
+            for row in &listings {
+                assert_eq!(
+                    catalog.listing(row["id"].as_str().unwrap()).unwrap().name,
+                    row["name"].as_str().unwrap(),
+                    "{step:?}"
+                );
+            }
         } else {
             // Killed before the commit: the previous generation, whole.
             assert_eq!(after, before, "{step:?}");
             assert!(catalog.listing(&added).is_err(), "{step:?}");
+            if matches!(step, fault::Step::Staged(_)) {
+                // The kill landed after staging: staged rows exist, yet no
+                // listing, selection, floor or active object changed.
+                assert!(staged(&reopened) >= 1, "{step:?}");
+            }
         }
         assert_eq!(
             listings
@@ -1251,8 +1298,8 @@ async fn a_process_killed_at_each_step_leaves_one_whole_generation() {
         );
 
         // The next process adopts, or finds the generation already adopted.
-        let recovered = refresh_in_child(&library_path, &served, &root_path, None);
-        assert!(recovered.success(), "{step:?}: {recovered:?}");
+        let (recovered, log) = refresh_in_child(&library_path, &served, &root_path, None);
+        assert!(recovered.success(), "{step:?}: {recovered:?}; see {log:?}");
         let reopened = Library::open(&library_path).unwrap();
         assert_eq!(
             reopened.listing_delivery_status().unwrap().revision,
