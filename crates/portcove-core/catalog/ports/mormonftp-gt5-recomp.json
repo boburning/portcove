@@ -50,6 +50,30 @@
             "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L37-L38",
             "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L558"
           ]
+        },
+        {
+          "id": "gran-turismo-5-playstation-3-bcas20108-update-2-01",
+          "title": "Gran Turismo 5 (PlayStation 3, Asia BCAS20108, update 2.01)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L559"
+          ]
+        },
+        {
+          "id": "gran-turismo-5-playstation-3-bcus98114-update-2-17",
+          "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, update 2.17)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L560"
+          ]
+        },
+        {
+          "id": "gran-turismo-5-playstation-3-bces00569-update-2-17",
+          "title": "Gran Turismo 5 (PlayStation 3, Europe BCES00569, update 2.17)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/MormonFTP-hub/gt5-recomp/blob/d0b30478507788011f728aa7150fac3bca7b1e37/README.md#L551-L561"
+          ]
         }
       ]
     },
