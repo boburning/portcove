@@ -1042,7 +1042,7 @@ fn catalog_trust_commands_require_review_and_preserve_embedded_offline_use() {
     assert_eq!(doctor["data"]["catalog_provenance"]["origin"], "embedded");
 }
 #[test]
-fn cancellation_from_the_cli_stops_discovery_with_a_durable_cancelled_result() {
+fn cancellation_from_another_cli_stops_discovery_with_a_durable_cancelled_result() {
     let temporary = tempfile::tempdir().unwrap();
     let sources = temporary.path().join("sources");
     std::fs::create_dir(&sources).unwrap();
