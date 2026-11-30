@@ -4,7 +4,7 @@
     "id": "linkzenic-2ship2harkinian-android",
     "name": "2 Ship 2 Harkinian / 2 Ship 2 Harkinian [Android] (linkzenic)",
     "summary": "Explore 2 Ship 2 Harkinian / 2 Ship 2 Harkinian [Android] (linkzenic) and follow the upstream project for requirements, downloads and setup.",
-    "project_url": "https://github.com/linkzenic/2ship2harkinian-Android",
+    "project_url": "https://github.com/linkzenic/2ship2harkinian-Ports",
     "issue_number": 1787,
     "listed_at": "2026-10-23",
     "platforms": [],
@@ -63,5 +63,64 @@
       ]
     },
     "original_game_title": "The Legend of Zelda: Majora's Mask"
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-majoras-mask",
+    "origin": {
+      "project_url": "https://github.com/linkzenic/2ship2harkinian-Android",
+      "repository": {
+        "host": "github.com",
+        "id": "1247229859"
+      }
+    },
+    "decisions": [
+      {
+        "from": {
+          "project_url": "https://github.com/linkzenic/2ship2harkinian-Android",
+          "repository": {
+            "host": "github.com",
+            "id": "1247229859"
+          }
+        },
+        "to": {
+          "project_url": "https://github.com/linkzenic/2ship2harkinian-Ports",
+          "repository": {
+            "host": "github.com",
+            "id": "1247229859"
+          }
+        },
+        "relationship": "relocation",
+        "outcome": "accepted",
+        "rationale": "Both locations resolve to the same repository. The destination retains the reviewed Android release and exact APK.",
+        "evidence": [
+          {
+            "kind": "supporting",
+            "reference": "https://api.github.com/repositories/1247229859",
+            "note": "GitHub reports repository 1247229859 under its current Ports path."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/boburning/portcove/blob/dc20c28c830caedb76f0ab6599a106287d64d30f/docs/qualification/android-setup-guidance-observations-2026-10-25.json",
+            "note": "The retained Android-path observation binds the same repository and APK asset 667852669 and digest."
+          },
+          {
+            "kind": "supporting",
+            "reference": "https://github.com/linkzenic/2ship2harkinian-Ports/releases/tag/v5.0.1-android.3",
+            "note": "Release 421423207 retains asset 667852669, size 36675891, and the reviewed SHA-256."
+          },
+          {
+            "kind": "context",
+            "reference": "https://github.com/boburning/portcove/actions/runs/46400878757/artifacts/15370879832",
+            "note": "The ordinary observer reports the authored Android path as stale."
+          }
+        ],
+        "reconsider_when": "Reassess if either name resolves to another repository ID or the retained Android release or asset identity changes.",
+        "review": {
+          "reference": "https://github.com/boburning/portcove/issues/1787",
+          "decision_sha256": "cafad2fa93665f998f440d1458d0800219c3bde8939d93e78237d8c1391c4cb7"
+        }
+      }
+    ]
   }
 }

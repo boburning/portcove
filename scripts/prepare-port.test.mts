@@ -38,6 +38,7 @@ import {
 } from "./prepare-port.mts";
 import { checkedAuthoredPort, readCatalogSource } from "./catalog-authoring.mts";
 import { observationHash } from "./upstream-observer.mts";
+import { lineageDecisionDigest } from "./upstream-lineage.mts";
 import { encodeCompactListing } from "./listing-directory-carrier.mts";
 import { isRecord } from "./runtime-values.mts";
 import { createIgdbInspector } from "./inspect-igdb-artwork.mts";
@@ -2730,6 +2731,103 @@ void test("shared cover proposals bind exact authored scope to the signed donor"
   } finally {
     context.mock.restoreAll();
     syncBuiltinESMExports();
+    f.clean();
+  }
+});
+
+void test("a verified listing relocation retains its accepted cover", async () => {
+  const f = fixture();
+  try {
+    const source = copiedCatalog(join(f.root, "source"));
+    const renamed = "https://github.com/example/renamed-fixture";
+    const artwork = {
+      game_id: 70,
+      cover_id: 71,
+      image_id: "relocationfixture",
+      image_sha256: "a".repeat(64),
+      game_slug: "relocation-fixture",
+      match_kind: "underlying-game",
+    };
+    const previous = {
+      format_version: 1,
+      listing: {
+        id: "relocation-fixture",
+        issue_number: 9000001787,
+        name: "Selected port",
+        summary: "Selected fixture.",
+        project_url: project,
+        original_game_title: "Selected original",
+        artwork,
+      },
+    };
+    writeFileSync(join(source, "ports", "relocation-fixture.json"), JSON.stringify(previous));
+    const repository = { host: "github.com", id: "123" };
+    const from = { project_url: project, repository };
+    const to = { project_url: renamed, repository };
+    const lineage = { format_version: 1, target_key: "selected-original", origin: from };
+    const decision = {
+      from,
+      to,
+      relationship: "relocation" as const,
+      outcome: "accepted" as const,
+      rationale: "The public repository retains its immutable identity.",
+      evidence: [
+        { kind: "supporting" as const, reference: renamed, note: "Verified repository ID." },
+      ],
+      reconsider_when: "Reassess if the repository ID changes.",
+    };
+    const record = {
+      ...previous,
+      listing: { ...previous.listing, project_url: renamed },
+      upstream_lineage: {
+        ...lineage,
+        decisions: [
+          {
+            ...decision,
+            review: {
+              reference: "https://example.com/relocation-review",
+              decision_sha256: lineageDecisionDigest(previous, lineage, decision),
+            },
+          },
+        ],
+      },
+    };
+    const facts = (id: number) => ({
+      fetcher: f.fetcher(() =>
+        json({ ...metadata, id, full_name: "example/renamed-fixture", private: false }),
+      ),
+    });
+    const options = {
+      catalogRoot: source,
+      outputDirectory: join(f.root, "renamed"),
+      record,
+      facts: facts(123),
+      artwork: { inspectGame: () => [] },
+    };
+    const { report } = await preparePort(options);
+    const accepted = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[0]!.path, "utf8")),
+    );
+    assert.deepEqual(accepted.listing.artwork, artwork);
+    assert.equal(accepted.listing.project_url, renamed);
+    assert.equal(report.operational_changed, false);
+    await assert.rejects(
+      preparePort({ ...options, outputDirectory: join(f.root, "recycled"), facts: facts(456) }),
+      /repository identit/iu,
+    );
+    const { report: changedGame } = await preparePort({
+      ...options,
+      outputDirectory: join(f.root, "changed-game"),
+      record: {
+        ...record,
+        listing: { ...record.listing, original_game_title: "Another original" },
+      },
+    });
+    const changed = checkedAuthoredPort(
+      JSON.parse(readFileSync(changedGame.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(changed.listing.artwork, undefined);
+  } finally {
     f.clean();
   }
 });
