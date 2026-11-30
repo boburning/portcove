@@ -546,7 +546,10 @@ export function publishedAt(site: string | null) {
 }
 
 /** A scheduled game-media receipt completed after the prior publication was
- * planned, so that publication could not have consumed it. */
+ * planned, so that publication could not have consumed it. The converse does
+ * not hold: a receipt that completed earlier may still have been unread (it
+ * finished during that run, or its read failed); it then waits for the
+ * renewal, as before. */
 export function scheduledMediaPending(published: number | null, completed: number | null) {
   return published !== null && completed !== null && completed > published;
 }

@@ -4,8 +4,10 @@
 # `gh-pages/catalog/`, which installed clients verify against the compiled root.
 #
 # - A green `CI` push run on `main` publishes when the bundle or generated browse
-#   inputs differ, or its timestamp expires within 12 hours; nothing is built
-#   otherwise. Every trigger publishes the newest CI-green `main` commit.
+#   inputs differ, its timestamp expires within 12 hours, or the newest scheduled
+#   artwork run retained a game-media receipt after the prior publication was
+#   planned; nothing is built otherwise. Every trigger publishes the newest
+#   CI-green `main` commit.
 # - The schedule renews the 1-day timestamp and 7-day roles twice a day from the
 #   newest CI-green `main` commit. A manual run does the same.
 # - `catalog-publish-after-observation.yml` dispatches this workflow with
@@ -220,7 +222,13 @@ jobs:
           due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours "$hours")
           # A scheduled game-media receipt newer than the prior publication is a
           # publish input too, so new artwork does not wait for the renewal.
-          media=$(node scripts/catalog-publish.mts media-pending --prior "$PRIOR")
+          # Source skew (#1422): the selected CI-green source may predate the
+          # subcommand; then the input is absent, as before. A present
+          # subcommand still fails the step on a malformed prior timestamp.
+          media=false
+          if grep -qF 'command === "media-pending"' scripts/catalog-publish.mts; then
+            media=$(node scripts/catalog-publish.mts media-pending --prior "$PRIOR")
+          fi
           if [ "$conditional" = true ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ] && [ "$media" = false ]; then
             echo "The published catalog already serves this bundle."; echo "publish=false" >> "$GITHUB_OUTPUT"
           else
