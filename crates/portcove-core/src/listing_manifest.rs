@@ -553,20 +553,20 @@ pub(super) async fn acquire(
     let connection = library.connection().map_err(storage_failure)?;
     collect_unplanned(&connection, &named.keys().copied().collect()).map_err(storage_failure)?;
     let mut stored = cached(&connection, &digests).map_err(storage_failure)?;
-    let missing: Vec<(&str, usize)> = named
+    // Owned items: a stream closure over borrowed parameters is not general
+    // enough for the Send bound the Desktop command wrapper requires.
+    let missing: Vec<(String, usize)> = named
         .iter()
         .filter(|(sha256, _)| !stored.contains_key(**sha256))
-        .map(|(sha256, object)| (*sha256, object.length()))
+        .map(|(sha256, object)| ((*sha256).to_owned(), object.length()))
         .collect();
     let planned: u64 = missing.iter().map(|(_, length)| *length as u64).sum();
     let deadline = tokio::time::Instant::now() + (limits.deadline)(planned);
     let mut decoded: BTreeMap<String, Decoded> = BTreeMap::new();
     let mut fetches = stream::iter(missing)
-        .map(|(sha256, length)| async move {
-            (
-                sha256,
-                fetch_object(source, sha256, length, limits.request).await,
-            )
+        .map(|(sha256, length): (String, usize)| async move {
+            let fetched = fetch_object(source, &sha256, length, limits.request).await;
+            (sha256, fetched)
         })
         .buffer_unordered(limits.concurrency.max(1));
     let mut staged = 0usize;
@@ -589,13 +589,13 @@ pub(super) async fn acquire(
         };
         let Some((sha256, bytes)) = next else { break };
         let bytes = bytes?;
-        let object = named[sha256];
+        let object = named[sha256.as_str()];
         let records = decode(object, &bytes)?;
-        stage(&connection, sha256, &bytes, decoded_digest(object)).map_err(storage_failure)?;
+        stage(&connection, &sha256, &bytes, decoded_digest(object)).map_err(storage_failure)?;
         staged += 1;
         fault::check(fault::Step::Staged(staged))?;
-        decoded.insert(sha256.to_owned(), records);
-        stored.insert(sha256.to_owned(), bytes);
+        decoded.insert(sha256.clone(), records);
+        stored.insert(sha256, bytes);
     }
     drop(fetches);
     fault::check(fault::Step::Fetched)?;
