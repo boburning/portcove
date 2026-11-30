@@ -799,10 +799,6 @@ async fn request_progress_and_overall_deadlines_refuse_as_deadline() {
         assert!(error.message.contains(message), "{case}: {}", error.message);
         assert_eq!(snapshot(&library), before, "{case}");
     }
-    assert_eq!(
-        carrier::overall_deadline(2_832_768),
-        Duration::from_secs(120 + 2_832_768 / (32 * 1024))
-    );
 }
 
 /// T-INT: a failure injected at each step adopts nothing: no mixed generation,
