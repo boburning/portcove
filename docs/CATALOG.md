@@ -6716,6 +6716,10 @@ cursor with the new history. For earlier runs it can use the exact legacy
 cache key or recover a first-attempt delivery handoff bound to the committed
 facts. If the latest accepted checkpoint cannot be authenticated, recover
 that pair before retrying.
+After an interrupted derivation or delivery, let the schedule start a fresh
+run or use the existing dispatch. A rerun of the earlier attempt cannot
+derive or persist worker progress because an intervening run may have moved
+the cursor without changing the committed facts.
 Review the held run's batch artifact and delta. When the version change is
 the only stop and the batch passed its other checks, the stop issue records
 the transition and the prior run that it applies to. An authorized person

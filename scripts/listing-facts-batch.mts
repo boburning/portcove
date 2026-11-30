@@ -3715,48 +3715,38 @@ async function restoreWorkerCheckpoint(
     throw new Error("Reading accepted worker checkpoints requires the workflow token.");
   const route = `https://api.github.com/repos/${repo}/actions`;
   const current = await githubJson(`${route}/runs/${runId}`, credential);
-  const runs = await githubJson(
-    `${route}/workflows/listing-facts-batch.yml/runs?per_page=30`,
-    credential,
-  );
   if (
     !retainedInspectionRun(current, repo) ||
     !isRecord(current) ||
     current.head_sha !== base ||
     String(current.id) !== runId ||
     current.run_attempt !== attempt ||
-    typeof current.run_number !== "number" ||
-    !Number.isSafeInteger(current.run_number) ||
-    !isRecord(runs) ||
-    !Array.isArray(runs.workflow_runs)
+    typeof current.workflow_id !== "number" ||
+    typeof current.updated_at !== "string"
   )
     throw new Error("The listing worker cannot authenticate its checkpoint run inventory.");
-  const byNumber = new Map<number, Record<string, unknown>>();
-  for (const run of runs.workflow_runs as unknown[]) {
-    if (
-      !isRecord(run) ||
-      typeof run.run_number !== "number" ||
-      !Number.isSafeInteger(run.run_number) ||
-      byNumber.has(run.run_number)
-    )
-      throw new Error("The listing worker run inventory has missing or duplicate identities.");
-    byNumber.set(run.run_number, run);
-  }
+  const workflow = current.workflow_id;
+  const readPage = (page: number) =>
+    githubJson(`${route}/workflows/${workflow}/runs?per_page=100&page=${page}`, credential);
   const provenance = currentFacts(base).provenance;
-  for (let number = current.run_number; number > Math.max(0, current.run_number - 30); number--) {
-    const run = number === current.run_number ? current : byNumber.get(number);
-    if (!run)
-      throw new Error(`Listing worker run ${number} is missing from the checkpoint inventory.`);
+  for await (const run of completedWorkerRuns(workflow, readPage)) {
     if (!retainedInspectionRun(run, repo)) continue;
-    if (number !== current.run_number && run.status !== "completed")
-      throw new Error(`Listing worker run ${number} has not completed.`);
-    const lastAttempt = Number(run.run_attempt) - Number(number === current.run_number);
+    if (
+      String(run.id) === runId ||
+      (current.status === "completed" && String(run.updated_at) > current.updated_at)
+    )
+      continue;
+    const lastAttempt = Number(run.run_attempt);
     if (lastAttempt > 5)
-      throw new Error(`Listing worker run ${number} exceeded the attempt inventory.`);
+      throw new Error(`Listing worker run ${String(run.id)} exceeded the attempt inventory.`);
     for (let previousAttempt = lastAttempt; previousAttempt > 0; previousAttempt--) {
       const priorRunId = String(run.id);
       const kind = await workerCheckpointAttempt(repo, priorRunId, previousAttempt, credential);
       if (!kind) continue;
+      if (lastAttempt !== 1)
+        throw new Error(
+          `Retried run ${priorRunId} has an accepted checkpoint that needs explicit recovery.`,
+        );
       const exactCache =
         kind !== "accepted" &&
         cacheKey === `listing-facts-batch-v2-${priorRunId}-${previousAttempt}`;
@@ -3805,9 +3795,47 @@ async function restoreWorkerCheckpoint(
       return name;
     }
   }
-  if (current.run_number > 30)
-    throw new Error("The listing worker checkpoint is outside the bounded run inventory.");
   return undefined;
+}
+
+export async function* completedWorkerRuns(
+  workflow: number,
+  readPage: (page: number) => Promise<unknown>,
+) {
+  let previousNumber: number | undefined;
+  for (let page = 1; ; page++) {
+    const response = await readPage(page);
+    if (
+      !isRecord(response) ||
+      !Array.isArray(response.workflow_runs) ||
+      typeof response.total_count !== "number" ||
+      !Number.isSafeInteger(response.total_count)
+    )
+      throw new Error("The listing worker run inventory is unreadable.");
+    const complete: { updated: string; run: Record<string, unknown> }[] = [];
+    for (const run of response.workflow_runs as unknown[]) {
+      if (
+        !isRecord(run) ||
+        run.workflow_id !== workflow ||
+        typeof run.run_number !== "number" ||
+        !Number.isSafeInteger(run.run_number) ||
+        (previousNumber !== undefined && run.run_number !== previousNumber - 1)
+      )
+        throw new Error("The listing worker run inventory has missing or duplicate identities.");
+      previousNumber = run.run_number;
+      if (run.status !== "completed") continue;
+      if (typeof run.updated_at !== "string" || !Number.isFinite(Date.parse(run.updated_at)))
+        throw new Error(`Listing worker run ${run.run_number} has no completion time.`);
+      complete.push({ updated: run.updated_at, run });
+    }
+    complete.sort((first, second) => second.updated.localeCompare(first.updated));
+    for (const { run } of complete) yield run;
+    if (previousNumber === 1 || response.total_count === 0) return;
+    if (response.workflow_runs.length !== 100)
+      throw new Error(
+        "The listing worker run inventory ended before the earlier runs were accounted for.",
+      );
+  }
 }
 
 async function requireWorkerHistory(
@@ -3919,6 +3947,8 @@ async function main(argv: string[]): Promise<string> {
         throw new Error(
           "worker-state-check needs --state, --history, --base, --run-id and --run-attempt.",
         );
+      if (attempt !== 1)
+        throw new Error("Start a fresh listing worker run after a failed or interrupted attempt.");
       if (!existsSync(option.state) && !existsSync(option.history)) {
         const restored = await restoreWorkerCheckpoint(
           option.base,

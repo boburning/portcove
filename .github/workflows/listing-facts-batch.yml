@@ -374,6 +374,7 @@ jobs:
   prepare:
     needs: gate
     if: >-
+      github.run_attempt == 1 &&
       needs.gate.outputs.blocked == 'false' &&
       (needs.gate.outputs.pr_state == 'none' ||
       (github.event_name == 'workflow_dispatch' && inputs.dry_run))
@@ -846,7 +847,7 @@ jobs:
 
   decide:
     needs: [prepare, inspect, combine, reproduce]
-    if: ${{ !cancelled() && needs.prepare.result != 'skipped' }}
+    if: ${{ !cancelled() && github.run_attempt == 1 && needs.prepare.result != 'skipped' }}
     runs-on: ubuntu-latest
     # The sum of its steps' budgets.
     timeout-minutes: 120
@@ -1188,6 +1189,7 @@ jobs:
   deliver:
     needs: decide
     if: >-
+      github.run_attempt == 1 &&
       vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true' &&
       !(github.event_name == 'workflow_dispatch' && inputs.dry_run) &&
       needs.decide.outputs.ready == 'true'

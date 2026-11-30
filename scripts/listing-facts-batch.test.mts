@@ -52,6 +52,7 @@ import {
 } from "./listing-package-facts.mts";
 import {
   acceptedWorkerCheckpoint,
+  completedWorkerRuns,
   authoredSourceProblem,
   batchAllowlist,
   batchBranchPrefix,
@@ -2759,13 +2760,23 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   const deliverSteps = workflow.jobs.deliver!.steps;
   const opened = deliverSteps.findIndex((step) => /open-pull-request/u.test(step.run ?? ""));
   const saved = deliverSteps.findIndex((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
   assert.ok(
     opened >= 0 && saved > opened,
     "deliver saves the state after opening the pull request",
   );
-  assert.match(String((save as { if?: string }).if), /steps\.ready\.outputs\.ready != 'true'/u);
+  assert.ok(
+    checkpoints.some((step) =>
+      /steps\.ready\.outputs\.ready != 'true'/u.test(String((step as { if?: string }).if)),
+    ),
+  );
+  const prepareSteps = workflow.jobs.prepare!.steps;
+  const restored = prepareSteps.findIndex((step) => /worker-state-check/u.test(step.run ?? ""));
+  const build = prepareSteps.findIndex((step) => /cargo build/u.test(step.run ?? ""));
+  assert.ok(restored >= 0 && build > restored);
+  for (const job of ["prepare", "decide", "deliver"])
+    assert.match(workflow.jobs[job]!.if!, /github\.run_attempt == 1/u, job);
   // The delivered patch is the one this run recorded, and the outputs
   // record is retained for the pull-request check (F5).
   assert.match(text, /outputs-check --revision "\$commit" \\\n\s*--record/u);
@@ -4508,6 +4519,29 @@ void test("worker checkpoint recovery distinguishes committed proposals from han
       ]),
     /conflicting accepted checkpoints/u,
   );
+});
+
+void test("worker recovery checks later completions and paginates past gate-only runs", async () => {
+  const run = (number: number, status: string, second: number) => ({
+    workflow_id: 7,
+    run_number: number,
+    status,
+    updated_at: `2026-11-30T19:00:${String(second).padStart(2, "0")}Z`,
+  });
+  const first = Array.from({ length: 100 }, (_, offset) => run(103 - offset, "queued", 0));
+  first[0] = run(103, "completed", 15);
+  first[1] = run(102, "completed", 20);
+  const second = [run(3, "completed", 9), run(2, "completed", 8), run(1, "completed", 7)];
+  const inventory = (remaining: typeof second) => (page: number) =>
+    Promise.resolve({ total_count: 103, workflow_runs: page === 1 ? first : remaining });
+  const collect = async (remaining: typeof second) => {
+    const runs = [];
+    for await (const completed of completedWorkerRuns(7, inventory(remaining)))
+      runs.push(completed.run_number);
+    return runs;
+  };
+  assert.deepEqual(await collect(second), [102, 103, 3, 2, 1]);
+  await assert.rejects(collect(second.slice(1)), /missing or duplicate identities/u);
 });
 
 void test("repeat refusals wait behind other entries, and an unbuilt withheld batch is its own stop (#1422 2)", () => {
