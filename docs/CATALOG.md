@@ -3757,6 +3757,25 @@ restore, removal preservation and interrupted recovery, level 5. Fewer steps, or
 record without the list, supply no setup evidence. `method` prose never sets a
 level, and launch coverage is never gameplay.
 
+To plan re-qualification (#9649), refresh and export the authenticated listing
+directory with a client (`portcove --json catalog listings > LISTINGS.json` after
+`catalog listing-refresh`), then run
+`node scripts/requalification-targets.mts --listings LISTINGS.json [--catalog CATALOG.json] [--platform PLATFORM] [--json]`
+(defaults: this repository's `catalog.json` and `windows-x86-64`). It lists every
+group of two or more managed ports of one game edition on the platform;
+user-prepared ports have no observed upstream release and are left out, so a
+managed port whose only rival is user-prepared is not listed. For each port it
+takes the candidate release on the default channel (`stable` when listed,
+otherwise the first channel: the newest prerelease for a beta-only port) and
+reports `current` when passed lifecycle records on that release combine to
+install, verify and launch, as recommendations require; `stale` when only another
+release has that; `never` when none does; `unobserved` when the listing has no
+release on that channel; and `unknown` with a reason for rolling tags and several
+tag streams, whose candidate a tag cannot name. A port in several edition groups
+counts once. It reads only those two files, executes nothing, and refuses a failed
+CLI response or a file without listings. Platform asset selection is not repeated:
+the real run asks Core for the exact offered release and artifact.
+
 ### Qualification evidence preparation
 
 For the repeated managed setup sequence owned by #1742, the existing report tool

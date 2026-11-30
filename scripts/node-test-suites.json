@@ -708,6 +708,14 @@
       "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
+      "file": "scripts/requalification-targets.test.mts",
+      "memberships": [
+        ["catalog-full", 1485],
+        ["repository-tools", 554]
+      ],
+      "ordinary_families": ["catalog-contract-tests"]
+    },
+    {
       "file": "scripts/repository-popularity.test.mts",
       "memberships": [
         ["catalog-full", 1483],
