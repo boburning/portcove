@@ -3736,14 +3736,15 @@ async function restoreWorkerCheckpoint(
       (current.status === "completed" && String(run.updated_at) > current.updated_at)
     )
       continue;
-    const lastAttempt = Number(run.run_attempt);
-    if (lastAttempt > 5)
+    const attempts = Number(run.run_attempt);
+    if (attempts > 5)
       throw new Error(`Listing worker run ${String(run.id)} exceeded the attempt inventory.`);
+    const lastAttempt = attempts - Number(run.status !== "completed");
     for (let previousAttempt = lastAttempt; previousAttempt > 0; previousAttempt--) {
       const priorRunId = String(run.id);
       const kind = await workerCheckpointAttempt(repo, priorRunId, previousAttempt, credential);
       if (!kind) continue;
-      if (lastAttempt !== 1)
+      if (attempts !== 1)
         throw new Error(
           `Retried run ${priorRunId} has an accepted checkpoint that needs explicit recovery.`,
         );
@@ -3803,16 +3804,21 @@ export async function* completedWorkerRuns(
   readPage: (page: number) => Promise<unknown>,
 ) {
   let previousNumber: number | undefined;
+  let total: number | undefined;
+  let observed = 0;
+  const complete: { updated: string; run: Record<string, unknown> }[] = [];
   for (let page = 1; ; page++) {
     const response = await readPage(page);
     if (
       !isRecord(response) ||
       !Array.isArray(response.workflow_runs) ||
       typeof response.total_count !== "number" ||
-      !Number.isSafeInteger(response.total_count)
+      !Number.isSafeInteger(response.total_count) ||
+      response.total_count < 0 ||
+      (total !== undefined && response.total_count !== total)
     )
       throw new Error("The listing worker run inventory is unreadable.");
-    const complete: { updated: string; run: Record<string, unknown> }[] = [];
+    total = response.total_count;
     for (const run of response.workflow_runs as unknown[]) {
       if (
         !isRecord(run) ||
@@ -3823,19 +3829,22 @@ export async function* completedWorkerRuns(
       )
         throw new Error("The listing worker run inventory has missing or duplicate identities.");
       previousNumber = run.run_number;
-      if (run.status !== "completed") continue;
+      observed++;
+      if (run.status !== "completed" && run.run_attempt === 1) continue;
       if (typeof run.updated_at !== "string" || !Number.isFinite(Date.parse(run.updated_at)))
         throw new Error(`Listing worker run ${run.run_number} has no completion time.`);
       complete.push({ updated: run.updated_at, run });
     }
-    complete.sort((first, second) => second.updated.localeCompare(first.updated));
-    for (const { run } of complete) yield run;
-    if (previousNumber === 1 || response.total_count === 0) return;
+    if (observed === total && (previousNumber === 1 || total === 0)) break;
     if (response.workflow_runs.length !== 100)
       throw new Error(
         "The listing worker run inventory ended before the earlier runs were accounted for.",
       );
   }
+  // A rerun retains its original run number. Compare completions across all
+  // pages before choosing state, including a prior attempt of a pending retry.
+  complete.sort((first, second) => second.updated.localeCompare(first.updated));
+  for (const { run } of complete) yield run;
 }
 
 async function requireWorkerHistory(

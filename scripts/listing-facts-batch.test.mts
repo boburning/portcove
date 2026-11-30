@@ -4522,16 +4522,17 @@ void test("worker checkpoint recovery distinguishes committed proposals from han
 });
 
 void test("worker recovery checks later completions and paginates past gate-only runs", async () => {
-  const run = (number: number, status: string, second: number) => ({
+  const run = (number: number, status: string, second: number, attempt = 1) => ({
     workflow_id: 7,
     run_number: number,
+    run_attempt: attempt,
     status,
     updated_at: `2026-11-30T19:00:${String(second).padStart(2, "0")}Z`,
   });
   const first = Array.from({ length: 100 }, (_, offset) => run(103 - offset, "queued", 0));
   first[0] = run(103, "completed", 15);
   first[1] = run(102, "completed", 20);
-  const second = [run(3, "completed", 9), run(2, "completed", 8), run(1, "completed", 7)];
+  const second = [run(3, "completed", 22, 2), run(2, "queued", 23, 2), run(1, "completed", 7)];
   const inventory = (remaining: typeof second) => (page: number) =>
     Promise.resolve({ total_count: 103, workflow_runs: page === 1 ? first : remaining });
   const collect = async (remaining: typeof second) => {
@@ -4540,7 +4541,7 @@ void test("worker recovery checks later completions and paginates past gate-only
       runs.push(completed.run_number);
     return runs;
   };
-  assert.deepEqual(await collect(second), [102, 103, 3, 2, 1]);
+  assert.deepEqual(await collect(second), [2, 3, 102, 103, 1]);
   await assert.rejects(collect(second.slice(1)), /missing or duplicate identities/u);
 });
 
