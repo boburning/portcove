@@ -611,6 +611,13 @@
       ]
     },
     {
+      "file": "scripts/held-release-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8928],
+        ["repository-tools-2", 3928]
+      ]
+    },
+    {
       "file": "scripts/listing-funding.test.mts",
       "memberships": [
         ["catalog-full-2", 8917],
