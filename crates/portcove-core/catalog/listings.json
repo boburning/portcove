@@ -88884,7 +88884,7 @@
       "id": "mormonftp-gt5-recomp",
       "project_url": "https://github.com/MormonFTP-hub/gt5-recomp",
       "name": "Gran Turismo 5 (PS3) / gt5-recomp (MormonFTP-hub)",
-      "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Needs your own GT5 disc, EBOOT v1.00, no update: Europe BCES00569 (tested) or US BCUS98114 (untested). Code and tools only: no game files, keys or firmware.",
+      "summary": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Uses a dump of your own European, North American, or Asian PS3 game disc. See the source editions for documented disc and update versions. Includes code and tools only.",
       "issue_number": 8819,
       "listed_at": "2026-11-29",
       "original_game": {
