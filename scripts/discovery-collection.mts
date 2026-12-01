@@ -478,6 +478,125 @@ async function collectExternalInventory(
   return true;
 }
 
+/**
+ * Requests to hold back before a complete read of open issues, 50 per page:
+ * the last read's pages with a quarter's headroom, or a first-read estimate.
+ * The read itself is bounded by the list's byte cap.
+ */
+function issueReadReserve(host: DiscoveryCollectionHost, id: string) {
+  const last = host.leads.external?.lists[id]?.requests;
+  return Math.ceil((last ?? 81) * 1.25);
+}
+/** Issue body lines the `[Port]` issue parser reads; nothing else is kept. */
+const issueEvidenceLine = /^<!--\s*portcove-[a-z-]+:.*-->$|GitHub repository ID:/iu;
+const issueApiHeaders = {
+  accept: "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+};
+/**
+ * Reads every open issue of one repository through the GitHub API, oldest
+ * first, 50 per page. Pages are numbered, so an issue that closes during the
+ * read shifts later issues back: a still-open issue could be missed and the
+ * closed one kept. After the pages, one read of issues closed since the read
+ * began proves membership was stable. An unstable read is repeated once; if
+ * that is unstable too, or any page is missing, the read throws and the
+ * retained list and its completion clock stay as they were.
+ */
+async function readOpenIssues(host: DiscoveryCollectionHost, repository: string, cap: number) {
+  // What the budget charged for the read: the size that admits the next one.
+  const charged = () => host.budget.usage.bytes + host.budget.usage.accounting_bytes;
+  let requests = 0;
+  // The complete cost of the last attempt: its pages, the closed-items check
+  // and their accounting. A repeat starts only if both budgets still hold it.
+  let attemptRequests = 0;
+  let attemptBytes = 0;
+  let largest = 0;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) {
+      const left = host.budget.remaining();
+      if (left.requests < attemptRequests || left.bytes < attemptBytes * 1.25) break;
+    }
+    const startRequests = requests;
+    const startCharged = charged();
+    const issues = new Map<number, Record<string, unknown>>();
+    let began: number | undefined;
+    let bytes = 0;
+    for (let page = 1; ; page++) {
+      const response = await host.source.sdk.request({
+        method: "GET",
+        url: `https://api.github.com/repos/${repository}/issues`,
+        headers: issueApiHeaders,
+        state: "open",
+        sort: "created",
+        direction: "asc",
+        // Fifty keeps each page well inside the client's per-response limit.
+        per_page: 50,
+        page,
+      });
+      requests++;
+      // The provider's clock, a minute early, bounds the stability check.
+      const headers: unknown = response.headers;
+      const date = isRecord(headers) ? headers.date : undefined;
+      const served = typeof date === "string" ? Date.parse(date) : Number.NaN;
+      began ??= (Number.isFinite(served) ? served : Date.now()) - 60_000;
+      const rows: unknown = response.data;
+      if (!Array.isArray(rows)) throw new Error("Open issue page is not a list");
+      bytes += Buffer.byteLength(JSON.stringify(rows));
+      if (bytes > cap) throw new Error("Open issues exceed the list cap");
+      for (const row of rows as unknown[]) {
+        if (!isRecord(row) || !Number.isSafeInteger(row.number) || !isRecord(row.user))
+          throw new Error("Malformed open issue");
+        if (row.pull_request !== undefined) continue;
+        issues.set(Number(row.number), {
+          number: row.number,
+          title: typeof row.title === "string" ? row.title : "",
+          author: row.user.login,
+          author_type: row.user.type,
+          author_association: row.author_association,
+          body: (typeof row.body === "string" ? row.body : "")
+            .split(/\r?\n/u)
+            .map((line) => line.trim())
+            .filter((line) => issueEvidenceLine.test(line))
+            .join("\n"),
+        });
+      }
+      if (rows.length < 50) break;
+    }
+    const closed = await host.source.sdk.request({
+      method: "GET",
+      url: `https://api.github.com/repos/${repository}/issues`,
+      headers: issueApiHeaders,
+      state: "closed",
+      since: new Date(began ?? Date.now()).toISOString(),
+      sort: "updated",
+      direction: "desc",
+      per_page: 100,
+    });
+    requests++;
+    const changed: unknown = closed.data;
+    if (!Array.isArray(changed)) throw new Error("Closed issue page is not a list");
+    // Pull requests hold page slots too, so any item closed during the read
+    // could have shifted the pages.
+    const stable =
+      changed.length < 100 &&
+      !(changed as unknown[]).some(
+        (row) =>
+          !isRecord(row) ||
+          !(typeof row.closed_at === "string" && Date.parse(row.closed_at) < (began ?? 0)),
+      );
+    attemptRequests = requests - startRequests;
+    attemptBytes = Math.max(bytes, charged() - startCharged);
+    largest = Math.max(largest, attemptBytes);
+    if (stable)
+      return {
+        issues: [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number)),
+        // One complete attempt is what the next read is expected to cost.
+        bytes: largest,
+        requests: attemptRequests,
+      };
+  }
+  throw new Error("Open issues changed during the read; membership is unproven");
+}
 export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
   if (host.externalCollectionAttempted) return host.leadSummary().external;
   host.externalCollectionAttempted = true;
@@ -513,7 +632,9 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
     // One list read may follow up to four redirects; keep the research reserve after them.
     if (
       left.requests <
-        researchReserve(host, 22).requests + ("revision_repository" in list ? 3 : 0) ||
+        researchReserve(host, 22).requests +
+          ("revision_repository" in list ? 3 : 0) +
+          ("issue_repository" in list ? issueReadReserve(host, list.id) : 0) ||
       left.bytes < expectedListBytes(host.leads.external, list.id) + researchReserve(host, 22).bytes
     ) {
       host.journal.notes.push({
@@ -531,7 +652,21 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
       let parsed: ParsedExternalList;
       let responseText: string;
       let read: Parameters<typeof mergeExternalList>[5] = {};
-      if ("revision_directory" in list) {
+      if ("issue_repository" in list) {
+        // Every open issue, oldest first, so issues opened during the read
+        // append instead of shifting earlier pages. Only the fields the parser
+        // judges are kept; the complete read replaces the retained one.
+        sourceUrl = `https://api.github.com/repos/${list.issue_repository}/issues?state=open&sort=created&direction=asc`;
+        const issues = await readOpenIssues(host, list.issue_repository, list.cap);
+        responseText = JSON.stringify({ issues: issues.issues });
+        host.save(name, { url: sourceUrl, text: responseText });
+        // An issue whose upstream is already listed needs no hint.
+        const covered = host.externalCovered();
+        const all = parseExternalList(list.id, responseText);
+        parsed = { ...all, entries: all.entries.filter(({ key }) => !covered.has(key)) };
+        // The transferred bytes, which admit the next read.
+        read = { bytes: issues.bytes, requests: issues.requests };
+      } else if ("revision_directory" in list) {
         // A directory of files at one exact revision. The repository identity is
         // pinned on the first complete read and must match on every later read.
         const pinned = host.leads.external?.lists[list.id]?.source?.repository_id;
@@ -696,7 +831,9 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
         evidence:
           "revision_repository" in list
             ? `https://github.com/${list.revision_repository}`
-            : list.url,
+            : "issue_repository" in list
+              ? `https://github.com/${list.issue_repository}/issues`
+              : list.url,
         error: errorMessage(error),
         resume: "Retained hints and the last successful list clock are unchanged",
       });
@@ -1295,3 +1432,6 @@ export async function collectDiscoveryRun(host: DiscoveryCollectionHost) {
     pending: Object.keys(host.checkpoint.pending).length,
   };
 }
+
+/** The open-issue reader, for tests of its membership proof. */
+export const readOpenIssuesForTest = readOpenIssues;

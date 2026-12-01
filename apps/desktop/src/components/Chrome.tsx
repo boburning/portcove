@@ -136,6 +136,7 @@ export function Sidebar({
   collectionView = "all",
   onSelectCollection,
   libraryRoot,
+  capacity,
   collectionActions,
 }: {
   view: View;
@@ -148,8 +149,11 @@ export function Sidebar({
   collectionView?: string;
   onSelectCollection?: ((id: string) => void) | undefined;
   libraryRoot?: string | undefined;
+  /** The library volume's capacity; unmeasurable values show nothing. */
+  capacity?: StorageSummary | undefined;
   collectionActions?: ReactNode;
 }) {
+  const measured = measurableCapacity(capacity);
   const activityState = navigationActivityState(activities);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationTrigger = useRef<HTMLButtonElement>(null);
@@ -252,9 +256,25 @@ export function Sidebar({
           <div className="sidebar-library" title={libraryRoot}>
             <span className="sidebar-library-dot" aria-hidden="true" />
             <span>
-              My library<small>On this computer</small>
+              My library
+              <small>
+                {measured ? `${formatBytes(measured.available)} available` : "On this computer"}
+              </small>
             </span>
             <Icon glyph={HardDrive} size="sm" />
+            {measured && (
+              <span
+                className="sidebar-library-meter"
+                role="meter"
+                aria-label="Free space on the library drive"
+                aria-valuemin={0}
+                aria-valuemax={measured.total}
+                aria-valuenow={measured.available}
+                aria-valuetext={`${formatBytes(measured.available)} available of ${formatBytes(measured.total)}`}
+              >
+                <i style={{ width: `${(measured.available / measured.total) * 100}%` }} />
+              </span>
+            )}
           </div>
         )}
         {renderNavigationItem(items[3]!, sheet)}
@@ -2832,6 +2852,21 @@ export function HostToolRow({
   );
 }
 
+/** Capacity only when both values are real and consistent; unknown is never zero. */
+function measurableCapacity(storage: StorageSummary | undefined) {
+  const total = storage?.volume_total_bytes;
+  const available = storage?.volume_available_bytes;
+  return typeof total === "number" &&
+    typeof available === "number" &&
+    Number.isSafeInteger(total) &&
+    Number.isSafeInteger(available) &&
+    total > 0 &&
+    available >= 0 &&
+    available <= total
+    ? { total, available }
+    : undefined;
+}
+
 function StorageCard({
   libraryRoot,
   storage,
@@ -2841,16 +2876,10 @@ function StorageCard({
   libraryRoot: string;
   storage?: StorageSummary | undefined;
 }) {
-  const total = storage?.volume_total_bytes;
-  const available = storage?.volume_available_bytes;
-  const measurable =
-    typeof total === "number" &&
-    typeof available === "number" &&
-    Number.isSafeInteger(total) &&
-    Number.isSafeInteger(available) &&
-    total > 0 &&
-    available >= 0 &&
-    available <= total;
+  const capacity = measurableCapacity(storage);
+  const total = capacity?.total ?? 0;
+  const available = capacity?.available ?? 0;
+  const measurable = Boolean(capacity);
   return (
     <SettingsRow className="storage-card" data-focus-group>
       <h2 className="flex items-center gap-2">

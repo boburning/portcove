@@ -1,4 +1,5 @@
 import { SetupLaunchDraftsProvider } from "./features/browsing/setup-launch-drafts";
+import { useLibraryCapacity } from "./features/library/use-library-capacity";
 import {
   LibraryRecoveryBundleContinuation,
   LibraryRecoveryBundleProvider,
@@ -1828,6 +1829,11 @@ type WorkspaceModel = ReturnType<typeof useWorkspace>;
 
 function WorkspaceSidebar({ model }: { model: Omit<WorkspaceModel, "workspace"> }) {
   const steamBatchPorts = installedSteamBatchPorts(model.data, model.model);
+  // Statuses change after installs and removals, which change free space.
+  const capacity = useLibraryCapacity(
+    model.bootstrap.library_root ? model.bootstrap.generation : undefined,
+    model.data.statuses,
+  );
   return (
     <Sidebar
       view={model.ui.view}
@@ -1854,6 +1860,7 @@ function WorkspaceSidebar({ model }: { model: Omit<WorkspaceModel, "workspace"> 
       collectionView={model.organizationViews.library}
       onSelectCollection={model.selectLibraryCollection}
       libraryRoot={model.bootstrap.library_root ?? undefined}
+      capacity={capacity}
       collectionActions={
         steamBatchPorts.length >= 2 ? (
           <SteamBatchLibraryAction
