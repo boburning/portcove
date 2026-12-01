@@ -91,6 +91,14 @@ export function BackupHistory({
   const heading = useRef<HTMLSpanElement>(null);
   const [selection, setSelection] = useState<BackupReviewSelection>();
   const visible = expanded ? backups : backups.slice(0, 3);
+  // Only a complete, current read can say which backup is the most recent.
+  const mostRecentId =
+    state === "healthy" && problems.length === 0 && readState?.status === "current"
+      ? backups.reduce<(typeof backups)[number] | undefined>(
+          (latest, backup) => (!latest || backup.created_at > latest.created_at ? backup : latest),
+          undefined,
+        )?.id
+      : undefined;
   const showEmpty =
     backups.length === 0 &&
     problems.length === 0 &&
@@ -367,6 +375,11 @@ export function BackupHistory({
               <strong className="text-sm font-medium [overflow-wrap:anywhere]">
                 {createdLabel}
               </strong>
+              {backup.id === mostRecentId && (
+                <span className="backup-most-recent" data-most-recent-backup>
+                  {t("history.mostRecent")}
+                </span>
+              )}
               <small className="mt-[3px] text-xs text-[var(--color-text-muted)]">
                 {t("details.summary", { count: backup.file_count, size: formatBytes(backup.size) })}
               </small>

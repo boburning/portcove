@@ -129,6 +129,7 @@ export default interface Resources {
       "emptyDescription": "A backup will appear here after you back up this installation’s managed saves and settings.",
       "loadFailed": "Backup history could not be loaded",
       "loading": "Loading backup history",
+      "mostRecent": "Most recent",
       "notLoadedYet": "The backup list has not been loaded yet.",
       "refresh": "Refresh backup history",
       "refreshing": "Refreshing backup history",
