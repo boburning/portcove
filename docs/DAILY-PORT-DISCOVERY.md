@@ -559,6 +559,28 @@ successful clock; an expired entry is not evidence of project deletion.
 
 ### Curated list leads
 
+**Portcove `[Port]` issues.** The `portcove-port-issues` list reads every open
+issue of this repository through the GitHub API each day, 100 per page, oldest
+first. A read that does not reach the last page keeps the previous one. Only
+the marker lines and `GitHub repository ID:` lines of each body are kept. An
+issue counts only when all of these hold:
+
+- its title starts with `[Port]`;
+- the repository owner or this repository's own Actions bot filed it, because
+  anyone can open an issue;
+- it names exactly one GitHub upstream in its `portcove-upstream` marker;
+- it states at most one repository ID.
+
+A counted issue becomes a hint like any list entry. Discovery resolves it to a
+lead and samples the lead's releases each run. So an issue whose upstream has
+no desktop build yet is revisited automatically, and it is nominated for
+admission once a desktop release appears. As an admission index, the issue must
+still be open at the latest complete read. When it states a repository ID, that
+ID must be the candidate's. The listing cites the issue. An issue whose upstream
+is already listed is covered and is not resolved again. Hosted intake
+reconciles against open and closed issues, so these hints never file a duplicate
+issue.
+
 `collect` first reads four public curated lists through the bounded discovery
 transport: the Decomp Buddy finds feed
 (`https://tanookistudios.com/decomp-buddy/finds.json`, 8 MiB cap), portsdr.com
@@ -1305,6 +1327,7 @@ manifest or topic evidence. Neither fact is evidence alone.
      source other than its automated `finds` search;
    - luxtorpeda;
    - macsourceports;
+   - Portcove's own open `[Port]` issues (`portcove-port-issues`, below);
    - portsdr;
    - recompendium;
    - recompsoftware.

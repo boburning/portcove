@@ -5,12 +5,17 @@ import {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
   parseUnbakedInventory,
 } from "./discovery-source-parsers.mts";
+import type { DiscoverySession as Session } from "./daily-discovery-session.mts";
+import { parseLeadState } from "./discovery-leads.mts";
 import {
   completeExternalInventory,
+  currentPortIndexes,
+  externalListIds,
   dueExternalInventoryItems,
   externalHintSummary,
   mergeExternalInventoryItem,
@@ -431,4 +436,219 @@ void test("a first baseline read is discovery, not change, even for a shared rep
     later(1),
   );
   assert.ok(state.hints["https://github.com/owner/engine"]!.source_change);
+});
+
+const portIssue = (
+  number: number,
+  upstream: string,
+  extra: Record<string, unknown> = {},
+  lines: string[] = [],
+) => ({
+  number,
+  title: `[Port] Game ${number}`,
+  author: "boburning",
+  author_type: "User",
+  author_association: "OWNER",
+  body: [`<!-- portcove-upstream: ${upstream} -->`, ...lines].join("\n"),
+  ...extra,
+});
+
+void test("Portcove port issues count only trusted authors naming one GitHub upstream", () => {
+  const parsed = parsePortIssues(
+    JSON.stringify({
+      issues: [
+        portIssue(1, "https://github.com/ports/owner-filed", {}, ["GitHub repository ID: 101"]),
+        portIssue(2, "https://github.com/ports/intake-filed", {
+          author: "github-actions[bot]",
+          author_type: "Bot",
+          author_association: "CONTRIBUTOR",
+        }),
+        // Anyone can open an issue; an outside author is never read.
+        portIssue(3, "https://github.com/ports/outsider", {
+          author: "someone",
+          author_association: "NONE",
+        }),
+        // A bot other than this repository's Actions bot is not trusted.
+        portIssue(4, "https://github.com/ports/other-bot", {
+          author: "other[bot]",
+          author_type: "Bot",
+          author_association: "NONE",
+        }),
+        // Not a port issue.
+        { ...portIssue(5, "https://github.com/ports/bug"), title: "Fix the library view" },
+        // Ambiguous or non-GitHub upstreams are excluded.
+        portIssue(6, "https://github.com/ports/a", {}, [
+          "<!-- portcove-upstream: https://github.com/ports/b -->",
+        ]),
+        portIssue(7, "https://gitlab.com/ports/elsewhere"),
+        portIssue(8, "https://github.com/ports/two-ids", {}, [
+          "GitHub repository ID: 1",
+          "GitHub repository ID: 2",
+        ]),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    parsed.entries.map(({ key }) => key),
+    ["https://github.com/ports/intake-filed", "https://github.com/ports/owner-filed"],
+  );
+  assert.equal(parsed.excluded, 5);
+  const owner = parsed.entries.find(({ key }) => key.endsWith("/owner-filed"))!;
+  assert.equal(owner.title, "Game 1");
+  assert.equal(owner.source_entries?.[0]?.id, "issue-1");
+  assert.equal(owner.source_entries?.[0]?.repository_id, 101);
+  assert.throws(
+    () => parsePortIssues(JSON.stringify({ issues: [portIssue(1, "x"), portIssue(1, "y")] })),
+    /repeated/u,
+  );
+  assert.throws(() => parsePortIssues(JSON.stringify({ pages: [] })), /Unsupported/u);
+});
+
+void test("an open Port issue is a current port index only for the repository it states", () => {
+  const read = (issues: unknown[]) =>
+    mergeExternalList(
+      undefined,
+      "portcove-port-issues",
+      parsePortIssues(JSON.stringify({ issues })),
+      now,
+      "issues.json",
+    );
+  const key = "https://github.com/ports/game";
+  const bind = (state: ReturnType<typeof read>, id: number) => {
+    state.hints[key]!.resolution = { status: "queued", id, checked_at: now };
+    state.hints[key]!.bound_id = id;
+    return state;
+  };
+  const stated = bind(read([portIssue(12, key, {}, ["GitHub repository ID: 7"])]), 7);
+  assert.deepEqual(currentPortIndexes(stated, key, 7, now), [
+    {
+      list: "portcove-port-issues",
+      observed_at: now,
+      completed_at: now,
+      confirmed_at: now,
+      issues: [12],
+    },
+  ]);
+  // An issue stating another repository ID never counts for this one.
+  assert.deepEqual(
+    currentPortIndexes(
+      bind(read([portIssue(12, key, {}, ["GitHub repository ID: 8"])]), 7),
+      key,
+      7,
+      now,
+    ),
+    [],
+  );
+  // Without a stated ID the immutable binding alone applies.
+  assert.equal(currentPortIndexes(bind(read([portIssue(13, key)]), 7), key, 7, now).length, 1);
+});
+
+void test("scheduled collection reads every open issue page before replacing the issue index", async (t) => {
+  const { DiscoverySession } = await import("./daily-discovery-session.mts");
+  const { DiscoveryBudget } = await import("./discovery-budget.mts");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const os = await import("node:os"),
+    path = await import("node:path");
+  const root = mkdtempSync(path.join(os.tmpdir(), "port-issue-collection-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const session = Object.create(DiscoverySession.prototype) as Session;
+  const leads = parseLeadState(undefined);
+  leads.external = {
+    lists: {},
+    hints: {},
+    // Every other configured list waits out a recent failed attempt.
+    attempts: Object.fromEntries(
+      externalListIds
+        .filter((id) => id !== "portcove-port-issues")
+        .map((id) => [id, { attempted_at: now, outcome: "partial" as const }]),
+    ),
+  };
+  const budget = new DiscoveryBudget("ordinary");
+  Object.assign(session, {
+    stateDir: root,
+    runDir: root,
+    journalFile: path.join(root, "journal.json"),
+    checkpoint: {},
+    checkpointPreimage: "fixture",
+    inventory: { issues: [] },
+    intakeRecords: [],
+    journal: { format: 1, started_at: now, notes: [], candidates: {}, evidence: {} },
+    leads,
+    budget,
+    leadPages: 0,
+    searches: 0,
+    leadCollectionAttempted: true,
+    researchedLeads: new Set<number>(),
+  });
+  session.knownLeadUrls = () => new Set<string>();
+  const raw = (number: number, upstream: string, extra: Record<string, unknown> = {}) => ({
+    number,
+    title: `[Port] Game ${number}`,
+    user: { login: "boburning", type: "User" },
+    author_association: "OWNER",
+    body: `Notes\n<!-- portcove-upstream: ${upstream} -->\nGitHub repository ID: ${number}\nMore prose`,
+    ...extra,
+  });
+  // A full first page, then a short last page; a pull request is skipped.
+  const first: Record<string, unknown>[] = Array.from({ length: 100 }, (_, index) =>
+    index === 0
+      ? raw(1, "https://github.com/ports/first")
+      : { ...raw(index + 1, "https://github.com/ports/x"), title: `Bug ${index + 1}` },
+  );
+  first[1] = { ...raw(2, "https://github.com/ports/pr"), pull_request: {} };
+  const pages: Record<number, unknown[]> = {
+    1: first,
+    2: [raw(101, "https://github.com/ports/last")],
+  };
+  let failSecondPage = true;
+  const requests: Record<string, unknown>[] = [];
+  Object.defineProperty(session, "source", {
+    value: {
+      budget,
+      http: {
+        request: async () => assert.fail("The issue index is read through the GitHub API"),
+      },
+      sdk: {
+        request: async (request: Record<string, unknown>) => {
+          requests.push(request);
+          if (String(request.url).endsWith("/repos/boburning/portcove/issues")) {
+            assert.equal(request.state, "open");
+            assert.equal(request.direction, "asc");
+            if (request.page === 2 && failSecondPage) throw new Error("page unavailable");
+            return { data: pages[Number(request.page)] ?? [] };
+          }
+          // Hint resolution: the listed path's primary repository.
+          const name = String(request.url).split("/").at(-1)!;
+          return {
+            data: {
+              id: name === "first" ? 1 : 101,
+              full_name: `ports/${name}`,
+              html_url: `https://github.com/ports/${name}`,
+              description: "native port",
+            },
+          };
+        },
+      },
+    },
+  });
+  await session.collectExternalLists();
+  // A read that stops short of the last page replaces nothing.
+  assert.equal(session.leads.external?.lists["portcove-port-issues"], undefined);
+  assert.equal(Object.keys(session.leads.external?.hints ?? {}).length, 0);
+  failSecondPage = false;
+  session.externalCollectionAttempted = false;
+  session.leads.external!.attempts = {
+    ...session.leads.external!.attempts,
+    "portcove-port-issues": { attempted_at: "2026-11-01T00:00:00.000Z", outcome: "complete" },
+  };
+  await session.collectExternalLists();
+  const lists: Record<string, { entries: number } | undefined> = session.leads.external!.lists;
+  const clock = lists["portcove-port-issues"];
+  assert.ok(clock);
+  assert.equal(clock.entries, 2);
+  assert.deepEqual(Object.keys(session.leads.external!.hints).sort(), [
+    "https://github.com/ports/first",
+    "https://github.com/ports/last",
+  ]);
+  assert.ok(requests.some((request) => request.page === 2));
 });

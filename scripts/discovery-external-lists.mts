@@ -24,6 +24,7 @@ import {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
 } from "./discovery-source-parsers.mts";
@@ -49,9 +50,11 @@ export {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
   parseUnbakedInventory,
+  portIssueRepository,
 } from "./discovery-source-parsers.mts";
 export {
   externalLocation,
@@ -272,6 +275,18 @@ export const externalLeadLists = [
     format: "portmaster-json",
     cap: 8 * 1024 * 1024,
   },
+  // Portcove's own open `[Port]` issues: every open issue of this repository,
+  // read in full through the GitHub API, oldest first. Only issues filed by the
+  // owner or this repository's Actions bot count.
+  {
+    id: "portcove-port-issues",
+    format: "portcove-port-issues",
+    cap: 64 * 1024 * 1024,
+    observed_bytes: 14 * 1024 * 1024,
+    parser: 1,
+    refresh_days: 1,
+    issue_repository: "boburning/portcove",
+  },
   // Open Source Game Clones: one YAML file per letter under games/ at an exact
   // revision. The repository identity is pinned on its first complete read.
   {
@@ -399,6 +414,7 @@ export interface ExternalLeadState {
  */
 export const admissionPortIndexes: readonly string[] = [
   "decomp-buddy-catalog",
+  "portcove-port-issues",
   "luxtorpeda",
   "macsourceports",
   "portsdr",
@@ -416,12 +432,15 @@ export interface CurrentPortIndex {
   completed_at: string;
   /** The last time the list was complete, including a read answered as unchanged. */
   confirmed_at: string;
+  /** For Portcove's own `[Port]` issues: the open issues that name the repository. */
+  issues?: number[];
 }
 /** The public location that cites an admission port index. */
 export function admissionPortIndexUrl(id: string) {
   const list = externalLeadLists.find((candidate) => candidate.id === id);
   if (!list || !admissionPortIndexes.includes(id)) return undefined;
   if ("url" in list) return list.url;
+  if ("issue_repository" in list) return `https://github.com/${list.issue_repository}/issues`;
   return "revision_repository" in list
     ? `https://github.com/${list.revision_repository}`
     : undefined;
@@ -472,6 +491,10 @@ export function currentPortIndexes(
       Date.parse(confirmed) < oldest ||
       Date.parse(confirmed) > Date.parse(now) ||
       !attributedBeyondSearch(list, hint.source_entries?.[list] ?? []) ||
+      // A claim that states another repository ID describes another repository.
+      (hint.source_entries?.[list] ?? []).some(
+        (claim) => claim.repository_id !== undefined && claim.repository_id !== repositoryId,
+      ) ||
       (hint.source_entries?.[list] ?? []).some((claim) =>
         claim.status
           .split(",")
@@ -479,8 +502,21 @@ export function currentPortIndexes(
       )
     )
       return [];
+    const issues =
+      list === "portcove-port-issues"
+        ? (hint.source_entries?.[list] ?? [])
+            .map(({ id }) => Number(/^issue-([1-9][0-9]*)$/u.exec(id)?.[1]))
+            .filter(Number.isSafeInteger)
+            .sort((a, b) => a - b)
+        : [];
     return [
-      { list, observed_at: observed, completed_at: read.completed_at, confirmed_at: confirmed },
+      {
+        list,
+        observed_at: observed,
+        completed_at: read.completed_at,
+        confirmed_at: confirmed,
+        ...(issues.length ? { issues } : {}),
+      },
     ];
   });
 }
@@ -907,6 +943,7 @@ export function parseExternalList(id: string, text: string): ParsedExternalList 
   if (format === "macsourceports-meta") return parseMacSourcePortsMeta(text);
   if (format === "recomplauncher-catalog") return parseRecompLauncherCatalog(text);
   if (format === "recompendium-catalog") return parseRecompendiumCatalog(text);
+  if (format === "portcove-port-issues") return parsePortIssues(text);
   if (format === "batocera-ports" || format === "retropie-ports" || format === "flathub-games")
     throw new Error("An inventory list is read item by item, not parsed whole");
   const list = externalLeadLists.find((candidate) => candidate.id === id);

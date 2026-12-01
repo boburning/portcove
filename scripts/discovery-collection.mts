@@ -478,6 +478,55 @@ async function collectExternalInventory(
   return true;
 }
 
+/** Requests held back for a complete read of open issues: 100 per page. */
+const issuePageReserve = 80;
+/** Issue body lines the `[Port]` issue parser reads; nothing else is kept. */
+const issueEvidenceLine = /^(?:<!--\s*portcove-[a-z-]+:.*-->|GitHub repository ID: .*)$/u;
+/**
+ * Reads every open issue of one repository through the GitHub API, page by
+ * page. A read that does not reach the last page throws, so a partial read
+ * never replaces the retained list.
+ */
+async function readOpenIssues(host: DiscoveryCollectionHost, repository: string, cap: number) {
+  const issues = new Map<number, Record<string, unknown>>();
+  let bytes = 0;
+  for (let page = 1; page <= issuePageReserve; page++) {
+    const response = await host.source.sdk.request({
+      method: "GET",
+      url: `https://api.github.com/repos/${repository}/issues`,
+      headers: { accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      state: "open",
+      sort: "created",
+      direction: "asc",
+      per_page: 100,
+      page,
+    });
+    const rows: unknown = response.data;
+    if (!Array.isArray(rows)) throw new Error("Open issue page is not a list");
+    bytes += Buffer.byteLength(JSON.stringify(rows));
+    if (bytes > cap) throw new Error("Open issues exceed the list cap");
+    for (const row of rows as unknown[]) {
+      if (!isRecord(row) || !Number.isSafeInteger(row.number) || !isRecord(row.user))
+        throw new Error("Malformed open issue");
+      if (row.pull_request !== undefined) continue;
+      issues.set(Number(row.number), {
+        number: row.number,
+        title: typeof row.title === "string" ? row.title : "",
+        author: row.user.login,
+        author_type: row.user.type,
+        author_association: row.author_association,
+        body: (typeof row.body === "string" ? row.body : "")
+          .split(/\r?\n/u)
+          .map((line) => line.trim())
+          .filter((line) => issueEvidenceLine.test(line))
+          .join("\n"),
+      });
+    }
+    if (rows.length < 100)
+      return [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number));
+  }
+  throw new Error("Open issues exceed the page reserve");
+}
 export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
   if (host.externalCollectionAttempted) return host.leadSummary().external;
   host.externalCollectionAttempted = true;
@@ -513,7 +562,9 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
     // One list read may follow up to four redirects; keep the research reserve after them.
     if (
       left.requests <
-        researchReserve(host, 22).requests + ("revision_repository" in list ? 3 : 0) ||
+        researchReserve(host, 22).requests +
+          ("revision_repository" in list ? 3 : 0) +
+          ("issue_repository" in list ? issuePageReserve : 0) ||
       left.bytes < expectedListBytes(host.leads.external, list.id) + researchReserve(host, 22).bytes
     ) {
       host.journal.notes.push({
@@ -531,7 +582,18 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
       let parsed: ParsedExternalList;
       let responseText: string;
       let read: Parameters<typeof mergeExternalList>[5] = {};
-      if ("revision_directory" in list) {
+      if ("issue_repository" in list) {
+        // Every open issue, oldest first, so issues opened during the read
+        // append instead of shifting earlier pages. Only the fields the parser
+        // judges are kept; the complete read replaces the retained one.
+        sourceUrl = `https://api.github.com/repos/${list.issue_repository}/issues?state=open&sort=created&direction=asc`;
+        responseText = JSON.stringify({
+          issues: await readOpenIssues(host, list.issue_repository, list.cap),
+        });
+        host.save(name, { url: sourceUrl, text: responseText });
+        parsed = parseExternalList(list.id, responseText);
+        read = { bytes: Buffer.byteLength(responseText) };
+      } else if ("revision_directory" in list) {
         // A directory of files at one exact revision. The repository identity is
         // pinned on the first complete read and must match on every later read.
         const pinned = host.leads.external?.lists[list.id]?.source?.repository_id;
@@ -696,7 +758,9 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
         evidence:
           "revision_repository" in list
             ? `https://github.com/${list.revision_repository}`
-            : list.url,
+            : "issue_repository" in list
+              ? `https://github.com/${list.issue_repository}/issues`
+              : list.url,
         error: errorMessage(error),
         resume: "Retained hints and the last successful list clock are unchanged",
       });

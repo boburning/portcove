@@ -1498,6 +1498,27 @@ export function discoveryEvidencePortIndexes(
   candidate: Record<string, unknown>,
   now: number,
 ): string[] {
+  return [...new Set(currentEvidenceIndexes(candidate, now).map(({ list }) => list))].sort();
+}
+
+/** The open Portcove `[Port]` issues a candidate's verified, current evidence cites. */
+export function discoveryEvidencePortIssues(
+  candidate: Record<string, unknown>,
+  now: number,
+): number[] {
+  return [
+    ...new Set(
+      currentEvidenceIndexes(candidate, now).flatMap(({ list, issues }) =>
+        list === "portcove-port-issues" ? issues : [],
+      ),
+    ),
+  ].sort((a, b) => a - b);
+}
+
+function currentEvidenceIndexes(
+  candidate: Record<string, unknown>,
+  now: number,
+): { list: string; issues: number[] }[] {
   const evidence = candidate.evidence;
   if (evidence === undefined) return [];
   if (
@@ -1519,6 +1540,12 @@ export function discoveryEvidencePortIndexes(
     const observed = time(entry.observed_at);
     const completed = time(entry.completed_at);
     const confirmed = time(entry.confirmed_at);
+    const issues = Array.isArray(entry.issues)
+      ? entry.issues.filter(
+          (issue: unknown): issue is number =>
+            typeof issue === "number" && Number.isSafeInteger(issue) && issue > 0,
+        )
+      : [];
     return admissionPortIndexes.includes(entry.list) &&
       Number.isFinite(observed) &&
       Number.isFinite(completed) &&
@@ -1527,23 +1554,30 @@ export function discoveryEvidencePortIndexes(
       confirmed >= completed &&
       confirmed >= oldest &&
       confirmed <= now
-      ? [entry.list]
+      ? [{ list: entry.list, issues }]
       : [];
   });
-  return [...new Set(current)].sort();
+  return current;
 }
 
 /**
  * The public citations for an automatically scoped listing: the project, then
  * the repository file or the live desktop release and each port index.
  */
-function discoveryEvidenceUrls(projectUrl: string, scope: unknown) {
+function discoveryEvidenceUrls(
+  projectUrl: string,
+  scope: unknown,
+  portIssues: readonly number[] = [],
+) {
   if (!isRecord(scope) || scope.state !== "eligible") return [projectUrl];
   if (typeof scope.evidence_path === "string" && typeof scope.commit === "string")
     return [projectUrl, `${projectUrl}/blob/${scope.commit}/${scope.evidence_path}`];
   const release = isRecord(scope.desktop_release) ? scope.desktop_release.url : undefined;
   const indexes = Array.isArray(scope.port_indexes)
     ? scope.port_indexes.flatMap((id: unknown) => {
+        // Portcove's own index is cited by the open issues that name the project.
+        if (id === "portcove-port-issues" && portIssues.length)
+          return portIssues.map((issue) => `https://github.com/boburning/portcove/issues/${issue}`);
         const url = typeof id === "string" ? admissionPortIndexUrl(id) : undefined;
         return url ? [url] : [];
       })
@@ -1664,6 +1698,7 @@ export async function prepareDiscoveryListingAdditions(
       repository_id: value.repository_id,
       evidence: value.evidence_sha256,
       portIndexes: discoveryEvidencePortIndexes(value, now()),
+      portIssues: discoveryEvidencePortIssues(value, now()),
     };
   });
   if (new Set(candidates.map(({ key }) => key)).size !== candidates.length)
@@ -1832,7 +1867,11 @@ export async function prepareDiscoveryListingAdditions(
             disposition: "unresolved",
             reason:
               "Repository evidence does not establish an exact original game or source edition.",
-            evidence_urls: discoveryEvidenceUrls(projectUrl, facts.discovery_scope),
+            evidence_urls: discoveryEvidenceUrls(
+              projectUrl,
+              facts.discovery_scope,
+              candidate.portIssues,
+            ),
           },
           listing: {
             id: candidate.key,

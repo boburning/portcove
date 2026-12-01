@@ -4867,6 +4867,7 @@ void test("scheduled discovery admits a current port index beside a live desktop
       "scummvm-port",
       "topic-fallback",
       "old-handoff",
+      "issue-indexed",
     ];
     const candidates = names.map((name, index) => {
       const id = 90_000 + index;
@@ -4884,7 +4885,9 @@ void test("scheduled discovery admits a current port index beside a live desktop
           ? [currentIndex("decomp-buddy-waiting"), currentIndex("decomp-buddy-finds")]
           : name === "stale-index"
             ? [currentIndex("decomp-buddy-catalog", "2026-11-01T00:00:00Z")]
-            : [currentIndex("decomp-buddy-catalog"), currentIndex("luxtorpeda")],
+            : name === "issue-indexed"
+              ? [{ ...currentIndex("portcove-port-issues"), issues: [77] }]
+              : [currentIndex("decomp-buddy-catalog"), currentIndex("luxtorpeda")],
       );
     });
     const handoff = { format: "portcove-discovery-listing-handoff", format_version: 1, candidates };
@@ -4996,13 +4999,20 @@ void test("scheduled discovery admits a current port index beside a live desktop
         "github-90008": "restricted:scummvm-out-of-scope",
         "github-90009": "prepared:",
         "github-90010": "held:project-scope-evidence-unavailable",
+        "github-90011": "prepared:",
       },
     );
     assert.match(String(outcome("github-90007").reason), /Private repository/u);
     // Neither membership alone nor a release alone is read as evidence.
-    assert.deepEqual(releaseReads, ["accepted", "mobile-only", "no-release", "topic-fallback"]);
+    assert.deepEqual(releaseReads, [
+      "accepted",
+      "mobile-only",
+      "no-release",
+      "topic-fallback",
+      "issue-indexed",
+    ]);
     assert.equal(report.automatic_scope_policy, "github-primary-game-scope/7");
-    assert.deepEqual(report.changed_records, ["github-90000", "github-90009"]);
+    assert.deepEqual(report.changed_records, ["github-90000", "github-90009", "github-90011"]);
     const scope = outcome("github-90000").scope_assessment;
     assert.ok(isRecord(scope));
     assert.deepEqual(scope.port_indexes, ["decomp-buddy-catalog", "luxtorpeda"]);
@@ -5019,6 +5029,8 @@ void test("scheduled discovery admits a current port index beside a live desktop
       "https://github.com/fixture/accepted/releases/tag/v1",
       "https://tanookistudios.com/decomp-buddy/catalog.json",
       "https://luxtorpeda.org/packagessniper_v2.json",
+      // Portcove's own index is cited by the open issue that names the project.
+      "https://github.com/boburning/portcove/issues/77",
     ])
       assert.ok(patch.includes(url), url);
 
