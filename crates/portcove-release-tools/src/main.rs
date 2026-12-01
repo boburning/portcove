@@ -49,6 +49,11 @@ enum Command {
     InspectCatalogKeyInventory {
         config: PathBuf,
     },
+    /// Keyless: encode a compact listing into a chunked manifest proposal and
+    /// its digest-named objects. Signing stays with the publication path.
+    EncodeListingManifest {
+        config: PathBuf,
+    },
     InspectExistingPayloadKey {
         config: PathBuf,
     },
@@ -204,6 +209,11 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
                 portcove_release_tools::definition_repository::inspect_catalog_key_inventory(
                     &config,
                 )?;
+            println!("{}", serde_json::to_string(&report)?);
+        }
+        Command::EncodeListingManifest { config } => {
+            let report =
+                portcove_release_tools::definition_repository::encode_listing_manifest(&config)?;
             println!("{}", serde_json::to_string(&report)?);
         }
         Command::InspectExistingPayloadKey { config } => {
