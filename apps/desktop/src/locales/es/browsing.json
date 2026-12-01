@@ -31,9 +31,12 @@
       "system": "Sistema original"
     },
     "compare": {
+      "factColumn": "Dato",
       "files": "Archivos necesarios",
+      "filesNotListed": "No se indica",
       "filesOptional": "Archivos opcionales",
       "filesUnlisted": "Los requisitos no figuran aquí. Consulta las instrucciones de configuración del proyecto.",
+      "glance": "De un vistazo",
       "instructions": "Instrucciones del proyecto",
       "noChannel": "No figura ningún canal de actualización.",
       "noPlatform": "No figura ninguna plataforma.",

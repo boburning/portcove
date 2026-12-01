@@ -17,7 +17,16 @@ import {
   type Organization,
 } from "../organization/OrganizationControls";
 import type { TFunction } from "i18next";
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Trans } from "react-i18next";
 import { useAppTranslation } from "../../localization";
 import { ArrowRight, GitCompareArrows } from "lucide-react";
@@ -306,6 +315,9 @@ export function GroupedDiscover({
                 <p className="mb-4 text-xs text-pc-muted-foreground">
                   {t("discover.compare.optionsIntro")}
                 </p>
+                {comparison.ports.length > 1 && (
+                  <ComparisonGlance ports={comparison.ports} statuses={statuses} />
+                )}
                 <div className="port-comparison-grid">
                   {comparison.ports.map((port) => (
                     <ComparisonProject
@@ -708,6 +720,80 @@ function ComparisonProjectActions({
       {port.project_url && (
         <ExternalLink href={port.project_url}>{t("discover.compare.instructions")}</ExternalLink>
       )}
+    </div>
+  );
+}
+
+/**
+ * The same per-port facts as the detail cards, side by side so options can be
+ * scanned across. Nothing here ranks or recommends a port; the cards below
+ * keep each port's reports, evidence and actions.
+ */
+function ComparisonGlance({
+  ports,
+  statuses,
+}: {
+  ports: readonly CatalogEntry[];
+  statuses: ReadonlyMap<string, PortStatus>;
+}) {
+  const { t } = useAppTranslation("browsing");
+  const rows: { label: string; value: (port: CatalogEntry) => ReactNode }[] = [
+    {
+      label: t("discover.chip.platform"),
+      value: (port) => {
+        const platforms = availablePlatforms(port);
+        return platforms.length
+          ? platforms.map(platformLabel).join(", ")
+          : t("discover.compare.noPlatform");
+      },
+    },
+    {
+      label: t("discover.chip.channel"),
+      value: (port) =>
+        port.channels?.length
+          ? port.channels.map((channel) => releaseChannelPresentation(channel).label).join(", ")
+          : t("discover.compare.noChannel"),
+    },
+    { label: t("discover.compare.setup"), value: (port) => installationMethodLabel(port) },
+    {
+      label: t("discover.compare.files"),
+      value: (port) =>
+        port.presentation?.source_requirements?.length
+          ? port.presentation.source_requirements.map(({ label }) => label).join(", ")
+          : t("discover.compare.filesNotListed"),
+    },
+    {
+      label: t("discover.compare.updates"),
+      value: (port) => renderComparisonOwnership(t, statuses.get(port.id)),
+    },
+  ];
+  return (
+    <div className="comparison-glance" data-focus-group>
+      <table>
+        <caption>{t("discover.compare.glance")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">{t("discover.compare.factColumn")}</span>
+            </th>
+            {ports.map((port) => (
+              <th key={port.id} scope="col">
+                <bdi>{gameProjectLabel(port) || port.name}</bdi>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ label, value }) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {ports.map((port) => (
+                <td key={port.id}>{value(port)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

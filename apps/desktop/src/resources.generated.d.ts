@@ -294,9 +294,12 @@ export default interface Resources {
         "system": "Original system"
       },
       "compare": {
+        "factColumn": "Fact",
         "files": "Required files",
+        "filesNotListed": "Not listed",
         "filesOptional": "Optional files",
         "filesUnlisted": "Requirements are not listed here. Check the project’s setup instructions.",
+        "glance": "At a glance",
         "instructions": "Project instructions",
         "noChannel": "No update channel is listed.",
         "noPlatform": "No platform is listed.",
