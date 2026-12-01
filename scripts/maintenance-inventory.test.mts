@@ -30,6 +30,7 @@ import {
   deferralChanges,
   holdEvidence,
   deliveryFacts,
+  releasedClientFacts,
   planReassessment,
   reassessmentTriggers,
   subjectReassessment,
@@ -6408,3 +6409,121 @@ void test(
     );
   },
 );
+
+void test("the released client's adopted catalog is one observation; an unknown stays a gap", () => {
+  const observation = (overrides: Record<string, unknown> = {}) => ({
+    reader: {
+      version: "0.1.0-preview.28",
+      tag: "nightly-0.1.0-preview.28",
+      archive_sha256: "a".repeat(64),
+    },
+    refresh: { ok: true, code: null, message: null },
+    listing: {
+      delivery_schema: 1,
+      revision: 143,
+      selected: true,
+      listing_count: 3152,
+      fallback_code: null,
+      listing_manifest: { selected: true },
+    },
+    delivery: verifiedDelivery([{ stable_id: "alpha", revision: 3, target: "sha256/a.json" }]),
+    ...overrides,
+  });
+  const verified = releasedClientFacts(observation());
+  assert.deepEqual(verified.gaps, []);
+  assert.equal(verified.expected, 1);
+  assert.equal(
+    verified.revision,
+    "released-client;version=0.1.0-preview.28;listing=143;timestamp=7",
+  );
+  assert.deepEqual(verified.facts.get("client:preview"), {
+    reader: observation().reader,
+    listing: {
+      revision: 143,
+      selected: true,
+      listing_count: 3152,
+      carrier: "manifest",
+      fallback_code: null,
+    },
+    definitions: {
+      timestamp_version: 7,
+      index_sha256: "e".repeat(64),
+      revisions: { "definition:official/alpha": 3 },
+    },
+  });
+  // Each unknown input is that run's gap with no fact, never a zero.
+  for (const [overrides, code] of [
+    [
+      { refresh: { ok: false, code: "listing_unreachable", message: "offline" } },
+      "refresh-refused",
+    ],
+    [{ listing: null }, "listing-unreadable"],
+    [{ listing: { revision: "143", selected: true, listing_count: 1 } }, "listing-unreadable"],
+    [{ delivery: null }, "definitions-unreadable"],
+    [{ delivery: unverifiedDelivery("expired") }, "definitions-expired"],
+  ] as const) {
+    const result = releasedClientFacts(observation(overrides));
+    assert.equal(result.facts.size, 0, code);
+    assert.equal(result.expected, null);
+    assert.equal(result.gaps[0]?.code, code);
+    assert.equal(result.gaps[0]?.subject_key, "source:released-client");
+  }
+  // An unidentifiable reader is refused outright.
+  assert.throws(
+    () =>
+      releasedClientFacts(observation({ reader: { version: "x", tag: "", archive_sha256: "" } })),
+    /Unsupported released client identity/u,
+  );
+});
+
+void test("a released-client run records one observation, or a failed run that keeps the last", () => {
+  const base = {
+    mode: "all" as const,
+    revision: "a".repeat(40),
+    cliSha256: "b".repeat(64),
+    apiSchema: 1,
+    runner: "fixture",
+    startedAt: "2026-12-01T00:00:00.000Z",
+    platform: "linux-x86-64",
+    subjects: [],
+  };
+  const verified = collectionSql({
+    ...base,
+    releasedClient: {
+      revision: "released-client;version=0.1.0-preview.28;listing=143;timestamp=1",
+      facts: new Map([["client:preview", { listing: { revision: 143 } }]]),
+      gaps: [],
+      expected: 1,
+    },
+    latest: { catalog: new Map(), core: new Map(), releasedClient: new Map() },
+  });
+  assert.match(verified, /'released-client'/u);
+  assert.match(verified, /client:preview/u);
+  assert.match(verified, /coverage = 'complete'/u);
+  const failed = collectionSql({
+    ...base,
+    releasedClient: {
+      revision: "released-client;acquisition=unavailable",
+      facts: new Map(),
+      gaps: [{ subject_key: "source:released-client", code: "unavailable", message: "offline" }],
+      expected: null,
+    },
+    latest: {
+      catalog: new Map(),
+      core: new Map(),
+      releasedClient: new Map([["client:preview", "c".repeat(64)]]),
+    },
+  });
+  assert.match(failed, /coverage = 'failed'/u);
+  // A failed run never records the subject as gone.
+  assert.doesNotMatch(failed, /client:preview/u);
+  assert.throws(
+    () =>
+      collectionSql({
+        ...base,
+        mode: "catalog-only" as never,
+        releasedClient: { revision: "r", facts: new Map(), gaps: [], expected: 0 },
+      }),
+    /requires --all/u,
+  );
+});
