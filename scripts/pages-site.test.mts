@@ -1785,6 +1785,28 @@ void test("a producer run that skipped every job did no work; anything unreadabl
   assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "success")), true);
   assert.equal(await producerRunDidWork("7", "1", jobs("skipped", "failure")), true);
   assert.equal(await producerRunDidWork("7", "1", jobs()), false);
+  // #9713: a nightly whose `due` gate admitted nothing did no work; a failed
+  // gate, or a gate followed by any job that ran, still reconciles.
+  const named =
+    (...rows: [string, string][]) =>
+    () =>
+      Promise.resolve({
+        total_count: rows.length,
+        jobs: rows.map(([name, conclusion]) => ({ name, conclusion })),
+      });
+  assert.equal(
+    await producerRunDidWork("7", "1", named(["due", "success"], ["prepare", "skipped"])),
+    false,
+  );
+  assert.equal(
+    await producerRunDidWork("7", "1", named(["due", "failure"], ["prepare", "skipped"])),
+    true,
+  );
+  assert.equal(
+    await producerRunDidWork("7", "1", named(["due", "success"], ["prepare", "success"])),
+    true,
+  );
+  assert.equal(await producerRunDidWork("7", "1", named(["prepare", "success"])), true);
   // More jobs than one page, a missing run, a malformed answer or a failed read.
   assert.equal(
     await producerRunDidWork("7", "1", () =>

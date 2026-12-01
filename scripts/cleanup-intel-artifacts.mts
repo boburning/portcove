@@ -7,7 +7,7 @@ import { GitHubApiError, sanitizeOperationError } from "./github-operation.mts";
 
 const repository = "boburning/portcove";
 const root = `https://api.github.com/repos/${repository}`;
-// The hourly recovery sweep is intentionally limited to typical rerun attempts.
+// The scheduled recovery sweep is intentionally limited to typical rerun attempts.
 // All attempts, including higher ones, are supported by the exact-run event/manual path.
 const recoveryAttempts = [1, 2, 3, 4] as const;
 
@@ -190,7 +190,7 @@ export async function cleanup(
     throw new Error("Intel cleanup requires a positive safe workflow run ID");
   // GitHub retains Intel transfers for one day. Avoid the large and changing
   // repository-wide artifact collection: completion events inspect only their
-  // own run; hourly/manual catch-up reads exact artifact names with full pagination.
+  // own run; scheduled/manual catch-up reads exact artifact names with full pagination.
   const artifacts: unknown[] = [];
   if (runId === null) {
     for (const attempt of recoveryAttempts) artifacts.push(...(await api.artifacts({ attempt })));

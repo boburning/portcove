@@ -90,8 +90,10 @@ export const producerWorkflows: Readonly<
     events: ["push", "schedule", "workflow_run", "workflow_dispatch"],
     ref: "main",
   },
+  // `workflow_run`: a green CI push run on `main` starts a due preview (#9713);
+  // the run uses the default branch's workflow, so `head_branch` is `main`.
   ".github/workflows/nightly-preview.yml": {
-    events: ["schedule", "workflow_dispatch"],
+    events: ["schedule", "workflow_dispatch", "workflow_run"],
     ref: "main",
   },
   ".github/workflows/app-release.yml": { events: ["push"], ref: "release-tag" },
@@ -2726,7 +2728,9 @@ export function tipEra(git: PagesGit): "absent" | "mirror" | "workflow" | "unkno
  * that attempt: a re-run keeps the run ID, and a later all-skipped attempt must
  * not suppress the reconcile of an earlier one that did work (or the reverse).
  * An attempt whose every job was skipped (catalog publication after
- * pull-request CI) did none. An unreadable answer, or more jobs than one page
+ * pull-request CI) did none, and neither did one whose only other job is a
+ * successful `due` gate that started nothing (a nightly preview that was not
+ * yet due, #9713). An unreadable answer, or more jobs than one page
  * holds, counts as work: the reconcile runs. An older workflow revision (a
  * queued or re-run reconcile from before the attempt was passed) calls
  * without `--attempt`; it cannot be told which attempt it follows, so it
@@ -2751,7 +2755,11 @@ export async function producerRunDidWork(
   const jobs = value && Array.isArray(value.jobs) ? value.jobs : null;
   const total = value?.total_count;
   if (!jobs || typeof total !== "number" || total > jobs.length) return true;
-  return jobs.some((job) => !isRecord(job) || job.conclusion !== "skipped");
+  return jobs.some(
+    (job) =>
+      !isRecord(job) ||
+      (job.conclusion !== "skipped" && !(job.name === "due" && job.conclusion === "success")),
+  );
 }
 
 /** Whether a publication whose selected source predates the Pages helpers may

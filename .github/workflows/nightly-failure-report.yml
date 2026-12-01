@@ -46,6 +46,25 @@ jobs:
               throw new Error("Unexpected nightly workflow attempt");
             }
 
+            // #9713: a CI-started or scheduled run that a newer run replaced while it
+            // waited for the nightly concurrency group is cancelled with no jobs; it
+            // never started work. A manual run is still reported, and an unreadable
+            // job list reports as before (the report below records the read failure).
+            if (run.conclusion === "cancelled" && run.event !== "workflow_dispatch") {
+              let started;
+              try {
+                started = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+                  owner, repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
+                });
+              } catch {
+                started = undefined;
+              }
+              if (Array.isArray(started) && started.length === 0) {
+                core.info("The nightly was replaced while it waited and never started a job");
+                return;
+              }
+            }
+
             const runUrl = `${process.env.GITHUB_SERVER_URL}/${repository}/actions/runs/${run.id}`;
             const attemptUrl = `${runUrl}/attempts/${run.run_attempt}`;
             const runMarker = `<!-- portcove-nightly-failure-run:${run.id} -->`;

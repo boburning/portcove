@@ -448,6 +448,20 @@ function hasPagesGenerations(git: (args: string[]) => string, sha: string) {
   });
 }
 
+/** Whether the commit's `producerWorkflows` admits a `workflow_run` nightly (#9713);
+ * older helpers reject that run's generation as POINTER_PROVENANCE. */
+function admitsCiStartedNightly(git: (args: string[]) => string, sha: string) {
+  let source = "";
+  try {
+    source = git(["show", `${sha}:scripts/pages-site.mts`]);
+  } catch {
+    return false;
+  }
+  return /"\.github\/workflows\/nightly-preview\.yml": \{\s*events: \[[^\]]*"workflow_run"/u.test(
+    source,
+  );
+}
+
 /** How many first-parent `main` commits a nightly looks back for a CI-green one. */
 export const nightlyLookback = 100;
 
@@ -459,11 +473,14 @@ export const nightlyLookback = 100;
  * The selected commit must support the reusable workflow's packaging profile.
  * The version follows the chosen commit's `Cargo.toml` workspace version.
  * The tag only names the release: signing is admitted by the `main` ref of the
- * nightly run, never by this tag.
+ * nightly run, never by this tag. A run started by a `CI` completion (`event`
+ * `workflow_run`, #9713) also requires the candidate's own Pages provenance to
+ * admit that event, since its feed step composes with the candidate's helpers.
  */
 export async function nightlyPreview(
   ci: (sha: string) => Promise<string>,
   run: Runner = defaultRunner,
+  event = "",
 ): Promise<{ skipped: string } | { tag: string; version: string; commit: string }> {
   const git = (args: string[]) => run("git", args);
   const head = git(["rev-parse", "HEAD"]);
@@ -509,6 +526,10 @@ export async function nightlyPreview(
       // without them it fails after the release is already published.
       if (!script.includes('command === "feed-write"') || !hasPagesGenerations(git, sha)) {
         seen.push(`${sha.slice(0, 9)} predates Pages generations`);
+        continue;
+      }
+      if (event === "workflow_run" && !admitsCiStartedNightly(git, sha)) {
+        seen.push(`${sha.slice(0, 9)} predates CI-started previews`);
         continue;
       }
       commit = sha;
@@ -1535,7 +1556,11 @@ async function main(argv: string[]) {
     console.log(nextPreviewVersion(listVersionTags(), readWorkspaceVersion(process.cwd())));
   else if (command === "nightly-preview") {
     const conclusions = await mainCiConclusions(token());
-    const result = await nightlyPreview(async (sha) => mainCiConclusion(conclusions, sha));
+    const result = await nightlyPreview(
+      async (sha) => mainCiConclusion(conclusions, sha),
+      defaultRunner,
+      process.env.GITHUB_EVENT_NAME ?? "",
+    );
     if ("skipped" in result) {
       console.error(`::notice::No nightly preview: ${result.skipped}`);
       console.log("tag=");
