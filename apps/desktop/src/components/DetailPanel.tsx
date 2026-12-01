@@ -53,6 +53,7 @@ import { ArtworkControls } from "./Artwork";
 import { GameHeroFramingPreview } from "./GameHero";
 import type { ApplyBackupAction } from "./BackupReview";
 import { ReleaseChannelControl } from "./ReleaseChannel";
+import { DetailPendingChangesProvider } from "./detail-pending-changes";
 import {
   useCallback,
   useContext,
@@ -760,132 +761,140 @@ function DetailBody(model: DetailBodyModel) {
   const previewActions = model.installReadbackRequired
     ? undefined
     : { wide: launchActionLabel ?? setupActionLabel, narrow: continueAction.label };
+  const pendingChanges = settingsDrafts.reduce(
+    (sum, draft) => sum + draft.count,
+    modsAvailable ? (modPlay?.pending ?? 0) : 0,
+  );
   return (
-    <DetailLayout
-      backLabel={model.backLabel}
-      favoriteControl={model.favoriteControl}
-      managementSupplement={model.managementSupplement}
-      // Before installation, checking setup availability belongs with setup in Game files.
-      supplementSection={model.installed || external ? undefined : "files"}
-      port={model.displayPort ?? model.port}
-      mediaContext={model.mediaContext}
-      platforms={requirements.platforms}
-      upstreamPlatforms={requirements.upstreamPlatforms}
-      projectUrl={model.port.project_url}
-      openSupport={model.openSupport}
-      overviewRequirements={
-        <DetailRequirementsFacts model={model} external={external} requirements={requirements} />
-      }
-      overviewActions={(reveal) => <DetailOverviewActions model={model} reveal={reveal} />}
-      overviewDetails={<DetailOverviewEvidence model={model} />}
-      selectedChannel={model.selectedChannel}
-      opening={model.opening}
-      initialSection={initialSection}
-      close={model.actions.close}
-      steam={!external}
-      readiness={
-        <span
-          className={cn(
-            "inline-flex items-center gap-2",
-            model.state.tone === "ready"
-              ? "text-pc-success-foreground"
-              : model.state.tone === "available" || model.state.tone === "unknown"
-                ? "text-pc-muted-foreground"
-                : "text-pc-warning-foreground",
-          )}
-        >
-          <Icon glyph={model.state.icon} />
-          {setupRoutes.promoteAlternative ? setupRoutes.label : model.state.title}
-        </span>
-      }
-      installation={
-        model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
-      }
-      lastPlayed={lastPlayed}
-      action={(reveal) => (
-        <DetailHeroPrimaryAction
-          model={model}
-          reveal={reveal}
-          modPlay={modsAvailable ? modPlay : undefined}
-          setupActionLabel={setupActionLabel}
-          directInstall={directInstall}
-          external={external}
-          promoteAlternative={setupRoutes.promoteAlternative}
-        />
-      )}
-      attention={(reveal) => (
-        <>
-          {model.installed && (
-            <LaunchFailureNotice
-              portId={model.port.id}
-              generation={model.libraryGeneration}
-              status={model.status}
-              busy={model.busy}
-              rollback={model.actions.rollback}
-              openActivity={model.openActivity}
-              finishedLaunchActivityId={model.finishedLaunchActivityId}
-            />
-          )}
-          {model.installed && (
-            <RuntimePrerequisiteNotice
-              portId={model.port.id}
-              generation={model.libraryGeneration}
-              status={model.status}
-            />
-          )}
-          {currentModSupport === "unavailable" && (
-            <div className="detail-notice-row" role="status">
-              <span>{tMods("mods.workspace.readFailed")}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => retryModSupport((request) => request + 1)}
-              >
-                {tMods("mods.reread")}
-              </Button>
-            </div>
-          )}
-          <DetailAttention model={model} setupRoutes={setupRoutes} reveal={reveal} />
-        </>
-      )}
-      stagedChanges={(reveal, selected) => (
-        <PendingChangeReview
-          key={modsKey}
-          settings={settingsDrafts}
-          modPlay={modsAvailable ? modPlay : undefined}
-          // The Mods section docks its own staged changes.
-          modsDocked={selected === "mods"}
-          busy={Boolean(busy)}
-          reviewMods={() => {
-            reveal("mods", modPlay?.review?.headingId);
-            if (!modPlay?.review?.open) requestModReview((request) => request + 1);
-          }}
-          reviewSettings={({ formId, canReview }) =>
-            reveal("configuration", formId, canReview ? "[data-settings-file-review]" : undefined)
-          }
-        />
-      )}
-    >
-      {(reveal, currentSection) => ({
-        overview: <DetailOverviewSection model={model} />,
-        files: <DetailFilesSection {...{ model, managedPreparation }} />,
-        ...detailModsSection(modAvailability, {
-          model,
-          active: currentSection === "mods",
-          reveal,
-          reportModPlay,
-          reviewFromPlay,
-        }),
-        saves: <DetailSavesSection {...{ model, external }} />,
-        ...(model.status?.active && !external
-          ? {
-              configuration: <DetailConfigurationSection model={model} reportDraft={reportDraft} />,
+    <DetailPendingChangesProvider value={pendingChanges}>
+      <DetailLayout
+        backLabel={model.backLabel}
+        favoriteControl={model.favoriteControl}
+        managementSupplement={model.managementSupplement}
+        // Before installation, checking setup availability belongs with setup in Game files.
+        supplementSection={model.installed || external ? undefined : "files"}
+        port={model.displayPort ?? model.port}
+        mediaContext={model.mediaContext}
+        platforms={requirements.platforms}
+        upstreamPlatforms={requirements.upstreamPlatforms}
+        projectUrl={model.port.project_url}
+        openSupport={model.openSupport}
+        overviewRequirements={
+          <DetailRequirementsFacts model={model} external={external} requirements={requirements} />
+        }
+        overviewActions={(reveal) => <DetailOverviewActions model={model} reveal={reveal} />}
+        overviewDetails={<DetailOverviewEvidence model={model} />}
+        selectedChannel={model.selectedChannel}
+        opening={model.opening}
+        initialSection={initialSection}
+        close={model.actions.close}
+        steam={!external}
+        readiness={
+          <span
+            className={cn(
+              "inline-flex items-center gap-2",
+              model.state.tone === "ready"
+                ? "text-pc-success-foreground"
+                : model.state.tone === "available" || model.state.tone === "unknown"
+                  ? "text-pc-muted-foreground"
+                  : "text-pc-warning-foreground",
+            )}
+          >
+            <Icon glyph={model.state.icon} />
+            {setupRoutes.promoteAlternative ? setupRoutes.label : model.state.title}
+          </span>
+        }
+        installation={
+          model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
+        }
+        lastPlayed={lastPlayed}
+        action={(reveal) => (
+          <DetailHeroPrimaryAction
+            model={model}
+            reveal={reveal}
+            modPlay={modsAvailable ? modPlay : undefined}
+            setupActionLabel={setupActionLabel}
+            directInstall={directInstall}
+            external={external}
+            promoteAlternative={setupRoutes.promoteAlternative}
+          />
+        )}
+        attention={(reveal) => (
+          <>
+            {model.installed && (
+              <LaunchFailureNotice
+                portId={model.port.id}
+                generation={model.libraryGeneration}
+                status={model.status}
+                busy={model.busy}
+                rollback={model.actions.rollback}
+                openActivity={model.openActivity}
+                finishedLaunchActivityId={model.finishedLaunchActivityId}
+              />
+            )}
+            {model.installed && (
+              <RuntimePrerequisiteNotice
+                portId={model.port.id}
+                generation={model.libraryGeneration}
+                status={model.status}
+              />
+            )}
+            {currentModSupport === "unavailable" && (
+              <div className="detail-notice-row" role="status">
+                <span>{tMods("mods.workspace.readFailed")}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => retryModSupport((request) => request + 1)}
+                >
+                  {tMods("mods.reread")}
+                </Button>
+              </div>
+            )}
+            <DetailAttention model={model} setupRoutes={setupRoutes} reveal={reveal} />
+          </>
+        )}
+        stagedChanges={(reveal, selected) => (
+          <PendingChangeReview
+            key={modsKey}
+            settings={settingsDrafts}
+            modPlay={modsAvailable ? modPlay : undefined}
+            // The Mods section docks its own staged changes.
+            modsDocked={selected === "mods"}
+            busy={Boolean(busy)}
+            reviewMods={() => {
+              reveal("mods", modPlay?.review?.headingId);
+              if (!modPlay?.review?.open) requestModReview((request) => request + 1);
+            }}
+            reviewSettings={({ formId, canReview }) =>
+              reveal("configuration", formId, canReview ? "[data-settings-file-review]" : undefined)
             }
-          : {}),
-        versions: <DetailVersionsSection {...{ model, external }} />,
-        manage: <DetailManageSection {...{ model, external, reveal, previewActions }} />,
-      })}
-    </DetailLayout>
+          />
+        )}
+      >
+        {(reveal, currentSection) => ({
+          overview: <DetailOverviewSection model={model} />,
+          files: <DetailFilesSection {...{ model, managedPreparation }} />,
+          ...detailModsSection(modAvailability, {
+            model,
+            active: currentSection === "mods",
+            reveal,
+            reportModPlay,
+            reviewFromPlay,
+          }),
+          saves: <DetailSavesSection {...{ model, external }} />,
+          ...(model.status?.active && !external
+            ? {
+                configuration: (
+                  <DetailConfigurationSection model={model} reportDraft={reportDraft} />
+                ),
+              }
+            : {}),
+          versions: <DetailVersionsSection {...{ model, external }} />,
+          manage: <DetailManageSection {...{ model, external, reveal, previewActions }} />,
+        })}
+      </DetailLayout>
+    </DetailPendingChangesProvider>
   );
 }
 
