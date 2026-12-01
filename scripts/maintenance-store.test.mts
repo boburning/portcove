@@ -934,7 +934,24 @@ void test("Neon Free readings preserve missing dimensions and require an active 
     () => normalizeNeonMeter({ ...project, data_transfer_bytes: null }, branch, sampledAt),
     /usable/u,
   );
-  assert.throws(() => normalizeNeonMeter(project, branch, "2026-12-01T00:00:00Z"), /usable/u);
+  assert.throws(() => normalizeNeonMeter(project, branch, "invalid"), /usable/u);
+  for (const staleSample of ["2026-12-01T00:00:00.000Z", "2026-12-01T00:20:02.783Z"]) {
+    assert.throws(() => normalizeNeonMeter(project, branch, staleSample), {
+      message: `Neon returned no usable current Free project transfer reading at ${staleSample}. Provider allowance closed at 2026-12-01T00:00:00.000Z (reported period 2026-11-12T21:55:18.000Z through 2026-12-01T00:00:00.000Z).`,
+    });
+  }
+  const rolled = normalizeNeonMeter(
+    {
+      ...project,
+      consumption_period_start: "2026-12-01T00:00:00Z",
+      consumption_period_end: "2027-01-01T00:00:00Z",
+      data_transfer_bytes: 0,
+    },
+    branch,
+    "2026-12-01T00:20:02.783Z",
+  );
+  assert.equal(rolled.transferBytes, 0);
+  assert.equal(rolled.resetAt, "2027-01-01T00:00:00.000Z");
 });
 
 void test("a failed Neon meter read names each failing read and Neon's reason", async (t) => {
