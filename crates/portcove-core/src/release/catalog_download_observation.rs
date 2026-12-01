@@ -23,19 +23,32 @@ impl GithubReleaseProvider {
     ) -> Option<ObservedOptions> {
         let (observation, _) = fresh_github_observation(listing, now)?;
         let releases = observed_github_releases(observation)?;
+        let complete = |release: &GithubRelease| {
+            observation
+                .releases
+                .iter()
+                .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
+        };
         let chosen = match selected {
             Some(id) => releases.iter().find(|release| {
                 release.id == id.github_id() && scope.matches_listing_namespace(&release.tag_name)
             }),
-            None => scope.select(&releases, channel, rolling_tag, |release| {
-                observation.releases.iter().any(|observed| {
-                    observed.id.github_id() == release.id && observed.assets_complete
-                })
-            }),
+            // The newest-first window decides a channel only when no older
+            // release can change its choice (on Preview: #9702), or when it
+            // holds fewer releases than the observer keeps and so is the whole
+            // history; otherwise the live read decides.
+            None if scope.window_decides(
+                &releases,
+                observation.releases.len() < observation.release_limit,
+                channel,
+                rolling_tag,
+                complete,
+            ) =>
+            {
+                scope.select(&releases, channel, rolling_tag, complete)
+            }
+            None => None,
         }?;
-        // The newest-first window decides every channel when it holds a
-        // selectable release: on Preview no older release of either kind can
-        // be newer (#9702).
         let chosen_observation = observation
             .releases
             .iter()

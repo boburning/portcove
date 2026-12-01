@@ -799,7 +799,7 @@ fn native_observer_and_runtime_share_platform_stream_selection() -> Result<()> {
     let document = envelope(vec![linux, release(1, "1.0.0")])?;
     let runtime: Vec<super::super::GithubRelease> =
         serde_json::from_value(document["facts"]["releases"].clone())?;
-    let selected = select_channel_candidate(
+    let selected = crate::release::select_channel_candidate(
         &runtime,
         ReleaseChannel::Stable,
         None,
@@ -1042,7 +1042,7 @@ fn managed_desktop_streams_skip_real_add_on_and_foreign_release_headers() -> Res
         })).collect::<Vec<_>>()))?;
         for id in ids {
             let port = catalog.port(id)?;
-            let selected = select_channel_candidate(
+            let selected = crate::release::select_channel_candidate(
                 &releases,
                 channel,
                 None,

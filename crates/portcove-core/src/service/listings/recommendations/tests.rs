@@ -1343,3 +1343,109 @@ async fn missing_original_files_condition_install_advice_with_every_unregistered
     assert!(selected_assessment.recommended_conditions.is_empty());
     assert!(selected.source_profile_labels.is_empty());
 }
+
+#[tokio::test]
+async fn reviewed_known_failures_withhold_a_default_until_an_observed_correction_on_any_device() {
+    let mut f = fixture();
+    // Dr. Mario 64 Recompiled carries Portcove's reviewed Windows crash. The
+    // offered download here is synthetic, so the failure applies to an
+    // artifact it was never observed on, as accepted failures do.
+    let request = |environment: &str, evaluated_at: u64| -> GameComparisonRequest {
+        serde_json::from_value(serde_json::json!({
+            "port_id": "dr-mario-64-recomp",
+            "platform": "windows-x86-64",
+            "environment_id": environment,
+            "refresh": true,
+            "evaluated_at": evaluated_at,
+        }))
+        .unwrap()
+    };
+    let id = "portcove-known-failure:dr-mario-64-recomp:dr-mario-windows-qualification-v1:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf:stability";
+    let mut scope = None;
+    // Comparisons from two devices must not leave two divergent copies that
+    // would make the regression uncorrectable.
+    for environment in ["device-a", "device-b"] {
+        let request = request(environment, 1_800_000_000);
+        let comparison = f
+            .service
+            .compare_game_ports_at(&request, &f.preferences, evaluation_time(&request).unwrap())
+            .await
+            .unwrap();
+        let candidate = comparison
+            .assessment
+            .unwrap()
+            .candidates
+            .into_iter()
+            .find(|candidate| candidate.scope.port_id == "dr-mario-64-recomp")
+            .unwrap();
+        assert_eq!(candidate.unresolved_regression_ids, vec![id.to_owned()]);
+        assert!(
+            candidate
+                .reasons
+                .contains(&crate::RecommendationReason::CriticalRegression)
+        );
+        assert!(!candidate.recommendation_eligible);
+        scope = Some(candidate.scope);
+    }
+    // Derived known failures are never written to retained history.
+    let library_id = f.service.library.identity().unwrap();
+    let history = f
+        .preferences
+        .recommendation_history_for(&library_id, &[], Some("dr-mario-64"))
+        .unwrap();
+    assert!(
+        history
+            .regressions
+            .iter()
+            .all(|regression| !regression.id.starts_with("portcove-known-failure:"))
+    );
+    // A verified stability observation in play that fixes it clears it on
+    // every device, including one that compared before.
+    let scope = scope.unwrap();
+    edit(&mut f, |document| {
+        let port = document
+            .ports
+            .iter_mut()
+            .find(|port| port.id == "dr-mario-64-recomp")
+            .unwrap();
+        let metadata = RecommendationMetadata {
+            format_version: 1,
+            capabilities: vec![],
+            observations: vec![RecommendationObservation {
+                id: "dr-mario-fixed".into(),
+                scope: scope.clone(),
+                outcome: RecommendationOutcome::Stability(
+                    StabilityOutcome::AssessedLifecycleAndRecoveryReliable,
+                ),
+                kind: Kind::GameplayObserved,
+                observed_at: 1_800_000_100,
+                source: "https://example.com/synthetic-policy-fixture".into(),
+                explanation: "Owned synthetic evidence; not observations of any actual game."
+                    .into(),
+                supersedes: BTreeSet::new(),
+                fixes: BTreeSet::from([id.to_owned()]),
+            }],
+        };
+        port.presentation.as_mut().unwrap().recommendation =
+            Some(serde_json::to_value(metadata).unwrap());
+    });
+    for environment in ["device-a", "device-b"] {
+        let request = request(environment, 1_800_000_200);
+        let comparison = f
+            .service
+            .compare_game_ports_at(&request, &f.preferences, evaluation_time(&request).unwrap())
+            .await
+            .unwrap();
+        let candidate = comparison
+            .assessment
+            .unwrap()
+            .candidates
+            .into_iter()
+            .find(|candidate| candidate.scope.port_id == "dr-mario-64-recomp")
+            .unwrap();
+        assert!(
+            candidate.unresolved_regression_ids.is_empty(),
+            "{environment}"
+        );
+    }
+}

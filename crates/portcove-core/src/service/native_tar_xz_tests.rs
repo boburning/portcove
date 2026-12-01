@@ -202,6 +202,237 @@ async fn native_linux_tar_xz_managed_lifecycle_preserves_declared_and_unclaimed_
     assert_eq!(fs::read(kept).unwrap(), b"unclaimed pilot");
 }
 
+/// Design slice 5a (#9749): demotion replaces a managed definition with a
+/// generated registration route, or removes the definition. An installed
+/// managed copy keeps launching, verifying, rolling back, checking for updates
+/// and offering removal from its retained contract, also without a definition
+/// (owner decision on #9749 for the case without a definition).
+///
+/// Fixture provenance: the library is created by the current Core public
+/// install and update API from inert local archives, not copied from an
+/// earlier preview, and no game was observed.
+#[tokio::test]
+async fn managed_install_across_demotion() {
+    demotion_case(false).await;
+}
+
+/// The same demotion with versions whose uploader was accepted by the
+/// managed definition; the registration route lists no accepted uploaders.
+#[tokio::test]
+async fn managed_install_with_accepted_uploader_across_demotion() {
+    demotion_case(true).await;
+}
+
+fn accepted(mut release: ResolvedRelease, accepted_uploader: bool) -> ResolvedRelease {
+    if accepted_uploader {
+        release.uploader_continuity = Some(crate::UploaderContinuityRecord {
+            basis: crate::UploaderContinuityBasis::Accepted,
+            uploader_id: Some(7),
+            uploaded_at: None,
+        });
+    }
+    release
+}
+
+async fn demotion_case(accepted_uploader: bool) {
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let (first_release, first_server) = release("1.0.0");
+    let provider = Arc::new(Provider(Mutex::new(accepted(
+        first_release,
+        accepted_uploader,
+    ))));
+    let mut service = service(library.clone(), provider.clone());
+    if accepted_uploader {
+        let mut document = service.catalog.authoritative_document();
+        document.ports[0].release.accepted_uploaders = vec![crate::AcceptedUploader {
+            id: 7,
+            login: "fixture-uploader".into(),
+        }];
+        service.replace_catalog_for_test(
+            Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap(),
+        );
+    }
+    let managed_catalog = service.catalog.clone();
+    let first = install(&service).await;
+    first_server.join().unwrap();
+    let program = first.path.join(&first.selected_executable);
+    fs::write(
+        program.parent().unwrap().join("config.yaml"),
+        b"in-folder settings",
+    )
+    .unwrap();
+    let outside = temporary.path().join("player documents");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("save.dat"), b"outside-folder save").unwrap();
+    let (second_release, second_server) = release("2.0.0");
+    *provider.0.lock().unwrap() = accepted(second_release, accepted_uploader);
+    let second = update(&service).await.unwrap();
+    second_server.join().unwrap();
+    assert!(
+        service
+            .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+            .unwrap()
+            .successful
+    );
+    assert_eq!(service.rollback(PORT).unwrap().id, first.id);
+    assert_eq!(service.rollback(PORT).unwrap().id, second.id);
+
+    let registration_catalog = Catalog::from_json(
+        &serde_json::json!({"schema_version":1,"source_profiles":[],"ports":[{
+            "id":PORT,"name":"Synthetic demoted listing",
+            "summary":"Fixture only; generated registration definition shape",
+            "project_url":"https://github.com/example/game","support_tier":"beta",
+            "channels":["stable"],"platforms":["linux-x86-64"],
+            "adapter":"staged-source-portable",
+            "release":{"provider":"user-prepared","user_prepared":{"linux-x86-64":{
+                "trust":"user-selected","version":"user-managed","archive_name":"",
+                "archive_size":0,"archive_sha256":"","immutable_tree_sha256":"",
+                "executable":"","mutable_paths":[]
+            }}}
+        }]})
+        .to_string(),
+    )
+    .unwrap();
+    let without_definition = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+    // The other way a port leaves the catalog: still listed, no definition.
+    let listing_only = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#)
+        .unwrap()
+        .with_listing_document(Catalog::embedded().unwrap().listing_document().clone())
+        .unwrap();
+    assert!(listing_only.listing(PORT).is_ok());
+    assert!(listing_only.port(PORT).is_err());
+    let snapshot = || {
+        [&first.path, &second.path, &outside]
+            .map(|root| crate::test_fixture::directory_file_snapshot(root))
+    };
+    let files = snapshot();
+    let records = |service: &PortcoveService| {
+        let mut installs = service.library.all_installs().unwrap();
+        installs.sort_by(|left, right| left.id.cmp(&right.id));
+        serde_json::to_value(installs).unwrap()
+    };
+    let installs = records(&service);
+    let library_root = library.root().to_path_buf();
+    for (stage, catalog) in [
+        ("demotion to registration", &registration_catalog),
+        ("demotion after restart", &registration_catalog),
+        ("demotion without a definition", &without_definition),
+        ("listed without a definition", &listing_only),
+        ("promotion again", &managed_catalog),
+    ] {
+        if stage.ends_with("after restart") {
+            drop(service);
+            service = PortcoveService::with_provider(
+                Library::open(&library_root).unwrap(),
+                provider.clone(),
+            )
+            .unwrap();
+        }
+        service.replace_catalog_for_test(catalog.clone());
+        let status = service.status(PORT).unwrap();
+        assert_eq!(status.active.as_ref().unwrap().id, second.id, "{stage}");
+        assert!(status.external_runtime.is_none(), "{stage}");
+        assert!(status.readiness.unwrap().launchable, "{stage}");
+        // Launch and verification read only the retained contract.
+        assert!(
+            service
+                .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap()
+                .successful,
+            "{stage}"
+        );
+        assert!(service.verify(PORT).unwrap().valid, "{stage}");
+        let has_definition = catalog.port(PORT).is_ok();
+        if accepted_uploader && std::ptr::eq(catalog, &registration_catalog) {
+            // 5a conflict (row 5, kept by decision on #9749): an accepted
+            // uploader is re-checked against the current definition
+            // (release/uploader_continuity.rs:304, `current.unwrap_or(retained)`),
+            // and a registration route lists no accepted uploaders, so rollback
+            // to the retained version is held. Stated reason: "the catalog may
+            // narrow the list after the build was staged, and never widens it".
+            let error = service.rollback(PORT).unwrap_err();
+            assert_eq!(error.code, crate::ErrorCode::Unsupported, "{stage}");
+            assert_eq!(
+                error.details["reason"], "provider_uploader_not_continuous",
+                "{stage}"
+            );
+        } else {
+            // Rollback in both directions between retained versions, also
+            // after the port left the catalog (owner decision on #9749).
+            assert_eq!(service.rollback(PORT).unwrap().id, first.id, "{stage}");
+            assert_eq!(service.rollback(PORT).unwrap().id, second.id, "{stage}");
+        }
+        let snapshot_before = service.library.update_snapshot(PORT).unwrap();
+        let check = service.check_update(PORT).await.unwrap();
+        assert!(!check.update_available, "{stage}");
+        if !has_definition {
+            // No provider is read: the answer is the installed version itself,
+            // not the fixture provider's 2.0.0 release, and nothing is recorded.
+            assert_eq!(check.release.version, second.version, "{stage}");
+            assert_eq!(
+                check.release.asset.sha256, second.artifact.sha256,
+                "{stage}"
+            );
+            assert!(check.release.asset.url.is_empty(), "{stage}");
+            assert_eq!(
+                serde_json::to_value(service.library.update_snapshot(PORT).unwrap()).unwrap(),
+                serde_json::to_value(&snapshot_before).unwrap(),
+                "{stage}"
+            );
+            let bulk = service.check_updates([PORT.to_owned()]).await.unwrap();
+            assert!(!bulk[0].1.as_ref().unwrap().update_available, "{stage}");
+            let status = service.status(PORT).unwrap();
+            for action in [crate::PortAction::Install, crate::PortAction::Update] {
+                let assessment = status
+                    .port_actions
+                    .iter()
+                    .find(|item| item.action == action)
+                    .unwrap();
+                assert_eq!(
+                    (assessment.availability, assessment.reason),
+                    (
+                        crate::PortActionAvailability::NotOffered,
+                        crate::PortActionReason::RouteNotOffered
+                    ),
+                    "{stage}: {action:?}"
+                );
+            }
+        }
+        service.preview_removal(PORT).unwrap();
+        assert_eq!(snapshot(), files, "{stage}: game and outside files");
+        assert_eq!(records(&service), installs, "{stage}: install records");
+    }
+    // Removal review and removal complete without a definition, and keep the
+    // persistent data the review says it preserves.
+    service.replace_catalog_for_test(without_definition);
+    let persistent = service.library.user_dir(PORT);
+    let persistent_files = crate::test_fixture::directory_file_snapshot(&persistent);
+    let removal = service.preview_removal(PORT).unwrap();
+    assert!(removal.persistent_data_will_be_preserved);
+    assert_eq!(removal.persistent_data_path, persistent);
+    let consent = service
+        .authorize_removal(PORT, &removal.preview_sha256)
+        .unwrap();
+    service.remove(PORT, &consent.token).unwrap();
+    assert!(service.library.all_installs().unwrap().is_empty());
+    assert!(!first.path.exists() && !second.path.exists());
+    assert!(!persistent_files.is_empty());
+    assert_eq!(
+        crate::test_fixture::directory_file_snapshot(&persistent),
+        persistent_files
+    );
+    assert_eq!(
+        crate::test_fixture::directory_file_snapshot(&outside),
+        files[2]
+    );
+    // An id neither in the catalog nor installed any more stays unknown.
+    assert_eq!(
+        service.rollback(PORT).unwrap_err().code,
+        crate::ErrorCode::NotFound
+    );
+}
+
 fn service(library: Library, provider: Arc<Provider>) -> PortcoveService {
     let mut service = PortcoveService::with_provider(library, provider).unwrap();
     let catalog = Catalog::from_json(

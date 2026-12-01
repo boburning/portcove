@@ -286,6 +286,10 @@ export type SourceContractResult =
       state: "informational";
       [k: string]: unknown;
     };
+/**
+ * The playing dimension a reviewed known failure materially breaks.
+ */
+export type QualificationFailureDimension = "gameplay" | "stability" | "unrecognized";
 export type SourceEvidenceKind = "structural_check" | "automated_lifecycle" | "hands_on" | "known_failure";
 export type SourceEvidenceOutcome = "passed" | "failed" | "not_run" | "unknown";
 /**
@@ -2549,6 +2553,13 @@ export interface SourceEvidence {
    * Reviewed catalog evidence IDs. A renderer must not treat these as URLs.
    */
   evidence_ids: string[];
+  /**
+   * The playing dimension a failed known-failure record materially breaks,
+   * as reviewed. Recommendations treat only this field as a material
+   * regression, never `method` prose; without it the failure stays a
+   * qualification fact only.
+   */
+  failure_dimension?: QualificationFailureDimension | null;
   kind: SourceEvidenceKind;
   method: string;
   observed_at: number;

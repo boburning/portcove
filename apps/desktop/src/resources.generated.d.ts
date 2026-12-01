@@ -363,6 +363,18 @@ export default interface Resources {
       "refresh": "Refresh choices",
       "unconfirmed": "Portcove couldn’t confirm that your choice was saved. Refresh choices to check."
     },
+    "installations": {
+      "label": "This game’s options",
+      "location": "Location: <path/>",
+      "option": {
+        "downloadedSetup": "{{name}} · Setup downloaded",
+        "external": "{{name}} · External {{version}}",
+        "managed": "{{name}} · Managed {{version}}",
+        "notInstalled": "{{name}} · Not installed",
+        "preferred": "{{option}} · Preferred",
+        "unknown": "{{name}} · State unavailable"
+      }
+    },
     "library": {
       "allPorts_one": "All {{count, number}} port · {{matching, number}} matching",
       "allPorts_other": "All {{count, number}} ports · {{matching, number}} matching",
@@ -1878,7 +1890,7 @@ export default interface Resources {
       "changeEffect": "Changing channel selects releases for future checks and updates. Your installed version stays unchanged.",
       "changing": "Changing update channel…",
       "checking": "{{channel}} selected. Checking releases…",
-      "explanation": "Stable: regular releases. Preview: early versions. Rolling: frequent development builds. These names don’t guarantee bug-free gameplay.",
+      "explanation": "Stable: regular releases. Preview: the newer of the latest early version and the latest stable version. Rolling: frequent development builds. These names don’t guarantee bug-free gameplay.",
       "label": "Game update channel",
       "only": "{{channel}} only",
       "refreshFailed": "{{channel}} saved. Release information could not be refreshed; check for updates again.",

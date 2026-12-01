@@ -134,6 +134,7 @@ fn qualification(kind: SourceEvidenceKind, outcome: SourceEvidenceOutcome) -> So
         method: "isolated lifecycle fixture".into(),
         evidence_ids: vec!["portcove-qualification-run".into()],
         setup_coverage: Vec::new(),
+        failure_dimension: None,
     }
 }
 
@@ -635,5 +636,60 @@ fn this_repository_records_only_known_setup_steps() {
         !record
             .setup_coverage
             .contains(&crate::SetupCoverage::Unrecognized)
+    }));
+}
+
+#[test]
+fn failure_dimension_belongs_only_to_failed_known_failures() {
+    use crate::QualificationFailureDimension as D;
+    let with = |kind, outcome, dimension| {
+        let mut catalog = fixture();
+        let mut record = qualification(kind, outcome);
+        record.failure_dimension = Some(dimension);
+        catalog.qualification.push(record);
+        catalog.validate(["sample-port"])
+    };
+    with(
+        SourceEvidenceKind::KnownFailure,
+        SourceEvidenceOutcome::Failed,
+        D::Stability,
+    )
+    .unwrap();
+    for (kind, outcome) in [
+        (
+            SourceEvidenceKind::AutomatedLifecycle,
+            SourceEvidenceOutcome::Passed,
+        ),
+        (
+            SourceEvidenceKind::StructuralCheck,
+            SourceEvidenceOutcome::Passed,
+        ),
+    ] {
+        assert!(with(kind, outcome, D::Gameplay).is_err());
+    }
+    // A dimension from a newer catalog parses as unrecognized and the catalog
+    // still validates, so an older reader keeps working.
+    let parsed: D = serde_json::from_str(r#""future_dimension""#).unwrap();
+    assert_eq!(parsed, D::Unrecognized);
+    with(
+        SourceEvidenceKind::KnownFailure,
+        SourceEvidenceOutcome::Failed,
+        parsed,
+    )
+    .unwrap();
+}
+
+#[test]
+fn this_repository_names_only_known_failure_dimensions() {
+    let catalog = crate::Catalog::embedded().unwrap();
+    let records = &catalog.source_catalog().unwrap().qualification;
+    // A known failure that is not a playing failure omits the dimension.
+    assert!(
+        records
+            .iter()
+            .any(|record| record.failure_dimension.is_some())
+    );
+    assert!(records.iter().all(|record| {
+        record.failure_dimension != Some(crate::QualificationFailureDimension::Unrecognized)
     }));
 }

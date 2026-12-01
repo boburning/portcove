@@ -1108,6 +1108,12 @@ pub(crate) fn build_probe(directory: &Path) -> PathBuf {
     executable
 }
 pub(crate) fn library_file_snapshot(library: &crate::Library) -> Vec<(PathBuf, String)> {
+    directory_file_snapshot(library.root())
+}
+
+/// Every regular file below `root` with its SHA-256, in path order. The SQLite
+/// shared-memory index is excluded because it is not durable library content.
+pub(crate) fn directory_file_snapshot(root: &Path) -> Vec<(PathBuf, String)> {
     fn visit(root: &Path, current: &Path, files: &mut Vec<(PathBuf, String)>) {
         for entry in fs::read_dir(current).unwrap() {
             let entry = entry.unwrap();
@@ -1127,7 +1133,7 @@ pub(crate) fn library_file_snapshot(library: &crate::Library) -> Vec<(PathBuf, S
     }
 
     let mut files = Vec::new();
-    visit(library.root(), library.root(), &mut files);
+    visit(root, root, &mut files);
     files.sort_by(|left, right| left.0.cmp(&right.0));
     files
 }

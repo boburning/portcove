@@ -853,8 +853,12 @@ impl PortcoveService {
                 metadata_hasher,
             } = stats;
             let now = Library::now();
+            // Order against the recorded backup history only: a version change
+            // of an install whose port left the catalog still takes its
+            // automatic snapshot (#9749), and ordering needs no current port.
+            let operations = OperationStore::new(self.library.clone()).all()?;
             let created_at = self
-                .list_backups(port_id)?
+                .backup_history_with_operations(port_id, &operations)?
                 .backups
                 .first()
                 .map_or(now, |latest| now.max(latest.created_at.saturating_add(1)));

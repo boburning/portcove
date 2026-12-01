@@ -1289,6 +1289,7 @@ async fn successor_preparation_uses_authenticated_libraries_and_live_provider() 
         method: "isolated fixture".into(),
         evidence_ids: vec!["fixture-qualification".into()],
         setup_coverage: Vec::new(),
+        failure_dimension: None,
     };
     source.qualification = vec![
         observation(SourceEvidenceKind::HandsOn),
@@ -2882,6 +2883,7 @@ enum RetainedCuratedOperation {
     PublicationRecoveryPublished,
     AdoptionRecovery,
     AdoptionRecoveryPublished,
+    Demotion,
 }
 
 #[tokio::test]
@@ -2974,6 +2976,11 @@ curated_adoption_recovery_cases! {
 // Signed withdrawal persistence/renewal is exercised by
 // curated_distribution_withdrawal_survives_renewal_without_revoking_local_use;
 // install recovery separately retains both withdrawal phase boundaries below.
+
+#[tokio::test]
+async fn curated_demotion_to_an_availability_policy_keeps_the_admitted_managed_definition() {
+    curated_retained_rollback_fixture("available", RetainedCuratedOperation::Demotion).await;
+}
 
 #[tokio::test]
 async fn curated_status_revocation_holds_exact_current_and_retained_operations() {
@@ -3101,7 +3108,9 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
     let probe_directory = TempDir::new().unwrap();
     let probe_bytes = matches!(
         operation,
-        RetainedCuratedOperation::Launch | RetainedCuratedOperation::LaunchBoundary
+        RetainedCuratedOperation::Launch
+            | RetainedCuratedOperation::LaunchBoundary
+            | RetainedCuratedOperation::Demotion
     )
     .then(|| fs::read(crate::test_fixture::build_probe(probe_directory.path())).unwrap());
     let mut authored = Catalog::embedded().unwrap().authoritative_document();
@@ -3418,6 +3427,234 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
         assert_eq!(count(&library, "curated_artifact_admissions"), 2);
         assert_eq!(count(&library, "curated_artifact_scopes"), 3);
         assert_eq!(count(&library, "curated_transition_receipts"), 1);
+        return;
+    }
+    if operation == RetainedCuratedOperation::Demotion {
+        // Establish the managed Launch baseline the scoped launch checks need,
+        // then prove the delivered library launches before demotion.
+        let fresh_scope = policy::acquisition_scope(&library, &catalog, ID)
+            .unwrap()
+            .unwrap();
+        let baseline =
+            launch_assessments::assessment_document(&fresh_scope.policy_sha256, 1, vec![]);
+        let exact_policy: String = library
+            .connection()
+            .unwrap()
+            .query_row(
+                "SELECT policy_json FROM definition_publisher_admission WHERE stable_id=?1",
+                [ID],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let bundle = crate::test_fixture::indexed_catalog_bundle_at_revision(
+            &catalog,
+            ID,
+            catalog
+                .definition_selection(ID)
+                .unwrap()
+                .definition_revision,
+        );
+        let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+        targets.extend(bundle.contents);
+        targets.push((
+            format!("policy/official/{ID}.json"),
+            exact_policy.into_bytes(),
+        ));
+        let accepted = launch_assessments::publish_assessment_for_targets(
+            &fixture, &key, &root, targets, 4, &baseline,
+        )
+        .await
+        .unwrap();
+        library
+            .apply_definition_launch_assessment(&accepted)
+            .unwrap();
+        let assert_launches = |stage: &str, service: &PortcoveService| {
+            let status = service.status(ID).unwrap();
+            assert!(status.readiness.unwrap().launchable, "{stage}");
+            let launch = status
+                .definition_operations
+                .iter()
+                .find(|item| item.operation == crate::DefinitionOperation::Launch)
+                .unwrap();
+            assert_eq!(
+                launch.eligibility.outcome,
+                crate::DefinitionEligibilityOutcome::Eligible,
+                "{stage}"
+            );
+            let rollback = status
+                .port_actions
+                .iter()
+                .find(|item| item.action == crate::PortAction::Rollback)
+                .unwrap();
+            assert_eq!(
+                rollback.availability,
+                crate::PortActionAvailability::Allowed,
+                "{stage}"
+            );
+            let release = probe_directory.path().join(format!("release-{stage}"));
+            let outcome = service
+                .supervise_launch(
+                    ID,
+                    None,
+                    &[
+                        "--game".into(),
+                        "--owned-wait".into(),
+                        release.to_string_lossy().into_owned(),
+                    ],
+                    crate::LaunchStdio::Null,
+                    |_| {
+                        fs::write(&release, b"released").unwrap();
+                    },
+                )
+                .unwrap();
+            assert!(outcome.successful, "{stage}");
+        };
+        assert_launches(
+            "before demotion",
+            &PortcoveService::new(library.clone()).unwrap(),
+        );
+
+        // Demotion: the identity's next definition is a registration route
+        // under an availability-only policy at a higher policy revision.
+        let mut demoted = catalog.authoritative_document();
+        let port = demoted.ports.iter_mut().find(|port| port.id == ID).unwrap();
+        let mut value = serde_json::to_value(&*port).unwrap();
+        let key_platform = serde_json::to_value(platform).unwrap();
+        value["adapter"] = "staged-source-portable".into();
+        value["executable_hints"] = serde_json::json!({});
+        value["release"] = serde_json::json!({"provider":"user-prepared","user_prepared":{
+            (key_platform.as_str().unwrap()):{
+            "trust":"user-selected","version":"user-managed","archive_name":"","archive_size":0,
+            "archive_sha256":"","immutable_tree_sha256":"","executable":"","mutable_paths":[]
+        }}});
+        *port = serde_json::from_value(value).unwrap();
+        let demoted = Catalog::from_json(&serde_json::to_string(&demoted).unwrap()).unwrap();
+        let bundle = crate::test_fixture::indexed_catalog_bundle_at_revision(&demoted, ID, 9);
+        let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+        targets.extend(bundle.contents);
+        let document = availability_for(&targets, ID, 3);
+        targets.push((
+            format!("policy/official/{ID}.json"),
+            serde_json::to_vec(&document).unwrap(),
+        ));
+        fixture
+            .publish_with_policy(
+                &targets,
+                true,
+                &DEFINITION_ROLE_PATHS,
+                later(),
+                Some((&key, 5)),
+            )
+            .await;
+        let candidate = acquire(&fixture, &root).await.unwrap();
+        let admission = acquire_policy(&fixture, &root, ID).await.unwrap();
+        // Measured: a library that established scoped launch checks refuses an
+        // availability-only policy as a downgrade
+        // (definition_publisher_policy.rs:1460, "accepted launch checks cannot
+        // be downgraded"). The demoted definition is not selected, and the
+        // library keeps the managed definition and grant it already admitted.
+        let error = library
+            .apply_definition_publisher_policy(&admission, Some(&candidate))
+            .unwrap_err();
+        assert_eq!(error.message, "accepted launch checks cannot be downgraded");
+        assert!(
+            library
+                .assess_definition_candidate(&candidate, "official", ID)
+                .unwrap()
+                .into_eligible()
+                .is_none()
+        );
+        let service = PortcoveService::new(library.clone()).unwrap();
+        assert_eq!(
+            service.catalog().port(ID).unwrap().adapter,
+            catalog.port(ID).unwrap().adapter
+        );
+        assert_launches("after demotion", &service);
+        assert_eq!(service.rollback(ID).unwrap().id, delivered[0].id);
+        service.preview_removal(ID).unwrap();
+        assert_eq!(count(&library, "installs"), 2);
+        assert_eq!(
+            crate::library_transfer::reviewed_tree(&user).unwrap(),
+            user_tree
+        );
+
+        // The game leaves the catalog (owner decision on #9749): rollback in
+        // both directions between the retained curated versions, judged by
+        // their saved contracts and this schema 4 grant's launch checks.
+        let left = |service: &PortcoveService| {
+            let mut document = service.catalog().authoritative_document();
+            document.ports.retain(|port| port.id != ID);
+            if let Some(sources) = document.source_catalog.as_mut() {
+                sources.contracts.retain(|contract| contract.port_id != ID);
+                sources
+                    .qualification
+                    .retain(|record| record.scope.port_id != ID);
+            }
+            Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap()
+        };
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        service.replace_catalog_for_test(left(&service));
+        assert!(service.catalog().port(ID).is_err());
+        let snapshot = || {
+            delivered
+                .iter()
+                .map(|install| crate::test_fixture::directory_file_snapshot(&install.path))
+                .chain([crate::test_fixture::directory_file_snapshot(&user)])
+                .collect::<Vec<_>>()
+        };
+        let files = snapshot();
+        let active = library.status(ID, ReleaseChannel::Stable).unwrap();
+        let (current, other) = (active.active.unwrap().id, active.previous.unwrap().id);
+        let status = service.status(ID).unwrap();
+        let rollback = status
+            .port_actions
+            .iter()
+            .find(|item| item.action == crate::PortAction::Rollback)
+            .unwrap();
+        assert_eq!(
+            rollback.availability,
+            crate::PortActionAvailability::Allowed
+        );
+        assert_eq!(service.rollback(ID).unwrap().id, other);
+        assert_eq!(service.rollback(ID).unwrap().id, current);
+        assert_eq!(snapshot(), files);
+
+        // A real publisher revocation, admitted through the policy path,
+        // still refuses that rollback and moves nothing.
+        let stored: String = library
+            .connection()
+            .unwrap()
+            .query_row(
+                "SELECT policy_json FROM definition_publisher_admission WHERE stable_id=?1",
+                [ID],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let mut revocation: serde_json::Value = serde_json::from_str(&stored).unwrap();
+        revocation["policy_revision"] = 4.into();
+        revocation["decision"] = serde_json::json!({"status": "revoked"});
+        publish(&fixture, &key, 6, &revocation).await;
+        let revoked = acquire_policy(&fixture, &root, ID).await.unwrap();
+        assert!(
+            library
+                .apply_definition_publisher_policy(&revoked, None)
+                .unwrap()
+        );
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        service.replace_catalog_for_test(left(&service));
+        let status = service.status(ID).unwrap();
+        let rollback = status
+            .port_actions
+            .iter()
+            .find(|item| item.action == crate::PortAction::Rollback)
+            .unwrap();
+        assert_eq!(rollback.availability, crate::PortActionAvailability::Held);
+        let error = service.rollback(ID).unwrap_err();
+        assert_eq!(error.details["definition_reason"], "publisher_revoked");
+        let after = library.status(ID, ReleaseChannel::Stable).unwrap();
+        assert_eq!(after.active.unwrap().id, current);
+        assert_eq!(after.previous.unwrap().id, other);
+        assert_eq!(snapshot(), files);
         return;
     }
     if matches!(
@@ -7989,5 +8226,84 @@ async fn authenticated_forge_install_fixture(gitlab: bool) {
     for (request, prefix) in requests.iter().zip(expected.into_iter().cycle()) {
         assert!(request.starts_with(prefix), "{request:?}");
         assert!(!request.to_ascii_lowercase().contains("\nauthorization:"));
+    }
+}
+
+/// Design slice 5a (#9749): demotion publishes the identity's next definition
+/// as a registration route under an availability-only policy instead of the
+/// managed grant, for a library without established launch checks. The
+/// installed copy keeps its exact retained identity; this asserts how its
+/// retained launch is assessed against the new admission.
+#[tokio::test]
+async fn demotion_to_an_availability_policy_escalates_retained_managed_launch() {
+    let (fixture, key, root, _directory, library, catalog, _scope) =
+        managed_fixture_for(metadata_catalog()).await;
+    let retained = catalog.definition_selection(ID).unwrap().clone();
+    let assess = |operation| {
+        library
+            .assess_definition_operation(
+                &retained,
+                DefinitionOperationContext::observed(operation, true, true),
+            )
+            .unwrap()
+    };
+    assert_eq!(
+        assess(DefinitionOperation::Launch).outcome,
+        DefinitionEligibilityOutcome::Eligible
+    );
+    let mut demoted = catalog.authoritative_document();
+    let port = demoted.ports.iter_mut().find(|port| port.id == ID).unwrap();
+    let mut value = serde_json::to_value(&*port).unwrap();
+    value["adapter"] = "staged-source-portable".into();
+    value["executable_hints"] = serde_json::json!({});
+    value["release"] = serde_json::json!({"provider":"user-prepared","user_prepared":{"linux-x86-64":{
+        "trust":"user-selected","version":"user-managed","archive_name":"","archive_size":0,
+        "archive_sha256":"","immutable_tree_sha256":"","executable":"","mutable_paths":[]
+    }}});
+    *port = serde_json::from_value(value).unwrap();
+    let demoted = Catalog::from_json(&serde_json::to_string(&demoted).unwrap()).unwrap();
+    let demotion = crate::test_fixture::IndexedCatalogFixture::new(&demoted, ID);
+    let bundle = demotion.at_revision(8);
+    let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+    targets.extend(bundle.contents);
+    let document = availability_for(&targets, ID, 2);
+    targets.push((
+        format!("policy/official/{ID}.json"),
+        serde_json::to_vec(&document).unwrap(),
+    ));
+    let demoted_root = fixture
+        .publish_with_policy(
+            &targets,
+            true,
+            &DEFINITION_ROLE_PATHS,
+            later(),
+            Some((&key, 2)),
+        )
+        .await;
+    assert_eq!(demoted_root, root);
+    let candidate = acquire(&fixture, &root).await.unwrap();
+    let admission = acquire_policy(&fixture, &root, ID).await.unwrap();
+    library
+        .apply_definition_publisher_policy(&admission, Some(&candidate))
+        .unwrap();
+    // 5a conflict: without established launch checks the availability-only
+    // policy is admitted, and the retained managed identity can no longer
+    // launch. An admitted policy permits Launch only under a managed decision
+    // (definition_publisher_policy.rs:1938), and retained-launch continuity
+    // requires the same managed grant (`continues_retained_launch`).
+    for operation in [
+        DefinitionOperation::Launch,
+        DefinitionOperation::Install,
+        DefinitionOperation::Update,
+    ] {
+        let eligibility = assess(operation);
+        assert_eq!(
+            (eligibility.outcome, eligibility.reason),
+            (
+                DefinitionEligibilityOutcome::Escalate,
+                DefinitionEligibilityReason::PublisherScopeRequired
+            ),
+            "{operation:?}"
+        );
     }
 }

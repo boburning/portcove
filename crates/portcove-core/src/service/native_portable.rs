@@ -3903,6 +3903,98 @@ mod tests {
         .await;
     }
 
+    /// Design slice 5a (#9749), Windows counterpart of the Linux
+    /// `native_tar_xz_tests::managed_install_across_demotion`: a managed
+    /// install keeps its retained readiness, verification, rollback, a
+    /// "no update" check and removal review after demotion to a registration
+    /// route and after its port leaves the catalog (owner decision on #9749).
+    /// Launch is checked through readiness only: this fixture's program is
+    /// inert bytes, never started. Fixture only; created by the current Core
+    /// install and update API.
+    #[tokio::test]
+    async fn managed_install_across_demotion_windows() {
+        const ID: &str = "portable-fixture";
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let server = Server::new();
+        let provider = Arc::new(Provider(Mutex::new(server.release("v1", 1))));
+        let mut service = build_service(library, provider.clone());
+        let first = service
+            .install(ID, None, None, None, true, |_| {})
+            .await
+            .unwrap();
+        fs::create_dir_all(first.path.join("saves")).unwrap();
+        fs::write(first.path.join("saves/progress.sav"), b"progress").unwrap();
+        let outside = temporary.path().join("player documents");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("save.dat"), b"outside-folder save").unwrap();
+        *provider.0.lock().unwrap() = server.release("v2", 2);
+        let second = service.update(ID, None, None, true, |_| {}).await.unwrap();
+        let registration = Catalog::from_json(
+            &serde_json::json!({"schema_version":1,"source_profiles":[],"ports":[{
+                "id":ID,"name":"Synthetic demoted listing",
+                "summary":"Fixture only; generated registration definition shape",
+                "project_url":"https://github.com/example/game","support_tier":"beta",
+                "channels":["stable"],"platforms":["windows-x86-64"],
+                "adapter":"staged-source-portable",
+                "release":{"provider":"user-prepared","user_prepared":{"windows-x86-64":{
+                    "trust":"user-selected","version":"user-managed","archive_name":"",
+                    "archive_size":0,"archive_sha256":"","immutable_tree_sha256":"",
+                    "executable":"","mutable_paths":[]
+                }}}
+            }]})
+            .to_string(),
+        )
+        .unwrap();
+        let without = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+        let snapshot = || {
+            [&first.path, &second.path, &outside]
+                .map(|root| crate::test_fixture::directory_file_snapshot(root))
+        };
+        // As in the Linux test, one rollback each way under the managed
+        // definition first, so the snapshot already includes any per-version
+        // data markers the first version change writes.
+        assert_eq!(service.rollback(ID).unwrap().id, first.id);
+        assert_eq!(service.rollback(ID).unwrap().id, second.id);
+        let files = snapshot();
+
+        service.replace_catalog_for_test(registration.clone());
+        let status = service.status(ID).unwrap();
+        assert_eq!(status.active.unwrap().id, second.id);
+        assert!(status.readiness.unwrap().launchable);
+        assert!(service.verify(ID).unwrap().valid);
+        assert_eq!(service.rollback(ID).unwrap().id, first.id);
+        assert_eq!(service.rollback(ID).unwrap().id, second.id);
+        assert!(!service.check_update(ID).await.unwrap().update_available);
+        service.preview_removal(ID).unwrap();
+        assert_eq!(snapshot(), files);
+
+        service.replace_catalog_for_test(without);
+        let status = service.status(ID).unwrap();
+        assert_eq!(status.active.unwrap().id, second.id);
+        assert!(status.readiness.unwrap().launchable);
+        assert!(service.verify(ID).unwrap().valid);
+        assert_eq!(service.rollback(ID).unwrap().id, first.id);
+        assert_eq!(service.rollback(ID).unwrap().id, second.id);
+        let check = service.check_update(ID).await.unwrap();
+        assert!(!check.update_available);
+        assert_eq!(check.release.version, second.version);
+        assert!(check.release.asset.url.is_empty());
+        service.preview_removal(ID).unwrap();
+        assert_eq!(snapshot(), files);
+
+        let removal = service.preview_removal(ID).unwrap();
+        let consent = service
+            .authorize_removal(ID, &removal.preview_sha256)
+            .unwrap();
+        service.remove(ID, &consent.token).unwrap();
+        assert!(service.library.all_installs().unwrap().is_empty());
+        assert_eq!(
+            crate::test_fixture::directory_file_snapshot(&outside),
+            files[2]
+        );
+    }
+
     #[tokio::test]
     async fn portable_update_rebuild_staging_and_rollback_preserve_declared_data() {
         let temporary = tempfile::tempdir().unwrap();

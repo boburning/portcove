@@ -658,19 +658,25 @@ An omitted inline asset list is unknown, not unofferable, but a complete
 inventory with no offerable package is never offered; when a release chosen for
 an unknown inventory turns out, on its own asset read, to have no offerable
 package, Core moves on to the next eligible release, setting aside at most
-three such releases (one asset read each). Preview takes the newest offerable
-release of either kind, so a newer stable release is offered above an older
-prerelease (#9702); Stable never offers a prerelease. Managed installation and
-game-update resolution keep their own Preview rule: the newest prerelease,
-falling back to Stable only when none exists. When the browse window, judged
-by its inline inventories, has no offerable release, Core reads the complete
-history. When the history has none either, when every release in range proves
-unofferable on its own asset read, or when the bound on those reads is reached,
-Core keeps the newest release not held by its tag so the offer can explain its
-packages. Listings without restrictions keep their selection unchanged, and
-managed artifact holds stay with managed resolution. Each listed release
-carries an optional `hold` summary; Desktop lists a held release as unavailable
-with the player explanation and never chooses it. Where listing rules exist
+three such releases (one asset read each). Preview takes the newer of the
+latest offerable prerelease and the latest offerable stable release; when their
+versions cannot be compared, the one the project lists first (#9702). A
+comparable version is two to four numeric parts with the first below 1000 (a
+prerelease's taken before its suffix); dates, build numbers and single numbers
+are not compared. So `v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over
+`v3.0-beta.2`, but a hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable
+never offers a prerelease and follows the project's list order. Managed
+installation and installed-game update checks use the same rules. When the
+browse window, judged by its inline inventories, cannot settle the channel's
+choice (on Preview it must hold both kinds, or one whose tag has no comparable
+version), Core reads the complete history. When the history has none either,
+when every release in range proves unofferable on its own asset read, or when
+the bound on those reads is reached, Core keeps the newest release not held by
+its tag so the offer can explain its packages. Listings without restrictions
+keep their selection unchanged, and managed artifact holds stay with managed
+resolution. Each listed release carries an optional `hold` summary; Desktop
+lists a held release as unavailable with the player explanation and never
+chooses it. Where listing rules exist
 the live GitHub browse window counts releases a player can choose, reading
 further pages of 100 until it has them, the history ends or the 1,000-release
 bound is reached, and held releases inside the range read are listed in
@@ -680,9 +686,9 @@ holds to its fixed ten-release window and lists held releases with their hold,
 but does not match GitHub's fallback: when all ten newest releases are held and
 history continues, it selects no release rather than the newest unheld older
 one. Preview in that case reads on through managed resolution's history walk,
-which ignores holds and finds the newest prerelease: a stable release beyond the
-window that is newer than that prerelease is not offered; the prerelease is
-offered unless it is held, and a held one leaves no release selected.
+which ignores holds: when the walk's Preview choice is one of the held releases
+in the window, no release is selected; a choice older than the window is
+offered unless it is held.
 No current GitLab listing carries a release-scoped
 hold.
 Desktop forgets a saved release preference that Core now holds and asks for
@@ -3856,6 +3862,29 @@ restore, removal preservation and interrupted recovery, level 5. Fewer steps, or
 record without the list, supply no setup evidence. `method` prose never sets a
 level, and launch coverage is never gameplay.
 
+### Qualification known-failure dimension
+
+A failed `known_failure` record may name `failure_dimension`: `gameplay` (content,
+progression, mechanics or rendering/audio correctness) or `stability` (crashes,
+hangs or save reliability), as reviewed from that record's evidence. Catalog
+validation refuses the field on any other record kind or outcome. Released readers
+ignore it; a reader that meets a dimension it does not know parses it as
+unrecognized, still accepts the catalog and derives nothing from it; this
+repository's own catalog names only known dimensions. Omit the field when the
+failure is not a material playing failure, such as a failed setup step, a refused
+update or replay-harness timing on one host. Because signed catalog updates may
+not rewrite existing qualification records, a dimension added to an existing
+record reaches clients with an application release or a new record. Once a record
+ships in a release, treat its dimension as frozen for signed delivery: clients
+compare their own embedded records exactly and refuse a catalog that changes one,
+so record a re-review as a new record instead.
+
+Recommendations treat each such record as a material regression of the port on
+that platform
+([policy](reference/port-recommendation-policy.md#portcove-known-failures)), cited
+to the record's reviewed immutable evidence URL. `method` prose never sets the
+dimension, and a record without it stays a qualification fact only.
+
 To plan re-qualification (#9649), refresh and export the authenticated listing
 directory with a client (`portcove --json catalog listings > LISTINGS.json` after
 `catalog listing-refresh`), then run
@@ -4247,6 +4276,14 @@ Portcove downloads and executes nothing on this route. The player keeps and
 prepares their own copy, and the player and upstream own runtime replacement.
 `scripts/catalog-generated-registration.mts` decides every identity from data
 only. No title, id or hand-kept list appears in it.
+
+A route change never moves installed state. A player who registered a copy
+keeps that registration when the identity later receives a managed route, and
+a managed install keeps its retained versions when the identity returns to
+this route or leaves the catalog, including when it stays listed without a
+definition. Core reads both from contracts saved at
+registration or install time
+([when a definition changes kind](ARCHITECTURE.md#when-a-definition-changes-kind)).
 
 Because no title-specific review happens, these rules are the review. An
 identity fits when all of these hold, and the first one that fails is its

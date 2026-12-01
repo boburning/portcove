@@ -1234,9 +1234,16 @@ dialog keeps its own (#5058 S3, S4). Retain ambiguous/unsupported and
 unknown evidence in existing review treatments. Detail/setup completion uses the
 shared primary/recovery and focus contracts. Save drafts during normal navigation;
 opening another destination must not imply cancellation or task completion.
-Viewing another option of the same game remounts the page's game-settings and
-mod editors, so Other options for this game holds that switch, and the switch
-from a preferred-option choice, while either has unsaved changes. A warning names
+A game with several ports shows a labelled This game’s options selector on its
+own row after the header actions, so reading and focus order follow the layout.
+Each option names its port and state (managed or external with its version, setup
+downloaded, not installed, or unavailable) and marks the preferred option; the
+viewed option's location follows the selector. Choosing an option views it.
+Other options for this game keeps the side-by-side facts and the preferred-option
+choice below it. Viewing another option of the same game remounts the page's
+game-settings and mod editors, so the selector and Other options for this game
+hold that switch, and the switch from a preferred-option choice, while either has
+unsaved changes. A warning names
 the count and why. Held View actions stay focusable and refer to that warning;
 the current option's View action stays available (#9742).
 

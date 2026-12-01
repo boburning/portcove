@@ -66,6 +66,11 @@ it("holds viewing another option while this page has unsaved changes", async () 
   expect(pending).toContain(
     "Save or discard the 2 unsaved changes on this page before you view another option.",
   );
+  const selector = (markup: string) => /<[^>]*role="combobox"[^>]*>/.exec(markup)?.[0] ?? "";
+  expect(selector(idle)).toContain("combobox");
+  expect(selector(idle)).not.toMatch(/\sdata-disabled|\sdisabled=""/);
+  // The selector is held too, and its description states why.
+  expect(selector(pending)).toMatch(/\sdata-disabled|\sdisabled=""/);
   // Only switching away is held; the notice explains the held control.
   expect(viewButtons(pending)).toEqual([
     { id: "p", held: false, described: false },
