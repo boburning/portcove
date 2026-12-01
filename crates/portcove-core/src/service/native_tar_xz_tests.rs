@@ -204,9 +204,9 @@ async fn native_linux_tar_xz_managed_lifecycle_preserves_declared_and_unclaimed_
 
 /// Design slice 5a (#9749): demotion replaces a managed definition with a
 /// generated registration route, or removes the definition. An installed
-/// managed copy keeps launching and verifying from its retained contract and,
-/// while a definition is offered, keeps rolling back, checking for updates
-/// and offering removal. Without a definition those three are refused today.
+/// managed copy keeps launching, verifying, rolling back, checking for updates
+/// and offering removal from its retained contract, also without a definition
+/// (owner decision on #9749 for the case without a definition).
 ///
 /// Fixture provenance: the library is created by the current Core public
 /// install and update API from inert local archives, not copied from an
@@ -306,20 +306,6 @@ async fn demotion_case(accepted_uploader: bool) {
         serde_json::to_value(installs).unwrap()
     };
     let installs = records(&service);
-    let not_found = |result: Result<()>, stage: &str, operation: &str| {
-        let error = result.unwrap_err();
-        assert_eq!(
-            error.code,
-            crate::ErrorCode::NotFound,
-            "{stage}: {operation}"
-        );
-        assert_eq!(
-            error.message,
-            format!("unknown port id: {PORT}"),
-            "{stage}: {operation}"
-        );
-    };
-
     let library_root = library.root().to_path_buf();
     for (stage, catalog) in [
         ("demotion to registration", &registration_catalog),
@@ -350,65 +336,92 @@ async fn demotion_case(accepted_uploader: bool) {
         );
         assert!(service.verify(PORT).unwrap().valid, "{stage}");
         let has_definition = !std::ptr::eq(catalog, &without_definition);
-        if has_definition {
-            if accepted_uploader && std::ptr::eq(catalog, &registration_catalog) {
-                // 5a conflict: an accepted uploader is re-checked against the
-                // current definition (release/uploader_continuity.rs:304,
-                // `current.unwrap_or(retained)`), and a registration route lists
-                // no accepted uploaders, so rollback to the retained version is
-                // held. Stated reason: "the catalog may narrow the list after
-                // the build was staged, and never widens it".
-                let error = service.rollback(PORT).unwrap_err();
-                assert_eq!(error.code, crate::ErrorCode::Unsupported, "{stage}");
-                assert_eq!(
-                    error.details["reason"], "provider_uploader_not_continuous",
-                    "{stage}"
-                );
-            } else {
-                assert_eq!(service.rollback(PORT).unwrap().id, first.id, "{stage}");
-                assert_eq!(service.rollback(PORT).unwrap().id, second.id, "{stage}");
-            }
-            // No managed definition offers nothing and does not error; the
-            // managed definition has no newer release from the fixture provider.
-            assert!(
-                !service.check_update(PORT).await.unwrap().update_available,
+        if accepted_uploader && std::ptr::eq(catalog, &registration_catalog) {
+            // 5a conflict (row 5, kept by decision on #9749): an accepted
+            // uploader is re-checked against the current definition
+            // (release/uploader_continuity.rs:304, `current.unwrap_or(retained)`),
+            // and a registration route lists no accepted uploaders, so rollback
+            // to the retained version is held. Stated reason: "the catalog may
+            // narrow the list after the build was staged, and never widens it".
+            let error = service.rollback(PORT).unwrap_err();
+            assert_eq!(error.code, crate::ErrorCode::Unsupported, "{stage}");
+            assert_eq!(
+                error.details["reason"], "provider_uploader_not_continuous",
                 "{stage}"
             );
-            service.preview_removal(PORT).unwrap();
         } else {
-            // 5a conflict: rollback, update check and removal review each
-            // require the port in the current catalog (service.rs:5272
-            // `rollback`, with `rollback_target` at service.rs:5321 stating
-            // "a retained contract proves the target's identity, not a newly
-            // offered rollback route after its port has left the current
-            // catalog"; service.rs:3707 `check_update`; service.rs:5937
-            // `preview_removal`). Launch and verification keep working.
-            not_found(service.rollback(PORT).map(|_| ()), stage, "rollback");
-            not_found(
-                service.check_update(PORT).await.map(|_| ()),
-                stage,
-                "update check",
-            );
-            not_found(
-                service.preview_removal(PORT).map(|_| ()),
-                stage,
-                "removal review",
-            );
+            // Rollback in both directions between retained versions, also
+            // after the port left the catalog (owner decision on #9749).
+            assert_eq!(service.rollback(PORT).unwrap().id, first.id, "{stage}");
+            assert_eq!(service.rollback(PORT).unwrap().id, second.id, "{stage}");
         }
+        let snapshot_before = service.library.update_snapshot(PORT).unwrap();
+        let check = service.check_update(PORT).await.unwrap();
+        assert!(!check.update_available, "{stage}");
+        if !has_definition {
+            // No provider is read: the answer is the installed version itself,
+            // not the fixture provider's 2.0.0 release, and nothing is recorded.
+            assert_eq!(check.release.version, second.version, "{stage}");
+            assert_eq!(
+                check.release.asset.sha256, second.artifact.sha256,
+                "{stage}"
+            );
+            assert!(check.release.asset.url.is_empty(), "{stage}");
+            assert_eq!(
+                serde_json::to_value(service.library.update_snapshot(PORT).unwrap()).unwrap(),
+                serde_json::to_value(&snapshot_before).unwrap(),
+                "{stage}"
+            );
+            let bulk = service.check_updates([PORT.to_owned()]).await.unwrap();
+            assert!(!bulk[0].1.as_ref().unwrap().update_available, "{stage}");
+            let status = service.status(PORT).unwrap();
+            for action in [crate::PortAction::Install, crate::PortAction::Update] {
+                let assessment = status
+                    .port_actions
+                    .iter()
+                    .find(|item| item.action == action)
+                    .unwrap();
+                assert_eq!(
+                    (assessment.availability, assessment.reason),
+                    (
+                        crate::PortActionAvailability::NotOffered,
+                        crate::PortActionReason::RouteNotOffered
+                    ),
+                    "{stage}: {action:?}"
+                );
+            }
+        }
+        service.preview_removal(PORT).unwrap();
         assert_eq!(snapshot(), files, "{stage}: game and outside files");
         assert_eq!(records(&service), installs, "{stage}: install records");
     }
-    // Removal review works once a registration route is offered again.
-    service.replace_catalog_for_test(registration_catalog);
+    // Removal review and removal complete without a definition, and keep the
+    // persistent data the review says it preserves.
+    service.replace_catalog_for_test(without_definition);
+    let persistent = service.library.user_dir(PORT);
+    let persistent_files = crate::test_fixture::directory_file_snapshot(&persistent);
     let removal = service.preview_removal(PORT).unwrap();
+    assert!(removal.persistent_data_will_be_preserved);
+    assert_eq!(removal.persistent_data_path, persistent);
     let consent = service
         .authorize_removal(PORT, &removal.preview_sha256)
         .unwrap();
     service.remove(PORT, &consent.token).unwrap();
     assert!(service.library.all_installs().unwrap().is_empty());
+    assert!(!first.path.exists() && !second.path.exists());
+    assert!(!persistent_files.is_empty());
+    assert_eq!(
+        crate::test_fixture::directory_file_snapshot(&persistent),
+        persistent_files
+    );
     assert_eq!(
         crate::test_fixture::directory_file_snapshot(&outside),
         files[2]
+    );
+    // An id neither in the catalog nor installed any more stays unknown.
+    assert_eq!(
+        service.rollback(PORT).unwrap_err().code,
+        crate::ErrorCode::NotFound
     );
 }
 

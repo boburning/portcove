@@ -3905,12 +3905,12 @@ mod tests {
 
     /// Design slice 5a (#9749), Windows counterpart of the Linux
     /// `native_tar_xz_tests::managed_install_across_demotion`: a managed
-    /// install keeps its retained readiness, verification and rollback after
-    /// demotion to a registration route; without a definition, rollback,
-    /// update check and removal review are refused today (5a conflict, gates
-    /// at service.rs:5272, 3707 and 5937). Launch is checked through readiness
-    /// only: this fixture's program is inert bytes, never started. Fixture
-    /// only; created by the current Core install and update API.
+    /// install keeps its retained readiness, verification, rollback, a
+    /// "no update" check and removal review after demotion to a registration
+    /// route and after its port leaves the catalog (owner decision on #9749).
+    /// Launch is checked through readiness only: this fixture's program is
+    /// inert bytes, never started. Fixture only; created by the current Core
+    /// install and update API.
     #[tokio::test]
     async fn managed_install_across_demotion_windows() {
         const ID: &str = "portable-fixture";
@@ -3969,18 +3969,15 @@ mod tests {
         assert_eq!(status.active.unwrap().id, second.id);
         assert!(status.readiness.unwrap().launchable);
         assert!(service.verify(ID).unwrap().valid);
-        for error in [
-            service.rollback(ID).map(|_| ()).unwrap_err(),
-            service.check_update(ID).await.map(|_| ()).unwrap_err(),
-            service.preview_removal(ID).map(|_| ()).unwrap_err(),
-        ] {
-            assert_eq!(error.code, crate::ErrorCode::NotFound);
-            assert_eq!(error.message, format!("unknown port id: {ID}"));
-        }
-        assert_eq!(service.status(ID).unwrap().active.unwrap().id, second.id);
+        assert_eq!(service.rollback(ID).unwrap().id, first.id);
+        assert_eq!(service.rollback(ID).unwrap().id, second.id);
+        let check = service.check_update(ID).await.unwrap();
+        assert!(!check.update_available);
+        assert_eq!(check.release.version, second.version);
+        assert!(check.release.asset.url.is_empty());
+        service.preview_removal(ID).unwrap();
         assert_eq!(snapshot(), files);
 
-        service.replace_catalog_for_test(registration);
         let removal = service.preview_removal(ID).unwrap();
         let consent = service
             .authorize_removal(ID, &removal.preview_sha256)

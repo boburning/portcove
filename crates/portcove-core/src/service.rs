@@ -1229,6 +1229,27 @@ impl PortcoveService {
         result
     }
 
+    /// Whether `port_id` has left the current catalog while this library still
+    /// records a managed install for it. Such an install keeps rollback to its
+    /// retained versions, removal review and a "no update" check, all from
+    /// contracts saved at install time (owner decision on #9749). An id that
+    /// is neither in the catalog nor installed keeps the catalog's error.
+    fn port_left_catalog_with_managed_install(&self, port_id: &str) -> Result<bool> {
+        let Err(error) = self.catalog.port(port_id) else {
+            return Ok(false);
+        };
+        if self
+            .library
+            .all_installs()?
+            .iter()
+            .any(|install| install.port_id == port_id)
+        {
+            Ok(true)
+        } else {
+            Err(error)
+        }
+    }
+
     fn catalog_for_installed_fallback(
         &self,
         port_id: &str,
@@ -3244,6 +3265,19 @@ impl PortcoveService {
             update,
         ];
         crate::acquisition_restriction::assess_port_actions(&self.catalog, &mut status);
+        if self.catalog.port(&status.port_id).is_err()
+            && (status.active.is_some() || status.previous.is_some() || status.staged.is_some())
+        {
+            // The port left the current catalog: its managed install is read
+            // from its saved contract, which offers no fresh acquisition.
+            for assessment in &mut status.port_actions {
+                if matches!(assessment.action, Action::Install | Action::Update) {
+                    assessment.availability = Availability::NotOffered;
+                    assessment.reason = Reason::RouteNotOffered;
+                    assessment.definition = None;
+                }
+            }
+        }
         status.external_upstream_release = self.external_upstream_release(&status);
         if pending_downloads.contains(&status.port_id) {
             for assessment in &mut status.port_actions {
@@ -3704,6 +3738,9 @@ impl PortcoveService {
             Some(port_id),
         )?;
         let result = async {
+            if self.port_left_catalog_with_managed_install(port_id)? {
+                return self.no_update_after_catalog_departure(port_id, status);
+            }
             let port = self.catalog.port(port_id)?;
             let status = match status {
                 Some(status) => status,
@@ -3749,6 +3786,48 @@ impl PortcoveService {
         }
         .await;
         self.finish_activity(activity, result)
+    }
+
+    /// A port that left the current catalog has no route to a newer release:
+    /// answer "no update" from the installed version without reading any
+    /// provider, and record no update snapshot.
+    fn no_update_after_catalog_departure(
+        &self,
+        port_id: &str,
+        status: Option<PortStatus>,
+    ) -> Result<UpdateCheck> {
+        let status = match status {
+            Some(status) => status,
+            None => self.status(port_id)?,
+        };
+        let installed = status
+            .active
+            .as_ref()
+            .ok_or_else(|| PortcoveError::not_found(format!("{port_id} is not installed")))?;
+        Ok(UpdateCheck {
+            port_id: port_id.to_owned(),
+            channel: status.channel,
+            installed_version: Some(installed.version.clone()),
+            installed_artifact: Some(installed.artifact.clone()),
+            installed_runtime: installed.runtime.clone(),
+            required_runtime: None,
+            update_available: false,
+            release: crate::ResolvedRelease {
+                version: installed.version.clone(),
+                channel: installed.channel,
+                published_at: None,
+                asset: crate::ReleaseAsset {
+                    name: installed.artifact.asset_name.clone(),
+                    url: String::new(),
+                    size: installed.artifact.size,
+                    sha256: installed.artifact.sha256.clone(),
+                },
+                uploader_continuity: None,
+            },
+            exact_release: None,
+            channel_latest_version: None,
+            upstream_activity: None,
+        })
     }
 
     /// Check several games against their release providers.
@@ -5269,7 +5348,7 @@ impl PortcoveService {
             Some(port_id),
         )?;
         let result = (|| {
-            self.catalog.port(port_id)?;
+            self.port_left_catalog_with_managed_install(port_id)?;
             let _operation = self.library.try_lock_port(port_id, "rollback")?;
             let status = self.status_without_rollback_assessment(port_id)?;
             let previous = status.previous.ok_or_else(|| {
@@ -5315,16 +5394,39 @@ impl PortcoveService {
         active: Option<&InstallRecord>,
         verify_original: bool,
     ) -> std::result::Result<(PortDefinition, InstallQualification), RollbackTargetFailure> {
-        // Preview must preserve execution's current-catalog route gate. A
-        // retained contract proves the target's identity, not a newly offered
-        // rollback route after its port has left the current catalog.
-        self.catalog
-            .port(port_id)
+        // Preview and execution share this route gate. A present port offers
+        // rollback through its current route. A port that left the current
+        // catalog keeps rollback to a version already retained in this
+        // library, judged by that version's saved contract (owner decision on
+        // #9749); the saved definition identity must still permit a retained
+        // launch, so a revoked or held identity stays refused.
+        let left_catalog = self
+            .port_left_catalog_with_managed_install(port_id)
             .map_err(|error| RollbackTargetFailure {
                 reason: PortActionReason::RouteNotOffered,
                 error,
                 definition: None,
             })?;
+        if left_catalog {
+            let identity = self
+                .installed_catalog(previous)
+                .map_err(|error| RollbackTargetFailure {
+                    reason: PortActionReason::InvalidInstallation,
+                    error,
+                    definition: None,
+                })?
+                .definition_selection(port_id)
+                .cloned();
+            self.require_definition_identity(
+                identity.as_ref(),
+                DefinitionOperationContext::observed(DefinitionOperation::Launch, true, true),
+            )
+            .map_err(|error| RollbackTargetFailure {
+                reason: PortActionReason::DefinitionIneligible,
+                error,
+                definition: None,
+            })?;
+        }
         let active_version = active.map(|install| install.version.as_str());
         let compatibility = if verify_original {
             self.require_ghostship_install_data_compatibility(previous, active_version)
@@ -5934,7 +6036,7 @@ impl PortcoveService {
     }
 
     pub fn preview_removal(&self, port_id: &str) -> Result<PortRemovalPreview> {
-        self.catalog.port(port_id)?;
+        self.port_left_catalog_with_managed_install(port_id)?;
         self.preflight_dfu_runtime_ownership(port_id)?;
         crate::retained_build::require_no_references(&self.library.connection()?, port_id)?;
         crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
@@ -6045,7 +6147,7 @@ impl PortcoveService {
         lifecycle.paths.quarantine = Some(quarantine.clone());
         let mut intent_persisted = false;
         let mut result: Result<Vec<PathBuf>> = (|| {
-            self.catalog.port(port_id)?;
+            self.port_left_catalog_with_managed_install(port_id)?;
             let _operation = self.library.try_lock_port(port_id, "remove")?;
             crate::profile_file_preservation::require_idle(&self.library, port_id)?;
             let locked_preview = self.preview_removal(port_id)?;
@@ -20762,16 +20864,7 @@ fn main() {
         );
     }
 
-    #[test]
-    fn rollback_assessment_preserves_removed_catalog_route_refusal() {
-        let temporary = tempfile::tempdir().unwrap();
-        let library = Library::open(temporary.path().join("library")).unwrap();
-        register_zelda_install(&library, "v1", true);
-        register_zelda_install(&library, "v2", true);
-        let mut service = PortcoveService::new(library.clone()).unwrap();
-        let before = library
-            .status("zelda64-recomp", ReleaseChannel::Stable)
-            .unwrap();
+    fn catalog_without_zelda(service: &PortcoveService) -> Catalog {
         let mut document = service.catalog.authoritative_document();
         document.ports.retain(|port| port.id != "zelda64-recomp");
         let sources = document.source_catalog.as_mut().unwrap();
@@ -20781,27 +20874,128 @@ fn main() {
         sources
             .qualification
             .retain(|record| record.scope.port_id != "zelda64-recomp");
-        service.catalog = Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap();
+        Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap()
+    }
+
+    fn port_action(
+        status: &PortStatus,
+        action: PortAction,
+    ) -> (PortActionAvailability, PortActionReason) {
+        let assessment = status
+            .port_actions
+            .iter()
+            .find(|item| item.action == action)
+            .unwrap();
+        (assessment.availability, assessment.reason)
+    }
+
+    /// Owner decision on #9749 (design slice 5a, row 4): a managed install
+    /// whose port left the current catalog keeps rollback between versions
+    /// already retained in this library, judged by their saved contracts.
+    /// Status offers no fresh install or update for it.
+    #[test]
+    fn rollback_after_catalog_departure_uses_retained_versions() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        register_zelda_install(&library, "v1", true);
+        register_zelda_install(&library, "v2", true);
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        let before = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        service.catalog = catalog_without_zelda(&service);
         let files = crate::test_fixture::library_file_snapshot(&library);
 
         let status = service.status("zelda64-recomp").unwrap();
-        let rollback = status
-            .port_actions
-            .iter()
-            .find(|item| item.action == PortAction::Rollback)
-            .unwrap();
-        assert_eq!(rollback.availability, PortActionAvailability::NotOffered);
-        assert_eq!(rollback.reason, PortActionReason::RouteNotOffered);
-        assert_eq!(crate::test_fixture::library_file_snapshot(&library), files);
         assert_eq!(
-            service.rollback("zelda64-recomp").unwrap_err().code,
+            port_action(&status, PortAction::Rollback),
+            (PortActionAvailability::Allowed, PortActionReason::Available)
+        );
+        for action in [PortAction::Install, PortAction::Update] {
+            assert_eq!(
+                port_action(&status, action),
+                (
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered
+                ),
+                "{action:?}"
+            );
+        }
+        assert_eq!(crate::test_fixture::library_file_snapshot(&library), files);
+
+        let previous = before.previous.as_ref().unwrap();
+        let active = before.active.as_ref().unwrap();
+        assert_eq!(service.rollback("zelda64-recomp").unwrap().id, previous.id);
+        let after = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        assert_eq!(after.active.unwrap().id, previous.id);
+        assert_eq!(after.previous.unwrap().id, active.id);
+        assert_eq!(service.rollback("zelda64-recomp").unwrap().id, active.id);
+        // Only a version already retained on disk is a target: a previous
+        // version whose folder is gone is refused and nothing moves.
+        fs::rename(&previous.path, temporary.path().join("moved-away")).unwrap();
+        assert!(service.rollback("zelda64-recomp").is_err());
+        let held = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        assert_eq!(held.active.unwrap().id, active.id);
+        assert_eq!(held.previous.unwrap().id, previous.id);
+        // An id that is neither in the catalog nor installed stays unknown.
+        assert_eq!(
+            service.rollback("not-a-catalog-port").unwrap_err().code,
             crate::ErrorCode::NotFound
         );
+    }
+
+    /// The relaxed rollback after catalog departure (#9749) still requires the
+    /// retained definition identity to permit a retained launch, so a revoked
+    /// identity stays refused and nothing moves.
+    #[test]
+    fn rollback_after_catalog_departure_refuses_a_revoked_retained_identity() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let indexed = authenticated_indexed_catalog(&library);
+        register_zelda_install_contract(&library, "v1", true, b"test", Some(&indexed));
+        register_zelda_install_contract(&library, "v2", true, b"test", Some(&indexed));
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        service.replace_catalog_for_test(indexed.clone());
+        let before = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        library
+            .connection()
+            .unwrap()
+            .execute(
+                "UPDATE definition_publisher_policy SET status='revoked'
+                 WHERE namespace='official' AND stable_id='zelda64-recomp'",
+                [],
+            )
+            .unwrap();
+        let present = service.status("zelda64-recomp").unwrap();
+        eprintln!(
+            "5a-measure revoked present: rollback={:?} launch={:?}",
+            port_action(&present, PortAction::Rollback),
+            port_action(&present, PortAction::Launch)
+        );
+        service.replace_catalog_for_test(catalog_without_zelda(&service));
+        let files = crate::test_fixture::library_file_snapshot(&library);
+        let status = service.status("zelda64-recomp").unwrap();
+        assert_eq!(
+            port_action(&status, PortAction::Rollback),
+            (
+                PortActionAvailability::Held,
+                PortActionReason::DefinitionIneligible
+            )
+        );
+        let error = service.rollback("zelda64-recomp").unwrap_err();
+        assert_eq!(error.details["definition_reason"], "publisher_revoked");
         let after = library
             .status("zelda64-recomp", ReleaseChannel::Stable)
             .unwrap();
         assert_eq!(after.active.unwrap().id, before.active.unwrap().id);
         assert_eq!(after.previous.unwrap().id, before.previous.unwrap().id);
+        assert_eq!(crate::test_fixture::library_file_snapshot(&library), files);
     }
 
     #[test]
