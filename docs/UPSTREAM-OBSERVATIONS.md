@@ -1591,7 +1591,10 @@ provided.
 The [`release-content-scan.yml`](../.github/workflows/release-content-scan.yml)
 workflow applies the automated half of the
 [rights basis for upstream-hosted packages](CATALOG.md#rights-basis-for-upstream-hosted-packages)
-([#5353](https://github.com/boburning/portcove/issues/5353)). Every six hours it reads
+([#5353](https://github.com/boburning/portcove/issues/5353)). Its schedule asks for a run
+every six hours; GitHub delivers this repository's schedules hours late and started
+29 of 60 requested runs from 2026-11-16 to 11-30
+([#9713](https://github.com/boburning/portcove/issues/9713)). Each run reads
 every unheld GitHub or GitLab listing that offers a download, finds the newest
 release in the listing's recommended channel and the single asset each
 platform's hints select, and downloads each asset it has not scanned before.

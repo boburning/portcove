@@ -1752,10 +1752,12 @@ void test("B3: a job-token catalog run dispatches its own reconcile, after publi
     /inputs\.producer_run && format\(', after producer run \{0\}', inputs\.producer_run\)/u,
   );
   assert.match(deploy.jobs.rehearsal!.if!, /inputs\.producer_run == ''/u);
-  // The only job-token dispatch of any producer (whose completion would raise
-  // no workflow_run) is the observation dispatcher's catalog run, which this
-  // job covers. Every other producer run is started by a person, CI or the
-  // schedule.
+  // Job-token dispatches of a producer, whose completion raises no
+  // workflow_run: the observation dispatcher's catalog run, which this job
+  // covers, and the CI-due nightly (#9713). That nightly's own `pages` job
+  // deploys under the workflow source; under the branch source its reconcile
+  // waits for the next producer run or the six-hourly schedule. Every other
+  // producer run is started by a person, CI or the schedule.
   const producerFiles = Object.keys(producerWorkflows)
     .filter((file) => !file.endsWith("pages-deploy.yml"))
     .map((file) => path.basename(file));
@@ -1769,7 +1771,10 @@ void test("B3: a job-token catalog run dispatches its own reconcile, after publi
       .filter((file) => producerFiles.includes(file))
       .map((file) => `${name} -> ${file}`),
   );
-  assert.deepEqual(dispatches, ["catalog-publish-after-observation.yml -> catalog-publish.yml"]);
+  assert.deepEqual(dispatches, [
+    "catalog-publish-after-observation.yml -> catalog-publish.yml",
+    "nightly-preview-due.yml -> nightly-preview.yml",
+  ]);
 });
 
 void test("a producer run that skipped every job did no work; anything unreadable did (S1)", async () => {
