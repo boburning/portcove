@@ -7991,3 +7991,68 @@ async fn authenticated_forge_install_fixture(gitlab: bool) {
         assert!(!request.to_ascii_lowercase().contains("\nauthorization:"));
     }
 }
+
+/// Design slice 5a (#9749): demotion publishes the identity's next definition
+/// as a registration route under an availability-only policy instead of the
+/// managed grant. The installed copy keeps its exact retained identity, and
+/// its retained launch is assessed against the new admission.
+#[tokio::test]
+async fn demotion_to_an_availability_policy_measures_retained_managed_launch() {
+    let (fixture, key, root, _directory, library, catalog, _scope) =
+        managed_fixture_for(metadata_catalog()).await;
+    let retained = catalog.definition_selection(ID).unwrap().clone();
+    let assess = |operation| {
+        library
+            .assess_definition_operation(
+                &retained,
+                DefinitionOperationContext::observed(operation, true, true),
+            )
+            .unwrap()
+    };
+    assert_eq!(
+        assess(DefinitionOperation::Launch).outcome,
+        DefinitionEligibilityOutcome::Eligible
+    );
+    let mut demoted = catalog.authoritative_document();
+    let port = demoted.ports.iter_mut().find(|port| port.id == ID).unwrap();
+    let mut value = serde_json::to_value(&*port).unwrap();
+    value["adapter"] = "staged-source-portable".into();
+    value["executable_hints"] = serde_json::json!({});
+    value["release"] = serde_json::json!({"provider":"user-prepared","user_prepared":{"linux-x86-64":{
+        "trust":"user-selected","version":"user-managed","archive_name":"","archive_size":0,
+        "archive_sha256":"","immutable_tree_sha256":"","executable":"","mutable_paths":[]
+    }}});
+    *port = serde_json::from_value(value).unwrap();
+    let demoted = Catalog::from_json(&serde_json::to_string(&demoted).unwrap()).unwrap();
+    let demotion = crate::test_fixture::IndexedCatalogFixture::new(&demoted, ID);
+    let bundle = demotion.at_revision(8);
+    let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+    targets.extend(bundle.contents);
+    let document = availability_for(&targets, ID, 2);
+    targets.push((
+        format!("policy/official/{ID}.json"),
+        serde_json::to_vec(&document).unwrap(),
+    ));
+    let demoted_root = fixture
+        .publish_with_policy(
+            &targets,
+            true,
+            &DEFINITION_ROLE_PATHS,
+            later(),
+            Some((&key, 2)),
+        )
+        .await;
+    assert_eq!(demoted_root, root);
+    let candidate = acquire(&fixture, &root).await.unwrap();
+    let admission = acquire_policy(&fixture, &root, ID).await.unwrap();
+    library
+        .apply_definition_publisher_policy(&admission, Some(&candidate))
+        .unwrap();
+    for operation in [
+        DefinitionOperation::Launch,
+        DefinitionOperation::Install,
+        DefinitionOperation::Update,
+    ] {
+        eprintln!("5a demotion {operation:?}: {:?}", assess(operation));
+    }
+}

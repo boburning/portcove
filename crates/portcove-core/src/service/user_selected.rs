@@ -3247,6 +3247,102 @@ mod tests {
         }
     }
 
+    /// Design slice 5a (#9749): promotion replaces a registration route with a
+    /// managed `native-portable` definition, and demotion brings the
+    /// registration route back or removes the definition. An existing
+    /// registration keeps launching from the contract retained with it, stays
+    /// a registration and leaves the player's files untouched throughout.
+    ///
+    /// Fixture provenance: the library is created by the current Core public
+    /// review/authorize/register API, not copied from an earlier preview; the
+    /// executable is the repository's native probe, not a game observation.
+    #[test]
+    fn registration_keeps_its_retained_contract_across_promotion_and_demotion() {
+        const ID: &str = "retained-registration-promotion";
+        let (temporary, mut service, executable, working) = fixture(ID);
+        let registration_catalog = service.catalog.clone();
+        let platform = Platform::current().unwrap();
+        let key = serde_json::to_value(platform)
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let managed_catalog = Catalog::from_json(
+            &json!({"schema_version":1,"source_profiles":[],"ports":[{
+                "id":ID,"name":"Synthetic selected native runtime",
+                "summary":"Fixture only; generated managed definition shape",
+                "project_url":"https://github.com/example/game","support_tier":"beta",
+                "channels":["stable"],"platforms":[platform],"adapter":"native-portable",
+                "release":{"repository":"example/game","asset_hints":{(key.clone()):["fixture"]}},
+                "executable_hints":{(key):["game"]}
+            }]})
+            .to_string(),
+        )
+        .unwrap();
+        let without_definition = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+
+        fs::create_dir(working.join("saves")).unwrap();
+        fs::write(working.join("saves/slot1.sav"), b"in-folder save").unwrap();
+        let outside = temporary.path().join("player documents");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("settings.cfg"), b"outside-folder settings").unwrap();
+        let record = register(&service, ID, &executable, &working);
+        let files = crate::test_fixture::directory_file_snapshot;
+        let read_row = |service: &PortcoveService| -> (String, String) {
+            service
+                .library
+                .connection()
+                .unwrap()
+                .query_row(
+                    "SELECT record_json, retained_catalog_json
+                     FROM external_runtime_registrations WHERE port_id=?1",
+                    [ID],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap()
+        };
+        let game_files = files(&working);
+        let outside_files = files(&outside);
+        let row = read_row(&service);
+
+        let library_root = service.library.root().to_path_buf();
+        for (stage, catalog) in [
+            ("promotion", &managed_catalog),
+            ("promotion after restart", &managed_catalog),
+            ("demotion to registration", &registration_catalog),
+            ("demotion without a definition", &without_definition),
+        ] {
+            if stage.ends_with("after restart") {
+                drop(service);
+                service = PortcoveService::new(Library::open(&library_root).unwrap()).unwrap();
+            }
+            service.catalog = catalog.clone();
+            let status = service.status(ID).unwrap();
+            assert_eq!(
+                status.external_runtime.as_ref().map(|r| &r.id),
+                Some(&record.id),
+                "{stage}"
+            );
+            assert!(status.active.is_none(), "{stage}: no managed install");
+            assert!(
+                status.readiness.as_ref().unwrap().launchable,
+                "{stage}: {:?}",
+                status.readiness
+            );
+            let outcome = service
+                .supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap_or_else(|error| panic!("{stage}: {error:?}"));
+            assert!(outcome.successful, "{stage}");
+            assert!(
+                service.library.all_installs().unwrap().is_empty(),
+                "{stage}"
+            );
+            assert_eq!(read_row(&service), row, "{stage}: retained contract");
+            assert_eq!(files(&working), game_files, "{stage}: game folder");
+            assert_eq!(files(&outside), outside_files, "{stage}: outside folder");
+        }
+    }
+
     #[test]
     fn legacy_selected_contract_relinks_without_rewriting_its_retained_bytes() {
         let (_temporary, service, executable, working) = fixture("retained-selected");

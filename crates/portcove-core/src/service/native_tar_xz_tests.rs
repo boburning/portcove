@@ -202,6 +202,119 @@ async fn native_linux_tar_xz_managed_lifecycle_preserves_declared_and_unclaimed_
     assert_eq!(fs::read(kept).unwrap(), b"unclaimed pilot");
 }
 
+/// Design slice 5a (#9749): demotion replaces a managed definition with a
+/// generated registration route, or removes the definition. An installed
+/// managed copy keeps launching from its retained contract and keeps rolling
+/// back between its retained versions; its files are untouched.
+///
+/// Fixture provenance: the library is created by the current Core public
+/// install and update API from inert local archives, not copied from an
+/// earlier preview, and no game was observed.
+#[tokio::test]
+async fn managed_install_keeps_launch_and_rollback_across_demotion() {
+    let temporary = tempfile::tempdir().unwrap();
+    let library = Library::open(temporary.path().join("library")).unwrap();
+    let (first_release, first_server) = release("1.0.0");
+    let provider = Arc::new(Provider(Mutex::new(first_release)));
+    let mut service = service(library.clone(), provider.clone());
+    let managed_catalog = service.catalog.clone();
+    let first = install(&service).await;
+    first_server.join().unwrap();
+    let program = first.path.join(&first.selected_executable);
+    fs::write(
+        program.parent().unwrap().join("config.yaml"),
+        b"in-folder settings",
+    )
+    .unwrap();
+    let outside = temporary.path().join("player documents");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("save.dat"), b"outside-folder save").unwrap();
+    let (second_release, second_server) = release("2.0.0");
+    *provider.0.lock().unwrap() = second_release;
+    let second = update(&service).await.unwrap();
+    second_server.join().unwrap();
+    assert!(
+        service
+            .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+            .unwrap()
+            .successful
+    );
+
+    let registration_catalog = Catalog::from_json(
+        &serde_json::json!({"schema_version":1,"source_profiles":[],"ports":[{
+            "id":PORT,"name":"Synthetic demoted listing",
+            "summary":"Fixture only; generated registration definition shape",
+            "project_url":"https://github.com/example/game","support_tier":"beta",
+            "channels":["stable"],"platforms":["linux-x86-64"],
+            "adapter":"staged-source-portable",
+            "release":{"provider":"user-prepared","user_prepared":{"linux-x86-64":{
+                "trust":"user-selected","version":"user-managed","archive_name":"",
+                "archive_size":0,"archive_sha256":"","immutable_tree_sha256":"",
+                "executable":"","mutable_paths":[]
+            }}}
+        }]})
+        .to_string(),
+    )
+    .unwrap();
+    let without_definition = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+    let snapshot = || {
+        [&first.path, &second.path, &outside]
+            .map(|root| crate::test_fixture::directory_file_snapshot(root))
+    };
+    let files = snapshot();
+    let records = |service: &PortcoveService| {
+        let mut installs = service.library.all_installs().unwrap();
+        installs.sort_by(|left, right| left.id.cmp(&right.id));
+        serde_json::to_value(installs).unwrap()
+    };
+    let installs = records(&service);
+
+    let library_root = library.root().to_path_buf();
+    let mut active = second.id.clone();
+    for (stage, catalog) in [
+        ("demotion to registration", &registration_catalog),
+        ("demotion after restart", &registration_catalog),
+        ("demotion without a definition", &without_definition),
+        ("promotion again", &managed_catalog),
+    ] {
+        if stage.ends_with("after restart") {
+            drop(service);
+            service = PortcoveService::with_provider(
+                Library::open(&library_root).unwrap(),
+                provider.clone(),
+            )
+            .unwrap();
+        }
+        service.replace_catalog_for_test(catalog.clone());
+        for _ in 0..2 {
+            let status = service.status(PORT).unwrap();
+            assert_eq!(
+                status.active.as_ref().map(|r| &r.id),
+                Some(&active),
+                "{stage}"
+            );
+            assert!(status.external_runtime.is_none(), "{stage}");
+            assert!(
+                status.readiness.as_ref().unwrap().launchable,
+                "{stage}: {:?}",
+                status.readiness
+            );
+            let outcome = service
+                .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap_or_else(|error| panic!("{stage}: launch {error:?}"));
+            assert!(outcome.successful, "{stage}");
+            let target = if active == first.id { &second } else { &first };
+            let restored = service
+                .rollback(PORT)
+                .unwrap_or_else(|error| panic!("{stage}: rollback {error:?}"));
+            assert_eq!(restored.id, target.id, "{stage}");
+            active = restored.id;
+            assert_eq!(snapshot(), files, "{stage}: game and outside files");
+        }
+        assert_eq!(records(&service), installs, "{stage}: install records");
+    }
+}
+
 fn service(library: Library, provider: Arc<Provider>) -> PortcoveService {
     let mut service = PortcoveService::with_provider(library, provider).unwrap();
     let catalog = Catalog::from_json(
