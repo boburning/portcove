@@ -568,22 +568,13 @@ async fn the_live_window_counts_choosable_releases_and_lists_held_ones_as_unavai
 }
 
 #[tokio::test]
-async fn a_window_that_cannot_decide_preview_reads_on_through_discovery() {
-    // Ten choosable stable releases fill the window, but no prerelease is in
-    // it, so Core reads the history for an offerable prerelease.
+async fn a_window_of_stable_releases_decides_preview_without_discovery() {
+    // Ten choosable stable releases fill the window. Preview offers the newest
+    // offerable release of either kind (#9702), and no older release can be
+    // newer, so Core reads only the window and the chosen release's assets.
     let restrictions = unrelated_hold();
-    let preview = json!([{"id":100,"tag_name":"v100-beta.1","draft":false,"prerelease":true,
-        "published_at":null,"assets":[{"id":10_000,"name":"game-windows-x64.zip","size":1,
-            "digest":digest(10_000),
-            "browser_download_url":
-                "https://github.com/owner/game/releases/download/v100-beta.1/game-windows-x64.zip"}]}])
-    .to_string();
-    let (root, requests, server) = serve_http(vec![
-        response(&page(200, 101)),
-        response(&page(200, 101)),
-        response(&preview),
-        response(&assets(100)),
-    ]);
+    let (root, requests, server) =
+        serve_http(vec![response(&page(200, 101)), response(&assets(200))]);
     let provider = GithubReleaseProvider::with_api_root(root).unwrap();
     let (candidates, _, _, selected) = provider
         .catalog_download_options_window(
@@ -597,9 +588,9 @@ async fn a_window_that_cannot_decide_preview_reads_on_through_discovery() {
         .await
         .unwrap();
     server.join().unwrap();
-    assert_eq!(selected, Some(100));
+    assert_eq!(selected, Some(200));
     assert_eq!(candidates.len(), 1);
-    assert_eq!(requests.try_iter().count(), 4);
+    assert_eq!(requests.try_iter().count(), 2);
 }
 
 /// The selection restricted listing-only rows made before #9627, kept here to
