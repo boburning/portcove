@@ -1333,6 +1333,8 @@ manifest or topic evidence. Neither fact is evidence alone.
    or `.AppImage`, also marks it. An asset that names mobile, handheld,
    console, VR, browser or source-only targets never counts. Examples are APK,
    IPA, NRO, Switch, Vita, 3DS, Quest, Miyoo, Anbernic, PortMaster and PS5.
+   A helper beside a port that runs elsewhere never counts either: an
+   extractor, converter, tool, server or editor.
 2. **A trusted port index that currently names the project.** The index is on
    the explicit `admissionPortIndexes` allowlist in
    `scripts/discovery-external-lists.mts`:

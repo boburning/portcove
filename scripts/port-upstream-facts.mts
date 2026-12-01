@@ -74,6 +74,9 @@ const refusedMarkers = new Set([
   ..."retroid trimui powkiddy odroid gameforce".split(" "),
   ..."portmaster knulli muos batocera rocknix arkos amberelec jelos onion".split(" "),
   ..."retroarch libretro wasm web html5 emscripten src".split(" "),
+  // Helper programs beside a port that runs elsewhere: an extractor, converter,
+  // server or editor is not the game.
+  ..."extract extractor converter tool tools server dedicated sdk editor".split(" "),
 ]);
 
 /** Whether a release asset name marks a Windows, Linux or macOS download. */
