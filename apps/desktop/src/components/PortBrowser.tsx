@@ -2,6 +2,7 @@ import { useAppTranslation } from "../localization";
 import { ExternalLaunchWarnings } from "./AuthoredSetupWarnings";
 import type { HeroMediaContext } from "../hero-media";
 import { GameHero } from "./GameHero";
+import { useLastPlayedLabel } from "../features/library/last-played";
 import {
   browsePortPresentation,
   browseStatusSummary,
@@ -337,6 +338,7 @@ function browserQuickViews({
         catalogUniverse ?? ports,
         favoriteIds,
       ),
+    announced: (port) => visibleUpdateAvailable(port.id, statuses.get(port.id), organization),
   });
 
   return { activeQuickView, quickViewCounts };
@@ -812,6 +814,7 @@ function PortBrowserView({
       {renderDropAnnouncement()}
       {renderConnectPrompt()}
       {<BrowserLastPlayed {...{ favorites, model, renderContinue }} />}
+      <LibraryUpdatesNotice model={model} favorites={favorites} />
 
       <div
         className={cn(
@@ -1258,28 +1261,46 @@ function ContinueCard({
   );
 }
 
-const minuteMs = 60_000;
-
 /** Elapsed time since Core's recorded launch, in the app language. */
 function LastPlayed({ launchedAt }: { launchedAt: number | null | undefined }) {
-  const { t, i18n } = useAppTranslation("browsing");
-  const [now] = useState(Date.now);
-  if (!launchedAt) return null;
-  const minutes = Math.floor((now - launchedAt * 1000) / minuteMs);
-  if (!Number.isFinite(minutes) || minutes < 0) return null;
-  const elapsed = new Intl.RelativeTimeFormat(i18n.resolvedLanguage, { numeric: "auto" });
-  const when =
-    minutes >= 60 * 24
-      ? elapsed.format(-Math.floor(minutes / (60 * 24)), "day")
-      : minutes >= 60
-        ? elapsed.format(-Math.floor(minutes / 60), "hour")
-        : elapsed.format(-minutes, "minute");
+  const label = useLastPlayedLabel(launchedAt);
+  if (!label) return null;
   return (
     <p className="continue-last-played">
       <Icon glyph={Clock3} />
-      {t("hero.lastPlayed", { when })}
+      {label}
     </p>
   );
+}
+
+/** Row-only facts: the installed version and when the game was last played. */
+function RowFacts({ status }: { status: PortStatus | undefined }) {
+  const lastPlayed = useLastPlayedLabel(status?.last_launched_at);
+  const version = status?.active?.version;
+  if (!version && !lastPlayed) return null;
+  return (
+    <span className="collection-row-facts">
+      {version && <bdi>{version}</bdi>}
+      {version && lastPlayed && <span aria-hidden="true"> · </span>}
+      {lastPlayed}
+    </span>
+  );
+}
+
+/** An observed update the player has not paused or skipped. */
+function visibleUpdateAvailable(
+  portId: string,
+  status: PortStatus | undefined,
+  organization: Organization | undefined,
+) {
+  const release = currentUpdateSnapshot(status)?.check.release;
+  const hiddenNotice = updateNoticeHidden(
+    organization?.snapshot?.update_notices[portId],
+    release?.asset.sha256
+      ? { version: release.version, artifact_sha256: release.asset.sha256 }
+      : undefined,
+  );
+  return !hiddenNotice && observedUpdateCandidate(portId, status)?.availableAtLastCheck === true;
 }
 
 type CardState = {
@@ -1325,15 +1346,7 @@ const PortCard = memo(function PortCard({
   const setupDescriptionId = useId();
   const resolveCardPresentation = () => {
     const { input, state } = browsePortPresentation(port, status, view, readiness);
-    const release = currentUpdateSnapshot(status)?.check.release;
-    const hiddenNotice = updateNoticeHidden(
-      organization?.snapshot?.update_notices[port.id],
-      release?.asset.sha256
-        ? { version: release.version, artifact_sha256: release.asset.sha256 }
-        : undefined,
-    );
-    const updateAvailable =
-      !hiddenNotice && observedUpdateCandidate(port.id, status)?.availableAtLastCheck === true;
+    const updateAvailable = visibleUpdateAvailable(port.id, status, organization);
     return { input, state, updateAvailable };
   };
   const { input, state, updateAvailable } = resolveCardPresentation();
@@ -1471,6 +1484,8 @@ function LibraryEntry({
           </span>
         </button>
         <div className="library-entry-chips">
+          {/* Outside the details button, whose accessible name is the identity. */}
+          {layout === "rows" && <RowFacts status={status} />}
           <IdentityChips
             port={{
               ...port,
@@ -2036,7 +2051,7 @@ function renderSortPortBrowserView(
 ) {
   return (
     model.setCatalogSort && (
-      <div className="browse-sort w-44 max-w-full min-w-0">
+      <div className="browse-sort w-52 max-w-full min-w-0">
         <ChoiceSelect
           inline
           label="Sort"
@@ -2514,6 +2529,51 @@ function cardCanLaunch(
     status.readiness.blockers.length === 0 &&
     !action.readiness.blocked &&
     onLaunch,
+  );
+}
+
+/**
+ * One quiet line when observed updates exist, opening the existing Updates
+ * view. Unchecked or unavailable counts show nothing: unknown is not zero.
+ */
+function LibraryUpdatesNotice({
+  model,
+  favorites,
+}: {
+  model: Parameters<typeof BrowserFilterControls>[0]["model"];
+  favorites: ReturnType<typeof usePortBrowser>["favorites"];
+}) {
+  const { t } = useAppTranslation("browsing");
+  // Counted inside the Updates view's own scoped result; unknown shows nothing.
+  const count = model.quickViewCounts.announcedUpdates;
+  if (
+    !model.composedLibrary ||
+    model.firstUseEmpty ||
+    typeof count !== "number" ||
+    count < 1 ||
+    model.activeQuickView === "updates" ||
+    model.unresolvedFilter ||
+    hasCustomUpdateFilter(model.filter)
+  )
+    return null;
+  return (
+    <div className="library-updates-notice">
+      <Icon glyph={ArrowDownCircle} />
+      <p className="m-0">{t("libraryUpdates.available", { count })}</p>
+      <Button
+        data-focusable
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          model.setLibraryReadiness?.(readinessForQuickView("updates", model.libraryReadiness));
+          if (favorites?.only) favorites.setOnly(false);
+          model.setFilter((current) => withUpdatesQuickView(current));
+        }}
+      >
+        {t("libraryUpdates.review")}
+        <Icon glyph={ArrowRight} />
+      </Button>
+    </div>
   );
 }
 
