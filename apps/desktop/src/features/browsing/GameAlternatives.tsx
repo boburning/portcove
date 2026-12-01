@@ -88,6 +88,10 @@ export function ImplementationFacts({
   );
 }
 
+// Held options stay focusable so their explanation is reachable by keyboard.
+const heldStyle =
+  "aria-disabled:pointer-events-none aria-disabled:border-pc-border aria-disabled:bg-pc-surface-muted aria-disabled:text-pc-muted-foreground aria-disabled:opacity-70 aria-disabled:shadow-none";
+
 /** Focused detail-shell control; every alternative retains its own setup and action owner. */
 export function GameAlternatives({
   port,
@@ -107,6 +111,11 @@ export function GameAlternatives({
   // Viewing another port remounts this page's editors and would discard their changes.
   const pendingChanges = useDetailPendingChanges();
   const pendingNotice = useId();
+  // A preferred-option commit settles later; read the pending count at that time.
+  const latestPending = useRef(pendingChanges);
+  useLayoutEffect(() => {
+    latestPending.current = pendingChanges;
+  }, [pendingChanges]);
   const binding = JSON.stringify([port.id, ports.map((entry) => entry.id)]);
   const current = useRef<string | undefined>(binding);
   useLayoutEffect(() => {
@@ -148,7 +157,7 @@ export function GameAlternatives({
               organization={organization}
               onSelected={(trigger) => {
                 if (
-                  !pendingChanges &&
+                  !latestPending.current &&
                   current.current === binding &&
                   ownsChoiceFocus(trigger, root.current)
                 )
@@ -161,6 +170,8 @@ export function GameAlternatives({
               data-focusable
               data-detail-origin={`detail:alternative:${candidate.id}`}
               disabled={pendingChanges > 0 && candidate.id !== port.id}
+              focusableWhenDisabled
+              className={heldStyle}
               aria-describedby={
                 pendingChanges > 0 && candidate.id !== port.id ? pendingNotice : undefined
               }

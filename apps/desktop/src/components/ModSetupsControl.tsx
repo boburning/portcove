@@ -66,6 +66,8 @@ type Props = {
   libraryRoot?: string | undefined;
   active?: boolean;
   onPlayState?: (state: ModPlayState | undefined) => void;
+  /** Unsaved mod changes, reported even before any mod setup is applied. */
+  onPendingChanges?: ((count: number) => void) | undefined;
   reviewFromPlay?: number;
   onAppliedFromPlay?: () => void;
   openGameFiles?: (() => void) | undefined;
@@ -276,6 +278,7 @@ function useBoundModSetup({
   active = true,
   busy,
   onPlayState,
+  onPendingChanges,
 }: Props) {
   const inventory = useModSetupInventory(portId, generation, busy);
   const { view, waitingForAppliedSetup, working } = inventory;
@@ -359,6 +362,9 @@ function useBoundModSetup({
     ) ?? [];
   const appliedName = waitingForAppliedSetup ? undefined : setup?.selected?.profile.display_name;
   const pendingCount = draftSize(draft);
+  useEffect(() => {
+    onPendingChanges?.(pendingCount);
+  }, [onPendingChanges, pendingCount]);
   useEffect(() => {
     onPlayState?.(
       appliedName

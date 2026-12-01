@@ -706,6 +706,12 @@ function DetailBody(model: DetailBodyModel) {
     [modsKey],
   );
   const modPlay = observedModPlay?.key === modsKey ? observedModPlay.state : undefined;
+  const [observedModDraft, setModDraft] = useState<{ key: string; count: number }>();
+  const reportModDraft = useCallback(
+    (count: number) => setModDraft({ key: modsKey, count }),
+    [modsKey],
+  );
+  const modDraftCount = observedModDraft?.key === modsKey ? observedModDraft.count : 0;
   const [drafts, setDrafts] = useState(
     () => new Map<string, SettingsDraftSummary & { scope: string }>(),
   );
@@ -763,7 +769,7 @@ function DetailBody(model: DetailBodyModel) {
     : { wide: launchActionLabel ?? setupActionLabel, narrow: continueAction.label };
   const pendingChanges = settingsDrafts.reduce(
     (sum, draft) => sum + draft.count,
-    modsAvailable ? (modPlay?.pending ?? 0) : 0,
+    modsAvailable ? modDraftCount : 0,
   );
   return (
     <DetailPendingChangesProvider value={pendingChanges}>
@@ -880,6 +886,7 @@ function DetailBody(model: DetailBodyModel) {
             active: currentSection === "mods",
             reveal,
             reportModPlay,
+            reportModDraft,
             reviewFromPlay,
           }),
           saves: <DetailSavesSection {...{ model, external }} />,
@@ -905,12 +912,14 @@ function detailModsSection(
     active,
     reveal,
     reportModPlay,
+    reportModDraft,
     reviewFromPlay,
   }: {
     model: DetailBodyModel;
     active: boolean;
     reveal: RevealDetailSection;
     reportModPlay: (state: ModPlayState | undefined) => void;
+    reportModDraft: (count: number) => void;
     reviewFromPlay: number;
   },
 ) {
@@ -961,6 +970,7 @@ function detailModsSection(
             openGameFiles={() => reveal("files")}
             active={active}
             onPlayState={reportModPlay}
+            onPendingChanges={reportModDraft}
             reviewFromPlay={reviewFromPlay}
             onAppliedFromPlay={() => reveal("overview")}
           />

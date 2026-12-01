@@ -52,7 +52,7 @@ it("holds viewing another option while this page has unsaved changes", async () 
     [...markup.matchAll(/<button[^>]*data-detail-origin="detail:alternative:(\w)"[^>]*>/g)].map(
       ([button, id]) => ({
         id,
-        held: /\sdisabled=""/.test(button),
+        held: /\saria-disabled="true"/.test(button) && !/\sdisabled=""/.test(button),
         described: /\saria-describedby="/.test(button),
       }),
     );
