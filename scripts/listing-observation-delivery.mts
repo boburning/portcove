@@ -27,6 +27,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -130,6 +131,8 @@ import {
   listingDeliveryMaximum as maximum,
   listingDeliveryTarget,
   listingDirectoryTextMaximum,
+  listingManifestMaximum,
+  listingManifestTarget,
   ListingPublicationStop,
 } from "./listing-directory-carrier.mts";
 
@@ -995,6 +998,20 @@ export function publishedAbove<T extends { bytes: Buffer; revision: number; chan
   };
 }
 
+/** The revision of a signed listing manifest; release-tools and Core check
+ * everything else about it. */
+export function listingManifestRevision(wire: Buffer) {
+  const manifest: unknown = JSON.parse(wire.toString("utf8"));
+  if (
+    !isRecord(manifest) ||
+    manifest.manifest_schema !== 1 ||
+    !Number.isSafeInteger(manifest.listing_revision) ||
+    Number(manifest.listing_revision) < 1
+  )
+    throw new Error("Listing manifest revision is invalid");
+  return Number(manifest.listing_revision);
+}
+
 function readDeliveryCarrier(wire: Buffer, carrier: string) {
   const bytes =
     carrier === compactListingDeliveryTarget ? decodeRetainedCompactListing(wire) : wire;
@@ -1391,6 +1408,11 @@ export async function prepareObservationBundle(options: {
   withdrawals?: string;
   /** Per-invocation Core CLI deadline; tests shorten it. */
   cliTimeoutMs?: number;
+  /** Publish the chunked listing manifest beside compact (design PR 6). Off by
+   * default; activation is a separate owner step. */
+  manifest?: boolean;
+  /** Drop a published manifest and publish compact above its revision. */
+  returnToCompact?: boolean;
 }) {
   if (existsSync(options.output)) throw new Error("Observation bundle output already exists");
   const automatic = options.officialReleasedReader === true;
@@ -1399,6 +1421,7 @@ export async function prepareObservationBundle(options: {
   for (const target of [
     listingDeliveryTarget,
     compactListingDeliveryTarget,
+    listingManifestTarget,
     artworkCheckpointTarget,
   ])
     if (existsSync(path.join(options.bundle, target)))
@@ -1416,6 +1439,19 @@ export async function prepareObservationBundle(options: {
   if (!Object.hasOwn(priorTargets, listingDeliveryTarget))
     throw new Error("Prior repository has no retained legacy listing target");
   const priorCompact = Object.hasOwn(priorTargets, compactListingDeliveryTarget);
+  const priorManifestDigest = priorTargets[listingManifestTarget];
+  if (options.manifest && options.returnToCompact)
+    throw new Error("--manifest and --return-to-compact are exclusive");
+  if (options.manifest && !priorCompact)
+    throw new Error("The listing manifest is published only beside the signed compact listing.");
+  if (options.returnToCompact && priorManifestDigest === undefined)
+    throw new Error("Return to compact requires a published listing manifest.");
+  // Only an explicit return drops a published manifest: a run without either
+  // flag must never silently change the carrier set readers follow.
+  if (priorManifestDigest !== undefined && !options.manifest && !options.returnToCompact)
+    throw new Error(
+      "The prior publication carries the listing manifest; pass --manifest or --return-to-compact.",
+    );
   const priorCoverDigest = priorTargets[artworkCheckpointTarget];
   const coverEnabled = priorCoverDigest !== undefined || options.activateCoverCheckpoint === true;
   if (
@@ -1494,6 +1530,7 @@ export async function prepareObservationBundle(options: {
   // compact target carries every listing change.
   let legacyWire: Buffer;
   let compactWire: Buffer | null = null;
+  let priorManifestWire: Buffer | null = null;
   let previous: Buffer;
   let priorCover: Buffer | null = null;
   let priorApprovals = readApprovedCoverJournal(undefined);
@@ -1528,6 +1565,15 @@ export async function prepareObservationBundle(options: {
     previous = compactWire
       ? readDeliveryCarrier(compactWire, compactListingDeliveryTarget).bytes
       : legacyWire;
+    if (priorManifestDigest !== undefined) {
+      priorManifestWire = await verifiedPriorTarget(
+        prior,
+        report,
+        listingManifestTarget,
+        listingManifestMaximum,
+      );
+      if (!priorManifestWire) throw new Error("Prior listing manifest is not referenced");
+    }
     if (priorCoverDigest !== undefined) {
       priorCover = await verifiedPriorTarget(
         prior,
@@ -1564,6 +1610,17 @@ export async function prepareObservationBundle(options: {
       : renewal.wire;
     compactWire = priorCompact ? renewal.wire : null;
     previous = renewal.bytes;
+    if (priorManifestDigest !== undefined) {
+      // Renewed exactly; the signer authenticates it with the other targets.
+      if (!/^[a-f0-9]{64}$/u.test(priorManifestDigest))
+        throw new Error("Historical listing manifest has no exact digest");
+      priorManifestWire = await readControllerToolFile(
+        path.join(priorRepository, "targets", `${priorManifestDigest}.${listingManifestTarget}`),
+        listingManifestMaximum,
+      );
+      if (hash(priorManifestWire) !== priorManifestDigest)
+        throw new Error("Historical listing manifest differs from its signed target");
+    }
     if (priorCover) readArtworkCheckpoint(priorCover, previous);
     priorUnverified = error instanceof Error ? error.message.slice(0, 300) : "verification failed";
     diagnostics.push(
@@ -1572,6 +1629,9 @@ export async function prepareObservationBundle(options: {
   }
   const legacyDocument = delivery(parseCatalogSource(legacyWire.toString("utf8")));
   const previousDocument = delivery(parseCatalogSource(previous.toString("utf8")));
+  const priorManifestRevision = priorManifestWire
+    ? listingManifestRevision(priorManifestWire)
+    : undefined;
   const listingFormatFloor = options.activateUpstreamModSupport
     ? upstreamModSupportListingFormat
     : options.activateProjectPopularity
@@ -2121,7 +2181,78 @@ export async function prepareObservationBundle(options: {
     }
   }
   // Every compact revision exceeds the frozen legacy revision, the signer's
-  // replay floor for the first compact publication.
+  // replay floor for the first compact publication. A changed compact, and a
+  // return to compact, also rise above a published manifest (design 3.2); an
+  // unchanged compact keeps its revision below the manifest it was encoded for.
+  const aboveManifest = <T extends { bytes: Buffer; revision: number; changed: boolean }>(
+    projected: T,
+  ) => {
+    const result = publishedAbove(projected, legacyDocument.revision);
+    return priorManifestRevision !== undefined && (result.changed || options.returnToCompact)
+      ? publishedAbove(result, priorManifestRevision)
+      : result;
+  };
+  let manifestRun = 0;
+  /** Encode the staged compact into a manifest proposal with release-tools;
+   * the signer and Core inspection check it again. */
+  const encodeManifest = (compact: Buffer, revision: number) => {
+    const directory = path.join(workspace, `listing-manifest-${++manifestRun}`);
+    mkdirSync(directory);
+    writeFileSync(path.join(directory, "compact.json"), compact, { flag: "wx" });
+    if (priorManifestWire)
+      writeFileSync(path.join(directory, "prior.json"), priorManifestWire, { flag: "wx" });
+    const config = path.join(directory, "config.json");
+    writeFileSync(
+      config,
+      JSON.stringify({
+        schema_version: 1,
+        compact: "compact.json",
+        revision,
+        issued_at: Math.floor(now / 1000),
+        prior_manifest: priorManifestWire ? "prior.json" : null,
+        output: "out",
+      }),
+      { flag: "wx" },
+    );
+    let report: unknown;
+    try {
+      report = JSON.parse(
+        execFileSync(options.tools, ["encode-listing-manifest", config], {
+          env: environment,
+          timeout: 90000,
+          maxBuffer: 1024 * 1024,
+          encoding: "utf8",
+        }),
+      );
+    } catch (error) {
+      throw new ListingPublicationStop(
+        "manifest_encoding",
+        "The listing manifest could not be encoded from the staged compact listing",
+        { reason: error instanceof Error ? error.message.slice(0, 300) : "encoding failed" },
+      );
+    }
+    const bytes = readFileSync(path.join(directory, "out", "catalog.manifest.json"));
+    if (
+      !isRecord(report) ||
+      report.schema_version !== 1 ||
+      report.operation !== "encode-listing-manifest" ||
+      report.revision !== revision ||
+      report.sha256 !== hash(bytes) ||
+      !Number.isSafeInteger(report.objects) ||
+      !Number.isSafeInteger(report.new_objects) ||
+      !Number.isSafeInteger(report.stored_bytes)
+    )
+      throw new Error("Listing manifest encoding report differs");
+    return {
+      bytes,
+      objects: path.join(directory, "out"),
+      report: {
+        objects: Number(report.objects),
+        new_objects: Number(report.new_objects),
+        stored_bytes: Number(report.stored_bytes),
+      },
+    };
+  };
   let withdrawals: string[] = [];
   const project = (
     observations: readonly Record<string, unknown>[],
@@ -2130,7 +2261,7 @@ export async function prepareObservationBundle(options: {
     media = mediaDefaults,
     covers = scheduledCovers,
   ) =>
-    publishedAbove(
+    aboveManifest(
       projectListingDelivery(canonical, observations, previous, {
         revisionFloor: legacyDocument.revision,
         listingFormatFloor,
@@ -2149,7 +2280,6 @@ export async function prepareObservationBundle(options: {
         ...(media ? { gameMediaDefaults: media } : {}),
         ...(covers ? { scheduledCovers: covers } : {}),
       }),
-      legacyDocument.revision,
     );
   // Stage the complete authenticated representation; Core's normal publication
   // inspector validates these exact bytes.
@@ -2171,6 +2301,21 @@ export async function prepareObservationBundle(options: {
       writeFileSync(path.join(destinationRoot, compactListingDeliveryTarget), wire, {
         flag: "wx",
       });
+    // A renewal, or an unchanged compact, keeps the exact prior manifest; a
+    // changed compact gets a new manifest above it. A return drops it.
+    const manifest =
+      priorManifestWire && (renewal || (options.manifest && wire && compactWire?.equals(wire)))
+        ? { bytes: priorManifestWire, objects: null, report: null }
+        : options.manifest && wire
+          ? encodeManifest(
+              wire,
+              delivery(parseCatalogSource(projected.bytes.toString("utf8"))).revision + 1,
+            )
+          : null;
+    if (manifest)
+      writeFileSync(path.join(destinationRoot, listingManifestTarget), manifest.bytes, {
+        flag: "wx",
+      });
     const checkpoint = scheduledCheckpoint
       ? scheduledCheckpoint(
           delivery(parseCatalogSource(projected.bytes.toString("utf8"))).directory.listings,
@@ -2186,7 +2331,7 @@ export async function prepareObservationBundle(options: {
     } catch (error) {
       throw classifyCoreInspectionFailure(error);
     }
-    return { wire, cover };
+    return { wire, cover, manifest };
   };
   let projected:
     | ReturnType<typeof retainedListingRenewal>
@@ -2302,6 +2447,7 @@ export async function prepareObservationBundle(options: {
     throw new Error("Canonical inputs changed during observation projection");
   const bundle = path.join(options.output, "bundle");
   let wire: Buffer | null = null;
+  let stagedManifest: ReturnType<typeof stage>["manifest"] = null;
   let coverProof: Awaited<ReturnType<typeof proveReleasedCoverInspection>> | undefined;
   if (!stopped) {
     if (!projected) throw new Error("No listing projection was prepared");
@@ -2336,7 +2482,7 @@ export async function prepareObservationBundle(options: {
           );
         }
       }
-      return { wire: staged.wire, proof };
+      return { wire: staged.wire, proof, manifest: staged.manifest };
     };
     try {
       if (modPortalDefaults || firstPartyModDefaults) {
@@ -2350,9 +2496,9 @@ export async function prepareObservationBundle(options: {
           },
         );
         projected = selected.projection;
-        ({ wire, proof: coverProof } = selected.staged);
+        ({ wire, proof: coverProof, manifest: stagedManifest } = selected.staged);
       } else {
-        ({ wire, proof: coverProof } = await stageFinal(projected));
+        ({ wire, proof: coverProof, manifest: stagedManifest } = await stageFinal(projected));
       }
     } catch (error) {
       // Core refusing an exact prior renewal is never a listing-only stop.
@@ -2377,7 +2523,7 @@ export async function prepareObservationBundle(options: {
     projected = renewal;
     // The renewal is the exact prior publication; Core refusing it is not a
     // listing-only failure and fails preparation.
-    ({ wire } = stage(renewal, bundle));
+    ({ wire, manifest: stagedManifest } = stage(renewal, bundle));
   }
   if (!projected) throw new Error("No listing projection was prepared");
   const delivered = delivery(parseCatalogSource(projected.bytes.toString("utf8")));
@@ -2512,6 +2658,27 @@ export async function prepareObservationBundle(options: {
           transport_changed: !wire.equals(compactWire ?? Buffer.alloc(0)),
         }
       : {}),
+    ...(stagedManifest
+      ? {
+          listing_manifest: {
+            target: listingManifestTarget,
+            sha256: hash(stagedManifest.bytes),
+            bytes: stagedManifest.bytes.length,
+            revision: listingManifestRevision(stagedManifest.bytes),
+            renewed: stagedManifest.report === null,
+            ...(stagedManifest.report && stagedManifest.objects
+              ? {
+                  objects: stagedManifest.report.objects,
+                  new_objects: stagedManifest.report.new_objects,
+                  stored_bytes: stagedManifest.report.stored_bytes,
+                  // Served beside the repository by the Pages overlay; never a target.
+                  object_root: path.relative(options.output, stagedManifest.objects),
+                }
+              : {}),
+          },
+        }
+      : {}),
+    ...(options.returnToCompact && !stagedManifest ? { listing_manifest_returned: true } : {}),
     legacy_target: {
       sha256: hash(legacyWire),
       bytes: legacyWire.length,
@@ -2568,6 +2735,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "activate-project-popularity": { type: "boolean", default: false },
       "activate-upstream-mod-support": { type: "boolean", default: false },
       "prior-history": { type: "string" },
+      manifest: { type: "boolean", default: false },
+      "return-to-compact": { type: "boolean", default: false },
     },
   });
   for (const key of [
@@ -2611,6 +2780,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         activateLandscapeCovers: values["activate-landscape-covers"],
         activateProjectPopularity: values["activate-project-popularity"],
         activateUpstreamModSupport: values["activate-upstream-mod-support"],
+        manifest: values.manifest,
+        returnToCompact: values["return-to-compact"],
         ...(coverApproval ? { coverApproval } : {}),
         ...(values["prior-history"] ? { priorHistory: path.resolve(values["prior-history"]) } : {}),
         ...(values.withdrawals ? { withdrawals: path.resolve(values.withdrawals) } : {}),

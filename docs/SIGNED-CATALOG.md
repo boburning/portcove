@@ -1222,6 +1222,31 @@ publication names it:
   manifest is refused, because adding a carrier needs the schema-2 checkpoint
   (design 6.5).
 
+**Preparing a manifest (#9700, part 3a).** `listing-observation-delivery.mts`
+stages the manifest only with `--manifest`. That flag is off by default, and
+turning it on in `catalog-publish.yml` is the owner's activation step (L4).
+
+- **Encoding.** The keyless `portcove-release-tools encode-listing-manifest`
+  command encodes the staged compact listing. It keeps the prior manifest's
+  layout and writes the manifest and its digest-named objects into a new
+  directory. Before writing anything, it decodes every object and checks that
+  the result reassembles to exactly the compact directory and withdrawals.
+  The command refuses a revision that is not above both compact and the prior
+  manifest, and a compact listing that drops a prior manifest withdrawal.
+- **Revisions.** An unchanged compact keeps its bytes and revision, and the
+  exact prior manifest is republished. A changed compact rises above the prior
+  manifest, and the new manifest is one revision above it. A renewal keeps
+  both carriers exactly.
+- **Carrier changes are explicit.** A run with neither flag refuses a prior
+  publication that carries a manifest, so the carrier set readers follow never
+  changes silently. `--return-to-compact` drops the manifest and publishes
+  compact above its revision.
+- **Report.** The run report's `listing_manifest` names the manifest identity
+  and whether it was renewed. For a new manifest it also gives the object
+  count, the new objects, the stored bytes and the object directory. Serving
+  those objects from Pages, with anonymous readback, is part 3b. Until then, the
+  flag must stay off.
+
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
 runs one built `portcove` binary against a signed repository that gains

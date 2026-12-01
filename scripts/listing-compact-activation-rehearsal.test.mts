@@ -1598,3 +1598,235 @@ void test("projection stops at the released readers' listing-count and record bo
     figures: { listing_id: "big", record_bytes: 1024 ** 2 + 1, record_limit: 1024 ** 2 },
   });
 });
+
+/** Release-tools stand-in: the fixture verifier, plus an encoder whose
+ * manifest names the exact staged compact. The real encoder is tested in
+ * release-tools; these tests cover the publisher's carrier decisions. */
+function manifestTools(file: string) {
+  writeFileSync(
+    file,
+    `#!${process.execPath}
+const { createHash } = require("node:crypto");
+const fs = require("node:fs"), path = require("node:path");
+const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const [command, configPath] = process.argv.slice(2);
+const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+if (command === "encode-listing-manifest") {
+  const base = path.dirname(configPath);
+  const compact = fs.readFileSync(path.join(base, config.compact));
+  const prior = config.prior_manifest ? fs.readFileSync(path.join(base, config.prior_manifest)) : null;
+  const bytes = Buffer.from(JSON.stringify({
+    manifest_schema: 1, listing_revision: config.revision, compact: sha(compact),
+    prior: prior && sha(prior), issued_at: config.issued_at,
+  }));
+  const out = path.join(base, config.output);
+  const object = path.join(out, "catalog/objects/sha256", sha(compact) + ".jsonl.gz");
+  fs.mkdirSync(path.dirname(object), { recursive: true });
+  fs.writeFileSync(path.join(out, "catalog.manifest.json"), bytes);
+  fs.writeFileSync(object, compact);
+  process.stdout.write(JSON.stringify({ schema_version: 1, operation: command,
+    revision: config.revision, sha256: sha(bytes), objects: 1, new_objects: 1,
+    stored_bytes: compact.length }));
+} else {
+  const files = [];
+  const walk = (dir) => { for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) walk(full);
+    else { const bytes = fs.readFileSync(full);
+      files.push({ target: path.relative(config.repository, full).split(path.sep).join("/"),
+        sha256: sha(bytes), bytes: bytes.length }); } } };
+  walk(config.repository);
+  process.stdout.write(JSON.stringify({ schema_version: 1, authority: "none", files }));
+}
+`,
+  );
+  chmodSync(file, 0o755);
+  return file;
+}
+
+const manifestTarget = "policy/official/catalog.manifest.json";
+const stubManifest = (bytes: Buffer) =>
+  JSON.parse(bytes.toString()) as {
+    listing_revision: number;
+    compact: string;
+    prior: string | null;
+  };
+const priorManifest = (revision: number) =>
+  wire({ manifest_schema: 1, listing_revision: revision, compact: "prior" });
+
+async function manifestRun(
+  t: { after: (fn: () => void) => void },
+  options: {
+    directory?: typeof canonical;
+    compact?: Buffer;
+    manifest?: Buffer;
+    flags: { manifest?: boolean; returnToCompact?: boolean };
+  },
+) {
+  const fixture = fixtureWorkspace(t);
+  const compact =
+    options.compact ??
+    encodeCompactListing(wire({ ...document(legacyTarget), revision: 2, directory: canonical }));
+  const prior = writePriorRepository(path.join(fixture.root, "prior"), {
+    [listingDeliveryTarget]: legacyTarget,
+    [compactListingDeliveryTarget]: compact,
+    ...(options.manifest ? { [manifestTarget]: options.manifest } : {}),
+  });
+  const output = path.join(fixture.root, "out");
+  const report = await prepareObservationBundle({
+    bundle: fixture.bundle,
+    canonical: fixture.write("current.json", options.directory ?? canonical),
+    catalog: fixture.catalog,
+    prior,
+    output,
+    cli: fixture.cli,
+    tools: manifestTools(path.join(fixture.root, "tools", "release-tools")),
+    root: fixture.rootFile,
+    offlineTargets: fixture.offlineTargets,
+    observe: false,
+    ...options.flags,
+  });
+  const read = (target: string) => {
+    try {
+      return readFileSync(path.join(output, "bundle", target));
+    } catch {
+      return null;
+    }
+  };
+  return { report, read, compact, output };
+}
+
+const changedDirectory = {
+  ...canonical,
+  listings: canonical.listings.map((listing) =>
+    listing.id === "open-discovery" ? { ...listing, summary: "Changed fixture listing." } : listing,
+  ),
+};
+
+void test("without a flag the publication carries no manifest, and a published one is never dropped silently", async (t) => {
+  const plain = await manifestRun(t, { directory: changedDirectory, flags: {} });
+  assert.equal(plain.read(manifestTarget), null);
+  assert.equal(plain.report.listing_manifest, undefined);
+  assert.equal(
+    document(decodeRetainedCompactListing(plain.read(compactListingDeliveryTarget)!)).revision,
+    3,
+  );
+  await assert.rejects(
+    manifestRun(t, { manifest: priorManifest(5), flags: {} }),
+    /carries the listing manifest; pass --manifest or --return-to-compact/u,
+  );
+  await assert.rejects(
+    manifestRun(t, { flags: { returnToCompact: true } }),
+    /requires a published listing manifest/u,
+  );
+  await assert.rejects(
+    manifestRun(t, { flags: { manifest: true, returnToCompact: true } }),
+    /exclusive/u,
+  );
+});
+
+/** The publisher's own projection of `canonical` at revision 3, so a later run
+ * finds the compact unchanged. */
+async function projectedCompact(t: { after: (fn: () => void) => void }) {
+  const compact = (await manifestRun(t, { flags: {} })).read(compactListingDeliveryTarget)!;
+  assert.equal(document(decodeRetainedCompactListing(compact)).revision, 3);
+  return compact;
+}
+
+void test("the first manifest is encoded above the compact it was built from", async (t) => {
+  const run = await manifestRun(t, {
+    compact: await projectedCompact(t),
+    flags: { manifest: true },
+  });
+  // An unchanged compact keeps its bytes and revision.
+  assert.deepEqual(run.read(compactListingDeliveryTarget), run.compact);
+  const manifest = stubManifest(run.read(manifestTarget)!);
+  assert.equal(manifest.listing_revision, 4);
+  assert.equal(manifest.compact, createHash("sha256").update(run.compact).digest("hex"));
+  assert.equal(manifest.prior, null);
+  const reported = run.report.listing_manifest as Record<string, unknown>;
+  assert.equal(reported.revision, 4);
+  assert.equal(reported.renewed, false);
+  assert.equal(reported.objects, 1);
+  assert.ok(
+    readFileSync(
+      path.join(
+        run.output,
+        String(reported.object_root),
+        "catalog/objects/sha256",
+        `${manifest.compact}.jsonl.gz`,
+      ),
+    ).equals(run.compact),
+  );
+});
+
+void test("an unchanged compact keeps the exact prior manifest; a change rises above it", async (t) => {
+  const compact = await projectedCompact(t);
+  const kept = await manifestRun(t, {
+    compact,
+    manifest: priorManifest(9),
+    flags: { manifest: true },
+  });
+  assert.deepEqual(kept.read(compactListingDeliveryTarget), kept.compact);
+  assert.deepEqual(kept.read(manifestTarget), priorManifest(9));
+  assert.equal((kept.report.listing_manifest as { renewed: boolean }).renewed, true);
+
+  const changed = await manifestRun(t, {
+    directory: changedDirectory,
+    compact,
+    manifest: priorManifest(9),
+    flags: { manifest: true },
+  });
+  const successor = document(
+    decodeRetainedCompactListing(changed.read(compactListingDeliveryTarget)!),
+  );
+  // A changed compact exceeds the published manifest, and the new manifest it.
+  assert.equal(successor.revision, 10);
+  const manifest = stubManifest(changed.read(manifestTarget)!);
+  assert.equal(manifest.listing_revision, 11);
+  assert.equal(manifest.prior, createHash("sha256").update(priorManifest(9)).digest("hex"));
+});
+
+void test("a return drops the manifest and publishes compact above it", async (t) => {
+  const run = await manifestRun(t, {
+    compact: await projectedCompact(t),
+    manifest: priorManifest(9),
+    flags: { returnToCompact: true },
+  });
+  assert.equal(run.read(manifestTarget), null);
+  const compact = document(decodeRetainedCompactListing(run.read(compactListingDeliveryTarget)!));
+  assert.equal(compact.revision, 10);
+  assert.equal(run.report.listing_manifest_returned, true);
+});
+
+void test("the publisher's manifest bound is the carrier's manifest bound", async () => {
+  const { listingManifestMaximum } = await import("./listing-directory-carrier.mts");
+  const read = (file: string) =>
+    readFileSync(
+      new URL(`../crates/portcove-listing-carrier/src/${file}`, import.meta.url),
+      "utf8",
+    );
+  const sources = read("manifest.rs") + read("lib.rs");
+  const constant = (name: string) => {
+    const match = new RegExp(`const ${name}: usize = ([^;]+);`, "u").exec(sources);
+    assert.ok(match, name);
+    return match[1]!.replaceAll(/\s+/gu, " ").trim();
+  };
+  assert.equal(
+    constant("MAX_MANIFEST_BYTES"),
+    "MAX_MANIFEST_OBJECTS * 256 + MAX_MANIFEST_WITHDRAWN_IDS * (MAX_WITHDRAWN_ID_BYTES + 3) + MANIFEST_FIXED_BYTES",
+  );
+  assert.equal(constant("MAX_MANIFEST_WITHDRAWN_IDS"), "MAX_LISTING_ENTRIES");
+  const number = (name: string) =>
+    Number(
+      constant(name)
+        .replaceAll("_", "")
+        .replace(/^(\d+) \* (\d+)$/u, (_, a, b) => String(a * b)),
+    );
+  assert.equal(
+    listingManifestMaximum,
+    number("MAX_MANIFEST_OBJECTS") * 256 +
+      number("MAX_LISTING_ENTRIES") * (number("MAX_WITHDRAWN_ID_BYTES") + 3) +
+      number("MANIFEST_FIXED_BYTES"),
+  );
+});
