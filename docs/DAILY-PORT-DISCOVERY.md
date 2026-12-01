@@ -1308,7 +1308,9 @@ manifest or topic evidence. Neither fact is evidence alone.
 
    The list's hint must be linked to the candidate's repository ID, and that
    must be the first ID ever linked to its path (`bound_id`). A repository that
-   later takes over the path earns nothing. The index's most recent complete read must still name
+   later takes over the path earns nothing. A project deleted and recreated at
+   the same path under a new ID therefore loses index credit until a person
+   reviews it. The index's most recent complete read must still name
    the repository. Each hint records the read that last named it for each list
    (`list_observed`). An entry the list has since dropped no longer counts,
    although discovery keeps it as a lead. The list must have been read
