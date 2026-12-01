@@ -85,7 +85,9 @@ jobs:
         run: |
           set -euo pipefail
           state() {
-            gh api "repos/$REPOSITORY/actions/workflows/nightly-preview.yml" --jq .state 2>/dev/null || echo unreadable
+            gh workflow list --repo "$REPOSITORY" --all --limit 500 --json path,state \
+              --jq '[.[] | select(.path == ".github/workflows/nightly-preview.yml") | .state][0] // "unreadable"' \
+              2>/dev/null || echo unreadable
           }
           current=$(state)
           if [ "$current" != active ] && [ "$current" != unreadable ]; then
