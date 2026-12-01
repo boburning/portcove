@@ -651,24 +651,27 @@ impl GitlabReleaseProvider {
                 releases.push(self.catalog_release(&project_url, project_id, tag).await?);
             }
         } else {
-            // The recent window decides Stable and Preview when it holds an
-            // unheld match (on Preview, a release of either kind: #9702), or
-            // when it is the whole history; a rolling tag is looked up
-            // exactly. Otherwise the channel's release is found by the same
-            // resumable history walk as resolution, which on Preview still
-            // finds the newest prerelease and falls back to Stable only at the
-            // end of the history.
+            // The recent window decides Stable and Preview when no older
+            // release can change the choice among its unheld releases (on
+            // Preview: both kinds, or one without a comparable version;
+            // #9702), or when it is the whole history; a rolling tag is looked
+            // up exactly. Otherwise the channel's release is found by the same
+            // resumable history walk as resolution, which ignores holds.
             let decided = channel != ReleaseChannel::Rolling
-                && (crate::release::select_catalog_download_candidate(
-                    &releases,
-                    channel,
-                    rolling_tag,
-                    |release| !release.upcoming_release && hold(&release.tag_name).is_none(),
-                    |release| is_beta_tag(&release.tag_name),
-                    |release| release.tag_name.as_str(),
-                )
-                .is_some()
-                    || history_complete);
+                && (history_complete
+                    || matches!(
+                        crate::release::channel_candidate_in_prefix(
+                            &releases,
+                            false,
+                            channel,
+                            rolling_tag,
+                            |release| !release.upcoming_release
+                                && hold(&release.tag_name).is_none(),
+                            |release| is_beta_tag(&release.tag_name),
+                            |release| release.tag_name.as_str(),
+                        ),
+                        (Some(_), true)
+                    ));
             // The history walk can return a held release; it is listed, never
             // recommended.
             if !decided
@@ -701,7 +704,7 @@ impl GitlabReleaseProvider {
                     .iter()
                     .find(|release| release.tag_name == *tag && !release.upcoming_release)
             } else {
-                crate::release::select_catalog_download_candidate(
+                crate::release::select_channel_candidate(
                     &releases,
                     channel,
                     rolling_tag,

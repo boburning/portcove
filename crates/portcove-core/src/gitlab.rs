@@ -120,8 +120,16 @@ struct ReleaseWalkCheckpoint {
     first_page_sha256: String,
     total: Option<u64>,
     next_page: usize,
-    /// The newest stable release seen so far, kept for Beta's stable fallback.
+    /// Progress saved before #9702: the first stable release seen, with no
+    /// prerelease before it. Read as `preview_first`; new progress never sets it.
     beta_fallback: Option<GitlabRelease>,
+    /// Preview only: the first published release of the one kind seen so far,
+    /// which the other kind's first release, further on, is compared with.
+    /// `serde(default)` lets this build read progress an earlier build saved.
+    /// An earlier build resuming this build's progress ignores the field and
+    /// walks on under its own rule: transient, only after an app downgrade.
+    #[serde(default)]
+    preview_first: Option<GitlabRelease>,
 }
 
 /// Restarts allowed when the history changes during one walk.
@@ -436,10 +444,12 @@ impl GitlabReleaseProvider {
             .await
     }
 
-    /// Walks newest-first history until the channel's release is decided:
-    /// Stable and Rolling take the first match, which no older page can
-    /// change; Beta takes the first prerelease and falls back to the newest
-    /// stable release only at the end of the history.
+    /// Walks newest-first history until the channel's release is decided
+    /// (`crate::release::channel_candidate_in_prefix`): Stable and Rolling take
+    /// the first match, which no older page can change; Preview compares the
+    /// first prerelease with the first stable release (#9702), so it is
+    /// decided once both are seen, or one without a comparable version, or at
+    /// the end of the history.
     ///
     /// No page count or whole-walk deadline bounds the walk; each request has
     /// its own bounds. Progress is saved after every page, so a walk stopped by
@@ -460,14 +470,16 @@ impl GitlabReleaseProvider {
         let key = Self::walk_key(project_url, channel, rolling_tag);
         'restart: for _ in 0..RELEASE_WALK_RESTARTS {
             let (first, meta) = self.release_page(project_url, 1).await?;
-            let mut fallback = None;
-            if let Some(chosen) = consider_releases(&first, channel, rolling_tag, &mut fallback) {
+            let (seen, decided) = consider_releases(
+                None,
+                &first,
+                channel,
+                rolling_tag,
+                first.len() < PROVIDER_PAGE_SIZE,
+            );
+            if decided {
                 self.clear_walk(&key);
-                return Ok(Some(chosen));
-            }
-            if first.len() < PROVIDER_PAGE_SIZE {
-                self.clear_walk(&key);
-                return Ok(fallback);
+                return Ok(seen);
             }
             let mut checkpoint = match self.load_walk(&key) {
                 // A 304 may omit `X-Total`; the unchanged first page still
@@ -482,9 +494,13 @@ impl GitlabReleaseProvider {
                     first_page_sha256: meta.body_sha256.clone(),
                     total: meta.total,
                     next_page: 2,
-                    beta_fallback: fallback,
+                    beta_fallback: None,
+                    preview_first: seen,
                 },
             };
+            if let Some(stable) = checkpoint.beta_fallback.take() {
+                checkpoint.preview_first.get_or_insert(stable);
+            }
             // Tags listed in this walk, so a page that lists nothing new (a
             // host or proxy ignoring `page`) stops the walk instead of
             // requesting forever.
@@ -541,19 +557,18 @@ impl GitlabReleaseProvider {
                     self.clear_walk(&key);
                     return Err(list_not_advancing("release history", page, total_pages));
                 }
-                if let Some(chosen) = consider_releases(
+                let (seen, decided) = consider_releases(
+                    checkpoint.preview_first.take(),
                     &releases,
                     channel,
                     rolling_tag,
-                    &mut checkpoint.beta_fallback,
-                ) {
+                    releases.len() < PROVIDER_PAGE_SIZE,
+                );
+                if decided {
                     self.clear_walk(&key);
-                    return Ok(Some(chosen));
+                    return Ok(seen);
                 }
-                if releases.len() < PROVIDER_PAGE_SIZE {
-                    self.clear_walk(&key);
-                    return Ok(checkpoint.beta_fallback);
-                }
+                checkpoint.preview_first = seen;
                 checkpoint.next_page = page + 1;
                 self.save_walk(&key, &checkpoint);
             }
@@ -1112,35 +1127,31 @@ struct GitlabPackageFile {
     file_sha256: String,
 }
 
-/// Considers one newest-first page for the channel. Returns the decided
-/// release, or records the first stable release in `fallback` for Beta.
-/// Matches `crate::release::select_channel_candidate` applied to the whole
-/// history.
+/// Considers one newest-first page after `seen` (Preview's first release of
+/// one kind from earlier pages) and returns the channel's release so far and
+/// whether it is decided (`crate::release::channel_candidate_in_prefix`;
+/// `complete` when this page ends the history). While Preview is undecided
+/// the release is the one to carry into the next page.
 fn consider_releases(
+    seen: Option<GitlabRelease>,
     releases: &[GitlabRelease],
     channel: ReleaseChannel,
     rolling_tag: Option<&str>,
-    fallback: &mut Option<GitlabRelease>,
-) -> Option<GitlabRelease> {
-    let is_rolling = |release: &GitlabRelease| {
-        rolling_tag.is_some_and(|rolling| release.tag_name.eq_ignore_ascii_case(rolling))
-    };
-    for release in releases.iter().filter(|release| !release.upcoming_release) {
-        let beta = is_beta_tag(&release.tag_name);
-        let rolling = is_rolling(release);
-        let decided = match channel {
-            ReleaseChannel::Stable => !beta && !rolling,
-            ReleaseChannel::Beta => beta && !rolling,
-            ReleaseChannel::Rolling => rolling,
-        };
-        if decided {
-            return Some(release.clone());
-        }
-        if channel == ReleaseChannel::Beta && !beta && !rolling && fallback.is_none() {
-            *fallback = Some(release.clone());
-        }
-    }
-    None
+    complete: bool,
+) -> (Option<GitlabRelease>, bool) {
+    let mut window = Vec::with_capacity(releases.len() + 1);
+    window.extend(seen);
+    window.extend_from_slice(releases);
+    let (candidate, decided) = crate::release::channel_candidate_in_prefix(
+        &window,
+        complete,
+        channel,
+        rolling_tag,
+        |release| !release.upcoming_release,
+        |release| is_beta_tag(&release.tag_name),
+        |release| release.tag_name.as_str(),
+    );
+    (candidate.cloned(), decided)
 }
 
 /// Applies this port's GitLab channel and package rules to a complete, fresh
@@ -1198,15 +1209,18 @@ pub(crate) fn observed_managed_package(
             },
         })
         .collect::<Vec<_>>();
-    // A Beta choice that falls back to a stable release needs history the
-    // bounded window does not carry.
-    let mut fallback = None;
-    let release = consider_releases(
+    // A bounded window gives no signal unless it decides the channel (on
+    // Preview: both kinds, or one without a comparable version, or the whole
+    // history; #9702).
+    let (release, decided) = consider_releases(
+        None,
         &releases,
         channel,
         port.release.rolling_tag.as_deref(),
-        &mut fallback,
-    )?;
+        // Fewer releases than the observer keeps: the whole history.
+        observation.releases.len() < observation.release_limit,
+    );
+    let release = release.filter(|_| decided)?;
     let observed = observation
         .releases
         .iter()
@@ -1699,7 +1713,7 @@ pub(crate) fn project_observed_releases(
             ReleaseChannel::Beta,
             ReleaseChannel::Rolling,
         ] {
-            let candidate = crate::release::select_channel_candidate(
+            let candidate = crate::release::select_observation_channel_candidate(
                 &releases,
                 channel,
                 port.release.rolling_tag.as_deref(),
@@ -3531,6 +3545,119 @@ mod tests {
         );
     }
 
+    /// #9702: once a page holds both kinds the Preview walk compares them, so
+    /// a newer stable release is taken over an older prerelease.
+    #[tokio::test]
+    async fn gitlab_preview_walk_takes_the_newest_published_release_of_either_kind() {
+        let total = 2 * PROVIDER_PAGE_SIZE + 5;
+        let (root, requests, server) = serve_routed_http(2, move |request| {
+            let page = query_number(request, "page");
+            let first = (page - 1) * PROVIDER_PAGE_SIZE + 1;
+            let rows = (first..=total.min(first + PROVIDER_PAGE_SIZE - 1))
+                .map(|index| {
+                    if index <= PROVIDER_PAGE_SIZE {
+                        let mut row = release_row(&format!("v9.0.{index}"));
+                        row["upcoming_release"] = true.into();
+                        row
+                    } else if index == PROVIDER_PAGE_SIZE + 1 {
+                        release_row("v2.0.0")
+                    } else {
+                        release_row(&format!("v1.9.{index}-beta"))
+                    }
+                })
+                .collect::<Vec<_>>();
+            ok_json(&serde_json::to_string(&rows).unwrap(), "")
+        });
+        let provider = GitlabReleaseProvider::with_api_root(format!("{root}/api/v4")).unwrap();
+        let release = provider
+            .channel_release(
+                &provider.project_url("group/project").unwrap(),
+                ReleaseChannel::Beta,
+                None,
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(release.tag_name, "v2.0.0");
+        assert_eq!(requests.try_iter().count(), 2);
+    }
+
+    /// Progress saved before #9702 can carry Beta's stable fallback: the first
+    /// stable release, with no prerelease before it. A resumed Preview walk
+    /// carries it as the first release seen and compares it with the first
+    /// prerelease it reads further on (#9702).
+    #[tokio::test]
+    async fn gitlab_saved_preview_fallback_is_compared_with_the_next_prerelease() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path()).unwrap();
+        let total = 3 * PROVIDER_PAGE_SIZE;
+        let failed = Arc::new(AtomicUsize::new(0));
+        let state = failed.clone();
+        let (root, requests, server) = serve_routed_http(4, move |request| {
+            let page = query_number(request, "page");
+            if page == 2 && state.swap(1, Ordering::SeqCst) == 0 {
+                return "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into();
+            }
+            let first = (page - 1) * PROVIDER_PAGE_SIZE + 1;
+            let rows = (first..=total.min(first + PROVIDER_PAGE_SIZE - 1))
+                .map(|index| {
+                    let mut row = release_row(&format!("v1.0.{index}-beta"));
+                    row["upcoming_release"] = (index <= PROVIDER_PAGE_SIZE).into();
+                    row
+                })
+                .collect::<Vec<_>>();
+            ok_json(&serde_json::to_string(&rows).unwrap(), "")
+        });
+        let provider =
+            GitlabReleaseProvider::with_api_root_and_library(format!("{root}/api/v4"), library)
+                .unwrap();
+        let project_url = provider.project_url("group/project").unwrap();
+        let check = || provider.channel_release(&project_url, ReleaseChannel::Beta, None);
+        assert!(check().await.unwrap_err().is_inventory_incomplete());
+        // Rewrite the saved progress as an earlier build left it: page 2 was
+        // read and held only a stable release before any prerelease.
+        let key = GitlabReleaseProvider::walk_key(&project_url, ReleaseChannel::Beta, None);
+        let mut saved = provider.load_walk(&key).unwrap();
+        saved.next_page = 3;
+        saved.beta_fallback = Some(serde_json::from_value(release_row("v2.0.0")).unwrap());
+        provider.save_walk(&key, &saved);
+        // Page 3's first prerelease, 1.0.201-beta, is older than 2.0.0.
+        assert_eq!(check().await.unwrap().unwrap().tag_name, "v2.0.0");
+        server.join().unwrap();
+        // Page 1 twice, the failed page 2 and page 3; page 2 is never re-read.
+        assert_eq!(requests.try_iter().count(), 4);
+        assert!(provider.load_walk(&key).is_none());
+    }
+
+    /// #9702: a stable release on the first page does not settle Preview; the
+    /// walk reads on to the first prerelease and the newer version wins.
+    #[tokio::test]
+    async fn gitlab_preview_walk_keeps_a_newer_beta_line_over_an_older_hotfix() {
+        let total = PROVIDER_PAGE_SIZE + 3;
+        let (root, requests, server) = serve_routed_http(2, move |request| {
+            release_history_page(request, total, |index| match index {
+                1 => "v2.9.1".into(),
+                index if index <= PROVIDER_PAGE_SIZE => format!("v2.8.{index}"),
+                index if index == PROVIDER_PAGE_SIZE + 1 => "v3.0-beta.2".into(),
+                index => format!("v2.7.{index}"),
+            })
+        });
+        let provider = GitlabReleaseProvider::with_api_root(format!("{root}/api/v4")).unwrap();
+        let release = provider
+            .channel_release(
+                &provider.project_url("group/project").unwrap(),
+                ReleaseChannel::Beta,
+                None,
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(release.tag_name, "v3.0-beta.2");
+        assert_eq!(requests.try_iter().count(), 2);
+    }
+
     #[tokio::test]
     async fn gitlab_saved_progress_is_discarded_when_the_first_page_changes() {
         let temporary = tempfile::tempdir().unwrap();
@@ -4211,5 +4338,30 @@ mod observed_package_tests {
                     .is_none()
             );
         }
+    }
+
+    /// #9702: a GitLab window holding fewer releases than the observer keeps
+    /// is the whole history, so a prerelease-only window settles Preview; a
+    /// full window of one comparable kind does not.
+    #[test]
+    fn a_whole_history_gitlab_window_settles_preview() {
+        let Some((mut port, listing, name)) = fixture("v2.1.0-beta.1") else {
+            // No GitLab route for this host platform.
+            return;
+        };
+        if !port.channels.contains(&ReleaseChannel::Beta) {
+            port.channels.push(ReleaseChannel::Beta);
+        }
+        let platform = Platform::current().unwrap();
+        let package =
+            observed_managed_package(&port, &listing, ReleaseChannel::Beta, platform, now())
+                .unwrap();
+        assert_eq!(package.version, "v2.1.0-beta.1");
+        assert_eq!(package.asset_name, name);
+        let mut full = listing.clone();
+        full.upstream_observation.as_mut().unwrap().release_limit = 1;
+        assert!(
+            observed_managed_package(&port, &full, ReleaseChannel::Beta, platform, now()).is_none()
+        );
     }
 }

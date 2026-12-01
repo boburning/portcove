@@ -658,19 +658,25 @@ An omitted inline asset list is unknown, not unofferable, but a complete
 inventory with no offerable package is never offered; when a release chosen for
 an unknown inventory turns out, on its own asset read, to have no offerable
 package, Core moves on to the next eligible release, setting aside at most
-three such releases (one asset read each). Preview takes the newest offerable
-release of either kind, so a newer stable release is offered above an older
-prerelease (#9702); Stable never offers a prerelease. Managed installation and
-game-update resolution keep their own Preview rule: the newest prerelease,
-falling back to Stable only when none exists. When the browse window, judged
-by its inline inventories, has no offerable release, Core reads the complete
-history. When the history has none either, when every release in range proves
-unofferable on its own asset read, or when the bound on those reads is reached,
-Core keeps the newest release not held by its tag so the offer can explain its
-packages. Listings without restrictions keep their selection unchanged, and
-managed artifact holds stay with managed resolution. Each listed release
-carries an optional `hold` summary; Desktop lists a held release as unavailable
-with the player explanation and never chooses it. Where listing rules exist
+three such releases (one asset read each). Preview takes the newer of the
+latest offerable prerelease and the latest offerable stable release; when their
+versions cannot be compared, the one the project lists first (#9702). A
+comparable version is two to four numeric parts with the first below 1000 (a
+prerelease's taken before its suffix); dates, build numbers and single numbers
+are not compared. So `v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over
+`v3.0-beta.2`, but a hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable
+never offers a prerelease and follows the project's list order. Managed
+installation and installed-game update checks use the same rules. When the
+browse window, judged by its inline inventories, cannot settle the channel's
+choice (on Preview it must hold both kinds, or one whose tag has no comparable
+version), Core reads the complete history. When the history has none either,
+when every release in range proves unofferable on its own asset read, or when
+the bound on those reads is reached, Core keeps the newest release not held by
+its tag so the offer can explain its packages. Listings without restrictions
+keep their selection unchanged, and managed artifact holds stay with managed
+resolution. Each listed release carries an optional `hold` summary; Desktop
+lists a held release as unavailable with the player explanation and never
+chooses it. Where listing rules exist
 the live GitHub browse window counts releases a player can choose, reading
 further pages of 100 until it has them, the history ends or the 1,000-release
 bound is reached, and held releases inside the range read are listed in
@@ -680,9 +686,9 @@ holds to its fixed ten-release window and lists held releases with their hold,
 but does not match GitHub's fallback: when all ten newest releases are held and
 history continues, it selects no release rather than the newest unheld older
 one. Preview in that case reads on through managed resolution's history walk,
-which ignores holds and finds the newest prerelease: a stable release beyond the
-window that is newer than that prerelease is not offered; the prerelease is
-offered unless it is held, and a held one leaves no release selected.
+which ignores holds: when the walk's Preview choice is one of the held releases
+in the window, no release is selected; a choice older than the window is
+offered unless it is held.
 No current GitLab listing carries a release-scoped
 hold.
 Desktop forgets a saved release preference that Core now holds and asks for

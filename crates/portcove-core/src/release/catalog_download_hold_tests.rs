@@ -124,12 +124,11 @@ fn rules(value: serde_json::Value) -> EffectiveRestrictions {
 }
 
 /// The selection every client made before listing rules reached it: the
-/// first published release of the channel in this namespace and stream.
-fn previous_selection<'a>(
-    releases: &'a [GithubRelease],
-    channel: ReleaseChannel,
-) -> Option<&'a str> {
-    crate::release::select_channel_candidate(
+/// first published release of the channel in this namespace and stream, with
+/// Preview's rule of that time (the newest prerelease, else the newest stable
+/// release), which the publication observer's projection still uses (#9702).
+fn previous_selection(releases: &[GithubRelease], channel: ReleaseChannel) -> Option<&str> {
+    crate::release::select_observation_channel_candidate(
         releases,
         channel,
         None,
@@ -570,29 +569,49 @@ async fn the_live_window_counts_choosable_releases_and_lists_held_ones_as_unavai
 }
 
 #[tokio::test]
-async fn a_window_of_stable_releases_decides_preview_without_discovery() {
-    // Ten choosable stable releases fill the window. Preview offers the newest
-    // offerable release of either kind (#9702), and no older release can be
-    // newer, so Core reads only the window and the chosen release's assets.
+async fn a_window_of_stable_releases_reads_on_for_a_prerelease_to_compare() {
+    // Ten choosable stable releases fill the window, but no prerelease is in
+    // it. Preview takes the newer of the latest prerelease and stable release
+    // by version (#9702), so Core reads the history for the prerelease: an
+    // older version leaves the newest stable release offered, a newer one
+    // (the next major's beta below a run of hotfixes) is offered instead.
     let restrictions = unrelated_hold();
-    let (root, requests, server) =
-        serve_http(vec![response(&page(200, 101)), response(&assets(200))]);
-    let provider = GithubReleaseProvider::with_api_root(root).unwrap();
-    let (candidates, _, _, selected) = provider
-        .catalog_download_options_window(
-            ("owner/game", None),
-            None,
-            ReleaseChannel::Beta,
-            None,
-            scope(Some(&restrictions), WINDOWS),
-            0,
-        )
-        .await
-        .unwrap();
-    server.join().unwrap();
-    assert_eq!(selected, Some(200));
-    assert_eq!(candidates.len(), 1);
-    assert_eq!(requests.try_iter().count(), 2);
+    // Two-part tags: a single number such as `v200` has no comparable version.
+    let mut window: Vec<serde_json::Value> = serde_json::from_str(&page(200, 101)).unwrap();
+    for release in &mut window {
+        release["tag_name"] = format!("v{}.0", release["id"]).into();
+    }
+    let window = serde_json::to_string(&window).unwrap();
+    for (tag, expected) in [("v100.0-beta.1", 200), ("v300.0-beta.1", 100)] {
+        let preview = json!([{"id":100,"tag_name":tag,"draft":false,"prerelease":true,
+            "published_at":null,"assets":[{"id":10_000,"name":"game-windows-x64.zip","size":1,
+                "digest":digest(10_000),
+                "browser_download_url":
+                    format!("https://github.com/owner/game/releases/download/{tag}/game-windows-x64.zip")}]}])
+        .to_string();
+        let (root, requests, server) = serve_http(vec![
+            response(&window),
+            response(&window),
+            response(&preview),
+            response(&assets(expected)),
+        ]);
+        let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+        let (candidates, _, _, selected) = provider
+            .catalog_download_options_window(
+                ("owner/game", None),
+                None,
+                ReleaseChannel::Beta,
+                None,
+                scope(Some(&restrictions), WINDOWS),
+                0,
+            )
+            .await
+            .unwrap();
+        server.join().unwrap();
+        assert_eq!(selected, Some(expected), "{tag}");
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(requests.try_iter().count(), 4);
+    }
 }
 
 /// The selection restricted listing-only rows made before #9627, kept here to

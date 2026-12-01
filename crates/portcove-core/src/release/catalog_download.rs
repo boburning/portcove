@@ -104,8 +104,8 @@ impl GithubCatalogDownloadScope<'_> {
 
     /// The newest channel release a player can download. Where listing rules
     /// exist it must also have an offerable package, so selection steps over a
-    /// held release to the newest offerable one. Preview takes the newest
-    /// offerable release of either kind (#9702).
+    /// held release to the newest offerable one. Preview takes the newer of
+    /// the newest offerable prerelease and stable release (#9702).
     pub(super) fn select<'a>(
         &self,
         releases: &'a [GithubRelease],
@@ -132,13 +132,61 @@ impl GithubCatalogDownloadScope<'_> {
         complete_assets: impl Fn(&GithubRelease) -> bool,
         excluded: &std::collections::BTreeSet<u64>,
     ) -> Option<&'a GithubRelease> {
+        self.select_in_prefix(
+            releases,
+            true,
+            channel,
+            rolling_tag,
+            complete_assets,
+            excluded,
+        )
+        .0
+    }
+
+    /// Whether this newest-first window already settles `select` for the
+    /// channel, so no older release can change the choice (on Preview it must
+    /// hold both kinds, or one kind without a comparable version: #9702).
+    /// `complete` when the window is the whole history.
+    pub(super) fn window_decides(
+        &self,
+        releases: &[GithubRelease],
+        complete: bool,
+        channel: ReleaseChannel,
+        rolling_tag: Option<&str>,
+        complete_assets: impl Fn(&GithubRelease) -> bool,
+    ) -> bool {
+        matches!(
+            self.select_in_prefix(
+                releases,
+                complete,
+                channel,
+                rolling_tag,
+                complete_assets,
+                &std::collections::BTreeSet::new(),
+            ),
+            (Some(_), true)
+        )
+    }
+
+    /// The selection over a newest-first prefix (`complete` when it is the
+    /// whole history) and whether older releases can still change it.
+    fn select_in_prefix<'a>(
+        &self,
+        releases: &'a [GithubRelease],
+        complete: bool,
+        channel: ReleaseChannel,
+        rolling_tag: Option<&str>,
+        complete_assets: impl Fn(&GithubRelease) -> bool,
+        excluded: &std::collections::BTreeSet<u64>,
+    ) -> (Option<&'a GithubRelease>, bool) {
         let selectable = |release: &GithubRelease| {
             release.id.is_none_or(|id| !excluded.contains(&id))
                 && self.choosable(release)
                 && self.offerable(release, complete_assets(release))
         };
-        let ordinary = select_catalog_download_candidate(
+        let (ordinary, ordinary_decided) = channel_candidate_in_prefix(
             releases,
+            complete,
             channel,
             rolling_tag,
             selectable,
@@ -174,18 +222,20 @@ impl GithubCatalogDownloadScope<'_> {
                             .0 == PackageSuitability::Suitable
                     })
             };
-            if let Some(preferred) = select_catalog_download_candidate(
+            let (preferred, preferred_decided) = channel_candidate_in_prefix(
                 releases,
+                complete,
                 channel,
                 rolling_tag,
                 explicitly_permitted,
                 is_beta_release,
                 |release| &release.tag_name,
-            ) {
-                return Some(preferred);
+            );
+            if preferred.is_some() {
+                return (preferred, preferred_decided);
             }
         }
-        ordinary
+        (ordinary, ordinary_decided)
     }
 
     /// When the read history has no offerable release, the newest channel
@@ -198,7 +248,7 @@ impl GithubCatalogDownloadScope<'_> {
         rolling_tag: Option<&str>,
     ) -> Option<&'a GithubRelease> {
         self.listing_rules?;
-        select_catalog_download_candidate(
+        select_channel_candidate(
             releases,
             channel,
             rolling_tag,
@@ -517,14 +567,10 @@ impl GithubReleaseProvider {
         // unknown until the release's own asset read.
         let inline_complete = |release: &GithubRelease| !release.assets.is_empty();
         if selected_id.is_none() && !history_complete {
-            // The newest-first window decides every channel when it holds a
-            // selectable release: on Preview no older release of either kind
-            // can be newer (#9702). Reuse managed discovery's finite
-            // completeness policy only when the window has none.
-            if scope
-                .select(&releases, channel, rolling_tag, inline_complete)
-                .is_none()
-            {
+            // The newest-first window decides a channel when no older release
+            // can change its choice (on Preview: #9702). Otherwise reuse
+            // managed discovery's finite completeness policy.
+            if !scope.window_decides(&releases, false, channel, rolling_tag, inline_complete) {
                 releases = self.releases(&api_repository).await?;
             }
         }
@@ -1238,10 +1284,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_browse_window_decides_preview_when_it_holds_a_stable_release() {
-        // A full window of stable releases: an older page cannot hold a newer
-        // release, so Preview reads only the window and the offer's assets.
-        let (root, requests, server) = serve_http(vec![response(&history(1, 10)), response("[]")]);
+    async fn the_browse_window_decides_preview_when_it_holds_both_kinds() {
+        // The window holds the latest stable release and the latest
+        // prerelease, so no older release can change Preview's choice (#9702):
+        // Core reads only the window and the offer's assets. The stable
+        // release's version is newer.
+        let mut window: Vec<serde_json::Value> = serde_json::from_str(&history(1, 10)).unwrap();
+        for release in &mut window {
+            release["tag_name"] = format!("v{}.0", release["id"]).into();
+        }
+        window[4]["tag_name"] = "v0.5-beta.1".into();
+        window[4]["prerelease"] = true.into();
+        let window = serde_json::to_string(&window).unwrap();
+        let (root, requests, server) = serve_http(vec![response(&window), response("[]")]);
         let provider = GithubReleaseProvider::with_api_root(root).unwrap();
         let (_, coverage, _, selected) = provider
             .catalog_download_options("owner/game", None, ReleaseChannel::Beta, None, &[])

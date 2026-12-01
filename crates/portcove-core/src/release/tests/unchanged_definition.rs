@@ -2004,7 +2004,11 @@ async fn saved_prerelease_variant_matches_the_full_snowboard_kids_beta_tag() {
         releases(&[beta_release("v0.9.0", 301, vec![numeric.clone()])]),
         inventories(vec![numeric]),
         repository(),
-        releases(&[stable_release]),
+        releases(&[stable_release.clone()]),
+        inventories(vec![stable.clone()]),
+        // #9702: the stable release above the saved prerelease is newer.
+        repository(),
+        releases(&[stable_release, new()]),
         inventories(vec![stable]),
     ]);
     let provider = GithubReleaseProvider::with_api_root(origin).unwrap();
@@ -2065,13 +2069,19 @@ async fn saved_prerelease_variant_matches_the_full_snowboard_kids_beta_tag() {
             Some(choice.clone())
         );
     }
+    let above = provider
+        .resolve_saved_variant(port, channel, platform, None, &choice)
+        .await
+        .unwrap();
+    assert_eq!(above.release.version, "v0.9.1");
+    assert_eq!(above.github_identity.as_ref().unwrap().asset_id, 303);
     server.join().unwrap();
     assert_eq!(
         requests
             .try_iter()
             .filter(|path| path.contains("/assets?"))
             .count(),
-        6
+        7
     );
 }
 
@@ -4337,3 +4347,154 @@ async fn windows_archive_selection_advances_from_shared_release_inventories() {
 
 #[path = "historical_selector_replay.rs"]
 mod historical_selector_replay;
+
+/// #9702, through the live GitHub resolver: a newer stable release whose only
+/// package is for another host is not a Preview candidate, so the newest
+/// prerelease is compared with the next stable release that has a package.
+#[tokio::test]
+async fn preview_resolution_skips_a_newer_stable_release_without_a_package_for_this_platform() {
+    let catalog = crate::Catalog::embedded().unwrap();
+    let port = catalog
+        .port("vyruz-destruction-of-the-untel-empire-vurus")
+        .unwrap();
+    assert!(port.channels.contains(&ReleaseChannel::Beta));
+    let asset = |tag: &str, id: u64, name: &str| {
+        serde_json::json!({
+            "id": id, "name": name, "size": 4, "digest": format!("sha256:{}", "a".repeat(64)),
+            "browser_download_url": format!("https://github.com/{}/releases/download/{tag}/{name}", port.release.repository),
+        })
+    };
+    let identified = |tag: &str, id: u64, prerelease: bool, names: &[&str]| {
+        let mut value = release(
+            tag,
+            names
+                .iter()
+                .enumerate()
+                .map(|(index, name)| asset(tag, id * 10 + index as u64, name))
+                .collect(),
+        );
+        value["id"] = id.into();
+        value["prerelease"] = prerelease.into();
+        value
+    };
+    let desktop = ["vurus-windows-amd64.zip", "vurus-linux.tar.gz"];
+    let (origin, requests, server) = serve_http(vec![
+        ok_json(r#"{"archived":false}"#, ""),
+        releases(&[
+            identified("v0.2.0", 3, false, &["vurus-portmaster.zip"]),
+            identified("v0.1.8-beta.1", 2, true, &desktop),
+            identified("v0.1.7", 1, false, &desktop),
+        ]),
+    ]);
+    let resolved = GithubReleaseProvider::with_api_root(origin)
+        .unwrap()
+        .resolve(port, ReleaseChannel::Beta, Platform::WindowsX86_64)
+        .await
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(resolved.version, "v0.1.8-beta.1");
+    assert_eq!(resolved.asset.name, "vurus-windows-amd64.zip");
+    assert_eq!(requests.try_iter().count(), 2);
+}
+
+/// #9702, through the live GitHub resolver: on Preview, the managed artifact
+/// hold's reviewed fallback after an excluded latest release is chosen by the
+/// same version rule. The reviewed stable `v0.4.5` is taken over its reviewed
+/// `v0.4.5-rc.1` listed above it, and the prerelease's assets are never read.
+#[tokio::test]
+async fn preview_reviewed_fallback_after_an_excluded_latest_uses_the_version_rule() {
+    let catalog = crate::Catalog::embedded().unwrap();
+    let mut port = catalog.port("super-metroid-recomp").unwrap().clone();
+    if !port.channels.contains(&ReleaseChannel::Beta) {
+        port.channels.push(ReleaseChannel::Beta);
+    }
+    let channel = ReleaseChannel::Beta;
+    let platform = Platform::LinuxX86_64;
+    let repository = || ok_json(r#"{"id":1263295135,"archived":false}"#, "");
+    let linux = |tag: &str, asset_id: u64, size: u64, sha256: &str| {
+        let name = format!("supermetroid-{}-linux-x64.zip", tag.trim_start_matches('v'));
+        serde_json::json!({
+            "id": asset_id, "name": name, "size": size, "digest": format!("sha256:{sha256}"),
+            "browser_download_url": format!("https://github.com/mstan/SuperMetroidRecomp/releases/download/{tag}/{name}"),
+        })
+    };
+    let identified_release = |tag: &str, id: u64, prerelease: bool, assets| {
+        let mut release = release(tag, assets);
+        release["id"] = id.into();
+        release["prerelease"] = prerelease.into();
+        release
+    };
+    let reviewed_digest = "72e6d67a0de4115a1bd943cd33d9e2e2a282315b6f6bd84199c0d05b83f65cbe";
+    let reviewed = linux("v0.4.5", 728_387_215, 15_246_207, reviewed_digest);
+    let excluded = linux(
+        "v0.4.6",
+        745_593_476,
+        15_253_787,
+        "026848df0ec061cea67ac18114aa873163edcb13247f162474197363b29db0f5",
+    );
+    let candidate = "d".repeat(64);
+    port.managed_acquisition_hold
+        .as_mut()
+        .unwrap()
+        .reviewed_artifacts
+        .push(crate::ReviewedHoldArtifact {
+            version: "v0.4.5-rc.1".into(),
+            sha256: candidate.clone(),
+        });
+    let (origin, _, server) = serve_http(vec![
+        repository(),
+        releases(&[identified_release(
+            "v0.4.5",
+            439_450_376,
+            false,
+            vec![reviewed.clone()],
+        )]),
+    ]);
+    let acquired = GithubReleaseProvider::with_api_root(origin)
+        .unwrap()
+        .resolve_scoped(&port, channel, platform, None)
+        .await
+        .unwrap();
+    let receipt = ManagedPackageVariant::from_review(&port, platform, &acquired).unwrap();
+    server.join().unwrap();
+
+    // The rc is listed above its final release, so list order alone would
+    // pick it; the version rule picks the final release.
+    let release_page = [
+        identified_release("v0.4.6", 444_848_673, false, vec![excluded.clone()]),
+        identified_release("v0.4.5-rc.1", 4_510, true, Vec::new()),
+        identified_release("v0.4.5", 439_450_376, false, Vec::new()),
+    ];
+    let latest_assets = releases(&[excluded]);
+    let reviewed_assets = releases(std::slice::from_ref(&reviewed));
+    let (origin, requests, server) = serve_routed_http(4, move |request| {
+        let path = request.lines().next().unwrap();
+        if path.contains("/releases?") {
+            releases(&release_page)
+        } else if path.contains("/releases/444848673/assets?") {
+            latest_assets.clone()
+        } else if path.contains("/releases/439450376/assets?") {
+            reviewed_assets.clone()
+        } else if path.starts_with("GET /repos/mstan/SuperMetroidRecomp HTTP/") {
+            repository()
+        } else {
+            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()
+        }
+    });
+    let observed = GithubReleaseProvider::with_api_root(origin)
+        .unwrap()
+        .resolve_saved_variant(&port, channel, platform, None, &receipt)
+        .await
+        .unwrap();
+    server.join().unwrap();
+    assert_eq!(observed.release.version, "v0.4.5");
+    assert_eq!(observed.github_identity.unwrap().asset_id, 728_387_215);
+    assert_eq!(observed.release.asset.sha256, reviewed_digest);
+    assert!(observed.fallback_reason.is_some());
+    let assets = requests
+        .try_iter()
+        .filter(|path| path.contains("/assets?"))
+        .collect::<Vec<_>>();
+    assert_eq!(assets.len(), 2, "{assets:#?}");
+    assert!(!assets.iter().any(|path| path.contains("/releases/4510/")));
+}

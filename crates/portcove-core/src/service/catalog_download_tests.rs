@@ -1603,9 +1603,9 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .map(|id| json!({
                 "id":id,
                 "tag_name":if channel == ReleaseChannel::Rolling && id == 115 { "nightly".into() } else { format!("v{id}") },
-                // Preview takes the window's newest release of either kind
-                // (#9702), so only drafts before it make Preview read on.
-                "draft":channel == ReleaseChannel::Beta && id < 115,
+                // Preview's only published release is the prerelease, so it
+                // must read the whole history to rule out a newer stable one.
+                "draft":channel == ReleaseChannel::Beta && id != 115,
                 "prerelease":if channel == ReleaseChannel::Stable { id < 115 } else { channel == ReleaseChannel::Beta && id == 115 },
                 "published_at":null,"assets":[]
             }))
@@ -1637,22 +1637,23 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
 }
 
 #[tokio::test]
-async fn preview_takes_a_stable_release_from_the_browse_window() {
+async fn preview_takes_the_stable_release_only_after_reading_history_for_a_prerelease() {
     let github = GithubFixture::new(archive(), None, None);
     *github.releases.lock().unwrap() = (1..=120)
-        .map(|id| json!({"id":id,"tag_name":format!("v{id}"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
+        .map(|id| json!({"id":id,"tag_name":format!("v{id}.0"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
         .collect();
     let (_, coverage, summaries, selected) = github
         .provider
         .catalog_download_options("owner/game", None, ReleaseChannel::Beta, None, &[])
         .await
         .unwrap();
-    // #9702: no older release of either kind can be newer than the window's
-    // newest stable release, so Preview reads only the window and its assets.
+    // #9702: an older prerelease could be newer than the window's stable
+    // releases, so Preview reads the history (two pages) before offering the
+    // newest stable release.
     assert_eq!(selected, Some(1));
     assert_eq!(summaries.len(), 10);
     assert!(!coverage.release_history_complete);
-    assert_eq!(github.requests.load(Ordering::SeqCst), 2);
+    assert_eq!(github.requests.load(Ordering::SeqCst), 4);
 }
 
 #[tokio::test]
@@ -4214,7 +4215,8 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
             )
             .is_none()
     );
-    // The window's stable release is the Preview offer too (#9702).
+    // One release in a four-release window is the whole history, so it is
+    // the Preview offer too (#9702).
     assert_eq!(
         provider
             .observed_catalog_download_options(
@@ -4227,6 +4229,22 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
             )
             .map(|options| options.3),
         Some(Some(7))
+    );
+    // A full window holding only a versioned stable release cannot settle
+    // Preview: an older prerelease could be newer, so the provider decides.
+    let mut full = listing.clone();
+    full.upstream_observation.as_mut().unwrap().release_limit = 1;
+    assert!(
+        provider
+            .observed_catalog_download_options(
+                &full,
+                None,
+                ReleaseChannel::Beta,
+                None,
+                Default::default(),
+                time::OffsetDateTime::now_utc()
+            )
+            .is_none()
     );
     listing.upstream_observation.as_mut().unwrap().releases[0].assets[0].url =
         "https://foreign.invalid/game.zip".into();

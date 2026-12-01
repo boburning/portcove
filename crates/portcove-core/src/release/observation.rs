@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use super::{GithubRelease, choose_asset, parse_digest, select_channel_candidate};
+use super::{GithubRelease, choose_asset, parse_digest, select_observation_channel_candidate};
 use crate::route_facts::{
     ArtifactFact, AssetIdentity, Coverage, FactProvenance, ObservedReleaseFacts, RouteHold,
     assign_role, declared_runtime, runtime_hold, structured_claim, suggest_from_filename,
@@ -363,7 +363,7 @@ fn project_channel(
     channel: ReleaseChannel,
 ) -> ChannelObservation {
     let latest = releases.iter().find(|release| !release.provider.draft);
-    let candidate = select_channel_candidate(
+    let candidate = select_observation_channel_candidate(
         releases,
         channel,
         port.release.rolling_tag.as_deref(),
@@ -471,7 +471,7 @@ fn project_channel(
         output
             .hold_reasons
             .push("reviewed-artifact-excluded".into());
-        let fallback = select_channel_candidate(
+        let fallback = select_observation_channel_candidate(
             releases,
             channel,
             port.release.rolling_tag.as_deref(),
