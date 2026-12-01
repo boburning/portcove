@@ -1346,9 +1346,9 @@ export function releasedClientFacts(observation: ReleasedClientObservation) {
   const delivery = observation.delivery;
   const manifest = isRecord(listing.listing_manifest) ? listing.listing_manifest : null;
   const definitions = !isDeliveryInspection(delivery)
-    ? { serving: "unreadable", reason: null }
+    ? { serving: "unreadable" }
     : delivery.serving !== "verified"
-      ? { serving: delivery.serving, reason: delivery.reason?.slice(0, 1000) ?? null }
+      ? { serving: delivery.serving }
       : {
           serving: "verified",
           timestamp_version: delivery.provenance!.timestamp_version,
