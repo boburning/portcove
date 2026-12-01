@@ -125,6 +125,9 @@ struct ReleaseWalkCheckpoint {
     beta_fallback: Option<GitlabRelease>,
     /// Preview only: the first published release of the one kind seen so far,
     /// which the other kind's first release, further on, is compared with.
+    /// `serde(default)` lets this build read progress an earlier build saved.
+    /// An earlier build resuming this build's progress ignores the field and
+    /// walks on under its own rule: transient, only after an app downgrade.
     #[serde(default)]
     preview_first: Option<GitlabRelease>,
 }
@@ -1207,13 +1210,15 @@ pub(crate) fn observed_managed_package(
         })
         .collect::<Vec<_>>();
     // A bounded window gives no signal unless it decides the channel (on
-    // Preview: both kinds, or one without a comparable version; #9702).
+    // Preview: both kinds, or one without a comparable version, or the whole
+    // history; #9702).
     let (release, decided) = consider_releases(
         None,
         &releases,
         channel,
         port.release.rolling_tag.as_deref(),
-        false,
+        // Fewer releases than the observer keeps: the whole history.
+        observation.releases.len() < observation.release_limit,
     );
     let release = release.filter(|_| decided)?;
     let observed = observation

@@ -576,7 +576,13 @@ async fn a_window_of_stable_releases_reads_on_for_a_prerelease_to_compare() {
     // older version leaves the newest stable release offered, a newer one
     // (the next major's beta below a run of hotfixes) is offered instead.
     let restrictions = unrelated_hold();
-    for (tag, expected) in [("v100-beta.1", 200), ("v300-beta.1", 100)] {
+    // Two-part tags: a single number such as `v200` has no comparable version.
+    let mut window: Vec<serde_json::Value> = serde_json::from_str(&page(200, 101)).unwrap();
+    for release in &mut window {
+        release["tag_name"] = format!("v{}.0", release["id"]).into();
+    }
+    let window = serde_json::to_string(&window).unwrap();
+    for (tag, expected) in [("v100.0-beta.1", 200), ("v300.0-beta.1", 100)] {
         let preview = json!([{"id":100,"tag_name":tag,"draft":false,"prerelease":true,
             "published_at":null,"assets":[{"id":10_000,"name":"game-windows-x64.zip","size":1,
                 "digest":digest(10_000),
@@ -584,8 +590,8 @@ async fn a_window_of_stable_releases_reads_on_for_a_prerelease_to_compare() {
                     format!("https://github.com/owner/game/releases/download/{tag}/game-windows-x64.zip")}]}])
         .to_string();
         let (root, requests, server) = serve_http(vec![
-            response(&page(200, 101)),
-            response(&page(200, 101)),
+            response(&window),
+            response(&window),
             response(&preview),
             response(&assets(expected)),
         ]);

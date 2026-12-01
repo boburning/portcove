@@ -1640,7 +1640,7 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
 async fn preview_takes_the_stable_release_only_after_reading_history_for_a_prerelease() {
     let github = GithubFixture::new(archive(), None, None);
     *github.releases.lock().unwrap() = (1..=120)
-        .map(|id| json!({"id":id,"tag_name":format!("v{id}"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
+        .map(|id| json!({"id":id,"tag_name":format!("v{id}.0"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
         .collect();
     let (_, coverage, summaries, selected) = github
         .provider
@@ -4215,12 +4215,29 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
             )
             .is_none()
     );
-    // A window holding only a versioned stable release cannot settle
-    // Preview: an older prerelease could be newer (#9702).
-    assert!(
+    // One release in a four-release window is the whole history, so it is
+    // the Preview offer too (#9702).
+    assert_eq!(
         provider
             .observed_catalog_download_options(
                 &listing,
+                None,
+                ReleaseChannel::Beta,
+                None,
+                Default::default(),
+                time::OffsetDateTime::now_utc()
+            )
+            .map(|options| options.3),
+        Some(Some(7))
+    );
+    // A full window holding only a versioned stable release cannot settle
+    // Preview: an older prerelease could be newer, so the provider decides.
+    let mut full = listing.clone();
+    full.upstream_observation.as_mut().unwrap().release_limit = 1;
+    assert!(
+        provider
+            .observed_catalog_download_options(
+                &full,
                 None,
                 ReleaseChannel::Beta,
                 None,

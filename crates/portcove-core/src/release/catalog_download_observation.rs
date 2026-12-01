@@ -34,9 +34,17 @@ impl GithubReleaseProvider {
                 release.id == id.github_id() && scope.matches_listing_namespace(&release.tag_name)
             }),
             // The newest-first window decides a channel only when no older
-            // release can change its choice (on Preview: #9702); otherwise
-            // the live read decides.
-            None if scope.window_decides(&releases, channel, rolling_tag, complete) => {
+            // release can change its choice (on Preview: #9702), or when it
+            // holds fewer releases than the observer keeps and so is the whole
+            // history; otherwise the live read decides.
+            None if scope.window_decides(
+                &releases,
+                observation.releases.len() < observation.release_limit,
+                channel,
+                rolling_tag,
+                complete,
+            ) =>
+            {
                 scope.select(&releases, channel, rolling_tag, complete)
             }
             None => None,

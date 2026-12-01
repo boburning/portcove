@@ -659,10 +659,11 @@ an unknown inventory turns out, on its own asset read, to have no offerable
 package, Core moves on to the next eligible release, setting aside at most
 three such releases (one asset read each). Preview takes the newer of the
 latest offerable prerelease and the latest offerable stable release; when their
-versions cannot be compared, the one the project lists first (#9702). Versions
-are the tags' numeric parts, a prerelease's taken before its suffix, so
-`v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over `v3.0-beta.2`, but a
-hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable never offers a
+versions cannot be compared, the one the project lists first (#9702). A
+comparable version is two to four numeric parts with the first below 1000 (a
+prerelease's taken before its suffix); dates, build numbers and single numbers
+are not compared. So `v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over
+`v3.0-beta.2`, but a hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable never offers a
 prerelease and follows the project's list order. Managed installation and
 installed-game update checks use the same rules. When the browse window, judged
 by its inline inventories, cannot settle the channel's choice (on Preview it

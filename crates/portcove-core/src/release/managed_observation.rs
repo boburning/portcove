@@ -58,8 +58,11 @@ pub(crate) fn observed_managed_package(
     let applies =
         |release: &GithubRelease| native_release_applies_to_platform(port, platform, release);
     // A bounded window settles Preview only when it holds both kinds, or one
-    // kind whose tag names no comparable version (#9702).
-    let index = decided_github_release_index(&releases, false, port, channel, platform, applies)?;
+    // kind whose tag names no comparable version, or when it holds fewer
+    // releases than the observer keeps, so it is the whole history (#9702).
+    let whole_history = observation.releases.len() < observation.release_limit;
+    let index =
+        decided_github_release_index(&releases, whole_history, port, channel, platform, applies)?;
     let release = &releases[index];
     if !observation
         .releases
@@ -292,12 +295,21 @@ pub(crate) mod tests {
             ]),
             None
         );
-        // One kind with a comparable version cannot settle Preview from a
-        // bounded window: an older release of the other kind could be newer.
-        assert_eq!(preview(vec![release(42, "v99.0.0", false, true)]), None);
+        // Fewer releases than the observer keeps (four) are the whole
+        // history, so a prerelease-only window settles Preview.
         assert_eq!(
-            preview(vec![release(41, "v99.0.0-beta.1", true, true)]),
-            None
+            preview(vec![release(41, "v99.0.0-beta.1", true, true)]).as_deref(),
+            Some("v99.0.0-beta.1")
         );
+        // A full window of one kind with comparable versions cannot settle
+        // Preview: an older release of the other kind could be newer.
+        let full_prereleases = (0..4)
+            .map(|index| release(41 - index, &format!("v99.0.{index}-beta.1"), true, true))
+            .collect::<Vec<_>>();
+        assert_eq!(preview(full_prereleases), None);
+        let full_stable = (0..4)
+            .map(|index| release(42 - index, &format!("v99.0.{index}"), false, true))
+            .collect::<Vec<_>>();
+        assert_eq!(preview(full_stable), None);
     }
 }

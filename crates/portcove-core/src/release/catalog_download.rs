@@ -146,9 +146,11 @@ impl GithubCatalogDownloadScope<'_> {
     /// Whether this newest-first window already settles `select` for the
     /// channel, so no older release can change the choice (on Preview it must
     /// hold both kinds, or one kind without a comparable version: #9702).
+    /// `complete` when the window is the whole history.
     pub(super) fn window_decides(
         &self,
         releases: &[GithubRelease],
+        complete: bool,
         channel: ReleaseChannel,
         rolling_tag: Option<&str>,
         complete_assets: impl Fn(&GithubRelease) -> bool,
@@ -156,7 +158,7 @@ impl GithubCatalogDownloadScope<'_> {
         matches!(
             self.select_in_prefix(
                 releases,
-                false,
+                complete,
                 channel,
                 rolling_tag,
                 complete_assets,
@@ -568,7 +570,7 @@ impl GithubReleaseProvider {
             // The newest-first window decides a channel when no older release
             // can change its choice (on Preview: #9702). Otherwise reuse
             // managed discovery's finite completeness policy.
-            if !scope.window_decides(&releases, channel, rolling_tag, inline_complete) {
+            if !scope.window_decides(&releases, false, channel, rolling_tag, inline_complete) {
                 releases = self.releases(&api_repository).await?;
             }
         }
@@ -1288,6 +1290,9 @@ mod tests {
         // Core reads only the window and the offer's assets. The stable
         // release's version is newer.
         let mut window: Vec<serde_json::Value> = serde_json::from_str(&history(1, 10)).unwrap();
+        for release in &mut window {
+            release["tag_name"] = format!("v{}.0", release["id"]).into();
+        }
         window[4]["tag_name"] = "v0.5-beta.1".into();
         window[4]["prerelease"] = true.into();
         let window = serde_json::to_string(&window).unwrap();

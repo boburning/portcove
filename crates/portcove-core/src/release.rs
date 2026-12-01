@@ -2832,8 +2832,10 @@ fn native_release_applies_to_platform(
     !other_platform_player
 }
 
-/// Newer in-stream releases a walk passed only because their players are for
-/// another host.
+/// In-stream releases listed above the chosen one that a walk passed only
+/// because their players are for another host. "Newer" is provider order: on
+/// Preview a chosen prerelease can be listed below stable releases that are
+/// older by version (#9702).
 fn newer_other_host_releases(
     newer: &[GithubRelease],
     port: &PortDefinition,
@@ -2934,11 +2936,17 @@ pub(crate) fn channel_candidate_in_prefix<'a, T>(
     }
 }
 
+/// The first version part at or above which a tag is read as a date or a
+/// build counter (`2026-11-28`, `2026.11.30`, `1234.5`), not a release
+/// version. A guard on the classification, not a product limit.
+const PREVIEW_VERSION_MAJOR_BOUND: u32 = 1000;
+
 /// The numeric version a tag names for Preview's comparison: `v2.9.1` or
 /// `3.0` for a stable release, and the version before the first `-` for a
-/// prerelease (`v3.0-beta.2` is 3.0). One to four numeric parts; trailing zero
-/// parts are dropped so `3.0` equals `3.0.0`. `None` for anything else
-/// (`nightly`, date or platform-prefixed tags), which keeps provider order.
+/// prerelease (`v3.0-beta.2` is 3.0). Two to four numeric parts with the first
+/// below `PREVIEW_VERSION_MAJOR_BOUND`; trailing zero parts are dropped so
+/// `3.0` equals `3.0.0`. `None` for anything else (`nightly`, `v7`, `42`,
+/// date, build-number or platform-prefixed tags), which keeps provider order.
 fn preview_tag_version(tag: &str, prerelease: bool) -> Option<Vec<u32>> {
     let token = tag.strip_prefix(['v', 'V']).unwrap_or(tag);
     let token = if prerelease {
@@ -2951,9 +2959,9 @@ fn preview_tag_version(tag: &str, prerelease: bool) -> Option<Vec<u32>> {
         if part.is_empty() || part.len() > 9 || !part.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        parts.push(part.parse().ok()?);
+        parts.push(part.parse::<u32>().ok()?);
     }
-    if parts.len() > 4 {
+    if !(2..=4).contains(&parts.len()) || parts[0] >= PREVIEW_VERSION_MAJOR_BOUND {
         return None;
     }
     while parts.len() > 1 && parts.last() == Some(&0) {
@@ -4508,6 +4516,23 @@ mod tests {
             preview(&unversioned_stable_first),
             Some("release-2026-11-30")
         );
+        // A date-tagged prerelease or a build-number stable release is not a
+        // huge version: the first listed wins.
+        let dated_prerelease = [
+            Candidate("v2.1.0", false, true),
+            Candidate("2026-11-28", true, true),
+        ];
+        assert_eq!(preview(&dated_prerelease), Some("v2.1.0"));
+        let build_number = [
+            Candidate("v3.0-beta.1", true, true),
+            Candidate("20261101", false, true),
+        ];
+        assert_eq!(preview(&build_number), Some("v3.0-beta.1"));
+        let build_number_first = [
+            Candidate("20261101", false, true),
+            Candidate("v3.0-beta.1", true, true),
+        ];
+        assert_eq!(preview(&build_number_first), Some("20261101"));
         // Unselectable releases are skipped on every channel.
         let skipped = [
             Candidate("v4", false, false),
@@ -4525,6 +4550,9 @@ mod tests {
             &recreated[..],
             &unversioned[..],
             &unversioned_stable_first[..],
+            &dated_prerelease[..],
+            &build_number[..],
+            &build_number_first[..],
             &skipped[..],
         ] {
             let chosen = preview(candidates);
@@ -4579,16 +4607,34 @@ mod tests {
             "test-2026-11-28-windows",
             "linux-v0.0.6-rc.1",
             "v1.2.3.4.5",
-            "v2.9.1-hotfix",
             "v1..2",
             "",
+            // Dates, build numbers and single numbers are not versions.
+            "2026-11-28",
+            "2026-11-28-nightly",
+            "20261130",
+            "2026.11.30",
+            "1000.0",
+            "1234",
+            "42",
+            "v7",
         ] {
-            assert_eq!(
-                preview_tag_version(unversioned, false),
-                None,
-                "{unversioned}"
-            );
+            for prerelease in [false, true] {
+                assert_eq!(
+                    preview_tag_version(unversioned, prerelease),
+                    None,
+                    "{unversioned} {prerelease}"
+                );
+            }
         }
+        assert_eq!(preview_tag_version("v999.1", false), Some(vec![999, 1]));
+        // A stable tag with a suffix is not a version; as a prerelease its
+        // base before the suffix is.
+        assert_eq!(preview_tag_version("v2.9.1-hotfix", false), None);
+        assert_eq!(
+            preview_tag_version("v2.9.1-hotfix", true),
+            Some(vec![2, 9, 1])
+        );
         assert_eq!(preview_tag_version("linux-v0.0.6-rc.1", true), None);
     }
     use std::{
