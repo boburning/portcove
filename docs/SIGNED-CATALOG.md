@@ -1287,6 +1287,41 @@ served at `catalog/objects/sha256/<digest>.jsonl.gz`, beside `targets/`.
 - **Retention.** Generation retention for objects is design PR R. Until then
   every object stays served.
 
+**Activation rehearsal (#9700).** This rehearsal shows that a built reader
+adopts what the real encoder produces from the live compact body. It reads
+nothing private and publishes nothing:
+
+1. Copy the live compact body. Find its digest in the current
+   `official-policy` metadata on Pages, fetch
+   `catalog/targets/<digest>.policy/official/catalog.listings.compact.json`,
+   and check the digest.
+2. Encode it with `portcove-release-tools encode-listing-manifest`. The config
+   names the compact body, a revision one above it, the current time and a new
+   output directory.
+3. Run the ignored machine-contract test
+   `listing_manifest_activation_rehearsal_over_a_live_compact_body` with
+   `PORTCOVE_REHEARSAL_COMPACT` (the body) and
+   `PORTCOVE_REHEARSAL_MANIFEST_DIR` (the encoder output):
+
+   ```bash
+   cargo test -p portcove-cli --features qualification-fixtures --test machine_contract listing_manifest_activation_rehearsal -- --ignored
+   ```
+
+   A fixture-signed repository serves the compact body over loopback, then the
+   compact body and the manifest together. The built reader must:
+   - adopt both;
+   - select the manifest at its revision;
+   - fetch each object exactly once;
+   - export the same listing directory through both carriers.
+
+| Date       | Live compact                                      | Manifest                                                         | Result                                                                                                           |
+| ---------- | ------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal | Revision 143, 38,562 bytes, 156 objects (4,776,840 stored bytes) | Passed: identical export through both carriers; each object fetched once. A corrupted object failed the refresh. |
+
+The publisher's own staging around the encoder is covered by the
+`listing-compact-activation-rehearsal.test.mts` manifest tests and by Core
+inspection.
+
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
 runs one built `portcove` binary against a signed repository that gains

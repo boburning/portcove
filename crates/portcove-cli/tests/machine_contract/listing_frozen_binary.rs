@@ -172,3 +172,88 @@ fn a_frozen_binary_receives_later_additions_through_compact_then_the_manifest() 
     assert_eq!(status["listing_manifest"]["selected"], true);
     assert_eq!(origin.take_object_requests(), next.new_objects);
 }
+
+/// The adopted listing directory, exported by the same reader.
+fn export(library: &Path, root: &Path) -> serde_json::Value {
+    let output = portcove_with(
+        library,
+        (ROOT_VARIABLE, root),
+        &["--json", "catalog", "listings"],
+    );
+    assert!(output.status.success(), "{output:?}");
+    json_stdout(&output)["data"].clone()
+}
+
+/// Activation rehearsal (#9700): a built reader adopts the live compact body,
+/// then the manifest the release-tools encoder produced for it, and exports the
+/// identical directory through both carriers, fetching every object once.
+///
+/// Inputs: `PORTCOVE_REHEARSAL_COMPACT`, a signed compact body copied from the
+/// live publication, and `PORTCOVE_REHEARSAL_MANIFEST_DIR`, the output
+/// directory of `portcove-release-tools encode-listing-manifest` for it.
+#[test]
+#[ignore = "explicit acceptance: listing manifest activation rehearsal over a live compact body; see docs/SIGNED-CATALOG.md"]
+fn listing_manifest_activation_rehearsal_over_a_live_compact_body() {
+    const COMPACT_TARGET: &str = "policy/official/catalog.listings.compact.json";
+    const MANIFEST_TARGET: &str = "policy/official/catalog.manifest.json";
+    let input = |name: &str| {
+        PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("{name} is required")))
+    };
+    let compact = std::fs::read(input("PORTCOVE_REHEARSAL_COMPACT")).unwrap();
+    let encoded = input("PORTCOVE_REHEARSAL_MANIFEST_DIR");
+    let manifest = std::fs::read(encoded.join("catalog.manifest.json")).unwrap();
+    let revision =
+        serde_json::from_slice::<serde_json::Value>(&manifest).unwrap()["listing_revision"]
+            .as_u64()
+            .unwrap();
+    let objects = encoded.join("catalog/objects/sha256");
+    let expected: BTreeSet<String> = std::fs::read_dir(&objects)
+        .unwrap()
+        .map(|entry| {
+            format!(
+                "objects/sha256/{}",
+                entry.unwrap().file_name().to_str().unwrap()
+            )
+        })
+        .collect();
+
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let temporary = tempfile::tempdir().unwrap();
+    let library = temporary.path().join("library");
+    let mut repository = ListingRepository::new();
+    runtime
+        .block_on(repository.publish_prebuilt(vec![(COMPACT_TARGET.into(), compact.clone())], None))
+        .unwrap();
+    repository
+        .provision(&portcove_core::Library::open(&library).unwrap())
+        .unwrap();
+    let root = repository.root_path().to_owned();
+    let origin = Origin::serve(repository.directory().to_owned());
+
+    let status = refresh(&library, &root, &origin);
+    assert_ne!(status["listing_manifest"]["selected"], true);
+    let rows = status["listing_count"].as_u64().unwrap();
+    assert!(rows > 0);
+    let through_compact = export(&library, &root);
+    assert!(origin.take_object_requests().is_empty());
+
+    runtime
+        .block_on(repository.publish_prebuilt(
+            vec![
+                (COMPACT_TARGET.into(), compact),
+                (MANIFEST_TARGET.into(), manifest),
+            ],
+            Some(&objects),
+        ))
+        .unwrap();
+    let status = refresh(&library, &root, &origin);
+    assert_eq!(status["listing_manifest"]["selected"], true, "{status}");
+    assert_eq!(status["revision"], revision);
+    assert_eq!(status["listing_count"].as_u64(), Some(rows));
+    assert_eq!(origin.take_object_requests(), expected);
+    assert_eq!(export(&library, &root), through_compact);
+    eprintln!(
+        "rehearsal: {rows} rows adopted through compact and manifest revision {revision}, {} objects",
+        expected.len()
+    );
+}
