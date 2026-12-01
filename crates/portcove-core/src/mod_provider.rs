@@ -162,6 +162,22 @@ pub(crate) fn sanitize_text(value: &str) -> String {
         .to_owned()
 }
 
+/// A provider's prose summary, sanitized like other provider text; its line
+/// breaks and tabs become spaces so the words they separate stay apart.
+pub(crate) fn sanitize_summary(value: &str) -> String {
+    let spaced: String = value
+        .chars()
+        .map(|c| {
+            if c.is_control() && c.is_whitespace() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    sanitize_text(&spaced)
+}
+
 pub(crate) fn numeric_id(value: &serde_json::Value) -> Option<String> {
     let id = value.as_u64().filter(|id| *id > 0)?;
     Some(id.to_string())

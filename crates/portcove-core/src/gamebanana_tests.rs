@@ -51,6 +51,13 @@ fn project_carries_the_short_description_only_when_supplied() {
         Some("3DS texture pack and models"),
         "bidi controls are removed and the text is trimmed"
     );
+    value["_sDescription"] = json!("Textures\nModels");
+    let multiline = parse_project(&value, 1, WEB).unwrap();
+    assert_eq!(
+        multiline.listing.unwrap().description.as_deref(),
+        Some("Textures Models"),
+        "line breaks keep the words they separate apart"
+    );
     value["_sDescription"] = json!("   ");
     let blank = parse_project(&value, 1, WEB).unwrap();
     assert_eq!(blank.listing.unwrap().description, None);

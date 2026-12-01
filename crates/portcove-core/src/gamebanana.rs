@@ -14,7 +14,7 @@ use crate::{
     Library, PortcoveError, Result,
     mod_provider::{
         Observed, ProviderFileCandidate, ProviderListing, ProviderPage, ProviderProject,
-        artwork_url, numeric_id, sanitize_text,
+        artwork_url, numeric_id, sanitize_summary, sanitize_text,
     },
     provider_http::ProviderHttp,
 };
@@ -207,7 +207,7 @@ fn parse_summary(value: &Value, web_root: &str) -> Option<ProviderProject> {
             // Mod/Index omits it; the per-project response carries the short summary.
             description: value["_sDescription"]
                 .as_str()
-                .map(sanitize_text)
+                .map(sanitize_summary)
                 .filter(|text| !text.is_empty()),
             categories: value["_aRootCategory"]["_sName"]
                 .as_str()

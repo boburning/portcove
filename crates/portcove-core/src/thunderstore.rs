@@ -25,7 +25,7 @@ use crate::{
     Library, PortcoveError, ProviderFreshness, Result,
     mod_provider::{
         Observed, ProviderFileCandidate, ProviderListing, ProviderPage, ProviderProject,
-        ThunderstoreDependency, artwork_url, sanitize_text,
+        ThunderstoreDependency, artwork_url, sanitize_summary, sanitize_text,
     },
     provider_http::ProviderHttp,
 };
@@ -598,7 +598,7 @@ fn parse_package(value: &Value, community: &str, web_root: &str) -> Option<Provi
     // The summary of the same latest file the artwork comes from.
     let description = latest_version
         .and_then(|version| version["description"].as_str())
-        .map(sanitize_text)
+        .map(sanitize_summary)
         .filter(|text| !text.is_empty());
     let deprecated = crate::mod_provider::provider_status_flag(value, "is_deprecated");
     Some(ProviderProject {
