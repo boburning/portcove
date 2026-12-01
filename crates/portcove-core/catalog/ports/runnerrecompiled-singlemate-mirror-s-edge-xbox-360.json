@@ -40,7 +40,16 @@
       "evidence_urls": [
         "https://api.github.com/repos/singlemate/RunnerRecompiled/git/blobs/3f5d102cc3e4733c629681673bd04bcdae04f211"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mirrors-edge-xbox-360",
+          "title": "Mirror's Edge (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://api.github.com/repos/singlemate/RunnerRecompiled/git/blobs/3f5d102cc3e4733c629681673bd04bcdae04f211"
+          ]
+        }
+      ]
     },
     "restrictions": [
       {

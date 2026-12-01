@@ -432,6 +432,19 @@ enum Case<'a> {
 /// (release tag, SHA-256, asset name).
 type ReviewedFile = (&'static str, &'static str, &'static str);
 
+const OPENBGI_REVIEWED_FILES: &[ReviewedFile] = &[
+    (
+        "v1.0",
+        "59f8292aa0cd5dd9b3e374e7297f0cc3ccdb5547862f7a061b4176078573c66c",
+        "openbgi-1.0-windows-x86_64.zip",
+    ),
+    (
+        "v1.0",
+        "a3f3dd6e030374ae962487f8d867fe1bc81f76b0c4cf0ff0cff40fe408fce442",
+        "openbgi-1.0-linux-x86_64.tar.gz",
+    ),
+];
+
 /// Listing rows that gained a reviewed download permit for exact files after
 /// the migration: (port, [(release tag, SHA-256, asset name)]). Each keeps its
 /// whole-listing hold.
@@ -441,7 +454,16 @@ type ReviewedFile = (&'static str, &'static str, &'static str);
 /// - linewars-ii-sdl3: lead decision under the #6090 freeware exception and
 ///   the bundled-fonts note for the v1.0.0 desktop archives.
 /// - OpenSpideyPS1: the two game-specific ZIP streams share a repository.
-const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
+/// - OpenBGI: the five playable Windows game editions share two engine-only v1.0 archives.
+pub(crate) const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
+    ("arcana-alchemia-openbgi", OPENBGI_REVIEWED_FILES),
+    ("haruka-ao-no-hanayome-ni-openbgi", OPENBGI_REVIEWED_FILES),
+    (
+        "madohi-shiroki-no-kamikakushi-openbgi",
+        OPENBGI_REVIEWED_FILES,
+    ),
+    ("nekotsuku-sakura-openbgi", OPENBGI_REVIEWED_FILES),
+    ("yumahorome-openbgi", OPENBGI_REVIEWED_FILES),
     (
         "chameleon-twist-recompiled",
         &[(

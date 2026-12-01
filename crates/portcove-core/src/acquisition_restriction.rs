@@ -1310,4 +1310,4 @@ pub(crate) fn validate_transition(
 
 #[cfg(test)]
 #[path = "acquisition_restriction_tests.rs"]
-mod acquisition_restriction_tests;
+pub(crate) mod acquisition_restriction_tests;

@@ -2,10 +2,12 @@
 //! real `tmcleroy/cps2recomp` shape: twelve reviewed overlay tags are held, and
 //! the fresh test builds and full releases stay offered.
 use super::*;
+use crate::acquisition_restriction::acquisition_restriction_tests::REVIEWED_LISTING_PERMITS;
 use crate::acquisition_restriction::{AcquisitionRestriction, DownloadHoldExtent};
 use crate::test_http::serve_http;
 use crate::{Catalog, Platform, RestrictionReason};
 use serde_json::json;
+use std::collections::BTreeSet;
 
 const WINDOWS: Platform = Platform::WindowsX86_64;
 const FULL: &[&str] = &[
@@ -639,13 +641,13 @@ fn listings_with_reviewed_permits_keep_their_recommended_release() {
     // The appendix rows with artifact permits: a newer unreviewed release is
     // published above the reviewed ones.
     let catalog = Catalog::embedded().unwrap();
-    let mut checked = 0;
+    let mut checked = BTreeSet::new();
     for listing in catalog.listings() {
         let restrictions = EffectiveRestrictions::listing_only(listing);
         if !restrictions.prefers_reviewed_listing_downloads() {
             continue;
         }
-        checked += 1;
+        checked.insert(listing.id.as_str());
         let channel = listing
             .recommended_download_channel
             .unwrap_or(ReleaseChannel::Stable);
@@ -715,6 +717,9 @@ fn listings_with_reviewed_permits_keep_their_recommended_release() {
                     "{}",
                     listing.id
                 );
+                if digests && listing.project_url == "https://github.com/Cytlan/openbgi" {
+                    assert_eq!(selected, Some("v1.0"), "{} {platform:?}", listing.id);
+                }
                 if digests && selected.is_some() {
                     assert_eq!(
                         selected,
@@ -732,9 +737,13 @@ fn listings_with_reviewed_permits_keep_their_recommended_release() {
             }
         }
     }
-    // chameleon-twist, grand-theft-auto-san-andreas-unity, linewars-ii-sdl3 and
-    // the two Spider-Man rows.
-    assert_eq!(checked, 5);
+    assert_eq!(
+        checked,
+        REVIEWED_LISTING_PERMITS
+            .iter()
+            .map(|(id, _)| *id)
+            .collect::<BTreeSet<_>>()
+    );
 }
 
 fn unrelated_hold() -> EffectiveRestrictions {

@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "007-nightfire",
       "evidence_urls": ["https://github.com/stefredcore/Nightfire-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "007-nightfire-xbox",
+          "title": "007: NightFire (Xbox)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/stefredcore/Nightfire-Recomp/blob/ca8b34ac0edf401751a4c5554de57d33adecd1ed/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "007: Nightfire",
     "artwork": {
