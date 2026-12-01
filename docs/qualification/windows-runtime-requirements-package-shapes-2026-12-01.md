@@ -38,8 +38,8 @@ entry, a host observation or a launch result. Per-player details are in the
 | Of those, inspection `complete`                | 38                 |
 | `partial`, `unreadable`, `not_windows_program` | 0                  |
 
-Every Windows inspection was complete, so "no requirement" below is a measured
-none, not an unknown.
+Every Windows inspection was complete, so "none required" below means none
+among the static imports and runtime configuration, not an unknown.
 
 ## Results
 
@@ -71,8 +71,9 @@ counted once in each of the two entries that share the dhewm3 digest.
 - This covers 40 reviewed package shapes, not the 448 Windows definitions or
   the listing-only identities; those stay UNKNOWN until the facts worker
   records the field (design slice M2).
-- Static imports only. A program that loads a runtime DLL at run time with
-  `LoadLibrary`, or a .NET Framework 4.x program, is not detected.
+- Static imports and `.runtimeconfig.json` only. Not assessed: delay-loaded
+  and dynamically loaded DLLs, a .NET Framework program that imports only
+  `mscoree.dll`, and an apphost with no `.runtimeconfig.json` beside it.
 - "None required" includes packages that ship their runtime DLLs beside the
   program and statically linked programs; the inspection does not distinguish
   them.

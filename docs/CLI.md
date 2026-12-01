@@ -830,9 +830,12 @@ and `requirements`, each with `runtime` (`visual_cpp_2015_or_later`,
 `visual_cpp_2013`, `visual_cpp_2012`, `visual_cpp_2010`, `directx_june_2010`
 or `dotnet`), the program's `architecture` when assessed, and its evidence:
 `files`, the runtime DLLs the player or a DLL shipped beside it imports and the
-package does not ship, or the `framework` its `.runtimeconfig.json` names. Only
-a `complete` inspection with no requirements means none is required; `partial`
-lists real requirements and leaves others unknown. No host is asked, so it
+package does not ship, or the `framework` its `.runtimeconfig.json` names. A
+`complete` inspection with no requirements means none among the static imports
+and runtime configuration; `partial` lists real requirements and leaves others
+unknown. Not assessed: delay-loaded and dynamically loaded DLLs, a .NET
+Framework program that imports only `mscoree.dll`, and an apphost with no
+`.runtimeconfig.json` beside it. No host is asked, so it
 carries no presence or download link. Other players omit the field. It is
 additive and decides nothing about catalog, install or launch.
 It runs before opening a library, executes nothing and grants no release or
