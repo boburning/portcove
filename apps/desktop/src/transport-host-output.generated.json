@@ -5092,6 +5092,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SetupCoverage": {
         "description": "One managed setup step a qualification check exercised on the exact artifact.",
         "oneOf": [
@@ -5407,6 +5427,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
@@ -5962,6 +5993,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SetupCoverage": {
         "description": "One managed setup step a qualification check exercised on the exact artifact.",
         "oneOf": [
@@ -6277,6 +6328,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
@@ -7014,6 +7076,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SetupCoverage": {
         "description": "One managed setup step a qualification check exercised on the exact artifact.",
         "oneOf": [
@@ -7487,6 +7569,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
@@ -18082,6 +18175,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "RelativeSourceMemberIdentity": {
         "additionalProperties": false,
         "description": "Exact relative paths and bytes; distinct from the existing basename file set.",
@@ -18519,6 +18632,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
@@ -20434,6 +20558,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "RecoveryAction": {
         "enum": [
           "review_current_state",
@@ -20879,6 +21023,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
@@ -31954,6 +32109,26 @@
         ],
         "type": "string"
       },
+      "QualificationFailureDimension": {
+        "description": "The playing dimension a reviewed known failure materially breaks.",
+        "oneOf": [
+          {
+            "const": "gameplay",
+            "description": "Content, progression, mechanics or rendering/audio correctness.",
+            "type": "string"
+          },
+          {
+            "const": "stability",
+            "description": "Crashes, hangs or save reliability.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "RecommendationClaim": {
         "oneOf": [
           {
@@ -33623,6 +33798,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "failure_dimension": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/QualificationFailureDimension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The playing dimension a failed known-failure record materially breaks,\nas reviewed. Recommendations treat only this field as a material\nregression, never `method` prose; without it the failure stays a\nqualification fact only."
           },
           "kind": {
             "$ref": "#/$defs/SourceEvidenceKind"
