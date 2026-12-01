@@ -738,7 +738,7 @@ function ComparisonProjectActions({
  * scanned across. Nothing here ranks or recommends a port; the cards below
  * keep each port's reports, evidence and actions.
  */
-function ComparisonGlance({
+export function ComparisonGlance({
   ports,
   statuses,
   platform,
