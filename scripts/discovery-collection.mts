@@ -505,12 +505,19 @@ const issueApiHeaders = {
 async function readOpenIssues(host: DiscoveryCollectionHost, repository: string, cap: number) {
   // What the budget charged for the read: the size that admits the next one.
   const charged = () => host.budget.usage.bytes + host.budget.usage.accounting_bytes;
-  const before = charged();
   let requests = 0;
+  // The complete cost of the last attempt: its pages, the closed-items check
+  // and their accounting. A repeat starts only if both budgets still hold it.
+  let attemptRequests = 0;
+  let attemptBytes = 0;
   let largest = 0;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    // A repeat runs only while the budget still holds another full read.
-    if (attempt > 1 && host.budget.remaining().bytes < largest * 1.25) break;
+    if (attempt > 1) {
+      const left = host.budget.remaining();
+      if (left.requests < attemptRequests || left.bytes < attemptBytes * 1.25) break;
+    }
+    const startRequests = requests;
+    const startCharged = charged();
     const issues = new Map<number, Record<string, unknown>>();
     let began: number | undefined;
     let bytes = 0;
@@ -577,12 +584,15 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
           !isRecord(row) ||
           !(typeof row.closed_at === "string" && Date.parse(row.closed_at) < (began ?? 0)),
       );
-    largest = Math.max(largest, bytes);
+    attemptRequests = requests - startRequests;
+    attemptBytes = Math.max(bytes, charged() - startCharged);
+    largest = Math.max(largest, attemptBytes);
     if (stable)
       return {
         issues: [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number)),
-        bytes: Math.max(largest, charged() - before),
-        requests,
+        // One complete attempt is what the next read is expected to cost.
+        bytes: largest,
+        requests: attemptRequests,
       };
   }
   throw new Error("Open issues changed during the read; membership is unproven");

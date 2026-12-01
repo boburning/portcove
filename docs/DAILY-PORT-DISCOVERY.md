@@ -585,7 +585,8 @@ item that closes during the read, an issue or a pull request, shifts later
 pages back. A still-open issue could then be missed, or a closed one kept. After
 the pages, one more request lists the items closed since the read began. If any
 closed during the read, the read repeats once, provided the budget still holds
-another full read. If the repeat is also unstable, or cannot run, the retained
+another complete read: the first attempt's requests and charged bytes,
+including the closed-items check. If the repeat is also unstable, or cannot run, the retained
 list and its completion clock stay as they were. A reopened, deleted or
 transferred issue also shifts pages and is not detected this way. A neighbouring
 issue can then be missed until the next read, which delays its admission and

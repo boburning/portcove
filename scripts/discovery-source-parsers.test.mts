@@ -611,13 +611,14 @@ void test("an issue closing during the read never yields an unproven issue index
       closed_at: "2026-12-01T12:00:30Z",
     }),
     remaining = Number.POSITIVE_INFINITY,
+    requestsLeft = 1000,
   ) => {
     let pagesRead = 0;
     let closedChecks = 0;
     return {
       budget: {
         usage: { bytes: 0, accounting_bytes: 0 },
-        remaining: () => ({ bytes: remaining, requests: 1000, milliseconds: 60000 }),
+        remaining: () => ({ bytes: remaining, requests: requestsLeft, milliseconds: 60000 }),
       },
       source: {
         sdk: {
@@ -645,7 +646,8 @@ void test("an issue closing during the read never yields an unproven issue index
   const numbers = result.issues.map(({ number }) => Number(number));
   assert.ok(!numbers.includes(1));
   assert.ok(numbers.includes(51));
-  assert.equal(result.requests, 6);
+  // The recorded cost is one complete attempt: two pages and the closed check.
+  assert.equal(result.requests, 3);
   // Churn during both reads proves nothing: the read throws and the caller
   // keeps the retained list and its completion clock.
   await assert.rejects(
@@ -682,6 +684,13 @@ void test("an issue closing during the read never yields an unproven issue index
     /unproven/u,
   );
   assert.equal(tight.reads(), 2);
+  // Nor when fewer requests remain than the first attempt took.
+  const fewRequests = host(1, undefined, Number.POSITIVE_INFINITY, 2);
+  await assert.rejects(
+    readOpenIssuesForTest(fewRequests as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  assert.equal(fewRequests.reads(), 2);
 });
 
 void test("scheduled collection reads every open issue page before replacing the issue index", async (t) => {
