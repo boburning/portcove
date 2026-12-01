@@ -217,7 +217,7 @@ workspace leads with its section title, then one segmented Browse/Installed cont
 beside the setup picker. Browse cover cards run artwork to the card edge; installed
 and staged-addition states share the status line above the metric and action. The
 installed list shows load-order positions when order applies, a switch per mod, and
-its version and size beside (never inside) the switch's label. Edit order states how
+its version and size beside (never inside) the switch's label. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
 to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,
 setup history, retained versions and setup copies) is grouped under Setup tools below
 the list. Staged mod changes dock to the bottom of the workspace in both views as its

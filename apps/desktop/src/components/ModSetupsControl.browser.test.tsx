@@ -2399,6 +2399,28 @@ it("discards every staged mod change only after confirmation and opens Installed
   expect(desktopApi.previewModSetupDraft).not.toHaveBeenCalled();
 });
 
+it("shows each installed mod's load position and source in its details", async () => {
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  fixtureProviderMods();
+  const host = await render();
+  const details = [...host.querySelectorAll<HTMLDetailsElement>(".mod-package-details")];
+  expect(details).toHaveLength(2);
+  const text = (name: string) =>
+    details.find((item) => item.querySelector("summary")?.textContent === `Details for ${name}`)
+      ?.textContent ?? "";
+  expect(text("hd.o2r")).toMatch(/Load position\d of 2/u);
+  expect(text("hd.o2r")).toContain("gamebanana project 42");
+  expect(text("sfx.otr")).toContain("Added from a file");
+  expect(details.every((item) => !item.open)).toBe(true);
+});
+
 function fixtureProviderMods() {
   const listing = (project_id: string, name: string) => ({
     provider: "gamebanana",

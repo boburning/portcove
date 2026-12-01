@@ -2005,6 +2005,49 @@ function ModSetupPackages({
                       {item.native_version && " · "}
                       {formatBytes(item.size)}
                     </span>
+                    <details className="mod-package-details">
+                      <summary data-focusable>
+                        {t("mods.packageDetails.summary", { name: item.native_id })}
+                      </summary>
+                      <dl>
+                        {orderSupported && (
+                          <div>
+                            <dt>{t("mods.packageDetails.position")}</dt>
+                            <dd>
+                              {t("mods.packageDetails.positionValue", {
+                                position: position + 1,
+                                total: ordered.length,
+                              })}
+                            </dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt>{t("mods.packageDetails.source")}</dt>
+                          <dd>
+                            {item.provider ? (
+                              <Trans
+                                t={t}
+                                i18nKey="mods.packageDetails.sourceProvider"
+                                components={{
+                                  provider: <bdi>{item.provider.provider}</bdi>,
+                                  project: <bdi>{item.provider.project}</bdi>,
+                                }}
+                              />
+                            ) : (
+                              t("mods.packageDetails.sourceLocal")
+                            )}
+                          </dd>
+                        </div>
+                        {(item.requires?.length ?? 0) > 0 && (
+                          <div>
+                            <dt>{t("mods.packageDetails.requires")}</dt>
+                            <dd>
+                              <bdi>{item.requires!.join(", ")}</bdi>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </details>
                   </div>
                   {pending && (
                     <span role="status">
