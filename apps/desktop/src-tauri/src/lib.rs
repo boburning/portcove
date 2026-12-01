@@ -2633,6 +2633,23 @@ fn start_launch_recovery(library_root: &Path, session_id: &str) -> portcove_core
     Ok(())
 }
 
+/// The library volume's capacity only: two filesystem queries, so the shell
+/// can show free space without running diagnostics.
+#[tauri::command]
+async fn get_library_storage(
+    state: tauri::State<'_, DesktopState>,
+    generation: u64,
+) -> DesktopResult<portcove_core::StorageSummary> {
+    let state = state.inner().clone();
+    blocking_worker(move || {
+        let service = service_at_generation(&state, generation)?;
+        let summary = service.library().storage_summary()?;
+        require_library_generation(state_generation(&state), generation)?;
+        Ok(summary)
+    })
+    .await
+}
+
 #[tauri::command]
 async fn get_doctor_report(
     state: tauri::State<'_, DesktopState>,
@@ -3164,6 +3181,7 @@ pub fn run() -> std::process::ExitCode {
         })
         .invoke_handler(main_window_invoke_handler(tauri::generate_handler![
             get_bootstrap_status,
+            get_library_storage,
             get_runtime_diagnostic_health,
             get_locale_preference,
             game_settings_commands::get_game_settings,
