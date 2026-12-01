@@ -15,7 +15,7 @@ export function GameFileFilterControls({ state }: { state: GameFileFilterState }
   const { selection } = state;
   const { t } = useAppTranslation("gameFiles");
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className="game-file-filter-controls grid gap-2">
       <legend className="font-medium">{t("controls.legend")}</legend>
       <ChoiceSelect
         label={t("controls.route")}

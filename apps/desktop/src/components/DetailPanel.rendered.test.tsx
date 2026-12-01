@@ -658,6 +658,65 @@ describe("desktop components", () => {
     expect(never).not.toContain("data-last-played");
   });
 
+  it("states the managed installation's update state on the Overview versions card", () => {
+    const base: PortStatus = {
+      ...portStatus(),
+      active: installRecord(),
+      readiness: { launchable: true, blockers: [], pending_setup: false },
+    };
+    const render = (status: PortStatus) =>
+      renderToStaticMarkup(
+        <DetailPanel
+          port={{ ...port, source_profile: null }}
+          sourcePath=""
+          setSourcePath={vi.fn()}
+          actions={actions}
+          status={status}
+        />,
+      );
+    expect(render(base)).toContain("Updates not checked yet");
+    const staged = render({
+      ...base,
+      staged: { ...installRecord(), version: "1.3", staged: true },
+    });
+    expect(staged).toContain("Update saved for later · 1.3");
+    const active = base.active!;
+    const checked = (update_available: boolean, channel = base.channel) =>
+      ({
+        ...base,
+        last_update_check: {
+          checked_at: 1,
+          check: {
+            port_id: base.port_id,
+            channel,
+            installed_version: active.version,
+            installed_artifact: { ...active.artifact },
+            installed_runtime: active.runtime ?? null,
+            required_runtime: null,
+            update_available,
+            release: {
+              version: "2.0",
+              channel,
+              published_at: null,
+              asset: {
+                name: "a.zip",
+                sha256: "c".repeat(64),
+                size: 1,
+                url: "https://example.com/a.zip",
+              },
+            },
+          },
+        },
+      }) as unknown as PortStatus;
+    expect(render(checked(true))).toContain("Update available at last check · 2.0");
+    expect(render(checked(false))).toContain("No update found at last check");
+    expect(render(checked(false))).not.toContain("Up to date");
+    // A check for another channel no longer describes this installation.
+    expect(render(checked(true, "beta"))).toContain("Updates not checked yet");
+    const external = render({ ...base, active: null });
+    expect(external).not.toContain("Updates not checked yet");
+  });
+
   it("labels presentation omitted by an older catalog", () => {
     const html = renderToStaticMarkup(
       <DetailPanel

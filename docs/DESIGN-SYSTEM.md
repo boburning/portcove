@@ -205,10 +205,10 @@ Home/End move focus; Enter/Space select. Narrow tab lists wrap so every
 section remains visible. The active section uses a labeled, underlined tab.
 Panels stay mounted to preserve drafts and reviews; inactive panels are hidden and
 inert, so they cannot receive keyboard, accessibility or controller traversal.
-Overview pairs the actual description with a narrower facts column; project status,
+Overview pairs the actual description with a narrower facts column, and its section links (Game files, Saves & backups and, for a managed installation, Versions & updates) each state that section's current observed state, with an absent or no-longer-matching update check reading as not checked and a check that found nothing reading “No update found at last check”; project status,
 compatibility qualifications and recorded checks have named disclosures. Game files owns setup, source/BIOS/tool and file observations. Saves owns
 coverage, unknowns, backup history, recovery and reviews. Backup protection and the most
-recent completed backup appear before the saved-data actions. The backup shows its recorded
+recent completed backup appear before the saved-data actions. After a complete, current history read, the newest backup is marked Most recent. The backup shows its recorded
 date, elapsed age, and file count. Installation-level paths
 and rule evidence expand through Backup check details. The workspace also supports game settings and, for
 games with reviewed mod support, setups and mods (each setup keeps its own saves and
@@ -217,7 +217,7 @@ workspace leads with its section title, then one segmented Browse/Installed cont
 beside the setup picker. Browse cover cards run artwork to the card edge; installed
 and staged-addition states share the status line above the metric and action. The
 installed list shows load-order positions when order applies, a switch per mod, and
-its version and size beside (never inside) the switch's label. Edit order states how
+its version and size beside (never inside) the switch's label. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
 to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,
 setup history, retained versions and setup copies) is grouped under Setup tools below
 the list. Staged mod changes dock to the bottom of the workspace in both views as its
@@ -855,7 +855,7 @@ Checkbox selections use OR within a facet and AND across facets. Route-dependent
 predicates must match the same observed route. Escape closes the active popover
 before the filter panel.
 
-The Library panel places heading and help in a compact row and keeps the closed
+Checking game files is its own full-width step under the quick filters: its legend, then its setup option, platform and channel choices side by side, then its explanation, action and results. The Library panel places heading and help in a compact row and keeps the closed
 disclosure beside the footer where space allows. Library search and sort use
 13px text and 6px control corners with contrast-qualified borders and a distinct
 3px focus indicator.

@@ -129,6 +129,7 @@ export default interface Resources {
       "emptyDescription": "A backup will appear here after you back up this installation’s managed saves and settings.",
       "loadFailed": "Backup history could not be loaded",
       "loading": "Loading backup history",
+      "mostRecent": "Most recent",
       "notLoadedYet": "The backup list has not been loaded yet.",
       "refresh": "Refresh backup history",
       "refreshing": "Refreshing backup history",
@@ -1542,6 +1543,15 @@ export default interface Resources {
         "turnedOff": "Turned off {{name}}.",
         "turnedOn": "Turned on {{name}}.",
         "using": "Now using {{name}}."
+      },
+      "packageDetails": {
+        "position": "Load position",
+        "positionValue": "{{position}} of {{total}}",
+        "requires": "Requires",
+        "source": "Source",
+        "sourceLocal": "Added from a file",
+        "sourceProvider": "<provider/> project <project/>",
+        "summary": "Details for {{name}}"
       },
       "recipe": {
         "allowCode": "I allow the exact packages below to run mod code.",
