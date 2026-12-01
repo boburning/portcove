@@ -93,6 +93,7 @@ import type {
   DefinitionCapabilityRequest,
   DesktopSupportBundleExport,
   DoctorReport,
+  StorageSummary,
   GithubAuthStatus,
   GithubDeviceLogin,
   GithubDeviceLoginResult,
@@ -1545,6 +1546,9 @@ export const desktopApi = {
   forecastInstalledUpdateChecks: () =>
     invoke<UpdateCheckForecast>("forecast_installed_update_checks"),
   doctor: (generation: number) => invoke<DoctorReport>("get_doctor_report", { generation }),
+  /** The library volume's capacity only; cheap enough for the shell, unlike diagnostics. */
+  libraryStorage: (generation: number) =>
+    invoke<StorageSummary>("get_library_storage", { generation }),
   previewPreparationCleanup: (operationId: string, generation: number) =>
     invoke<PreparationCleanupPreview>("preview_preparation_cleanup", {
       operationId,

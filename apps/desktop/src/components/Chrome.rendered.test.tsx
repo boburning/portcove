@@ -225,6 +225,43 @@ describe("desktop components", () => {
     expect(html).not.toContain("Activity needs attention");
   });
 
+  it("shows free space on the library drive only when it is measured", () => {
+    const sidebar = (capacity?: {
+      library_root: string;
+      volume_total_bytes: number;
+      volume_available_bytes: number;
+    }) =>
+      renderToStaticMarkup(
+        <Sidebar
+          view="library"
+          setView={vi.fn()}
+          libraryCount={1}
+          updateCount={0}
+          activities={[]}
+          libraryRoot="E:/Portcove"
+          capacity={capacity}
+        />,
+      );
+    const measured = sidebar({
+      library_root: "E:/Portcove",
+      volume_total_bytes: 1024 ** 4,
+      volume_available_bytes: 256 * 1024 ** 3,
+    });
+    expect(measured).toContain("256 GiB available");
+    expect(measured).toContain('aria-label="Free space on the library drive"');
+    expect(measured).toContain('aria-valuetext="256 GiB available of 1.0 TiB"');
+    expect(measured).toContain("width:25%");
+    // Unknown or inconsistent capacity shows no number and no meter.
+    for (const html of [
+      sidebar(),
+      sidebar({ library_root: "E:/Portcove", volume_total_bytes: 0, volume_available_bytes: 0 }),
+      sidebar({ library_root: "E:/Portcove", volume_total_bytes: 1, volume_available_bytes: 2 }),
+    ]) {
+      expect(html).toContain("On this computer");
+      expect(html).not.toContain('role="meter"');
+    }
+  });
+
   it("shows library selection provenance without implying a move", () => {
     const html = renderToStaticMarkup(
       <SettingsView

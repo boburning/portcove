@@ -675,6 +675,10 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
       requireArgs("discover_orphaned_operations", args, { generation });
       return;
     },
+    get_library_storage: (args) => {
+      requireArgs("get_library_storage", args, { generation });
+      return doctor.library;
+    },
     get_doctor_report: (args) => {
       requireArgs("get_doctor_report", args, { generation });
       return {
