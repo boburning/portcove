@@ -139,6 +139,38 @@ impl PortcoveService {
         source: &str,
         start_page: u32,
     ) -> Result<ProviderCatalog> {
+        let catalog = self
+            .read_mod_provider_catalog(port_id, source, start_page)
+            .await?;
+        self.record_installed_listings(port_id, &catalog);
+        Ok(catalog)
+    }
+
+    /// Browsing refreshes the names and artwork of projects already installed,
+    /// including those installed before Core kept these snapshots.
+    fn record_installed_listings(&self, port_id: &str, catalog: &ProviderCatalog) {
+        let Ok(inventory) = self.preview_profile_inventory(port_id) else {
+            return;
+        };
+        let installed = crate::provider_listing_snapshots::installed_projects(&inventory);
+        if installed.is_empty() {
+            return;
+        }
+        crate::provider_listing_snapshots::record(
+            &crate::profile_deploy::Layout::for_user(&self.library.user_dir(port_id)),
+            catalog.projects.iter().filter(|project| {
+                installed.contains(&(project.provider.clone(), project.project_id.clone()))
+            }),
+            catalog.observed_at,
+        );
+    }
+
+    async fn read_mod_provider_catalog(
+        &self,
+        port_id: &str,
+        source: &str,
+        start_page: u32,
+    ) -> Result<ProviderCatalog> {
         if start_page == 0 {
             return Err(PortcoveError::usage("provider catalog pages start at 1"));
         }
@@ -316,6 +348,11 @@ impl PortcoveService {
     ) -> Result<ProviderProjectView> {
         let port = self.catalog().port(port_id)?;
         let observed = reviewed_provider_project(client, project_id).await?;
+        crate::provider_listing_snapshots::record(
+            &crate::profile_deploy::Layout::for_user(&self.library.user_dir(port_id)),
+            [&observed.value],
+            observed.observed_at,
+        );
         let layout = self.optional_deploy_layout(port_id)?;
         let eligible_file_ids = match layout {
             Some(layout) if observed.freshness != ProviderFreshness::Stale => observed
