@@ -2494,9 +2494,14 @@ export function LibrarySelectionCard({
       <h2>Library at startup</h2>
       <FactList
         facts={[
-          { label: "Library folder", value: selection?.root ?? "Unavailable", mono: true },
-          { label: "Selection", value: source },
-          { label: "Includes", value: "Entire library" },
+          {
+            label: "Library folder",
+            value: selection?.root ?? "Unavailable",
+            mono: Boolean(selection?.root),
+          },
+          { label: "Selection", value: selection ? source : "Unavailable" },
+          // The choice covers the whole library, not one game's install folder.
+          ...(selection ? [{ label: "Applies to", value: "Entire library" }] : []),
         ]}
       />
       <p>

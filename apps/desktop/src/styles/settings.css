@@ -291,7 +291,7 @@
     font-size: var(--text-xs);
   }
 
-  @container (width <= 26rem) {
+  @container settings (width <= 26rem) {
     .fact-list-row {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
