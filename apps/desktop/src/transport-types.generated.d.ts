@@ -7779,6 +7779,11 @@ export interface ProviderListing {
   artwork: string | null;
   categories: string[];
   created_at: number | null;
+  /**
+   * The provider's short plain-text summary, when it supplies one. Absent
+   * stays absent; Portcove never writes or infers one.
+   */
+  description?: string | null;
   downloads: number | null;
   likes: number | null;
   ratings: number | null;
