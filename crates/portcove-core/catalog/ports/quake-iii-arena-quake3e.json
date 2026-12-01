@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "quake-iii-arena",
       "evidence_urls": ["https://github.com/ec-/Quake3e"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-iii-arena-pc",
+          "title": "Quake III Arena (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ec-/Quake3e/blob/93a40f91bac25ad3076515148d5b4161863fb068/README.md#L8-L13"
+          ]
+        }
+      ]
     },
     "original_game_title": "Quake III Arena",
     "artwork": {

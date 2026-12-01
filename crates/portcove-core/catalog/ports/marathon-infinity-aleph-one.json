@@ -55,7 +55,17 @@
         "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
         "https://github.com/Aleph-One-Marathon/alephone"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "marathon-infinity-aleph-one-scenario",
+          "title": "Marathon Infinity (official Aleph One scenario)",
+          "evidence_urls": [
+            "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
+            "https://github.com/Aleph-One-Marathon/data-marathon-infinity/tree/13eefa8979e3a248248f9abea72771f31268bbcf",
+            "https://alephone.lhowon.org/games/infinity.html"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

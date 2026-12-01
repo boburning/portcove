@@ -26986,7 +26986,17 @@
         "evidence_urls": [
           "https://github.com/bdragoncore/pommy-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "bomberman-64-the-second-attack-nintendo-64-usa-v2-0",
+            "title": "Bomberman 64: The Second Attack! (Nintendo 64, USA v2.0)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L39-L41",
+              "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L85-L88"
+            ]
+          }
+        ]
       },
       "original_game_title": "Bomberman 64: The Second Attack!",
       "artwork": {
@@ -42983,7 +42993,16 @@
         "evidence_urls": [
           "https://github.com/Darkluiside305/Extreme-G-2-Recompilation"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "extreme-g-2-nintendo-64-usa",
+            "title": "Extreme-G 2 (Nintendo 64, USA)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/Darkluiside305/Extreme-G-2-Recompilation/blob/f5665b85f5bdb36c0430864e697d01911b41cccc/README.md#L47-L51"
+            ]
+          }
+        ]
       },
       "original_game_title": "Extreme-G 2",
       "platforms": [],
@@ -65863,7 +65882,16 @@
         "evidence_urls": [
           "https://github.com/gorigamia/vib-ribbon-recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "vib-ribbon-playstation",
+            "title": "Vib-Ribbon (PlayStation)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/gorigamia/vib-ribbon-recomp/blob/be2d87acf9a92b9eb18ab712013ce820099ddb56/README.md#L3-L12"
+            ]
+          }
+        ]
       },
       "original_game_title": "Vib-Ribbon",
       "platforms": [],
@@ -70832,7 +70860,24 @@
         "evidence_urls": [
           "https://github.com/jval1972/DelphiDoom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "heretic-pc",
+            "title": "Heretic (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Heretic/d_main.pas#L1165-L1208"
+            ]
+          },
+          {
+            "id": "heretic-shareware-pc",
+            "title": "Heretic Shareware (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Heretic/d_main.pas#L1165-L1208"
+            ]
+          }
+        ]
       },
       "original_game_title": "Heretic",
       "artwork": {
@@ -71341,7 +71386,26 @@
         "evidence_urls": [
           "https://github.com/jval1972/DelphiDoom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hexen-pc",
+            "title": "Hexen (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1179-L1185",
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1212-L1230"
+            ]
+          },
+          {
+            "id": "hexen-demo-pc",
+            "title": "Hexen Demo (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1179-L1185",
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1212-L1230"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hexen",
       "mod_portals": [
@@ -85248,7 +85312,17 @@
           "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
           "https://github.com/Aleph-One-Marathon/alephone"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marathon-2-durandal-aleph-one-scenario",
+            "title": "Marathon 2: Durandal (official Aleph One scenario)",
+            "evidence_urls": [
+              "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
+              "https://github.com/Aleph-One-Marathon/data-marathon-2/tree/794167c7ae686a567ef70c2f1444b5f2fcd0c046",
+              "https://alephone.lhowon.org/games/marathon2.html"
+            ]
+          }
+        ]
       },
       "release_maintenance": {
         "reason": "The full scenario package and engine-only package overlap the provider’s current literal filename hints. Populated shared upstream profiles have not been qualified across runtime versions; Core does not own or migrate them. The incidental archive wrapper is derived from the retained exact player path, not pinned.",
@@ -85330,7 +85404,17 @@
           "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
           "https://github.com/Aleph-One-Marathon/alephone"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marathon-aleph-one-scenario",
+            "title": "Marathon (official Aleph One scenario)",
+            "evidence_urls": [
+              "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
+              "https://github.com/Aleph-One-Marathon/data-marathon/tree/0174c095b43a168cac2259e9c7ae17b6e5652816",
+              "https://alephone.lhowon.org/games/marathon.html"
+            ]
+          }
+        ]
       },
       "release_maintenance": {
         "reason": "The full scenario package and engine-only package overlap the provider’s current literal filename hints. Populated shared upstream profiles have not been qualified across runtime versions; Core does not own or migrate them. The incidental archive wrapper is derived from the retained exact player path, not pinned.",
@@ -85412,7 +85496,17 @@
           "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
           "https://github.com/Aleph-One-Marathon/alephone"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "marathon-infinity-aleph-one-scenario",
+            "title": "Marathon Infinity (official Aleph One scenario)",
+            "evidence_urls": [
+              "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
+              "https://github.com/Aleph-One-Marathon/data-marathon-infinity/tree/13eefa8979e3a248248f9abea72771f31268bbcf",
+              "https://alephone.lhowon.org/games/infinity.html"
+            ]
+          }
+        ]
       },
       "release_maintenance": {
         "reason": "The full scenario package and engine-only package overlap the provider’s current literal filename hints. Populated shared upstream profiles have not been qualified across runtime versions; Core does not own or migrate them. The incidental archive wrapper is derived from the retained exact player path, not pinned.",
@@ -85475,7 +85569,16 @@
         "evidence_urls": [
           "https://github.com/marikkaratist/SouthParkRecomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "south-park-nintendo-64-usa-ndte-rev-0",
+            "title": "South Park (Nintendo 64, USA NDTE rev. 0)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/marikkaratist/SouthParkRecomp/blob/7091a80e3b5efacd674e0738d7f11f337cef2bcd/README.md#L42-L48"
+            ]
+          }
+        ]
       },
       "original_game_title": "South Park",
       "artwork": {
@@ -88322,7 +88425,16 @@
         "evidence_urls": [
           "https://github.com/FractalEngineer/Medal-Of-Honor-Underground-PSX-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "medal-of-honor-underground-playstation-usa-slus-01270",
+            "title": "Medal of Honor: Underground (PlayStation, USA/NTSC-U SLUS-01270)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/FractalEngineer/Medal-Of-Honor-Underground-PSX-Recomp/blob/25583b6e8f922c161acf9d3964b543e0400571b9/README.md#L42-L47"
+            ]
+          }
+        ]
       },
       "original_game_title": "Medal of Honor Underground USA",
       "platforms": [],
@@ -114245,7 +114357,16 @@
         "evidence_urls": [
           "https://github.com/Henrique194/chocolate-quake"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-pc",
+            "title": "Quake (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/Henrique194/chocolate-quake/blob/edb820937c31e62acf6a1ef1433fbf3e5fab19ba/README.md#L92-L103"
+            ]
+          }
+        ]
       },
       "original_game_title": "Quake",
       "mod_portals": [
@@ -114273,7 +114394,16 @@
         "evidence_urls": [
           "https://github.com/QW-Group/ezquake-source"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-pc",
+            "title": "Quake (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/QW-Group/ezquake-source/blob/26d112126fca74dd9d4f3e56da5f06c5cb616101/README.md#L43-L46"
+            ]
+          }
+        ]
       },
       "original_game_title": "Quake",
       "platforms": [],
@@ -114446,7 +114576,24 @@
         "evidence_urls": [
           "https://github.com/kondrak/vkQuake2"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-ii-pc",
+            "title": "Quake II (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/kondrak/vkQuake2/blob/6763f207229f97cffabb6fc2da72017a794b139b/README.md#L91-L96"
+            ]
+          },
+          {
+            "id": "quake-ii-demo-pc",
+            "title": "Quake II Demo (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/kondrak/vkQuake2/blob/6763f207229f97cffabb6fc2da72017a794b139b/README.md#L91-L96"
+            ]
+          }
+        ]
       },
       "original_game_title": "Quake II",
       "platforms": [],
@@ -114666,7 +114813,16 @@
         "evidence_urls": [
           "https://github.com/ec-/Quake3e"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "quake-iii-arena-pc",
+            "title": "Quake III Arena (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/ec-/Quake3e/blob/93a40f91bac25ad3076515148d5b4161863fb068/README.md#L8-L13"
+            ]
+          }
+        ]
       },
       "original_game_title": "Quake III Arena",
       "artwork": {
@@ -136942,7 +137098,26 @@
         "evidence_urls": [
           "https://github.com/jval1972/DelphiDoom"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "strife-pc",
+            "title": "Strife (PC retail)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Strife/d_main.pas#L1305-L1311",
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Strife/d_main.pas#L1340-L1361"
+            ]
+          },
+          {
+            "id": "strife-demo-pc",
+            "title": "Strife Demo (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Strife/d_main.pas#L1305-L1311",
+              "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Strife/d_main.pas#L1340-L1361"
+            ]
+          }
+        ]
       },
       "original_game_title": "Strife",
       "artwork": {
@@ -148648,7 +148823,16 @@
         "evidence_urls": [
           "https://github.com/tijayfly/gt64_recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "gt-64-championship-edition-nintendo-64-usa",
+            "title": "GT 64: Championship Edition (Nintendo 64, USA)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/tijayfly/gt64_recomp/blob/877b3fa8009a77774f38c1c3806787fd8c2cd053/README.md#L20-L21"
+            ]
+          }
+        ]
       },
       "original_game_title": "GT 64: Championship Edition",
       "artwork": {
@@ -161509,7 +161693,25 @@
         "evidence_urls": [
           "https://github.com/deanthecoder/Wolfenshine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "wolfenstein-3d-shareware-pc",
+            "title": "Wolfenstein 3D Shareware (PC data, WL1)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L98-L118",
+              "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L155-L157"
+            ]
+          },
+          {
+            "id": "wolfenstein-3d-pc",
+            "title": "Wolfenstein 3D (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L134-L147"
+            ]
+          }
+        ]
       },
       "original_game_title": "Wolfenstein 3D",
       "platforms": [],

@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "bomberman-64-the-second-attack",
       "evidence_urls": ["https://github.com/bdragoncore/pommy-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bomberman-64-the-second-attack-nintendo-64-usa-v2-0",
+          "title": "Bomberman 64: The Second Attack! (Nintendo 64, USA v2.0)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L39-L41",
+            "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L85-L88"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bomberman 64: The Second Attack!",
     "artwork": {

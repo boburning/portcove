@@ -55,7 +55,17 @@
         "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
         "https://github.com/Aleph-One-Marathon/alephone"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "marathon-aleph-one-scenario",
+          "title": "Marathon (official Aleph One scenario)",
+          "evidence_urls": [
+            "https://github.com/Aleph-One-Marathon/alephone/tree/fc4c274359088614b58c91af5daa541504cb50cf",
+            "https://github.com/Aleph-One-Marathon/data-marathon/tree/0174c095b43a168cac2259e9c7ae17b6e5652816",
+            "https://alephone.lhowon.org/games/marathon.html"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
