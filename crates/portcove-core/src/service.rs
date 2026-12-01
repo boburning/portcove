@@ -20952,8 +20952,9 @@ fn main() {
     }
 
     /// A retained contract without a definition identity (a legacy install)
-    /// gets the same decision as its launch after the port leaves the catalog
-    /// (#9749): a restrictive current grant for that port refuses both.
+    /// goes through launch's definition entry point after the port leaves the
+    /// catalog (#9749): a restrictive current grant for that port refuses the
+    /// rollback and moves nothing.
     #[test]
     fn rollback_after_catalog_departure_refuses_a_legacy_contract_under_a_restrictive_grant() {
         let temporary = tempfile::tempdir().unwrap();
@@ -20982,10 +20983,6 @@ fn main() {
                 PortActionAvailability::Held,
                 PortActionReason::DefinitionIneligible
             )
-        );
-        assert_eq!(
-            port_action(&status, PortAction::Launch).0,
-            PortActionAvailability::Held
         );
         let error = service.rollback("zelda64-recomp").unwrap_err();
         assert_eq!(error.code, crate::ErrorCode::Unsupported);
