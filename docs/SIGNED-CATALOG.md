@@ -1301,11 +1301,17 @@ nothing private and publishes nothing:
 3. Run the ignored machine-contract test
    `listing_manifest_activation_rehearsal_over_a_live_compact_body` with
    `PORTCOVE_REHEARSAL_COMPACT` (the body) and
-   `PORTCOVE_REHEARSAL_MANIFEST_DIR` (the encoder output):
+   `PORTCOVE_REHEARSAL_MANIFEST_DIR` (the encoder output), as absolute paths
+   because Cargo runs the test from `crates/portcove-cli`, through the guarded
+   route that shares the heavy Rust test slot:
 
    ```bash
-   PORTCOVE_REHEARSAL_COMPACT=compact.json PORTCOVE_REHEARSAL_MANIFEST_DIR=out \
-     cargo test -p portcove-cli --features qualification-fixtures --test machine_contract listing_manifest_activation_rehearsal -- --ignored
+   PORTCOVE_REHEARSAL_COMPACT=/absolute/compact.json \
+   PORTCOVE_REHEARSAL_MANIFEST_DIR=/absolute/encoder-output \
+     node scripts/run-rust-tests.mts --guard-command cargo test --locked -p portcove-cli \
+     --features qualification-fixtures --test machine_contract \
+     listing_frozen_binary_contract::listing_manifest_activation_rehearsal_over_a_live_compact_body \
+     -- --ignored --exact
    ```
 
    A fixture-signed repository serves the compact body over loopback, then the
@@ -1315,9 +1321,10 @@ nothing private and publishes nothing:
    - fetch each object exactly once;
    - export the same listing directory through both carriers.
 
-| Date       | Live compact                                      | Manifest                                                         | Result                                                                                                           |
-| ---------- | ------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal | Revision 143, 38,562 bytes, 156 objects (4,776,840 stored bytes) | Passed: identical export through both carriers; each object fetched once. A corrupted object failed the refresh. |
+| Date       | Live compact                                                                  | Manifest                                                                                                                                                                                                                                                                                                                               | Result                                                                                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal                             | Local debug encoder: revision 143, 38,562 bytes, 156 objects (4,776,840 stored bytes)                                                                                                                                                                                                                                                  | Passed: identical export through both carriers; each object fetched once. A corrupted object failed the refresh.                                                           |
+| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal (SHA-256 `228d289e…4eef54`) | **Production encoder:** hosted `catalog-tools` artifact 15480889150 (zip SHA-256 `a49fea88…2bccb`, binary SHA-256 `9482ed43…5593`, built from `5c80e405`). Manifest SHA-256 `bd8cc164271540bd9bc0e6043ba3b5afe7dbc0c593ad77d987575e982195069d` (revision 143, 38,563 bytes, issued at 1796133692), 156 objects, 4,880,273 stored bytes | Passed: identical export through both carriers, each object fetched once. A copy with one object byte flipped failed with "stored object bytes do not match the manifest". |
 
 The publisher's own staging around the encoder is covered by the
 `listing-compact-activation-rehearsal.test.mts` manifest tests and by Core
