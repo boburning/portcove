@@ -2642,8 +2642,7 @@ async fn get_library_storage(
 ) -> DesktopResult<portcove_core::StorageSummary> {
     let state = state.inner().clone();
     blocking_worker(move || {
-        let service = service_at_generation(&state, generation)?;
-        let summary = service.library().storage_summary()?;
+        let summary = library_at_generation(&state, generation)?.storage_summary()?;
         require_library_generation(state_generation(&state), generation)?;
         Ok(summary)
     })

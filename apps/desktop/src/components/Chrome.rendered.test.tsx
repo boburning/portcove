@@ -247,9 +247,9 @@ describe("desktop components", () => {
       volume_total_bytes: 1024 ** 4,
       volume_available_bytes: 256 * 1024 ** 3,
     });
-    expect(measured).toContain("256 GiB free");
+    expect(measured).toContain("256 GiB available");
     expect(measured).toContain('aria-label="Free space on the library drive"');
-    expect(measured).toContain('aria-valuetext="256 GiB free of 1.0 TiB"');
+    expect(measured).toContain('aria-valuetext="256 GiB available of 1.0 TiB"');
     expect(measured).toContain("width:25%");
     // Unknown or inconsistent capacity shows no number and no meter.
     for (const html of [

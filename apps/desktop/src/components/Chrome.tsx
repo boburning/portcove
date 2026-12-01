@@ -258,7 +258,7 @@ export function Sidebar({
             <span>
               My library
               <small>
-                {measured ? `${formatBytes(measured.available)} free` : "On this computer"}
+                {measured ? `${formatBytes(measured.available)} available` : "On this computer"}
               </small>
             </span>
             <Icon glyph={HardDrive} size="sm" />
@@ -270,7 +270,7 @@ export function Sidebar({
                 aria-valuemin={0}
                 aria-valuemax={measured.total}
                 aria-valuenow={measured.available}
-                aria-valuetext={`${formatBytes(measured.available)} free of ${formatBytes(measured.total)}`}
+                aria-valuetext={`${formatBytes(measured.available)} available of ${formatBytes(measured.total)}`}
               >
                 <i style={{ width: `${(measured.available / measured.total) * 100}%` }} />
               </span>
