@@ -13,6 +13,7 @@ enum RefreshTarget {
     ListingDirectory,
     LaunchCompanion,
     CandidateIndex,
+    OfficialPolicy,
 }
 
 impl RefreshTarget {
@@ -21,6 +22,9 @@ impl RefreshTarget {
             Self::ListingDirectory => leaf.ends_with("catalog.listings.json"),
             Self::LaunchCompanion => leaf.ends_with(".launch.json"),
             Self::CandidateIndex => leaf == "index.json",
+            Self::OfficialPolicy => {
+                url.path().contains("/policy/official/") && leaf.ends_with(".json")
+            }
         })
     }
 }
@@ -1355,4 +1359,252 @@ async fn record_the_same_newer_engine_refusal(
     .await
     .unwrap();
     assert_eq!(recorded(&library), manual);
+}
+
+/// The subjects whose signed policy target was read, in request order.
+fn policy_reads(requests: &[Url], ids: &[String]) -> Vec<String> {
+    requests
+        .iter()
+        .filter(|url| RefreshTarget::OfficialPolicy.matches(url))
+        .map(|url| {
+            let leaf = request_leaf(url).unwrap();
+            ids.iter()
+                .find(|id| leaf == format!("{id}.json") || leaf.ends_with(&format!(".{id}.json")))
+                .unwrap_or_else(|| panic!("unexpected policy read {url}"))
+                .clone()
+        })
+        .collect()
+}
+
+fn admitted_policy_revision(library: &Library, id: &str) -> Option<u64> {
+    use rusqlite::OptionalExtension;
+    library
+        .connection()
+        .unwrap()
+        .query_row(
+            "SELECT policy_json FROM definition_publisher_admission WHERE namespace='official' AND stable_id=?1",
+            [id],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()
+        .unwrap()
+        .map(|policy| serde_json::from_str::<Value>(&policy).unwrap()["policy_revision"].as_u64().unwrap())
+}
+
+/// Design slice 11 through the real scheduled check: more known definitions
+/// than the daily rotation window. Changed definitions (never admitted, or a
+/// new signed policy) are all admitted by the next check, first, through the
+/// unchanged admission path; unchanged ones keep rotating 32 a day; the
+/// 120-second deadline still ends a check, and the next one resumes.
+#[tokio::test]
+async fn scheduled_refresh_admits_changed_definitions_first_and_keeps_rotating_the_rest() {
+    use crate::OfficialCatalogAutomaticOutcome as Outcome;
+    use policy::provisioning::official_catalog::{
+        automatic_refresh_fixture, serialize_automatic_refresh_fixtures,
+    };
+    let _fixtures = serialize_automatic_refresh_fixtures().await;
+    const SOURCE: &[u8] = br#"{"metadata_base_url":"https://catalog.invalid/metadata/","targets_base_url":"https://catalog.invalid/targets/"}"#;
+    const KNOWN: usize = 40;
+    const WINDOW: usize = 32;
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let root = authority_provisioning::single_owner_root(&fixture).await;
+    let (_directory, library) = library();
+    let host = tempfile::tempdir().unwrap();
+    let preferences =
+        crate::HostPreferenceStore::new(host.path().join("preferences.json")).unwrap();
+    preferences
+        .set_official_catalog_automatic_updates(true)
+        .unwrap();
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let repository = source(&fixture);
+    let catalog = Catalog::embedded().unwrap();
+    let ids: Vec<String> = catalog.ports()[..KNOWN]
+        .iter()
+        .map(|port| port.id.clone())
+        .collect();
+
+    let mut definitions = Vec::new();
+    let mut contents = std::collections::BTreeMap::new();
+    let mut targets = std::collections::BTreeMap::new();
+    let mut entries = Vec::new();
+    for id in &ids {
+        let entry = repository_targets_for(&catalog, id);
+        let index: Value = serde_json::from_slice(&entry[0].1).unwrap();
+        definitions.extend(index["definitions"].as_array().unwrap().iter().cloned());
+        for record in index["contents"].as_array().unwrap() {
+            contents.insert(
+                record["target"].as_str().unwrap().to_owned(),
+                record.clone(),
+            );
+        }
+        targets.extend(entry.iter().skip(1).cloned());
+        entries.push(entry);
+    }
+    let index = serde_json::to_vec(&serde_json::json!({
+        "index_schema": 1,
+        "definitions": definitions,
+        "contents": contents.into_values().collect::<Vec<_>>(),
+    }))
+    .unwrap();
+    let index_sha256 = hex::encode(Sha256::digest(&index));
+    targets.insert(INDEX_TARGET.to_owned(), index);
+    targets.insert(
+        policy::listing_delivery::TARGET.into(),
+        serde_json::to_vec(&serde_json::json!({
+            "listing_delivery_schema": 1,
+            "revision": 1,
+            "withdrawn_ids": [],
+            "directory": {"format_version": 1, "listings": []},
+        }))
+        .unwrap(),
+    );
+    let policy_path = |id: &str| format!("policy/official/{id}.json");
+    let mut policies: Vec<Value> = ids
+        .iter()
+        .zip(&entries)
+        .map(|(id, entry)| {
+            let mut document = availability_for(entry, id, 1);
+            document["decision"]["index_sha256"] = index_sha256.clone().into();
+            document
+        })
+        .collect();
+    let mut version = 0;
+    let mut publish = async |policies: &[Value]| {
+        version += 1;
+        let mut targets = targets.clone();
+        for (id, document) in ids.iter().zip(policies) {
+            targets.insert(policy_path(id), serde_json::to_vec(document).unwrap());
+        }
+        fixture
+            .publish_with_policy(
+                &targets.into_iter().collect::<Vec<_>>(),
+                true,
+                &DEFINITION_ROLE_PATHS,
+                later(),
+                Some((&key, version)),
+            )
+            .await;
+    };
+    let check = async |transport: ObservedTransport| {
+        let result = automatic_refresh_fixture(
+            &service,
+            &preferences,
+            &root,
+            SOURCE,
+            &repository,
+            transport.clone(),
+        )
+        .await
+        .unwrap();
+        let reads = policy_reads(&transport.requests.lock().unwrap(), &ids);
+        (result, reads)
+    };
+    let revisions = || {
+        ids.iter()
+            .map(|id| admitted_policy_revision(&library, id))
+            .collect::<Vec<_>>()
+    };
+    let day = || Library::now().div_euclid(86_400);
+
+    // First check: every known definition is new to this library, so all 40
+    // are admitted and selected now. The daily window alone admitted 32.
+    publish(&policies).await;
+    let (first, reads) = check(ObservedTransport::default()).await;
+    assert_eq!(first.outcome, Outcome::Refreshed);
+    assert_eq!(reads.len(), KNOWN);
+    assert_eq!(revisions(), vec![Some(1); KNOWN]);
+    for id in &ids {
+        assert!(
+            library
+                .definition_selection_status_for("official", id)
+                .unwrap()
+                .selected
+                .is_some(),
+            "{id}"
+        );
+    }
+
+    // Nothing changed: the check re-verifies only today's rotation window.
+    let window_day = day();
+    let (_, window) = check(ObservedTransport::default()).await;
+    assert_eq!(window.len(), WINDOW);
+    let outside = ids.iter().find(|id| !window.contains(id)).unwrap().clone();
+
+    // A new signed policy for a definition outside today's window is the
+    // first read of the next check, and is admitted by it; the unchanged
+    // window still rotates in the same check.
+    let changed = ids.iter().position(|id| *id == outside).unwrap();
+    policies[changed]["policy_revision"] = 2.into();
+    publish(&policies).await;
+    let (_, reads) = check(ObservedTransport::default()).await;
+    assert_eq!(reads[0], outside);
+    assert_eq!(admitted_policy_revision(&library, &outside), Some(2));
+    assert_eq!(
+        revisions()
+            .iter()
+            .filter(|revision| **revision == Some(1))
+            .count(),
+        KNOWN - 1
+    );
+    if day() == window_day {
+        let mut expected = window.clone();
+        expected.push(outside.clone());
+        let mut reads = reads.clone();
+        reads.sort();
+        expected.sort();
+        assert_eq!(reads, expected);
+    }
+    assert!(
+        library
+            .definition_selection_status_for("official", &outside)
+            .unwrap()
+            .selected
+            .is_some()
+    );
+
+    // Every policy changes, and every policy read stalls. The existing
+    // deadline still ends the check after a few 25-second subject timeouts;
+    // nothing is admitted and nothing else is recorded.
+    for document in &mut policies {
+        document["policy_revision"] = 3.into();
+    }
+    publish(&policies).await;
+    let before = revisions();
+    let started = Arc::new(tokio::sync::Notify::new());
+    let pending = Arc::new(AtomicUsize::new(0));
+    let stalled = ObservedTransport {
+        suspended: Some((
+            RefreshTarget::OfficialPolicy,
+            started.clone(),
+            pending.clone(),
+        )),
+        ..Default::default()
+    };
+    let mut cut = Box::pin(check(stalled));
+    tokio::select! {
+        result = &mut cut => panic!("scheduled check ended before its first policy read: {result:?}"),
+        () = started.notified() => {}
+    }
+    tokio::time::pause();
+    let (cut, reads) = loop {
+        tokio::select! {
+            biased;
+            result = &mut cut => break result,
+            () = tokio::time::advance(std::time::Duration::from_secs(5)) => {}
+        }
+    };
+    tokio::time::resume();
+    assert_eq!(cut.outcome, Outcome::Refreshed);
+    assert_eq!(pending.load(Ordering::SeqCst), 0);
+    assert!(
+        (2..=5).contains(&reads.len()),
+        "a 120-second check fits at most five 25-second reads: {reads:?}"
+    );
+    assert_eq!(revisions(), before);
+
+    // The next check resumes: all 40 changes are admitted together.
+    let (_, reads) = check(ObservedTransport::default()).await;
+    assert_eq!(reads.len(), KNOWN);
+    assert_eq!(revisions(), vec![Some(3); KNOWN]);
 }

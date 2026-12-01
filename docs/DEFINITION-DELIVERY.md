@@ -1319,9 +1319,27 @@ definition or withdraw its scope. Each positive candidate reads only its entry
 and execution contract from the shared authenticated index. Policy, launch
 assessment and selection use the same admission transactions as the manual check.
 
-Each opportunity allows 120 seconds of network work and up to 32 known subjects.
-The starting subject changes each day, so an early deadline cannot keep the
-same later subjects waiting indefinitely. Unavailable policy, missing or
+Each opportunity allows 120 seconds of network work. A known subject is
+**changed** when the library has no admission for it, when the policy role's
+signed digest for its policy target differs from the policy bytes the library
+last admitted, or when that admitted positive decision no longer matches the
+shared verified index (its entry is absent, or its revision, entry digest or, for
+decision schema 1, the whole index digest differs). The comparison uses only the
+signed metadata and index this check has already verified, and stored admission
+rows; it reads nothing more and persists nothing. Changed subjects have no count
+bound. They alternate with the day's rotation window of up to 32 unchanged
+subjects, a changed subject first, until both are exhausted or the deadline
+ends the check. Both queues start at the subject that the day's rotation
+reaches first, and that starting subject changes each day, so an early deadline
+cannot keep the same later subjects of either queue waiting indefinitely. A
+check that completes two visits re-verifies at least one unchanged subject, so a
+stream of changes, or a subject whose new policy this reader keeps refusing,
+cannot stop the rotation; the rotation cannot delay a change by more than one
+visit. A check cut short leaves its unvisited changes classified as changed for
+the next check. Stored admissions that cannot be read leave the check as the
+plain rotation. Every visit acquires and admits exactly as before. Released
+readers up to Preview 17 keep the 32-subject daily window for every subject.
+Unavailable policy, missing or
 unsupported payloads and replay failures leave other subjects eligible for
 checking. Missing policy targets do not withdraw retained authority. Exact
 settled definition replays skip a new definition activity and selection write.
