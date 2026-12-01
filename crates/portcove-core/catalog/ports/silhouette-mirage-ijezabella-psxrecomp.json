@@ -11,16 +11,7 @@
       "format_version": 1,
       "id": "silhouette-mirage",
       "evidence_urls": ["https://github.com/ijezabella/silhouette-mirage-recomp"],
-      "source_editions": [
-        {
-          "id": "silhouette-mirage-playstation-usa-slus-00728",
-          "title": "Silhouette Mirage (PlayStation, USA SLUS-00728)",
-          "system": "playstation",
-          "evidence_urls": [
-            "https://github.com/ijezabella/silhouette-mirage-recomp/blob/fe2c5d04a60c621386bb4bc1c7a1c693d81c3ba6/game.toml#L6-L26"
-          ]
-        }
-      ]
+      "source_editions": []
     },
     "original_game_title": "Silhouette Mirage",
     "artwork": {

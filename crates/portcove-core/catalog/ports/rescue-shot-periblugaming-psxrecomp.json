@@ -11,16 +11,7 @@
       "format_version": 1,
       "id": "rescue-shot",
       "evidence_urls": ["https://github.com/PeriBluGaming/RescueShotRecomp"],
-      "source_editions": [
-        {
-          "id": "rescue-shot-playstation-europe-sces-02569",
-          "title": "Rescue Shot (PlayStation, Europe SCES-02569)",
-          "system": "playstation",
-          "evidence_urls": [
-            "https://github.com/PeriBluGaming/RescueShotRecomp/blob/7ef463b9c0e387107cc2c1ece31f90bf96a573d2/game.toml#L6-L26"
-          ]
-        }
-      ]
+      "source_editions": []
     },
     "original_game_title": "Rescue Shot",
     "artwork": {
