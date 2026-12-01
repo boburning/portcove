@@ -1442,6 +1442,48 @@ void test("denied malformed stale or unknown quota refresh cannot retry or autho
       assert(f.budget.usage.bytes > 18743487);
     });
 });
+void test("in-flight quota refresh cannot admit an ordinary request as a quota probe", async () => {
+  const now = Date.parse("2026-10-30T13:40:00Z");
+  const budget = new DiscoveryBudget(
+    "cold",
+    () => {},
+    () => now,
+  );
+  const probeEntered = Promise.withResolvers<void>();
+  const releaseProbe = Promise.withResolvers<void>();
+  const requests: string[] = [];
+  const fetch: typeof globalThis.fetch = async (input) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : input);
+    requests.push(pathname);
+    if (pathname !== "/rate_limit") return Response.json({ id: 700 });
+    probeEntered.resolve();
+    await releaseProbe.promise;
+    const quota = { limit: 5000, remaining: 4000, reset: Math.floor((now + 3600000) / 1000) };
+    return Response.json({ resources: { core: quota, graphql: quota, search: quota } });
+  };
+  const client = await createGitHubClient(discoveryGitHubScope(budget, "fixture-token", { fetch }));
+  budget.observeProvider({
+    resource: "core",
+    remaining: 1,
+    resetAt: new Date(now - 1).toISOString(),
+  });
+  const refresh = budget.requireProviderCapacity(1);
+  try {
+    await probeEntered.promise;
+    await assert.rejects(client.request("GET /repos/{owner}/{repo}", { owner: "o", repo: "r" }), {
+      code: "budget_exhausted",
+    });
+    assert.deepEqual(requests, ["/rate_limit"]);
+  } finally {
+    releaseProbe.resolve();
+    await refresh;
+  }
+  const result = await client.request("GET /repos/{owner}/{repo}", { owner: "o", repo: "r" });
+  assert.equal(result.data.id, 700);
+  assert.deepEqual(requests, ["/rate_limit", "/repos/o/r"]);
+  assert.equal(budget.usage.requests, 2);
+});
+
 void test("quota refresh cannot spend reserved bytes expired runtime or active provider backoff", async (t) => {
   for (const mode of ["bytes", "time", "backoff"]) {
     const f = await quotaRefreshFixture(t);
