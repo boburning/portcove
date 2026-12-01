@@ -1833,3 +1833,38 @@
     font-weight: 600;
   }
 }
+
+@layer components {
+  /* Per-mod facts, closed by default so the list stays scannable. */
+  .mod-package-details {
+    padding-inline-start: calc(2.5rem + var(--space-3));
+    font-size: var(--text-xs);
+  }
+
+  .mod-package-details > summary {
+    inline-size: fit-content;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .mod-package-details > dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+  }
+
+  .mod-package-details > dl > div {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .mod-package-details dt {
+    color: var(--color-text-muted);
+  }
+
+  .mod-package-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

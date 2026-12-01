@@ -253,6 +253,15 @@
       "turnedOn": "Turned on {{name}}.",
       "using": "Now using {{name}}."
     },
+    "packageDetails": {
+      "position": "Load position",
+      "positionValue": "{{position}} of {{total}}",
+      "requires": "Requires",
+      "source": "Source",
+      "sourceLocal": "Added from a file",
+      "sourceProvider": "<provider/> project <project/>",
+      "summary": "Details for {{name}}"
+    },
     "recipe": {
       "allowCode": "I allow the exact packages below to run mod code.",
       "checkAllProviders": "Check the provider for every missing mod",

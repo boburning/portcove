@@ -262,6 +262,15 @@
       "turnedOn": "Se activó {{name}}.",
       "using": "Ahora se usa {{name}}."
     },
+    "packageDetails": {
+      "position": "Posición de carga",
+      "positionValue": "{{position}} de {{total}}",
+      "requires": "Requiere",
+      "source": "Origen",
+      "sourceLocal": "Añadido desde un archivo",
+      "sourceProvider": "Proyecto <project/> de <provider/>",
+      "summary": "Detalles de {{name}}"
+    },
     "recipe": {
       "allowCode": "Permito que los paquetes indicados a continuación ejecuten código de mods.",
       "checkAllProviders": "Buscar en el proveedor todos los mods que faltan",
