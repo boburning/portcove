@@ -134,6 +134,8 @@ fn qualification_document(catalog: &SourceCatalog, record: &SourceEvidence) -> O
 
 /// Material playing regressions from Portcove's reviewed known failures of
 /// `port` on `platform`, scoped to the compared game edition and this device.
+/// They are derived afresh on each comparison from the signed catalog and are
+/// never written to retained history.
 /// Nothing when the port does not offer that edition, so an off-edition
 /// candidate inherits nothing, and nothing from a record without a reviewed
 /// dimension or a citable document.
@@ -162,7 +164,10 @@ pub(crate) fn qualification_regressions(
     if !offers_edition || !port.platforms.contains(&platform) {
         return Vec::new();
     }
-    catalog
+    // One regression per ID, from the earliest record that yields it, so two
+    // records of one failure never make it ambiguous and uncorrectable.
+    let mut regressions = std::collections::BTreeMap::<String, RecommendationRegression>::new();
+    let candidates = catalog
         .qualification
         .iter()
         .filter(|record| {
@@ -181,18 +186,26 @@ pub(crate) fn qualification_regressions(
                 }
                 QualificationFailureDimension::Unrecognized => return None,
             };
+            // Exact qualification records always carry the artifact and check.
             let artifact = record.scope.artifact_sha256.as_deref()?.to_ascii_lowercase();
-            let release = record.scope.upstream_ref.as_deref().unwrap_or("unknown");
-            let check = record.scope.check_version.as_deref().unwrap_or("unversioned");
+            let check = record.scope.check_version.as_deref()?;
+            let found_in = record
+                .scope
+                .upstream_ref
+                .as_deref()
+                .map_or_else(String::new, |release| format!(" of release {release}"));
             Some(RecommendationRegression {
-                id: format!("portcove-known-failure:{}:{check}:{artifact}", port.id),
+                id: format!("portcove-known-failure:{}:{check}:{artifact}:{broken}", port.id),
                 // The originally affected download is kept as provenance; the
                 // regression itself covers every artifact of this port.
                 affected_scope: RecommendationScope {
                     game_id: game_id.to_owned(),
                     edition_id: edition_id.to_owned(),
                     port_id: port.id.clone(),
-                    release_id: format!("qualified:{release}"),
+                    release_id: format!(
+                        "qualified:{}",
+                        record.scope.upstream_ref.as_deref().unwrap_or("unknown")
+                    ),
                     artifact_id: format!("sha256:{artifact}"),
                     platform,
                     environment_id: environment_id.to_owned(),
@@ -206,11 +219,21 @@ pub(crate) fn qualification_regressions(
                 observed_at: u64::try_from(record.observed_at).unwrap_or_default(),
                 source: qualification_document(catalog, record)?,
                 explanation: format!(
-                    "Portcove's own check of release {release} found a {broken} problem. It stays until someone confirms in play that it is fixed; a newer download alone does not clear it."
+                    "Portcove's own check{found_in} found a {broken} problem. It stays until someone confirms in play that it is fixed; a newer download alone does not clear it."
                 ),
             })
-        })
-        .collect()
+        });
+    for regression in candidates {
+        regressions
+            .entry(regression.id.clone())
+            .and_modify(|kept| {
+                if regression.observed_at < kept.observed_at {
+                    *kept = regression.clone();
+                }
+            })
+            .or_insert(regression);
+    }
+    regressions.into_values().collect()
 }
 
 #[cfg(test)]
@@ -308,7 +331,7 @@ mod tests {
         );
         assert_eq!(
             regression.id,
-            "portcove-known-failure:dr-mario-64-recomp:dr-mario-windows-qualification-v1:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf"
+            "portcove-known-failure:dr-mario-64-recomp:dr-mario-windows-qualification-v1:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf:stability"
         );
         assert_eq!(
             regression.affected_scope.artifact_id,
@@ -350,6 +373,37 @@ mod tests {
                 .is_empty()
         );
         assert!(regressions("revelations-persona-recompiled", windows).is_empty());
+        // Replay-harness timing failures on one host are not reviewed as a
+        // playing failure, so they stay a qualification fact only.
+        assert!(regressions("snap64-recomp", windows).is_empty());
+        // Two records of one failure collapse to the earliest, never an
+        // ambiguous pair that no correction could clear.
+        let mut doubled = source.unwrap().clone();
+        let copy = doubled
+            .qualification
+            .iter()
+            .find(|record| {
+                record.scope.port_id == "dr-mario-64-recomp" && record.failure_dimension.is_some()
+            })
+            .unwrap()
+            .clone();
+        let mut later = copy.clone();
+        later.observed_at += 10;
+        later.method.push_str(" Reproduced again.");
+        doubled.qualification.push(later);
+        let collapsed = qualification_regressions(
+            Some(&doubled),
+            port,
+            game,
+            &port_edition(port),
+            windows,
+            "d",
+        );
+        assert_eq!(collapsed.len(), 1);
+        assert_eq!(
+            collapsed[0].observed_at,
+            u64::try_from(copy.observed_at).unwrap()
+        );
         // Without a reviewed dimension, or with one this reader does not know,
         // the failure stays a qualification fact and is never a regression.
         for dimension in [None, Some(QualificationFailureDimension::Unrecognized)] {

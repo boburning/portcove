@@ -90,10 +90,10 @@ On a passed `automated_lifecycle` record, list in `setup_coverage` only the
 managed steps the run actually exercised on that artifact; recommendations derive
 setup evidence from that list, never from `method` prose. See
 [setup coverage](../../../docs/CATALOG.md#qualification-setup-coverage).
-On a failed `known_failure` record, set `failure_dimension` (`gameplay` or
-`stability`) to the playing dimension its evidence shows is materially broken;
-recommendations then withhold a default for that port on that platform until a
-verified gameplay correction. See
+On a failed `known_failure` record whose evidence shows a material playing
+failure, set `failure_dimension` (`gameplay` or `stability`); recommendations then
+withhold a default for that port on that platform until a verified gameplay
+correction. Omit it for setup-step, update or host-specific timing failures. See
 [known-failure dimension](../../../docs/CATALOG.md#qualification-known-failure-dimension).
 
 For asset selection, materialization, persistence probes, maintenance declarations

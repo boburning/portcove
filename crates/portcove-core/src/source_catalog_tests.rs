@@ -680,21 +680,16 @@ fn failure_dimension_belongs_only_to_failed_known_failures() {
 }
 
 #[test]
-fn this_repository_reviews_a_known_dimension_for_every_known_failure() {
+fn this_repository_names_only_known_failure_dimensions() {
     let catalog = crate::Catalog::embedded().unwrap();
-    let failures = catalog
-        .source_catalog()
-        .unwrap()
-        .qualification
-        .iter()
-        .filter(|record| record.kind == SourceEvidenceKind::KnownFailure)
-        .collect::<Vec<_>>();
-    assert!(!failures.is_empty());
-    assert!(failures.iter().all(|record| matches!(
-        record.failure_dimension,
-        Some(
-            crate::QualificationFailureDimension::Gameplay
-                | crate::QualificationFailureDimension::Stability
-        )
-    )));
+    let records = &catalog.source_catalog().unwrap().qualification;
+    // A known failure that is not a playing failure omits the dimension.
+    assert!(
+        records
+            .iter()
+            .any(|record| record.failure_dimension.is_some())
+    );
+    assert!(records.iter().all(|record| {
+        record.failure_dimension != Some(crate::QualificationFailureDimension::Unrecognized)
+    }));
 }

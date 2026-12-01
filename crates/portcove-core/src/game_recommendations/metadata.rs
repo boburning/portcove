@@ -196,6 +196,9 @@ fn public_reference(value: &str) -> bool {
 
 fn provenance(id: &str, source: &str, explanation: &str) -> bool {
     identifier(id)
+        // Reserved for regressions derived from Portcove's known failures; a
+        // shared ID would make such a regression ambiguous and uncorrectable.
+        && !id.starts_with("portcove-known-failure:")
         && public_reference(source)
         && !explanation.trim().is_empty()
         && explanation.len() <= 2048

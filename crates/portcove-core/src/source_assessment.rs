@@ -166,8 +166,8 @@ pub enum QualificationFailureDimension {
     /// Crashes, hangs or save reliability.
     Stability,
     /// A dimension this reader does not know. A reader keeps accepting a newer
-    /// catalog that adds one; it never contributes a regression, and this
-    /// repository's own catalog may not use it.
+    /// catalog that adds one; it never contributes a regression. A repository
+    /// test keeps this catalog to known dimensions.
     #[serde(other)]
     Unrecognized,
 }

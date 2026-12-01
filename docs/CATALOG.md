@@ -3862,8 +3862,12 @@ progression, mechanics or rendering/audio correctness) or `stability` (crashes,
 hangs or save reliability), as reviewed from that record's evidence. Catalog
 validation refuses the field on any other record kind or outcome. Released readers
 ignore it; a reader that meets a dimension it does not know parses it as
-unrecognized, still accepts the catalog and derives nothing from it, and this
-repository's own catalog names a known dimension on every known failure.
+unrecognized, still accepts the catalog and derives nothing from it; this
+repository's own catalog names only known dimensions. Omit the field when the
+failure is not a material playing failure, such as a failed setup step, a refused
+update or replay-harness timing on one host. Because signed catalog updates may
+not rewrite existing qualification records, a dimension added to an existing
+record reaches clients with an application release or a new record.
 
 Recommendations treat each such record as a material regression of the port on
 that platform

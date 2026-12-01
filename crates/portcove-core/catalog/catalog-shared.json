@@ -28054,7 +28054,6 @@
         },
         "kind": "known_failure",
         "outcome": "failed",
-        "failure_dimension": "gameplay",
         "observed_at": 1789305500,
         "portcove_version": "0.1.0-alpha.2",
         "portcove_commit": "bde8b91440620599aa08e1a9d7d02674d45eb9a8",
