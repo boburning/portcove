@@ -3317,84 +3317,101 @@ mod tests {
                 service = PortcoveService::new(Library::open(&library_root).unwrap()).unwrap();
             }
             service.catalog = catalog.clone();
-            let status = service.status(ID);
-            let actions = status.as_ref().ok().map(|status| {
-                status
+            let status = service.status(ID).unwrap();
+            assert_eq!(
+                status.external_runtime.as_ref().map(|r| &r.id),
+                Some(&record.id),
+                "{stage}"
+            );
+            assert!(status.active.is_none(), "{stage}: no managed install");
+            let readiness = status.readiness.as_ref().unwrap();
+            assert!(readiness.launchable, "{stage}: {readiness:?}");
+            assert!(readiness.blockers.is_empty(), "{stage}");
+            // The registered port presents no managed install or update offer,
+            // even while the current definition is managed.
+            for (action, availability, reason) in [
+                (
+                    PortAction::Install,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::Update,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::RegisterExternal,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::Launch,
+                    PortActionAvailability::Allowed,
+                    PortActionReason::Available,
+                ),
+                (
+                    PortAction::RemoveExternal,
+                    PortActionAvailability::Waiting,
+                    PortActionReason::ReviewRequired,
+                ),
+            ] {
+                let assessment = status
                     .port_actions
                     .iter()
-                    .map(|item| (item.action, item.availability, item.reason))
-                    .collect::<Vec<_>>()
-            });
-            eprintln!(
-                "5a-measure registration {stage}: status_ok={} external={:?} active={:?} readiness={:?} actions={actions:?}",
-                status.is_ok(),
-                status
-                    .as_ref()
-                    .ok()
-                    .map(|s| s.external_runtime.as_ref().map(|r| r.id == record.id)),
-                status.as_ref().ok().map(|s| s.active.is_some()),
-                status
-                    .as_ref()
-                    .map(|s| s.readiness.clone())
-                    .map_err(|e| e.message.clone()),
-            );
+                    .find(|item| item.action == action)
+                    .unwrap();
+                assert_eq!(
+                    (assessment.availability, assessment.reason),
+                    (availability, reason),
+                    "{stage}: {action:?}"
+                );
+            }
+            // The launch specification is resolved from the retained record.
             let (_, retained) = service
                 .library
                 .external_runtime_with_port(ID)
                 .unwrap()
                 .unwrap();
-            let spec = service.prepare_launch_for_external(
-                &record,
-                &retained,
-                None,
-                &OperationCoordinator::new("launch", None),
-            );
-            eprintln!(
-                "5a-measure registration {stage}: spec={:?}",
-                spec.as_ref()
-                    .map(|spec| (
-                        spec.executable == record.executable,
-                        spec.working_directory == working,
-                        spec.install_root == working,
-                        spec.arguments.clone(),
-                    ))
-                    .map_err(|e| e.message.clone())
-            );
-            let outcome = service.supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {});
-            eprintln!(
-                "5a-measure registration {stage}: launch={:?} installs={} row_same={} game_same={} outside_same={}",
-                outcome
-                    .as_ref()
-                    .map(|o| o.successful)
-                    .map_err(|e| e.message.clone()),
-                service.library.all_installs().unwrap().len(),
-                read_row(&service) == row,
-                files(&working) == game_files,
-                files(&outside) == outside_files,
-            );
-        }
-        let removal = service.preview_external_removal(ID);
-        eprintln!(
-            "5a-measure registration removal preview={:?}",
-            removal.as_ref().map(|_| ()).map_err(|e| e.message.clone())
-        );
-        if let Ok(removal) = removal {
-            let consent = service
-                .authorize_external_removal(ID, &removal.preview_sha256)
+            let spec = service
+                .prepare_launch_for_external(
+                    &record,
+                    &retained,
+                    None,
+                    &OperationCoordinator::new("launch", None),
+                )
                 .unwrap();
-            let removed = service.remove_external_runtime(ID, &consent.token);
-            eprintln!(
-                "5a-measure registration removal={:?} registration_left={} game_same={} outside_same={}",
-                removed.map(|_| ()).map_err(|e| e.message.clone()),
-                service
-                    .library
-                    .external_runtime_with_port(ID)
-                    .unwrap()
-                    .is_some(),
-                files(&working) == game_files,
-                files(&outside) == outside_files,
+            assert_eq!(spec.executable, record.executable, "{stage}");
+            assert_eq!(spec.working_directory, working, "{stage}");
+            assert_eq!(spec.install_root, working, "{stage}");
+            assert_eq!(spec.arguments, vec!["--help".to_owned()], "{stage}");
+            let outcome = service
+                .supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap();
+            assert!(outcome.successful, "{stage}");
+            assert!(
+                service.library.all_installs().unwrap().is_empty(),
+                "{stage}: never converted to a managed install"
             );
+            assert_eq!(read_row(&service), row, "{stage}: retained contract");
+            assert_eq!(files(&working), game_files, "{stage}: game folder");
+            assert_eq!(files(&outside), outside_files, "{stage}: outside folder");
         }
+        // Removal review still works with no current definition.
+        let removal = service.preview_external_removal(ID).unwrap();
+        let consent = service
+            .authorize_external_removal(ID, &removal.preview_sha256)
+            .unwrap();
+        service.remove_external_runtime(ID, &consent.token).unwrap();
+        assert!(
+            service
+                .library
+                .external_runtime_with_port(ID)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(files(&working), game_files);
+        assert_eq!(files(&outside), outside_files);
     }
 
     #[test]

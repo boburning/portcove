@@ -204,8 +204,9 @@ async fn native_linux_tar_xz_managed_lifecycle_preserves_declared_and_unclaimed_
 
 /// Design slice 5a (#9749): demotion replaces a managed definition with a
 /// generated registration route, or removes the definition. An installed
-/// managed copy keeps its retained contract; this records what launch,
-/// rollback, update, verification and removal do after the change.
+/// managed copy keeps launching and verifying from its retained contract and,
+/// while a definition is offered, keeps rolling back, checking for updates
+/// and offering removal. Without a definition those three are refused today.
 ///
 /// Fixture provenance: the library is created by the current Core public
 /// install and update API from inert local archives, not copied from an
@@ -273,17 +274,14 @@ async fn demotion_case(accepted_uploader: bool) {
     *provider.0.lock().unwrap() = accepted(second_release, accepted_uploader);
     let second = update(&service).await.unwrap();
     second_server.join().unwrap();
-    let control = service.supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {});
-    let control_rollback = service.rollback(PORT).map(|install| install.id == first.id);
-    let control_back = service
-        .rollback(PORT)
-        .map(|install| install.id == second.id);
-    eprintln!(
-        "5a-measure managed {case} control: launch={:?} rollback={:?} back={:?}",
-        control.map(|o| o.successful).map_err(|e| e.message),
-        control_rollback.map_err(|e| e.message),
-        control_back.map_err(|e| e.message),
+    assert!(
+        service
+            .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+            .unwrap()
+            .successful
     );
+    assert_eq!(service.rollback(PORT).unwrap().id, first.id);
+    assert_eq!(service.rollback(PORT).unwrap().id, second.id);
 
     let registration_catalog = Catalog::from_json(
         &serde_json::json!({"schema_version":1,"source_profiles":[],"ports":[{
@@ -313,6 +311,19 @@ async fn demotion_case(accepted_uploader: bool) {
         serde_json::to_value(installs).unwrap()
     };
     let installs = records(&service);
+    let not_found = |result: Result<()>, stage: &str, operation: &str| {
+        let error = result.unwrap_err();
+        assert_eq!(
+            error.code,
+            crate::ErrorCode::NotFound,
+            "{stage}: {operation}"
+        );
+        assert_eq!(
+            error.message,
+            format!("unknown port id: {PORT}"),
+            "{stage}: {operation}"
+        );
+    };
 
     let library_root = library.root().to_path_buf();
     for (stage, catalog) in [
@@ -330,74 +341,80 @@ async fn demotion_case(accepted_uploader: bool) {
             .unwrap();
         }
         service.replace_catalog_for_test(catalog.clone());
-        let status = service.status(PORT);
-        let actions = status.as_ref().ok().map(|status| {
-            status
-                .port_actions
-                .iter()
-                .map(|item| (item.action, item.availability, item.reason))
-                .collect::<Vec<_>>()
-        });
-        eprintln!(
-            "5a-measure managed {case} {stage}: active={:?} readiness={:?} actions={actions:?}",
-            status
-                .as_ref()
-                .ok()
-                .map(|s| s.active.as_ref().map(|r| r.version.clone())),
-            status
-                .as_ref()
-                .map(|s| s.readiness.clone())
-                .map_err(|e| e.message.clone()),
+        let status = service.status(PORT).unwrap();
+        assert_eq!(status.active.as_ref().unwrap().id, second.id, "{stage}");
+        assert!(status.external_runtime.is_none(), "{stage}");
+        assert!(status.readiness.unwrap().launchable, "{stage}");
+        // Launch and verification read only the retained contract.
+        assert!(
+            service
+                .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap()
+                .successful,
+            "{stage}"
         );
-        let launch = service.supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {});
-        let rollback = service.rollback(PORT).map(|install| install.version);
-        let back = if rollback.is_ok() {
-            Some(
-                service
-                    .rollback(PORT)
-                    .map(|install| install.version)
-                    .map_err(|e| e.message),
-            )
+        assert!(service.verify(PORT).unwrap().valid, "{stage}");
+        let has_definition = !std::ptr::eq(catalog, &without_definition);
+        if has_definition {
+            if accepted_uploader && std::ptr::eq(catalog, &registration_catalog) {
+                // 5a conflict: an accepted uploader is re-checked against the
+                // current definition (release/uploader_continuity.rs:304,
+                // `current.unwrap_or(retained)`), and a registration route lists
+                // no accepted uploaders, so rollback to the retained version is
+                // held. Stated reason: "the catalog may narrow the list after
+                // the build was staged, and never widens it".
+                let error = service.rollback(PORT).unwrap_err();
+                assert_eq!(error.code, crate::ErrorCode::Unsupported, "{stage}");
+                assert_eq!(
+                    error.details["reason"], "provider_uploader_not_continuous",
+                    "{stage}"
+                );
+            } else {
+                assert_eq!(service.rollback(PORT).unwrap().id, first.id, "{stage}");
+                assert_eq!(service.rollback(PORT).unwrap().id, second.id, "{stage}");
+            }
+            // No managed definition offers nothing and does not error; the
+            // managed definition has no newer release from the fixture provider.
+            assert!(
+                !service.check_update(PORT).await.unwrap().update_available,
+                "{stage}"
+            );
+            service.preview_removal(PORT).unwrap();
         } else {
-            None
-        };
-        let check = service.check_update(PORT).await;
-        let verify = service.verify(PORT);
-        let removal = service.preview_removal(PORT);
-        eprintln!(
-            "5a-measure managed {case} {stage}: launch={:?} rollback={:?} back={back:?} check={:?} verify={:?} removal_preview={:?} files_same={} records_same={}",
-            launch.map(|o| o.successful).map_err(|e| e.message),
-            rollback.map_err(|e| (e.code, e.message, e.details)),
-            check
-                .map(|c| c.update_available)
-                .map_err(|e| (e.code, e.message)),
-            verify
-                .map(|v| serde_json::to_value(v).unwrap())
-                .map_err(|e| e.message),
-            removal.as_ref().map(|_| ()).map_err(|e| e.message.clone()),
-            snapshot() == files,
-            records(&service) == installs,
-        );
+            // 5a conflict: rollback, update check and removal review each
+            // require the port in the current catalog (service.rs:5272
+            // `rollback`, with `rollback_target` at service.rs:5321 stating
+            // "a retained contract proves the target's identity, not a newly
+            // offered rollback route after its port has left the current
+            // catalog"; service.rs:3707 `check_update`; service.rs:5937
+            // `preview_removal`). Launch and verification keep working.
+            not_found(service.rollback(PORT).map(|_| ()), stage, "rollback");
+            not_found(
+                service.check_update(PORT).await.map(|_| ()),
+                stage,
+                "update check",
+            );
+            not_found(
+                service.preview_removal(PORT).map(|_| ()),
+                stage,
+                "removal review",
+            );
+        }
+        assert_eq!(snapshot(), files, "{stage}: game and outside files");
+        assert_eq!(records(&service), installs, "{stage}: install records");
     }
+    // Removal review works once a registration route is offered again.
     service.replace_catalog_for_test(registration_catalog);
-    let removal = service.preview_removal(PORT);
-    if let Ok(removal) = removal {
-        let consent = service
-            .authorize_removal(PORT, &removal.preview_sha256)
-            .unwrap();
-        let removed = service.remove(PORT, &consent.token);
-        eprintln!(
-            "5a-measure managed {case} removal after demotion: {:?} installs_left={} outside_same={}",
-            removed.map(|_| ()).map_err(|e| e.message),
-            service.library.all_installs().unwrap().len(),
-            crate::test_fixture::directory_file_snapshot(&outside) == files[2],
-        );
-    } else {
-        eprintln!(
-            "5a-measure managed {case} removal after demotion: preview {:?}",
-            removal.err().map(|e| e.message)
-        );
-    }
+    let removal = service.preview_removal(PORT).unwrap();
+    let consent = service
+        .authorize_removal(PORT, &removal.preview_sha256)
+        .unwrap();
+    service.remove(PORT, &consent.token).unwrap();
+    assert!(service.library.all_installs().unwrap().is_empty());
+    assert_eq!(
+        crate::test_fixture::directory_file_snapshot(&outside),
+        files[2]
+    );
 }
 
 fn service(library: Library, provider: Arc<Provider>) -> PortcoveService {

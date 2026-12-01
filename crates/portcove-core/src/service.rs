@@ -16622,12 +16622,11 @@ fn main() {
     }
 
     /// Design slice 5a (#9749): an accepted-package (prepared) registration
-    /// whose definition later becomes a managed `native-portable` route, and
-    /// then leaves the catalog. Records what readiness, the resolved launch
-    /// specification and the retained registration row do. Fixture only: the
-    /// registered program is inert bytes and is never started.
+    /// keeps launching from its retained contract after its definition becomes
+    /// a managed `native-portable` route, and after it leaves the catalog.
+    /// Fixture only: the registered program is inert bytes, never started.
     #[test]
-    fn prepared_registration_across_promotion_measurement() {
+    fn prepared_registration_keeps_its_retained_contract_across_promotion() {
         let (_temporary, mut service, record) = external_location_fixture();
         fs::write(record.path.join("player-save"), b"player data").unwrap();
         let row = |service: &PortcoveService| -> (String, String) {
@@ -16647,34 +16646,26 @@ fn main() {
             "asset_hints": {(serde_json::to_value(platform).unwrap().as_str().unwrap()): ["fixture"]}
         }))
         .unwrap();
-        let promoted = Catalog::from_json(&serde_json::to_string(&promoted).unwrap());
-        eprintln!(
-            "5a-measure prepared promoted catalog: {:?}",
-            promoted.as_ref().map(|_| ()).map_err(|e| e.message.clone())
-        );
+        let promoted = Catalog::from_json(&serde_json::to_string(&promoted).unwrap()).unwrap();
         let mut without = service.catalog().authoritative_document();
         without.ports.retain(|port| port.id != record.port_id);
         let without = Catalog::from_json(&serde_json::to_string(&without).unwrap()).unwrap();
-        let mut stages = vec![("demotion without a definition", without)];
-        if let Ok(promoted) = promoted {
-            stages.insert(0, ("promotion", promoted));
-        }
-        for (stage, catalog) in stages {
+        for (stage, catalog) in [
+            ("promotion", promoted),
+            ("demotion without a definition", without),
+        ] {
             service.replace_catalog_for_test(catalog);
-            let status = service.status(&record.port_id);
-            let spec = prepare_external_location_fixture_launch(&service, &record);
-            eprintln!(
-                "5a-measure prepared {stage}: readiness={:?} spec={:?} row_same={} save={:?}",
-                status
-                    .map(|s| s.readiness.map(|r| (r.launchable, r.blockers)))
-                    .map_err(|e| e.message),
-                spec.map(|spec| (
-                    spec.executable == record.executable,
-                    spec.install_root == record.path
-                ))
-                .map_err(|e| e.message),
-                row(&service) == before,
-                fs::read(record.path.join("player-save")).unwrap() == b"player data",
+            let readiness = service.status(&record.port_id).unwrap().readiness.unwrap();
+            assert!(readiness.launchable, "{stage}");
+            assert!(readiness.blockers.is_empty(), "{stage}");
+            let spec = prepare_external_location_fixture_launch(&service, &record).unwrap();
+            assert_eq!(spec.executable, record.executable, "{stage}");
+            assert_eq!(spec.install_root, record.path, "{stage}");
+            assert_eq!(row(&service), before, "{stage}");
+            assert_eq!(
+                fs::read(record.path.join("player-save")).unwrap(),
+                b"player data",
+                "{stage}"
             );
         }
     }

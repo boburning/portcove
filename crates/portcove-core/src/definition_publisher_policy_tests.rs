@@ -2977,7 +2977,7 @@ curated_adoption_recovery_cases! {
 // install recovery separately retains both withdrawal phase boundaries below.
 
 #[tokio::test]
-async fn curated_demotion_to_an_availability_policy_measurement() {
+async fn curated_demotion_to_an_availability_policy_keeps_the_admitted_managed_definition() {
     curated_retained_rollback_fixture("available", RetainedCuratedOperation::Demotion).await;
 }
 
@@ -3467,50 +3467,48 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
         library
             .apply_definition_launch_assessment(&accepted)
             .unwrap();
-        let measure = |stage: &str, service: &PortcoveService| {
-            let status = service.status(ID);
-            eprintln!(
-                "5a-measure curated {stage}: readiness={:?} launch_op={:?} actions={:?}",
-                status
-                    .as_ref()
-                    .map(|s| s
-                        .readiness
-                        .as_ref()
-                        .map(|r| (r.launchable, r.blockers.clone())))
-                    .map_err(|e| e.message.clone()),
-                status.as_ref().ok().and_then(|s| s
-                    .definition_operations
-                    .iter()
-                    .find(|item| item.operation == crate::DefinitionOperation::Launch)
-                    .map(|item| (item.eligibility.outcome, item.eligibility.reason))),
-                status.as_ref().ok().map(|s| s
-                    .port_actions
-                    .iter()
-                    .map(|item| (item.action, item.availability, item.reason))
-                    .collect::<Vec<_>>()),
+        let assert_launches = |stage: &str, service: &PortcoveService| {
+            let status = service.status(ID).unwrap();
+            assert!(status.readiness.unwrap().launchable, "{stage}");
+            let launch = status
+                .definition_operations
+                .iter()
+                .find(|item| item.operation == crate::DefinitionOperation::Launch)
+                .unwrap();
+            assert_eq!(
+                launch.eligibility.outcome,
+                crate::DefinitionEligibilityOutcome::Eligible,
+                "{stage}"
+            );
+            let rollback = status
+                .port_actions
+                .iter()
+                .find(|item| item.action == crate::PortAction::Rollback)
+                .unwrap();
+            assert_eq!(
+                rollback.availability,
+                crate::PortActionAvailability::Allowed,
+                "{stage}"
             );
             let release = probe_directory.path().join(format!("release-{stage}"));
-            let launch = service.supervise_launch(
-                ID,
-                None,
-                &[
-                    "--game".into(),
-                    "--owned-wait".into(),
-                    release.to_string_lossy().into_owned(),
-                ],
-                crate::LaunchStdio::Null,
-                |_| {
-                    fs::write(&release, b"released").unwrap();
-                },
-            );
-            eprintln!(
-                "5a-measure curated {stage}: launch={:?}",
-                launch
-                    .map(|o| o.successful)
-                    .map_err(|e| (e.code, e.message, e.details))
-            );
+            let outcome = service
+                .supervise_launch(
+                    ID,
+                    None,
+                    &[
+                        "--game".into(),
+                        "--owned-wait".into(),
+                        release.to_string_lossy().into_owned(),
+                    ],
+                    crate::LaunchStdio::Null,
+                    |_| {
+                        fs::write(&release, b"released").unwrap();
+                    },
+                )
+                .unwrap();
+            assert!(outcome.successful, "{stage}");
         };
-        measure(
+        assert_launches(
             "before demotion",
             &PortcoveService::new(library.clone()).unwrap(),
         );
@@ -3549,44 +3547,34 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
             .await;
         let candidate = acquire(&fixture, &root).await.unwrap();
         let admission = acquire_policy(&fixture, &root, ID).await.unwrap();
-        let applied = library.apply_definition_publisher_policy(&admission, Some(&candidate));
-        let assessed = library
-            .assess_definition_candidate(&candidate, "official", ID)
-            .map(|assessment| assessment.into_eligible());
-        let selected = match assessed {
-            Ok(Some(eligible)) => library
-                .select_definition_candidate_fixture(eligible)
-                .map(|_| "selected".to_owned())
-                .unwrap_or_else(|e| format!("select failed: {}", e.message)),
-            Ok(None) => "candidate not eligible".to_owned(),
-            Err(error) => format!("assessment failed: {}", error.message),
-        };
+        // Measured: a library that established scoped launch checks refuses an
+        // availability-only policy as a downgrade
+        // (definition_publisher_policy.rs:1460, "accepted launch checks cannot
+        // be downgraded"). The demoted definition is not selected, and the
+        // library keeps the managed definition and grant it already admitted.
+        let error = library
+            .apply_definition_publisher_policy(&admission, Some(&candidate))
+            .unwrap_err();
+        assert_eq!(error.message, "accepted launch checks cannot be downgraded");
+        assert!(
+            library
+                .assess_definition_candidate(&candidate, "official", ID)
+                .unwrap()
+                .into_eligible()
+                .is_none()
+        );
         let service = PortcoveService::new(library.clone()).unwrap();
-        eprintln!(
-            "5a-measure curated demotion: applied={:?} selection={selected} current_adapter={:?}",
-            applied.map_err(|e| e.message),
-            service.catalog().port(ID).map(|port| port.adapter),
+        assert_eq!(
+            service.catalog().port(ID).unwrap().adapter,
+            catalog.port(ID).unwrap().adapter
         );
-        measure("after demotion", &service);
-        let rollback = service.rollback(ID);
-        eprintln!(
-            "5a-measure curated after demotion: rollback={:?}",
-            rollback
-                .map(|install| install.version)
-                .map_err(|e| (e.code, e.message, e.details))
-        );
-        let check = service.check_update(ID).await;
-        eprintln!(
-            "5a-measure curated after demotion: check={:?} removal_preview={:?} installs={} user_same={}",
-            check
-                .map(|c| c.update_available)
-                .map_err(|e| (e.code, e.message)),
-            service
-                .preview_removal(ID)
-                .map(|_| ())
-                .map_err(|e| e.message),
-            count(&library, "installs"),
-            crate::library_transfer::reviewed_tree(&user).unwrap() == user_tree,
+        assert_launches("after demotion", &service);
+        assert_eq!(service.rollback(ID).unwrap().id, delivered[0].id);
+        service.preview_removal(ID).unwrap();
+        assert_eq!(count(&library, "installs"), 2);
+        assert_eq!(
+            crate::library_transfer::reviewed_tree(&user).unwrap(),
+            user_tree
         );
         return;
     }
@@ -8164,10 +8152,11 @@ async fn authenticated_forge_install_fixture(gitlab: bool) {
 
 /// Design slice 5a (#9749): demotion publishes the identity's next definition
 /// as a registration route under an availability-only policy instead of the
-/// managed grant. The installed copy keeps its exact retained identity, and
-/// its retained launch is assessed against the new admission.
+/// managed grant, for a library without established launch checks. The
+/// installed copy keeps its exact retained identity; this asserts how its
+/// retained launch is assessed against the new admission.
 #[tokio::test]
-async fn demotion_to_an_availability_policy_measures_retained_managed_launch() {
+async fn demotion_to_an_availability_policy_escalates_retained_managed_launch() {
     let (fixture, key, root, _directory, library, catalog, _scope) =
         managed_fixture_for(metadata_catalog()).await;
     let retained = catalog.definition_selection(ID).unwrap().clone();
@@ -8218,11 +8207,24 @@ async fn demotion_to_an_availability_policy_measures_retained_managed_launch() {
     library
         .apply_definition_publisher_policy(&admission, Some(&candidate))
         .unwrap();
+    // 5a conflict: without established launch checks the availability-only
+    // policy is admitted, and the retained managed identity can no longer
+    // launch. An admitted policy permits Launch only under a managed decision
+    // (definition_publisher_policy.rs:1938), and retained-launch continuity
+    // requires the same managed grant (`continues_retained_launch`).
     for operation in [
         DefinitionOperation::Launch,
         DefinitionOperation::Install,
         DefinitionOperation::Update,
     ] {
-        eprintln!("5a demotion {operation:?}: {:?}", assess(operation));
+        let eligibility = assess(operation);
+        assert_eq!(
+            (eligibility.outcome, eligibility.reason),
+            (
+                DefinitionEligibilityOutcome::Escalate,
+                DefinitionEligibilityReason::PublisherScopeRequired
+            ),
+            "{operation:?}"
+        );
     }
 }
