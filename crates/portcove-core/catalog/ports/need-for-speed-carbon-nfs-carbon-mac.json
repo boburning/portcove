@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "need-for-speed-carbon",
       "evidence_urls": ["https://github.com/vasist15-source/nfs-carbon-mac"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "need-for-speed-carbon-pc-v1-4",
+          "title": "Need for Speed: Carbon (PC v1.4)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/vasist15-source/nfs-carbon-mac/blob/c2f194b870f401158a2c785f6a2619b9750f998e/README.md#L80-L89"
+          ]
+        }
+      ]
     },
     "original_game_title": "Need for Speed: Carbon",
     "artwork": {

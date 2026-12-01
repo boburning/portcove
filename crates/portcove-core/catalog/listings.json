@@ -50466,7 +50466,32 @@
         "evidence_urls": [
           "https://github.com/skyjake/Doomsday-Engine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "doom-pc-registered",
+            "title": "Doom (PC registered edition)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L69-L79"
+            ]
+          },
+          {
+            "id": "doom-pc-shareware-v1-9",
+            "title": "Doom (PC shareware v1.9)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L82-L93"
+            ]
+          },
+          {
+            "id": "doom-pc-ultimate",
+            "title": "The Ultimate Doom (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L96-L107"
+            ]
+          }
+        ]
       },
       "original_game_title": "Doom",
       "mod_portals": [
@@ -70843,7 +70868,24 @@
         "evidence_urls": [
           "https://github.com/skyjake/Doomsday-Engine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "heretic-pc-registered-v1-2",
+            "title": "Heretic (PC registered v1.2)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L670-L680"
+            ]
+          },
+          {
+            "id": "heretic-pc-shareware-v1-2",
+            "title": "Heretic (PC shareware v1.2)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L682-L693"
+            ]
+          }
+        ]
       },
       "original_game_title": "Heretic",
       "artwork": {
@@ -71327,7 +71369,16 @@
         "evidence_urls": [
           "https://github.com/skyjake/Doomsday-Engine"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "hexen-pc-v1-1",
+            "title": "Hexen (PC v1.1)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L767-L778"
+            ]
+          }
+        ]
       },
       "original_game_title": "Hexen",
       "mod_portals": [
@@ -96933,7 +96984,16 @@
         "evidence_urls": [
           "https://github.com/vasist15-source/nfs-carbon-mac"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "need-for-speed-carbon-pc-v1-4",
+            "title": "Need for Speed: Carbon (PC v1.4)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/vasist15-source/nfs-carbon-mac/blob/c2f194b870f401158a2c785f6a2619b9750f998e/README.md#L80-L89"
+            ]
+          }
+        ]
       },
       "original_game_title": "Need for Speed: Carbon",
       "artwork": {
@@ -96960,7 +97020,16 @@
         "evidence_urls": [
           "https://github.com/VanarTechlab/High-Speed-4"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "need-for-speed-high-stakes-playstation-ntsc-u-slus-00826",
+            "title": "Need for Speed: High Stakes (PlayStation, NTSC-U, SLUS-00826)",
+            "system": "playstation",
+            "evidence_urls": [
+              "https://github.com/VanarTechlab/High-Speed-4/blob/90ee5d09431e65c7b7fd6862148611d63b923854/README.md#L56-L62"
+            ]
+          }
+        ]
       },
       "original_game_title": "Need for Speed: High Stakes",
       "platforms": [],
@@ -97507,7 +97576,7 @@
       "id": "need-for-speed-porsche-unleashed-opennfs",
       "project_url": "https://github.com/OpenNFS/OpenNFS",
       "name": "Need for Speed: Porsche Unleashed / OpenNFS (OpenNFS)",
-      "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+      "summary": "OpenNFS is researching the PC asset formats for Need for Speed: Porsche Unleashed. Upstream has yet to integrate a stable parser.",
       "issue_number": 6861,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -97516,7 +97585,16 @@
         "evidence_urls": [
           "https://github.com/OpenNFS/OpenNFS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "need-for-speed-porsche-unleashed-pc",
+            "title": "Need for Speed: Porsche Unleashed (PC game data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L14-L32"
+            ]
+          }
+        ]
       },
       "original_game_title": "Need for Speed: Porsche Unleashed",
       "artwork": {
@@ -97543,7 +97621,17 @@
         "evidence_urls": [
           "https://github.com/whoismept/OpenUG2"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "need-for-speed-underground-2-pc-retail",
+            "title": "Need for Speed: Underground 2 (retail PC game data)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/whoismept/OpenUG2/blob/a66dc198bca3629f616684093b8d0743f20bd6a6/docs/FORMATS.md#L1-L5",
+              "https://github.com/whoismept/OpenUG2/blob/a66dc198bca3629f616684093b8d0743f20bd6a6/docs/TEST_BUILDS.md#L19-L23"
+            ]
+          }
+        ]
       },
       "original_game_title": "Need for Speed: Underground 2",
       "artwork": {
@@ -146023,7 +146111,16 @@
         "evidence_urls": [
           "https://github.com/ItsDanik/ReNFS"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "the-need-for-speed-special-edition-dos-cd",
+            "title": "The Need for Speed: Special Edition (MS-DOS CD)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/ItsDanik/ReNFS/blob/7159bb974ffa1d466174e8edb512e78821cfe70d/README.md#L44-L56"
+            ]
+          }
+        ]
       },
       "original_game_title": "The Need for Speed: Special Edition",
       "platforms": [],
