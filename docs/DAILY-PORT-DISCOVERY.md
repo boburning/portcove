@@ -1298,26 +1298,32 @@ manifest or topic evidence. Neither fact is evidence alone.
 2. **A trusted port index that currently names the project.** The index is on
    the explicit `admissionPortIndexes` allowlist in
    `scripts/discovery-external-lists.mts`:
-   - Decomp Buddy's published catalog;
+   - Decomp Buddy's published catalog, for entries whose lineage names a
+     source other than its automated `finds` search;
    - luxtorpeda;
    - macsourceports;
    - portsdr;
    - recompendium;
    - recompsoftware.
 
-   The index's most recent complete read must still name the repository. Each
-   hint records the read that last named it for each list (`list_observed`).
-   An entry the list has since dropped no longer counts, although discovery
-   keeps it as a lead. The list must have been read completely, or answered
-   as unchanged, within 14 days of preparation. Hidden and takedown claims
-   refuse the index.
+   The list's hint must be bound to the repository's immutable ID, so a reused
+   path earns nothing. The index's most recent complete read must still name
+   the repository. Each hint records the read that last named it for each list
+   (`list_observed`). An entry the list has since dropped no longer counts,
+   although discovery keeps it as a lead. The list must have been read
+   completely, or answered as unchanged, within 14 days of preparation. Hidden
+   and takedown claims refuse the index. Hints retained before this rule have
+   no `list_observed`; the parser versions of the conditional lists changed so
+   their next read is complete and records it.
 
 **Indexes that never count:** Decomp Buddy's `waiting` list holds matching ROM
 decompilations with no desktop program, and its `finds` feed holds Android-only
 ports and clones from automated search. Also excluded are decomp.fun (matching
 decompilations), unbaked (mobile-only source releases), PortMaster and the
 distribution package trees (handheld and distribution builds), and Open Source
-Game Clones (games only inspired by others).
+Game Clones (games only inspired by others). Every other configured list,
+including RecompLauncher's catalog, the PS1 recompilation catalog and Flathub,
+is outside the allowlist too.
 
 A repository with the `source-port` topic whose desktop entry does not settle
 scope falls back to this rule. The first-party mod observer never uses it.
@@ -1341,6 +1347,12 @@ it read, and GitHub's live release metadata. Preparation re-reads the release
 and re-checks the index read age. It does not re-read the index lists. The
 replay repeats both checks, so a replay more than 14 days after the index reads
 admits nothing.
+
+The local `prepare-port --discovery-listings` command with
+`--discovery-automatic-scope true` accepts any handoff file, and the digest in
+it is computed by whoever wrote it. On that path the operator is the trust
+root. Only the scheduled run's own handoff and its replay receipt reach
+catalog admission.
 
 The ordinary reviewed route remains available for projects with other evidence.
 

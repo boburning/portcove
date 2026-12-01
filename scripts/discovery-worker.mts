@@ -928,6 +928,7 @@ export function scheduledListingPreview(
       const portIndexes = currentPortIndexes(
         leads.external,
         `https://github.com/${lead.repository.toLowerCase()}`,
+        lead.id,
         runStartedAt,
       );
       if (hint && release?.project_url === project)

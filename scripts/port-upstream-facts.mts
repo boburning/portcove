@@ -61,18 +61,19 @@ const desktopOnlyPackage = /\.(?:exe|msi|msix|dmg|appimage|deb|rpm|flatpak)$/iu;
 const desktopMarkers = new Set([
   ..."win windows win32 win64 w64 mingw mingw32 mingw64 msvc".split(" "),
   ..."linux linux32 linux64 appimage flatpak ubuntu debian fedora steamos".split(" "),
-  ..."mac macos macosx osx darwin".split(" "),
+  ..."mac mac64 macos macos64 macosx osx osx64 darwin".split(" "),
 ]);
-// Mobile, handheld, console, VR, browser and source-only markers. An asset
+// Mobile, handheld, console, VR, emulator-core, browser and source-only markers. An asset
 // carrying one is not a desktop download, whatever else its name says.
 const refusedMarkers = new Set([
   ..."android apk aab ios ipa iphone ipad tvos".split(" "),
   ..."switch nx nro nsp xci vita psvita vpk 3ds 3dsx cia nds dsi wii wiiu wup rpx".split(" "),
   ..."gamecube ngc dreamcast dc ps2 ps3 ps4 ps5 psp xbox".split(" "),
   ..."quest oculus vr openxr pico".split(" "),
-  ..."miyoo anbernic rg35xx rg35xxh rg353 rg353v rgb30 retroid trimui powkiddy".split(" "),
+  ..."miyoo anbernic rg35xx rg35xxh rg353 rg353v rgb30 rgb10 rg40xx rg405 r36s".split(" "),
+  ..."retroid trimui powkiddy odroid gameforce".split(" "),
   ..."portmaster knulli muos batocera rocknix arkos amberelec jelos onion".split(" "),
-  ..."wasm web html5 emscripten src source sources".split(" "),
+  ..."retroarch libretro wasm web html5 emscripten src".split(" "),
 ]);
 
 /** Whether a release asset name marks a Windows, Linux or macOS download. */

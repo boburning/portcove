@@ -105,7 +105,8 @@ export const externalLeadLists = [
     format: "decomp-buddy-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 7_696_992,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -175,7 +176,8 @@ export const externalLeadLists = [
     format: "recompendium-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 4165588,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -214,7 +216,8 @@ export const externalLeadLists = [
     format: "luxtorpeda-index",
     cap: 8 * 1024 * 1024,
     observed_bytes: 606_642,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -225,7 +228,8 @@ export const externalLeadLists = [
     format: "macsourceports-meta",
     cap: 4 * 1024 * 1024,
     observed_bytes: 114_851,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -417,6 +421,17 @@ export function admissionPortIndexUrl(id: string) {
     ? `https://github.com/${list.revision_repository}`
     : undefined;
 }
+/**
+ * Decomp Buddy's catalog copies most entries from its automated `finds` search,
+ * which never counts. A catalog claim counts only when its lineage also names
+ * another source.
+ */
+function attributedBeyondSearch(list: string, claims: readonly ExternalSourceEntry[]) {
+  if (list !== "decomp-buddy-catalog") return true;
+  return claims.some((claim) =>
+    (claim.origin ?? []).some((origin) => origin !== "decomp-buddy-finds"),
+  );
+}
 const refusedIndexStatus = new Set(["hidden", "takedown"]);
 /**
  * The allowlisted port indexes whose most recent complete read still names the
@@ -426,10 +441,19 @@ const refusedIndexStatus = new Set(["hidden", "takedown"]);
 export function currentPortIndexes(
   state: ExternalLeadState | undefined,
   key: string,
+  repositoryId: number,
   now: string,
 ): CurrentPortIndex[] {
   const hint = state?.hints[key];
-  if (!state || !hint || !clock(now)) return [];
+  // The hint must be bound to this repository ID: a reused path earns no credit.
+  if (
+    !state ||
+    !hint ||
+    !clock(now) ||
+    hint.resolution?.status !== "queued" ||
+    hint.resolution.id !== repositoryId
+  )
+    return [];
   const oldest = Date.parse(now) - admissionPortIndexMaxAgeDays * 86400000;
   return admissionPortIndexes.flatMap((list) => {
     const read = state.lists[list];
@@ -440,6 +464,7 @@ export function currentPortIndexes(
       Date.parse(observed) < Date.parse(read.completed_at) ||
       Date.parse(confirmed) < oldest ||
       Date.parse(confirmed) > Date.parse(now) ||
+      !attributedBeyondSearch(list, hint.source_entries?.[list] ?? []) ||
       (hint.source_entries?.[list] ?? []).some((claim) =>
         claim.status
           .split(",")
@@ -858,10 +883,7 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
       raw.list_observed !== undefined &&
       (!isRecord(raw.list_observed) ||
         Object.entries(raw.list_observed).some(
-          ([source, observed]) =>
-            !(raw.lists as string[]).includes(source) ||
-            !clock(observed) ||
-            Date.parse(String(observed)) > Date.parse(String(raw.last_observed_at)),
+          ([source, observed]) => !(raw.lists as string[]).includes(source) || !clock(observed),
         ))
     )
       throw new Error("Invalid retained external list observation");

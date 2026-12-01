@@ -1170,6 +1170,13 @@ void test("a port index counts only while its latest complete read names the rep
   const t2 = "2026-11-09T00:00:00.000Z";
   const known = "https://github.com/ports/known";
   const dropped = "https://github.com/ports/dropped";
+  // Hints count only once bound to the repository's immutable ID.
+  const bind = (value: ReturnType<typeof mergeExternalList>) => {
+    value.hints[known]!.resolution = { status: "queued", id: 1, checked_at: t0 };
+    if (value.hints[dropped])
+      value.hints[dropped].resolution = { status: "queued", id: 2, checked_at: t0 };
+    return value;
+  };
   let state = mergeExternalList(
     undefined,
     "portsdr",
@@ -1177,7 +1184,11 @@ void test("a port index counts only while its latest complete read names the rep
     t0,
     "portsdr.json",
   );
-  assert.deepEqual(currentPortIndexes(state, dropped, t0), [
+  // Unbound, or bound to another repository ID (a reused path), the hint earns nothing.
+  assert.deepEqual(currentPortIndexes(state, dropped, 2, t0), []);
+  state = bind(state);
+  assert.deepEqual(currentPortIndexes(state, dropped, 3, t0), []);
+  assert.deepEqual(currentPortIndexes(state, dropped, 2, t0), [
     { list: "portsdr", observed_at: t0, completed_at: t0, confirmed_at: t0 },
   ]);
   // The next complete read leaves `dropped` out: it is retained as a lead, not as scope evidence.
@@ -1189,7 +1200,7 @@ void test("a port index counts only while its latest complete read names the rep
     "portsdr.json",
   );
   assert.ok(state.hints[dropped]);
-  assert.deepEqual(currentPortIndexes(state, dropped, t1), []);
+  assert.deepEqual(currentPortIndexes(state, dropped, 2, t1), []);
   // Lists outside the allowlist never count, however current.
   state = mergeExternalList(
     state,
@@ -1198,34 +1209,51 @@ void test("a port index counts only while its latest complete read names the rep
     t1,
     "finds.json",
   );
-  assert.deepEqual(currentPortIndexes(state, dropped, t1), []);
+  assert.deepEqual(currentPortIndexes(state, dropped, 2, t1), []);
   // An unchanged answer keeps the read current and moves its confirmation.
   state = markExternalListUnchanged(state, "portsdr", t2, 0);
-  assert.deepEqual(currentPortIndexes(state, known, t2), [
+  assert.deepEqual(currentPortIndexes(state, known, 1, t2), [
     { list: "portsdr", observed_at: t1, completed_at: t1, confirmed_at: t2 },
   ]);
   // A list not confirmed within the admission age no longer counts.
-  assert.deepEqual(currentPortIndexes(state, known, "2026-11-30T00:00:00.000Z"), []);
-  // A hidden or takedown claim refuses the index.
-  const takedown = parseExternalList(
-    "decomp-buddy-catalog",
-    JSON.stringify({
-      schema: 1,
-      count: 1,
-      games: [{ id: "known", title: "Known", repoUrl: known, takedown: true }],
-    }),
-  );
-  const withdrawn = mergeExternalList(state, "decomp-buddy-catalog", takedown, t2, "catalog.json");
-  assert.deepEqual(
-    currentPortIndexes(withdrawn, known, t2).map(({ list }) => list),
-    ["portsdr"],
-  );
+  assert.deepEqual(currentPortIndexes(state, known, 1, "2026-11-30T00:00:00.000Z"), []);
+  // Decomp Buddy's catalog counts only for claims attributed beyond its finds search,
+  // and a hidden or takedown claim refuses the index.
+  const catalog = (game: Record<string, unknown>) =>
+    parseExternalList(
+      "decomp-buddy-catalog",
+      JSON.stringify({
+        schema: 1,
+        count: 1,
+        games: [{ id: "known", title: "Known", repoUrl: known, ...game }],
+      }),
+    );
+  const indexed = (game: Record<string, unknown>) =>
+    currentPortIndexes(
+      mergeExternalList(state, "decomp-buddy-catalog", catalog(game), t2, "catalog.json"),
+      known,
+      1,
+      t2,
+    ).map(({ list }) => list);
+  assert.deepEqual(indexed({ sources: ["finds"] }), ["portsdr"]);
+  assert.deepEqual(indexed({ sources: [] }), ["portsdr"]);
+  assert.deepEqual(indexed({ sources: ["finds", "portsdr"] }), ["decomp-buddy-catalog", "portsdr"]);
+  assert.deepEqual(indexed({ sources: ["portsdr"], takedown: true }), ["portsdr"]);
   // Retained per-list observations must name a list of the hint.
   const raw = JSON.parse(JSON.stringify(state)) as {
     hints: Record<string, Record<string, unknown>>;
   };
   raw.hints[known]!.list_observed = { osgc: t1 };
   assert.throws(() => parseExternalLeadState(raw), /list observation/u);
+  // Lists merged out of clock order still load: the store must never refuse its own writes.
+  const skewed = mergeExternalList(
+    mergeExternalList(undefined, "luxtorpeda", parsePortsdrPage(portsdr([known])), t1, "a"),
+    "portsdr",
+    parsePortsdrPage(portsdr([known])),
+    t0,
+    "b",
+  );
+  assert.ok(parseExternalLeadState(JSON.parse(JSON.stringify(skewed))));
 });
 void test("hint resolution binds only the listed path's primary ID with per-hint retry clocks", () => {
   let state = retainLeadResults(

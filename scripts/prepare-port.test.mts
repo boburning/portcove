@@ -4723,6 +4723,8 @@ void test("a desktop release asset names Windows, Linux or macOS and no other ha
     "game_1.2_amd64.deb",
     "game-x86_64-pc-windows-msvc.zip",
     "Game-osx.zip",
+    "game-osx64.zip",
+    "game-source-port-win64.zip",
   ])
     assert.equal(desktopReleaseAsset(name), true, name);
   for (const name of [
@@ -4742,6 +4744,9 @@ void test("a desktop release asset names Windows, Linux or macOS and no other ha
     "game-web.zip",
     "game-windows-src.zip",
     "game-source.tar.gz",
+    "game-linux-aarch64-r36s.zip",
+    "game-retroarch-core-linux.zip",
+    "libretro-game-linux-x64.so.zip",
     "game.zip",
     "game-windows.zip.sha256",
     "game-linux.txt",
