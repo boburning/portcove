@@ -757,9 +757,22 @@ mod tests {
                 importing(X64, &["vcruntime140.dll", "d3dx9_43.dll"]),
             ),
             ("Game/vcruntime140.dll", library(X64, &[])),
-            ("d3dx9_43.dll", library(X64, &[])),
+            ("Game/D3DX9_43.dll", library(X64, &[])),
         ]);
         assert_eq!(players[0].runtime_requirements, complete(Vec::new()));
+        // A copy in a folder a launch may use as its working directory is
+        // found by Windows but not read, so the result is partial, not "none".
+        let players = requirements_of(&[
+            ("Game/Game.exe", importing(X64, &["d3dx9_43.dll"])),
+            ("d3dx9_43.dll", library(X64, &[])),
+        ]);
+        assert_eq!(
+            players[0].runtime_requirements,
+            Some(crate::PackageRuntimeRequirements {
+                inspection: crate::RuntimeInspection::Partial,
+                requirements: Vec::new(),
+            })
+        );
     }
 
     #[test]
