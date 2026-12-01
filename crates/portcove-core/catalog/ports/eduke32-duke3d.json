@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "eduke32-duke3d",
+    "name": "Duke Nukem 3D / EDuke32",
+    "original_game_title": "Duke Nukem 3D",
+    "original_game": {
+      "format_version": 1,
+      "id": "duke-nukem-3d",
+      "evidence_urls": [
+        "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/duke3d"
+      ],
+      "source_editions": [
+        {
+          "id": "duke-nukem-3d-pc",
+          "title": "Duke Nukem 3D (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/duke3d"
+          ]
+        }
+      ]
+    },
+    "summary": "EDuke32 runs Duke Nukem 3D with the original game files. The shared upstream also contains the separate VoidSW engine.",
+    "project_url": "https://voidpoint.io/terminx/eduke32",
+    "issue_number": 6770,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://wiki.eduke32.com/wiki/Installation_and_configuration",
+    "release_url": "https://dukeworld.com/eduke32/synthesis/20261126-10673-0baaeaab4/",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact archive and its EDuke32 executable before Portcove offers this download.",
+        "tracking_issue": 6770,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "eduke32-duke3d",
+    "origin": {
+      "project_url": "https://voidpoint.io/terminx/eduke32",
+      "repository": {
+        "host": "voidpoint.io",
+        "id": "1"
+      }
+    },
+    "decisions": []
+  }
+}
