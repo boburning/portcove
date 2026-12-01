@@ -1304,7 +1304,8 @@ nothing private and publishes nothing:
    `PORTCOVE_REHEARSAL_MANIFEST_DIR` (the encoder output):
 
    ```bash
-   cargo test -p portcove-cli --features qualification-fixtures --test machine_contract listing_manifest_activation_rehearsal -- --ignored
+   PORTCOVE_REHEARSAL_COMPACT=compact.json PORTCOVE_REHEARSAL_MANIFEST_DIR=out \
+     cargo test -p portcove-cli --features qualification-fixtures --test machine_contract listing_manifest_activation_rehearsal -- --ignored
    ```
 
    A fixture-signed repository serves the compact body over loopback, then the

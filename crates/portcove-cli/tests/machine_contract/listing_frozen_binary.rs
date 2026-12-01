@@ -235,6 +235,16 @@ fn listing_manifest_activation_rehearsal_over_a_live_compact_body() {
     let rows = status["listing_count"].as_u64().unwrap();
     assert!(rows > 0);
     let through_compact = export(&library, &root);
+    // The export is the live directory, not a compiled-baseline fallback: it
+    // carries the live listing format (the encoder's manifest states it) and
+    // every adopted row.
+    let live_format =
+        serde_json::from_slice::<serde_json::Value>(&manifest).unwrap()["listing_format"].clone();
+    assert_eq!(through_compact["format_version"], live_format);
+    assert_eq!(
+        through_compact["listings"].as_array().map(Vec::len),
+        Some(rows as usize)
+    );
     assert!(origin.take_object_requests().is_empty());
 
     runtime

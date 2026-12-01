@@ -565,7 +565,8 @@
       "reason": "explicit acceptance: listing manifest activation rehearsal over a live compact body; see docs/SIGNED-CATALOG.md",
       "package": "portcove-cli",
       "platforms": ["linux", "darwin", "win32"],
-      "category": "explicit-acceptance"
+      "category": "explicit-acceptance",
+      "requires_qualification_fixtures": true
     }
   ]
 }
