@@ -525,6 +525,8 @@ fn publication_inspects_a_manifest_only_beside_and_above_compact() {
                 .unwrap();
         let mut document: Value = serde_json::from_slice(&decoded).unwrap();
         document["withdrawn_ids"] = json!(["withdrawn-row"]);
+        // Above legacy's revision, so only the manifest rule decides.
+        document["revision"] = json!(2);
         let bytes = serde_json::to_vec(&document).unwrap();
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
         encoder.write_all(&bytes).unwrap();
@@ -542,7 +544,25 @@ fn publication_inspects_a_manifest_only_beside_and_above_compact() {
             withdrawn_compact,
         )
         .unwrap();
-    files.insert(MANIFEST_TARGET.into(), staged.clone());
+    let above = |withdrawn: &[String]| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: 3,
+                listing_format: format,
+                issued_at: 1,
+                withdrawn_ids: withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    // Control: a manifest that keeps the compact withdrawal is accepted.
+    files.insert(MANIFEST_TARGET.into(), above(&["withdrawn-row".to_owned()]));
+    inspect_definition_publication_bytes(&files).unwrap();
+    // The same manifest without it is refused by the withdrawal rule alone.
+    files.insert(MANIFEST_TARGET.into(), above(&[]));
     assert!(inspect_definition_publication_bytes(&files).is_err());
     files.insert(portcove_listing_carrier::COMPACT_TARGET.into(), compact);
     // Never without compact.
