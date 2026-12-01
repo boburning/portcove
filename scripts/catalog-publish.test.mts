@@ -263,6 +263,9 @@ void test("public browsing stays inside whole-tree concurrency identity but outs
   assert.notEqual(treeDigest(prior), before);
 });
 
+// Windows System32 bash.exe launches WSL instead of the Git checkout shell.
+const workflowBash = process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "bash";
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const workflows = path.join(root, ".github", "workflows");
 
@@ -1497,7 +1500,7 @@ void test("a stopped listing publication, pending activation or capacity guard f
       const summary = path.join(scratch, "summary.md");
       rmSync(summary, { force: true });
       try {
-        const stdout = execFileSync("bash", ["-c", steps[stop]!.run!], {
+        const stdout = execFileSync(workflowBash, ["-c", steps[stop]!.run!], {
           env: { ...process.env, RUNNER_TEMP: scratch, GITHUB_STEP_SUMMARY: summary },
           encoding: "utf8",
         });
@@ -5305,7 +5308,7 @@ void test("the scheduled game media receipt honours the shared due-identity boun
   assert.throws(() => readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit + 1)));
 });
 
-void test("a selected source older than the Pages helpers publishes gh-pages as before, or stops before signing (source skew)", () => {
+void test("a selected source older than the Pages helpers publishes gh-pages as before, or stops before signing (source skew)", (t) => {
   // Run 46287980969: this workflow ran from main's head, but the selected
   // CI-green source predated #9551, so publish failed with MODULE_NOT_FOUND
   // after signing. Before the switch such a source publishes exactly as
@@ -5318,10 +5321,10 @@ void test("a selected source older than the Pages helpers publishes gh-pages as 
   const build = steps.findIndex(({ name }) => name === "Build the catalog tools");
   assert.ok(build > steps.indexOf(guard));
   const run = (cwd: string, site: Record<string, string>) => {
-    const output = path.join(mkdtempSync(path.join(os.tmpdir(), "guard-out-")), "out");
+    const output = path.join(temp(t), "out");
     writeFileSync(output, "");
     try {
-      const stdout = execFileSync("bash", ["-e", "-c", guard.run!], {
+      const stdout = execFileSync(workflowBash, ["-e", "-c", guard.run!], {
         cwd,
         env: {
           ...process.env,
