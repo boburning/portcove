@@ -558,6 +558,15 @@
       "parents": [
         "windows_real_child_overrides_inherited_temp_and_writes_inside_unicode_working_directory"
       ]
+    },
+    {
+      "source": "crates/portcove-cli/tests/machine_contract/listing_frozen_binary.rs",
+      "test": "listing_manifest_activation_rehearsal_over_a_live_compact_body",
+      "reason": "explicit acceptance: listing manifest activation rehearsal over a live compact body; see docs/SIGNED-CATALOG.md",
+      "package": "portcove-cli",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance",
+      "requires_qualification_fixtures": true
     }
   ]
 }
