@@ -17,7 +17,7 @@
           "title": "Torchlight (PC)",
           "system": "pc",
           "evidence_urls": [
-            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
           ]
         },
         {
@@ -25,7 +25,7 @@
           "title": "Torchlight (Xbox Live Arcade, Xbox 360)",
           "system": "xbox-360",
           "evidence_urls": [
-            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
           ]
         }
       ]

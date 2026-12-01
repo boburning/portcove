@@ -33919,7 +33919,7 @@
       "id": "castlevania-64-cv64-recomp",
       "project_url": "https://github.com/spacefarergames/CV64-Recomp",
       "name": "Castlevania 64 / CV64 Recomp (spacefarergames)",
-      "summary": "Static Recomp and Remaster of Castlevania 64",
+      "summary": "Static recompilation and remaster of Castlevania 64. Upstream says the remaster uses no ROM or original assets.",
       "issue_number": 6933,
       "listed_at": "2026-11-24",
       "original_game": {
@@ -33934,7 +33934,9 @@
             "title": "Castlevania 64 (Nintendo 64)",
             "system": "nintendo-64",
             "evidence_urls": [
-              "https://github.com/spacefarergames/CV64-Recomp/blob/7cd38d720fb1ec395c2da0ad1fb6291cad3f1f9a/README.md#L25-L37"
+              "https://github.com/spacefarergames/CV64-Recomp/blob/7cd38d720fb1ec395c2da0ad1fb6291cad3f1f9a/README.md#L1-L8",
+              "https://github.com/spacefarergames/CV64-Recomp/blob/7cd38d720fb1ec395c2da0ad1fb6291cad3f1f9a/README.md#L25-L37",
+              "https://www.konami.com/games/castlevania/us/en-us/page/history_1999_n64"
             ]
           }
         ]
@@ -150941,7 +150943,7 @@
             "title": "Torchlight (PC)",
             "system": "pc",
             "evidence_urls": [
-              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
             ]
           },
           {
@@ -150949,7 +150951,7 @@
             "title": "Torchlight (Xbox Live Arcade, Xbox 360)",
             "system": "xbox-360",
             "evidence_urls": [
-              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
             ]
           }
         ]
