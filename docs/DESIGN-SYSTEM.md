@@ -1226,6 +1226,11 @@ dialog keeps its own (#5058 S3, S4). Retain ambiguous/unsupported and
 unknown evidence in existing review treatments. Detail/setup completion uses the
 shared primary/recovery and focus contracts. Save drafts during normal navigation;
 opening another destination must not imply cancellation or task completion.
+Viewing another option of the same game remounts the page's game-settings and
+mod editors, so Other options for this game holds that switch, and the switch
+from a preferred-option choice, while either has unsaved changes. A warning names
+the count and why. Held View actions stay focusable and refer to that warning;
+the current option's View action stays available (#9742).
 
 ### Discover artwork and identity
 

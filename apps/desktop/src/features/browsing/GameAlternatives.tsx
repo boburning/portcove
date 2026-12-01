@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Trans } from "react-i18next";
 import { useAppTranslation } from "../../localization";
 import { Button } from "../../components/ui/button";
+import { useDetailPendingChanges } from "../../components/detail-pending-changes";
 import { gameProjectLabel } from "../../port-identity";
 import { platformLabel } from "../../view-model";
 import type { PortStatus } from "../../types";
@@ -87,6 +88,10 @@ export function ImplementationFacts({
   );
 }
 
+// Held options stay focusable so their explanation is reachable by keyboard.
+const heldStyle =
+  "aria-disabled:pointer-events-none aria-disabled:border-pc-border aria-disabled:bg-pc-surface-muted aria-disabled:text-pc-muted-foreground aria-disabled:opacity-70 aria-disabled:shadow-none";
+
 /** Focused detail-shell control; every alternative retains its own setup and action owner. */
 export function GameAlternatives({
   port,
@@ -103,6 +108,14 @@ export function GameAlternatives({
 }) {
   const { t } = useAppTranslation("browsing");
   const root = useRef<HTMLDetailsElement>(null);
+  // Viewing another port remounts this page's editors and would discard their changes.
+  const pendingChanges = useDetailPendingChanges();
+  const pendingNotice = useId();
+  // A preferred-option commit settles later; read the pending count at that time.
+  const latestPending = useRef(pendingChanges);
+  useLayoutEffect(() => {
+    latestPending.current = pendingChanges;
+  }, [pendingChanges]);
   const binding = JSON.stringify([port.id, ports.map((entry) => entry.id)]);
   const current = useRef<string | undefined>(binding);
   useLayoutEffect(() => {
@@ -118,6 +131,11 @@ export function GameAlternatives({
         {t("alternatives.heading", { total: ports.length })}
       </summary>
       <p className="mb-2 text-xs text-pc-muted-foreground">{t("alternatives.independence")}</p>
+      {pendingChanges > 0 && (
+        <p id={pendingNotice} className="mb-2 text-xs text-pc-warning-foreground">
+          {t("alternatives.pendingChanges", { count: pendingChanges })}
+        </p>
+      )}
       <div className="grid gap-3">
         {ports.map((candidate) => (
           <div key={candidate.id} className="grid gap-2 rounded-pc-md border border-pc-border p-3">
@@ -138,7 +156,11 @@ export function GameAlternatives({
               port={candidate}
               organization={organization}
               onSelected={(trigger) => {
-                if (current.current === binding && ownsChoiceFocus(trigger, root.current))
+                if (
+                  !latestPending.current &&
+                  current.current === binding &&
+                  ownsChoiceFocus(trigger, root.current)
+                )
                   onSelect(candidate.id, `detail:alternative:${candidate.id}`);
               }}
             />
@@ -147,6 +169,12 @@ export function GameAlternatives({
               size="sm"
               data-focusable
               data-detail-origin={`detail:alternative:${candidate.id}`}
+              disabled={pendingChanges > 0 && candidate.id !== port.id}
+              focusableWhenDisabled
+              className={heldStyle}
+              aria-describedby={
+                pendingChanges > 0 && candidate.id !== port.id ? pendingNotice : undefined
+              }
               onClick={() => onSelect(candidate.id, `detail:alternative:${candidate.id}`)}
             >
               <Trans
