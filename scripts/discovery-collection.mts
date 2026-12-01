@@ -478,10 +478,13 @@ async function collectExternalInventory(
   return true;
 }
 
-/** Requests held back for a complete read of open issues: 100 per page. */
-const issuePageReserve = 80;
+/**
+ * Requests held back before a complete read of open issues, 50 per page. An
+ * admission estimate only: the read itself is bounded by the list's byte cap.
+ */
+const issuePageReserve = 100;
 /** Issue body lines the `[Port]` issue parser reads; nothing else is kept. */
-const issueEvidenceLine = /^(?:<!--\s*portcove-[a-z-]+:.*-->|GitHub repository ID: .*)$/u;
+const issueEvidenceLine = /^<!--\s*portcove-[a-z-]+:.*-->$|GitHub repository ID:/iu;
 /**
  * Reads every open issue of one repository through the GitHub API, page by
  * page. A read that does not reach the last page throws, so a partial read
@@ -489,8 +492,11 @@ const issueEvidenceLine = /^(?:<!--\s*portcove-[a-z-]+:.*-->|GitHub repository I
  */
 async function readOpenIssues(host: DiscoveryCollectionHost, repository: string, cap: number) {
   const issues = new Map<number, Record<string, unknown>>();
+  // What the budget charged for the read: the size that admits the next one.
+  const charged = () => host.budget.usage.bytes + host.budget.usage.accounting_bytes;
+  const before = charged();
   let bytes = 0;
-  for (let page = 1; page <= issuePageReserve; page++) {
+  for (let page = 1; ; page++) {
     const response = await host.source.sdk.request({
       method: "GET",
       url: `https://api.github.com/repos/${repository}/issues`,
@@ -498,7 +504,8 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
       state: "open",
       sort: "created",
       direction: "asc",
-      per_page: 100,
+      // Fifty keeps each page well inside the client's per-response limit.
+      per_page: 50,
       page,
     });
     const rows: unknown = response.data;
@@ -522,10 +529,12 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
           .join("\n"),
       });
     }
-    if (rows.length < 100)
-      return [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number));
+    if (rows.length < 50)
+      return {
+        issues: [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number)),
+        bytes: Math.max(bytes, charged() - before),
+      };
   }
-  throw new Error("Open issues exceed the page reserve");
 }
 export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
   if (host.externalCollectionAttempted) return host.leadSummary().external;
@@ -587,12 +596,15 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
         // append instead of shifting earlier pages. Only the fields the parser
         // judges are kept; the complete read replaces the retained one.
         sourceUrl = `https://api.github.com/repos/${list.issue_repository}/issues?state=open&sort=created&direction=asc`;
-        responseText = JSON.stringify({
-          issues: await readOpenIssues(host, list.issue_repository, list.cap),
-        });
+        const issues = await readOpenIssues(host, list.issue_repository, list.cap);
+        responseText = JSON.stringify({ issues: issues.issues });
         host.save(name, { url: sourceUrl, text: responseText });
-        parsed = parseExternalList(list.id, responseText);
-        read = { bytes: Buffer.byteLength(responseText) };
+        // An issue whose upstream is already listed needs no hint.
+        const covered = host.externalCovered();
+        const all = parseExternalList(list.id, responseText);
+        parsed = { ...all, entries: all.entries.filter(({ key }) => !covered.has(key)) };
+        // The transferred bytes, which admit the next read.
+        read = { bytes: issues.bytes };
       } else if ("revision_directory" in list) {
         // A directory of files at one exact revision. The repository identity is
         // pinned on the first complete read and must match on every later read.

@@ -1,4 +1,5 @@
 import { isRecord } from "./runtime-values.mts";
+import { portRepositoryIds } from "./roadmap-issue.mts";
 import {
   bounded,
   externalLocation,
@@ -436,17 +437,16 @@ export function parsePortIssues(textValue: string): ParsedExternalList {
     const upstreams = [...issue.body.matchAll(/<!--\s*portcove-upstream:\s*([^\s>]+)\s*-->/gu)].map(
       (match) => match[1]!,
     );
-    const stated = [...issue.body.matchAll(/^GitHub repository ID: ([1-9][0-9]{0,15})$/gmu)].map(
-      (match) => Number(match[1]),
-    );
+    // The same reading hosted intake's identity guard uses, inline IDs included.
+    const stated = portRepositoryIds(issue.body);
     const location = upstreams.length === 1 ? externalLocation(upstreams[0]!) : null;
     if (
       !trusted ||
       new Set(upstreams).size !== 1 ||
       location?.host !== "github" ||
       location.url !== upstreams[0] ||
-      new Set(stated).size > 1 ||
-      !stated.every(Number.isSafeInteger)
+      stated.length > 1 ||
+      !stated.every((id) => Number.isSafeInteger(id) && id > 0)
     ) {
       excluded++;
       continue;

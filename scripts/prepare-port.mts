@@ -96,6 +96,7 @@ import {
   admissionPortIndexMaxAgeDays,
   admissionPortIndexes,
   admissionPortIndexUrl,
+  portIssueRepository,
 } from "./discovery-external-lists.mts";
 import { reconcileDiscoverySnapshot } from "./discovery-reconciliation.mts";
 import type { CanonicalDiscoveryIdentity } from "./discovery-reconciliation.mts";
@@ -1577,7 +1578,9 @@ function discoveryEvidenceUrls(
     ? scope.port_indexes.flatMap((id: unknown) => {
         // Portcove's own index is cited by the open issues that name the project.
         if (id === "portcove-port-issues" && portIssues.length)
-          return portIssues.map((issue) => `https://github.com/boburning/portcove/issues/${issue}`);
+          return portIssues.map(
+            (issue) => `https://github.com/${portIssueRepository}/issues/${issue}`,
+          );
         const url = typeof id === "string" ? admissionPortIndexUrl(id) : undefined;
         return url ? [url] : [];
       })

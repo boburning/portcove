@@ -282,7 +282,8 @@ export const externalLeadLists = [
     id: "portcove-port-issues",
     format: "portcove-port-issues",
     cap: 64 * 1024 * 1024,
-    observed_bytes: 14 * 1024 * 1024,
+    // Measured on 2026-12-01: about 25 to 35 MB transferred for about 4,000 open issues.
+    observed_bytes: 36 * 1024 * 1024,
     parser: 1,
     refresh_days: 1,
     issue_repository: "boburning/portcove",
@@ -1419,6 +1420,9 @@ function mergeEntries(
   const list = externalLeadLists.find((candidate) => candidate.id === id);
   // An evidence-only source adds claims to known hints and never creates one.
   const enrichOnly = Boolean(list && "enrich_only" in list && list.enrich_only);
+  // Portcove's issue index describes only its latest read: a closed issue's claim
+  // must not stay cited or checked, so its claims replace rather than accumulate.
+  const replaceClaims = Boolean(list && "issue_repository" in list);
   for (const entry of entries) {
     const old = next.hints[entry.key];
     if (!old && enrichOnly) continue;
@@ -1426,7 +1430,10 @@ function mergeEntries(
     const retained = entry.source_entries
       ? [
           ...new Map(
-            [...(previous ?? []), ...entry.source_entries].map((row) => [row.id, row]),
+            [...(replaceClaims ? [] : (previous ?? [])), ...entry.source_entries].map((row) => [
+              row.id,
+              row,
+            ]),
           ).values(),
         ].sort((a, b) => a.id.localeCompare(b.id))
       : undefined;

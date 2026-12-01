@@ -485,18 +485,30 @@ void test("Portcove port issues count only trusted authors naming one GitHub ups
           "GitHub repository ID: 1",
           "GitHub repository ID: 2",
         ]),
+        // Intake usually states the ID inline in prose.
+        portIssue(9, "https://github.com/ports/inline", {}, [
+          "Exact implementation: **Inline**. GitHub repository ID: 909.",
+        ]),
       ],
     }),
   );
   assert.deepEqual(
     parsed.entries.map(({ key }) => key),
-    ["https://github.com/ports/intake-filed", "https://github.com/ports/owner-filed"],
+    [
+      "https://github.com/ports/inline",
+      "https://github.com/ports/intake-filed",
+      "https://github.com/ports/owner-filed",
+    ],
   );
   assert.equal(parsed.excluded, 5);
   const owner = parsed.entries.find(({ key }) => key.endsWith("/owner-filed"))!;
   assert.equal(owner.title, "Game 1");
   assert.equal(owner.source_entries?.[0]?.id, "issue-1");
   assert.equal(owner.source_entries?.[0]?.repository_id, 101);
+  assert.equal(
+    parsed.entries.find(({ key }) => key.endsWith("/inline"))?.source_entries?.[0]?.repository_id,
+    909,
+  );
   assert.throws(
     () => parsePortIssues(JSON.stringify({ issues: [portIssue(1, "x"), portIssue(1, "y")] })),
     /repeated/u,
@@ -539,6 +551,29 @@ void test("an open Port issue is a current port index only for the repository it
     ),
     [],
   );
+  // The index describes only its latest read: a closed duplicate issue is neither
+  // cited nor checked once a later read leaves it out.
+  const both = bind(
+    read([
+      portIssue(12, key, {}, ["GitHub repository ID: 7"]),
+      portIssue(14, key, {}, ["GitHub repository ID: 8"]),
+    ]),
+    7,
+  );
+  assert.deepEqual(currentPortIndexes(both, key, 7, now), []);
+  const later = mergeExternalList(
+    both,
+    "portcove-port-issues",
+    parsePortIssues(
+      JSON.stringify({ issues: [portIssue(12, key, {}, ["GitHub repository ID: 7"])] }),
+    ),
+    "2026-11-24T17:00:00.000Z",
+    "issues.json",
+  );
+  assert.deepEqual(
+    currentPortIndexes(later, key, 7, "2026-11-24T17:00:00.000Z").map(({ issues }) => issues),
+    [[12]],
+  );
   // Without a stated ID the immutable binding alone applies.
   assert.equal(currentPortIndexes(bind(read([portIssue(13, key)]), 7), key, 7, now).length, 1);
 });
@@ -563,7 +598,8 @@ void test("scheduled collection reads every open issue page before replacing the
         .map((id) => [id, { attempted_at: now, outcome: "partial" as const }]),
     ),
   };
-  const budget = new DiscoveryBudget("ordinary");
+  // The scheduled worker's profile: an ordinary session cannot admit this read.
+  const budget = new DiscoveryBudget("hosted");
   Object.assign(session, {
     stateDir: root,
     runDir: root,
@@ -581,6 +617,8 @@ void test("scheduled collection reads every open issue page before replacing the
     researchedLeads: new Set<number>(),
   });
   session.knownLeadUrls = () => new Set<string>();
+  // An issue whose upstream is already listed creates no hint.
+  session.externalCovered = () => new Set(["https://github.com/ports/listed"]);
   const raw = (number: number, upstream: string, extra: Record<string, unknown> = {}) => ({
     number,
     title: `[Port] Game ${number}`,
@@ -598,7 +636,7 @@ void test("scheduled collection reads every open issue page before replacing the
   first[1] = { ...raw(2, "https://github.com/ports/pr"), pull_request: {} };
   const pages: Record<number, unknown[]> = {
     1: first,
-    2: [raw(101, "https://github.com/ports/last")],
+    2: [raw(101, "https://github.com/ports/last"), raw(102, "https://github.com/ports/listed")],
   };
   let failSecondPage = true;
   const requests: Record<string, unknown>[] = [];
@@ -644,7 +682,7 @@ void test("scheduled collection reads every open issue page before replacing the
   await session.collectExternalLists();
   const lists: Record<string, { entries: number } | undefined> = session.leads.external!.lists;
   const clock = lists["portcove-port-issues"];
-  assert.ok(clock);
+  assert.ok(clock, JSON.stringify(session.journal.notes));
   assert.equal(clock.entries, 2);
   assert.deepEqual(Object.keys(session.leads.external!.hints).sort(), [
     "https://github.com/ports/first",

@@ -560,26 +560,39 @@ successful clock; an expired entry is not evidence of project deletion.
 ### Curated list leads
 
 **Portcove `[Port]` issues.** The `portcove-port-issues` list reads every open
-issue of this repository through the GitHub API each day, 100 per page, oldest
-first. A read that does not reach the last page keeps the previous one. Only
-the marker lines and `GitHub repository ID:` lines of each body are kept. An
-issue counts only when all of these hold:
+issue of this repository through the GitHub API each day, 50 per page, oldest
+first. The read is bounded by the list's byte cap, not a page count. A read that
+does not reach the last page keeps the previous one. Only the marker lines, and
+lines that state a `GitHub repository ID:`, are kept from each body.
+
+An issue counts only when all of these hold:
 
 - its title starts with `[Port]`;
 - the repository owner or this repository's own Actions bot filed it, because
   anyone can open an issue;
 - it names exactly one GitHub upstream in its `portcove-upstream` marker;
-- it states at most one repository ID.
+- it states at most one repository ID, inline or on its own line, read as the
+  hosted intake identity guard reads it.
+
+An issue whose upstream is already listed creates no hint. The list's claims
+describe only its latest read, so a closed issue is neither cited nor checked
+afterwards. The read costs about 80 requests and 25 to 35 MB, so it runs on the
+scheduled worker's budget. An interactive session defers it.
+
+**Known limit.** Pages are numbered. If an issue closes during the read, the
+next issue may be missed for that day. It then counts again at the next read,
+so the miss only delays admission.
 
 A counted issue becomes a hint like any list entry. Discovery resolves it to a
-lead and samples the lead's releases each run. So an issue whose upstream has
-no desktop build yet is revisited automatically, and it is nominated for
-admission once a desktop release appears. As an admission index, the issue must
-still be open at the latest complete read. When it states a repository ID, that
-ID must be the candidate's. The listing cites the issue. An issue whose upstream
-is already listed is covered and is not resolved again. Hosted intake
-reconciles against open and closed issues, so these hints never file a duplicate
-issue.
+lead. Unattended runs then check lead releases oldest first while the run's
+budget lasts. So an issue whose upstream has no desktop build yet is revisited
+without any per-title step. It is nominated for admission once a desktop
+release appears.
+
+As an admission index, the issue must still be open at the latest complete
+read. When it states a repository ID, that ID must be the candidate's. The
+listing cites the issue. Hosted intake reconciles against open and closed
+issues, so these hints never file a duplicate issue.
 
 `collect` first reads four public curated lists through the bounded discovery
 transport: the Decomp Buddy finds feed
