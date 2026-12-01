@@ -11,7 +11,24 @@
       "format_version": 1,
       "id": "heretic",
       "evidence_urls": ["https://github.com/skyjake/Doomsday-Engine"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "heretic-pc-registered-v1-2",
+          "title": "Heretic (PC registered v1.2)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L670-L680"
+          ]
+        },
+        {
+          "id": "heretic-pc-shareware-v1-2",
+          "title": "Heretic (PC shareware v1.2)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/skyjake/Doomsday-Engine/blob/d45eb7f8da20967bd9b4877156e5362ec652eb3f/doomsday/libs/doomsday/net.dengine.base.pack/databundles.dei#L682-L693"
+          ]
+        }
+      ]
     },
     "original_game_title": "Heretic",
     "artwork": {
