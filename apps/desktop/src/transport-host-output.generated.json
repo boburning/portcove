@@ -5107,7 +5107,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
@@ -6008,7 +6008,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
@@ -7091,7 +7091,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
@@ -18190,7 +18190,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
@@ -20573,7 +20573,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
@@ -32124,7 +32124,7 @@
           },
           {
             "const": "unrecognized",
-            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression, and this\nrepository's own catalog may not use it.",
+            "description": "A dimension this reader does not know. A reader keeps accepting a newer\ncatalog that adds one; it never contributes a regression. A repository\ntest keeps this catalog to known dimensions.",
             "type": "string"
           }
         ]
