@@ -635,11 +635,13 @@ export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
         );
         host.leads = {
           ...host.leads,
+          // Just before the head read, so entries only the baseline names are
+          // retained as leads but not as the list's current membership.
           external: mergeExternalList(
             host.leads.external,
             list.id,
             baselineParsed,
-            at,
+            new Date(Date.parse(at) - 1).toISOString(),
             path.join(host.runDir, `${name}-reviewed-baseline.json`),
           ),
         };

@@ -664,6 +664,49 @@ void test("scheduled listing preview resumes retained release evidence and binds
         format: 1,
         next_family: 0,
         slices: {},
+        // portsdr's latest complete read names game-5; the waiting list never counts.
+        external: {
+          lists: {
+            portsdr: {
+              completed_at: start,
+              evidence: "x",
+              entries: 1,
+              unlinked: 0,
+              fingerprint: "f",
+            },
+            "decomp-buddy-waiting": {
+              completed_at: start,
+              evidence: "x",
+              entries: 2,
+              unlinked: 0,
+              fingerprint: "f",
+            },
+          },
+          hints: {
+            "https://github.com/ports/game-5": {
+              url: "https://github.com/ports/game-5",
+              host: "github",
+              title: "Game 5",
+              resolution: { status: "queued", id: 5, checked_at: start },
+              bound_id: 5,
+              lists: ["decomp-buddy-waiting", "portsdr"],
+              first_observed_at: start,
+              last_observed_at: start,
+              list_observed: { "decomp-buddy-waiting": start, portsdr: start },
+            },
+            "https://github.com/ports/game-11": {
+              url: "https://github.com/ports/game-11",
+              host: "github",
+              title: "Game 11",
+              resolution: { status: "queued", id: 11, checked_at: start },
+              bound_id: 11,
+              lists: ["decomp-buddy-waiting"],
+              first_observed_at: start,
+              last_observed_at: start,
+              list_observed: { "decomp-buddy-waiting": start },
+            },
+          },
+        },
         records: Object.fromEntries(
           [
             lead(5),
@@ -725,7 +768,14 @@ void test("scheduled listing preview resumes retained release evidence and binds
     project_url: "https://github.com/ports/game-5",
     repository_id: 5,
     evidence_sha256: digest,
+    // The evidence travels with its digest so preparation can verify it.
+    evidence: preview.receipt.evidence[0]!.input,
   });
+  // Desktop-hint candidates carry current port-index membership too.
+  assert.deepEqual(preview.receipt.evidence[0]!.input.port_indexes, [
+    { list: "portsdr", observed_at: start, completed_at: start, confirmed_at: start },
+  ]);
+  assert.deepEqual(preview.receipt.evidence[1]!.input.port_indexes, []);
   assert.ok(preview.receipt.evidence[1]!.input.desktop_asset_hint);
   assert.equal(preview.receipt.evidence[1]!.input.release_id, 1100);
   assert.equal(preview.receipt.evidence[1]?.input.observed_at, previous);

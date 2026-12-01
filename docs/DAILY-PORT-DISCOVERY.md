@@ -1282,6 +1282,81 @@ program. This rule leaves original-game identity unresolved. After admission,
 the ordinary upstream package checks and restrictions govern acquisition.
 Search hints only nominate candidates for these fresh checks.
 
+When neither a manifest nor the topic rule establishes scope, two facts
+together can. This is policy `github-primary-game-scope/7`, adopted by the
+ports owner under owner authority on November 30, 2026
+([#1422](https://github.com/boburning/portcove/issues/1422)). Policy 6 admitted
+no candidate: on November 30 it held 277 of 330 candidates for lack of
+manifest or topic evidence. Neither fact is evidence alone.
+
+1. **A desktop download, read live.** At preparation, the latest stable GitHub
+   release has an uploaded asset whose name marks Windows, Linux or macOS. A
+   package type that only runs on one desktop system, such as `.exe`, `.dmg`
+   or `.AppImage`, also marks it. An asset that names mobile, handheld,
+   console, VR, browser or source-only targets never counts. Examples are APK,
+   IPA, NRO, Switch, Vita, 3DS, Quest, Miyoo, Anbernic, PortMaster and PS5.
+2. **A trusted port index that currently names the project.** The index is on
+   the explicit `admissionPortIndexes` allowlist in
+   `scripts/discovery-external-lists.mts`:
+   - Decomp Buddy's published catalog, for entries whose lineage names a
+     source other than its automated `finds` search;
+   - luxtorpeda;
+   - macsourceports;
+   - portsdr;
+   - recompendium;
+   - recompsoftware.
+
+   The list's hint must be linked to the candidate's repository ID, and that
+   must be the first ID ever linked to its path (`bound_id`). A repository that
+   later takes over the path earns nothing. A project deleted and recreated at
+   the same path under a new ID therefore loses index credit until a person
+   reviews it. The index's most recent complete read must still name
+   the repository. Each hint records the read that last named it for each list
+   (`list_observed`). An entry the list has since dropped no longer counts,
+   although discovery keeps it as a lead. The list must have been read
+   completely, or answered as unchanged, within 14 days of preparation. Hidden
+   and takedown claims refuse the index. Hints retained before this rule have
+   no `list_observed`; the parser versions of the conditional lists changed so
+   their next read is complete and records it.
+
+**Indexes that never count:** Decomp Buddy's `waiting` list holds matching ROM
+decompilations with no desktop program, and its `finds` feed holds Android-only
+ports and clones from automated search. Also excluded are decomp.fun (matching
+decompilations), unbaked (mobile-only source releases), PortMaster and the
+distribution package trees (handheld and distribution builds), and Open Source
+Game Clones (games only inspired by others). Every other configured list,
+including RecompLauncher's catalog, the PS1 recompilation catalog and Flathub,
+is outside the allowlist too.
+
+A repository with the `source-port` topic whose desktop entry does not settle
+scope falls back to this rule. The first-party mod observer never uses it.
+
+**What preparation still checks:** the repository must still be the
+independent, public, non-fork, non-mirror repository with that ID at a
+resolved default-branch commit. ScummVM-named projects stay out of scope. The
+listing cites the project, the release and each counted index. The rule leaves
+original-game identity unresolved, as the topic rule does, and establishes no
+package support.
+
+**Trust root.** Each handoff candidate carries the discovery evidence it was
+nominated with (`evidence`), including the counted indexes and their read
+clocks. Preparation refuses evidence that does not hash to the candidate's
+`evidence_sha256` or that names another repository ID or path. That check is
+integrity only. The evidence is authentic because the handoff is bound to the
+scheduled Maintenance inventory run that produced it, through the replay
+receipt that embeds it. So the scope decision trusts three things: the
+retained maintenance-store state that run read, the third-party index content
+it read, and GitHub's live release metadata. Preparation re-reads the release
+and re-checks the index read age. It does not re-read the index lists. The
+replay repeats both checks, so a replay more than 14 days after the index reads
+admits nothing.
+
+The local `prepare-port --discovery-listings` command with
+`--discovery-automatic-scope true` accepts any handoff file, and the digest in
+it is computed by whoever wrote it. On that path the operator is the trust
+root. Only the scheduled run's own handoff and its replay receipt reach
+catalog admission.
+
 The ordinary reviewed route remains available for projects with other evidence.
 
 ### Local runner on the shared store

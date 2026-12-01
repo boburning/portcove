@@ -105,7 +105,8 @@ export const externalLeadLists = [
     format: "decomp-buddy-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 7_696_992,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -175,7 +176,8 @@ export const externalLeadLists = [
     format: "recompendium-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 4165588,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -214,7 +216,8 @@ export const externalLeadLists = [
     format: "luxtorpeda-index",
     cap: 8 * 1024 * 1024,
     observed_bytes: 606_642,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -225,7 +228,8 @@ export const externalLeadLists = [
     format: "macsourceports-meta",
     cap: 4 * 1024 * 1024,
     observed_bytes: 114_851,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -325,6 +329,16 @@ export interface ExternalHint {
   discovered_by?: string;
   first_observed_at: string;
   last_observed_at: string;
+  /**
+   * Per list: the read that last named this repository. A list's complete read
+   * no longer names it once this is older than the list's `completed_at`.
+   */
+  list_observed?: Record<string, string>;
+  /**
+   * The first repository ID linked to this path. Port-index admission counts
+   * only for it, so a repository that later takes over the path earns nothing.
+   */
+  bound_id?: number;
   source_entries?: Record<string, ExternalSourceEntry[]>;
   /** One changes-only primary research handoff, acknowledged by lead-dispose. */
   source_change?: { fingerprint: string; observed_at: string };
@@ -372,6 +386,103 @@ export interface ExternalLeadState {
   hints: Record<string, ExternalHint>;
   attempts?: Record<string, ExternalListAttempt>;
   inventories?: Record<string, ExternalInventoryProgress>;
+}
+
+/**
+ * Port indexes whose current listing is admission scope evidence (policy 7),
+ * always beside a live desktop release. An explicit list, never a pattern.
+ * Left out: Decomp Buddy's `waiting` list (matching ROM decompilations with no
+ * desktop program) and `finds` feed (automated search, Android-only ports and
+ * clones), decomp.fun (matching decompilations), unbaked (mobile-only source
+ * releases), PortMaster and the distribution package trees (handheld and
+ * distribution builds) and Open Source Game Clones (games inspired by others).
+ */
+export const admissionPortIndexes: readonly string[] = [
+  "decomp-buddy-catalog",
+  "luxtorpeda",
+  "macsourceports",
+  "portsdr",
+  "recompendium",
+  "recompsoftware",
+];
+/** A list confirmed longer ago than this no longer counts for admission. */
+export const admissionPortIndexMaxAgeDays = 14;
+/** One port index whose latest complete read still names a repository. */
+export interface CurrentPortIndex {
+  list: string;
+  /** The read that last named the repository. */
+  observed_at: string;
+  /** The list's latest complete read; `observed_at` is never older. */
+  completed_at: string;
+  /** The last time the list was complete, including a read answered as unchanged. */
+  confirmed_at: string;
+}
+/** The public location that cites an admission port index. */
+export function admissionPortIndexUrl(id: string) {
+  const list = externalLeadLists.find((candidate) => candidate.id === id);
+  if (!list || !admissionPortIndexes.includes(id)) return undefined;
+  if ("url" in list) return list.url;
+  return "revision_repository" in list
+    ? `https://github.com/${list.revision_repository}`
+    : undefined;
+}
+/**
+ * Decomp Buddy's catalog copies most entries from its automated `finds` search,
+ * which never counts. A catalog claim counts only when its lineage also names
+ * another source.
+ */
+function attributedBeyondSearch(list: string, claims: readonly ExternalSourceEntry[]) {
+  if (list !== "decomp-buddy-catalog") return true;
+  return claims.some((claim) =>
+    (claim.origin ?? []).some((origin) => origin !== "decomp-buddy-finds"),
+  );
+}
+const refusedIndexStatus = new Set(["hidden", "takedown"]);
+/**
+ * The allowlisted port indexes whose most recent complete read still names the
+ * hint's repository, without a hidden or takedown claim, and whose read is no
+ * older than the admission age. Retained membership from older reads never counts.
+ */
+export function currentPortIndexes(
+  state: ExternalLeadState | undefined,
+  key: string,
+  repositoryId: number,
+  now: string,
+): CurrentPortIndex[] {
+  const hint = state?.hints[key];
+  // The hint must be linked to this repository ID now and have been bound to it
+  // first: a repository that later takes over the path earns no credit.
+  if (
+    !state ||
+    !hint ||
+    !clock(now) ||
+    hint.bound_id !== repositoryId ||
+    hint.resolution?.status !== "queued" ||
+    hint.resolution.id !== repositoryId
+  )
+    return [];
+  const oldest = Date.parse(now) - admissionPortIndexMaxAgeDays * 86400000;
+  return admissionPortIndexes.flatMap((list) => {
+    const read = state.lists[list];
+    const observed = hint.list_observed?.[list];
+    if (!read || !observed || !hint.lists.includes(list)) return [];
+    const confirmed = read.unchanged_at ?? read.completed_at;
+    if (
+      Date.parse(observed) < Date.parse(read.completed_at) ||
+      Date.parse(confirmed) < oldest ||
+      Date.parse(confirmed) > Date.parse(now) ||
+      !attributedBeyondSearch(list, hint.source_entries?.[list] ?? []) ||
+      (hint.source_entries?.[list] ?? []).some((claim) =>
+        claim.status
+          .split(",")
+          .some((status) => refusedIndexStatus.has(status.trim().toLowerCase())),
+      )
+    )
+      return [];
+    return [
+      { list, observed_at: observed, completed_at: read.completed_at, confirmed_at: confirmed },
+    ];
+  });
 }
 
 /** Decomp Buddy's published finds feed: `{ updatedAt, games: [{ repo: "owner/name", title }] }`. */
@@ -776,6 +887,19 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
     )
       throw new Error("Invalid retained external hint");
     if (
+      raw.list_observed !== undefined &&
+      (!isRecord(raw.list_observed) ||
+        Object.entries(raw.list_observed).some(
+          ([source, observed]) => !(raw.lists as string[]).includes(source) || !clock(observed),
+        ))
+    )
+      throw new Error("Invalid retained external list observation");
+    if (
+      raw.bound_id !== undefined &&
+      (!Number.isSafeInteger(raw.bound_id) || Number(raw.bound_id) <= 0)
+    )
+      throw new Error("Invalid retained external hint binding");
+    if (
       raw.source_change !== undefined &&
       (!isRecord(raw.source_change) ||
         typeof raw.source_change.fingerprint !== "string" ||
@@ -1164,6 +1288,7 @@ function mergeEntries(
           title: old.title || entry.title,
           lists: [...new Set([...old.lists, id])].sort(),
           last_observed_at: observedAt,
+          list_observed: { ...old.list_observed, [id]: observedAt },
         }
       : {
           ...sourceFields,
@@ -1174,6 +1299,7 @@ function mergeEntries(
           discovered_by: id,
           first_observed_at: observedAt,
           last_observed_at: observedAt,
+          list_observed: { [id]: observedAt },
         };
   }
 }
