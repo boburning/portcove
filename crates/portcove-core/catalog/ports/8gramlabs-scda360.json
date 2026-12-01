@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "8gramlabs-scda360",
+    "name": "Tom Clancy's Splinter Cell: Double Agent / SCDA V1 Recomp",
+    "original_game_title": "Tom Clancy's Splinter Cell: Double Agent",
+    "original_game": {
+      "format_version": 1,
+      "id": "tom-clancys-splinter-cell-double-agent",
+      "evidence_urls": [
+        "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194"
+      ],
+      "source_editions": [
+        {
+          "id": "tom-clancys-splinter-cell-double-agent-xbox-360",
+          "title": "Tom Clancy's Splinter Cell: Double Agent (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194"
+          ]
+        }
+      ]
+    },
+    "summary": "8gram Labs documents a Windows port using your own USA or Europe Xbox 360 disc. The original Xbox version uses a different port.",
+    "project_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport",
+    "issue_number": 6544,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194",
+    "release_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/releases/tag/v0.1.21",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact installer, accepted Xbox 360 disc input, and save retention across updates before Portcove offers downloads.",
+        "tracking_issue": 6544,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "8gramlabs-scda360",
+    "origin": {
+      "project_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport",
+      "repository": {
+        "host": "git.8gramlabs.com",
+        "id": "6"
+      }
+    },
+    "decisions": []
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hoi-portable",
+    "name": "Hoi! / Hoi Portable",
+    "original_game_title": "Hoi!",
+    "original_game": {
+      "format_version": 1,
+      "id": "hoi",
+      "evidence_urls": [
+        "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "hoi-amiga",
+          "title": "Hoi! (Amiga)",
+          "system": "amiga",
+          "evidence_urls": [
+            "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md"
+          ]
+        }
+      ]
+    },
+    "summary": "Hoi Portable converts the original Amiga levels to C and uses a new title screen and level selection.",
+    "project_url": "https://bitbucket.org/rhinoid/hoi_portable/",
+    "issue_number": 6790,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md",
+    "release_url": "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/releases/",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "third-party-component-terms",
+        "explanation": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+        "tracking_issue": 6790,
+        "reconsider_when": ["attributable-grant", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hoi-portable",
+    "origin": {
+      "project_url": "https://bitbucket.org/rhinoid/hoi_portable/",
+      "repository": {
+        "host": "bitbucket.org",
+        "id": "{a2e4ef30-8c40-4f32-90bc-e5f562738a29}"
+      }
+    },
+    "decisions": []
+  }
+}

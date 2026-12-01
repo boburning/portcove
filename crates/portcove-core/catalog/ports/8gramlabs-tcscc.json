@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "8gramlabs-tcscc",
+    "name": "Tom Clancy's Splinter Cell: Conviction / TCSCC Recomp",
+    "original_game_title": "Tom Clancy's Splinter Cell: Conviction",
+    "original_game": {
+      "format_version": 1,
+      "id": "tom-clancys-splinter-cell-conviction",
+      "evidence_urls": [
+        "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32"
+      ],
+      "source_editions": [
+        {
+          "id": "tom-clancys-splinter-cell-conviction-xbox-360-5553080b",
+          "title": "Splinter Cell: Conviction (Xbox 360, USA or Europe, 5553080B)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32"
+          ]
+        }
+      ]
+    },
+    "summary": "8gram Labs documents a Windows port of the Xbox 360 campaign using your own USA or Europe disc.",
+    "project_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp",
+    "issue_number": 6542,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32",
+    "release_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/releases/tag/v0.1.11",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact upstream package, original-disc preparation, and save retention before Portcove offers downloads.",
+        "tracking_issue": 6542,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "8gramlabs-tcscc",
+    "origin": {
+      "project_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp",
+      "repository": {
+        "host": "git.8gramlabs.com",
+        "id": "4"
+      }
+    },
+    "decisions": []
+  }
+}

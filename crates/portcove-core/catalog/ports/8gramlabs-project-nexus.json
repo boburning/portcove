@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "8gramlabs-project-nexus",
+    "name": "Super Smash Bros. Brawl / Project Nexus",
+    "original_game_title": "Super Smash Bros. Brawl",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-brawl",
+      "evidence_urls": [
+        "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-brawl-wii-usa-rev-2",
+          "title": "Super Smash Bros. Brawl (Wii, USA RSBE01 Rev 2)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67"
+          ]
+        }
+      ]
+    },
+    "summary": "Project Nexus documents a native PC build from your own USA Rev 2 Wii disc. The base game and optional mod builds have separate inputs.",
+    "project_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus",
+    "issue_number": 6545,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67",
+    "release_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus/releases/tag/v0.1.21",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact installer or archive, disc revision validation, and save retention. Optional mod downloads need separate review of their source and contents.",
+        "tracking_issue": 6545,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "8gramlabs-project-nexus",
+    "origin": {
+      "project_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus",
+      "repository": {
+        "host": "git.8gramlabs.com",
+        "id": "7"
+      }
+    },
+    "decisions": []
+  }
+}

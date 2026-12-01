@@ -1,0 +1,50 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pizza-legacy-pizza-tycoon",
+    "name": "Pizza Tycoon / Pizza Legacy",
+    "original_game_title": "Pizza Tycoon",
+    "original_game": {
+      "format_version": 1,
+      "id": "pizza-tycoon",
+      "evidence_urls": ["https://pizzalegacy.nl/#about"],
+      "source_editions": [
+        {
+          "id": "pizza-tycoon-dos-english",
+          "title": "Pizza Tycoon (English DOS edition)",
+          "system": "dos",
+          "evidence_urls": ["https://pizzalegacy.nl/#about"]
+        }
+      ]
+    },
+    "summary": "An engine reimplementation for the English DOS edition of Pizza Tycoon. Bring your own game files. Original save files are incompatible.",
+    "project_url": "https://codeberg.org/cowomaly/pizzalegacy",
+    "issue_number": 6771,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://pizzalegacy.nl/#about",
+    "release_url": "https://codeberg.org/cowomaly/pizzalegacy/releases/tag/v1.0.0-beta.2",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact beta archive and confirm the original-input and new-save paths before Portcove offers this download.",
+        "tracking_issue": 6771,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pizza-legacy-pizza-tycoon",
+    "origin": {
+      "project_url": "https://codeberg.org/cowomaly/pizzalegacy",
+      "repository": {
+        "host": "codeberg.org",
+        "id": "1379500"
+      }
+    },
+    "decisions": []
+  }
+}
