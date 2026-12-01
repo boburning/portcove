@@ -1413,6 +1413,69 @@ React UI ── Tauri IPC ───┤
                  SQLite + library tree
 ```
 
+### When a definition changes kind
+
+A game's definition can change between a registration route and a managed
+route (design slice 5a, [#9749](https://github.com/boburning/portcove/issues/9749)),
+or the game can leave the catalog. Installed state follows the contract saved
+when it was registered or installed, never the current definition:
+
+- **Registrations.** A user-selected or accepted-package registration keeps
+  launching from its retained contract when the definition becomes managed,
+  is restored, or leaves the catalog, also after a restart. Readiness, the
+  resolved executable, working directory and arguments, the registration row
+  and the player's files inside and outside the selected folder are unchanged.
+  Core never converts a registration into a managed install and offers no
+  managed install or update for that port while the registration exists.
+  Registration-only removal review keeps working without a definition.
+- **Managed installs.** When the definition becomes a registration route,
+  a managed install keeps launching, verifying, rolling back in both
+  directions between its retained versions, answering an update check and
+  offering removal review, with install records and version, persistent and
+  outside files unchanged. When the port leaves the current catalog, including
+  when it is still listed without a definition, the same holds from the saved
+  contracts (owner decision on #9749): rollback reaches only a version already
+  retained on disk, still under the per-port lock, identity and critical-file
+  verification, automatic pre-rollback snapshot and persistent-data
+  synchronization of every rollback, and only where launch of that version
+  would be permitted: Core assesses it through the same definition entry
+  point and launch context as launch, including a grant's launch checks with
+  the version's verified launch subject. A revoked or held identity, or a
+  restrictive current grant over a retained contract without an identity,
+  stays refused. The update check answers
+  "no update" from the installed version without reading a provider or
+  recording a snapshot, status offers no install or update for that port, and
+  removal review and removal behave as for a present port. An id that is
+  neither in the catalog nor installed remains unknown. While a client runs on
+  its embedded fallback catalog, a game known only from the signed catalog
+  takes this path too; its update check answers "no update", and a
+  revocation the library already admitted is still honoured.
+
+Two limits remain. A version whose uploader was accepted through
+`accepted_uploaders` is re-checked against the current definition, so after
+demotion to a route without that list its rollback is held
+(`provider_uploader_not_continuous`); no catalog port uses the list today. A
+signed managed definition demoted under an availability-only publisher policy
+loses retained launch (`publisher_scope_required`), and a library that
+established scoped launch checks refuses that policy as a downgrade and keeps
+the managed definition. Generated definitions therefore never demote that way
+(see the [design](design/AUTOMATIC-MANAGED-ACQUISITION.md)).
+
+The tests that hold these guarantees are
+`user_selected::tests::registration_keeps_its_retained_contract_across_promotion_and_demotion`,
+`service::tests::prepared_registration_keeps_its_retained_contract_across_promotion`,
+`service::tests::rollback_after_catalog_departure_uses_retained_versions`,
+`service::tests::rollback_after_catalog_departure_refuses_a_revoked_retained_identity`,
+`service::tests::rollback_after_catalog_departure_refuses_a_legacy_contract_under_a_restrictive_grant`,
+`native_tar_xz_tests::managed_install_across_demotion` and
+`managed_install_with_accepted_uploader_across_demotion` (Linux),
+`native_portable::tests::managed_install_across_demotion_windows` (Windows),
+and the publisher-policy tests
+`demotion_to_an_availability_policy_escalates_retained_managed_launch` and
+`curated_demotion_to_an_availability_policy_keeps_the_admitted_managed_definition`.
+They are fixtures created through the current Core API; native Windows
+behavior of a real game is not covered by them.
+
 ## Backup service ownership
 
 The optional `BackupInventory.protection` block is a read-only Core projection,

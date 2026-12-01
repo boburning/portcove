@@ -3247,6 +3247,174 @@ mod tests {
         }
     }
 
+    /// Design slice 5a (#9749): promotion replaces a registration route with a
+    /// managed `native-portable` definition, and demotion brings the
+    /// registration route back or removes the definition. An existing
+    /// registration keeps launching from the contract retained with it, stays
+    /// a registration and leaves the player's files untouched throughout.
+    ///
+    /// Fixture provenance: the library is created by the current Core public
+    /// review/authorize/register API, not copied from an earlier preview; the
+    /// executable is the repository's native probe, not a game observation.
+    #[test]
+    fn registration_keeps_its_retained_contract_across_promotion_and_demotion() {
+        const ID: &str = "retained-registration-promotion";
+        let (temporary, mut service, executable, working) = fixture(ID);
+        let registration_catalog = service.catalog.clone();
+        let platform = Platform::current().unwrap();
+        let key = serde_json::to_value(platform)
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let managed_catalog = Catalog::from_json(
+            &json!({"schema_version":1,"source_profiles":[],"ports":[{
+                "id":ID,"name":"Synthetic selected native runtime",
+                "summary":"Fixture only; generated managed definition shape",
+                "project_url":"https://github.com/example/game","support_tier":"beta",
+                "channels":["stable"],"platforms":[platform],"adapter":"native-portable",
+                "release":{"repository":"example/game","asset_hints":{(key.clone()):["fixture"]}},
+                "executable_hints":{(key):["game"]}
+            }]})
+            .to_string(),
+        )
+        .unwrap();
+        let without_definition = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+
+        fs::create_dir(working.join("saves")).unwrap();
+        fs::write(working.join("saves/slot1.sav"), b"in-folder save").unwrap();
+        let outside = temporary.path().join("player documents");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("settings.cfg"), b"outside-folder settings").unwrap();
+        let record = register(&service, ID, &executable, &working);
+        let files = crate::test_fixture::directory_file_snapshot;
+        let read_row = |service: &PortcoveService| -> (String, String) {
+            service
+                .library
+                .connection()
+                .unwrap()
+                .query_row(
+                    "SELECT record_json, retained_catalog_json
+                     FROM external_runtime_registrations WHERE port_id=?1",
+                    [ID],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap()
+        };
+        let game_files = files(&working);
+        let outside_files = files(&outside);
+        let row = read_row(&service);
+
+        let library_root = service.library.root().to_path_buf();
+        for (stage, catalog) in [
+            ("promotion", &managed_catalog),
+            ("promotion after restart", &managed_catalog),
+            ("demotion to registration", &registration_catalog),
+            ("demotion without a definition", &without_definition),
+        ] {
+            if stage.ends_with("after restart") {
+                drop(service);
+                service = PortcoveService::new(Library::open(&library_root).unwrap()).unwrap();
+            }
+            service.catalog = catalog.clone();
+            let status = service.status(ID).unwrap();
+            assert_eq!(
+                status.external_runtime.as_ref().map(|r| &r.id),
+                Some(&record.id),
+                "{stage}"
+            );
+            assert!(status.active.is_none(), "{stage}: no managed install");
+            let readiness = status.readiness.as_ref().unwrap();
+            assert!(readiness.launchable, "{stage}: {readiness:?}");
+            assert!(readiness.blockers.is_empty(), "{stage}");
+            // The registered port presents no managed install or update offer,
+            // even while the current definition is managed.
+            for (action, availability, reason) in [
+                (
+                    PortAction::Install,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::Update,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::RegisterExternal,
+                    PortActionAvailability::NotOffered,
+                    PortActionReason::RouteNotOffered,
+                ),
+                (
+                    PortAction::Launch,
+                    PortActionAvailability::Allowed,
+                    PortActionReason::Available,
+                ),
+                (
+                    PortAction::RemoveExternal,
+                    PortActionAvailability::Waiting,
+                    PortActionReason::ReviewRequired,
+                ),
+            ] {
+                let assessment = status
+                    .port_actions
+                    .iter()
+                    .find(|item| item.action == action)
+                    .unwrap();
+                assert_eq!(
+                    (assessment.availability, assessment.reason),
+                    (availability, reason),
+                    "{stage}: {action:?}"
+                );
+            }
+            // The launch specification is resolved from the retained record.
+            let (_, retained) = service
+                .library
+                .external_runtime_with_port(ID)
+                .unwrap()
+                .unwrap();
+            let spec = service
+                .prepare_launch_for_external(
+                    &record,
+                    &retained,
+                    None,
+                    &OperationCoordinator::new("launch", None),
+                )
+                .unwrap();
+            assert_eq!(spec.executable, record.executable, "{stage}");
+            // The record keeps the canonical spelling (verbatim on Windows).
+            assert_eq!(spec.working_directory, record.path, "{stage}");
+            assert_eq!(spec.install_root, record.path, "{stage}");
+            assert_eq!(spec.arguments, vec!["--help".to_owned()], "{stage}");
+            let outcome = service
+                .supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {})
+                .unwrap();
+            assert!(outcome.successful, "{stage}");
+            assert!(
+                service.library.all_installs().unwrap().is_empty(),
+                "{stage}: never converted to a managed install"
+            );
+            assert_eq!(read_row(&service), row, "{stage}: retained contract");
+            assert_eq!(files(&working), game_files, "{stage}: game folder");
+            assert_eq!(files(&outside), outside_files, "{stage}: outside folder");
+        }
+        // Removal review still works with no current definition.
+        let removal = service.preview_external_removal(ID).unwrap();
+        let consent = service
+            .authorize_external_removal(ID, &removal.preview_sha256)
+            .unwrap();
+        service.remove_external_runtime(ID, &consent.token).unwrap();
+        assert!(
+            service
+                .library
+                .external_runtime_with_port(ID)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(files(&working), game_files);
+        assert_eq!(files(&outside), outside_files);
+    }
+
     #[test]
     fn legacy_selected_contract_relinks_without_rewriting_its_retained_bytes() {
         let (_temporary, service, executable, working) = fixture("retained-selected");
