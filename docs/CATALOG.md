@@ -678,8 +678,11 @@ when it has no offerable release. GitLab selection applies the same exact-tag
 holds to its fixed ten-release window and lists held releases with their hold,
 but does not match GitHub's fallback: when all ten newest releases are held and
 history continues, it selects no release rather than the newest unheld older
-one; Preview in that case reads on only for the newest prerelease, as managed
-resolution does. No current GitLab listing carries a release-scoped
+one. Preview in that case reads on through managed resolution's history walk,
+which ignores holds and finds the newest prerelease: a stable release beyond the
+window that is newer than that prerelease is not offered; the prerelease is
+offered unless it is held, and a held one leaves no release selected.
+No current GitLab listing carries a release-scoped
 hold.
 Desktop forgets a saved release preference that Core now holds and asks for
 the current recommendation instead.

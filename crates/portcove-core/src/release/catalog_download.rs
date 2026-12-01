@@ -1140,6 +1140,55 @@ mod tests {
     }
 
     #[test]
+    fn reviewed_preference_on_preview_takes_either_kind() {
+        // A whole-listing hold with permits: v3-beta is permitted by its
+        // release name only; v2.0's package is permitted by its digest.
+        let hash = "a".repeat(64);
+        let listing: crate::PortListing = serde_json::from_value(serde_json::json!({
+            "id":"reviewed-preview-fixture","name":"Reviewed preview fixture",
+            "summary":"","project_url":"https://github.com/owner/game","platforms":[],
+            "restrictions":[
+                {"id":"feed-hold","effect":"hold","operations":["download"],
+                 "reason":"package-facts-unresolved","explanation":"Use the reviewed package."},
+                {"id":"named","effect":"permit","operations":["download"],
+                 "scope":{"releases":["v3-beta"]}},
+                {"id":"reviewed","effect":"permit","operations":["download"],"scope":{"artifacts":[
+                    {"version":"v2.0","sha256":hash,"asset_name":"game-windows-x64.zip"}
+                ]}}
+            ]
+        }))
+        .unwrap();
+        let rules = EffectiveRestrictions::listing_only(&listing);
+        assert!(rules.prefers_reviewed_listing_downloads());
+        let scope = GithubCatalogDownloadScope {
+            listing_rules: Some((&rules, Platform::WindowsX86_64)),
+            ..Default::default()
+        };
+        let release = |id, tag, prerelease, digest: &str| -> GithubRelease {
+            serde_json::from_value(serde_json::json!({
+                "id":id,"tag_name":tag,"draft":false,"prerelease":prerelease,
+                "assets":[{"id":id,"name":"game-windows-x64.zip","size":1,
+                           "browser_download_url":"unused","digest":format!("sha256:{digest}")}]
+            }))
+            .unwrap()
+        };
+        let releases = [
+            release(3, "v3-beta", true, &"b".repeat(64)),
+            release(2, "v2.0", false, &hash),
+        ];
+        let pick = |channel| {
+            scope
+                .select(&releases, channel, None, |_| true)
+                .map(|release| release.tag_name.as_str())
+        };
+        // Preview offers the newest permitted release, here the named
+        // prerelease above the digest-permitted stable release, as before
+        // its prerelease guard was removed (#9702). Stable is unchanged.
+        assert_eq!(pick(ReleaseChannel::Beta), Some("v3-beta"));
+        assert_eq!(pick(ReleaseChannel::Stable), Some("v2.0"));
+    }
+
+    #[test]
     fn preview_offers_the_newest_release_of_either_kind() {
         let release = |id, tag: &str, prerelease| -> GithubRelease {
             serde_json::from_value(serde_json::json!({

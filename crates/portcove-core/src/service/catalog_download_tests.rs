@@ -1617,13 +1617,14 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .unwrap();
         assert_eq!(selected, Some(115), "{channel:?}");
         assert_eq!(candidates[0].release_id, 115);
-        // Drafts are never listed.
+        // The recent ten plus the selected channel release; Preview's recent
+        // ten are drafts, which are never listed.
         let listed = if channel == ReleaseChannel::Beta {
             1
         } else {
             11
         };
-        assert_eq!(summaries.len(), listed, "recent ten plus selected channel");
+        assert_eq!(summaries.len(), listed, "{channel:?}: listed releases");
         assert_eq!(summaries.last().unwrap().id, 115);
         assert!(
             !coverage.release_history_complete,
