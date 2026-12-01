@@ -611,9 +611,10 @@ pub use target_inspection::{
 pub use thunderstore::ThunderstoreClient;
 pub use types::*;
 pub use windows_runtime::{
-    DIRECTX_DOWNLOAD_PAGE, DotnetFramework, RuntimeHostCheck, RuntimeInspection,
-    RuntimePrerequisite, RuntimePrerequisiteReport, RuntimePresence, VISUAL_CPP_DOWNLOAD_PAGE,
-    WindowsArchitecture, WindowsRuntime, is_official_download_page,
+    DIRECTX_DOWNLOAD_PAGE, DotnetFramework, PackageRuntimeRequirement, PackageRuntimeRequirements,
+    RuntimeHostCheck, RuntimeInspection, RuntimePrerequisite, RuntimePrerequisiteReport,
+    RuntimePresence, VISUAL_CPP_DOWNLOAD_PAGE, WindowsArchitecture, WindowsRuntime,
+    is_official_download_page,
 };
 
 // Private parked 58/59/64 contracts remain unclaimed. Public 65 adds game-file queries.

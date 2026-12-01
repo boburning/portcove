@@ -67,6 +67,11 @@ pub struct ListingPlayerCandidate {
     /// `elf64-android-arm64` or `macho-ios-arm64`.
     pub machine: String,
     pub sha256: String,
+    /// For a Windows desktop player (`pe-<arch>`) only: the Microsoft runtimes
+    /// it requires, read from the package without asking any host. Advisory
+    /// structure; it decides nothing about install or launch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_requirements: Option<crate::PackageRuntimeRequirements>,
 }
 
 /// Inspect verified archive bytes for player candidates without a route.
@@ -121,11 +126,16 @@ pub fn inspect_listing_artifact_archive(
                 "a player's machine has no recognized name",
             ));
         }
+        // A platform-true Windows desktop player is the only one a Microsoft
+        // runtime applies to.
+        let runtime_requirements = (named.starts_with("pe-") && system.is_none())
+            .then(|| crate::windows_runtime::package_runtime_requirements(path, &payload));
         player_candidates.push(ListingPlayerCandidate {
             path: relative.clone(),
             display_path: display.clone(),
             machine: named,
             sha256: hex::encode(sha2::Digest::finalize(digest)),
+            runtime_requirements,
         });
     }
     let names = files
@@ -585,6 +595,10 @@ mod tests {
                 display_path: "Game/Game.exe".into(),
                 machine: "pe-x86-64".into(),
                 sha256: hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&player)),
+                runtime_requirements: Some(crate::PackageRuntimeRequirements {
+                    inspection: crate::RuntimeInspection::Complete,
+                    requirements: Vec::new(),
+                }),
             }]
         );
         // The listing as names only: every distinct lowercase path component.
@@ -594,6 +608,247 @@ mod tests {
         );
         // File leaves only: no directory component.
         assert_eq!(inspection.leaves, ["engine.dll", "game.exe", "readme.txt"]);
+    }
+
+    /// A Windows console program with these static imports.
+    fn importing(machine: u16, imports: &[&str]) -> Vec<u8> {
+        let mut image = crate::windows_runtime::tests::pe(machine, imports);
+        // The Subsystem field of the minimal image's optional header.
+        image[0x9c..0x9e].copy_from_slice(&3_u16.to_le_bytes());
+        image
+    }
+
+    /// The same image marked as a DLL.
+    fn library(machine: u16, imports: &[&str]) -> Vec<u8> {
+        let mut image = importing(machine, imports);
+        image[0x56..0x58].copy_from_slice(&DLL.to_le_bytes());
+        image
+    }
+
+    fn requirements_of(entries: &[(&str, Vec<u8>)]) -> Vec<ListingPlayerCandidate> {
+        let (_temporary, path, size, digest) = archive(entries);
+        inspect_listing_artifact_archive(&path, Platform::WindowsX86_64, size, &digest)
+            .unwrap()
+            .player_candidates
+    }
+
+    fn requirement(
+        runtime: crate::WindowsRuntime,
+        architecture: crate::WindowsArchitecture,
+        files: &[&str],
+    ) -> crate::PackageRuntimeRequirement {
+        crate::PackageRuntimeRequirement {
+            runtime,
+            architecture: Some(architecture),
+            framework: None,
+            files: files.iter().map(|file| (*file).to_owned()).collect(),
+        }
+    }
+
+    fn complete(
+        requirements: Vec<crate::PackageRuntimeRequirement>,
+    ) -> Option<crate::PackageRuntimeRequirements> {
+        Some(crate::PackageRuntimeRequirements {
+            inspection: crate::RuntimeInspection::Complete,
+            requirements,
+        })
+    }
+
+    const X64: u16 = 0x8664;
+    const X86: u16 = 0x014c;
+
+    #[test]
+    fn windows_players_report_the_visual_cpp_v14_runtime_they_import() {
+        let players = requirements_of(&[(
+            "Game/Game.exe",
+            importing(X64, &["KERNEL32.dll", "VCRUNTIME140.dll", "MSVCP140.dll"]),
+        )]);
+        assert_eq!(players.len(), 1);
+        assert_eq!(
+            players[0].runtime_requirements,
+            complete(vec![requirement(
+                crate::WindowsRuntime::VisualCpp2015OrLater,
+                crate::WindowsArchitecture::X64,
+                &["msvcp140.dll", "vcruntime140.dll"],
+            )])
+        );
+    }
+
+    #[test]
+    fn windows_players_report_each_legacy_visual_cpp_runtime_they_import() {
+        let players = requirements_of(&[(
+            "game.exe",
+            importing(X86, &["MSVCR120.dll", "msvcp110.dll", "MSVCR100.dll"]),
+        )]);
+        assert_eq!(
+            players[0].runtime_requirements,
+            complete(vec![
+                requirement(
+                    crate::WindowsRuntime::VisualCpp2013,
+                    crate::WindowsArchitecture::X86,
+                    &["msvcr120.dll"],
+                ),
+                requirement(
+                    crate::WindowsRuntime::VisualCpp2012,
+                    crate::WindowsArchitecture::X86,
+                    &["msvcp110.dll"],
+                ),
+                requirement(
+                    crate::WindowsRuntime::VisualCpp2010,
+                    crate::WindowsArchitecture::X86,
+                    &["msvcr100.dll"],
+                ),
+            ])
+        );
+    }
+
+    #[test]
+    fn directx_imports_are_followed_through_dlls_the_package_ships() {
+        // The program imports only its own engine; the engine imports DirectX.
+        let players = requirements_of(&[
+            ("Game/Game.exe", importing(X64, &["Engine.dll"])),
+            (
+                "Game/Engine.dll",
+                library(X64, &["d3dx9_43.dll", "XINPUT1_3.dll", "user32.dll"]),
+            ),
+        ]);
+        assert_eq!(players.len(), 1, "a shipped DLL is not a player");
+        assert_eq!(
+            players[0].runtime_requirements,
+            complete(vec![requirement(
+                crate::WindowsRuntime::DirectxJune2010,
+                crate::WindowsArchitecture::X64,
+                &["d3dx9_43.dll", "xinput1_3.dll"],
+            )])
+        );
+    }
+
+    #[test]
+    fn dotnet_players_report_the_framework_their_runtime_configuration_names() {
+        let players = requirements_of(&[
+            ("Game/Game.exe", importing(X64, &["kernel32.dll"])),
+            (
+                "Game/Game.runtimeconfig.json",
+                br#"{"runtimeOptions":{"framework":{"name":"Microsoft.WindowsDesktop.App","version":"8.0.4"}}}"#
+                    .to_vec(),
+            ),
+        ]);
+        assert_eq!(
+            players[0].runtime_requirements,
+            complete(vec![crate::PackageRuntimeRequirement {
+                runtime: crate::WindowsRuntime::Dotnet,
+                architecture: Some(crate::WindowsArchitecture::X64),
+                framework: Some(crate::DotnetFramework {
+                    name: "Microsoft.WindowsDesktop.App".into(),
+                    version: "8.0.4".into(),
+                    roll_forward: None,
+                }),
+                files: Vec::new(),
+            }])
+        );
+    }
+
+    #[test]
+    fn runtime_files_the_package_ships_are_not_requirements() {
+        // A complete inspection with nothing listed means none is required.
+        let players = requirements_of(&[
+            (
+                "Game/Game.exe",
+                importing(X64, &["vcruntime140.dll", "d3dx9_43.dll"]),
+            ),
+            ("Game/vcruntime140.dll", library(X64, &[])),
+            ("Game/D3DX9_43.dll", library(X64, &[])),
+        ]);
+        assert_eq!(players[0].runtime_requirements, complete(Vec::new()));
+        // A copy in a folder a launch may use as its working directory is
+        // found by Windows but not read, so the result is partial, not "none".
+        let players = requirements_of(&[
+            ("Game/Game.exe", importing(X64, &["d3dx9_43.dll"])),
+            ("d3dx9_43.dll", library(X64, &[])),
+        ]);
+        assert_eq!(
+            players[0].runtime_requirements,
+            Some(crate::PackageRuntimeRequirements {
+                inspection: crate::RuntimeInspection::Partial,
+                requirements: Vec::new(),
+            })
+        );
+    }
+
+    #[test]
+    fn a_partial_inspection_stays_partial_and_keeps_what_it_found() {
+        // The shipped engine cannot be read, so its imports are unknown; the
+        // program's own import is still a real requirement.
+        let players = requirements_of(&[
+            (
+                "Game/Game.exe",
+                importing(X64, &["engine.dll", "vcruntime140.dll"]),
+            ),
+            ("Game/engine.dll", b"MZ truncated".to_vec()),
+        ]);
+        assert_eq!(
+            players[0].runtime_requirements,
+            Some(crate::PackageRuntimeRequirements {
+                inspection: crate::RuntimeInspection::Partial,
+                requirements: vec![requirement(
+                    crate::WindowsRuntime::VisualCpp2015OrLater,
+                    crate::WindowsArchitecture::X64,
+                    &["vcruntime140.dll"],
+                )],
+            })
+        );
+        let unreadable_engine = requirements_of(&[
+            ("Game/Game.exe", importing(X64, &["engine.dll"])),
+            ("Game/engine.dll", b"MZ truncated".to_vec()),
+        ]);
+        assert_eq!(
+            unreadable_engine[0].runtime_requirements,
+            Some(crate::PackageRuntimeRequirements {
+                inspection: crate::RuntimeInspection::Partial,
+                requirements: Vec::new(),
+            }),
+            "partial with nothing listed is unknown, not none required"
+        );
+    }
+
+    #[test]
+    fn only_windows_desktop_players_carry_runtime_requirements() {
+        let players = requirements_of(&[
+            ("linux/game", elf64(2, 0x3e, true)),
+            ("xbox/game.exe", pe_subsystem(X64, EXECUTABLE, 14)),
+            ("windows/game.exe", importing(X64, &["vcruntime140.dll"])),
+        ]);
+        let carried = players
+            .iter()
+            .map(|player| {
+                (
+                    player.machine.as_str(),
+                    player.runtime_requirements.is_some(),
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            carried,
+            [
+                ("elf64-x86-64", false),
+                ("pe-x86-64", true),
+                ("pe-xbox-x86-64", false),
+            ]
+        );
+        let json = serde_json::to_value(&players[0]).unwrap();
+        assert!(json.get("runtime_requirements").is_none());
+        let json = serde_json::to_value(&players[1]).unwrap();
+        assert_eq!(
+            json["runtime_requirements"],
+            serde_json::json!({
+                "inspection": "complete",
+                "requirements": [{
+                    "runtime": "visual_cpp_2015_or_later",
+                    "architecture": "x64",
+                    "files": ["vcruntime140.dll"],
+                }],
+            })
+        );
     }
 
     #[test]

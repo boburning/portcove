@@ -249,6 +249,12 @@ listings name no platform. The method is in the [appendix](#appendix-measurement
 | Of the .NET listing mentions, those naming .NET Framework 4.8 | 3                                               | Out of scope for A: .NET Framework 4.8 is a Windows component, and `windows_runtime.rs` does not assess it.                                                                                                          |
 | Reviewed package shapes with a Windows program                | 28 shape entries                                | `package-shapes.generated.json`, 40 entries for 25 ports. These are the packages slice R0 re-inspects first.                                                                                                         |
 
+**R0 result for the 40 package shapes (December 1, 2026).** The
+[dated record](../qualification/windows-runtime-requirements-package-shapes-2026-12-01.md)
+inspected all 40 entries: 6 of the 28 reviewed Windows players need Visual C++
+2015 or later, and none needs another family. Definitions and listings beyond
+those shapes stay UNKNOWN above.
+
 **Measurement defined (slice R0).** Core's listing-artifact inspection gains a
 read-only `runtime_requirements` result per platform-true Windows player. It
 runs the same `assess_program_with` over the extracted, verified package, with
@@ -1307,7 +1313,8 @@ design gives it inputs and counts. It creates no new owner.
 
 ## 15. Open UNKNOWNs
 
-- Per-family runtime requirement counts for definitions and listings (R0).
+- Per-family runtime requirement counts for definitions and listings beyond
+  the 40 package shapes ([measured by R0](../qualification/windows-runtime-requirements-package-shapes-2026-12-01.md)).
 - How often Microsoft re-releases Visual C++ v14 (R2), which sets hash-pin cost.
 - Legacy Visual C++ 2010–2013 hosts, URLs, files, argument syntax and exit
   codes (R2).

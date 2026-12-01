@@ -1708,6 +1708,13 @@ the same report to `dll_not_found` and `dll_init_failed` explanations while the
 session's installation is current. CLI and Desktop only present it; the report
 never blocks launch, and Core recognizes the official Microsoft download pages it
 names as reviewed links. Running Microsoft installers is outside this boundary.
+The same assessment reads release packages: listing-artifact inspection runs it
+over each platform-true Windows player of the extracted, verified package, with
+the package root as the installation root and no host asked, and reports each
+player's `runtime_requirements` (runtime, architecture and the imported DLL
+names or `.runtimeconfig.json` framework read as evidence). It carries no
+presence and no link, a partial inspection stays partial, and nothing reads it
+for catalog, install or launch decisions.
 
 API schema 51 exposes one core-owned activity feed. Core reads every current,
 failed-needs-attention, and lifecycle-recovery-owned row from the same SQLite
