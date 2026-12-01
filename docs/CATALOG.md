@@ -660,8 +660,7 @@ package, Core moves on to the next eligible release, setting aside at most
 three such releases (one asset read each). Preview takes the newest offerable
 release of either kind, so a newer stable release is offered above an older
 prerelease (#9702); Stable never offers a prerelease. Managed installation and
-game-update resolution keep their own Preview rule: the newest prerelease,
-falling back to Stable only when none exists. When the browse window, judged
+installed-game update checks use the same Preview rule. When the browse window, judged
 by its inline inventories, has no offerable release, Core reads the complete
 history. When the history has none either, when every release in range proves
 unofferable on its own asset read, or when the bound on those reads is reached,
@@ -678,10 +677,9 @@ when it has no offerable release. GitLab selection applies the same exact-tag
 holds to its fixed ten-release window and lists held releases with their hold,
 but does not match GitHub's fallback: when all ten newest releases are held and
 history continues, it selects no release rather than the newest unheld older
-one. Preview in that case reads on through managed resolution's history walk,
-which ignores holds and finds the newest prerelease: a stable release beyond the
-window that is newer than that prerelease is not offered; the prerelease is
-offered unless it is held, and a held one leaves no release selected.
+one. Preview in that case also selects no release: it reads on through managed
+resolution's history walk, which ignores holds and ends at the newest published
+release, one of the held releases in the window.
 No current GitLab listing carries a release-scoped
 hold.
 Desktop forgets a saved release preference that Core now holds and asks for

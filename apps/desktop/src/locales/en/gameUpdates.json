@@ -18,7 +18,7 @@
     "changeEffect": "Changing channel selects releases for future checks and updates. Your installed version stays unchanged.",
     "changing": "Changing update channel…",
     "checking": "{{channel}} selected. Checking releases…",
-    "explanation": "Stable: regular releases. Preview: early versions. Rolling: frequent development builds. These names don’t guarantee bug-free gameplay.",
+    "explanation": "Stable: regular releases. Preview: the newest version, including early versions. Rolling: frequent development builds. These names don’t guarantee bug-free gameplay.",
     "label": "Game update channel",
     "only": "{{channel}} only",
     "refreshed": "{{channel}} selected. Release information refreshed.",

@@ -9074,6 +9074,7 @@ mod tests {
     #[cfg(windows)]
     mod dynamic_policy;
     mod pending_setup_actions;
+    mod preview_updates;
 
     use std::{
         sync::{

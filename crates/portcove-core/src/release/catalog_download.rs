@@ -137,7 +137,7 @@ impl GithubCatalogDownloadScope<'_> {
                 && self.choosable(release)
                 && self.offerable(release, complete_assets(release))
         };
-        let ordinary = select_catalog_download_candidate(
+        let ordinary = select_channel_candidate(
             releases,
             channel,
             rolling_tag,
@@ -174,7 +174,7 @@ impl GithubCatalogDownloadScope<'_> {
                             .0 == PackageSuitability::Suitable
                     })
             };
-            if let Some(preferred) = select_catalog_download_candidate(
+            if let Some(preferred) = select_channel_candidate(
                 releases,
                 channel,
                 rolling_tag,
@@ -198,7 +198,7 @@ impl GithubCatalogDownloadScope<'_> {
         rolling_tag: Option<&str>,
     ) -> Option<&'a GithubRelease> {
         self.listing_rules?;
-        select_catalog_download_candidate(
+        select_channel_candidate(
             releases,
             channel,
             rolling_tag,

@@ -655,11 +655,11 @@ impl GitlabReleaseProvider {
             // unheld match (on Preview, a release of either kind: #9702), or
             // when it is the whole history; a rolling tag is looked up
             // exactly. Otherwise the channel's release is found by the same
-            // resumable history walk as resolution, which on Preview still
-            // finds the newest prerelease and falls back to Stable only at the
-            // end of the history.
+            // resumable history walk as resolution, which ignores holds: on
+            // Preview it ends at the newest published release, which is then
+            // one of the held releases in the window, so none is selected.
             let decided = channel != ReleaseChannel::Rolling
-                && (crate::release::select_catalog_download_candidate(
+                && (crate::release::select_channel_candidate(
                     &releases,
                     channel,
                     rolling_tag,
@@ -701,7 +701,7 @@ impl GitlabReleaseProvider {
                     .iter()
                     .find(|release| release.tag_name == *tag && !release.upcoming_release)
             } else {
-                crate::release::select_catalog_download_candidate(
+                crate::release::select_channel_candidate(
                     &releases,
                     channel,
                     rolling_tag,

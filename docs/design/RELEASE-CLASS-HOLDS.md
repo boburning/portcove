@@ -128,7 +128,8 @@ a format change.
        permit names its release.
    - Beta falls back to Stable only when no offerable prerelease exists.
      _Superseded by #9702: catalog download selection on Preview takes the
-     newest offerable release of either kind._
+     newest offerable release of either kind, and so do managed installation
+     and installed-game update checks (#9747)._
    - _Implementation:_ an artifact permit counts at selection only when it
      names the known release. Today any artifact permit counts as a possible
      match when the artifact is unknown (`acquisition_restriction.rs`

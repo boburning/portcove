@@ -23,8 +23,9 @@ pub(crate) struct ObservedManagedPackage {
 /// Applies the managed release and asset rules of `port` to the releases a fresh,
 /// complete GitHub observation of `listing` recorded. `None` whenever the
 /// observation cannot establish a package: another repository, a curated or
-/// unsupported route, an incomplete asset list, a Beta choice the bounded window
-/// cannot settle, an ambiguous asset, or no provider digest.
+/// unsupported route, an incomplete asset list, an ambiguous asset, or no
+/// provider digest. The newest-first window settles every channel when it holds
+/// a selectable release, Preview included (#9702).
 pub(crate) fn observed_managed_package(
     port: &PortDefinition,
     listing: &crate::PortListing,
@@ -63,10 +64,6 @@ pub(crate) fn observed_managed_package(
         .iter()
         .any(|observed| observed.id.github_id() == release.id && observed.assets_complete)
     {
-        return None;
-    }
-    // A bounded window cannot establish that no newer preview exists.
-    if channel == ReleaseChannel::Beta && !reviewed_is_beta_release(port, platform, release) {
         return None;
     }
     let asset = choose_asset(port, platform, &release.assets).ok()?;

@@ -124,12 +124,14 @@ fn rules(value: serde_json::Value) -> EffectiveRestrictions {
 }
 
 /// The selection every client made before listing rules reached it: the
-/// first published release of the channel in this namespace and stream.
+/// first published release of the channel in this namespace and stream, with
+/// Preview's rule of that time (the newest prerelease, else the newest stable
+/// release), which the publication observer's projection still uses (#9702).
 fn previous_selection<'a>(
     releases: &'a [GithubRelease],
     channel: ReleaseChannel,
 ) -> Option<&'a str> {
-    crate::release::select_channel_candidate(
+    crate::release::select_observation_channel_candidate(
         releases,
         channel,
         None,
