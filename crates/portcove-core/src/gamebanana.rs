@@ -24,8 +24,7 @@ pub const PROVIDER: &str = "gamebanana";
 pub(crate) const ARTWORK_HOST: &str = "images.gamebanana.com";
 const API_ROOT: &str = "https://gamebanana.com/apiv11";
 const MAX_PER_PAGE: u32 = 50;
-const FILE_PROPERTIES: &str =
-    "_sName,_sVersion,_aFiles,_bIsObsolete,_tsDateUpdated,_sProfileUrl,_aSubmitter,_aGame";
+const FILE_PROPERTIES: &str = "_sName,_sVersion,_aFiles,_bIsObsolete,_tsDateUpdated,_sProfileUrl,_aSubmitter,_aGame,_sDescription";
 
 #[derive(Clone)]
 pub struct GameBananaClient {
@@ -205,6 +204,11 @@ fn parse_summary(value: &Value, web_root: &str) -> Option<ProviderProject> {
     let obsolete = crate::mod_provider::provider_status_flag(value, "_bIsObsolete");
     Some(ProviderProject {
         listing: Some(ProviderListing {
+            // Mod/Index omits it; the per-project response carries the short summary.
+            description: value["_sDescription"]
+                .as_str()
+                .map(sanitize_text)
+                .filter(|text| !text.is_empty()),
             categories: value["_aRootCategory"]["_sName"]
                 .as_str()
                 .map(sanitize_text)

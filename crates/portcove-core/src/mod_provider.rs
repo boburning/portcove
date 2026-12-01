@@ -88,6 +88,10 @@ pub struct ProviderFileCandidate {
 /// Optional provider claims for catalog presentation. Missing metrics stay unknown.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ProviderListing {
+    /// The provider's short plain-text summary, when it supplies one. Absent
+    /// stays absent; Portcove never writes or infers one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub categories: Vec<String>,
     pub artwork: Option<String>,
     pub created_at: Option<i64>,

@@ -1348,6 +1348,12 @@ function ProviderProjectDetails({
       <h4 ref={detailHeading} tabIndex={-1} className="font-semibold">
         <bdi>{project.name}</bdi>
       </h4>
+      {project.listing?.description && (
+        // The provider's own plain-text summary; absent when it supplies none.
+        <p className="mod-project-description">
+          <bdi>{project.listing.description}</bdi>
+        </p>
+      )}
       <ModArtwork project={project} generation={generation} active={active} />
       {project.submitter && (
         <p>
