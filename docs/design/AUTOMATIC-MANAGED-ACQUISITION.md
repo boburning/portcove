@@ -595,8 +595,8 @@ the generated registration back (or nothing, where none fits). For players:
 - removal uses the existing removal review;
 - where no definition fits and the game leaves the catalog (or stays listed
   without a definition), the same holds from the saved contracts: rollback to
-  versions already retained on disk while their saved definition identity
-  permits a retained launch, removal review, and an update check that
+  versions already retained on disk where launch of that version would be
+  permitted, removal review, and an update check that
   answers "no update" (owner decision on
   [#9749](https://github.com/boburning/portcove/issues/9749)). A client on its
   embedded fallback catalog treats a game known only from the signed catalog

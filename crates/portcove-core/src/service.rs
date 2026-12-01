@@ -5398,10 +5398,9 @@ impl PortcoveService {
         // rollback through its current route. A port that left the current
         // catalog keeps rollback to a version already retained in this
         // library, judged by that version's saved contract (owner decision on
-        // #9749). A saved definition identity, when the version has one, must
-        // permit a retained launch of that version exactly as launch assesses
-        // it, so a revoked or held identity stays refused. A legacy retained
-        // contract without an identity gets no publisher check, as at launch.
+        // #9749), and only where launch of that version would be permitted:
+        // a revoked or held identity, or a restrictive current grant over a
+        // retained contract without an identity, stays refused.
         let left_catalog = self
             .port_left_catalog_with_managed_install(port_id)
             .map_err(|error| RollbackTargetFailure {
@@ -5410,25 +5409,21 @@ impl PortcoveService {
                 definition: None,
             })?;
         if left_catalog {
-            let identity = self
-                .installed_catalog(previous)
-                .map_err(|error| RollbackTargetFailure {
-                    reason: PortActionReason::InvalidInstallation,
-                    error,
-                    definition: None,
-                })?
-                .definition_selection(port_id)
-                .cloned();
-            // The same context launch uses for this version, including its
-            // verified launch subject where the grant requires one.
+            // Decide exactly what launch of that version decides: the same
+            // context (with its verified launch subject where required) and
+            // the same entry point, which for a retained contract without a
+            // definition identity still refuses a restrictive current grant.
+            let invalid = |error| RollbackTargetFailure {
+                reason: PortActionReason::InvalidInstallation,
+                error,
+                definition: None,
+            };
+            let installed = self.installed_catalog(previous).map_err(invalid)?;
+            let installed_port = installed.port(port_id).map_err(invalid)?;
             let context = self
-                .managed_launch_context(identity.as_ref(), previous)
-                .map_err(|error| RollbackTargetFailure {
-                    reason: PortActionReason::InvalidInstallation,
-                    error,
-                    definition: None,
-                })?;
-            self.require_definition_identity(identity.as_ref(), context)
+                .managed_launch_context(installed.definition_selection(port_id), previous)
+                .map_err(invalid)?;
+            self.require_definition_operation(&installed, installed_port, context)
                 .map_err(|error| RollbackTargetFailure {
                     reason: PortActionReason::DefinitionIneligible,
                     error,
@@ -20954,6 +20949,51 @@ fn main() {
             service.rollback("not-a-catalog-port").unwrap_err().code,
             crate::ErrorCode::NotFound
         );
+    }
+
+    /// A retained contract without a definition identity (a legacy install)
+    /// gets the same decision as its launch after the port leaves the catalog
+    /// (#9749): a restrictive current grant for that port refuses both.
+    #[test]
+    fn rollback_after_catalog_departure_refuses_a_legacy_contract_under_a_restrictive_grant() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        register_zelda_install(&library, "v1", true);
+        register_zelda_install(&library, "v2", true);
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        let before = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        service.catalog = catalog_without_zelda(&service);
+        library
+            .connection()
+            .unwrap()
+            .execute(
+                "INSERT INTO definition_publisher_policy(
+                   namespace,stable_id,root_sha256,policy_revision,grant_id,status
+                 ) VALUES('official','zelda64-recomp',?1,1,'managed-github-v1-fixture','scoped')",
+                ["a".repeat(64)],
+            )
+            .unwrap();
+        let status = service.status("zelda64-recomp").unwrap();
+        assert_eq!(
+            port_action(&status, PortAction::Rollback),
+            (
+                PortActionAvailability::Held,
+                PortActionReason::DefinitionIneligible
+            )
+        );
+        assert_eq!(
+            port_action(&status, PortAction::Launch).0,
+            PortActionAvailability::Held
+        );
+        let error = service.rollback("zelda64-recomp").unwrap_err();
+        assert_eq!(error.code, crate::ErrorCode::Unsupported);
+        let after = library
+            .status("zelda64-recomp", ReleaseChannel::Stable)
+            .unwrap();
+        assert_eq!(after.active.unwrap().id, before.active.unwrap().id);
+        assert_eq!(after.previous.unwrap().id, before.previous.unwrap().id);
     }
 
     /// The relaxed rollback after catalog departure (#9749) still requires the
