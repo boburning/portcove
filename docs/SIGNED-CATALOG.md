@@ -1330,6 +1330,30 @@ The publisher's own staging around the encoder is covered by the
 `listing-compact-activation-rehearsal.test.mts` manifest tests and by Core
 inspection.
 
+**Listing manifest activation (L4, owner).** `catalog-publish.yml` reads the
+owner-set repository variable `PORTCOVE_LISTING_MANIFEST` on every run:
+
+| Value    | Publisher flag        | Effect                                                                    |
+| -------- | --------------------- | ------------------------------------------------------------------------- |
+| unset    | none                  | Compact alone. A run refuses if the prior publication carries a manifest. |
+| `on`     | `--manifest`          | The manifest is published beside compact.                                 |
+| `return` | `--return-to-compact` | A published manifest is dropped and compact rises above it.               |
+| other    | none                  | The run fails before preparation.                                         |
+
+Because the value is read on scheduled runs too, it is a lasting switch, not
+a one-run input. The sequence:
+
+1. **Preconditions.** The official released reader (the Preview the
+   publisher selects) contains #9703, and the rehearsal above has passed.
+2. **Activate.** The owner sets the variable to `on` and dispatches
+   `catalog-publish`. The run report's `listing_manifest.source` is
+   `encoded`. The readback job fetches the signed manifest and every object
+   anonymously, and fails the run if any object is not served.
+3. **Keep or return.** Leave the variable at `on`. To go back, set it to
+   `return` for one successful run. That publishes compact above the
+   manifest revision with every withdrawal. Then unset it. Never unset it
+   while a manifest is published: the next run refuses.
+
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
 runs one built `portcove` binary against a signed repository that gains

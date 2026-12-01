@@ -342,6 +342,10 @@ jobs:
           PORTCOVE_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           PORTCOVE_SCHEDULED_MEDIA_PROVIDER_CHECKPOINT: ${{ github.workspace }}/work/catalog-media-provider
           PORTCOVE_SCHEDULED_MEDIA_CACHE_FAILED: ${{ steps.media-clock.outcome != 'success' }}
+          # Owner-set repository variable (docs/SIGNED-CATALOG.md, "Listing
+          # manifest activation"): unset keeps compact alone, `on` publishes the
+          # chunked manifest beside it, `return` drops a published manifest.
+          LISTING_MANIFEST: ${{ vars.PORTCOVE_LISTING_MANIFEST }}
         run: |
           set -euo pipefail
           if [ -n "$PORTCOVE_COVER_REVIEW_PACKET$PORTCOVE_COVER_REVIEW_SHA256$PORTCOVE_COVER_REVIEW_PREIMAGES" ] &&
@@ -356,6 +360,12 @@ jobs:
           if [ "$ACTIVATE_LANDSCAPE_COVERS" = true ]; then cover_options+=(--activate-landscape-covers); fi
           if [ "$ACTIVATE_PROJECT_POPULARITY" = true ]; then cover_options+=(--activate-project-popularity); fi
           if [ "$ACTIVATE_UPSTREAM_MOD_SUPPORT" = true ]; then cover_options+=(--activate-upstream-mod-support); fi
+          case "${LISTING_MANIFEST:-}" in
+            "") ;;
+            on) cover_options+=(--manifest) ;;
+            return) cover_options+=(--return-to-compact) ;;
+            *) echo "::error::PORTCOVE_LISTING_MANIFEST must be unset, on or return"; exit 1 ;;
+          esac
           node scripts/listing-observation-delivery.mts \
             --bundle release/catalog-publication/bundle \
             --canonical crates/portcove-core/catalog/listings.json \

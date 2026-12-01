@@ -1384,6 +1384,7 @@ void test("compact listing activation selects the released reader and rechecks i
     /--cover-approval-report "\$RUNNER_TEMP\/observation-bundle\/report\.json"/u,
   );
   assert.deepEqual(observe.env, {
+    LISTING_MANIFEST: "${{ vars.PORTCOVE_LISTING_MANIFEST }}",
     ACTIVATE_COVER_CHECKPOINT:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_cover_checkpoint == true }}",
     ACTIVATE_PROJECT_COVERS:
@@ -5474,4 +5475,34 @@ void test("listing manifest objects are carried in prepare and overlaid in publi
     publish,
     /catalog-pages-overlay\.mts[^]*?--listing-objects "\$RUNNER_TEMP\/catalog-work\/listing-objects"/u,
   );
+});
+
+void test("the owner-set listing manifest variable selects the publisher's carrier flag", () => {
+  const workflow = read("catalog-publish.yml");
+  const observe = workflow.jobs.prepare!.steps!.find(({ id }) => id === "observe")!;
+  assert.equal(
+    (observe as { env?: Record<string, string> }).env?.LISTING_MANIFEST,
+    "${{ vars.PORTCOVE_LISTING_MANIFEST }}",
+  );
+  const script = observe.run!;
+  const selector = /case "\$\{LISTING_MANIFEST:-\}" in[^]*?esac/u.exec(script)?.[0];
+  assert.ok(selector, "the variable is mapped before preparation runs");
+  const flags = (value: string) =>
+    execFileSync(
+      "bash",
+      [
+        "-c",
+        `set -euo pipefail; cover_options=(); LISTING_MANIFEST=${JSON.stringify(value)}\n${selector}\necho "\${cover_options[*]:-}"`,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+  assert.equal(flags(""), "");
+  assert.equal(flags("on"), "--manifest");
+  assert.equal(flags("return"), "--return-to-compact");
+  assert.throws(() => flags("yes"));
+  // The flags reach the publisher in the same invocation.
+  assert.ok(
+    script.indexOf(selector) < script.indexOf("node scripts/listing-observation-delivery.mts"),
+  );
+  assert.match(script, /"\$\{cover_options\[@\]\}"/u);
 });
