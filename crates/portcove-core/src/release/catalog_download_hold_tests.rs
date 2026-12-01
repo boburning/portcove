@@ -181,9 +181,12 @@ fn cps2_rows_with_and_without_a_definition_never_recommend_a_held_overlay() {
                 Some("v2.0.0"),
                 "{id}"
             );
+            // On 2026-11-30 the newer stable v2.0.0 is the Preview offer too
+            // (#9702): Preview takes the newest offerable release of either
+            // kind.
             assert_eq!(
                 pick(&scope, &history, ReleaseChannel::Beta),
-                Some("v1.6.0-beta.7"),
+                Some("v2.0.0"),
                 "{id}"
             );
             // The three fresh test builds stay offered.
@@ -264,13 +267,21 @@ fn the_fallback_applies_only_where_listing_rules_exist() {
     for platform in [WINDOWS, Platform::LinuxX86_64, Platform::MacosAarch64] {
         let unrestricted = scope(None, platform);
         for history in &histories {
-            for channel in [ReleaseChannel::Stable, ReleaseChannel::Beta] {
-                assert_eq!(
-                    pick(&unrestricted, history, channel),
-                    previous_selection(history, channel),
-                    "{platform:?} {channel:?}"
-                );
-            }
+            assert_eq!(
+                pick(&unrestricted, history, ReleaseChannel::Stable),
+                previous_selection(history, ReleaseChannel::Stable),
+                "{platform:?}"
+            );
+            // Preview offers the newest published release of either kind
+            // (#9702) whether or not listing rules exist.
+            assert_eq!(
+                pick(&unrestricted, history, ReleaseChannel::Beta),
+                history
+                    .iter()
+                    .find(|release| !release.draft)
+                    .map(|release| release.tag_name.as_str()),
+                "{platform:?}"
+            );
             for release in history {
                 assert_eq!(unrestricted.release_hold(release), None);
             }
@@ -285,7 +296,7 @@ fn the_fallback_applies_only_where_listing_rules_exist() {
 }
 
 #[test]
-fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
+fn preview_offers_the_newest_offerable_release_of_either_kind() {
     // An exact-package hold on each prerelease's only Windows package.
     let releases = [
         release(5, "v3.0.0-beta.1", true, &["game-windows-x64.zip"], true),
@@ -310,7 +321,8 @@ fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
         pick(&scoped, &releases, ReleaseChannel::Stable),
         Some("v2.1.0")
     );
-    // An older offerable prerelease wins over the stable fallback.
+    // A newer offerable stable release wins over an older offerable
+    // prerelease (#9702).
     let newest_preview = rules(json!([{
         "id":"defective","effect":"hold","operations":["download"],
         "scope":{"artifacts":[held(5, "v3.0.0-beta.1")]},
@@ -319,7 +331,27 @@ fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
     let scoped = scope(Some(&newest_preview), WINDOWS);
     assert_eq!(
         pick(&scoped, &releases, ReleaseChannel::Beta),
+        Some("v2.1.0")
+    );
+    // With the newer stable releases also held, the older offerable
+    // prerelease is the newest offerable release.
+    let newer = rules(json!([{
+        "id":"defective","effect":"hold","operations":["download"],
+        "scope":{"artifacts":[held(5, "v3.0.0-beta.1")]},
+        "reason":"known-defective-artifact","explanation":"Defective."
+    }, {
+        "id":"withdrawn","effect":"hold","operations":["download"],
+        "scope":{"releases":["v2.1.0","v2.0.0"]},
+        "reason":"known-defective-artifact","explanation":"Defective."
+    }]));
+    let scoped = scope(Some(&newer), WINDOWS);
+    assert_eq!(
+        pick(&scoped, &releases, ReleaseChannel::Beta),
         Some("v2.0.0-beta.1")
+    );
+    assert_eq!(
+        pick(&scoped, &releases, ReleaseChannel::Stable),
+        Some("v1.0.0")
     );
     // Stable steps over a held stable release to the newest offerable one.
     let stable = rules(json!([{
@@ -538,22 +570,13 @@ async fn the_live_window_counts_choosable_releases_and_lists_held_ones_as_unavai
 }
 
 #[tokio::test]
-async fn a_window_that_cannot_decide_preview_reads_on_through_discovery() {
-    // Ten choosable stable releases fill the window, but no prerelease is in
-    // it, so Core reads the history for an offerable prerelease.
+async fn a_window_of_stable_releases_decides_preview_without_discovery() {
+    // Ten choosable stable releases fill the window. Preview offers the newest
+    // offerable release of either kind (#9702), and no older release can be
+    // newer, so Core reads only the window and the chosen release's assets.
     let restrictions = unrelated_hold();
-    let preview = json!([{"id":100,"tag_name":"v100-beta.1","draft":false,"prerelease":true,
-        "published_at":null,"assets":[{"id":10_000,"name":"game-windows-x64.zip","size":1,
-            "digest":digest(10_000),
-            "browser_download_url":
-                "https://github.com/owner/game/releases/download/v100-beta.1/game-windows-x64.zip"}]}])
-    .to_string();
-    let (root, requests, server) = serve_http(vec![
-        response(&page(200, 101)),
-        response(&page(200, 101)),
-        response(&preview),
-        response(&assets(100)),
-    ]);
+    let (root, requests, server) =
+        serve_http(vec![response(&page(200, 101)), response(&assets(200))]);
     let provider = GithubReleaseProvider::with_api_root(root).unwrap();
     let (candidates, _, _, selected) = provider
         .catalog_download_options_window(
@@ -567,9 +590,9 @@ async fn a_window_that_cannot_decide_preview_reads_on_through_discovery() {
         .await
         .unwrap();
     server.join().unwrap();
-    assert_eq!(selected, Some(100));
+    assert_eq!(selected, Some(200));
     assert_eq!(candidates.len(), 1);
-    assert_eq!(requests.try_iter().count(), 4);
+    assert_eq!(requests.try_iter().count(), 2);
 }
 
 /// The selection restricted listing-only rows made before #9627, kept here to

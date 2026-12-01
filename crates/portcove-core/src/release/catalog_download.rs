@@ -104,8 +104,8 @@ impl GithubCatalogDownloadScope<'_> {
 
     /// The newest channel release a player can download. Where listing rules
     /// exist it must also have an offerable package, so selection steps over a
-    /// held release to the newest offerable one; Beta still falls back to
-    /// Stable only when no offerable prerelease exists.
+    /// held release to the newest offerable one. Preview takes the newest
+    /// offerable release of either kind (#9702).
     pub(super) fn select<'a>(
         &self,
         releases: &'a [GithubRelease],
@@ -137,7 +137,7 @@ impl GithubCatalogDownloadScope<'_> {
                 && self.choosable(release)
                 && self.offerable(release, complete_assets(release))
         };
-        let ordinary = select_channel_candidate(
+        let ordinary = select_catalog_download_candidate(
             releases,
             channel,
             rolling_tag,
@@ -149,11 +149,8 @@ impl GithubCatalogDownloadScope<'_> {
             .listing_rules
             .filter(|(rules, _)| rules.prefers_reviewed_listing_downloads())
         {
-            let requires_preview =
-                channel == ReleaseChannel::Beta && ordinary.is_some_and(is_beta_release);
             let explicitly_permitted = |release: &GithubRelease| {
                 selectable(release)
-                    && (!requires_preview || is_beta_release(release))
                     && complete_assets(release)
                     && release.assets.iter().any(|asset| {
                         let Some(sha256) = asset.digest.as_deref().and_then(parse_digest) else {
@@ -177,7 +174,7 @@ impl GithubCatalogDownloadScope<'_> {
                             .0 == PackageSuitability::Suitable
                     })
             };
-            if let Some(preferred) = select_channel_candidate(
+            if let Some(preferred) = select_catalog_download_candidate(
                 releases,
                 channel,
                 rolling_tag,
@@ -201,7 +198,7 @@ impl GithubCatalogDownloadScope<'_> {
         rolling_tag: Option<&str>,
     ) -> Option<&'a GithubRelease> {
         self.listing_rules?;
-        select_channel_candidate(
+        select_catalog_download_candidate(
             releases,
             channel,
             rolling_tag,
@@ -520,13 +517,13 @@ impl GithubReleaseProvider {
         // unknown until the release's own asset read.
         let inline_complete = |release: &GithubRelease| !release.assets.is_empty();
         if selected_id.is_none() && !history_complete {
-            let preferred = scope.select(&releases, channel, rolling_tag, inline_complete);
-            // A recent stable is not proof that Preview has no older preview.
-            // Reuse managed discovery's finite completeness policy only when
-            // the browse window cannot establish the requested channel.
-            if preferred.is_none()
-                || (channel == ReleaseChannel::Beta
-                    && preferred.is_some_and(|release| !is_beta_release(release)))
+            // The newest-first window decides every channel when it holds a
+            // selectable release: on Preview no older release of either kind
+            // can be newer (#9702). Reuse managed discovery's finite
+            // completeness policy only when the window has none.
+            if scope
+                .select(&releases, channel, rolling_tag, inline_complete)
+                .is_none()
             {
                 releases = self.releases(&api_repository).await?;
             }
@@ -1070,7 +1067,7 @@ mod tests {
             Some(2)
         );
         // No permit names the preview, so it is held and never recommended
-        // (#9627): Beta falls back to the newest offerable stable release.
+        // (#9627): Preview takes the newest offerable release of either kind.
         assert_eq!(
             scope
                 .select(&releases, ReleaseChannel::Beta, None, |_| true)
@@ -1142,10 +1139,138 @@ mod tests {
         );
     }
 
+    #[test]
+    fn reviewed_preference_on_preview_takes_either_kind() {
+        // A whole-listing hold with permits: v3-beta is permitted by its
+        // release name only; v2.0's package is permitted by its digest.
+        let hash = "a".repeat(64);
+        let listing: crate::PortListing = serde_json::from_value(serde_json::json!({
+            "id":"reviewed-preview-fixture","name":"Reviewed preview fixture",
+            "summary":"","project_url":"https://github.com/owner/game","platforms":[],
+            "restrictions":[
+                {"id":"feed-hold","effect":"hold","operations":["download"],
+                 "reason":"package-facts-unresolved","explanation":"Use the reviewed package."},
+                {"id":"named","effect":"permit","operations":["download"],
+                 "scope":{"releases":["v3-beta"]}},
+                {"id":"reviewed","effect":"permit","operations":["download"],"scope":{"artifacts":[
+                    {"version":"v2.0","sha256":hash,"asset_name":"game-windows-x64.zip"}
+                ]}}
+            ]
+        }))
+        .unwrap();
+        let rules = EffectiveRestrictions::listing_only(&listing);
+        assert!(rules.prefers_reviewed_listing_downloads());
+        let scope = GithubCatalogDownloadScope {
+            listing_rules: Some((&rules, Platform::WindowsX86_64)),
+            ..Default::default()
+        };
+        let release = |id, tag, prerelease, digest: &str| -> GithubRelease {
+            serde_json::from_value(serde_json::json!({
+                "id":id,"tag_name":tag,"draft":false,"prerelease":prerelease,
+                "assets":[{"id":id,"name":"game-windows-x64.zip","size":1,
+                           "browser_download_url":"unused","digest":format!("sha256:{digest}")}]
+            }))
+            .unwrap()
+        };
+        let releases = [
+            release(3, "v3-beta", true, &"b".repeat(64)),
+            release(2, "v2.0", false, &hash),
+        ];
+        let pick = |channel| {
+            scope
+                .select(&releases, channel, None, |_| true)
+                .map(|release| release.tag_name.as_str())
+        };
+        // Preview offers the newest permitted release, here the named
+        // prerelease above the digest-permitted stable release, as before
+        // its prerelease guard was removed (#9702). Stable is unchanged.
+        assert_eq!(pick(ReleaseChannel::Beta), Some("v3-beta"));
+        assert_eq!(pick(ReleaseChannel::Stable), Some("v2.0"));
+    }
+
+    #[test]
+    fn preview_offers_the_newest_release_of_either_kind() {
+        let release = |id, tag: &str, prerelease| -> GithubRelease {
+            serde_json::from_value(serde_json::json!({
+                "id":id,"tag_name":tag,"draft":false,"prerelease":prerelease,"assets":[]
+            }))
+            .unwrap()
+        };
+        let scope = GithubCatalogDownloadScope::default();
+        let select = |releases: &[GithubRelease], channel| {
+            scope
+                .select(releases, channel, Some("nightly"), |_| true)
+                .map(|release| release.tag_name.clone())
+        };
+        // tmcleroy/cps2recomp (#9702): a newer stable above an older beta.
+        let stable_first = [
+            release(3, "v2.0.0", false),
+            release(2, "v1.6.0-beta.7", true),
+            release(1, "v1.5.0", false),
+        ];
+        assert_eq!(
+            select(&stable_first, ReleaseChannel::Beta).unwrap(),
+            "v2.0.0"
+        );
+        assert_eq!(
+            select(&stable_first, ReleaseChannel::Stable).unwrap(),
+            "v2.0.0"
+        );
+        // A newer prerelease above a stable stays the Preview offer; Stable
+        // never offers a prerelease.
+        let beta_first = [
+            release(4, "nightly", false),
+            release(3, "v2.1.0-beta.1", true),
+            release(2, "v2.0.0", false),
+        ];
+        assert_eq!(
+            select(&beta_first, ReleaseChannel::Beta).unwrap(),
+            "v2.1.0-beta.1"
+        );
+        assert_eq!(
+            select(&beta_first, ReleaseChannel::Stable).unwrap(),
+            "v2.0.0"
+        );
+        assert_eq!(
+            select(&beta_first, ReleaseChannel::Rolling).unwrap(),
+            "nightly"
+        );
+    }
+
     #[tokio::test]
-    async fn incomplete_or_failed_channel_observation_never_becomes_preview_fallback() {
+    async fn the_browse_window_decides_preview_when_it_holds_a_stable_release() {
+        // A full window of stable releases: an older page cannot hold a newer
+        // release, so Preview reads only the window and the offer's assets.
+        let (root, requests, server) = serve_http(vec![response(&history(1, 10)), response("[]")]);
+        let provider = GithubReleaseProvider::with_api_root(root).unwrap();
+        let (_, coverage, _, selected) = provider
+            .catalog_download_options("owner/game", None, ReleaseChannel::Beta, None, &[])
+            .await
+            .unwrap();
+        assert_eq!(selected, Some(1));
+        assert!(!coverage.release_history_complete);
+        server.join().unwrap();
+        let paths = requests.try_iter().collect::<Vec<_>>();
+        assert_eq!(paths.len(), 2);
+        assert!(paths[1].contains("/releases/1/assets?"));
+    }
+
+    #[tokio::test]
+    async fn incomplete_or_failed_history_read_never_becomes_a_preview_default() {
+        // Only drafts in the window, so Preview must read the history.
+        let drafts = serde_json::to_string(
+            &(1..=10)
+                .map(|id| {
+                    serde_json::json!({
+                        "id":id,"tag_name":format!("v{id}"),"draft":true,"prerelease":false,
+                        "published_at":null,"assets":[]
+                    })
+                })
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
         for failure in ["rate", "network", "bound"] {
-            let mut responses = vec![response(&history(1, 10))];
+            let mut responses = vec![response(&drafts)];
             match failure {
                 "rate" => responses.push("HTTP/1.1 403 Forbidden\r\nx-ratelimit-limit: 60\r\nx-ratelimit-remaining: 0\r\nx-ratelimit-reset: 2000000000\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()),
                 "network" => responses.push("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()),
