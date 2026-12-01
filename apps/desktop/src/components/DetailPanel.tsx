@@ -4428,12 +4428,13 @@ function DetailOverviewActions({
 
 /** The managed installation's update state as observed; an absent check stays unchecked. */
 function overviewVersionsStatus(status: PortStatus) {
-  if (status.staged) return `Update ${status.staged.version} saved for later`;
+  if (status.staged) return `Update saved for later · ${status.staged.version}`;
   const check = currentUpdateSnapshot(status)?.check;
   if (!check) return "Updates not checked yet";
+  // Content design: a check that found nothing is not a claim of being current.
   return check.update_available
-    ? `Update ${check.release.version} available at last check`
-    : "Up to date at last check";
+    ? `Update available at last check · ${check.release.version}`
+    : "No update found at last check";
 }
 
 function DetailOverviewSection({ model }: { model: Parameters<typeof DetailBody>[0] }) {

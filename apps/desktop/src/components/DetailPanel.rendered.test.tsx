@@ -679,7 +679,40 @@ describe("desktop components", () => {
       ...base,
       staged: { ...installRecord(), version: "1.3", staged: true },
     });
-    expect(staged).toContain("Update 1.3 saved for later");
+    expect(staged).toContain("Update saved for later · 1.3");
+    const active = base.active!;
+    const checked = (update_available: boolean, channel = base.channel) =>
+      ({
+        ...base,
+        last_update_check: {
+          checked_at: 1,
+          check: {
+            port_id: base.port_id,
+            channel,
+            installed_version: active.version,
+            installed_artifact: { ...active.artifact },
+            installed_runtime: active.runtime ?? null,
+            required_runtime: null,
+            update_available,
+            release: {
+              version: "2.0",
+              channel,
+              published_at: null,
+              asset: {
+                name: "a.zip",
+                sha256: "c".repeat(64),
+                size: 1,
+                url: "https://example.com/a.zip",
+              },
+            },
+          },
+        },
+      }) as unknown as PortStatus;
+    expect(render(checked(true))).toContain("Update available at last check · 2.0");
+    expect(render(checked(false))).toContain("No update found at last check");
+    expect(render(checked(false))).not.toContain("Up to date");
+    // A check for another channel no longer describes this installation.
+    expect(render(checked(true, "beta"))).toContain("Updates not checked yet");
     const external = render({ ...base, active: null });
     expect(external).not.toContain("Updates not checked yet");
   });
