@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mvp2005-decomp-ptitty12-mvp-baseball-2005",
+    "name": "MVP Baseball 2005 / mvp2005-decomp",
+    "original_game_title": "MVP Baseball 2005",
+    "original_game": {
+      "format_version": 1,
+      "id": "mvp-baseball-2005",
+      "evidence_urls": [
+        "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/README.md#L8-L36"
+      ],
+      "source_editions": [
+        {
+          "id": "mvp-baseball-2005-gamecube-usa-gv4e69-rev0",
+          "title": "MVP Baseball 2005 (GameCube, USA GV4E69 revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/README.md#L8-L36"
+          ]
+        }
+      ]
+    },
+    "summary": "Upstream documents a local browser player for your own USA revision 0 GameCube disc. The current GitHub release contains a progress report.",
+    "project_url": "https://github.com/ptitty12/mvp2005-decomp",
+    "issue_number": 3552,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/docs/GETTING_STARTED.md",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "The existing source hold bars acquisition. Before Portcove offers a download, resolve the source permission and verify the exact package, original data, local server and save boundaries.",
+        "tracking_issue": 3552,
+        "reconsider_when": ["attributable-grant", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mvp2005-decomp-ptitty12-mvp-baseball-2005",
+    "origin": {
+      "project_url": "https://github.com/ptitty12/mvp2005-decomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1413867440"
+      }
+    },
+    "decisions": []
+  }
+}

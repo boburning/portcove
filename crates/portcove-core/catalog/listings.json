@@ -8214,6 +8214,150 @@
       "availability": "unknown"
     },
     {
+      "id": "8gramlabs-project-nexus",
+      "name": "Super Smash Bros. Brawl / Project Nexus",
+      "original_game_title": "Super Smash Bros. Brawl",
+      "original_game": {
+        "format_version": 1,
+        "id": "super-smash-bros-brawl",
+        "evidence_urls": [
+          "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67"
+        ],
+        "source_editions": [
+          {
+            "id": "super-smash-bros-brawl-wii-usa-rev-2",
+            "title": "Super Smash Bros. Brawl (Wii, USA RSBE01 Rev 2)",
+            "system": "wii",
+            "evidence_urls": [
+              "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67"
+            ]
+          }
+        ]
+      },
+      "summary": "Project Nexus documents a native PC build from your own USA Rev 2 Wii disc. The base game and optional mod builds have separate inputs.",
+      "project_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus",
+      "issue_number": 6545,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus/src/commit/334f9b551990f6f529fef080732691f128400830/README.md#L54-L67",
+      "release_url": "https://git.8gramlabs.com/8gramlabs/Project-Nexus/releases/tag/v0.1.21",
+      "download_block_reason": "Verify the exact installer or archive, disc revision validation, and save retention. Optional mod downloads need separate review of their source and contents.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact installer or archive, disc revision validation, and save retention. Optional mod downloads need separate review of their source and contents.",
+          "tracking_issue": 6545,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "8gramlabs-scda360",
+      "name": "Tom Clancy's Splinter Cell: Double Agent / SCDA V1 Recomp",
+      "original_game_title": "Tom Clancy's Splinter Cell: Double Agent",
+      "original_game": {
+        "format_version": 1,
+        "id": "tom-clancys-splinter-cell-double-agent",
+        "evidence_urls": [
+          "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194"
+        ],
+        "source_editions": [
+          {
+            "id": "tom-clancys-splinter-cell-double-agent-xbox-360",
+            "title": "Tom Clancy's Splinter Cell: Double Agent (Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194"
+            ]
+          }
+        ]
+      },
+      "summary": "8gram Labs documents a Windows port using your own USA or Europe Xbox 360 disc. The original Xbox version uses a different port.",
+      "project_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport",
+      "issue_number": 6544,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/src/commit/d035fab62e4d6e423ebb6a718734757aeefc19ea/README.md#L183-L194",
+      "release_url": "https://git.8gramlabs.com/8gramlabs/SCDA360pcport/releases/tag/v0.1.21",
+      "download_block_reason": "Verify the exact installer, accepted Xbox 360 disc input, and save retention across updates before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact installer, accepted Xbox 360 disc input, and save retention across updates before Portcove offers downloads.",
+          "tracking_issue": 6544,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "8gramlabs-tcscc",
+      "name": "Tom Clancy's Splinter Cell: Conviction / TCSCC Recomp",
+      "original_game_title": "Tom Clancy's Splinter Cell: Conviction",
+      "original_game": {
+        "format_version": 1,
+        "id": "tom-clancys-splinter-cell-conviction",
+        "evidence_urls": [
+          "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32"
+        ],
+        "source_editions": [
+          {
+            "id": "tom-clancys-splinter-cell-conviction-xbox-360-5553080b",
+            "title": "Splinter Cell: Conviction (Xbox 360, USA or Europe, 5553080B)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32"
+            ]
+          }
+        ]
+      },
+      "summary": "8gram Labs documents a Windows port of the Xbox 360 campaign using your own USA or Europe disc.",
+      "project_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp",
+      "issue_number": 6542,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/src/commit/295170da310d7f4ef59c259c1c360a841f5c34c8/README.md#L25-L32",
+      "release_url": "https://git.8gramlabs.com/8gramlabs/TCSCC-Recomp/releases/tag/v0.1.11",
+      "download_block_reason": "Verify the exact upstream package, original-disc preparation, and save retention before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact upstream package, original-disc preparation, and save retention before Portcove offers downloads.",
+          "tracking_issue": 6542,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "a2-racer-davilex-native-rewrite",
       "project_url": "https://github.com/xvilo/a2-racer-davilex-decomp",
       "name": "A2 Racer / Davilex native rewrite",
@@ -36089,6 +36233,100 @@
       "availability": "unknown"
     },
     {
+      "id": "clockwiser-portable",
+      "name": "Clockwiser / Clockwiser Portable",
+      "original_game_title": "Clockwiser",
+      "original_game": {
+        "format_version": 1,
+        "id": "clockwiser",
+        "evidence_urls": [
+          "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "clockwiser-amiga",
+            "title": "Clockwiser (Amiga)",
+            "system": "amiga",
+            "evidence_urls": [
+              "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md"
+            ]
+          }
+        ]
+      },
+      "summary": "Clockwiser Portable converts the original Amiga program to C and uses SDL2 for modern systems.",
+      "project_url": "https://bitbucket.org/rhinoid/clockwiser_portable/",
+      "issue_number": 6791,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md",
+      "release_url": "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/releases/",
+      "download_block_reason": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "third-party-component-terms",
+          "explanation": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+          "tracking_issue": 6791,
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "clydeyexe-unc-championship-2-xboxrecomp",
+      "name": "Unreal Championship 2: The Liandri Conflict / ClydeyEXE recomp",
+      "original_game_title": "Unreal Championship 2: The Liandri Conflict",
+      "original_game": {
+        "format_version": 1,
+        "id": "unreal-championship-2-the-liandri-conflict",
+        "evidence_urls": [
+          "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md",
+          "https://github.com/ClydeyEXE/uc2-recomp/releases/tag/v0.1.0"
+        ],
+        "source_editions": [
+          {
+            "id": "unreal-championship-2-xbox",
+            "title": "Unreal Championship 2: The Liandri Conflict (Xbox)",
+            "system": "xbox",
+            "evidence_urls": [
+              "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md"
+            ]
+          }
+        ]
+      },
+      "summary": "A Windows source-preparation route for your own original Xbox copy. The first upstream release reported full Instant Action matches and partial Story Mode coverage.",
+      "project_url": "https://github.com/ClydeyEXE/uc2-recomp",
+      "issue_number": 4264,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md",
+      "download_block_reason": "The current release includes source archives only. Verify the exact supported disc, reproducible build and save behavior before offering an acquired player package.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "upstream-owned-route",
+          "explanation": "The current release includes source archives only. Verify the exact supported disc, reproducible build and save behavior before offering an acquired player package.",
+          "tracking_issue": 4264,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "coaltergeist-brothership-switch-static-recomp",
       "project_url": "https://github.com/Coaltergeist/Brothership-Recomp",
       "name": "Mario & Luigi: Brothership (Switch v1.0.1) / Brothership Recomp (Coaltergeist)",
@@ -55282,6 +55520,54 @@
       }
     },
     {
+      "id": "eduke32-duke3d",
+      "name": "Duke Nukem 3D / EDuke32",
+      "original_game_title": "Duke Nukem 3D",
+      "original_game": {
+        "format_version": 1,
+        "id": "duke-nukem-3d",
+        "evidence_urls": [
+          "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/duke3d"
+        ],
+        "source_editions": [
+          {
+            "id": "duke-nukem-3d-pc",
+            "title": "Duke Nukem 3D (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/duke3d"
+            ]
+          }
+        ]
+      },
+      "summary": "EDuke32 runs Duke Nukem 3D with the original game files. The shared upstream also contains the separate VoidSW engine.",
+      "project_url": "https://voidpoint.io/terminx/eduke32",
+      "issue_number": 6770,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://wiki.eduke32.com/wiki/Installation_and_configuration",
+      "release_url": "https://dukeworld.com/eduke32/synthesis/20261126-10673-0baaeaab4/",
+      "download_block_reason": "Verify the exact archive and its EDuke32 executable before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact archive and its EDuke32 executable before Portcove offers this download.",
+          "tracking_issue": 6770,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "edwin2929-sma3-recomp-android",
       "name": "Yoshi's Island: Super Mario Advance 3 / SMA3 Recomp Android (Edwin2929)",
       "summary": "Explore Yoshi's Island: Super Mario Advance 3 / SMA3 Recomp Android (Edwin2929) and follow the upstream project for requirements, downloads and setup.",
@@ -71298,6 +71584,53 @@
       }
     },
     {
+      "id": "hoi-portable",
+      "name": "Hoi! / Hoi Portable",
+      "original_game_title": "Hoi!",
+      "original_game": {
+        "format_version": 1,
+        "id": "hoi",
+        "evidence_urls": [
+          "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "hoi-amiga",
+            "title": "Hoi! (Amiga)",
+            "system": "amiga",
+            "evidence_urls": [
+              "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md"
+            ]
+          }
+        ]
+      },
+      "summary": "Hoi Portable converts the original Amiga levels to C and uses a new title screen and level selection.",
+      "project_url": "https://bitbucket.org/rhinoid/hoi_portable/",
+      "issue_number": 6790,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/README.md",
+      "release_url": "https://bitbucket.org/rhinoid/hoi_portable/src/3a1b5a2647d06a6267d352fc2ecbdc8e9fd3bb55/releases/",
+      "download_block_reason": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "third-party-component-terms",
+          "explanation": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+          "tracking_issue": 6790,
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "hojoworks-likethewind-power-drift-sega-y-board-world-rev-a",
       "project_url": "https://github.com/hojoworks/likethewind",
       "name": "Power Drift (1988 arcade World Rev A) / LikeTheWind (hojoworks)",
@@ -81405,6 +81738,54 @@
       }
     },
     {
+      "id": "librelancer-freelancer",
+      "name": "Freelancer / Librelancer",
+      "original_game_title": "Freelancer",
+      "original_game": {
+        "format_version": 1,
+        "id": "freelancer",
+        "evidence_urls": [
+          "https://codeberg.org/Librelancer/Librelancer/src/commit/68cc540ee41ed296a6bb6f99e1cfb0b055b21c10/README.md"
+        ],
+        "source_editions": [
+          {
+            "id": "freelancer-windows",
+            "title": "Freelancer (Windows)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://codeberg.org/Librelancer/Librelancer/src/commit/68cc540ee41ed296a6bb6f99e1cfb0b055b21c10/README.md"
+            ]
+          }
+        ]
+      },
+      "summary": "An engine reimplementation for Freelancer. Upstream recommends using files from your own unmodified Freelancer installation.",
+      "project_url": "https://codeberg.org/Librelancer/Librelancer",
+      "issue_number": 6765,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://librelancer.net/downloads.html",
+      "release_url": "https://codeberg.org/Librelancer/Librelancer/releases/tag/2025.11",
+      "download_block_reason": "Verify the exact engine package and its original-data setup before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact engine package and its original-data setup before Portcove offers this download.",
+          "tracking_issue": 6765,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "linewars-ii-sdl3",
       "project_url": "https://github.com/fredangstadt-lang/LineWarsII-SDL",
       "name": "LineWars II SDL3",
@@ -90575,6 +90956,102 @@
       "availability": "unknown"
     },
     {
+      "id": "millennium-h4x0r-motorstorm-apocalypse-pc",
+      "name": "MotorStorm Apocalypse / millennium-h4x0r",
+      "original_game_title": "MotorStorm Apocalypse",
+      "original_game": {
+        "format_version": 1,
+        "id": "motorstorm-apocalypse",
+        "evidence_urls": [
+          "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43"
+        ],
+        "source_editions": [
+          {
+            "id": "motorstorm-apocalypse-ps3-bces-00484",
+            "title": "MotorStorm Apocalypse (PS3, BCES-00484 v01.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43"
+            ]
+          }
+        ]
+      },
+      "summary": "An early Linux port for your own PS3 copy. Upstream reports playable races while track and performance checks continue.",
+      "project_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc",
+      "issue_number": 8841,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43",
+      "release_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/releases/tag/v0.3.1",
+      "download_block_reason": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+          "tracking_issue": 8841,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "millennium-h4x0r-motorstorm-pacific-rift-pc",
+      "name": "MotorStorm: Pacific Rift / millennium-h4x0r",
+      "original_game_title": "MotorStorm: Pacific Rift",
+      "original_game": {
+        "format_version": 1,
+        "id": "motorstorm-pacific-rift",
+        "evidence_urls": [
+          "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41"
+        ],
+        "source_editions": [
+          {
+            "id": "motorstorm-pacific-rift-ps3-bces-00129",
+            "title": "MotorStorm: Pacific Rift (PS3, BCES-00129 v01.00)",
+            "system": "playstation-3",
+            "evidence_urls": [
+              "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41"
+            ]
+          }
+        ]
+      },
+      "summary": "Upstream documents a port for Linux and Apple Silicon Macs that uses your own PS3 copy. The v0.3.1 release supplies a Linux archive.",
+      "project_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc",
+      "issue_number": 8859,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41",
+      "release_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/releases/tag/v0.3.1",
+      "download_block_reason": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+          "tracking_issue": 8859,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mind-over-recomp-maxilure-crash-mind-over-mutant",
       "name": "Crash: Mind over Mutant — Mind over Recomp (Maxilure)",
       "original_game_title": "Crash: Mind over Mutant",
@@ -94231,6 +94708,52 @@
         "game_slug": "mvp-baseball-2005",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "mvp2005-decomp-ptitty12-mvp-baseball-2005",
+      "name": "MVP Baseball 2005 / mvp2005-decomp",
+      "original_game_title": "MVP Baseball 2005",
+      "original_game": {
+        "format_version": 1,
+        "id": "mvp-baseball-2005",
+        "evidence_urls": [
+          "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/README.md#L8-L36"
+        ],
+        "source_editions": [
+          {
+            "id": "mvp-baseball-2005-gamecube-usa-gv4e69-rev0",
+            "title": "MVP Baseball 2005 (GameCube, USA GV4E69 revision 0)",
+            "system": "nintendo-gamecube",
+            "evidence_urls": [
+              "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/README.md#L8-L36"
+            ]
+          }
+        ]
+      },
+      "summary": "Upstream documents a local browser player for your own USA revision 0 GameCube disc. The current GitHub release contains a progress report.",
+      "project_url": "https://github.com/ptitty12/mvp2005-decomp",
+      "issue_number": 3552,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/ptitty12/mvp2005-decomp/blob/470fa7a5091f4e47e58c687a7fe320ee3b321d04/docs/GETTING_STARTED.md",
+      "download_block_reason": "The existing source hold bars acquisition. Before Portcove offers a download, resolve the source permission and verify the exact package, original data, local server and save boundaries.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "The existing source hold bars acquisition. Before Portcove offers a download, resolve the source permission and verify the exact package, original data, local server and save boundaries.",
+          "tracking_issue": 3552,
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -104425,6 +104948,70 @@
       }
     },
     {
+      "id": "panzer-dragoon-ii-zwei-pdt-recompile",
+      "name": "Panzer Dragoon II Zwei / Panzer Dragoon Trilogy Recompiled",
+      "original_game_title": "Panzer Dragoon II Zwei",
+      "original_game": {
+        "format_version": 1,
+        "id": "panzer-dragoon-ii-zwei",
+        "evidence_urls": [
+          "https://www.yabasanshiro.com/pds-recompile",
+          "https://www.yabasanshiro.com/pds-recompile/linux"
+        ],
+        "source_editions": [
+          {
+            "id": "panzer-dragoon-ii-zwei-sega-saturn-japan-gs-9049-v1-001",
+            "title": "Panzer Dragoon II Zwei (Sega Saturn, Japan GS-9049 V1.001)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-ii-zwei-sega-saturn-north-america-mk-81022-v1-000",
+            "title": "Panzer Dragoon II Zwei (Sega Saturn, North America MK-81022 V1.000)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-ii-zwei-sega-saturn-europe-mk-81022-v1-000",
+            "title": "Panzer Dragoon II Zwei (Sega Saturn, Europe MK-81022 V1.000)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          }
+        ]
+      },
+      "summary": "The shared trilogy builder prepares this game from your own matching Saturn disc. Upstream publishes the builder for Windows and Linux.",
+      "project_url": "https://www.yabasanshiro.com/pds-recompile",
+      "issue_number": 7360,
+      "listed_at": "2026-12-01",
+      "setup_url": "https://www.yabasanshiro.com/pds-recompile",
+      "release_url": "https://www.yabasanshiro.com/pds-recompile",
+      "download_block_reason": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "tracking_issue": 7360,
+          "explanation": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "panzer-dragoon-orta",
       "project_url": "https://github.com/wootbeer/ortarecomp",
       "name": "Panzer Dragoon Orta",
@@ -104479,6 +105066,70 @@
       "availability": "unknown"
     },
     {
+      "id": "panzer-dragoon-pdt-recompile",
+      "name": "Panzer Dragoon / Panzer Dragoon Trilogy Recompiled",
+      "original_game_title": "Panzer Dragoon",
+      "original_game": {
+        "format_version": 1,
+        "id": "panzer-dragoon",
+        "evidence_urls": [
+          "https://www.yabasanshiro.com/pds-recompile",
+          "https://www.yabasanshiro.com/pds-recompile/linux"
+        ],
+        "source_editions": [
+          {
+            "id": "panzer-dragoon-sega-saturn-japan-gs-9015-v1-001",
+            "title": "Panzer Dragoon (Sega Saturn, Japan GS-9015 V1.001)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-sega-saturn-north-america-mk-81009-v1-001",
+            "title": "Panzer Dragoon (Sega Saturn, North America MK-81009 V1.001)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-sega-saturn-europe-mk-81009-v1-000",
+            "title": "Panzer Dragoon (Sega Saturn, Europe MK-81009 V1.000)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          }
+        ]
+      },
+      "summary": "The shared trilogy builder prepares this game from your own matching Saturn disc. Upstream publishes the builder for Windows and Linux.",
+      "project_url": "https://www.yabasanshiro.com/pds-recompile",
+      "issue_number": 7356,
+      "listed_at": "2026-12-01",
+      "setup_url": "https://www.yabasanshiro.com/pds-recompile",
+      "release_url": "https://www.yabasanshiro.com/pds-recompile",
+      "download_block_reason": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "tracking_issue": 7356,
+          "explanation": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "panzer-dragoon-saga-azel",
       "name": "Panzer Dragoon Saga / Azel",
       "summary": "Experimental Panzer Dragoon Saga / Azel source build for Windows. Upstream preparation uses your own CD1 contents and Visual Studio 2022/CMake; the documented build is buggy and semi-playable through Arachnoth. A checkout alone is not a prepared native game.",
@@ -104520,6 +105171,70 @@
         "source_editions": []
       },
       "original_game_title": "Panzer Dragoon Saga"
+    },
+    {
+      "id": "panzer-dragoon-saga-pdt-recompile",
+      "name": "Panzer Dragoon Saga / Panzer Dragoon Trilogy Recompiled",
+      "original_game_title": "Panzer Dragoon Saga",
+      "original_game": {
+        "format_version": 1,
+        "id": "panzer-dragoon-saga",
+        "evidence_urls": [
+          "https://www.yabasanshiro.com/pds-recompile",
+          "https://www.yabasanshiro.com/pds-recompile/linux"
+        ],
+        "source_editions": [
+          {
+            "id": "panzer-dragoon-saga-sega-saturn-japan-gs-9076-v1-001",
+            "title": "Panzer Dragoon Saga (Sega Saturn, Japan GS-9076 V1.001, discs 1–4)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-saga-sega-saturn-north-america-mk-81307-v1-000",
+            "title": "Panzer Dragoon Saga (Sega Saturn, North America MK-81307 V1.000, discs 1–4)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          },
+          {
+            "id": "panzer-dragoon-saga-sega-saturn-europe-mk-81307-v1-000",
+            "title": "Panzer Dragoon Saga (Sega Saturn, Europe MK-81307 V1.000, discs 1–4)",
+            "system": "sega-saturn",
+            "evidence_urls": [
+              "https://www.yabasanshiro.com/pds-recompile"
+            ]
+          }
+        ]
+      },
+      "summary": "The shared trilogy builder prepares this game from your own four Saturn discs. Upstream publishes the builder for Windows and Linux.",
+      "project_url": "https://www.yabasanshiro.com/pds-recompile",
+      "issue_number": 7359,
+      "listed_at": "2026-12-01",
+      "setup_url": "https://www.yabasanshiro.com/pds-recompile",
+      "release_url": "https://www.yabasanshiro.com/pds-recompile",
+      "download_block_reason": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "tracking_issue": 7359,
+          "explanation": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+          "reconsider_when": [
+            "attributable-grant",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "papand7-battlefield-1943-x360-recomp-windows",
@@ -107031,6 +107746,54 @@
       "availability": "unknown"
     },
     {
+      "id": "pizza-legacy-pizza-tycoon",
+      "name": "Pizza Tycoon / Pizza Legacy",
+      "original_game_title": "Pizza Tycoon",
+      "original_game": {
+        "format_version": 1,
+        "id": "pizza-tycoon",
+        "evidence_urls": [
+          "https://pizzalegacy.nl/#about"
+        ],
+        "source_editions": [
+          {
+            "id": "pizza-tycoon-dos-english",
+            "title": "Pizza Tycoon (English DOS edition)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://pizzalegacy.nl/#about"
+            ]
+          }
+        ]
+      },
+      "summary": "An engine reimplementation for the English DOS edition of Pizza Tycoon. Bring your own game files. Original save files are incompatible.",
+      "project_url": "https://codeberg.org/cowomaly/pizzalegacy",
+      "issue_number": 6771,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://pizzalegacy.nl/#about",
+      "release_url": "https://codeberg.org/cowomaly/pizzalegacy/releases/tag/v1.0.0-beta.2",
+      "download_block_reason": "Verify the exact beta archive and confirm the original-input and new-save paths before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact beta archive and confirm the original-input and new-save paths before Portcove offers this download.",
+          "tracking_issue": 6771,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "planescape-torment-original-gemrb",
       "name": "Planescape: Torment (original) (GemRB)",
       "summary": "Set up Planescape: Torment (original) through its upstream gemrb player using your own original files. Setup, profiles and updates stay upstream-owned.",
@@ -108526,6 +109289,54 @@
       ]
     },
     {
+      "id": "pokemon-legends-arceus-lz-a-recomp-mrwifi1143",
+      "name": "Pokémon Legends: Arceus / LZ&A Recomp",
+      "original_game_title": "Pokémon Legends: Arceus",
+      "original_game": {
+        "format_version": 1,
+        "id": "pokemon-legends-arceus",
+        "evidence_urls": [
+          "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20"
+        ],
+        "source_editions": [
+          {
+            "id": "pokemon-legends-arceus-nintendo-switch-1-1-1",
+            "title": "Pokémon Legends: Arceus (Nintendo Switch, 1.1.1)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20"
+            ]
+          }
+        ]
+      },
+      "summary": "The LegendsA branch of LZ&A Recomp documents a native PC port using your own Nintendo Switch game with update 1.1.1.",
+      "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+      "issue_number": 3018,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/b515033e9c1bcde8be4f5d6b8dc7e811b5d11d88/README.md#L13-L20",
+      "release_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/releases/LegendsA-v1.4.0",
+      "download_block_reason": "This repository releases two different games plus hotfix archives. Verify the exact Arceus package and its local input preparation before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "This repository releases two different games plus hotfix archives. Verify the exact Arceus package and its local input preparation before Portcove offers downloads.",
+          "tracking_issue": 3018,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "pokemon-legends-z-a-lumiose-online-linuxopt",
       "project_url": "https://github.com/linuxopt/PokeZ-ARecomp-Online",
       "name": "Pokémon Legends: Z-A (Switch) / Lumiose Online Linux (linuxopt)",
@@ -108566,6 +109377,54 @@
         "game_slug": "pokemon-legends-z-a",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "pokemon-legends-z-a-lz-a-recomp-mrwifi1143",
+      "name": "Pokémon Legends: Z-A / LZ&A Recomp",
+      "original_game_title": "Pokémon Legends: Z-A",
+      "original_game": {
+        "format_version": 1,
+        "id": "pokemon-legends-z-a",
+        "evidence_urls": [
+          "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28"
+        ],
+        "source_editions": [
+          {
+            "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+            "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28"
+            ]
+          }
+        ]
+      },
+      "summary": "The LegendsZA branch of LZ&A Recomp documents a native PC port using your own Nintendo Switch game with update 2.0.2.",
+      "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+      "issue_number": 3020,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28",
+      "release_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/releases/LegendsZA-v1.3.1",
+      "download_block_reason": "This repository releases two different games plus hotfix archives. Verify the exact Z-A package and its local input preparation before Portcove offers downloads.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "This repository releases two different games plus hotfix archives. Verify the exact Z-A package and its local input preparation before Portcove offers downloads.",
+          "tracking_issue": 3020,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -157358,6 +158217,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "voidsw-shadow-warrior",
+      "name": "Shadow Warrior / VoidSW",
+      "original_game_title": "Shadow Warrior",
+      "original_game": {
+        "format_version": 1,
+        "id": "shadow-warrior",
+        "evidence_urls": [
+          "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/sw"
+        ],
+        "source_editions": [
+          {
+            "id": "shadow-warrior-pc",
+            "title": "Shadow Warrior (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/sw"
+            ]
+          }
+        ]
+      },
+      "summary": "VoidSW uses the original Shadow Warrior DOS data. It shares its source repository with EDuke32.",
+      "project_url": "https://voidpoint.io/terminx/eduke32",
+      "issue_number": 6766,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://wiki.eduke32.com/wiki/Frequently_Asked_Questions",
+      "release_url": "https://dukeworld.com/eduke32/synthesis/20261126-10673-0baaeaab4/",
+      "download_block_reason": "Verify the exact archive and its VoidSW executable before Portcove offers this download.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Verify the exact archive and its VoidSW executable before Portcove offers this download.",
+          "tracking_issue": 6766,
+          "reconsider_when": [
+            "publisher-checksum",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "voodatari-dogs-of-war-atari-st-recomp",
