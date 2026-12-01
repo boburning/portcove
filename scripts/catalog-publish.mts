@@ -413,7 +413,10 @@ export function stageHistoryObjects(source: string, destination: string, priorDi
 export function copyPriorRepository(site: string, output: string) {
   mkdirSync(output, { recursive: true });
   for (const name of readdirSync(site)) {
-    if (name === "browse" || name === path.dirname(listingFloorLedgerPath)) continue;
+    // Served extras, not TUF repository content: visitor pages, the floor
+    // ledger and the listing manifest's digest-named objects.
+    if (name === "browse" || name === path.dirname(listingFloorLedgerPath) || name === "objects")
+      continue;
     cpSync(path.join(site, name), path.join(output, name), { recursive: true });
   }
 }

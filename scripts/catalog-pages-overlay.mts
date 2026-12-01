@@ -30,6 +30,7 @@ import {
   retainedRepositoryBytes,
   servedPolicyVersion,
 } from "./catalog-body-window.mts";
+import { listingObjectDirectory, overlayListingObjects } from "./catalog-listing-objects.mts";
 import { type PublicationPin, readPublicationPins } from "./catalog-publication-pins.mts";
 import { inventoryDigest, treeInventory } from "./catalog-publish.mts";
 import { readControllerToolFile } from "./release-controller-tools.mts";
@@ -125,13 +126,21 @@ export async function overlayCatalogPages(
   repository: string,
   report: unknown,
   retention: OverlayRetention = { mode: "all" },
+  /** Carried listing objects (`catalog-listing-objects.mts stage`). The CLI
+   * always passes it; signed metadata then decides what must be served. */
+  listingObjects?: string,
 ) {
   const assembled = assembledInventory(report);
   const baseline = treeInventory(prior);
   if (inventoryDigest(baseline) !== priorDigest)
     throw new Error("gh-pages catalog/ changed since this run read it");
   for (const name of baseline.keys()) {
-    if (!name.startsWith("browse/") && name !== listingFloorLedgerPath && !assembled.has(name))
+    if (
+      !name.startsWith("browse/") &&
+      !name.startsWith(`${listingObjectDirectory}/`) &&
+      name !== listingFloorLedgerPath &&
+      !assembled.has(name)
+    )
       throw new Error(`assembled catalog omits retained file: ${name}`);
   }
   const ledger = retention.mode === "all" ? null : await assembledLedger(report, retention.ledger);
@@ -166,6 +175,14 @@ export async function overlayCatalogPages(
     writeFileSync(destination, bytes, { flag: baseline.has(name) ? "w" : "wx" });
     writtenBytes += bytes.length;
   }
+  // Objects are written once and never replaced; every object the signed
+  // manifest names must be served before anything is pushed.
+  const objects =
+    listingObjects === undefined
+      ? { written: [] as string[], bytes: 0 }
+      : await overlayListingObjects(prior, repository, assembled, listingObjects);
+  changed.push(...objects.written);
+  writtenBytes += objects.bytes;
   const priorBrowse = path.join(prior, "browse");
   rmSync(priorBrowse, { recursive: true, force: true });
   cpSync(browse, priorBrowse, { recursive: true, errorOnExist: true, force: false });
@@ -248,6 +265,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       ledger: { type: "string" },
       pins: { type: "string" },
       "history-mode": { type: "string" },
+      "listing-objects": { type: "string" },
       report: { type: "string" },
     },
   });
@@ -257,6 +275,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     throw new Error(
       "catalog Pages overlay requires the worktree, prior digest, and assembly inputs",
     );
+  // Required, so a workflow that drops it cannot skip the listing object check.
+  if (!values["listing-objects"])
+    throw new Error("catalog Pages overlay requires --listing-objects");
   const report: unknown = JSON.parse(
     (await readControllerToolFile(receipt, 48 * 1024 ** 2)).toString("utf8"),
   );
@@ -271,6 +292,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       pins: mode === "window" ? readPublicationPins(values.pins ?? "") : [],
       historyMode: !!values["history-mode"],
     },
+    values["listing-objects"],
   );
   execFileSync(
     "git",
