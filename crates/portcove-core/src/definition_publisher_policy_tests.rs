@@ -1289,6 +1289,7 @@ async fn successor_preparation_uses_authenticated_libraries_and_live_provider() 
         method: "isolated fixture".into(),
         evidence_ids: vec!["fixture-qualification".into()],
         setup_coverage: Vec::new(),
+        failure_dimension: None,
     };
     source.qualification = vec![
         observation(SourceEvidenceKind::HandsOn),

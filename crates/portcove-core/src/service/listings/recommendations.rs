@@ -176,6 +176,7 @@ impl PortcoveService {
         let mut prepared = Vec::new();
         let mut patches = Vec::new();
         let mut regressions = Vec::new();
+        let mut known_failures = Vec::new();
         let mut corrections = Vec::new();
         for (index, listing) in listings.into_iter().enumerate() {
             let port = self.catalog.port(&listing.id).ok().cloned();
@@ -192,6 +193,22 @@ impl PortcoveService {
                     )
                 });
             regressions.extend(metadata.regressions.iter().cloned());
+            // Portcove's reviewed known failures are material regressions of
+            // the port on this platform. The signed catalog keeps their records,
+            // so they are observed on every comparison and never written to
+            // retained history, whose copies could not be cleared once they diverged.
+            if let (Some(port), Some(game), Some(edition)) =
+                (port.as_ref(), game_id.as_deref(), edition_id.as_deref())
+            {
+                known_failures.extend(crate::game_recommendations::qualification_regressions(
+                    self.catalog.source_catalog(),
+                    port,
+                    game,
+                    edition,
+                    platform,
+                    &environment_id,
+                ));
+            }
             corrections.extend(metadata.corrections.iter().cloned());
             if let Some(port) = port.as_ref().filter(|_| index < MAX_ASSESSED_PORTS) {
                 let mut definition = serde_json::to_value(port)?;
@@ -566,6 +583,7 @@ impl PortcoveService {
             evaluated_at,
             &candidates,
             &history.regressions,
+            &known_failures,
             &history.corrections,
             &rows,
             history_available,
@@ -586,7 +604,7 @@ impl PortcoveService {
                     },
                     candidates,
                     retained_regressions: history.regressions,
-                    observed_regressions: regressions,
+                    observed_regressions: regressions.into_iter().chain(known_failures).collect(),
                     verified_corrections: history.corrections,
                 };
                 memoized(&input).ok()
