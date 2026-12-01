@@ -263,9 +263,14 @@ interface Planned {
     release_fingerprint: string;
   };
 }
+function readHostedCatalogRecords(): readonly AuthoredPort[] {
+  return readCatalogSource(
+    fileURLToPath(new URL("../crates/portcove-core/catalog", import.meta.url)),
+  ).records;
+}
 export function assertHostedCatalogIdentity(
   c: Candidate,
-  records: AuthoredPort[],
+  records: readonly AuthoredPort[],
   exclude?: number,
 ) {
   for (const record of records) {
@@ -1197,12 +1202,14 @@ export class HostedIntakeBridge {
       },
     );
   }
-  duplicates(inventory: RoadmapInventory, p: Planned, exclude?: number) {
+  duplicates(
+    inventory: RoadmapInventory,
+    p: Planned,
+    exclude?: number,
+    records = readHostedCatalogRecords(),
+  ) {
     const c = p.candidate,
       others = inventory.issues.filter((i) => i.number !== exclude);
-    const records = readCatalogSource(
-      fileURLToPath(new URL("../crates/portcove-core/catalog", import.meta.url)),
-    ).records;
     const identity = reconcileDiscoveryIntakeIdentity(
       {
         repository: c.upstream,
@@ -1651,9 +1658,7 @@ export class HostedIntakeBridge {
         ].map((match) => match[1]),
       );
       if (missing.size) {
-        const records = readCatalogSource(
-          fileURLToPath(new URL("../crates/portcove-core/catalog", import.meta.url)),
-        ).records;
+        const records = readHostedCatalogRecords();
         const repairs = records
           .filter((record) => missing.has(record.listing.id))
           .map(({ listing }) => {
@@ -2180,6 +2185,15 @@ export class HostedIntakeBridge {
       ),
     );
     let inventory = await this.inventory();
+    // The catalog belongs to this checkout. Issue and Project inventories still refresh.
+    let catalogRecords: readonly AuthoredPort[] | undefined;
+    const checkDuplicates = (currentInventory: RoadmapInventory, p: Planned, exclude?: number) =>
+      this.duplicates(
+        currentInventory,
+        p,
+        exclude,
+        (catalogRecords ??= readHostedCatalogRecords()),
+      );
     for (const [index, slot] of plan.entries()) {
       if (
         delivery[index]!.hold &&
@@ -2200,7 +2214,7 @@ export class HostedIntakeBridge {
         const recovered = inventory.issues.filter((i) => i.body?.includes(marker));
         if (recovered.length > 1) throw new Error("Ambiguous created issue marker");
         try {
-          const owner = this.duplicates(
+          const owner = checkDuplicates(
             inventory,
             p,
             lineage?.receipt.delivery[index]?.created_issue ??
@@ -2316,7 +2330,7 @@ export class HostedIntakeBridge {
         };
         let owner: number | undefined;
         try {
-          owner = this.duplicates(inventory, p, d.created_issue);
+          owner = checkDuplicates(inventory, p, d.created_issue);
         } catch (error) {
           await holdConflict(error);
           continue;
@@ -2386,7 +2400,7 @@ export class HostedIntakeBridge {
           await freshLineage();
           let lateOwner: number | undefined;
           try {
-            lateOwner = this.duplicates(inventory, p);
+            lateOwner = checkDuplicates(inventory, p);
           } catch (error) {
             await holdConflict(error);
             continue;
