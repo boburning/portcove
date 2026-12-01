@@ -11,7 +11,24 @@
       "format_version": 1,
       "id": "torchlight",
       "evidence_urls": ["https://github.com/GreenSwampDweller/torchlight-rekindled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "torchlight-pc",
+          "title": "Torchlight (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
+          ]
+        },
+        {
+          "id": "torchlight-xbox-live-arcade-xbox-360",
+          "title": "Torchlight (Xbox Live Arcade, Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L7-L15"
+          ]
+        }
+      ]
     },
     "original_game_title": "Torchlight",
     "artwork": {
