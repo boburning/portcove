@@ -1,5 +1,10 @@
 # Reports failure independently of the nightly build and signing workflow.
 # Only the triggering attempt is inspected. No source checkout is needed.
+# A nightly started with the job token (`nightly-preview-due.yml`, #9713) raises
+# no `workflow_run`, so that dispatcher reports it here by run ID instead; the
+# run must be a completed, unsuccessful `nightly-preview.yml` run of this
+# repository's `main`, and the markers below keep repeated dispatches to one
+# issue per run and one comment per attempt.
 name: Nightly failure report
 
 on:
@@ -7,17 +12,24 @@ on:
     workflows: ["Nightly preview"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of a completed, unsuccessful nightly-preview.yml run on main to report
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
   report:
     if: >-
-      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
       contains(fromJSON('["failure", "cancelled", "timed_out", "startup_failure"]'),
-      github.event.workflow_run.conclusion)
+      github.event.workflow_run.conclusion))
     concurrency:
-      group: nightly-failure-${{ github.event.workflow_run.id }}
+      group: nightly-failure-${{ github.event.workflow_run.id || inputs.run_id }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -28,11 +40,22 @@ jobs:
     steps:
       - name: File a diagnostic issue for a failed or cancelled nightly
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REPORT_RUN_ID: ${{ inputs.run_id }}
         with:
           retries: 0
           debug: false
           script: |
-            const run = context.payload.workflow_run;
+            // A dispatch names the run only by ID; the run itself is read and
+            // checked below exactly like a `workflow_run` payload.
+            let run = context.payload.workflow_run;
+            if (context.eventName === "workflow_dispatch") {
+              const id = process.env.REPORT_RUN_ID ?? "";
+              if (!/^[1-9][0-9]{0,15}$/u.test(id)) throw new Error("run_id must be a workflow run ID");
+              ({ data: run } = await github.rest.actions.getWorkflowRun({
+                owner: context.repo.owner, repo: context.repo.repo, run_id: Number(id),
+              }));
+            }
             const { owner, repo } = context.repo;
             const repository = `${owner}/${repo}`;
             const ownerId = run.head_repository?.owner?.id;

@@ -8,7 +8,10 @@
 #
 # This workflow builds, signs and publishes nothing. It checks out no code: the
 # gate is inline shell that reads tags from the public repository without a
-# token. Only its job holds `actions: write`, to dispatch. While the publishing
+# token. Only its job holds `actions: write`, to dispatch the nightly and, for a
+# failed CI-started nightly, the failure reporter. The gate's clock is the
+# newest attempt (the newest tag), not the last verified delivery: a tagged
+# attempt that fails also holds automatic runs for 20 hours. While the publishing
 # pause has the nightly disabled it dispatches nothing and reports a notice, so
 # it never needs pausing itself (docs/REPOSITORY-SETTINGS.md).
 name: Nightly preview due
@@ -41,6 +44,43 @@ jobs:
     permissions:
       actions: write
     steps:
+      # A nightly this workflow dispatched runs as `github-actions[bot]`, and its
+      # completion raises no `workflow_run`, so the failure reporter never sees
+      # it. Each admitted CI completion therefore reports the newest completed
+      # job-token nightly that did not succeed; the reporter's markers keep that
+      # to one issue per run. A run the nightly's own gate skipped succeeds and
+      # is never reported. Any read or dispatch failure only warns.
+      - name: Report a failed CI-started nightly
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 0
+          debug: false
+          script: |
+            try {
+              const { owner, repo } = context.repo;
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: "nightly-preview.yml", branch: "main",
+                event: "workflow_dispatch", status: "completed", per_page: 30,
+              });
+              const latest = (data.workflow_runs ?? []).find((run) =>
+                run.actor?.login === "github-actions[bot]" &&
+                run.path === ".github/workflows/nightly-preview.yml" &&
+                run.head_repository?.full_name === `${owner}/${repo}` &&
+                run.head_branch === "main");
+              if (!latest) {
+                core.info("No completed CI-started nightly in the newest 30 dispatched runs");
+              } else if (!["failure", "cancelled", "timed_out", "startup_failure"].includes(latest.conclusion)) {
+                core.info(`Newest CI-started nightly ${latest.id} concluded ${latest.conclusion}`);
+              } else {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: "nightly-failure-report.yml", ref: "main",
+                  inputs: { run_id: String(latest.id) },
+                });
+                core.info(`Asked the failure reporter to report nightly run ${latest.id} (${latest.conclusion})`);
+              }
+            } catch (error) {
+              core.warning(`Could not check or report CI-started nightlies: ${error?.message ?? error}`);
+            }
       - name: Decide whether a preview is due
         id: due
         env:

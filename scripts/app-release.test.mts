@@ -1540,7 +1540,9 @@ void test("green main CI dispatches the nightly only when due, and the nightly r
     assert.doesNotMatch(step.run ?? "", /\$\{\{/u);
     assert.doesNotMatch(JSON.stringify(step.env ?? {}), /workflow_run/u);
   }
-  const [gate, dispatch] = job.steps ?? [];
+  const [report, gate, dispatch] = job.steps ?? [];
+  assert.match(report?.uses ?? "", /^actions\/github-script@[a-f0-9]{40}$/u);
+  assert.equal(report?.if, undefined);
   assert.equal(gate?.env?.PERIOD_HOURS, "20");
   // One gate: the tag read and the period decision are the nightly's own lines.
   const shared = (script: string | undefined) => script?.slice(script.indexOf("git init -q"));
@@ -1553,6 +1555,267 @@ void test("green main CI dispatches the nightly only when due, and the nightly r
   );
   // A disabled (paused) nightly is a notice, not a failure.
   assert.match(dispatch?.run ?? "", /"\$current" != active[^\n]*\n\s+echo "::notice/u);
+});
+
+void test("a failed attempt holds automatic previews for 20 hours; a manual run still runs (#9713)", async (t) => {
+  // The clock is the newest attempt: `prepare` pushes the tag before the build,
+  // so a build or Pages failure after the tag still counts until 20 hours pass.
+  const nightly = await readWorkflow("nightly-preview.yml");
+  const dispatcher = await readWorkflow("nightly-preview-due.yml");
+  const nightlyGate = nightly.jobs.due!.steps![0]!.run!;
+  const dispatcherGate = dispatcher.jobs.dispatch!.steps![1]!.run!;
+  const root = await mkdtemp(path.join(os.tmpdir(), "nightly-gate-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const origin = path.join(root, "origin.git");
+  const work = path.join(root, "work");
+  const git = (cwd: string, args: string[], env: Record<string, string> = {}) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+      cwd,
+      env: { ...process.env, ...env },
+      stdio: "pipe",
+    });
+  git(root, ["init", "-q", "--bare", origin]);
+  git(root, ["init", "-q", work]);
+  git(work, ["commit", "-q", "--allow-empty", "-m", "base"]);
+  const now = Math.floor(Date.now() / 1000);
+  const tag = (name: string, hoursAgo: number) => {
+    git(work, ["tag", "-f", "-a", name, "-m", name], {
+      GIT_COMMITTER_DATE: `@${now - hoursAgo * 3600} +0000`,
+    });
+    git(work, ["push", "-q", "-f", origin, `refs/tags/${name}`]);
+  };
+  const gate = async (script: string, event: string, startedBy = "") => {
+    const temp = await mkdtemp(path.join(root, "run-"));
+    const output = path.join(temp, "output");
+    await writeFile(output, "");
+    execFileSync("bash", ["-c", script], {
+      env: {
+        ...process.env,
+        EVENT: event,
+        STARTED_BY: startedBy,
+        PERIOD_HOURS: "20",
+        REPOSITORY_URL: `file://${origin}`,
+        RUNNER_TEMP: temp,
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: path.join(temp, "summary"),
+      },
+      stdio: "pipe",
+    });
+    return (await readFile(output, "utf8")).trim();
+  };
+  const automatic = async () => [
+    await gate(dispatcherGate, "workflow_run"),
+    await gate(nightlyGate, "workflow_dispatch", "ci-due"),
+    await gate(nightlyGate, "schedule"),
+  ];
+  // The last delivered preview is 30 hours old: every automatic path is due.
+  tag("nightly-0.1.0-preview.26", 30);
+  assert.deepEqual(await automatic(), ["due=true", "due=true", "due=true"]);
+  // preview.27 was tagged and its build or Pages step failed (no release; the
+  // feed still serves .26). Later CI completions and the cron hold until 20 h.
+  for (const hours of [1, 19]) {
+    tag("nightly-0.1.0-preview.27", hours);
+    assert.deepEqual(await automatic(), ["due=false", "due=false", "due=false"], `${hours} h`);
+    assert.equal(await gate(nightlyGate, "workflow_dispatch"), "due=true", `manual at ${hours} h`);
+  }
+  tag("nightly-0.1.0-preview.27", 20);
+  assert.deepEqual(await automatic(), ["due=true", "due=true", "due=true"]);
+  // A stray non-preview tag never moves the clock.
+  tag("nightly-9.9.9", 0);
+  assert.deepEqual(await automatic(), ["due=true", "due=true", "due=true"]);
+});
+
+void test("the dispatcher reports the newest failed CI-started nightly by run ID (#9713)", async () => {
+  const dispatcher = await readWorkflow("nightly-preview-due.yml");
+  const script = dispatcher.jobs.dispatch!.steps![0]!.with!.script;
+  assert.ok(typeof script === "string");
+  const execute = new Script(`(async () => {\n${script}\n})()`);
+  const bot = { login: "github-actions[bot]" };
+  const person = { login: "boburning" };
+  const nightlyRun = (id: number, conclusion: string, actor = bot) => ({
+    id,
+    conclusion,
+    actor,
+    path: ".github/workflows/nightly-preview.yml",
+    head_repository: { full_name: "boburning/portcove" },
+    head_branch: "main",
+  });
+  const replay = async (runs: unknown[] | Error) => {
+    const dispatched: unknown[] = [];
+    const warnings: string[] = [];
+    const queries: unknown[] = [];
+    await execute.runInNewContext({
+      github: {
+        rest: {
+          actions: {
+            listWorkflowRuns: (query: unknown) => {
+              queries.push(query);
+              if (runs instanceof Error) return Promise.reject(runs);
+              return Promise.resolve({ data: { workflow_runs: runs } });
+            },
+            createWorkflowDispatch: (request: unknown) => {
+              dispatched.push(request);
+              return Promise.resolve({});
+            },
+          },
+        },
+      },
+      context: { repo: { owner: "boburning", repo: "portcove" } },
+      core: { info: () => {}, warning: (message: string) => warnings.push(message) },
+    });
+    // Objects built inside the script's context compare across realms as JSON.
+    const plain = (value: unknown[]) => JSON.parse(JSON.stringify(value)) as unknown[];
+    return { dispatched: plain(dispatched), warnings, queries: plain(queries) };
+  };
+  // The newest completed job-token nightly failed: it is reported once per CI completion.
+  const failed = await replay([nightlyRun(30, "failure"), nightlyRun(20, "failure")]);
+  assert.deepEqual(failed.dispatched, [
+    {
+      owner: "boburning",
+      repo: "portcove",
+      workflow_id: "nightly-failure-report.yml",
+      ref: "main",
+      inputs: { run_id: "30" },
+    },
+  ]);
+  assert.deepEqual(failed.queries, [
+    {
+      owner: "boburning",
+      repo: "portcove",
+      workflow_id: "nightly-preview.yml",
+      branch: "main",
+      event: "workflow_dispatch",
+      status: "completed",
+      per_page: 30,
+    },
+  ]);
+  for (const conclusion of ["cancelled", "timed_out", "startup_failure"])
+    assert.equal((await replay([nightlyRun(31, conclusion)])).dispatched.length, 1, conclusion);
+  // A success, including a run its own gate skipped, and a person's manual run
+  // (reported through `workflow_run`) are not reported here.
+  assert.deepEqual(
+    (await replay([nightlyRun(32, "success"), nightlyRun(20, "failure")])).dispatched,
+    [],
+  );
+  assert.deepEqual((await replay([nightlyRun(33, "failure", person)])).dispatched, []);
+  assert.deepEqual((await replay([])).dispatched, []);
+  // An unreadable API only warns: the dispatcher continues to its due check.
+  const unreadable = await replay(new Error("502"));
+  assert.deepEqual(unreadable.dispatched, []);
+  assert.equal(unreadable.warnings.length, 1);
+});
+
+void test("the reporter reports a dispatched nightly run once and refuses any other run (#9713)", async () => {
+  const monitor = await readWorkflow("nightly-failure-report.yml");
+  assert.deepEqual(monitor.on.workflow_dispatch, {
+    inputs: {
+      run_id: {
+        description: "ID of a completed, unsuccessful nightly-preview.yml run on main to report",
+        required: true,
+        type: "string",
+      },
+    },
+  });
+  const job = monitor.jobs.report!;
+  assert.match(job.if ?? "", /^github\.event_name == 'workflow_dispatch' \|\|/u);
+  // The run ID reaches the script only through the environment.
+  const step = job.steps![0]!;
+  assert.deepEqual(step.env, { REPORT_RUN_ID: "${{ inputs.run_id }}" });
+  const script = step.with!.script;
+  assert.ok(typeof script === "string");
+  assert.doesNotMatch(script, /inputs\./u);
+  const execute = new Script(`(async () => {\n${script}\n})()`);
+  const run = {
+    id: 46700000001,
+    run_number: 40,
+    run_attempt: 1,
+    path: ".github/workflows/nightly-preview.yml",
+    head_repository: { full_name: "boburning/portcove", owner: { id: 43177418 } },
+    head_branch: "main",
+    status: "completed",
+    conclusion: "failure",
+    event: "workflow_dispatch",
+    head_sha: "b".repeat(40),
+    created_at: "2026-12-02T10:00:00Z",
+    updated_at: "2026-12-02T11:00:00Z",
+  };
+  const replay = async (runId: string, served: Record<string, unknown>) => {
+    const reads: number[] = [];
+    await execute.runInNewContext({
+      github: {
+        paginate: (route: string) => {
+          if (route === "issues") return issues;
+          if (route === "jobs") return [];
+          if (route === "comments") return [];
+          throw new Error("Unexpected route " + route);
+        },
+        rest: {
+          actions: {
+            listJobsForWorkflowRunAttempt: "jobs",
+            getWorkflowRun: (request: { run_id: number }) => {
+              reads.push(request.run_id);
+              return Promise.resolve({ data: served });
+            },
+          },
+          checks: { listAnnotations: "annotations" },
+          issues: {
+            listForRepo: "issues",
+            listComments: "comments",
+            create: (params: { body: string }) => {
+              const issue = {
+                number: 9800 + issues.length,
+                body: params.body,
+                user: { id: 41898282 },
+                assignees: [] as Array<{ login: string }>,
+              };
+              issues.push(issue);
+              return { data: issue };
+            },
+            addAssignees: (params: { issue_number: number }) => {
+              const issue = issues.find((candidate) => candidate.number === params.issue_number)!;
+              issue.assignees.push({ login: "boburning" });
+              return { data: issue };
+            },
+            createComment: () => assert.fail("one attempt is reported once"),
+            update: () => assert.fail("nothing to reopen"),
+          },
+        },
+      },
+      context: {
+        eventName: "workflow_dispatch",
+        repo: { owner: "boburning", repo: "portcove" },
+        payload: {},
+      },
+      core: {
+        warning: () => {},
+        info: () => {},
+        summary: { addRaw: () => ({ write: async () => {} }) },
+      },
+      process: { env: { GITHUB_SERVER_URL: "https://github.com", REPORT_RUN_ID: runId } },
+    });
+    return reads;
+  };
+  const issues: Array<{
+    number: number;
+    body: string;
+    user: { id: number };
+    assignees: Array<{ login: string }>;
+  }> = [];
+  // Found by many CI completions, reported once.
+  assert.deepEqual(await replay(String(run.id), run), [run.id]);
+  await replay(String(run.id), run);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0]!.body, /Trigger: workflow_dispatch/u);
+  // Another workflow's run, a successful run, another branch or a malformed ID is refused.
+  for (const served of [
+    { ...run, id: 46700000002, path: ".github/workflows/catalog-publish.yml" },
+    { ...run, id: 46700000003, conclusion: "success" },
+    { ...run, id: 46700000004, head_branch: "feature" },
+  ])
+    await assert.rejects(replay(String(served.id), served), /Unexpected nightly workflow attempt/u);
+  for (const id of ["", "0", "12; rm -rf /", "99999999999999999"])
+    await assert.rejects(replay(id, run), /run_id must be a workflow run ID/u, id);
+  assert.equal(issues.length, 1);
 });
 
 void test("release workflows keep the signing key behind owner tags and main", async () => {
