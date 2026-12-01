@@ -19,7 +19,7 @@
     "changeEffect": "Cambiar de canal selecciona las versiones para futuras comprobaciones y actualizaciones. Tu versión instalada no cambia.",
     "changing": "Cambiando el canal de actualización…",
     "checking": "Canal {{channel}} seleccionado. Comprobando versiones…",
-    "explanation": "Estable: versiones regulares. Vista previa: la versión más reciente, incluidas las tempranas. Continuo: compilaciones de desarrollo frecuentes. Estos nombres no garantizan un juego sin errores.",
+    "explanation": "Estable: versiones regulares. Vista previa: la más nueva entre la última versión temprana y la última estable. Continuo: compilaciones de desarrollo frecuentes. Estos nombres no garantizan un juego sin errores.",
     "label": "Canal de actualización del juego",
     "only": "Solo el canal {{channel}}",
     "refreshed": "Canal {{channel}} seleccionado. Información de versiones actualizada.",

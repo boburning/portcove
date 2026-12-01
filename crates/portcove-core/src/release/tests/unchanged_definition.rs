@@ -2004,7 +2004,11 @@ async fn saved_prerelease_variant_matches_the_full_snowboard_kids_beta_tag() {
         releases(&[beta_release("v0.9.0", 301, vec![numeric.clone()])]),
         inventories(vec![numeric]),
         repository(),
-        releases(&[stable_release]),
+        releases(&[stable_release.clone()]),
+        inventories(vec![stable.clone()]),
+        // #9702: the stable release above the saved prerelease is newer.
+        repository(),
+        releases(&[stable_release, new()]),
         inventories(vec![stable]),
     ]);
     let provider = GithubReleaseProvider::with_api_root(origin).unwrap();
@@ -2065,13 +2069,19 @@ async fn saved_prerelease_variant_matches_the_full_snowboard_kids_beta_tag() {
             Some(choice.clone())
         );
     }
+    let above = provider
+        .resolve_saved_variant(port, channel, platform, None, &choice)
+        .await
+        .unwrap();
+    assert_eq!(above.release.version, "v0.9.1");
+    assert_eq!(above.github_identity.as_ref().unwrap().asset_id, 303);
     server.join().unwrap();
     assert_eq!(
         requests
             .try_iter()
             .filter(|path| path.contains("/assets?"))
             .count(),
-        6
+        7
     );
 }
 

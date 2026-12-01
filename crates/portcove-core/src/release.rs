@@ -1863,9 +1863,10 @@ enum GithubSelection<'a> {
 }
 
 /// Newest-first GitHub release history, read one page at a time only as far as
-/// a decision needs. Every channel takes the first match in provider order
-/// (`select_channel_candidate`), so a prefix containing one gives the
-/// full-history answer. Absence is concluded only once `next_page` is `None`.
+/// a decision needs (`channel_candidate_in_prefix`): Stable and Rolling are
+/// settled by their first match, Preview once the prefix holds both kinds or
+/// one kind without a comparable version. Absence is concluded only once
+/// `next_page` is `None`.
 struct GithubReleaseInventory {
     repository_url: String,
     releases: Vec<GithubRelease>,
@@ -1950,8 +1951,9 @@ impl GithubReleaseProvider {
                     "the saved package release inventory repeats a provider release identity",
                 ));
             }
-            let Some(index) = select_github_release_index(
+            let Some(index) = decided_github_release_index(
                 &inventory.releases,
+                inventory.next_page.is_none(),
                 port,
                 channel,
                 platform,
@@ -2357,8 +2359,15 @@ impl GithubReleaseProvider {
         }
         let applies =
             |release: &GithubRelease| !release.draft && selection.applies(port, platform, release);
-        while select_github_release_index(&inventory.releases, port, channel, platform, applies)
-            .is_none()
+        while decided_github_release_index(
+            &inventory.releases,
+            inventory.next_page.is_none(),
+            port,
+            channel,
+            platform,
+            applies,
+        )
+        .is_none()
             && self.extend_release_inventory(&mut inventory, scope).await?
         {}
         let latest_index =
@@ -2450,8 +2459,13 @@ impl GithubReleaseProvider {
                 // reviewed fallback in channel order after the latest digest
                 // has actually triggered the hold.
                 let releases = &inventory.releases;
-                let found =
-                    select_github_release_index(releases, port, channel, platform, |candidate| {
+                let found = decided_github_release_index(
+                    releases,
+                    inventory.next_page.is_none(),
+                    port,
+                    channel,
+                    platform,
+                    |candidate| {
                         candidate.tag_name != latest_tag
                             && !candidate.draft
                             && !checked
@@ -2464,7 +2478,8 @@ impl GithubReleaseProvider {
                                 .as_ref()
                                 .is_some_and(|refresh| refresh.needs(candidate))
                                 || applies(candidate))
-                    });
+                    },
+                );
                 let Some(index) = found else {
                     // A reviewed fallback may be older than the history read so far.
                     if self.extend_release_inventory(&mut inventory, scope).await? {
@@ -2837,11 +2852,12 @@ fn newer_other_host_releases(
 
 /// The channel's release in the given newest-first provider order (#9702).
 /// Stable takes the newest selectable release that is not a prerelease and
-/// Rolling takes only its configured tag. Preview takes the newest selectable
-/// release of either kind, so a newer stable release is preferred over an
-/// older prerelease. No channel falls through to an unrelated rolling-only
-/// tag. Because every channel takes its first match, a newest-first prefix
-/// that holds one already gives the full-history answer.
+/// Rolling takes only its configured tag. Preview compares the newest
+/// selectable prerelease with the newest selectable stable release and takes
+/// the newer: by version when both tags name one (a prerelease by the version
+/// before its suffix, so `v3.0.0` supersedes `v3.0-beta.2` and `v2.9.1` does
+/// not), otherwise the one listed first. No channel falls through to an
+/// unrelated rolling-only tag.
 pub(crate) fn select_channel_candidate<'a, T>(
     releases: &'a [T],
     channel: ReleaseChannel,
@@ -2850,16 +2866,100 @@ pub(crate) fn select_channel_candidate<'a, T>(
     beta: impl Fn(&T) -> bool,
     tag: impl Fn(&T) -> &str,
 ) -> Option<&'a T> {
+    channel_candidate_in_prefix(releases, true, channel, rolling_tag, selectable, beta, tag).0
+}
+
+/// `select_channel_candidate` over a newest-first prefix of the history, and
+/// whether older releases can still change it. Stable and Rolling are settled
+/// by their first match. Preview is settled once the prefix holds both kinds,
+/// or holds one kind whose tag names no comparable version (older releases are
+/// then listed after it). A complete history settles every channel.
+pub(crate) fn channel_candidate_in_prefix<'a, T>(
+    releases: &'a [T],
+    complete: bool,
+    channel: ReleaseChannel,
+    rolling_tag: Option<&str>,
+    selectable: impl Fn(&T) -> bool,
+    beta: impl Fn(&T) -> bool,
+    tag: impl Fn(&T) -> &str,
+) -> (Option<&'a T>, bool) {
     let is_rolling =
         |release: &T| rolling_tag.is_some_and(|rolling| tag(release).eq_ignore_ascii_case(rolling));
-    releases.iter().find(|release| {
-        selectable(release)
-            && match channel {
-                ReleaseChannel::Stable => !beta(release) && !is_rolling(release),
-                ReleaseChannel::Beta => !is_rolling(release),
-                ReleaseChannel::Rolling => is_rolling(release),
+    let first = |wanted: &dyn Fn(&T) -> bool| {
+        releases
+            .iter()
+            .enumerate()
+            .find(|(_, release)| selectable(release) && wanted(release))
+    };
+    match channel {
+        ReleaseChannel::Stable => {
+            let found = first(&|release| !beta(release) && !is_rolling(release));
+            (
+                found.map(|(_, release)| release),
+                complete || found.is_some(),
+            )
+        }
+        ReleaseChannel::Rolling => {
+            let found = first(&|release| is_rolling(release));
+            (
+                found.map(|(_, release)| release),
+                complete || found.is_some(),
+            )
+        }
+        ReleaseChannel::Beta => {
+            let prerelease = first(&|release| beta(release) && !is_rolling(release));
+            let stable = first(&|release| !beta(release) && !is_rolling(release));
+            match (prerelease, stable) {
+                (Some((p_index, p)), Some((s_index, s))) => {
+                    let newer_stable = match (
+                        preview_tag_version(tag(p), true),
+                        preview_tag_version(tag(s), false),
+                    ) {
+                        (Some(p_version), Some(s_version)) => s_version >= p_version,
+                        _ => s_index < p_index,
+                    };
+                    (Some(if newer_stable { s } else { p }), true)
+                }
+                (Some((_, only)), None) => (
+                    Some(only),
+                    complete || preview_tag_version(tag(only), true).is_none(),
+                ),
+                (None, Some((_, only))) => (
+                    Some(only),
+                    complete || preview_tag_version(tag(only), false).is_none(),
+                ),
+                (None, None) => (None, complete),
             }
-    })
+        }
+    }
+}
+
+/// The numeric version a tag names for Preview's comparison: `v2.9.1` or
+/// `3.0` for a stable release, and the version before the first `-` for a
+/// prerelease (`v3.0-beta.2` is 3.0). One to four numeric parts; trailing zero
+/// parts are dropped so `3.0` equals `3.0.0`. `None` for anything else
+/// (`nightly`, date or platform-prefixed tags), which keeps provider order.
+fn preview_tag_version(tag: &str, prerelease: bool) -> Option<Vec<u32>> {
+    let token = tag.strip_prefix(['v', 'V']).unwrap_or(tag);
+    let token = if prerelease {
+        token.split_once('-').map_or(token, |(base, _)| base)
+    } else {
+        token
+    };
+    let mut parts = Vec::new();
+    for part in token.split('.') {
+        if part.is_empty() || part.len() > 9 || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        parts.push(part.parse().ok()?);
+    }
+    if parts.len() > 4 {
+        return None;
+    }
+    while parts.len() > 1 && parts.last() == Some(&0) {
+        parts.pop();
+    }
+    Some(parts)
 }
 
 /// The publication observer's per-channel projection rule, kept as it was
@@ -2868,7 +2968,9 @@ pub(crate) fn select_channel_candidate<'a, T>(
 /// reports this `channel_candidate`, and the upstream observer collects asset
 /// facts for it beside the Stable candidate, so changing it would change what
 /// signed observations record. Client selection uses `select_channel_candidate`;
-/// its Preview choice is always one of these two collected candidates.
+/// its Preview choice is always this candidate or the Stable one. The observer
+/// collects assets only for channels a port offers, so for a Preview-only port
+/// a chosen stable release can lack observed assets.
 pub(crate) fn select_observation_channel_candidate<'a, T>(
     releases: &'a [T],
     channel: ReleaseChannel,
@@ -2890,6 +2992,36 @@ pub(crate) fn select_observation_channel_candidate<'a, T>(
                 .iter()
                 .find(|release| selectable(release) && !beta(release) && !is_rolling(release))
         })
+}
+
+/// The channel candidate when the observed newest-first prefix already decides
+/// it (`channel_candidate_in_prefix`); `None` while older pages could still
+/// change it or when a complete history has none.
+fn decided_github_release_index(
+    releases: &[GithubRelease],
+    complete: bool,
+    port: &PortDefinition,
+    channel: ReleaseChannel,
+    platform: Platform,
+    selectable: impl Fn(&GithubRelease) -> bool,
+) -> Option<usize> {
+    let (candidate, decided) = channel_candidate_in_prefix(
+        releases,
+        complete,
+        channel,
+        port.release.rolling_tag.as_deref(),
+        |release| {
+            github_tag_in_stream(port, platform, &release.tag_name)
+                && reviewed_release_eligible(port, platform, release)
+                && selectable(release)
+        },
+        |release| reviewed_is_beta_release(port, platform, release),
+        |release| release.tag_name.as_str(),
+    );
+    let candidate = candidate.filter(|_| decided)?;
+    releases
+        .iter()
+        .position(|release| std::ptr::eq(release, candidate))
 }
 
 fn select_github_release_index(
@@ -4197,7 +4329,7 @@ mod tests {
     }
 
     #[test]
-    fn beta_selection_falls_back_only_to_a_selectable_stable_release() {
+    fn channel_selection_skips_unselectable_releases_and_unrelated_rolling_tags() {
         #[derive(Debug)]
         struct Candidate(&'static str, bool, bool);
         let candidates = [
@@ -4272,12 +4404,13 @@ mod tests {
         );
     }
 
-    /// #9702: Preview takes the newest selectable release of either kind in
+    /// #9702: Preview takes the newer of the newest prerelease and the newest
+    /// stable release, by version when both tags name one, otherwise by
     /// provider order. The publication observer's projection keeps the older
-    /// prerelease-first rule, and its choice and the Stable choice together
-    /// always include the client's Preview choice.
+    /// prerelease-first rule; its choice and the Stable choice together always
+    /// include the client's Preview choice.
     #[test]
-    fn preview_selection_takes_the_newest_release_of_either_kind() {
+    fn preview_selection_takes_the_newer_of_the_latest_prerelease_and_stable_release() {
         struct Candidate(&'static str, bool, bool);
         let pick = |candidates: &[Candidate], channel, observation: bool| {
             if observation {
@@ -4301,6 +4434,8 @@ mod tests {
             }
             .map(|candidate| candidate.0)
         };
+        let preview = |candidates: &[Candidate]| pick(candidates, ReleaseChannel::Beta, false);
+        let stable = |candidates: &[Candidate]| pick(candidates, ReleaseChannel::Stable, false);
         // tmcleroy/cps2recomp on 2026-12-01: stable releases above the beta.
         let cps2 = [
             Candidate("nightly", true, true),
@@ -4308,25 +4443,70 @@ mod tests {
             Candidate("v2.0.0", false, true),
             Candidate("v1.6.0-beta.7", true, true),
         ];
-        assert_eq!(pick(&cps2, ReleaseChannel::Beta, false), Some("v2.1.0"));
-        assert_eq!(pick(&cps2, ReleaseChannel::Stable, false), Some("v2.1.0"));
+        assert_eq!(preview(&cps2), Some("v2.1.0"));
+        assert_eq!(stable(&cps2), Some("v2.1.0"));
         assert_eq!(
             pick(&cps2, ReleaseChannel::Beta, true),
             Some("v1.6.0-beta.7")
         );
+        // A maintenance hotfix on the old line, listed first, never takes
+        // Preview off the newer beta line; each new beta stays the choice.
+        let hotfix = [
+            Candidate("v2.9.1", false, true),
+            Candidate("v3.0-beta.2", true, true),
+            Candidate("v2.9.0", false, true),
+        ];
+        assert_eq!(preview(&hotfix), Some("v3.0-beta.2"));
+        assert_eq!(stable(&hotfix), Some("v2.9.1"));
+        let next_beta = [
+            Candidate("v3.0-beta.3", true, true),
+            Candidate("v2.9.1", false, true),
+            Candidate("v3.0-beta.2", true, true),
+        ];
+        assert_eq!(preview(&next_beta), Some("v3.0-beta.3"));
+        let next_hotfix = [
+            Candidate("v2.9.2", false, true),
+            Candidate("v3.0-beta.3", true, true),
+            Candidate("v2.9.1", false, true),
+        ];
+        assert_eq!(preview(&next_hotfix), Some("v3.0-beta.3"));
+        // The final release supersedes its prereleases: 3.0.0 equals 3.0.
+        let final_release = [
+            Candidate("v3.0.0", false, true),
+            Candidate("v3.0-beta.2", true, true),
+        ];
+        assert_eq!(preview(&final_release), Some("v3.0.0"));
         // A newer prerelease above a stable stays the Preview choice; Stable
         // never takes a prerelease.
         let beta_first = [
             Candidate("v3.0-beta.1", true, true),
             Candidate("v2.9", false, true),
         ];
+        assert_eq!(preview(&beta_first), Some("v3.0-beta.1"));
+        assert_eq!(stable(&beta_first), Some("v2.9"));
+        // An old stable release re-created on top does not displace a newer
+        // prerelease on Preview. Stable takes it: Stable follows provider order
+        // only (an existing limit this change does not alter).
+        let recreated = [
+            Candidate("v1.5", false, true),
+            Candidate("v2.1-beta", true, true),
+            Candidate("v2.0", false, true),
+        ];
+        assert_eq!(preview(&recreated), Some("v2.1-beta"));
+        assert_eq!(stable(&recreated), Some("v1.5"));
+        // Without comparable versions the first listed wins.
+        let unversioned = [
+            Candidate("test-2026-11-28-windows", true, true),
+            Candidate("v2.0.0", false, true),
+        ];
+        assert_eq!(preview(&unversioned), Some("test-2026-11-28-windows"));
+        let unversioned_stable_first = [
+            Candidate("release-2026-11-30", false, true),
+            Candidate("v3.0-beta.1", true, true),
+        ];
         assert_eq!(
-            pick(&beta_first, ReleaseChannel::Beta, false),
-            Some("v3.0-beta.1")
-        );
-        assert_eq!(
-            pick(&beta_first, ReleaseChannel::Stable, false),
-            Some("v2.9")
+            preview(&unversioned_stable_first),
+            Some("release-2026-11-30")
         );
         // Unselectable releases are skipped on every channel.
         let skipped = [
@@ -4334,17 +4514,82 @@ mod tests {
             Candidate("v3.0-beta.1", true, true),
             Candidate("v2.9", false, true),
         ];
-        assert_eq!(
-            pick(&skipped, ReleaseChannel::Beta, false),
-            Some("v3.0-beta.1")
-        );
-        for candidates in [&cps2[..], &beta_first[..], &skipped[..]] {
-            let preview = pick(candidates, ReleaseChannel::Beta, false);
+        assert_eq!(preview(&skipped), Some("v3.0-beta.1"));
+        for candidates in [
+            &cps2[..],
+            &hotfix[..],
+            &next_beta[..],
+            &next_hotfix[..],
+            &final_release[..],
+            &beta_first[..],
+            &recreated[..],
+            &unversioned[..],
+            &unversioned_stable_first[..],
+            &skipped[..],
+        ] {
+            let chosen = preview(candidates);
             assert!(
-                preview == pick(candidates, ReleaseChannel::Beta, true)
-                    || preview == pick(candidates, ReleaseChannel::Stable, false)
+                chosen == pick(candidates, ReleaseChannel::Beta, true)
+                    || chosen == stable(candidates)
             );
         }
+    }
+
+    /// A newest-first prefix settles Preview only when no older release can
+    /// change the choice.
+    #[test]
+    fn preview_prefix_decision_waits_for_both_kinds_or_an_unversioned_tag() {
+        struct Candidate(&'static str, bool);
+        let decide = |candidates: &[Candidate], complete: bool| {
+            let (chosen, decided) = channel_candidate_in_prefix(
+                candidates,
+                complete,
+                ReleaseChannel::Beta,
+                None,
+                |_| true,
+                |candidate| candidate.1,
+                |candidate| candidate.0,
+            );
+            (chosen.map(|candidate| candidate.0), decided)
+        };
+        let stable_only = [Candidate("v2.9.1", false), Candidate("v2.9.0", false)];
+        assert_eq!(decide(&stable_only, false), (Some("v2.9.1"), false));
+        assert_eq!(decide(&stable_only, true), (Some("v2.9.1"), true));
+        let beta_only = [Candidate("v3.0-beta.2", true)];
+        assert_eq!(decide(&beta_only, false), (Some("v3.0-beta.2"), false));
+        let both = [Candidate("v2.9.1", false), Candidate("v3.0-beta.2", true)];
+        assert_eq!(decide(&both, false), (Some("v3.0-beta.2"), true));
+        let unversioned = [Candidate("nightly-2026-12-01", true)];
+        assert_eq!(
+            decide(&unversioned, false),
+            (Some("nightly-2026-12-01"), true)
+        );
+        assert_eq!(decide(&[], false), (None, false));
+        assert_eq!(decide(&[], true), (None, true));
+    }
+
+    #[test]
+    fn preview_tag_versions_compare_numeric_parts_only() {
+        assert_eq!(preview_tag_version("v3.0-beta.2", true), Some(vec![3]));
+        assert_eq!(preview_tag_version("v3.0.0", false), Some(vec![3]));
+        assert_eq!(preview_tag_version("2.9.1", false), Some(vec![2, 9, 1]));
+        assert_eq!(preview_tag_version("V1.6.0-beta.7", true), Some(vec![1, 6]));
+        for unversioned in [
+            "nightly",
+            "test-2026-11-28-windows",
+            "linux-v0.0.6-rc.1",
+            "v1.2.3.4.5",
+            "v2.9.1-hotfix",
+            "v1..2",
+            "",
+        ] {
+            assert_eq!(
+                preview_tag_version(unversioned, false),
+                None,
+                "{unversioned}"
+            );
+        }
+        assert_eq!(preview_tag_version("linux-v0.0.6-rc.1", true), None);
     }
     use std::{
         io::{Read, Write},
@@ -6661,6 +6906,70 @@ mod tests {
         }
     }
 
+    /// #9702: a newer stable release without a package for this platform is
+    /// not a Preview candidate; the newest prerelease is compared with the
+    /// newest stable release that has one.
+    #[test]
+    fn preview_compares_only_releases_with_a_package_for_this_platform() {
+        let port = crate::Catalog::embedded()
+            .unwrap()
+            .port("vyruz-destruction-of-the-untel-empire-vurus")
+            .unwrap()
+            .clone();
+        let release = |tag: &str, prerelease: bool, names: &[&str]| -> GithubRelease {
+            let assets = names
+                .iter()
+                .enumerate()
+                .map(|(index, name)| {
+                    serde_json::json!({"id": index, "name": name, "size": 1, "digest": null,
+                        "browser_download_url": format!("https://example.test/{tag}/{name}")})
+                })
+                .collect::<Vec<_>>();
+            serde_json::from_value(serde_json::json!({"id": 1, "tag_name": tag,
+                "draft": false, "prerelease": prerelease,
+                "published_at": "2026-11-01T00:00:00Z", "assets": assets}))
+            .unwrap()
+        };
+        let desktop = [
+            "vurus-windows-amd64.zip",
+            "vurus-linux.tar.gz",
+            "vurus-darwin-arm64.zip",
+            "vurus-darwin-x86_64.zip",
+            "SHA256SUMS.txt",
+        ];
+        let releases = [
+            release("v0.2.0", false, &["vurus-portmaster.zip", "SHA256SUMS.txt"]),
+            release("v0.1.8-beta.1", true, &desktop),
+            release("v0.1.7", false, &desktop),
+        ];
+        for platform in [
+            Platform::WindowsX86_64,
+            Platform::LinuxX86_64,
+            Platform::MacosAarch64,
+        ] {
+            let pick = |channel| {
+                select_channel_candidate(
+                    &releases,
+                    channel,
+                    None,
+                    |release| {
+                        !release.draft
+                            && native_release_applies_to_platform(&port, platform, release)
+                    },
+                    |release| reviewed_is_beta_release(&port, platform, release),
+                    |release| release.tag_name.as_str(),
+                )
+                .map(|release| release.tag_name.as_str())
+            };
+            assert_eq!(
+                pick(ReleaseChannel::Beta),
+                Some("v0.1.8-beta.1"),
+                "{platform:?}"
+            );
+            assert_eq!(pick(ReleaseChannel::Stable), Some("v0.1.7"), "{platform:?}");
+        }
+    }
+
     #[test]
     fn update_release_notes_never_join_pages_from_different_observations() {
         let temporary = tempfile::tempdir().unwrap();
@@ -7360,17 +7669,21 @@ mod tests {
         assert_eq!(requests.try_iter().count(), 3);
     }
 
-    /// #9702: a full page of stable releases already decides Preview, because
-    /// no older prerelease can be newer than its first release.
+    /// #9702: a full page of stable releases does not settle Preview; the
+    /// older prerelease it reads on to is compared by version, and the newer
+    /// stable release wins.
     #[tokio::test]
-    async fn github_beta_takes_a_newer_stable_release_without_reading_older_pages() {
+    async fn github_beta_reads_past_a_full_stable_page_and_compares_versions() {
         let catalog = crate::Catalog::embedded().unwrap();
         let mut port = catalog.port("re-blue").unwrap().clone();
         port.channels.push(ReleaseChannel::Beta);
         let port = &port;
+        let mut prerelease = attributed(github_release("v0.9.0-beta", false, "game-windows.zip"));
+        prerelease["prerelease"] = serde_json::Value::Bool(true);
         let responses = vec![
             ok_json(r#"{"archived":false}"#, ""),
             release_page(1, PROVIDER_PAGE_SIZE, false),
+            ok_json(&serde_json::to_string(&vec![prerelease]).unwrap(), ""),
         ];
         let (api_root, requests, server) = serve_http(responses);
         let provider = GithubReleaseProvider::with_api_root(api_root).unwrap();
@@ -7380,7 +7693,7 @@ mod tests {
             .unwrap();
         server.join().unwrap();
         assert_eq!(resolved.version, "v1.0.0");
-        assert_eq!(requests.try_iter().count(), 2);
+        assert_eq!(requests.try_iter().count(), 3);
     }
 
     #[tokio::test]

@@ -23,9 +23,9 @@ pub(crate) struct ObservedManagedPackage {
 /// Applies the managed release and asset rules of `port` to the releases a fresh,
 /// complete GitHub observation of `listing` recorded. `None` whenever the
 /// observation cannot establish a package: another repository, a curated or
-/// unsupported route, an incomplete asset list, an ambiguous asset, or no
-/// provider digest. The newest-first window settles every channel when it holds
-/// a selectable release, Preview included (#9702).
+/// unsupported route, an incomplete asset list (for a Preview-only port the
+/// observer may not collect a chosen stable release's assets), a Preview choice
+/// the bounded window cannot settle, an ambiguous asset, or no provider digest.
 pub(crate) fn observed_managed_package(
     port: &PortDefinition,
     listing: &crate::PortListing,
@@ -57,7 +57,9 @@ pub(crate) fn observed_managed_package(
     // than falling back to an older complete one.
     let applies =
         |release: &GithubRelease| native_release_applies_to_platform(port, platform, release);
-    let index = select_github_release_index(&releases, port, channel, platform, applies)?;
+    // A bounded window settles Preview only when it holds both kinds, or one
+    // kind whose tag names no comparable version (#9702).
+    let index = decided_github_release_index(&releases, false, port, channel, platform, applies)?;
     let release = &releases[index];
     if !observation
         .releases
@@ -235,5 +237,67 @@ pub(crate) mod tests {
         failed.upstream_observation.as_mut().unwrap().status =
             crate::ListingObservationStatus::Incomplete;
         assert!(observed(&failed, now()).is_none());
+    }
+
+    /// #9702: on Preview the observed window gives a package only when it
+    /// settles the choice between the newest prerelease and stable release,
+    /// and only when the chosen release's assets were collected.
+    #[test]
+    fn a_preview_observation_compares_the_newest_prerelease_and_stable_release() {
+        let (port, listing, name) = fixture();
+        let platform = Platform::current().unwrap();
+        let release = |id: u64, tag: &str, prerelease: bool, complete: bool| {
+            let mut observed =
+                observation(&port, &name, Some(DIGEST), complete).releases[0].clone();
+            let repository = &port.release.repository;
+            observed.id = crate::CatalogDownloadReleaseId::Github(id);
+            observed.version = tag.into();
+            observed.release_url = format!("https://github.com/{repository}/releases/tag/{tag}");
+            observed.provider_prerelease = prerelease;
+            observed.assets[0].id = id * 10;
+            observed.assets[0].url =
+                format!("https://github.com/{repository}/releases/download/{tag}/{name}");
+            observed
+        };
+        let preview = |releases: Vec<crate::ListingObservedRelease>| {
+            let mut listing = listing.clone();
+            listing.upstream_observation.as_mut().unwrap().releases = releases;
+            observed_managed_package(&port, &listing, ReleaseChannel::Beta, platform, now())
+                .map(|package| package.version)
+        };
+        // A newer stable release above the prerelease is the package.
+        assert_eq!(
+            preview(vec![
+                release(42, "v99.0.0", false, true),
+                release(41, "v98.0.0-beta.1", true, true),
+            ])
+            .as_deref(),
+            Some("v99.0.0")
+        );
+        // An older hotfix above a newer prerelease is not.
+        assert_eq!(
+            preview(vec![
+                release(42, "v98.0.1", false, true),
+                release(41, "v99.0.0-beta.1", true, true),
+            ])
+            .as_deref(),
+            Some("v99.0.0-beta.1")
+        );
+        // For a Preview-only port the observer may not collect the stable
+        // release's assets: no signal.
+        assert_eq!(
+            preview(vec![
+                release(42, "v99.0.0", false, false),
+                release(41, "v98.0.0-beta.1", true, true),
+            ]),
+            None
+        );
+        // One kind with a comparable version cannot settle Preview from a
+        // bounded window: an older release of the other kind could be newer.
+        assert_eq!(preview(vec![release(42, "v99.0.0", false, true)]), None);
+        assert_eq!(
+            preview(vec![release(41, "v99.0.0-beta.1", true, true)]),
+            None
+        );
     }
 }

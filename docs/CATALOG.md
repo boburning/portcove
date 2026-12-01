@@ -657,12 +657,17 @@ An omitted inline asset list is unknown, not unofferable, but a complete
 inventory with no offerable package is never offered; when a release chosen for
 an unknown inventory turns out, on its own asset read, to have no offerable
 package, Core moves on to the next eligible release, setting aside at most
-three such releases (one asset read each). Preview takes the newest offerable
-release of either kind, so a newer stable release is offered above an older
-prerelease (#9702); Stable never offers a prerelease. Managed installation and
-installed-game update checks use the same Preview rule. When the browse window, judged
-by its inline inventories, has no offerable release, Core reads the complete
-history. When the history has none either, when every release in range proves
+three such releases (one asset read each). Preview takes the newer of the
+latest offerable prerelease and the latest offerable stable release; when their
+versions cannot be compared, the one the project lists first (#9702). Versions
+are the tags' numeric parts, a prerelease's taken before its suffix, so
+`v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over `v3.0-beta.2`, but a
+hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable never offers a
+prerelease and follows the project's list order. Managed installation and
+installed-game update checks use the same rules. When the browse window, judged
+by its inline inventories, cannot settle the channel's choice (on Preview it
+must hold both kinds, or one whose tag has no comparable version), Core reads
+the complete history. When the history has none either, when every release in range proves
 unofferable on its own asset read, or when the bound on those reads is reached,
 Core keeps the newest release not held by its tag so the offer can explain its
 packages. Listings without restrictions keep their selection unchanged, and
@@ -677,9 +682,10 @@ when it has no offerable release. GitLab selection applies the same exact-tag
 holds to its fixed ten-release window and lists held releases with their hold,
 but does not match GitHub's fallback: when all ten newest releases are held and
 history continues, it selects no release rather than the newest unheld older
-one. Preview in that case also selects no release: it reads on through managed
-resolution's history walk, which ignores holds and ends at the newest published
-release, one of the held releases in the window.
+one. Preview in that case reads on through managed resolution's history walk,
+which ignores holds: when the walk's Preview choice is one of the held releases
+in the window, no release is selected; a choice older than the window is
+offered unless it is held.
 No current GitLab listing carries a release-scoped
 hold.
 Desktop forgets a saved release preference that Core now holds and asks for

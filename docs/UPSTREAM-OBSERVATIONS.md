@@ -134,8 +134,10 @@ Each platform/channel projection retains the latest observed release, its
 channel candidate, latest metadata-eligible asset, and hold reasons. Core's
 existing prerelease policy recognizes RC/preview tags even when the provider's
 prerelease flag is false; the Preview (`beta`) projection retains its prerelease-first
-rule with a stable fallback (client selection on Preview takes the newest release of
-either kind, which is always this candidate or the Stable one: #9702), while
+rule with a stable fallback (#9702: client selection on Preview takes the newer of the
+latest prerelease and the latest stable release, which is always this candidate or the
+Stable one; the observer collects assets only for channels a port offers, so for a
+Preview-only port a chosen stable release can lack observed assets), while
 Rolling requires the catalog's explicit rolling tag. A held newest applicable candidate
 does not fall through to an older release and call it current. Missing or
 ambiguous platform assets and absent provider SHA-256 claims remain held.
