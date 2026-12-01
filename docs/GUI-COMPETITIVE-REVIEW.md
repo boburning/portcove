@@ -1,7 +1,7 @@
 # GUI competitive review
 
 > Current-landscape note — December 1, 2026: the
-> [December 1 competitive landscape refresh](#competitive-landscape-refresh--2026-12-01)
+> [December 1 competitive landscape refresh](#competitive-landscape-refresh-2026-12-01)
 > supersedes the Quiver-only baselines below for current comparisons. It covers
 > Quiver Launcher 4.0.0, RecompLauncher 0.90 Beta 70 and Decomp Buddy 0.34.5.
 > Earlier sections remain dated history.
@@ -238,7 +238,7 @@ completed internal issues are evidence inputs, not proof that a new player can
 get a game running or preserve progress more easily. Claims remain bounded to
 the exact builds, tasks, environments, and evidence categories observed.
 
-## Competitive landscape refresh — 2026-12-01
+## Competitive landscape refresh (2026-12-01)
 
 This refresh replaces the Quiver-only baselines above for current comparisons.
 It is a source, release and public-catalog review. No competitor or Portcove

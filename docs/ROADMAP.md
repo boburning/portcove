@@ -63,7 +63,7 @@ Portcove should earn preference by reducing the work between finding a port and
 playing it, then preserving a useful setup as the port changes. Compare these
 outcomes with exact contemporary Quiver Launcher, RecompLauncher and Decomp Buddy
 releases; feature names, catalog counts and internal architecture alone do not
-establish an advantage. The [December 1 landscape refresh](GUI-COMPETITIVE-REVIEW.md#competitive-landscape-refresh--2026-12-01)
+establish an advantage. The [December 1 landscape refresh](GUI-COMPETITIVE-REVIEW.md#competitive-landscape-refresh-2026-12-01)
 records their current capabilities, normalized catalog counts and the issues
 that own each gap.
 
