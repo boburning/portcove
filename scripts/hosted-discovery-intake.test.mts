@@ -1397,6 +1397,12 @@ for (const count of [29, 48])
       // The full receipt and every intermediate round trip use the real SDK.
       // Leave room under the test timeout for status and recovery assertions.
       const f = await fixture(candidates, 1, undefined, 180_000);
+      const duplicates = f.bridge.duplicates.bind(f.bridge);
+      const catalogSnapshots = new Set<Parameters<typeof duplicates>[3]>();
+      f.bridge.duplicates = (...args) => {
+        catalogSnapshots.add(args[3]);
+        return duplicates(...args);
+      };
       const inventory = f.bridge.inventory.bind(f.bridge);
       f.bridge.inventory = (cache, full) => {
         if (full) throw new Error(`Fixture full doctor input unavailable: ${"界".repeat(1500)}`);
@@ -1406,6 +1412,8 @@ for (const count of [29, 48])
         f.bridge.process(f.request, f.all()),
         /Fixture full doctor input unavailable/u,
       );
+      assert.equal(catalogSnapshots.size, 1);
+      assert(!catalogSnapshots.has(undefined));
       assert.equal(f.creations, count);
       const status = await f.bridge.status(f.request, f.all());
       assert.equal(status.status, "blocked");
