@@ -2512,6 +2512,49 @@ function linkedSetup() {
   };
 }
 
+it("names installed provider mods from Core's recorded listing and keeps the file identifiable", async () => {
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+      provider_listings: [
+        {
+          provider: "gamebanana",
+          project: "42",
+          name: "HD Link",
+          listing: {
+            categories: ["Textures"],
+            artwork: null,
+            created_at: null,
+            downloads: null,
+            likes: null,
+            ratings: null,
+          },
+          observed_at: 1,
+        },
+        // A listing for a project no setup uses never names a row.
+        { provider: "gamebanana", project: "99", name: "Unrelated", observed_at: 1 },
+      ],
+    }),
+  );
+  const host = await render();
+  await expect.element(page.getByRole("switch", { name: /^HD Link/ })).toBeVisible();
+  const rows = () => [...host.querySelectorAll<HTMLElement>(".mod-package-row")];
+  const linked = rows().find((row) => row.textContent?.includes("HD Link"))!;
+  expect(linked.querySelector(".mod-package-file")?.textContent).toBe("hd.o2r");
+  expect(linked.querySelector(".mod-package-art")).not.toBeNull();
+  // A package without a recorded listing keeps its own identity.
+  await expect.element(page.getByRole("switch", { name: /^sfx\.otr/ })).toBeVisible();
+  expect(host.textContent).not.toContain("Unrelated");
+  // Search finds the provider's name as well as the file.
+  await page.getByRole("searchbox", { name: "Search installed mods" }).fill("hd link");
+  await expect.poll(() => rows().length).toBe(1);
+  await page.getByRole("searchbox", { name: "Search installed mods" }).fill("hd.o2r");
+  await expect.poll(() => rows().length).toBe(1);
+});
+
 it.each(["Browse mods", "Installed mods"] as const)(
   "undoes a removal queued from %s without losing either earlier edit or load order",
   async (entry) => {

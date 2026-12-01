@@ -1,4 +1,7 @@
-import type { OutputLocalModPackagePlan } from "../transport-types.generated";
+import type {
+  OutputLocalModPackagePlan,
+  ProviderListingSnapshot,
+} from "../transport-types.generated";
 import { ModReviewDockContext } from "./ModReviewDock";
 import type { TFunction } from "i18next";
 import {
@@ -49,6 +52,9 @@ import { CreateCleanModSetup } from "./CreateCleanModSetup";
 import { ModSetupRecovery } from "./ModSetupRecovery";
 import { ModSetupRuntimeRetirement } from "./ModSetupRuntimeRetirement";
 import { ActionRow, Notice } from "./ui/patterns";
+import { useProviderArtwork } from "./ProviderArtwork";
+import { Icon } from "./ui";
+import { Puzzle } from "lucide-react";
 
 export type ModPlayState = {
   port: string;
@@ -1209,6 +1215,8 @@ function InstalledModRevisionControls({
       <ModSetupPackages
         key={selected.profile.id}
         selected={selected}
+        listings={providerListings(view)}
+        generation={generation}
         draft={draft}
         localFiles={localFiles}
         orderSupported={
@@ -1825,6 +1833,7 @@ function browseModSetupPackages(
   query: string,
   filter: ModPackageFilter,
   editOrder: boolean,
+  displayName: (item: ResolvedPackage) => string | undefined = () => undefined,
 ) {
   const applied = inOverrideOrder(selected);
   const ordered = draft.order ? inOverrideOrder(selected, draft.order) : applied;
@@ -1843,7 +1852,7 @@ function browseModSetupPackages(
   const visible = editOrder
     ? ordered
     : ordered.filter((item, index) => {
-        if (!matches(item.native_id)) return false;
+        if (!matches(item.native_id) && !matches(displayName(item) ?? "")) return false;
         if (filter === "on") return item.enabled;
         if (filter === "off") return !item.enabled;
         if (filter === "pending") {
@@ -1869,6 +1878,8 @@ function browseModSetupPackages(
 
 function ModSetupPackages({
   selected,
+  listings,
+  generation,
   disabled,
   draft,
   localFiles,
@@ -1877,6 +1888,8 @@ function ModSetupPackages({
   orderSupported,
 }: {
   selected: ModSetupView;
+  listings: ReadonlyMap<string, ProviderListingSnapshot>;
+  generation: number;
   disabled: boolean;
   draft: ModDraft;
   localFiles: LocalModSelection[];
@@ -1899,7 +1912,15 @@ function ModSetupPackages({
     hasAdditions,
     visibleAdditions,
     visible,
-  } = browseModSetupPackages(selected, draft, localFiles, query, filter, editOrder);
+  } = browseModSetupPackages(
+    selected,
+    draft,
+    localFiles,
+    query,
+    filter,
+    editOrder,
+    (item) => listingFor(listings, item)?.name,
+  );
   const move = (index: number, step: number) => {
     const ids = ordered.map((item) => item.native_id);
     const target = index + step;
@@ -1971,6 +1992,7 @@ function ModSetupPackages({
       {visible.length > 0 && (
         <ul className="mod-package-list m-0 grid list-none p-0">
           {visible.map((item, index) => {
+            const listing = listingFor(listings, item);
             const pending = draft.packages.find((edit) => edit.native_id === item.native_id);
             const position = ordered.indexOf(item);
             const moved = position !== rank.get(item.native_id);
@@ -1991,13 +2013,14 @@ function ModSetupPackages({
                           queueEdit(item.native_id, value === item.enabled ? undefined : value)
                         }
                       />
+                      {listing && <InstalledModArt listing={listing} generation={generation} />}
                       {item.provider ? (
                         <span>
                           <Trans
                             t={t}
                             i18nKey="mods.fromProvider"
                             components={{
-                              name: <bdi>{item.native_id}</bdi>,
+                              name: <bdi>{listing?.name ?? item.native_id}</bdi>,
                               provider: <bdi>{item.provider.provider}</bdi>,
                             }}
                           />
@@ -2007,6 +2030,9 @@ function ModSetupPackages({
                       )}
                     </label>
                     <span className="mod-package-facts">
+                      {/* With the provider's name shown, the file stays identifiable. */}
+                      {listing && <bdi className="mod-package-file">{item.native_id}</bdi>}
+                      {listing && " · "}
                       {item.native_version && <bdi>{item.native_version}</bdi>}
                       {item.native_version && " · "}
                       {formatBytes(item.size)}
@@ -2218,5 +2244,38 @@ function SetupRow({
         </Button>
       )}
     </li>
+  );
+}
+
+/** Provider presentation by `provider` and project, as last recorded by Core. */
+function providerListings(view: ModSetupsView): ReadonlyMap<string, ProviderListingSnapshot> {
+  return new Map(
+    (view.provider_listings ?? []).map((entry) => [
+      JSON.stringify([entry.provider, entry.project]),
+      entry,
+    ]),
+  );
+}
+
+type ResolvedPackage = NonNullable<ModSetupView["revision"]["packages"]>[number];
+
+function listingFor(listings: ReadonlyMap<string, ProviderListingSnapshot>, item: ResolvedPackage) {
+  return item.provider
+    ? listings.get(JSON.stringify([item.provider.provider, item.provider.project]))
+    : undefined;
+}
+
+function InstalledModArt({
+  listing,
+  generation,
+}: {
+  listing: ProviderListingSnapshot;
+  generation: number;
+}) {
+  const { image, ref } = useProviderArtwork(listing.provider, listing.listing?.artwork, generation);
+  return (
+    <span ref={ref} className="mod-package-art" aria-hidden="true">
+      {image ? <img alt="" src={image} /> : <Icon glyph={Puzzle} />}
+    </span>
   );
 }
