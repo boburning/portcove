@@ -198,6 +198,7 @@ type AsyncAction = () => void | Promise<unknown>;
 interface DetailPanelProps {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
+  gameOptions?: ReactNode;
   managementSupplement?: ReactNode;
   opening?: DetailOpening | undefined;
   extraFiles?: ReactNode;
@@ -407,6 +408,7 @@ export function DetailPanel(props: DetailPanelProps) {
     <DetailBody
       backLabel={props.backLabel}
       favoriteControl={props.favoriteControl}
+      gameOptions={props.gameOptions}
       managementSupplement={props.managementSupplement}
       state={state}
       opening={props.opening}
@@ -549,6 +551,7 @@ function detailBodyAvailability(
 type DetailBodyModel = {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
+  gameOptions?: ReactNode;
   managementSupplement?: ReactNode;
   state: DetailState;
   opening?: DetailOpening | undefined;
@@ -776,6 +779,7 @@ function DetailBody(model: DetailBodyModel) {
       <DetailLayout
         backLabel={model.backLabel}
         favoriteControl={model.favoriteControl}
+        gameOptions={model.gameOptions}
         managementSupplement={model.managementSupplement}
         // Before installation, checking setup availability belongs with setup in Game files.
         supplementSection={model.installed || external ? undefined : "files"}

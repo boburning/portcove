@@ -144,6 +144,15 @@ it.each([1366, 414])(
     await expect
       .element(page.getByRole("heading", { name: "Original fixture game", exact: true }))
       .toBeVisible();
+    // The labelled selector names every option's state and switches the viewed option.
+    const selector = page.getByRole("combobox", { name: /^This game's options/ });
+    const chosen = () => selector.element().textContent?.replace(/[\u2068\u2069]/g, "");
+    await expect.poll(chosen).toMatch(/^Native project Beta · .* · Preferred/);
+    await selector.click();
+    await expect.element(page.getByRole("option", { name: /Native project Alpha/ })).toBeVisible();
+    await page.getByRole("option", { name: /Native project Alpha/ }).click();
+    await expect.poll(chosen).toMatch(/^Native project Alpha · /);
+    expect(write).toHaveBeenCalledTimes(1);
   },
 );
 

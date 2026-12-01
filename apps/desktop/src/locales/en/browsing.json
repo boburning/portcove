@@ -99,6 +99,18 @@
     "refresh": "Refresh choices",
     "unconfirmed": "Portcove couldn’t confirm that your choice was saved. Refresh choices to check."
   },
+  "installations": {
+    "label": "This game's options",
+    "location": "Location: <path/>",
+    "option": {
+      "downloadedSetup": "{{name}} · Setup downloaded",
+      "external": "{{name}} · External {{version}}",
+      "managed": "{{name}} · Managed {{version}}",
+      "notInstalled": "{{name}} · Not installed",
+      "preferred": "{{option}} · Preferred",
+      "unknown": "{{name}} · State unavailable"
+    }
+  },
   "library": {
     "allPorts_one": "All {{count, number}} port · {{matching, number}} matching",
     "allPorts_other": "All {{count, number}} ports · {{matching, number}} matching",

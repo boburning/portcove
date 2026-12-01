@@ -2869,7 +2869,10 @@ toggles, filter composition, counts and navigation remain separate implementatio
 and acceptance work under that issue.
 
 Game-first browsing uses existing explicit `original_game.id` relationships;
-unknown titles remain standalone port entries. Library organization stores an
+unknown titles remain standalone port entries. Core keeps one active installation per
+port, so a game's "installations" are its grouped ports: the desktop view model
+(`gameInstallationRows`) derives each row's ownership, version and location from
+`PortStatus` and downloaded setups, with no separate Core aggregate (#9742). Library organization stores an
 optional `preferred_port_by_game` map in the existing Core host preference store,
 scoped by canonical library identity and guarded by its acknowledged revision.
 The choice is advisory: source editions, registrations, release/channel selection,

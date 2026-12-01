@@ -276,9 +276,9 @@ export function ListingDetailPanel({
           platforms={registered ? [registered.platform] : []}
           upstreamPlatforms={platforms.filter((platform) => platform !== registered?.platform)}
           managementSupplement={managementSupplement}
+          gameOptions={implementationControl}
           favoriteControl={
             <>
-              {implementationControl}
               <FavoriteGameButton
                 port={entry}
                 groupPorts={groupPorts}

@@ -102,6 +102,18 @@
     "refresh": "Actualizar las opciones",
     "unconfirmed": "Portcove no pudo confirmar que se guardó tu elección. Actualiza las opciones para comprobarlo."
   },
+  "installations": {
+    "label": "Opciones de este juego",
+    "location": "Ubicación: <path/>",
+    "option": {
+      "downloadedSetup": "{{name}} · Instalador descargado",
+      "external": "{{name}} · Externo {{version}}",
+      "managed": "{{name}} · Gestionado {{version}}",
+      "notInstalled": "{{name}} · No instalado",
+      "preferred": "{{option}} · Preferida",
+      "unknown": "{{name}} · Estado no disponible"
+    }
+  },
   "library": {
     "allPorts_one": "La única adaptación ({{count, number}}) · Coincidentes: {{matching, number}}",
     "allPorts_many": "Todas las adaptaciones ({{count, number}}) · Coincidentes: {{matching, number}}",

@@ -207,6 +207,7 @@ function DetailIdentityChips({
 export function DetailLayout({
   backLabel,
   favoriteControl,
+  gameOptions,
   managementSupplement,
   supplementSection,
   port,
@@ -233,6 +234,8 @@ export function DetailLayout({
 }: {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
+  /** The game's other ports, after the header actions in reading and focus order. */
+  gameOptions?: ReactNode;
   /** Maintenance content (catalog checks) shown at the top of the management section. */
   managementSupplement?: ReactNode;
   /** Where the supplement opens; defaults to the management section. */
@@ -443,6 +446,7 @@ export function DetailLayout({
               </Menu.Portal>
             </Menu.Root>
           </div>
+          {gameOptions && <div className="detail-game-options mt-4">{gameOptions}</div>}
         </div>
       </GameHero>
       {attention && <div className="detail-attention my-3 text-sm">{attention(reveal)}</div>}

@@ -111,6 +111,18 @@
     "refresh": "تحديث الخيارات",
     "unconfirmed": "تعذر على Portcove تأكيد حفظ اختيارك. حدّث الخيارات للتحقق."
   },
+  "installations": {
+    "label": "خيارات هذه اللعبة",
+    "location": "الموقع: <path/>",
+    "option": {
+      "downloadedSetup": "{{name}} · تم تنزيل الإعداد",
+      "external": "{{name}} · خارجي {{version}}",
+      "managed": "{{name}} · مُدار {{version}}",
+      "notInstalled": "{{name}} · غير مثبت",
+      "preferred": "{{option}} · المفضل",
+      "unknown": "{{name}} · الحالة غير متاحة"
+    }
+  },
   "library": {
     "allPorts_zero": "جميع المنافذ ({{count, number}}) · المطابقة: {{matching, number}}",
     "allPorts_one": "المنفذ الوحيد ({{count, number}}) · المطابقة: {{matching, number}}",
