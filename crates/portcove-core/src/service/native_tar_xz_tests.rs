@@ -235,11 +235,6 @@ fn accepted(mut release: ResolvedRelease, accepted_uploader: bool) -> ResolvedRe
 }
 
 async fn demotion_case(accepted_uploader: bool) {
-    let case = if accepted_uploader {
-        "accepted-uploader"
-    } else {
-        "plain"
-    };
     let temporary = tempfile::tempdir().unwrap();
     let library = Library::open(temporary.path().join("library")).unwrap();
     let (first_release, first_server) = release("1.0.0");
