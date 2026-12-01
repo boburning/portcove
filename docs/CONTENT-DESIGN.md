@@ -76,13 +76,14 @@ requirements. A saved file location is a reference. A port is a project for a
 game. A version is a release of that project. Describe a copy outside
 Portcove’s management as an **installation you maintain**.
 
-| Situation                                       | Wording to replace                                                           | Wording supported by the example state                                                                  |
-| ----------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| A normal port needs the original game           | A long release-inspection report in the summary                              | “A native port of the original adventure. You’ll need the original game files to set it up.”            |
-| An experimental project is listed for reference | Build times, keys and unmeasured performance estimates in the browse summary | “An experimental Linux port built from your own game files. Build and run it with the project’s tools.” |
-| An existing installation needs to be added      | “Consent to the execution intent.”                                           | “Review the program, start folder and launch options. Add the game to Portcove, then choose Play.”      |
-| Basic checks passed and the edition is unknown  | “Source admitted.”                                                           | “Basic file checks passed. Portcove couldn’t identify the edition.”                                     |
-| A preference write lost its reply               | “Your choice was not saved.”                                                 | “Portcove couldn’t confirm that your choice was saved. Refresh choices to check.”                       |
+| Situation                                       | Wording to replace                                                           | Wording supported by the example state                                                                                                                      |
+| ----------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A normal port needs the original game           | A long release-inspection report in the summary                              | “A native port of the original adventure. You’ll need the original game files to set it up.”                                                                |
+| An experimental project is listed for reference | Build times, keys and unmeasured performance estimates in the browse summary | “An experimental Linux port built from your own game files. Build and run it with the project’s tools.”                                                     |
+| An existing installation needs to be added      | “Consent to the execution intent.”                                           | “Review the program, start folder and launch options. Add the game to Portcove, then choose Play.”                                                          |
+| Basic checks passed and the edition is unknown  | “Source admitted.”                                                           | “Basic file checks passed. Portcove couldn’t identify the edition.”                                                                                         |
+| A preference write lost its reply               | “Your choice was not saved.”                                                 | “Portcove couldn’t confirm that your choice was saved. Refresh choices to check.”                                                                           |
+| A download hold covers this game                | The catalog's rights-review note as the only status                          | “Portcove can’t download this game. The project provides its own downloads and setup.” Name the route that still works; keep the note in Technical details. |
 
 Treat the examples as explanations of specific facts. Use the actual project,
 file, version and available controls for each task.

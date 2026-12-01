@@ -200,8 +200,8 @@ it("lists setups and mods in priority order and binds changes to the reviewed re
   expect(labels.indexOf("sfx.otr")).toBeLessThan(labels.indexOf("hd.o2r"));
 
   const hd = [...host.querySelectorAll("label")].find((label) => label.textContent === "hd.o2r");
-  const box = hd?.querySelector("[role=checkbox]");
-  if (!(box instanceof HTMLElement)) throw new Error("missing hd.o2r checkbox");
+  const box = hd?.querySelector("[role=switch]");
+  if (!(box instanceof HTMLElement)) throw new Error("missing hd.o2r switch");
   await act(async () => box.click());
   expect(toggle).not.toHaveBeenCalled();
   expect(host.textContent).toContain("Will turn off");
@@ -308,7 +308,7 @@ it.each([
         const label = [...area.querySelectorAll("label")].find(
           (entry) => entry.textContent === name,
         )!;
-        const checkbox = label.querySelector<HTMLElement>('[role="checkbox"]')!;
+        const checkbox = label.querySelector<HTMLElement>('[role="switch"]')!;
         expect(checkbox.getAttribute("aria-checked")).toBe(String(enabled));
         expect(checkbox.hasAttribute("disabled")).toBe(false);
         expect(checkbox.getAttribute("aria-disabled")).not.toBe("true");
@@ -317,7 +317,7 @@ it.each([
     };
     const expectDefaultPackages = () => {
       const area = packageArea("Default");
-      expect(area.querySelectorAll("ul, li, [role=checkbox]")).toHaveLength(0);
+      expect(area.querySelectorAll("ul, li, [role=switch]")).toHaveLength(0);
       expect(area.querySelectorAll("p")).toHaveLength(1);
       expect(area.textContent).toBe("No mods. The game plays without changes in this setup.");
       for (const [name] of packages) expect(area.textContent).not.toContain(name);
@@ -331,7 +331,7 @@ it.each([
     expect(use.mock.calls).toEqual(startsPopulated ? [["shipwright", "default", 7]] : []);
     expect(read).toHaveBeenCalledTimes(startsPopulated ? 2 : 1);
     expect(button(host, "Add mod file…").disabled).toBe(startsPopulated);
-    expect(initialArea.querySelectorAll('[role="checkbox"][aria-disabled="true"]')).toHaveLength(
+    expect(initialArea.querySelectorAll('[role="switch"][aria-disabled="true"]')).toHaveLength(
       startsPopulated ? 4 : 0,
     );
     const heading = page.getByRole("heading", { name: "Setups and mods", exact: true });
@@ -2199,13 +2199,13 @@ it("restores the Installed search and status after showing the full load order",
     (page.getByRole("option", { name: "Enabled", exact: true }).element() as HTMLElement).click(),
   );
   await search.fill("hd");
-  await expect.element(page.getByRole("checkbox", { name: "sfx.otr" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("switch", { name: "sfx.otr" })).not.toBeInTheDocument();
   await act(async () => button(host, "Edit order").click());
-  await expect.element(page.getByRole("checkbox", { name: "sfx.otr" })).toBeVisible();
+  await expect.element(page.getByRole("switch", { name: "sfx.otr" })).toBeVisible();
   await act(async () => button(host, "Done").click());
   await expect.element(search).toHaveValue("hd");
   await expect.element(status).toHaveAccessibleName("Installation status Enabled");
-  await expect.element(page.getByRole("checkbox", { name: "sfx.otr" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("switch", { name: "sfx.otr" })).not.toBeInTheDocument();
 });
 
 it("keeps the older draft when storage cannot save the recovered addition", async () => {
@@ -2246,8 +2246,8 @@ it("keeps the older draft when storage cannot save the recovered addition", asyn
 
     storageFull = false;
     const hd = [...host.querySelectorAll("label")].find((label) => label.textContent === "hd.o2r");
-    const checkbox = hd?.querySelector("[role=checkbox]");
-    if (!(checkbox instanceof HTMLElement)) throw new Error("missing hd.o2r checkbox");
+    const checkbox = hd?.querySelector("[role=switch]");
+    if (!(checkbox instanceof HTMLElement)) throw new Error("missing hd.o2r switch");
     await act(async () => {
       checkbox.focus();
       checkbox.click();
@@ -2291,6 +2291,134 @@ it("recovers a stored draft past the former 16-addition bound in full", async ()
     localStorage.removeItem(previous);
     localStorage.removeItem(current);
   }
+});
+
+it("docks staged changes once, as the workspace's last element, in both views", async () => {
+  fixtureProviderMods();
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  const host = await render();
+  expect(host.querySelector(".mod-review-dock")).toBeNull();
+  const control = page.getByRole("switch", { name: "hd.o2r", exact: false });
+  await act(async () => (control.element() as HTMLElement).click());
+  const workspace = host.querySelector<HTMLElement>(".mod-workspace")!;
+  const docks = () => workspace.querySelectorAll(".mod-review-dock");
+  await expect.poll(() => docks().length).toBe(1);
+  expect(workspace.lastElementChild?.contains(docks()[0]!)).toBe(true);
+  expect(docks()[0]?.textContent).toContain("1 pending change");
+  await act(async () => button(host, "Browse mods").click());
+  await expect.poll(() => docks().length).toBe(1);
+  expect(workspace.lastElementChild?.contains(docks()[0]!)).toBe(true);
+});
+
+it("keeps an installed project's staged file readable on its cover card", async () => {
+  const host = document.createElement("div");
+  host.style.inlineSize = "16rem";
+  host.innerHTML = `<ul class="mod-catalog-results" data-layout="covers">
+    <li class="mod-catalog-item">
+      <button type="button" class="mod-catalog-project"><span class="mod-catalog-art"></span>
+        <span class="mod-catalog-identity"><strong>HD Link</strong></span></button>
+      <span class="mod-catalog-metric">24,870 downloads</span>
+      <span class="mod-catalog-status"><span class="mod-catalog-installed">Installed</span></span>
+      <span class="mod-catalog-action"><span class="mod-catalog-pending">Pending addition</span>
+        <button type="button">Undo</button></span>
+    </li></ul>`;
+  document.body.append(host);
+  try {
+    const box = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
+    const installed = box(".mod-catalog-installed");
+    const pending = box(".mod-catalog-pending");
+    const metric = box(".mod-catalog-metric");
+    const undo = box(".mod-catalog-action > button");
+    expect(pending.top).toBeGreaterThanOrEqual(installed.bottom);
+    expect(Math.min(metric.top, undo.top)).toBeGreaterThanOrEqual(pending.bottom);
+    expect(metric.height).toBeLessThan(2 * parseFloat(getComputedStyle(document.body).fontSize));
+  } finally {
+    host.remove();
+  }
+});
+
+it("discards every staged mod change only after confirmation and opens Installed from the dock", async () => {
+  fixtureProviderMods();
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  const host = await render();
+  const workspace = host.querySelector<HTMLElement>(".mod-workspace")!;
+  const dock = () => workspace.querySelector<HTMLElement>(".mod-review-dock");
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await act(async () => button(host, "Browse mods").click());
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  await act(async () => button(host, "Show in Installed mods").click());
+  await expect.element(page.getByRole("switch", { name: "hd.o2r", exact: false })).toBeVisible();
+  expect(dock()?.textContent).not.toContain("Show in Installed mods");
+  await act(async () => button(host, "Discard").click());
+  expect(dock()?.textContent).toContain("Discard 1 pending change? Nothing has been applied.");
+  await act(async () => button(host, "Keep changes").click());
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  // Opening Review ends a pending confirmation; it does not come back afterwards.
+  await act(async () => button(host, "Discard").click());
+  await act(async () => button(host, "Review changes").click());
+  expect(dock()?.textContent).not.toContain("Discard");
+  await act(async () => button(host, "Review changes").click());
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  expect(dock()?.textContent).not.toContain("Discard 1 pending change?");
+  // Undoing the last change also ends it, so the next change starts fresh.
+  await act(async () => button(host, "Discard").click());
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await expect.poll(() => dock()).toBeNull();
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  expect(dock()?.textContent).not.toContain("Discard 1 pending change?");
+  await act(async () => button(host, "Discard").click());
+  await act(async () => button(host, "Discard all").click());
+  await expect.poll(() => dock()).toBeNull();
+  expect(
+    page
+      .getByRole("switch", { name: "hd.o2r", exact: false })
+      .element()
+      .getAttribute("aria-checked"),
+  ).toBe("true");
+  expect(desktopApi.previewModSetupDraft).not.toHaveBeenCalled();
+});
+
+it("shows each installed mod's load position and source in its details", async () => {
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  fixtureProviderMods();
+  const host = await render();
+  const details = [...host.querySelectorAll<HTMLDetailsElement>(".mod-package-details")];
+  expect(details).toHaveLength(2);
+  const text = (name: string) =>
+    details.find((item) => item.querySelector("summary")?.textContent === `Details for ${name}`)
+      ?.textContent ?? "";
+  expect(text("hd.o2r")).toMatch(/Load position\d of 2/u);
+  expect(text("hd.o2r")).toContain("gamebanana project 42");
+  expect(text("sfx.otr")).toContain("Added from a file");
+  expect(details.every((item) => !item.open)).toBe(true);
 });
 
 function fixtureProviderMods() {
@@ -2378,7 +2506,7 @@ it.each(["Browse mods", "Installed mods"] as const)(
     const host = await render();
     const click = async (label: string) => act(async () => button(host, label).click());
     const control = (label: string) =>
-      page.getByRole("checkbox", { name: label, exact: false }).element() as HTMLElement;
+      page.getByRole("switch", { name: label, exact: false }).element() as HTMLElement;
     await act(async () => control("hd.o2r").click());
     await act(async () => control("sfx.otr").click());
     await click("Edit order");
@@ -2546,6 +2674,10 @@ async function applyAndCheckStaleInventory() {
   await expect
     .element(page.getByRole("button", { name: "Installed mods 2" }))
     .not.toBeInTheDocument();
+  const visibleDocks = [...host.querySelectorAll<HTMLElement>(".mod-review-dock")].filter((dock) =>
+    dock.checkVisibility(),
+  );
+  expect(visibleDocks).toHaveLength(0);
 
   read.mockRejectedValue(new Error("Setup read interrupted"));
   await click("Read setups again");
@@ -2637,7 +2769,7 @@ it("keeps the draft until the exact recovered apply revision is materialized", a
   });
   try {
     const host = await render(false, undefined, 7, library);
-    const change = page.getByRole("checkbox", { name: "hd.o2r" });
+    const change = page.getByRole("switch", { name: "hd.o2r" });
     await act(async () => (change.element() as HTMLElement).click());
     const click = async (label: string) => act(async () => button(host, label).click());
     await click("Review changes");

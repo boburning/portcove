@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "need-for-speed-carbon-collectors-edition-xbox-360",
+    "origin": {
+      "project_url": "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1432084443"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "nfs-carbon-ce-mkalkhoven-po-recomp",
+    "project_url": "https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp",
+    "name": "Need for Speed: Carbon Collector's Edition (Xbox 360) / mkalkhoven-po Recomp",
+    "summary": "Need for Speed: Carbon Collector's Edition (Xbox 360) statically recompiled for PC with the ReXGlue SDK. Bring your own disc image.",
+    "issue_number": 8774,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "need-for-speed-carbon",
+      "evidence_urls": ["https://github.com/mkalkhoven-po/nfs-carbon-ce-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Need for Speed: Carbon"
+  }
+}

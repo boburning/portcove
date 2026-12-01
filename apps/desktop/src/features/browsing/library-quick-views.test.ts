@@ -150,6 +150,7 @@ describe("Library quick views", () => {
       favorites: "unavailable",
       attention: "unavailable",
       updates: "unavailable",
+      announcedUpdates: "unavailable",
     });
   });
 });

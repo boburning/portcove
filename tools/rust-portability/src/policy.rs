@@ -370,6 +370,10 @@ const SCOPED: &[(&str, &[&str])] = &[
             "/h",
             "\\\\nas\\games\\library",
             "/home/zoë",
+            "D:\\Games\\Portcove Library",
+            "C:\\Users\\al",
+            "/srv/home/alice/x and Documents/Users/bob",
+            "C:\\Users\\Public\\Desktop and /Users/Shared/x",
         ],
     ),
     // Exact hostile profile import and relocation fixture paths.

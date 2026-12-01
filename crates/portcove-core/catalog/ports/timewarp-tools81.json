@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "flintstones-jetsons-timewarp",
-      "evidence_urls": ["https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp",
+        "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp/blob/44108f0b1f3b0788de531bee02664854b4c57880/README.md#L59-L64"
+      ],
+      "source_editions": [
+        {
+          "id": "the-flintstones-the-jetsons-timewarp-philips-cdi-usa",
+          "title": "The Flintstones/Jetsons Timewarp (Philips CD-i, USA)",
+          "system": "philips-cdi",
+          "evidence_urls": [
+            "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp/blob/44108f0b1f3b0788de531bee02664854b4c57880/README.md#L59-L64"
+          ]
+        }
+      ]
     },
     "original_game_title": "Flintstones/Jetsons Timewarp"
   }

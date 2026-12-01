@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "clockwiser-portable",
+    "name": "Clockwiser / Clockwiser Portable",
+    "original_game_title": "Clockwiser",
+    "original_game": {
+      "format_version": 1,
+      "id": "clockwiser",
+      "evidence_urls": [
+        "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "clockwiser-amiga",
+          "title": "Clockwiser (Amiga)",
+          "system": "amiga",
+          "evidence_urls": [
+            "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md"
+          ]
+        }
+      ]
+    },
+    "summary": "Clockwiser Portable converts the original Amiga program to C and uses SDL2 for modern systems.",
+    "project_url": "https://bitbucket.org/rhinoid/clockwiser_portable/",
+    "issue_number": 6791,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/README.md",
+    "release_url": "https://bitbucket.org/rhinoid/clockwiser_portable/src/a65b54197cc538c4a322ff674aa139ab666a7441/releases/",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "third-party-component-terms",
+        "explanation": "Review the exact archive and the terms for the original assets it includes before Portcove offers this download.",
+        "tracking_issue": 6791,
+        "reconsider_when": ["attributable-grant", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "clockwiser-portable",
+    "origin": {
+      "project_url": "https://bitbucket.org/rhinoid/clockwiser_portable/",
+      "repository": {
+        "host": "bitbucket.org",
+        "id": "{1381a04c-e4f6-4c2e-b641-5cf78b14bce9}"
+      }
+    },
+    "decisions": []
+  }
+}

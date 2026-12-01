@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/sp00nznet/gunman"],
       "source_editions": []
     },
-    "original_game_title": "Gunman Chronicles"
+    "original_game_title": "Gunman Chronicles",
+    "artwork": {
+      "game_id": 8319,
+      "cover_id": 563318,
+      "image_id": "coc2nq",
+      "image_sha256": "af60bac6e13d475030cbdf150ab012cc0a7c1ab599e228f82577b37ba9d767a7",
+      "game_slug": "gunman-chronicles",
+      "match_kind": "underlying-game"
+    }
   }
 }

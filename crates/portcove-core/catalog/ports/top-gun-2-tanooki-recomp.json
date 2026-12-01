@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Top Gun: The Second Mission"
+    "original_game_title": "Top Gun: The Second Mission",
+    "artwork": {
+      "game_id": 22911,
+      "cover_id": 312254,
+      "image_id": "co6oxq",
+      "image_sha256": "2d70ebd789d822ddcbd213952da4b9b0a5bb1e7c3096826fe0c6262279f4dc8d",
+      "game_slug": "top-gun-the-second-mission",
+      "match_kind": "underlying-game"
+    }
   }
 }

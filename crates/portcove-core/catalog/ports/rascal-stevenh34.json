@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rascal"
+    "original_game_title": "Rascal",
+    "artwork": {
+      "game_id": 94445,
+      "cover_id": 200969,
+      "image_id": "co4b2h",
+      "image_sha256": "16ff78ea40f6d4eebf99ff1f1452e74776292612c54c767e4f58f76010baf93a",
+      "game_slug": "rascal",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { ObservationFailure } from "./upstream-observer.mts";
+import type { RepositoryPopularityReport } from "./repository-popularity.mts";
 import { isRecord } from "./runtime-values.mts";
 /** Core's typed statement of how completely one observation covered the
  * provider's pages and assets (`fact_provenance.coverage`). Core's GitHub
@@ -259,6 +260,7 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
+  repository_popularity?: RepositoryPopularityReport;
   readme_mod_sources?: {
     enrolled: number;
     ports: number;
@@ -291,6 +293,18 @@ interface BatchReport {
     requests: number;
     graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms?: number };
   };
+  gamebanana_sections?: {
+    requests: number;
+    indexed: number | null;
+    sections: number | null;
+    exception: string | null;
+  };
+  quiver_mod_sources?: {
+    requests: number;
+    catalog_apps: number | null;
+    curated: number | null;
+    exception: string | null;
+  };
   pending_source_keys: string[];
   attempted_source_keys: string[];
   completed_source_keys: string[];
@@ -302,6 +316,8 @@ interface BatchReport {
     coverage?: StatedSourceCoverage;
   }[];
   requests: number;
+  /** Authorized GitHub 304 responses within `requests`; the provider does not charge them. */
+  uncharged_conditional_requests?: number;
   response_bytes_charged: number;
   unknown_response_size_requests?: number;
   provider_capacity?: { availability: string };
@@ -347,21 +363,27 @@ export async function continueCatalogBatches<
   let launcherProgress: BatchReport["launcher_mod_sources"];
   let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
   let readmeProgress: BatchReport["readme_mod_sources"];
+  let popularityProgress: BatchReport["repository_popularity"];
+  let gameBananaSections: BatchReport["gamebanana_sections"];
+  let quiverModSources: BatchReport["quiver_mod_sources"];
   let providerCapacity: BatchReport["provider_capacity"];
   let unknownResponseSizes: number | undefined;
   let notify = false,
     requests = 0,
+    uncharged = 0,
     bytes = 0,
     batches = 0;
   for (;;) {
     if (signal?.aborted)
       throw new ObservationFailure("cancelled", "Observation cancelled between bounded batches");
-    const allowance = maxRequests - requests;
+    // The ceiling bounds provider-charged requests; uncharged 304s are reported, not charged.
+    const allowance = maxRequests - (requests - uncharged);
     const result = await operation(excluded, allowance);
     batches++;
     // Publish original batch evidence before bounded aggregate admission can fail.
     await onBatch(result, allowance);
-    if (result.report.requests > allowance)
+    const batchUncharged = result.report.uncharged_conditional_requests ?? 0;
+    if (result.report.requests - batchUncharged > allowance)
       throw new ObservationFailure(
         "budget",
         "Catalog observer batch exceeded its request allowance",
@@ -379,7 +401,11 @@ export async function continueCatalogBatches<
         (unknownResponseSizes ?? 0) + result.report.unknown_response_size_requests;
     notify ||= result.notify_exception;
     requests += result.report.requests;
+    uncharged += batchUncharged;
     bytes += result.report.response_bytes_charged;
+    // The hosted opportunity reserves these provider reads for its first batch.
+    gameBananaSections = result.report.gamebanana_sections ?? gameBananaSections;
+    quiverModSources = result.report.quiver_mod_sources ?? quiverModSources;
     const launcher = result.report.launcher_mod_sources;
     const reciprocal = result.report.reciprocal_mod_sources;
     if (reciprocal)
@@ -389,6 +415,27 @@ export async function continueCatalogBatches<
         observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
         requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
       };
+    // Keep the latest cohort snapshot and sum work done across the opportunity.
+    const popularity = result.report.repository_popularity;
+    if (popularity) {
+      const previous = popularityProgress?.graphql;
+      const current = popularity.graphql;
+      popularityProgress = {
+        ...popularity,
+        attempted: (popularityProgress?.attempted ?? 0) + popularity.attempted,
+        requests: (popularityProgress?.requests ?? 0) + popularity.requests,
+        capacity_blocked: Boolean(
+          popularityProgress?.capacity_blocked || popularity.capacity_blocked,
+        ),
+        rest_requests: (popularityProgress?.rest_requests ?? 0) + popularity.rest_requests,
+        graphql: {
+          requests: (previous?.requests ?? 0) + current.requests,
+          submitted_projects: (previous?.submitted_projects ?? 0) + current.submitted_projects,
+          verified_projects: (previous?.verified_projects ?? 0) + current.verified_projects,
+          stopped: current.stopped ?? previous?.stopped ?? null,
+        },
+      };
+    }
     const readme = result.report.readme_mod_sources;
     if (readme)
       readmeProgress = {
@@ -451,7 +498,7 @@ export async function continueCatalogBatches<
       !more ||
       !result.made_progress ||
       result.handoff_exhausted ||
-      (requests >= maxRequests && (!finishOffline || allowance === 0)) ||
+      (requests - uncharged >= maxRequests && (!finishOffline || allowance === 0)) ||
       now() >= deadline ||
       signal?.aborted
     )
@@ -462,14 +509,18 @@ export async function continueCatalogBatches<
         report: {
           ...result.report,
           requests,
+          uncharged_conditional_requests: uncharged,
           response_bytes_charged: bytes,
           ...(unknownResponseSizes === undefined
             ? {}
             : { unknown_response_size_requests: unknownResponseSizes }),
           ...(providerCapacity ? { provider_capacity: providerCapacity } : {}),
+          ...(gameBananaSections ? { gamebanana_sections: gameBananaSections } : {}),
+          ...(quiverModSources ? { quiver_mod_sources: quiverModSources } : {}),
           ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
           ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
           ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
+          ...(popularityProgress ? { repository_popularity: popularityProgress } : {}),
           attempted_source_keys: [...attempted],
           completed_source_keys: [...completed],
           failures: [...failures.values()],

@@ -72,7 +72,16 @@
         "https://github.com/jcsix694/def-jam-vendetta-recomp",
         "https://github.com/jcsix694/def-jam-vendetta-recomp/blob/d3d857b436beceebf1c77b0141c46bb7f13ee1fe/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "def-jam-vendetta-playstation-2-usa-slus20639",
+          "title": "Def Jam Vendetta (PlayStation 2, USA, SLUS-20639)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/jcsix694/def-jam-vendetta-recomp/blob/d3d857b436beceebf1c77b0141c46bb7f13ee1fe/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

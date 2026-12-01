@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "airline-tycoon-deluxe",
+    "origin": {
+      "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
+      "repository": {
+        "host": "github.com",
+        "id": "118381736"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "airline-tycoon-deluxe-openatdeluxe",
+    "project_url": "https://github.com/openairlinetycoon/OpenATDeluxe",
+    "name": "Airline Tycoon Deluxe / OpenATDeluxe (openairlinetycoon)",
+    "summary": "Open source remake of Airline Tycoon Deluxe. The only release so far is an early prototype with no gameplay yet.",
+    "issue_number": 6898,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "airline-tycoon-deluxe",
+      "evidence_urls": ["https://github.com/openairlinetycoon/OpenATDeluxe"],
+      "source_editions": []
+    },
+    "original_game_title": "Airline Tycoon Deluxe",
+    "artwork": {
+      "game_id": 11086,
+      "cover_id": 106683,
+      "image_id": "co2abf",
+      "image_sha256": "a351013da2ffb6ce21a5f31679c378a03f7d165e51f37d91fea3cb331c627594",
+      "game_slug": "airline-tycoon-deluxe",
+      "match_kind": "underlying-game"
+    }
+  }
+}

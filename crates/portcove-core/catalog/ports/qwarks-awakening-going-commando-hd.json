@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "qwarks-awakening-going-commando-hd",
+    "project_url": "https://github.com/undecuple/qwarks-awakening",
+    "name": "Ratchet & Clank: Going Commando HD (PS3) / Qwark's Awakening",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
+    "issue_number": 8866,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-and-clank-going-commando-hd",
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-going-commando-hd-playstation-3-bcus98282-collection-disc",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Going Commando HD (PlayStation 3, US, BCUS98282, Collection disc)"
+        }
+      ]
+    },
+    "original_game_title": "Ratchet & Clank: Going Commando HD",
+    "artwork": {
+      "game_id": 253138,
+      "cover_id": 311785,
+      "image_id": "co6okp",
+      "image_sha256": "8f5ca76a22b2d3fb496c633191d3af4c53f400600d7fa0a2277a8c4b15d6baf2",
+      "game_slug": "ratchet-and-clank-going-commando",
+      "match_kind": "underlying-game"
+    }
+  }
+}

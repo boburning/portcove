@@ -243,6 +243,14 @@
       "category": "explicit-acceptance"
     },
     {
+      "source": "crates/portcove-listing-carrier/src/manifest_tests.rs",
+      "test": "measure_rewrite_fraction_of_real_transitions",
+      "reason": "measurement against published data supplied by the operator",
+      "package": "portcove-listing-carrier",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance"
+    },
+    {
       "source": "crates/portcove-core/src/listing_delivery.rs",
       "test": "measure_compact_directory_admission",
       "reason": "measurement; run explicitly, one phase per process",
@@ -340,9 +348,9 @@
     {
       "source": "crates/portcove-core/src/library_recovery_bundle/execution.rs",
       "test": "a_full_filesystem_leaves_the_exact_recovery_copy_resumable",
-      "reason": "requires a private 80 MiB Linux test filesystem",
+      "reason": "requires a private and bounded test filesystem",
       "package": "portcove-core",
-      "platforms": ["linux"],
+      "platforms": ["linux", "win32"],
       "category": "explicit-acceptance"
     },
     {
@@ -449,6 +457,15 @@
       "parents": ["namespace_normal_completion_has_a_pidfd_bound_join"]
     },
     {
+      "source": "crates/portcove-core/src/listing_manifest_tests.rs",
+      "test": "process_kill_refresh_child",
+      "reason": "owned child entrypoint; run only through the process-kill parent",
+      "package": "portcove-core",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "supervised-parent",
+      "parents": ["a_process_killed_at_each_step_leaves_one_whole_generation"]
+    },
+    {
       "source": "crates/portcove-core/src/tool_process/windows.rs",
       "test": "live_controller_panic_keeps_captured_tree_cleanup_unknown",
       "reason": "requires separately admitted prepared live event-pump panic packet",
@@ -541,6 +558,15 @@
       "parents": [
         "windows_real_child_overrides_inherited_temp_and_writes_inside_unicode_working_directory"
       ]
+    },
+    {
+      "source": "crates/portcove-cli/tests/machine_contract/listing_frozen_binary.rs",
+      "test": "listing_manifest_activation_rehearsal_over_a_live_compact_body",
+      "reason": "explicit acceptance: listing manifest activation rehearsal over a live compact body; see docs/SIGNED-CATALOG.md",
+      "package": "portcove-cli",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance",
+      "requires_qualification_fixtures": true
     }
   ]
 }

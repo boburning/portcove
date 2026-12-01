@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tiger Woods PGA Tour 2004"
+    "original_game_title": "Tiger Woods PGA Tour 2004",
+    "artwork": {
+      "game_id": 905,
+      "cover_id": 430204,
+      "image_id": "co97y4",
+      "image_sha256": "63f17f151e95bfb8a269d82f49c177e3ce9960113433a60da03f25b0ca840ab7",
+      "game_slug": "tiger-woods-pga-tour-2004",
+      "match_kind": "underlying-game"
+    }
   }
 }

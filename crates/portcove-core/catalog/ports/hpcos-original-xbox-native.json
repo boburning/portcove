@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Harry Potter and the Chamber of Secrets"
+    "original_game_title": "Harry Potter and the Chamber of Secrets",
+    "artwork": {
+      "game_id": 345276,
+      "cover_id": 467473,
+      "image_id": "coa0pd",
+      "image_sha256": "7477572bb61ba72f48d4f650b6b352083f8a02de8645232c36be9ec3552c4d84",
+      "game_slug": "harry-potter-and-the-chamber-of-secrets--5",
+      "match_kind": "underlying-game"
+    }
   }
 }

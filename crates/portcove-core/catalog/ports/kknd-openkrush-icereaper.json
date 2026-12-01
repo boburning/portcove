@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kknd-openkrush-icereaper",
+    "project_url": "https://github.com/IceReaper/OpenKrush",
+    "name": "KKnD / OpenKrush",
+    "summary": "A KKnD and KKnD2 mod on OpenRA engine.",
+    "issue_number": 8689,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "kknd",
+      "evidence_urls": ["https://github.com/IceReaper/OpenKrush"],
+      "source_editions": [
+        {
+          "id": "kknd-english-original-disc",
+          "title": "KKnD (English original disc)",
+          "evidence_urls": [
+            "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/kknd_english.yaml#L1-L9"
+          ]
+        },
+        {
+          "id": "kknd-xtreme-english-disc",
+          "title": "KKnD Xtreme (English disc)",
+          "evidence_urls": [
+            "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/xtreme_english.yaml#L1-L9"
+          ]
+        },
+        {
+          "id": "kknd-xtreme-english-gog-steam",
+          "title": "KKnD Xtreme (English GOG or Steam copy)",
+          "evidence_urls": [
+            "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/gog.yaml#L1-L10",
+            "https://github.com/IceReaper/OpenKrush/blob/76c634d05984e48e1e474460c46607aee0bc78a1/mods/openkrush_gen1/installer/steam.yaml#L1-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "KKnD",
+    "artwork": {
+      "game_id": 71738,
+      "cover_id": 357153,
+      "image_id": "co7nkx",
+      "image_sha256": "a0f9fb5291d19e127ba6a2326d78ac07a9214f47549e473fdeb4e0bde6812c2e",
+      "game_slug": "kknd-krush-kill-n-destroy",
+      "match_kind": "underlying-game"
+    }
+  }
+}

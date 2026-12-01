@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/crusader290/Heavy-Weapon"],
       "source_editions": []
     },
-    "original_game_title": "Heavy Weapon Deluxe"
+    "original_game_title": "Heavy Weapon Deluxe",
+    "artwork": {
+      "game_id": 27812,
+      "cover_id": 271481,
+      "image_id": "co5th5",
+      "image_sha256": "991e3607458162532465f321aa749cf3179bd0f770cd04990639cc46cf4742c5",
+      "game_slug": "heavy-weapon-deluxe",
+      "match_kind": "underlying-game"
+    }
   }
 }

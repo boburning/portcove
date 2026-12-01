@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "body-harvest",
+    "origin": {
+      "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
+      "repository": {
+        "host": "github.com",
+        "id": "1242041355"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "12feihu-bodyharvest-pc-port",
+    "project_url": "https://github.com/12feihu/BodyHarvest-PC-Port",
+    "name": "Body Harvest (N64) / BodyHarvest-PC-Port (12feihu)",
+    "summary": "A PC recompilation of Body Harvest. It uses your own copy of the US Nintendo 64 game.",
+    "issue_number": 9052,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "body-harvest",
+      "evidence_urls": ["https://github.com/12feihu/BodyHarvest-PC-Port"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/12feihu/BodyHarvest-PC-Port/blob/9d5228dadc9a2eb5fbbbdd6c2fff482f0c9eb54a/README.md#L3-L8"
+          ],
+          "system": "nintendo-64",
+          "title": "Body Harvest (Nintendo 64, USA)",
+          "id": "body-harvest-nintendo-64-usa"
+        }
+      ]
+    },
+    "original_game_title": "Body Harvest",
+    "artwork": {
+      "game_id": 3426,
+      "cover_id": 258206,
+      "image_id": "co5j8e",
+      "image_sha256": "c14ab273e1271bb4fdee7feebc3bc6e9a34e7835e9fc42754f547fbbd853324a",
+      "game_slug": "body-harvest",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-111355-b5c61dd124753e97f5007feb63867a98fc2e144b3edc067ac6d752a01e1762d1",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "body-harvest",
+          "source_edition_id": "body-harvest-nintendo-64-usa"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/nudnbiklzlm1paaxlmrt.png",
+        "sha256": "58857352c7c7834722b8e5ed7e2da18885476352bff636d769f194a9e72dd01e",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/body-harvest",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3426,
+          "record_id": 111355,
+          "kind": "screenshot",
+          "image_id": "nudnbiklzlm1paaxlmrt",
+          "game_slug": "body-harvest"
+        }
+      }
+    ]
+  }
+}

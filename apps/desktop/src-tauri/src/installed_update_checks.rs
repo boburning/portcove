@@ -1,0 +1,97 @@
+//! Scheduled installed-game update checks. Core decides whether the player's
+//! choice allows one, which games are due and whether another check is already
+//! running; this adapter forwards the request and shapes the same per-game
+//! outcomes the player's own check returns.
+
+use crate::{
+    DesktopResult, DesktopState, blocking_async_service_at_generation, blocking_worker,
+    desktop_contract::{AutomaticInstalledUpdateCheck, UpdateCheckOutcome},
+};
+use portcove_core::AutomaticUpdateCheckTrigger;
+
+pub(crate) fn outcomes(
+    results: Vec<(String, portcove_core::Result<portcove_core::UpdateCheck>)>,
+) -> Vec<UpdateCheckOutcome> {
+    results
+        .into_iter()
+        .map(|(port_id, result)| match result {
+            Ok(result) => UpdateCheckOutcome {
+                port_id,
+                ok: true,
+                result: Some(result),
+                error: None,
+                deferred: None,
+            },
+            Err(error) => UpdateCheckOutcome {
+                port_id,
+                ok: false,
+                result: None,
+                deferred: error.update_check_deferral(),
+                error: Some(error.into()),
+            },
+        })
+        .collect()
+}
+
+/// A scheduled check for the selected library. It never downloads or installs.
+#[tauri::command]
+pub(crate) async fn check_installed_automatically(
+    state: tauri::State<'_, DesktopState>,
+    generation: u64,
+    trigger: AutomaticUpdateCheckTrigger,
+) -> DesktopResult<AutomaticInstalledUpdateCheck> {
+    let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
+    // GitHub's allowance report costs no allowance. Core asks for it only while it
+    // holds the check guard and a due game reads GitHub.
+    let observer = state.inner().clone();
+    let allowance = move || async move {
+        let status = crate::github_status_observation(&observer)
+            .ok()?
+            .await
+            .ok()?;
+        status
+            .rate_limit
+            .map(|limit| portcove_core::AutomaticCheckAllowance {
+                remaining: limit.remaining,
+                resets_at: i64::try_from(limit.resets_at).ok(),
+            })
+    };
+    blocking_async_service_at_generation(
+        state.inner().clone(),
+        generation,
+        move |service| async move {
+            let check = service
+                .check_installed_updates_automatically(&preferences, trigger, allowance)
+                .await?;
+            Ok(AutomaticInstalledUpdateCheck {
+                outcome: check.outcome,
+                outcomes: outcomes(check.results),
+                next_due_at: check.next_due_at,
+            })
+        },
+    )
+    .await
+}
+
+/// The host-wide choice Core keeps in host preferences; on unless turned off.
+#[tauri::command]
+pub(crate) async fn get_automatic_installed_update_checks(
+    state: tauri::State<'_, DesktopState>,
+) -> DesktopResult<bool> {
+    let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
+    blocking_worker(move || Ok(preferences.automatic_installed_update_checks()?)).await
+}
+
+/// Returns the value now stored, so the caller shows what Core holds.
+#[tauri::command]
+pub(crate) async fn set_automatic_installed_update_checks(
+    state: tauri::State<'_, DesktopState>,
+    enabled: bool,
+) -> DesktopResult<bool> {
+    let preferences = state.preferences.as_ref().map_err(Clone::clone)?.clone();
+    blocking_worker(move || {
+        preferences.set_automatic_installed_update_checks(enabled)?;
+        Ok(preferences.automatic_installed_update_checks()?)
+    })
+    .await
+}

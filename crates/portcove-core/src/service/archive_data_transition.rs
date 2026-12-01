@@ -332,6 +332,7 @@ impl PortcoveService {
         expected: &str,
         control: &OperationCoordinator,
     ) -> Result<()> {
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         let review = self
             .archive_data_transition_review(port_id, selected)?
             .ok_or_else(|| {

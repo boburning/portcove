@@ -10,7 +10,14 @@ import {
   validateRepositorySettings,
   reconcileRepositorySettings,
   planReleaseRulesets,
+  releaseRulesetCheckPasses,
   requireReceiptTagProtection,
+  classifyPagesCutover,
+  legacyPagesFreezeStage,
+  pagesCutoverStep,
+  pagesCutoverSteps,
+  type PagesCutoverStep,
+  type ReleaseRulesetPlanOptions,
 } from "./repository-settings-policy.mts";
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -47,6 +54,13 @@ Options (choose one):
   --plan-release-rulesets   Inspect the stable release policy and next migration stage.
   --check-release-rulesets  Verify the permanent release policy is in effect.
   --apply-release-rulesets <observation>  Apply one reviewed stage at a settled boundary.
+  --stage legacy-pages-freeze  After --plan- or --apply-release-rulesets: also
+              propose the legacy Pages freeze; refused unless Pages deploys from Actions.
+  --check-pages-cutover  Read and classify the Pages source and github-pages
+              deployment branch policies; fail when unrecognised.
+  --plan-pages-cutover   Print the observed stage and each step allowed from it.
+  --apply-pages-cutover <O-H2a|O-H4|O-H2b|O-H4r>  Apply one owner-authorized
+              Pages cutover step, then read back the classified stage.
   --help      Show this help without reading configuration or contacting GitHub.
 
 Applying protection or security changes requires explicit owner authorization.
@@ -60,16 +74,29 @@ Example:
   const releasePlan = mode === "--plan-release-rulesets";
   const releaseCheck = mode === "--check-release-rulesets";
   const releaseApply = mode === "--apply-release-rulesets";
+  const pagesCheck = mode === "--check-pages-cutover";
+  const pagesPlan = mode === "--plan-pages-cutover";
+  const pagesApply = mode === "--apply-pages-cutover";
+  const pagesCutover = pagesCheck || pagesPlan || pagesApply;
+  const stageFlag = argv.length >= 2 && argv.at(-2) === "--stage";
+  const stage = stageFlag ? argv.at(-1) : undefined;
+  const operands = stageFlag ? argv.slice(0, -2) : argv;
+  const pagesStep = pagesApply ? pagesCutoverSteps.find((step) => step === argv[1]) : undefined;
   if (
-    releaseApply
-      ? argv.length !== 2 || !/^[a-f0-9]{64}$/u.test(argv[1]!)
-      : argv.length > 1 ||
-        (!releasePlan &&
-          !releaseCheck &&
-          mode !== "--validate" &&
-          mode !== "--plan" &&
-          mode !== "--check" &&
-          mode !== "--apply")
+    (stageFlag && ((!releasePlan && !releaseApply) || stage !== legacyPagesFreezeStage)) ||
+    (releaseApply
+      ? operands.length !== 2 || !/^[a-f0-9]{64}$/u.test(operands[1]!)
+      : pagesApply
+        ? argv.length !== 2 || !pagesStep
+        : operands.length > 1 ||
+          (!releasePlan &&
+            !releaseCheck &&
+            !pagesCheck &&
+            !pagesPlan &&
+            mode !== "--validate" &&
+            mode !== "--plan" &&
+            mode !== "--check" &&
+            mode !== "--apply"))
   ) {
     throw new Error("Usage: node scripts/repository-settings.mts [option]. Run with --help.");
   }
@@ -90,11 +117,9 @@ Example:
   const isRulesetDetail = (pathname: string) =>
     pathname.startsWith(`${rulesetPath}/`) &&
     /^[1-9][0-9]*$/u.test(pathname.slice(rulesetPath.length + 1));
-  const releaseWorkflows = [
-    "application-update-production.yml",
-    "application-update-wake.yml",
-    "application-release.yml",
-  ];
+  // application-release.yml was retired (#9530) and can no longer start runs.
+  const releaseWorkflows = ["application-update-production.yml", "application-update-wake.yml"];
+  const pagesPolicies = "/environments/github-pages/deployment-branch-policies";
   const pauseRef = "/git/ref/heads/portcove-release-pause";
   const pauseDocument = "/contents/publication.json";
   const activeReleaseVariables = new Set([
@@ -127,12 +152,22 @@ Example:
           url.pathname === rulesetPath ||
           isRulesetDetail(url.pathname) ||
           url.pathname === `${prefix}/private-vulnerability-reporting` ||
+          ((stageFlag || pagesCutover) && suffix === "/pages") ||
+          (pagesCutover && suffix === pagesPolicies) ||
           (releaseApply &&
             (suffix === pauseRef ||
               suffix === pauseDocument ||
               suffix === "/actions/variables" ||
               releaseWorkflows.some((name) => suffix === `/actions/workflows/${name}/runs`) ||
               /^\/rules\/branches\/portcove-[a-z-]+$/u.test(suffix)))
+        );
+      if (pagesApply)
+        return (
+          (method === "POST" && suffix === pagesPolicies) ||
+          (method === "PUT" && suffix === "/pages") ||
+          (method === "DELETE" &&
+            /^\/[1-9][0-9]*$/u.test(suffix.slice(pagesPolicies.length)) &&
+            suffix.startsWith(`${pagesPolicies}/`))
         );
       if (releaseApply)
         return (
@@ -179,6 +214,60 @@ Example:
   };
   const readRule = (id: number) =>
     request("GET", `/rulesets/${id}?includes_parents=true`).then(record);
+  if (pagesCutover) {
+    const repository = record(await request("GET", ""));
+    if (repository.id !== 1354613114 || repository.full_name !== repo)
+      throw new Error("Pages cutover repository identity differs");
+    const observe = async () =>
+      classifyPagesCutover(
+        await request("GET", "/pages"),
+        await request("GET", `${pagesPolicies}?per_page=100`),
+      );
+    const before = await observe();
+    if (pagesCheck) {
+      console.log(JSON.stringify(before, null, 2));
+      if (before.stage === "unrecognised")
+        throw new Error("Pages cutover stage is unrecognised; preserve it for review");
+      console.log(`Pages cutover stage: ${before.stage}.`);
+      return;
+    }
+    if (pagesPlan) {
+      const steps = pagesCutoverSteps.flatMap((step) => {
+        try {
+          return [pagesCutoverStep(step, before)];
+        } catch {
+          return [];
+        }
+      });
+      console.log(JSON.stringify({ observed: before, steps }, null, 2));
+      return;
+    }
+    const plan = pagesCutoverStep(pagesStep as PagesCutoverStep, before);
+    let writeFailure: unknown;
+    try {
+      for (const { method, path: suffix, body } of plan.requests) {
+        await request(method, suffix, body);
+        console.error(`GitHub acknowledged ${method} ${suffix}.`);
+      }
+    } catch (error) {
+      writeFailure = error;
+    }
+    const after = await observe().catch((cause: unknown) => {
+      throw new Error("Pages cutover outcome is unknown. Rerun --check-pages-cutover.", { cause });
+    });
+    console.log(JSON.stringify(after, null, 2));
+    if (
+      writeFailure !== undefined ||
+      after.stage !== plan.expect ||
+      !isDeepStrictEqual(after.tagPolicies, before.tagPolicies)
+    )
+      throw new Error(
+        `Pages cutover step ${plan.step} expected ${plan.expect}; observed ${after.stage}${writeFailure === undefined ? "" : " after a failed write"}. Reconcile before resuming.`,
+        { cause: writeFailure },
+      );
+    console.log(`Pages cutover stage: ${after.stage}.`);
+    return;
+  }
   if (releasePlan || releaseCheck || releaseApply) {
     const repository = record(await request("GET", ""));
     if (repository.id !== 1354613114 || repository.full_name !== repo)
@@ -239,23 +328,32 @@ Example:
         rows.toSorted((a, b) => Number(a.id) - Number(b.id));
       if (!isDeepStrictEqual(byId(summaries), byId(await readRulesets())))
         throw new Error("Ruleset inventory changed during inspection");
-      return { rows, plan: planReleaseRulesets(rows, refs, ruleset) };
+      const options: ReleaseRulesetPlanOptions = stageFlag
+        ? {
+            stage: legacyPagesFreezeStage,
+            pagesBuildType: record(await request("GET", "/pages")).build_type,
+          }
+        : {};
+      return { rows, plan: planReleaseRulesets(rows, refs, ruleset, options) };
     };
     const before = await snapshot();
     if (releasePlan) {
       console.log(JSON.stringify(before.plan, null, 2));
       return;
     }
-    const { next } = before.plan;
+    const { next, pending } = before.plan;
     if (releaseCheck || !next) {
-      if (next) throw new Error("Permanent release ruleset migration is pending");
+      // A pending publication-hosting policy is the only allowed remaining stage.
+      if (!releaseRulesetCheckPasses(before.plan))
+        throw new Error("Permanent release ruleset migration is pending");
       // Reduced historical receipt verification relies on this protection;
       // check its effect directly as well as the policy contract.
       requireReceiptTagProtection(before.rows);
       console.log(`Release rulesets match the contract (${before.plan.count} policies).`);
+      if (pending.length) console.log(`Pending staged policies: ${pending.join(", ")}.`);
       return;
     }
-    if (argv[1] !== before.plan.observation)
+    if (operands[1] !== before.plan.observation)
       throw new Error("Live rulesets or protected refs changed since the reviewed observation");
     const expectedPause = before.plan.identities["refs/heads/portcove-release-pause"];
     const pause = record(await request("GET", `${pauseDocument}?ref=${expectedPause}`));

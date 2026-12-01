@@ -59,7 +59,16 @@
         "https://github.com/mstan/MarioKartSuperCircuitRecomp/blob/d551cfc2893f01c089f918a625ec184af571ad60/README.md",
         "https://github.com/mstan/MarioKartSuperCircuitRecomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Mario Kart: Super Circuit (USA, Rev. 0, AMKE)",
+          "id": "mario-kart-super-circuit-usa-rev-0-amke",
+          "evidence_urls": [
+            "https://github.com/mstan/MarioKartSuperCircuitRecomp/blob/dd4ebebf1a84ebe03ba80f1a996f7f6116160ba6/baserom.md"
+          ],
+          "system": "game-boy-advance"
+        }
+      ]
     },
     "original_game_title": "Mario Kart: Super Circuit"
   }

@@ -120,6 +120,7 @@ export function normalizeNeonMeter(
   const periodEnd = timestamp(project.consumption_period_end);
   const resetAt = project.quota_reset_at ? timestamp(project.quota_reset_at) : periodEnd;
   const transferBytes = asCounter(project.data_transfer_bytes);
+  const sampleTime = timestamp(sampledAt);
   if (
     owner?.subscription_type !== "free_v3" ||
     project.id !== neonProject ||
@@ -128,13 +129,17 @@ export function normalizeNeonMeter(
     !periodStart ||
     !periodEnd ||
     !resetAt ||
+    !sampleTime ||
     transferBytes === null ||
-    Date.parse(sampledAt) < Date.parse(periodStart) ||
-    Date.parse(sampledAt) >= Date.parse(resetAt) ||
+    Date.parse(sampleTime) < Date.parse(periodStart) ||
     Date.parse(resetAt) > Date.parse(periodEnd)
   )
     throw new MaintenanceStoreError(
       "Neon returned no usable current Free project transfer reading",
+    );
+  if (Date.parse(sampleTime) >= Date.parse(resetAt))
+    throw new MaintenanceStoreError(
+      `Neon returned no usable current Free project transfer reading at ${sampleTime}. Provider allowance closed at ${resetAt} (reported period ${periodStart} through ${periodEnd}).`,
     );
   return {
     periodStart,

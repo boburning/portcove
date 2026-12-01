@@ -11,7 +11,25 @@
       "format_version": 1,
       "id": "wolfenstein-3d",
       "evidence_urls": ["https://github.com/deanthecoder/Wolfenshine"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "wolfenstein-3d-shareware-pc",
+          "title": "Wolfenstein 3D Shareware (PC data, WL1)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L98-L118",
+            "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L155-L157"
+          ]
+        },
+        {
+          "id": "wolfenstein-3d-pc",
+          "title": "Wolfenstein 3D (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/deanthecoder/Wolfenshine/blob/31c9ebdfd62422b9ccf8d0356d9b8cede2443814/README.md#L134-L147"
+          ]
+        }
+      ]
     },
     "original_game_title": "Wolfenstein 3D"
   }

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rescue-shot-periblugaming-psxrecomp",
+    "project_url": "https://github.com/PeriBluGaming/RescueShotRecomp",
+    "name": "Rescue Shot / RescueShotRecomp (PeriBluGaming)",
+    "summary": "RescueShot Recompiled brings the PlayStation light-gun shooter Rescue Shot to modern PCs through static recompilation powered by PSXRecomp.",
+    "issue_number": 9104,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "rescue-shot",
+      "evidence_urls": ["https://github.com/PeriBluGaming/RescueShotRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Rescue Shot",
+    "artwork": {
+      "game_id": 13900,
+      "cover_id": 617232,
+      "image_id": "cod89c",
+      "image_sha256": "f4806137fab27d7d1f86a801d0338670242beb07efc72816e98da7115cbd4dd6",
+      "game_slug": "rescue-shot",
+      "match_kind": "underlying-game"
+    }
+  }
+}

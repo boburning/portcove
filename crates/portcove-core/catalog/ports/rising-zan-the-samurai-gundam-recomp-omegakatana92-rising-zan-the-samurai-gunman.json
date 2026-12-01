@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "rising-zan-the-samurai-gunman",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359544260"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "rising-zan-the-samurai-gundam-recomp-omegakatana92-rising-zan-the-samurai-gunman",
+    "project_url": "https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp",
+    "name": "Rising Zan: The Samurai Gunman / Rising-Zan-The-Samurai-Gundam-Recomp (omegakatana92)",
+    "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+    "issue_number": 3533,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "rising-zan-the-samurai-gunman",
+      "evidence_urls": ["https://github.com/omegakatana92/Rising-Zan-The-Samurai-Gundam-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Rising Zan: The Samurai Gunman"
+  }
+}

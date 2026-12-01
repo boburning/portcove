@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "night-slashers",
-      "evidence_urls": ["https://github.com/omegakatana92/Night-Slashers-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Night-Slashers-Recomp",
+        "https://github.com/omegakatana92/Night-Slashers-Recomp/blob/d2e2d734c1f3a6370514f869aafc3020c3a8d54b/runtime/src/rom.c#L277-L289"
+      ],
+      "source_editions": [
+        {
+          "id": "night-slashers-arcade-korea-nslasher-1-3",
+          "title": "Night Slashers (arcade, Korea version 1.3, MAME nslasher)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Night-Slashers-Recomp/blob/d2e2d734c1f3a6370514f869aafc3020c3a8d54b/runtime/src/rom.c#L277-L289"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Night Slashers"
+    "original_game_title": "Night Slashers",
+    "artwork": {
+      "game_id": 39576,
+      "cover_id": 535161,
+      "image_id": "cobgxl",
+      "image_sha256": "66ce7a2a68584508ca2a59a405c2959a06c650b8cf35be59730158f620ef1c19",
+      "game_slug": "night-slashers",
+      "match_kind": "underlying-game"
+    }
   }
 }

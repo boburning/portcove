@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Looney Tunes B-Ball"
+    "original_game_title": "Looney Tunes B-Ball",
+    "artwork": {
+      "game_id": 42585,
+      "cover_id": 154495,
+      "image_id": "co3b7j",
+      "image_sha256": "5517b3ee90f91b15497c2f7d7af1292fbcc669fd469bb8de30789325cf7c47b9",
+      "game_slug": "looney-tunes-b-ball",
+      "match_kind": "underlying-game"
+    }
   }
 }

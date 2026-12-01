@@ -8,6 +8,13 @@
 import { createHash } from "node:crypto";
 import type { ObservableSource } from "./catalog-upstream-observer.mts";
 import { readmeModPortalPrefix } from "./catalog-authoring.mts";
+import {
+  committedModSupportStatements,
+  findModSupportStatements,
+  maximumRepositoryStatements,
+  statementDigestsByRepository,
+  type ModSupportStatementRegistry,
+} from "./mod-support-statements.mts";
 import { usesScummvmEngine } from "./catalog-route-holds.mts";
 import { githubRepository } from "./port-upstream-facts.mts";
 import { isRecord } from "./runtime-values.mts";
@@ -74,7 +81,27 @@ export type ReadmeModObservation =
       destinations: ReadmeModDestination[];
       /** Absent in legacy proofs, which did not distinguish ambiguity from absence. */
       ambiguities?: ReadmeModAmbiguity[];
+      /**
+       * Each reviewed mod support statement for this repository and the line
+       * it is on, or null when the README no longer contains it. Absent when
+       * the repository has no reviewed statement.
+       */
+      statements?: ReadmeModStatement[];
     };
+
+export interface ReadmeModStatement {
+  sha256: string;
+  line: number | null;
+}
+
+let committedDigests: Map<string, string[]> | undefined;
+/** Reviewed statement digests for one GitHub repository; see mod-support-statements.mts. */
+export function readmeStatementDigests(slug: string, provider?: "gitlab") {
+  if (provider === "gitlab") return [];
+  committedDigests ??= statementDigestsByRepository(committedModSupportStatements());
+  return committedDigests.get(slug.toLowerCase()) ?? [];
+}
+
 type Proof = Extract<ReadmeModObservation, { state: "observed" }>;
 
 export interface ReadmeModProgress {
@@ -89,6 +116,7 @@ export interface ReadmeModProgress {
 export interface ReadmeModSubject {
   repository_id: number;
   slug: string;
+  provider?: "gitlab";
   /** Every listing whose project is this exact repository. */
   port_ids: string[];
   binding: string;
@@ -145,7 +173,7 @@ type Candidate = ReadmeModDestination & { provider?: ProviderId; key: string };
 /** Classify one link. `subject` is the README's own repository slug. */
 export function classifyReadmeModLink(
   raw: string,
-  context: { modContext: boolean; subject: string },
+  context: { modContext: boolean; subject: string; provider?: "gitlab" | undefined },
 ): Candidate | undefined {
   const url = URL.parse(raw);
   if (!url || url.username || url.password || url.port) return;
@@ -318,6 +346,7 @@ export function classifyReadmeModLink(
       route === "wiki" &&
       page &&
       /^(?:community-)?mods$|^mod-list$|^installing-mods$/iu.test(page) &&
+      context.provider !== "gitlab" &&
       `${owner}/${repo}`.toLowerCase() === context.subject.toLowerCase()
     )
       return {
@@ -326,6 +355,24 @@ export function classifyReadmeModLink(
         name: "Project wiki",
         url: `https://github.com/${owner}/${repo}/wiki/${page}`,
         key: `${owner}/${repo}/wiki`.toLowerCase(),
+      };
+    return;
+  }
+  if (host === "gitlab.com" && path.at(-3) === "-" && path.at(-2) === "wikis") {
+    const page = path.at(-1);
+    const project = path.slice(0, -3).join("/");
+    if (
+      context.provider === "gitlab" &&
+      project.toLowerCase() === context.subject.toLowerCase() &&
+      page &&
+      /^(?:community-)?mods$|^mod-list$|^installing-mods$/iu.test(page)
+    )
+      return {
+        rule: "project-wiki",
+        site: "community_site",
+        name: "Project wiki",
+        url: `https://gitlab.com/${project}/-/wikis/${page}`,
+        key: `gitlab:${project}/wiki`.toLowerCase(),
       };
     return;
   }
@@ -350,7 +397,11 @@ export function classifyReadmeModLink(
 }
 
 /** Accepted destinations in document order, with separately held provider groups. */
-export async function assessReadmeModDestinations(text: string, subject: string) {
+export async function assessReadmeModDestinations(
+  text: string,
+  subject: string,
+  provider?: "gitlab",
+) {
   const { default: MarkdownIt } = await import("markdown-it");
   const parser = new MarkdownIt("commonmark", { html: true, linkify: true }).enable("linkify");
   const tokens = parser.parse(text, {});
@@ -383,7 +434,7 @@ export async function assessReadmeModDestinations(text: string, subject: string)
       if (/^<(?:pre|code|script|style|template)\b/iu.test(block.content.trimStart())) continue;
       const context = modContext.test(section) || modContext.test(block.content);
       for (const href of hrefs(block.content)) {
-        const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+        const candidate = classifyReadmeModLink(href, { modContext: context, subject, provider });
         if (candidate) found.push(candidate);
       }
       continue;
@@ -406,7 +457,11 @@ export async function assessReadmeModDestinations(text: string, subject: string)
         else if (name && opaque.at(-1) === name) opaque.pop();
         else if (!opaque.length)
           for (const href of hrefs(token.content)) {
-            const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+            const candidate = classifyReadmeModLink(href, {
+              modContext: context,
+              subject,
+              provider,
+            });
             if (candidate) found.push(candidate);
           }
         continue;
@@ -414,7 +469,7 @@ export async function assessReadmeModDestinations(text: string, subject: string)
       if (opaque.length || token.type !== "link_open") continue;
       const href = token.attrGet("href");
       if (typeof href !== "string" || href.length > 1024) continue;
-      const candidate = classifyReadmeModLink(href, { modContext: context, subject });
+      const candidate = classifyReadmeModLink(href, { modContext: context, subject, provider });
       if (candidate) found.push(candidate);
     }
   }
@@ -494,6 +549,7 @@ function readmeBytes(body: Record<string, unknown>) {
 export async function observeReadmeModSources(
   repository: { slug: string; id: number },
   read: ScopeRead,
+  digests: readonly string[] = readmeStatementDigests(repository.slug),
 ): Promise<ReadmeModObservation> {
   if (!Number.isSafeInteger(repository.id) || repository.id <= 0)
     throw new Error("README mod observation requires a positive GitHub repository ID.");
@@ -506,6 +562,8 @@ export async function observeReadmeModSources(
       blob: "",
       destinations: [],
       ambiguities: [],
+      // Without a README every reviewed statement is withdrawn.
+      ...(digests.length > 0 ? { statements: findModSupportStatements("", digests) } : {}),
     };
   if (file.status !== "observed")
     return {
@@ -523,6 +581,15 @@ export async function observeReadmeModSources(
   )?.[1];
   if (!owner || owner.toLowerCase() !== repository.slug.toLowerCase())
     return { state: "held", reason: "repository-binding-unresolved" };
+  return readmeModDocument(repository, { ...body, path: body.path }, digests);
+}
+
+/** Apply the same path, bytes and destination rules to a provider's bound document. */
+export async function readmeModDocument(
+  repository: { id: number; slug: string; provider?: "gitlab" },
+  body: Record<string, unknown> & { path: string },
+  digests: readonly string[] = readmeStatementDigests(repository.slug, repository.provider),
+): Promise<ReadmeModObservation> {
   if (
     body.path.length > 256 ||
     !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(body.path)
@@ -545,7 +612,8 @@ export async function observeReadmeModSources(
     repository_id: repository.id,
     path: body.path,
     blob: String(body.sha),
-    ...(await assessReadmeModDestinations(text, repository.slug)),
+    ...(await assessReadmeModDestinations(text, repository.slug, repository.provider)),
+    ...(digests.length > 0 ? { statements: findModSupportStatements(text, digests) } : {}),
   };
 }
 
@@ -767,7 +835,9 @@ export function validateReadmeModProgress(
       Date.parse(success.observed_at) > Date.parse(entry.last_attempt_at) ||
       (entry.outcome === "observed" && success.observed_at !== entry.last_attempt_at) ||
       !isRecord(proof) ||
-      Object.keys(proof).length !== (proof.ambiguities === undefined ? 5 : 6) ||
+      Object.keys(proof).length !==
+        5 + (proof.ambiguities === undefined ? 0 : 1) + (proof.statements === undefined ? 0 : 1) ||
+      (proof.statements !== undefined && !validStatements(proof.statements, proof.blob === "")) ||
       proof.state !== "observed" ||
       proof.repository_id !== Number(id) ||
       typeof proof.path !== "string" ||
@@ -785,6 +855,28 @@ export function validateReadmeModProgress(
     )
       throw new Error("Invalid README mod proof");
   }
+}
+
+function validStatements(value: unknown, withoutDocument: boolean) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > maximumRepositoryStatements)
+    return false;
+  let previous = "";
+  for (const statement of value as unknown[]) {
+    if (
+      !isRecord(statement) ||
+      Object.keys(statement).length !== 2 ||
+      typeof statement.sha256 !== "string" ||
+      !sha.test(statement.sha256) ||
+      statement.sha256 <= previous ||
+      !(
+        statement.line === null ||
+        (!withoutDocument && Number.isSafeInteger(statement.line) && Number(statement.line) >= 1)
+      )
+    )
+      return false;
+    previous = statement.sha256;
+  }
+  return true;
 }
 
 export function recordReadmeModAttempt(
@@ -821,8 +913,9 @@ const thunderstoreCommunity = /^https:\/\/thunderstore\.io\/c\/[a-z0-9]+(?:[-_][
 /** Stable per destination, so a change of discovery rule keeps a player's hide.
  * Thunderstore communities use the repository-bound generated ID that released
  * readers already scope hides and duplicates to by community. */
-export function readmeModPortalId(url: string, repositoryId: number) {
-  if (thunderstoreCommunity.test(url)) return `obs-gh-thunderstore-${repositoryId}`;
+export function readmeModPortalId(url: string, repositoryId: number, provider?: "gitlab") {
+  if (provider !== "gitlab" && thunderstoreCommunity.test(url))
+    return `obs-gh-thunderstore-${repositoryId}`;
   return readmeModPortalPrefix + createHash("sha256").update(url).digest("hex").slice(0, 20);
 }
 
@@ -853,7 +946,7 @@ export function readmeModPortals(
       ? proof.destinations.filter(({ rule }) => rule !== "provider-item-community")
       : proof.destinations;
   return destinations.map((destination) => ({
-    id: readmeModPortalId(destination.url, subject.repository_id),
+    id: readmeModPortalId(destination.url, subject.repository_id, subject.provider),
     site: destination.site,
     name: destination.name,
     url: destination.url,
@@ -874,7 +967,7 @@ export function isReadmeModPortal(portal: unknown): portal is {
     Object.keys(portal).length === 5 &&
     typeof portal.id === "string" &&
     typeof portal.url === "string" &&
-    (portal.id === readmeModPortalId(portal.url, 0) ||
+    (portal.id === readmeModPortalId(portal.url, 0, "gitlab") ||
       (thunderstoreCommunity.test(portal.url) &&
         /^obs-gh-thunderstore-[1-9]\d*$/u.test(portal.id))) &&
     Object.values(readmeModInstructions).includes(portal.instructions as never) &&
@@ -885,4 +978,111 @@ export function isReadmeModPortal(portal: unknown): portal is {
       url: portal.url,
     })
   );
+}
+
+/** Listing format that carries `upstream_mod_support`. */
+export const upstreamModSupportListingFormat = 23;
+/** A statement the README lane has not confirmed for this long is withdrawn. */
+export const upstreamModSupportFreshDays = 28;
+
+export interface UpstreamModSupport {
+  provider: "github";
+  repository_id: number;
+  repository: string;
+  readme_path: string;
+  readme_blob_sha: string;
+  line: number;
+  statement_sha256: string;
+  observed_at: string;
+  fresh_until: string;
+}
+
+/**
+ * Each listing's upstream mod support statement from the README proof that
+ * speaks for it (see listingReadmeProofs), or undefined when no current proof
+ * confirms it. A proof counts only when it checked exactly the statements the
+ * registry reviews now for that repository, so a registry edit waits for the
+ * next README read.
+ */
+export function upstreamModSupportDefaults(
+  proofs:
+    | ((listingId: string) =>
+        | { state: "held" }
+        | {
+            state: "proof";
+            subject: ReadmeModSubject | null;
+            progress: ReadmeModProgress | undefined;
+          }
+        | undefined)
+    | undefined,
+  registry: ModSupportStatementRegistry | undefined,
+  now: number,
+) {
+  if (!proofs || !registry) return undefined;
+  const statements = new Map(registry.statements.map((entry) => [entry.listing, entry]));
+  const reviewed = statementDigestsByRepository(registry);
+  return (listing: Record<string, unknown>): UpstreamModSupport | undefined => {
+    const statement = typeof listing.id === "string" ? statements.get(listing.id) : undefined;
+    const project = readmeProjectSlug(listing)?.toLowerCase();
+    if (!statement || project !== statement.repository.toLowerCase()) return undefined;
+    const chosen = proofs(String(listing.id));
+    if (chosen?.state !== "proof" || !chosen.subject) return undefined;
+    const success = chosen.progress?.last_success;
+    const proof = success?.proof;
+    // Core's path rule, applied per listing: one odd proof drops only its own fact.
+    if (
+      !success ||
+      !proof?.statements ||
+      proof.repository_id !== chosen.subject.repository_id ||
+      proof.blob === "" ||
+      proof.path.length > 256 ||
+      !/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(proof.path)
+    )
+      return undefined;
+    const checked = proof.statements.map(({ sha256 }) => sha256).join();
+    if (checked !== (reviewed.get(project) ?? []).join()) return undefined;
+    const line = proof.statements.find(({ sha256 }) => sha256 === statement.statement_sha256)?.line;
+    const observed = Date.parse(success.observed_at);
+    const fresh = observed + upstreamModSupportFreshDays * 86_400_000;
+    if (!line || !(fresh > now)) return undefined;
+    return {
+      provider: "github",
+      repository_id: chosen.subject.repository_id,
+      repository: chosen.subject.slug,
+      readme_path: proof.path,
+      readme_blob_sha: proof.blob,
+      line,
+      statement_sha256: statement.statement_sha256,
+      observed_at: new Date(observed).toISOString(),
+      fresh_until: new Date(fresh).toISOString(),
+    };
+  };
+}
+
+/**
+ * Without a readable checkpoint, a previously signed statement stays only for
+ * the same project, only while the reviewed registry still accepts it, and
+ * only until its own freshness ends.
+ */
+export function retainedUpstreamModSupport(
+  listing: Record<string, unknown>,
+  previous: Record<string, unknown> | undefined,
+  now: number,
+  registry: ModSupportStatementRegistry | undefined,
+) {
+  const prior = previous?.upstream_mod_support;
+  // The currently reviewed registry must still accept this exact statement
+  // for this project; a removed or replaced statement is not republished.
+  const reviewed = registry?.statements.find(({ listing: id }) => id === listing.id);
+  if (
+    !reviewed ||
+    !isRecord(prior) ||
+    prior.statement_sha256 !== reviewed.statement_sha256 ||
+    reviewed.repository.toLowerCase() !== readmeProjectSlug(listing)?.toLowerCase() ||
+    typeof prior.fresh_until !== "string" ||
+    !(Date.parse(prior.fresh_until) > now) ||
+    readmeProjectSlug(previous)?.toLowerCase() !== readmeProjectSlug(listing)?.toLowerCase()
+  )
+    return undefined;
+  return structuredClone(prior);
 }

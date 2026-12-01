@@ -33,6 +33,11 @@ export interface PortFactsOptions {
   projectUrl?: string | undefined;
   expectedRepositoryId?: number | undefined;
   discoveryScope?: boolean;
+  /**
+   * Allowlisted port indexes that currently name the repository, from the
+   * candidate's verified discovery evidence (see `discoveryEvidencePortIndexes`).
+   */
+  discoveryPortIndexes?: readonly string[] | undefined;
   issue?: string | undefined;
   route?: "listing" | "download";
   releaseTag?: string | undefined;
@@ -47,7 +52,82 @@ export interface PortFactsOptions {
   fetcher?: typeof fetch;
 }
 
-export const discoveryScopePolicy = "github-primary-game-scope/6";
+export const discoveryScopePolicy = "github-primary-game-scope/7";
+
+const desktopPackage =
+  /\.(?:zip|7z|rar|tar|tar\.(?:gz|xz|bz2|zst)|tgz|txz|tbz2|exe|msi|msix|dmg|appimage|deb|rpm|flatpak)$/iu;
+// File types that only run on one desktop system.
+const desktopOnlyPackage = /\.(?:exe|msi|msix|dmg|appimage|deb|rpm|flatpak)$/iu;
+const desktopMarkers = new Set([
+  ..."win windows win32 win64 w64 mingw mingw32 mingw64 msvc".split(" "),
+  ..."linux linux32 linux64 appimage flatpak ubuntu debian fedora steamos".split(" "),
+  ..."mac mac64 macos macos64 macosx osx osx64 darwin".split(" "),
+]);
+// Mobile, handheld, console, VR, emulator-core, browser and source-only markers. An asset
+// carrying one is not a desktop download, whatever else its name says.
+const refusedMarkers = new Set([
+  ..."android apk aab ios ipa iphone ipad tvos".split(" "),
+  ..."switch nx nro nsp xci vita psvita vpk 3ds 3dsx cia nds dsi wii wiiu wup rpx".split(" "),
+  ..."gamecube ngc dreamcast dc ps2 ps3 ps4 ps5 psp xbox".split(" "),
+  ..."quest oculus vr openxr pico".split(" "),
+  ..."miyoo anbernic rg35xx rg35xxh rg353 rg353v rgb30 rgb10 rg40xx rg405 r36s".split(" "),
+  ..."retroid trimui powkiddy odroid gameforce".split(" "),
+  ..."portmaster knulli muos batocera rocknix arkos amberelec jelos onion".split(" "),
+  ..."retroarch libretro wasm web html5 emscripten src".split(" "),
+  // Helper programs beside a port that runs elsewhere: an extractor, converter,
+  // server or editor is not the game.
+  ..."extract extractor converter tool tools server dedicated sdk editor".split(" "),
+]);
+
+/** Whether a release asset name marks a Windows, Linux or macOS download. */
+export function desktopReleaseAsset(name: string) {
+  if (!desktopPackage.test(name)) return false;
+  const tokens = name.toLowerCase().split(/[^a-z0-9]+/u);
+  if (tokens.some((token) => refusedMarkers.has(token))) return false;
+  return desktopOnlyPackage.test(name) || tokens.some((token) => desktopMarkers.has(token));
+}
+
+/**
+ * The latest stable release, when it has at least one uploaded desktop asset.
+ * GitHub's latest release already excludes drafts and prereleases.
+ */
+function desktopRelease(value: unknown, fullName: string) {
+  if (
+    !isRecord(value) ||
+    value.draft !== false ||
+    value.prerelease !== false ||
+    !Number.isSafeInteger(value.id) ||
+    Number(value.id) <= 0 ||
+    typeof value.tag_name !== "string" ||
+    value.tag_name.length > 255 ||
+    typeof value.html_url !== "string" ||
+    !value.html_url
+      .toLowerCase()
+      .startsWith(`https://github.com/${fullName.toLowerCase()}/releases/`) ||
+    !Array.isArray(value.assets)
+  )
+    return undefined;
+  const assets = (value.assets as unknown[])
+    .filter(
+      (asset): asset is { name: string } =>
+        isRecord(asset) &&
+        asset.state === "uploaded" &&
+        typeof asset.name === "string" &&
+        asset.name.length <= 255 &&
+        typeof asset.size === "number" &&
+        asset.size > 0 &&
+        desktopReleaseAsset(asset.name),
+    )
+    .map(({ name }) => name)
+    .sort();
+  if (!assets.length) return undefined;
+  return {
+    release_id: Number(value.id),
+    tag: value.tag_name,
+    url: value.html_url,
+    desktop_assets: assets.slice(0, 16),
+  };
+}
 
 const namesScummVm = (values: readonly unknown[]) =>
   values.some(
@@ -434,6 +514,7 @@ async function observeDiscoveryScope(
   read: ScopeRead,
   purpose: LauncherScopePurpose = "admission",
   priorLauncherAbsence?: LauncherModAbsence,
+  portIndexes?: readonly string[],
 ) {
   const outcome = (
     state: "held" | "unavailable" | "restricted",
@@ -515,12 +596,44 @@ async function observeDiscoveryScope(
     if (manifestPath !== "recomplauncher.json")
       return { ...outcome("held", "launcher-manifest-absent"), commit, tree: treeId };
   }
+  const topics: unknown[] = Array.isArray(project.topics) ? project.topics : [];
+  const fullName = project.full_name;
+  /**
+   * Policy 7, for a repository without a launcher manifest whose topic and
+   * desktop entry do not establish scope: an allowlisted port index currently
+   * names it (verified by the caller) and its latest stable release, read now,
+   * has a desktop download. Neither fact alone is evidence.
+   */
+  const portIndexScope = async (heldReason: string) => {
+    const indexes = purpose === "admission" ? [...new Set(portIndexes ?? [])].sort() : [];
+    if (!indexes.length) return outcome("held", heldReason);
+    if (namesScummVm([fullName, ...topics])) return outcome("restricted", "scummvm-out-of-scope");
+    const latest = await read(`${location}/releases/latest`, 1, false);
+    if (latest.status === "unavailable") {
+      if (latest.reason === "http-404") return outcome("held", "desktop-release-unavailable");
+      return outcome(
+        "unavailable",
+        latest.reason ?? "latest-release-unobserved",
+        latest.retry_after,
+      );
+    }
+    const release = desktopRelease(latest.body, fullName);
+    if (!release) return outcome("held", "desktop-release-unavailable");
+    return {
+      policy: discoveryScopePolicy,
+      state: "eligible" as const,
+      repository_id: repositoryId,
+      commit,
+      tree: treeId,
+      port_indexes: indexes,
+      desktop_release: release,
+    };
+  };
   let evidencePath: string;
   let entry: unknown;
   if (manifestPath === undefined) {
-    const topics: unknown[] = Array.isArray(project.topics) ? project.topics : [];
     if (!topics.includes("source-port"))
-      return outcome("held", "project-scope-evidence-unavailable");
+      return portIndexScope("project-scope-evidence-unavailable");
     if (namesScummVm([project.full_name, ...topics]))
       return outcome("restricted", "scummvm-out-of-scope");
     const complete = await read(`${location}/git/trees/${treeId}?recursive=1`, 24);
@@ -536,7 +649,7 @@ async function observeDiscoveryScope(
       complete.body.truncated !== false ||
       !Array.isArray(complete.body.tree)
     )
-      return outcome("held", "desktop-entry-tree-incomplete");
+      return portIndexScope("desktop-entry-tree-incomplete");
     const files = (complete.body.tree as unknown[]).filter(
       (value): value is Record<string, unknown> & { path: string } =>
         isRecord(value) && typeof value.path === "string",
@@ -545,9 +658,9 @@ async function observeDiscoveryScope(
       files.length !== complete.body.tree.length ||
       new Set(files.map(({ path }) => path)).size !== files.length
     )
-      return outcome("held", "desktop-entry-tree-incomplete");
+      return portIndexScope("desktop-entry-tree-incomplete");
     const desktops = files.filter(({ path }) => path.endsWith(".desktop"));
-    if (desktops.length !== 1) return outcome("held", "single-desktop-entry-unresolved");
+    if (desktops.length !== 1) return portIndexScope("single-desktop-entry-unresolved");
     entry = desktops[0];
     evidencePath = desktops[0]!.path;
     if (
@@ -564,16 +677,15 @@ async function observeDiscoveryScope(
           ),
         )
     )
-      return outcome("held", "unsupported-project-desktop-entry");
+      return portIndexScope("unsupported-project-desktop-entry");
   } else {
     evidencePath = manifestPath;
     entry = rootEntries.find(({ path }) => path === manifestPath);
   }
   if (!ordinaryEvidenceBlob(entry))
-    return outcome(
-      "held",
-      manifestPath ? "unsupported-project-manifest-entry" : "unsupported-project-desktop-entry",
-    );
+    return manifestPath
+      ? outcome("held", "unsupported-project-manifest-entry")
+      : portIndexScope("unsupported-project-desktop-entry");
   const fact = await read(`${location}/contents/${evidencePath}?ref=${commit}`, 24);
   if (fact.status === "unavailable")
     return outcome(
@@ -582,7 +694,10 @@ async function observeDiscoveryScope(
       fact.retry_after,
     );
   const bytes = boundedEvidenceBody(fact.body, evidencePath, entry.sha);
-  if (!bytes) return outcome("held", "project-scope-evidence-bytes-unverified");
+  if (!bytes)
+    return manifestPath
+      ? outcome("held", "project-scope-evidence-bytes-unverified")
+      : portIndexScope("project-scope-evidence-bytes-unverified");
   const binding = {
     policy: discoveryScopePolicy,
     state: "eligible" as const,
@@ -599,9 +714,9 @@ async function observeDiscoveryScope(
         project.full_name,
       );
     } catch {
-      return outcome("held", "unsupported-project-desktop-entry");
+      return portIndexScope("unsupported-project-desktop-entry");
     }
-    if (!desktop) return outcome("held", "unsupported-project-desktop-entry");
+    if (!desktop) return portIndexScope("unsupported-project-desktop-entry");
     if (desktop.names_scummvm) return outcome("restricted", "scummvm-out-of-scope");
     return {
       ...binding,
@@ -1117,7 +1232,14 @@ export async function collectPortFacts(options: PortFactsOptions) {
     );
   const discoveryScope =
     options.discoveryScope && expectedId !== undefined
-      ? await observeDiscoveryScope(project?.body, expectedId, read)
+      ? await observeDiscoveryScope(
+          project?.body,
+          expectedId,
+          read,
+          "admission",
+          undefined,
+          options.discoveryPortIndexes,
+        )
       : undefined;
   const releaseUrl =
     options.route === "download"

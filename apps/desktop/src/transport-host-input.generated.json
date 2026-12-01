@@ -131,6 +131,25 @@
     "title": "ArtworkSelectionFraming",
     "type": "object"
   },
+  "automatic_update_check_trigger": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Why a scheduled check started now. Only `Reconnected` changes the selection.",
+    "oneOf": [
+      {
+        "enum": [
+          "startup",
+          "periodic"
+        ],
+        "type": "string"
+      },
+      {
+        "const": "reconnected",
+        "description": "The network or the computer came back. A game whose last check failed is\ntried again without waiting for its retry interval; throttles still apply.",
+        "type": "string"
+      }
+    ],
+    "title": "AutomaticUpdateCheckTrigger"
+  },
   "bug_report_field": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "properties": {
@@ -298,7 +317,7 @@
       },
       "environment_id": {
         "default": null,
-        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment and cannot inherit another device's evidence.",
+        "description": "An explicit observation environment, not a claim that this machine matches it.\nOmission uses an unqualified environment: platform-level evidence for the\nexact release still applies, device-specific performance evidence does not.",
         "type": [
           "string",
           "null"

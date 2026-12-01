@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Mega Man 3"
+    "original_game_title": "Mega Man 3",
+    "artwork": {
+      "game_id": 1716,
+      "cover_id": 240206,
+      "image_id": "co55ce",
+      "image_sha256": "38686a8621d800644d83557a19047bd2d2445bc965aeafdc36ca9e4255537e59",
+      "game_slug": "mega-man-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,8 +10,28 @@
     "original_game": {
       "format_version": 1,
       "id": "infamous-second-son",
-      "evidence_urls": ["https://github.com/Liondarkz/issn_pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Liondarkz/issn_pc",
+        "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "infamous-second-son-playstation-4-us-cusa00223-update0107",
+          "title": "inFAMOUS Second Son (PlayStation 4 USA, CUSA00223, update 01.07)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+          ]
+        },
+        {
+          "id": "infamous-second-son-playstation-4-eu-cusa00004-update0107",
+          "title": "inFAMOUS Second Son (PlayStation 4 Europe, CUSA00004, update 01.07)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "inFAMOUS Second Son"
   }

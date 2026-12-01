@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resistance 2"
+    "original_game_title": "Resistance 2",
+    "artwork": {
+      "game_id": 3205,
+      "cover_id": 152761,
+      "image_id": "co39vd",
+      "image_sha256": "60408cc59e7f34d5fbb579b27ce55681407d2d7133d1848cf468a0915872bc0f",
+      "game_slug": "resistance-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

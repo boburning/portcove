@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Nilbong/COD4-Rewrite"],
       "source_editions": []
     },
-    "original_game_title": "Call of Duty 4: Modern Warfare"
+    "original_game_title": "Call of Duty 4: Modern Warfare",
+    "artwork": {
+      "game_id": 623,
+      "cover_id": 88872,
+      "image_id": "co1wko",
+      "image_sha256": "9903fd1dfeb9ebdc76562063c64eba109a5b71bbfe1436e0620958dcf669e599",
+      "game_slug": "call-of-duty-4-modern-warfare",
+      "match_kind": "underlying-game"
+    }
   }
 }

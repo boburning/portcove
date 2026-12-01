@@ -22,6 +22,42 @@
         }
       ]
     },
-    "original_game_title": "Snatcher"
+    "original_game_title": "Snatcher",
+    "artwork": {
+      "game_id": 5451,
+      "cover_id": 325001,
+      "image_id": "co6yrt",
+      "image_sha256": "da368a9e95f0009ea2b6d712ecc346d3998c8ff1328047d81bd9a0b148792573",
+      "game_slug": "snatcher",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-257772-8356441396064c8a5ab15b5151fd800a919552364be59799d5cd09b0488bd842",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "snatcher",
+          "source_edition_id": "snatcher-sega-cd-ntsc-u-spanish-input"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc5iwc.png",
+        "sha256": "a483fa542e84220dd09e89d455b640a787d1e88cf8c13a7b95a95044a6f18bcc",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/snatcher",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5451,
+          "record_id": 257772,
+          "kind": "screenshot",
+          "image_id": "sc5iwc",
+          "game_slug": "snatcher",
+          "alpha_channel": false
+        }
+      }
+    ]
   }
 }

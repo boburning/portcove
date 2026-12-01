@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "3d-dot-game-heroes-cubic-heroes-irnutsmurt",
+    "project_url": "https://github.com/irnutsmurt/Cubic.Heroes",
+    "name": "3D Dot Game Heroes (PS3 USA) / Cubic.Heroes (irnutsmurt)",
+    "summary": "Native PC port (Windows/Linux) of the US PS3 version of 3D Dot Game Heroes via static recompilation. Bring your own legally acquired disc; no game data included.",
+    "issue_number": 8705,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "3d-dot-game-heroes",
+      "evidence_urls": [
+        "https://github.com/irnutsmurt/Cubic.Heroes",
+        "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
+      ],
+      "source_editions": [
+        {
+          "id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100",
+          "title": "3D Dot Game Heroes (PlayStation 3 USA, BLUS-30490, v01.00)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/irnutsmurt/Cubic.Heroes/blob/19d116c1e493bc2e93ebe8158b8875635797329a/README.md#L53-L56"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "3D Dot Game Heroes",
+    "artwork": {
+      "game_id": 7265,
+      "cover_id": 86634,
+      "image_id": "co1uui",
+      "image_sha256": "3fd8af4d3905cace5735714fce10ee1a11146b874ecb9956c82426e17379ed24",
+      "game_slug": "3d-dot-game-heroes",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-114929-9a9dda3d388a105a3b697d9e1a6ec817d17f98c738c2c2e30f5ff5f29dde2b3c",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "3d-dot-game-heroes",
+          "source_edition_id": "3d-dot-game-heroes-ps3-usa-blus30490-v0100"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/mfgqnjv388rqtwcjhixf.png",
+        "sha256": "cd5ed16d00ad397bfc9851805cb9a87a39ec7b0f86b0ce951c1d1e014a7d3f42",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/3d-dot-game-heroes",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 7265,
+          "record_id": 114929,
+          "kind": "screenshot",
+          "image_id": "mfgqnjv388rqtwcjhixf",
+          "game_slug": "3d-dot-game-heroes"
+        }
+      }
+    ]
+  }
+}

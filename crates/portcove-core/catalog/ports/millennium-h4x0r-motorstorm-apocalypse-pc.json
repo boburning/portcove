@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "millennium-h4x0r-motorstorm-apocalypse-pc",
+    "name": "MotorStorm Apocalypse / millennium-h4x0r",
+    "original_game_title": "MotorStorm Apocalypse",
+    "original_game": {
+      "format_version": 1,
+      "id": "motorstorm-apocalypse",
+      "evidence_urls": [
+        "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43"
+      ],
+      "source_editions": [
+        {
+          "id": "motorstorm-apocalypse-ps3-bces-00484",
+          "title": "MotorStorm Apocalypse (PS3, BCES-00484 v01.00)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43"
+          ]
+        }
+      ]
+    },
+    "summary": "An early Linux port for your own PS3 copy. Upstream reports playable races while track and performance checks continue.",
+    "project_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc",
+    "issue_number": 8841,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/blob/494533a116a63c55aa4884f4793f5045b83e7d62/README.md#L15-L43",
+    "release_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc/releases/tag/v0.3.1",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+        "tracking_issue": 8841,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "millennium-h4x0r-motorstorm-apocalypse-pc",
+    "origin": {
+      "project_url": "https://github.com/millennium-h4x0r/motorstorm-apocalypse-pc",
+      "repository": {
+        "host": "github.com",
+        "id": "1453849559"
+      }
+    },
+    "decisions": []
+  }
+}

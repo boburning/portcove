@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mobile-suit-gundam-version-2-0",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1370787662"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mobile-suit-gundam-version-2-0-recomp-omegakatana92-mobile-suit-gundam-version-2-0",
+    "project_url": "https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp",
+    "name": "Mobile Suit Gundam Version 2.0 / Mobile-Suit-Gundam---Version-2.0-Recomp (omegakatana92)",
+    "summary": "This is a fan made port for the japanese only game Mobile Suit Gundam - Version 2.0  for the sony psx and users must supply with their own rom and iso.",
+    "issue_number": 3515,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mobile-suit-gundam-version-2-0",
+      "evidence_urls": ["https://github.com/omegakatana92/Mobile-Suit-Gundam---Version-2.0-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Mobile Suit Gundam Version 2.0"
+  }
+}

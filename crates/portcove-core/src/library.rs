@@ -2100,6 +2100,11 @@ impl Library {
     }
 
     pub(crate) fn create_launch_session(&self, session: &LaunchSessionRecord) -> Result<()> {
+        crate::installation_reclamation::require_not_pending_reclamation(
+            self,
+            &session.port_id,
+            &session.install_id,
+        )?;
         let install_root = crate::path::unicode(&session.install_root, "install")?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
@@ -2775,6 +2780,9 @@ impl Library {
         activate: bool,
         expected_external_row_sha256: Option<&str>,
     ) -> Result<()> {
+        // Staging or activating while folders are quarantined would select a
+        // version the interrupted cleanup may still remove.
+        crate::installation_reclamation::require_no_pending_reclamation(self, &install.port_id)?;
         if activate {
             crate::profile_file_preservation::require_idle(self, &install.port_id)?;
         }
@@ -2910,6 +2918,7 @@ impl Library {
         source_unprepared: bool,
     ) -> Result<()> {
         crate::profile_file_preservation::require_idle(self, &install.port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, &install.port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let current: Option<String> = transaction.query_row(
@@ -3832,6 +3841,9 @@ impl Library {
                         Err(hold) => (None, Some(hold)),
                     };
                 Ok(PortStatus {
+                    pending_reclamation: crate::installation_reclamation::pending_reclamation(
+                        self, port_id,
+                    )?,
                     carried_files,
                     acquisition: acquisitions.get(port_id).cloned(),
                     port_id: port_id.clone(),
@@ -3848,6 +3860,7 @@ impl Library {
                     successful_launches: history.map_or(0, |value| value.1.max(0) as u64),
                     readiness: None,
                     last_update_check: update_snapshots.get(port_id).cloned(),
+                    external_upstream_release: None,
                     definition_operations: Vec::new(),
                     port_actions: Vec::new(),
                 })
@@ -3988,6 +4001,7 @@ impl Library {
 
     pub fn rollback(&self, port_id: &str) -> Result<InstallRecord> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let (active_id, previous_id): (Option<String>, Option<String>) = transaction
@@ -4031,6 +4045,7 @@ impl Library {
         expected: Option<(&InstallRecord, &InstallRecord)>,
     ) -> Result<InstallRecord> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let staged_id: String = transaction
@@ -4077,6 +4092,7 @@ impl Library {
 
     pub fn remove_port(&self, port_id: &str) -> Result<Vec<PathBuf>> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         crate::retained_build::require_no_references(&transaction, port_id)?;

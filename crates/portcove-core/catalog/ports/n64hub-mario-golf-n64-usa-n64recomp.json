@@ -49,6 +49,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 3401,
+      "cover_id": 132917,
+      "image_id": "co2uk5",
+      "image_sha256": "355a41bf359a13a21896dfe3c1bf6bb08e7b15f092cae16fb0648bec26eca044",
+      "game_slug": "mario-golf",
+      "match_kind": "underlying-game"
     }
   }
 }

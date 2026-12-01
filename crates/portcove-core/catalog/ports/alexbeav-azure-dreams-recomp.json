@@ -65,15 +65,43 @@
       ],
       "source_editions": [
         {
-          "id": "azure-dreams-playstation",
-          "title": "Azure Dreams (PlayStation)",
+          "id": "azure-dreams-playstation-slus-00614",
+          "title": "Azure Dreams (PlayStation, SLUS-00614)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/azure-dreams-recomp/blob/ae54f6e672da42649aa4995bd402c8f54504abfa/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-387973-f40973b2823f84ead371fce59e96d313fe2df34e799a9f618b686906e0a58c22",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "azure-dreams",
+          "source_edition_id": "azure-dreams-playstation-slus-00614"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8bd1.png",
+        "sha256": "74894688540ec3c841ca04df624d057c64fe96a12a12b682d6b439384695c72f",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/azure-dreams",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 6545,
+          "record_id": 387973,
+          "kind": "screenshot",
+          "image_id": "sc8bd1",
+          "game_slug": "azure-dreams",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "psx_managed_windows_v1": "split-mods",
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],

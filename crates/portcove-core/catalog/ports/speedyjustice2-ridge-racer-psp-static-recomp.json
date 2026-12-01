@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ridge Racer"
+    "original_game_title": "Ridge Racer",
+    "artwork": {
+      "game_id": 18787,
+      "cover_id": 79929,
+      "image_id": "co1po9",
+      "image_sha256": "29494bd8c078d17427b5a24fe81220f0de02d3a2059e939c1cd7c646de34538d",
+      "game_slug": "ridge-racer--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

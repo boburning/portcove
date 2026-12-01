@@ -20,8 +20,10 @@ pub const PATH: &str = "history-ledger/listing-floors.json";
 const KIND: &str = "catalog-listing-floor-ledger";
 const SCHEMA: u32 = 1;
 /// Canonical (pretty, sorted) entries are about 480 bytes. 16,384 entries is
-/// about 5 years at today's 8.6 listing changes a day; history checkpoint
-/// schema 2 (#1422 H1) carries the ledger digest before that matters.
+/// about 5 years at today's 8.6 listing changes a day with compact alone, and
+/// about 2.5 years while compact and the manifest coexist (two entries per
+/// change); history checkpoint schema 2 (#1422 H1) carries the ledger digest
+/// before that matters.
 pub(super) const MAX_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_ENTRIES: usize = 16_384;
 const MAX_REVISION: u64 = 9_007_199_254_740_991;
@@ -76,12 +78,17 @@ impl Ledger {
         let mut previous: Option<(u64, &str, &str)> = None;
         for (position, entry) in entries.iter().enumerate() {
             if entry.policy_version == 0
-                || !portcove_listing_carrier::is_listing_target(&entry.target)
+                || !super::bundle::is_listing_carrier(&entry.target)
                 || !hex64(&entry.sha256)
                 || !hex64(&entry.decoded_sha256)
                 || !hex64(&entry.withdrawn_ids_sha256)
                 || entry.length == 0
-                || entry.length > portcove_listing_carrier::MAX_BYTES as u64
+                || entry.length
+                    > if entry.target == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                        portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES as u64
+                    } else {
+                        portcove_listing_carrier::MAX_BYTES as u64
+                    }
                 || !(1..=MAX_REVISION).contains(&entry.revision)
                 || entry.withdrawn_ids_count > 10_000
                 || (entry.withdrawn_ids_count == 0
@@ -89,11 +96,15 @@ impl Ledger {
             {
                 return invalid("catalog listing-floor ledger entry is malformed");
             }
-            // Legacy bodies are their own decoded document.
-            if entry.target == portcove_listing_carrier::LEGACY_TARGET
+            // Legacy bodies are their own decoded document, and a manifest's
+            // identity is its raw bytes: both bind the decoded digest to the
+            // signed one, so an entry for a pruned body cannot hide
+            // equivocation behind a forged decoded digest.
+            if (entry.target == portcove_listing_carrier::LEGACY_TARGET
+                || entry.target == portcove_listing_carrier::manifest::MANIFEST_TARGET)
                 && entry.decoded_sha256 != entry.sha256
             {
-                return invalid("catalog listing-floor ledger legacy entry is malformed");
+                return invalid("catalog listing-floor ledger entry identity is malformed");
             }
             let key = (
                 entry.policy_version,

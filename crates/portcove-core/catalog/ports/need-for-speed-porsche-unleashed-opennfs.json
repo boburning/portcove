@@ -4,15 +4,32 @@
     "id": "need-for-speed-porsche-unleashed-opennfs",
     "project_url": "https://github.com/OpenNFS/OpenNFS",
     "name": "Need for Speed: Porsche Unleashed / OpenNFS (OpenNFS)",
-    "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+    "summary": "OpenNFS is researching the PC asset formats for Need for Speed: Porsche Unleashed. Upstream has yet to integrate a stable parser.",
     "issue_number": 6861,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "need-for-speed-porsche-unleashed",
       "evidence_urls": ["https://github.com/OpenNFS/OpenNFS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "need-for-speed-porsche-unleashed-pc",
+          "title": "Need for Speed: Porsche Unleashed (PC game data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L14-L32"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Need for Speed: Porsche Unleashed"
+    "original_game_title": "Need for Speed: Porsche Unleashed",
+    "artwork": {
+      "game_id": 94,
+      "cover_id": 435211,
+      "image_id": "co9bt7",
+      "image_sha256": "488cbc4ab076cf7ecb44e1c6d52e973a11da8636275e2964862d877363839a84",
+      "game_slug": "need-for-speed-porsche-unleashed",
+      "match_kind": "underlying-game"
+    }
   }
 }

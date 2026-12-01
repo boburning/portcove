@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sethlikepie-gow2hd-windows",
+    "project_url": "https://github.com/sethlikepie/Gow2HD-Windows",
+    "name": "God of War II HD (PS3) / Gow2HD-Windows (sethlikepie)",
+    "summary": "A static recompilation of God of War 2 HD from ps3 to windows",
+    "issue_number": 8870,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-ii-hd",
+      "evidence_urls": ["https://github.com/sethlikepie/Gow2HD-Windows"],
+      "source_editions": []
+    },
+    "original_game_title": "God of War II HD"
+  }
+}

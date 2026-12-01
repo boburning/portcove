@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "clydeyexe-unc-championship-2-xboxrecomp",
+    "name": "Unreal Championship 2: The Liandri Conflict / ClydeyEXE recomp",
+    "original_game_title": "Unreal Championship 2: The Liandri Conflict",
+    "original_game": {
+      "format_version": 1,
+      "id": "unreal-championship-2-the-liandri-conflict",
+      "evidence_urls": [
+        "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md",
+        "https://github.com/ClydeyEXE/uc2-recomp/releases/tag/v0.1.0"
+      ],
+      "source_editions": [
+        {
+          "id": "unreal-championship-2-xbox",
+          "title": "Unreal Championship 2: The Liandri Conflict (Xbox)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md"
+          ]
+        }
+      ]
+    },
+    "summary": "A Windows source-preparation route for your own original Xbox copy. The first upstream release reported full Instant Action matches and partial Story Mode coverage.",
+    "project_url": "https://github.com/ClydeyEXE/uc2-recomp",
+    "issue_number": 4264,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/ClydeyEXE/uc2-recomp/blob/3cd898c44d98a62f274f3b2e355de5df35f6638f/README.md",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The current release includes source archives only. Verify the exact supported disc, reproducible build and save behavior before offering an acquired player package.",
+        "tracking_issue": 4264,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "clydeyexe-unc-championship-2-xboxrecomp",
+    "origin": {
+      "project_url": "https://github.com/ClydeyEXE/ucc2-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1441930722"
+      }
+    },
+    "decisions": [
+      {
+        "from": {
+          "project_url": "https://github.com/ClydeyEXE/ucc2-recomp",
+          "repository": {
+            "host": "github.com",
+            "id": "1441930722"
+          }
+        },
+        "to": {
+          "project_url": "https://github.com/ClydeyEXE/uc2-recomp",
+          "repository": {
+            "host": "github.com",
+            "id": "1441930722"
+          }
+        },
+        "relationship": "relocation",
+        "outcome": "accepted",
+        "rationale": "The old and current GitHub paths resolve to the same immutable repository, which retains the original Unreal Championship 2 project. The listing changes its upstream URL and preserves the historical origin.",
+        "evidence": [
+          {
+            "kind": "supporting",
+            "reference": "https://api.github.com/repositories/1441930722",
+            "note": "The provider ID lookup and both repository URLs resolve to current ClydeyEXE/uc2-recomp under the original repository ID."
+          },
+          {
+            "kind": "context",
+            "reference": "https://github.com/boburning/portcove/issues/4264#issuecomment-7295460557",
+            "note": "The canonical issue retains the old path, repository ID, exact release source and remaining package and runtime scope."
+          }
+        ],
+        "reconsider_when": "Revisit if provider identity changes, a previous path is recycled, or the upstream publishes a reviewed successor.",
+        "review": {
+          "reference": "https://github.com/boburning/portcove/issues/4264#issuecomment-7295586357",
+          "decision_sha256": "b97d39cd945d85edce0c6cf1b2148d045f51ae9988900d60078ec1a88f92aceb"
+        }
+      }
+    ]
+  }
+}

@@ -70,7 +70,16 @@
         "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md",
         "https://github.com/khasinski/rage-racer-pc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "rage-racer-playstation-sces-00650",
+          "title": "Rage Racer (PlayStation Europe, SCES-00650)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md"
+          ]
+        }
+      ]
     }
   }
 }

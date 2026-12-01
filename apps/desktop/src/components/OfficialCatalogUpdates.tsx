@@ -302,6 +302,9 @@ function CatalogCheckStatus({
   if (!check) return t("catalog.status.pending");
   // Times follow the system's regional format, separate from message language.
   const time = new Date(check.at).toLocaleString();
+  // Verified definitions can refresh while listings still need a newer Portcove.
+  if (check.kind === "result" && check.result.serving === "requires_newer_portcove")
+    return t("catalog.status.updateRequired", { time });
   if (check.kind === "result" && check.result.outcome === "refreshed")
     return t("catalog.status.current", { time });
   if (check.kind === "result" && check.result.serving === "not_served")

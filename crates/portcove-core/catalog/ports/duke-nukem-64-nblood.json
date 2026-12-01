@@ -56,6 +56,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 10680,
+      "cover_id": 107692,
+      "image_id": "co2b3g",
+      "image_sha256": "7de30c51f8cf056993d7e51980b03535dd99a7e1964d7d8ca3e06077121db9d0",
+      "game_slug": "duke-nukem-64",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

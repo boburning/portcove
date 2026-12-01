@@ -1,0 +1,95 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "haruka-ao-no-hanayome-ni-openbgi",
+    "project_url": "https://github.com/Cytlan/openbgi",
+    "name": "Haruka Ao no Hanayome ni (OpenBGI)",
+    "original_game_title": "Haruka Ao no Hanayome ni",
+    "original_game": {
+      "format_version": 1,
+      "id": "haruka-ao-no-hanayome-ni",
+      "evidence_urls": [
+        "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#L76-L83"
+      ],
+      "source_editions": [
+        {
+          "id": "haruka-ao-no-hanayome-ni-windows",
+          "title": "Haruka Ao no Hanayome ni (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/dev/versions.md#L29-L39"
+          ]
+        }
+      ]
+    },
+    "summary": "An OpenBGI engine route that uses your own copy of the matching Windows edition.",
+    "issue_number": 7299,
+    "listed_at": "2026-11-30",
+    "release_url": "https://github.com/Cytlan/openbgi/releases/tag/v1.0",
+    "setup_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/README.md#running",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Only the reviewed OpenBGI v1.0 Windows x64 ZIP and Linux x64 tar.gz archive are eligible for Portcove download. Other packages and releases remain held for review.",
+        "tracking_issue": 7299,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      },
+      {
+        "id": "reviewed-v1-0",
+        "effect": "permit",
+        "operations": ["download"],
+        "scope": {
+          "artifacts": [
+            {
+              "version": "v1.0",
+              "sha256": "59f8292aa0cd5dd9b3e374e7297f0cc3ccdb5547862f7a061b4176078573c66c",
+              "asset_name": "openbgi-1.0-windows-x86_64.zip"
+            },
+            {
+              "version": "v1.0",
+              "sha256": "a3f3dd6e030374ae962487f8d867fe1bc81f76b0c4cf0ff0cff40fe408fce442",
+              "asset_name": "openbgi-1.0-linux-x86_64.tar.gz"
+            }
+          ]
+        }
+      }
+    ],
+    "availability": "packages",
+    "recommended_download_channel": "stable",
+    "download_asset_hints": {
+      "windows-x86-64": ["openbgi-1.0-windows-x86_64.zip"],
+      "linux-x86-64": ["openbgi-1.0-linux-x86_64.tar.gz"]
+    },
+    "manual_setup": {
+      "help_url": "https://github.com/Cytlan/openbgi/blob/257a20dffb973b6cd4354322b133328bee7229c4/docs/manual/install.md",
+      "steps": [
+        {
+          "title": "Prepare the OpenBGI engine",
+          "instruction": "Use the Windows x64 portable ZIP or the Linux x64 tar.gz archive. Follow the publisher's instructions for that file."
+        },
+        {
+          "title": "Choose your own game files",
+          "instruction": "In OpenBGI, select the matching Windows edition's installed folder, ZIP archive, or disc image. The engine download contains no game files."
+        }
+      ],
+      "warnings": [
+        "The publisher's engine packages are unsigned. The two reviewed archive checksums verify the exact downloads."
+      ]
+    }
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "haruka-ao-no-hanayome-ni-openbgi",
+    "origin": {
+      "project_url": "https://github.com/Cytlan/openbgi",
+      "repository": {
+        "host": "github.com",
+        "id": "308050815"
+      }
+    },
+    "decisions": []
+  }
+}

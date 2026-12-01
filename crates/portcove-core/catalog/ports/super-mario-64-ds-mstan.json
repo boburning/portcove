@@ -10,9 +10,31 @@
     "original_game": {
       "format_version": 1,
       "id": "super-mario-64-ds",
-      "evidence_urls": ["https://github.com/mstan/supermario64dsrecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/mstan/supermario64dsrecomp",
+        "https://github.com/mstan/supermario64dsrecomp/blob/00471f362c896f30bcd57a3a973c641abd6417f7/README.md#L8-L15",
+        "https://github.com/mstan/supermario64dsrecomp/blob/00471f362c896f30bcd57a3a973c641abd6417f7/README.md#L53-L63"
+      ],
+      "source_editions": [
+        {
+          "id": "super-mario-64-ds-nintendo-ds-europe-rev-0",
+          "title": "Super Mario 64 DS (Nintendo DS, Europe Rev 0)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/mstan/supermario64dsrecomp/blob/00471f362c896f30bcd57a3a973c641abd6417f7/README.md#L8-L15",
+            "https://github.com/mstan/supermario64dsrecomp/blob/00471f362c896f30bcd57a3a973c641abd6417f7/README.md#L53-L63"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Super Mario 64 DS"
+    "original_game_title": "Super Mario 64 DS",
+    "artwork": {
+      "game_id": 22301,
+      "cover_id": 132480,
+      "image_id": "co2u80",
+      "image_sha256": "083f6a796a499b052b42bf827d9e5bd473135140fc8f8191d3ca4522d6859a37",
+      "game_slug": "super-mario-64-ds",
+      "match_kind": "underlying-game"
+    }
   }
 }

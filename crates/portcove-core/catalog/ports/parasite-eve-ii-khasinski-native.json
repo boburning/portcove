@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Parasite Eve II"
+    "original_game_title": "Parasite Eve II",
+    "artwork": {
+      "game_id": 7358,
+      "cover_id": 365385,
+      "image_id": "co7txl",
+      "image_sha256": "316afdc5dd4413dc378ac117f4de63f54508586e42ce80e0fcde6ddde57b96ab",
+      "game_slug": "parasite-eve-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

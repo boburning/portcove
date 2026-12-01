@@ -14,6 +14,9 @@ enum Mode {
     RepeatedLink,
     OversizedPackages,
     OversizedReleases,
+    HeldLatest,
+    StableAbovePreview,
+    PreviewAboveStable,
 }
 
 fn fixture(mode: Mode) -> (GitlabReleaseProvider, Receiver<String>, HttpServer) {
@@ -57,6 +60,16 @@ fn fixture(mode: Mode) -> (GitlabReleaseProvider, Receiver<String>, HttpServer) 
         } else if path.ends_with("/releases") {
             if matches!(mode, Mode::OversizedReleases) {
                 json!(vec![release; 101])
+            } else if matches!(mode, Mode::HeldLatest) {
+                json!([{"tag_name":"v2", "assets":{"links":[]}}, release])
+            } else if matches!(mode, Mode::StableAbovePreview) {
+                json!([
+                    {"tag_name":"v2", "assets":{"links":[]}},
+                    {"tag_name":"v1.6.0-beta.7", "assets":{"links":[]}},
+                    release
+                ])
+            } else if matches!(mode, Mode::PreviewAboveStable) {
+                json!([{"tag_name":"v1.1.0-beta.1", "assets":{"links":[]}}, release])
             } else {
                 json!([release])
             }
@@ -380,5 +393,127 @@ fn exact_registry_filename_refuses_a_wrong_role_package() {
         "ExtremeGRecompiled-v1.0.0-Linux-X64-Release-source.zip",
     )
     .unwrap_err();
-    assert!(error.details.get("route_hold").is_none(), "{error:?}");
+    assert!(!error.details.contains_key("route_hold"), "{error:?}");
+}
+
+#[tokio::test]
+async fn a_held_latest_tag_is_listed_but_never_recommended() {
+    // #9627: an exact-tag listing hold applies to GitLab selection and picker.
+    let mut listing: crate::PortListing = serde_json::from_value(json!({
+        "id":"fixture","name":"Fixture","summary":"","project_url":"https://gitlab.com/owner/game",
+        "platforms":[]
+    }))
+    .unwrap();
+    listing.restrictions = serde_json::from_value(json!([{
+        "id":"overlay","effect":"hold","operations":["download"],"scope":{"releases":["v2"]},
+        "reason":"no-useful-route","explanation":"Needs an existing copy.","tracking_issue":7385
+    }]))
+    .unwrap();
+    let rules = crate::acquisition_restriction::EffectiveRestrictions::listing_only(&listing);
+    let (provider, _requests, server) = fixture(Mode::HeldLatest);
+    let (candidates, _, releases, selected) = provider
+        .catalog_download_options_held(
+            "owner/game",
+            None,
+            ReleaseChannel::Stable,
+            None,
+            Some((&rules, crate::Platform::WindowsX86_64)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(selected, Some(release_id(42, "v1")));
+    assert_eq!(candidates.len(), 1);
+    let listed: Vec<_> = releases
+        .iter()
+        .map(|release| {
+            (
+                release.tag.as_str(),
+                release.hold.as_ref().map(|hold| hold.extent),
+            )
+        })
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (
+                "v2",
+                Some(crate::acquisition_restriction::DownloadHoldExtent::Releases)
+            ),
+            ("v1", None),
+        ]
+    );
+    server.join().unwrap();
+    // Without listing rules the newest release stays the recommendation.
+    let (provider, _requests, server) = fixture(Mode::HeldLatest);
+    let (_, _, releases, selected) = provider
+        .catalog_download_options("owner/game", None, ReleaseChannel::Stable, None)
+        .await
+        .unwrap();
+    assert_eq!(selected, Some(release_id(42, "v2")));
+    assert!(releases.iter().all(|release| release.hold.is_none()));
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn preview_offers_the_newest_unheld_release_of_either_kind() {
+    // #9702: a newer stable release is offered above an older prerelease; a
+    // newer prerelease stays the Preview offer; Stable never offers one.
+    let mut listing: crate::PortListing = serde_json::from_value(json!({
+        "id":"fixture","name":"Fixture","summary":"","project_url":"https://gitlab.com/owner/game",
+        "platforms":[]
+    }))
+    .unwrap();
+    listing.restrictions = serde_json::from_value(json!([{
+        "id":"overlay","effect":"hold","operations":["download"],"scope":{"releases":["v2"]},
+        "reason":"no-useful-route","explanation":"Needs an existing copy.","tracking_issue":7385
+    }]))
+    .unwrap();
+    let held = crate::acquisition_restriction::EffectiveRestrictions::listing_only(&listing);
+    for (mode, channel, holds, expected) in [
+        (Mode::StableAbovePreview, ReleaseChannel::Beta, false, "v2"),
+        (
+            Mode::StableAbovePreview,
+            ReleaseChannel::Stable,
+            false,
+            "v2",
+        ),
+        // The held newer stable steps down to the newest unheld release.
+        (
+            Mode::StableAbovePreview,
+            ReleaseChannel::Beta,
+            true,
+            "v1.6.0-beta.7",
+        ),
+        (Mode::StableAbovePreview, ReleaseChannel::Stable, true, "v1"),
+        (
+            Mode::PreviewAboveStable,
+            ReleaseChannel::Beta,
+            false,
+            "v1.1.0-beta.1",
+        ),
+        (
+            Mode::PreviewAboveStable,
+            ReleaseChannel::Stable,
+            false,
+            "v1",
+        ),
+    ] {
+        let (provider, _requests, server) = fixture(mode);
+        let (_, _, _, selected) = provider
+            .catalog_download_options_held(
+                "owner/game",
+                None,
+                channel,
+                None,
+                holds.then_some((&held, crate::Platform::WindowsX86_64)),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            selected,
+            Some(release_id(42, expected)),
+            "{channel:?} holds={holds}"
+        );
+        server.join().unwrap();
+    }
 }

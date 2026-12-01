@@ -227,7 +227,6 @@
       ]
     }
   },
-  "battleship": "Select your own Super Smash Bros. 64 USA 1.0 cartridge dump. Portcove checks the original and installs the managed BattleShip package.",
   "snap64-recomp": {
     "note": "Choose your own unmodified USA Pokémon Snap cartridge dump. Portcove checks the original and installs the managed package for this device. Select Play when setup is complete.",
     "warnings": [],

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "filipezuca-megaman64recompiled-definitive",
+    "project_url": "https://github.com/FilipeZuca/MegaMan64Recompiled-Definitive",
+    "name": "Mega Man 64 (N64) / MegaMan64Recompiled-Definitive (FilipeZuca)",
+    "summary": "Mega Man 64 PC port (N64Recomp) - Definitive fork: modern DualSense/Xbox/keyboard controls, free first and third person camera, aiming and lock-on, working mod support (.nrm mods and RT64 texture packs) and high resolution visual fixes. Bring your own ROM.",
+    "issue_number": 9082,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mega-man-64",
+      "evidence_urls": ["https://github.com/FilipeZuca/MegaMan64Recompiled-Definitive"],
+      "source_editions": []
+    },
+    "original_game_title": "Mega Man 64",
+    "artwork": {
+      "game_id": 10614,
+      "cover_id": 267375,
+      "image_id": "co5qb3",
+      "image_sha256": "ff9fd33ba25bf2d613d15db1a418304ca7a5c501ff322666729b5ed9ff5e159d",
+      "game_slug": "mega-man-64",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Grand Theft Auto V"
+    "original_game_title": "Grand Theft Auto V",
+    "artwork": {
+      "game_id": 1020,
+      "cover_id": 120937,
+      "image_id": "co2lbd",
+      "image_sha256": "d84eb4c630f01ee664edd403c221f0b21e225a1e37a1f5907f27036e40d104dd",
+      "game_slug": "grand-theft-auto-v",
+      "match_kind": "underlying-game"
+    }
   }
 }

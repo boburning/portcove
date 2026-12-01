@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Zaydme/openaok"],
       "source_editions": []
     },
-    "original_game_title": "Age of Empires II The Age of Kings"
+    "original_game_title": "Age of Empires II The Age of Kings",
+    "artwork": {
+      "game_id": 327,
+      "cover_id": 240972,
+      "image_id": "co55xo",
+      "image_sha256": "7b190b6ff1d738a9075b86e8934ee82f52feea56b4c07a79011c08fa3573595c",
+      "game_slug": "age-of-empires-ii-the-age-of-kings",
+      "match_kind": "underlying-game"
+    }
   }
 }

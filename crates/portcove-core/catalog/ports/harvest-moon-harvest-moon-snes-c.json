@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Harvest Moon"
+    "original_game_title": "Harvest Moon",
+    "artwork": {
+      "game_id": 3376,
+      "cover_id": 191384,
+      "image_id": "co43o8",
+      "image_sha256": "f73576fbde866cd3ee4ad986d5774eb8fa09d273a2b8ddd00c75c5b6f2b7ea28",
+      "game_slug": "harvest-moon",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -59,8 +59,8 @@
       ],
       "source_editions": [
         {
-          "id": "destruction-derby-raw-playstation",
-          "title": "Destruction Derby Raw (PlayStation)",
+          "id": "destruction-derby-raw-playstation-slus-00912",
+          "title": "Destruction Derby Raw (PlayStation USA, SLUS-00912)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/destruction-derby-raw-recomp/blob/33ab1fb744a1c4fdc48626e2e5dfde17b07667cd/game.toml"

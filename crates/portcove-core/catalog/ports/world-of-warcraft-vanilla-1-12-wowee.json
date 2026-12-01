@@ -11,8 +11,27 @@
       "format_version": 1,
       "id": "world-of-warcraft",
       "evidence_urls": ["https://github.com/Kelsidavis/WoWee"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "world-of-warcraft-original-client-data-1-12",
+          "title": "World of Warcraft (original client data, 1.12)",
+          "evidence_urls": [
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L16-L22",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L165-L175",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L179-L207",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/Data/expansions/classic/expansion.json#L1-L7"
+          ]
+        }
+      ]
     },
-    "original_game_title": "World of Warcraft"
+    "original_game_title": "World of Warcraft",
+    "artwork": {
+      "game_id": 123,
+      "cover_id": 120815,
+      "image_id": "co2l7z",
+      "image_sha256": "f39730a459c79cf6e2376cdcc5e95a9101c955683e4d5f6ce824becafbc113f6",
+      "game_slug": "world-of-warcraft",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -13,8 +13,25 @@
       "evidence_urls": [
         "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "army-of-two-the-devils-cartel-xbox-360-eu-en-de-it",
+          "title": "Army of Two: The Devil's Cartel (Xbox 360, Europe; English/German/Italian)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Aytp-lab/Ueberkill---Army-of-Two-The-Devil-s-Cartel-PC-Port/blob/1a7fb702acd5ab4dc586781b326e9f0a20c3bc6a/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Army of Two: The Devil's Cartel"
+    "original_game_title": "Army of Two: The Devil's Cartel",
+    "artwork": {
+      "game_id": 1832,
+      "cover_id": 123420,
+      "image_id": "co2n8c",
+      "image_sha256": "bd459bef247ef0189c0b758036cc31444f6b900c3f662f267a8eeeb87b971d95",
+      "game_slug": "army-of-two-the-devil-s-cartel",
+      "match_kind": "underlying-game"
+    }
   }
 }

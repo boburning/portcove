@@ -24,6 +24,7 @@ import {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
 } from "./discovery-source-parsers.mts";
@@ -49,9 +50,11 @@ export {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
   parseUnbakedInventory,
+  portIssueRepository,
 } from "./discovery-source-parsers.mts";
 export {
   externalLocation,
@@ -105,7 +108,8 @@ export const externalLeadLists = [
     format: "decomp-buddy-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 7_696_992,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -175,7 +179,8 @@ export const externalLeadLists = [
     format: "recompendium-catalog",
     cap: 32 * 1024 * 1024,
     observed_bytes: 4165588,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -214,7 +219,8 @@ export const externalLeadLists = [
     format: "luxtorpeda-index",
     cap: 8 * 1024 * 1024,
     observed_bytes: 606_642,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -225,7 +231,8 @@ export const externalLeadLists = [
     format: "macsourceports-meta",
     cap: 4 * 1024 * 1024,
     observed_bytes: 114_851,
-    parser: 1,
+    // Version 2 forces one full read that stamps each hint's `list_observed`.
+    parser: 2,
     conditional: true,
     refresh_days: 1,
   },
@@ -268,6 +275,19 @@ export const externalLeadLists = [
     format: "portmaster-json",
     cap: 8 * 1024 * 1024,
   },
+  // Portcove's own open `[Port]` issues: every open issue of this repository,
+  // read in full through the GitHub API, oldest first. Only issues filed by the
+  // owner or this repository's Actions bot count.
+  {
+    id: "portcove-port-issues",
+    format: "portcove-port-issues",
+    cap: 64 * 1024 * 1024,
+    // Measured on 2026-12-01: about 25 to 35 MB transferred for about 4,000 open issues.
+    observed_bytes: 36 * 1024 * 1024,
+    parser: 1,
+    refresh_days: 1,
+    issue_repository: "boburning/portcove",
+  },
   // Open Source Game Clones: one YAML file per letter under games/ at an exact
   // revision. The repository identity is pinned on its first complete read.
   {
@@ -303,6 +323,8 @@ export interface ExternalListClock {
   excluded?: number;
   /** Bytes the read transferred. */
   bytes?: number;
+  /** Provider requests the read made, for a list read across pages. */
+  requests?: number;
   /** The list's parser version when this read was parsed; validators apply only to it. */
   parser?: number;
   /** Validators of the read, sent with the next one; a 304 keeps the retained copy. */
@@ -325,6 +347,16 @@ export interface ExternalHint {
   discovered_by?: string;
   first_observed_at: string;
   last_observed_at: string;
+  /**
+   * Per list: the read that last named this repository. A list's complete read
+   * no longer names it once this is older than the list's `completed_at`.
+   */
+  list_observed?: Record<string, string>;
+  /**
+   * The first repository ID linked to this path. Port-index admission counts
+   * only for it, so a repository that later takes over the path earns nothing.
+   */
+  bound_id?: number;
   source_entries?: Record<string, ExternalSourceEntry[]>;
   /** One changes-only primary research handoff, acknowledged by lead-dispose. */
   source_change?: { fingerprint: string; observed_at: string };
@@ -374,6 +406,130 @@ export interface ExternalLeadState {
   inventories?: Record<string, ExternalInventoryProgress>;
 }
 
+/**
+ * Port indexes whose current listing is admission scope evidence (policy 7),
+ * always beside a live desktop release. An explicit list, never a pattern.
+ * Left out: Decomp Buddy's `waiting` list (matching ROM decompilations with no
+ * desktop program) and `finds` feed (automated search, Android-only ports and
+ * clones), decomp.fun (matching decompilations), unbaked (mobile-only source
+ * releases), PortMaster and the distribution package trees (handheld and
+ * distribution builds) and Open Source Game Clones (games inspired by others).
+ */
+export const admissionPortIndexes: readonly string[] = [
+  "decomp-buddy-catalog",
+  "portcove-port-issues",
+  "luxtorpeda",
+  "macsourceports",
+  "portsdr",
+  "recompendium",
+  "recompsoftware",
+];
+/** A list confirmed longer ago than this no longer counts for admission. */
+export const admissionPortIndexMaxAgeDays = 14;
+/** One port index whose latest complete read still names a repository. */
+export interface CurrentPortIndex {
+  list: string;
+  /** The read that last named the repository. */
+  observed_at: string;
+  /** The list's latest complete read; `observed_at` is never older. */
+  completed_at: string;
+  /** The last time the list was complete, including a read answered as unchanged. */
+  confirmed_at: string;
+  /** For Portcove's own `[Port]` issues: the open issues that name the repository. */
+  issues?: number[];
+}
+/** The public location that cites an admission port index. */
+export function admissionPortIndexUrl(id: string) {
+  const list = externalLeadLists.find((candidate) => candidate.id === id);
+  if (!list || !admissionPortIndexes.includes(id)) return undefined;
+  if ("url" in list) return list.url;
+  if ("issue_repository" in list) return `https://github.com/${list.issue_repository}/issues`;
+  return "revision_repository" in list
+    ? `https://github.com/${list.revision_repository}`
+    : undefined;
+}
+/**
+ * Decomp Buddy's catalog copies most entries from its automated `finds` search,
+ * which never counts. A catalog claim counts only when its lineage also names
+ * another source.
+ */
+function attributedBeyondSearch(list: string, claims: readonly ExternalSourceEntry[]) {
+  if (list !== "decomp-buddy-catalog") return true;
+  return claims.some((claim) =>
+    (claim.origin ?? []).some((origin) => origin !== "decomp-buddy-finds"),
+  );
+}
+const refusedIndexStatus = new Set(["hidden", "takedown"]);
+/**
+ * The allowlisted port indexes whose most recent complete read still names the
+ * hint's repository, without a hidden or takedown claim, and whose read is no
+ * older than the admission age. Retained membership from older reads never counts.
+ */
+export function currentPortIndexes(
+  state: ExternalLeadState | undefined,
+  key: string,
+  repositoryId: number,
+  now: string,
+): CurrentPortIndex[] {
+  const hint = state?.hints[key];
+  // The hint must be linked to this repository ID now and have been bound to it
+  // first: a repository that later takes over the path earns no credit.
+  if (
+    !state ||
+    !hint ||
+    !clock(now) ||
+    hint.bound_id !== repositoryId ||
+    hint.resolution?.status !== "queued" ||
+    hint.resolution.id !== repositoryId
+  )
+    return [];
+  const oldest = Date.parse(now) - admissionPortIndexMaxAgeDays * 86400000;
+  return admissionPortIndexes.flatMap((list) => {
+    const read = state.lists[list];
+    const observed = hint.list_observed?.[list];
+    if (!read || !observed || !hint.lists.includes(list)) return [];
+    const confirmed = read.unchanged_at ?? read.completed_at;
+    if (
+      Date.parse(observed) < Date.parse(read.completed_at) ||
+      Date.parse(confirmed) < oldest ||
+      Date.parse(confirmed) > Date.parse(now) ||
+      !attributedBeyondSearch(list, hint.source_entries?.[list] ?? []) ||
+      // A claim that states another repository ID describes another repository.
+      (hint.source_entries?.[list] ?? []).some(
+        (claim) => claim.repository_id !== undefined && claim.repository_id !== repositoryId,
+      ) ||
+      // A Portcove issue counts only when it states this repository's immutable
+      // ID: without one, a path reused before the first read cannot be told apart.
+      (list === "portcove-port-issues" &&
+        !(hint.source_entries?.[list] ?? []).some(
+          (claim) => claim.repository_id === repositoryId,
+        )) ||
+      (hint.source_entries?.[list] ?? []).some((claim) =>
+        claim.status
+          .split(",")
+          .some((status) => refusedIndexStatus.has(status.trim().toLowerCase())),
+      )
+    )
+      return [];
+    const issues =
+      list === "portcove-port-issues"
+        ? (hint.source_entries?.[list] ?? [])
+            .map(({ id }) => Number(/^issue-([1-9][0-9]*)$/u.exec(id)?.[1]))
+            .filter(Number.isSafeInteger)
+            .sort((a, b) => a - b)
+        : [];
+    return [
+      {
+        list,
+        observed_at: observed,
+        completed_at: read.completed_at,
+        confirmed_at: confirmed,
+        ...(issues.length ? { issues } : {}),
+      },
+    ];
+  });
+}
+
 /** Decomp Buddy's published finds feed: `{ updatedAt, games: [{ repo: "owner/name", title }] }`. */
 export function parseFindsFeed(text: string): ParsedExternalList {
   bounded(text, externalLeadLists[0].cap, "finds feed");
@@ -400,25 +556,152 @@ export function parseFindsFeed(text: string): ParsedExternalList {
   return collect(rows, unlinked);
 }
 
-/** portsdr.com: one generated page whose `port-card` articles each hold a Repository link. */
-export function parsePortsdrPage(text: string): ParsedExternalList {
-  bounded(text, externalLeadLists[1].cap, "portsdr page");
-  const opened = text.match(/<article\b[^>]*\bclass="port-card"/gu) ?? [];
-  const cards = [
-    ...text.matchAll(/<article\b[^>]*\bclass="port-card"[^>]*>([\s\S]*?)<\/article>/gu),
-  ];
-  if (!cards.length || cards.length !== opened.length)
-    throw new Error("Incomplete or unsupported portsdr card set");
-  let unlinked = 0;
-  const rows: { url: string; title: string }[] = [];
-  for (const card of cards) {
-    const body = card[1]!;
-    const links = [...body.matchAll(/<a\s+href="([^"]*)"[^>]*>\s*Repository\s*<\/a>/gu)];
-    if (links.length > 1) throw new Error("Ambiguous portsdr repository link");
-    const title = body.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "";
-    if (!links.length) unlinked++;
-    else rows.push({ url: entity(links[0]![1]!), title: entity(title.replace(/<[^>]*>/gu, "")) });
+function portsdrAttributes(markup: string) {
+  const attributes = new Map<string, string>();
+  const attribute =
+    /[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r "'=<>]+)))?/uy;
+  let offset = 0;
+  while (offset < markup.length) {
+    attribute.lastIndex = offset;
+    const match = attribute.exec(markup);
+    if (!match) {
+      if (!/^[\t\n\f\r ]*$/u.test(markup.slice(offset)))
+        throw new Error("Invalid portsdr attribute");
+      break;
+    }
+    const [, name, quoted, singleQuoted, unquoted] = match;
+    const key = name!.toLowerCase();
+    if (attributes.has(key)) throw new Error("Ambiguous portsdr attribute");
+    attributes.set(key, quoted ?? singleQuoted ?? unquoted ?? "");
+    offset = attribute.lastIndex;
   }
+  return attributes;
+}
+
+const portsdrRawText = new Set([
+  "script",
+  "style",
+  "title",
+  "textarea",
+  "iframe",
+  "xmp",
+  "noembed",
+  "noframes",
+  "noscript",
+]);
+
+/** Read marked PortsDR article cards. The live collection route requires a complete document. */
+export function parsePortsdrPage(text: string, requirePage = false): ParsedExternalList {
+  bounded(text, externalLeadLists[1].cap, "portsdr page");
+  const incomplete = "Incomplete or unsupported portsdr card set";
+  // HTML tag boundaries and case folding use ASCII, not Unicode whitespace or folding.
+  const tags =
+    /<!--[\s\S]*?(?:-->|$)|<!doctype[\t\n\f\r ]+html[\t\n\f\r ]*>|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:[^"'<>]|"[^"]*"|'[^']*')*)>|<(?=\/?[a-z]|[!?])/gi;
+  const rows: { url: string; title: string }[] = [];
+  let unlinked = 0;
+  let cards = 0;
+  let completePage = false;
+  let currentLayout = false;
+  let templates = 0;
+  let card:
+    | {
+        marked: boolean;
+        heading?: number;
+        title?: string;
+        anchor?: { end: number; markup: string };
+        repositorySeen?: boolean;
+        url?: string;
+      }
+    | undefined;
+
+  for (let token = tags.exec(text); token; token = tags.exec(text)) {
+    // A malformed tag start must stop the scan before another tag inside it is counted.
+    if (token[0] === "<") throw new Error(incomplete);
+    if (token[0].startsWith("<!--")) {
+      if (!token[0].endsWith("-->")) throw new Error(incomplete);
+      continue;
+    }
+    if (token[1] === undefined) continue;
+    const closing = token[1] === "/";
+    const name = token[2]!.toLowerCase();
+    const markup = token[3]!;
+    if (!closing && name === "plaintext") throw new Error(incomplete);
+    if (!closing && portsdrRawText.has(name)) {
+      const close = new RegExp(`</${name}[\\t\\n\\f\\r ]*>`, "gi");
+      close.lastIndex = tags.lastIndex;
+      const end = close.exec(text);
+      if (!end) throw new Error(incomplete);
+      if (name === "script") {
+        // A nested script marker in escaped script data can make this close literal text.
+        const content = text.slice(tags.lastIndex, end.index);
+        const escapeStart = content.indexOf("<!--");
+        if (escapeStart !== -1 && /<script(?=[\t\n\f\r />])/i.test(content.slice(escapeStart)))
+          throw new Error(incomplete);
+      }
+      tags.lastIndex = close.lastIndex;
+      continue;
+    }
+    if (name === "template") {
+      templates += closing ? -1 : 1;
+      if (templates < 0) throw new Error(incomplete);
+      continue;
+    }
+    if (templates) continue;
+
+    if (name === "html" && closing && /^[\t\n\f\r ]*$/u.test(text.slice(tags.lastIndex)))
+      completePage = true;
+    if (name === "article") {
+      if (!closing) {
+        if (card) throw new Error(incomplete);
+        const attrs = portsdrAttributes(markup);
+        const current = attrs.has("data-port-card");
+        const legacy = attrs
+          .get("class")
+          ?.split(/[\t\n\f\r ]+/u)
+          .includes("port-card");
+        currentLayout ||= current;
+        card = { marked: current || !!legacy };
+      } else {
+        if (!card) throw new Error(incomplete);
+        if (card.marked) {
+          if (card.title === undefined || card.heading !== undefined || card.anchor)
+            throw new Error(incomplete);
+          cards++;
+          if (!card.url) unlinked++;
+          else rows.push({ url: entity(card.url), title: card.title });
+        }
+        card = undefined;
+      }
+    } else if (card?.marked && name === "h3") {
+      if (!closing) {
+        if (card.heading !== undefined || card.title !== undefined) throw new Error(incomplete);
+        card.heading = tags.lastIndex;
+      } else {
+        if (card.heading === undefined) throw new Error(incomplete);
+        card.title = entity(text.slice(card.heading, token.index).replace(/<[^>]*>/gu, ""));
+        delete card.heading;
+      }
+    } else if (card?.marked && name === "a") {
+      if (!closing) {
+        if (card.anchor) throw new Error(incomplete);
+        card.anchor = { end: tags.lastIndex, markup };
+      } else {
+        if (!card.anchor) throw new Error(incomplete);
+        if (
+          /^[\t\n\f\r ]*Repository[\t\n\f\r ]*$/i.test(text.slice(card.anchor.end, token.index))
+        ) {
+          if (card.repositorySeen) throw new Error("Ambiguous portsdr repository link");
+          card.repositorySeen = true;
+          const url = portsdrAttributes(card.anchor.markup).get("href");
+          if (url !== undefined) card.url = url;
+        }
+        delete card.anchor;
+      }
+    }
+  }
+
+  if (!cards || card || templates || ((requirePage || currentLayout) && !completePage))
+    throw new Error(incomplete);
   return collect(rows, unlinked);
 }
 
@@ -669,6 +952,7 @@ export function parseExternalList(id: string, text: string): ParsedExternalList 
   if (format === "macsourceports-meta") return parseMacSourcePortsMeta(text);
   if (format === "recomplauncher-catalog") return parseRecompLauncherCatalog(text);
   if (format === "recompendium-catalog") return parseRecompendiumCatalog(text);
+  if (format === "portcove-port-issues") return parsePortIssues(text);
   if (format === "batocera-ports" || format === "retropie-ports" || format === "flathub-games")
     throw new Error("An inventory list is read item by item, not parsed whole");
   const list = externalLeadLists.find((candidate) => candidate.id === id);
@@ -681,7 +965,7 @@ export function parseExternalList(id: string, text: string): ParsedExternalList 
   if (list.format === "portmaster-json") return parsePortMasterIndex(text);
   if (list.format === "osgc-yaml") return parseOsgcGames(text);
   if (list.format === "finds-json") return parseFindsFeed(text);
-  if (list.format === "portsdr-html") return parsePortsdrPage(text);
+  if (list.format === "portsdr-html") return parsePortsdrPage(text, true);
   return parseAlexbeavCatalog(text);
 }
 
@@ -725,7 +1009,7 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
       Number(raw.entries) < 0 ||
       !Number.isSafeInteger(raw.unlinked) ||
       Number(raw.unlinked) < 0 ||
-      (["excluded", "bytes", "parser"] as const).some(
+      (["excluded", "bytes", "requests", "parser"] as const).some(
         (field) =>
           raw[field] !== undefined && (!Number.isSafeInteger(raw[field]) || Number(raw[field]) < 0),
       ) ||
@@ -775,6 +1059,19 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
         (typeof raw.discovered_by !== "string" || !raw.lists.includes(raw.discovered_by)))
     )
       throw new Error("Invalid retained external hint");
+    if (
+      raw.list_observed !== undefined &&
+      (!isRecord(raw.list_observed) ||
+        Object.entries(raw.list_observed).some(
+          ([source, observed]) => !(raw.lists as string[]).includes(source) || !clock(observed),
+        ))
+    )
+      throw new Error("Invalid retained external list observation");
+    if (
+      raw.bound_id !== undefined &&
+      (!Number.isSafeInteger(raw.bound_id) || Number(raw.bound_id) <= 0)
+    )
+      throw new Error("Invalid retained external hint binding");
     if (
       raw.source_change !== undefined &&
       (!isRecord(raw.source_change) ||
@@ -1131,6 +1428,9 @@ function mergeEntries(
   const list = externalLeadLists.find((candidate) => candidate.id === id);
   // An evidence-only source adds claims to known hints and never creates one.
   const enrichOnly = Boolean(list && "enrich_only" in list && list.enrich_only);
+  // Portcove's issue index describes only its latest read: a closed issue's claim
+  // must not stay cited or checked, so its claims replace rather than accumulate.
+  const replaceClaims = Boolean(list && "issue_repository" in list);
   for (const entry of entries) {
     const old = next.hints[entry.key];
     if (!old && enrichOnly) continue;
@@ -1138,7 +1438,10 @@ function mergeEntries(
     const retained = entry.source_entries
       ? [
           ...new Map(
-            [...(previous ?? []), ...entry.source_entries].map((row) => [row.id, row]),
+            [...(replaceClaims ? [] : (previous ?? [])), ...entry.source_entries].map((row) => [
+              row.id,
+              row,
+            ]),
           ).values(),
         ].sort((a, b) => a.id.localeCompare(b.id))
       : undefined;
@@ -1164,6 +1467,7 @@ function mergeEntries(
           title: old.title || entry.title,
           lists: [...new Set([...old.lists, id])].sort(),
           last_observed_at: observedAt,
+          list_observed: { ...old.list_observed, [id]: observedAt },
         }
       : {
           ...sourceFields,
@@ -1174,6 +1478,7 @@ function mergeEntries(
           discovered_by: id,
           first_observed_at: observedAt,
           last_observed_at: observedAt,
+          list_observed: { [id]: observedAt },
         };
   }
 }
@@ -1184,7 +1489,12 @@ export function mergeExternalList(
   parsed: ParsedExternalList,
   observedAt: string,
   evidence: string,
-  read: { bytes?: number; etag?: string | undefined; last_modified?: string | undefined } = {},
+  read: {
+    bytes?: number;
+    requests?: number;
+    etag?: string | undefined;
+    last_modified?: string | undefined;
+  } = {},
 ): ExternalLeadState {
   if (!externalListIds.includes(id)) throw new Error("Unknown external lead list");
   if (!clock(observedAt)) throw new Error("Invalid external list clock");
@@ -1200,6 +1510,7 @@ export function mergeExternalList(
     ...(parsed.source ? { source: parsed.source } : {}),
     ...(parsed.excluded !== undefined ? { excluded: parsed.excluded } : {}),
     ...(read.bytes !== undefined ? { bytes: read.bytes } : {}),
+    ...(read.requests !== undefined ? { requests: read.requests } : {}),
     ...(parser !== undefined ? { parser } : {}),
     ...(read.etag ? { etag: read.etag } : {}),
     ...(read.last_modified ? { last_modified: read.last_modified } : {}),

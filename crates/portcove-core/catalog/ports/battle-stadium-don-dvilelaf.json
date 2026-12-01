@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Battle Stadium D.O.N"
+    "original_game_title": "Battle Stadium D.O.N",
+    "artwork": {
+      "game_id": 50575,
+      "cover_id": 185907,
+      "image_id": "co3zg3",
+      "image_sha256": "43c81de42b6d86c1916ed2d840057cf409b1309997e3264db099a501dcf3f5d1",
+      "game_slug": "battle-stadium-don",
+      "match_kind": "underlying-game"
+    }
   }
 }

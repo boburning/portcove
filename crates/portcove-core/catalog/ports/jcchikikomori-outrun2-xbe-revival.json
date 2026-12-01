@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jcchikikomori-outrun2-xbe-revival",
+    "project_url": "https://github.com/jcchikikomori/outrun2-xbe-revival",
+    "name": "OutRun 2 (original Xbox) / outrun2-xbe-revival (jcchikikomori)",
+    "summary": "An unofficial PC port of the 2004 Original Xbox release of OutRun 2",
+    "issue_number": 8887,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "outrun-2",
+      "evidence_urls": [
+        "https://github.com/jcchikikomori/outrun2-xbe-revival",
+        "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "outrun-2-xbox-europe-se-054",
+          "title": "OutRun 2 (Xbox Europe, SE-054)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/jcchikikomori/outrun2-xbe-revival/blob/c0c4d9148b08794f8264f52b3ee7d968ddc2306f/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "OutRun 2",
+    "artwork": {
+      "game_id": 2052,
+      "cover_id": 503560,
+      "image_id": "coasjs",
+      "image_sha256": "fe110c06ff544a03f6a44d002cb677f8838d5198f9004a49a552d653aef81d2d",
+      "game_slug": "outrun-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

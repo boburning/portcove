@@ -1,11 +1,29 @@
 import { launcherModGameScopes, verifyLauncherModGameScope } from "./launcher-mod-game-scope.mts";
+import { gitlabReadmeProjects } from "./gitlab-readme-mod-sources.mts";
 import {
   isBoundLauncherModPortal,
   launcherModPortalId,
   observedLauncherModPortalPrefix,
 } from "./first-party-mod-portal.mts";
-import { admittedGithubRepositoryId, observedModPortalPrefix } from "./catalog-authoring.mts";
+import {
+  admittedGithubRepositoryId,
+  gameBananaPortalPrefix,
+  observedModPortalPrefix,
+} from "./catalog-authoring.mts";
 import { isRecord } from "./runtime-values.mts";
+import {
+  quiverCuratedByRepository,
+  quiverThunderstoreInstructions,
+  validateQuiverModSourcesProgress,
+} from "./quiver-mod-sources.mts";
+import { githubRepository } from "./port-upstream-facts.mts";
+import type { ModEcosystemFormat } from "./mod-ecosystems.mts";
+import {
+  originalGameSection,
+  acceptGameBananaSections,
+  gameBananaPortal,
+  validateGameBananaSectionsProgress,
+} from "./gamebanana-port-sections.mts";
 import {
   isReadmeModPortal,
   readmeModPortalPrefix,
@@ -23,7 +41,7 @@ import {
   validateReadmeProjectProgress,
 } from "./readme-project-sources.mts";
 import { observationHash } from "./upstream-observer.mts";
-import { catalogObservationSources } from "./catalog-upstream-observer.mts";
+import { catalogObservationSources, type ObservableSource } from "./catalog-upstream-observer.mts";
 import {
   reciprocalModSubjects,
   validateReciprocalModProgress,
@@ -116,7 +134,8 @@ function isGenerated(portal: unknown): boolean {
     typeof portal.id === "string" &&
     (portal.id.startsWith(observedModPortalPrefix) ||
       portal.id.startsWith(observedLauncherModPortalPrefix) ||
-      portal.id.startsWith(readmeModPortalPrefix))
+      portal.id.startsWith(readmeModPortalPrefix) ||
+      portal.id.startsWith(gameBananaPortalPrefix))
   );
 }
 
@@ -280,12 +299,125 @@ export function listingModPortalDefaults(
 }
 
 /** First-party declarations are implementation-scoped website metadata. */
+type ReadmeSubject = ReturnType<typeof readmeModSubjects>[number];
+/** How the GitHub README evidence speaks for one listing. */
+export type ReadmeProofChoice =
+  | { state: "held" }
+  | { state: "proof"; subject: ReadmeSubject | null; progress: ReadmeModProgress | undefined };
+
+/**
+ * The GitHub README proof that speaks for each listing, from both the
+ * release-scope lane and the project-only lane: conflicting identity pins
+ * hold the listing, and the newest proof bound to the same repository wins.
+ * Undefined means no GitHub README evidence applies.
+ */
+function readmeProofSelection(
+  sources: ObservableSource[],
+  ids: Record<string, { repository_id: number | null }>,
+  listings: unknown[],
+  state: Record<string, unknown> | undefined,
+  now: number,
+): (listingId: string) => ReadmeProofChoice | undefined {
+  const readmeRaw = state?.readme_mod_sources;
+  if (readmeRaw !== undefined) validateReadmeModProgress(readmeRaw, now);
+  const readmeProgress = readmeRaw;
+  const projectReadme = state?.readme_project_sources;
+  if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
+  const projects = readmeProjects(listings, sources);
+  const releasePins = readmeRepositoryPins(state?.sources);
+  const readmeSubjects = new Map(
+    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
+      subject.port_ids.map((portId) => [portId, subject] as const),
+    ),
+  );
+  const heldReadmeListings = new Set<string>();
+  const separateSubjects = new Map<
+    string,
+    {
+      subject: ReturnType<typeof readmeProjectSubject> | null;
+      progress: ReadmeModProgress | null | undefined;
+    }
+  >();
+  for (const [slug, project] of projects) {
+    const progress = projectReadme?.[slug];
+    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
+      for (const id of project.port_ids) heldReadmeListings.add(id);
+      continue;
+    }
+    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
+    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
+    if (!progress && pinnedId == null) continue;
+    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
+    for (const id of project.port_ids)
+      separateSubjects.set(id, { subject, progress: progress?.progress });
+  }
+  return (listingId) => {
+    if (heldReadmeListings.has(listingId)) return { state: "held" };
+    const separate = separateSubjects.get(listingId);
+    if (separate)
+      return {
+        state: "proof",
+        subject: separate.subject,
+        progress: separate.subject
+          ? newestBoundReadmeProgress(
+              separate.subject,
+              separate.progress,
+              readmeProgress?.[String(separate.subject.repository_id)],
+            )
+          : undefined,
+      };
+    const subject = readmeSubjects.get(listingId);
+    if (subject && (readmeProgress !== undefined || projectReadme !== undefined))
+      return {
+        state: "proof",
+        subject,
+        progress: newestBoundReadmeProgress(
+          subject,
+          readmeProgress?.[String(subject.repository_id)],
+          projectReadme?.[subject.slug.toLowerCase()]?.progress,
+        ),
+      };
+    return undefined;
+  };
+}
+
+/**
+ * The GitHub README proof for each listing, chosen exactly as the README
+ * website layer chooses it. Undefined without a readable checkpoint.
+ */
+export function listingReadmeProofs(
+  catalog: Record<string, unknown>,
+  listings: unknown[],
+  checkpoint: unknown,
+  now: number,
+) {
+  const state = isRecord(checkpoint) && isRecord(checkpoint.sources) ? checkpoint : undefined;
+  if (!state) return undefined;
+  const sources = catalogObservationSources({ ...catalog, listings }).sources;
+  const ids: Record<string, { repository_id: number | null }> = {};
+  for (const source of sources) {
+    const prior = isRecord(state.sources) ? state.sources[source.key] : undefined;
+    if (
+      isRecord(prior) &&
+      Number.isSafeInteger(prior.repository_id) &&
+      Number(prior.repository_id) > 0
+    )
+      ids[source.key] = { repository_id: Number(prior.repository_id) };
+  }
+  return readmeProofSelection(sources, ids, listings, state, now);
+}
+
 export function firstPartyListingModDefaults(
   catalog: Record<string, unknown>,
   listings: unknown[],
   checkpoint: unknown,
   excluded: ReadonlySet<string>,
   now: number,
+  /** Reviewed format declarations and their registry wording. */
+  modFormats?: {
+    declarations: ReadonlyMap<string, readonly string[]>;
+    formats: readonly ModEcosystemFormat[];
+  },
 ) {
   const gameScopes = launcherModGameScopes(catalog, listings);
   const sources = catalogObservationSources({ ...catalog, listings }).sources;
@@ -508,34 +640,30 @@ export function firstPartyListingModDefaults(
   const readmeProgress = readmeRaw;
   const projectReadme = state?.readme_project_sources;
   if (projectReadme !== undefined) validateReadmeProjectProgress(projectReadme, now);
-  const projects = readmeProjects(listings, sources);
-  const releasePins = readmeRepositoryPins(state?.sources);
-  const readmeSubjects = new Map(
-    readmeModSubjects(sources, ids, projects).flatMap((subject) =>
-      subject.port_ids.map((portId) => [portId, subject] as const),
-    ),
+  const gitlabReadme = state?.readme_gitlab_projects;
+  if (gitlabReadme !== undefined) validateReadmeProjectProgress(gitlabReadme, now, "gitlab");
+  const gitlabPins = readmeRepositoryPins(state?.sources, "gitlab");
+  const gitlabSubjects = new Map(
+    [...gitlabReadmeProjects(listings)].flatMap(([slug, project]) => {
+      const row = gitlabReadme?.[slug];
+      const pin = gitlabPins.get(slug);
+      const id = !readmeProjectPinConflicts(pin, row?.repository_id) ? row?.repository_id : null;
+      return project.port_ids.map(
+        (portId) =>
+          [
+            portId,
+            id == null
+              ? []
+              : readmeModPortals(
+                  readmeProjectSubject(project, id),
+                  row?.progress ?? undefined,
+                  now,
+                ),
+          ] as const,
+      );
+    }),
   );
-  const heldReadmeListings = new Set<string>();
-  const separateSubjects = new Map<
-    string,
-    {
-      subject: ReturnType<typeof readmeProjectSubject> | null;
-      progress: ReadmeModProgress | null | undefined;
-    }
-  >();
-  for (const [slug, project] of projects) {
-    const progress = projectReadme?.[slug];
-    if (readmeProjectPinConflicts(releasePins.get(slug), progress?.repository_id)) {
-      for (const id of project.port_ids) heldReadmeListings.add(id);
-      continue;
-    }
-    const pinnedId = progress ? progress.repository_id : releasePins.get(slug);
-    if (project.releaseScope && (readmeSubjects.has(project.port_ids[0]!) || !progress)) continue;
-    if (!progress && pinnedId == null) continue;
-    const subject = pinnedId == null ? null : readmeProjectSubject(project, pinnedId);
-    for (const id of project.port_ids)
-      separateSubjects.set(id, { subject, progress: progress?.progress });
-  }
+  const readmeProof = readmeProofSelection(sources, ids, listings, state, now);
   // Sources the port's definition already offers. Core matches those by ID
   // only, so the same page must not arrive twice under another ID.
   const declared = new Map<string, { urls: Set<string>; hosts: Set<string> }>();
@@ -552,7 +680,7 @@ export function firstPartyListingModDefaults(
     }
     declared.set(port.id, { urls, hosts });
   }
-  return (
+  const readmeLayer = (
     listing: Record<string, unknown>,
     previous: Record<string, unknown> | undefined,
   ): Portal[] => {
@@ -561,34 +689,16 @@ export function firstPartyListingModDefaults(
     const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
     const room = 8 - authored.length - generated.length;
     if (room <= 0) return generated;
-    const subject = readmeSubjects.get(listing.id);
     let candidates: Portal[];
-    const separate = separateSubjects.get(listing.id);
-    if (heldReadmeListings.has(listing.id)) {
+    const chosen = readmeProof(listing.id);
+    const gitlab = gitlabSubjects.get(listing.id);
+    if (gitlab && gitlabReadme !== undefined) {
+      candidates = gitlab;
+    } else if (chosen?.state === "held") {
       candidates = [];
-    } else if (separate) {
-      candidates = separate.subject
-        ? readmeModPortals(
-            separate.subject,
-            newestBoundReadmeProgress(
-              separate.subject,
-              separate.progress,
-              readmeProgress?.[String(separate.subject.repository_id)],
-            ),
-            now,
-          )
-        : [];
-    } else if (subject && (readmeProgress !== undefined || projectReadme !== undefined)) {
-      candidates = readmeModPortals(
-        subject,
-        newestBoundReadmeProgress(
-          subject,
-          readmeProgress?.[String(subject.repository_id)],
-          projectReadme?.[subject.slug.toLowerCase()]?.progress,
-        ),
-        now,
-      );
-    } else if (state && readmeProgress !== undefined) {
+    } else if (chosen?.state === "proof") {
+      candidates = chosen.subject ? readmeModPortals(chosen.subject, chosen.progress, now) : [];
+    } else if (state && readmeProgress !== undefined && gitlab === undefined) {
       candidates = [];
     } else {
       // Without a readable checkpoint, keep only what was already signed for
@@ -634,10 +744,306 @@ export function firstPartyListingModDefaults(
     }
     return additions.length ? [...generated, ...additions] : generated;
   };
+
+  // GameBanana sections that exactly identify a listing, and the Thunderstore
+  // community the registry links to that same section.
+  const sectionsRaw = state?.gamebanana_sections;
+  if (sectionsRaw !== undefined) validateGameBananaSectionsProgress(sectionsRaw, now);
+  const sectionsComplete =
+    sectionsRaw?.last_complete && Date.parse(sectionsRaw.last_complete.expires_at) > now
+      ? sectionsRaw.last_complete
+      : undefined;
+  const acceptedSections = sectionsComplete
+    ? acceptGameBananaSections(
+        sectionsComplete.sections,
+        listings.filter((entry): entry is Record<string, unknown> => isRecord(entry)),
+      )
+    : new Map<string, { id: number }>();
+  const registryComplete =
+    registryProgress?.exception === null &&
+    registryProgress.identity_conflicts !== "unknown" &&
+    registryProgress.last_complete &&
+    Date.parse(registryProgress.last_complete.expires_at) > now
+      ? registryProgress.last_complete
+      : undefined;
+  const boundGameBananaGames = new Map<string, number[]>();
+  for (const port of catalog.ports as unknown[]) {
+    if (
+      !isRecord(port) ||
+      typeof port.id !== "string" ||
+      !Array.isArray(port.mod_provider_bindings)
+    )
+      continue;
+    boundGameBananaGames.set(
+      port.id,
+      port.mod_provider_bindings.flatMap((binding: unknown) =>
+        isRecord(binding) &&
+        binding.provider === "gamebanana" &&
+        Number.isSafeInteger(binding.game_id)
+          ? [Number(binding.game_id)]
+          : [],
+      ),
+    );
+  }
+  const registryConflicts = new Set(
+    Array.isArray(registryProgress?.identity_conflicts) ? registryProgress.identity_conflicts : [],
+  );
+  const formatsById = new Map((modFormats?.formats ?? []).map((format) => [format.id, format]));
+  // A port that states it loads an emulator mod format reaches the original
+  // game's section, where that emulator community publishes those mods.
+  const formatSectionPortal = (listing: Record<string, unknown>): Portal | undefined => {
+    if (typeof listing.id !== "string") return undefined;
+    // A repository-exact Quiver curation outranks a match by original title.
+    let repository: string | undefined;
+    try {
+      repository =
+        typeof listing.project_url === "string"
+          ? githubRepository(listing.project_url)?.toLowerCase()
+          : undefined;
+    } catch {
+      repository = undefined;
+    }
+    // Only where the Quiver layer applies it: a repository that one listing owns.
+    if (repository && repositoryOwners.get(repository) === 1 && curated.get(repository)?.gamebanana)
+      return undefined;
+    const format = (modFormats?.declarations.get(listing.id) ?? [])
+      .map((id) => formatsById.get(id))
+      .find((entry) => entry !== undefined);
+    const original = format
+      ? originalGameSection(sectionsComplete, listing.original_game_title)
+      : undefined;
+    return format && original
+      ? { ...gameBananaPortal(original.id), instructions: format.instructions }
+      : undefined;
+  };
+  const speaksForGameBanana = (
+    listing: Record<string, unknown>,
+    authored: unknown[],
+    generated: Portal[],
+  ) =>
+    [...authored, ...generated].some(
+      (entry) =>
+        isRecord(entry) &&
+        typeof entry.url === "string" &&
+        URL.parse(entry.url)?.hostname === "gamebanana.com",
+    ) ||
+    (typeof listing.id === "string" &&
+      ((boundGameBananaGames.get(listing.id)?.length ?? 0) > 0 ||
+        [...(declared.get(listing.id)?.urls ?? [])].some((url) =>
+          url.startsWith("gamebanana.com/"),
+        )));
+  const gameBananaLayer = (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
+    const generated = readmeLayer(listing, previous);
+    if (typeof listing.id !== "string" || excluded.has(listing.id)) return generated;
+    const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
+    let room = 8 - authored.length - generated.length;
+    if (room <= 0) return generated;
+    const providers = new Set(bindings.get(listing.id));
+    const definition = declared.get(listing.id);
+    for (const portal of [...authored, ...generated]) {
+      if (!isRecord(portal) || typeof portal.url !== "string") continue;
+      const host = URL.parse(portal.url)?.hostname;
+      if (host === "thunderstore.io" || host === "gamebanana.com")
+        providers.add(host.split(".")[0]!);
+    }
+    const additions: Portal[] = [];
+    if (!state) {
+      // Without a readable checkpoint, keep only identical signed sections for
+      // the same listing, project and original game.
+      if (
+        previous?.id === listing.id &&
+        previous.project_url === listing.project_url &&
+        observationHash(previous.original_game ?? null) ===
+          observationHash(listing.original_game ?? null) &&
+        !providers.has("gamebanana")
+      )
+        for (const portal of listingPortals(previous)) {
+          const id =
+            isRecord(portal) && typeof portal.id === "string"
+              ? /^obs-gb-([1-9]\d{0,9})$/u.exec(portal.id)?.[1]
+              : undefined;
+          const retained = id
+            ? [
+                gameBananaPortal(Number(id)),
+                ...(modFormats?.declarations.get(String(listing.id)) ?? []).flatMap((format) => {
+                  const entry = formatsById.get(format);
+                  return entry
+                    ? [{ ...gameBananaPortal(Number(id)), instructions: entry.instructions }]
+                    : [];
+                }),
+              ].find((candidate) => observationHash(candidate) === observationHash(portal))
+            : undefined;
+          if (retained) {
+            additions.push(retained);
+            break;
+          }
+        }
+      return additions.length && room > 0 ? [...generated, ...additions] : generated;
+    }
+    const section = acceptedSections.get(listing.id);
+    if (!section) {
+      const portal = formatSectionPortal(listing);
+      if (!portal || room <= 0 || speaksForGameBanana(listing, authored, generated))
+        return generated;
+      return [...generated, portal];
+    }
+    const portal = gameBananaPortal(section.id);
+    const sectionUrl = comparableUrl(portal.url);
+    // The section is this listing's GameBanana identity only when no other
+    // GameBanana game already speaks for it.
+    const existing = [...authored, ...generated].flatMap((entry) =>
+      isRecord(entry) &&
+      typeof entry.url === "string" &&
+      URL.parse(entry.url)?.hostname === "gamebanana.com"
+        ? [comparableUrl(entry.url)]
+        : [],
+    );
+    // A definition source naming a GameBanana game also speaks for the listing.
+    for (const url of definition?.urls ?? [])
+      if (url.startsWith("gamebanana.com/")) existing.push(url);
+    const boundGames = boundGameBananaGames.get(listing.id) ?? [];
+    const sameIdentity =
+      existing.every((url) => url === sectionUrl) && boundGames.every((id) => id === section.id);
+    if (!sameIdentity) return generated;
+    if (!existing.length && !boundGames.length && !definition?.urls.has(sectionUrl) && room > 0) {
+      additions.push(portal);
+      room--;
+    }
+    const linked = registryComplete?.communities.filter(
+      (entry) =>
+        entry.gamebanana_game === section.id &&
+        entry.listed === true &&
+        !registryConflicts.has(entry.community),
+    );
+    const community = linked?.length === 1 ? communityPortal(linked[0]!) : undefined;
+    if (
+      community &&
+      !providers.has("thunderstore") &&
+      !definition?.urls.has(comparableUrl(community.url)) &&
+      room > 0
+    )
+      additions.push(community);
+    return additions.length ? [...generated, ...additions] : generated;
+  };
+
+  // Mod sources Quiver Launcher's catalog curates for the exact repository a
+  // listing names. They fill only providers that nothing else has supplied.
+  const quiverRaw = state?.quiver_mod_sources;
+  if (quiverRaw !== undefined) validateQuiverModSourcesProgress(quiverRaw, now);
+  const quiverComplete =
+    quiverRaw?.last_complete && Date.parse(quiverRaw.last_complete.expires_at) > now
+      ? quiverRaw.last_complete
+      : undefined;
+  const curated = quiverCuratedByRepository(quiverComplete?.apps ?? []);
+  const repositoryIds = new Map<string, number>();
+  for (const source of sources) {
+    const id = ids[source.key]?.repository_id;
+    if ((source.provider ?? "github") === "github" && id)
+      repositoryIds.set(source.repository.toLowerCase(), id);
+  }
+  const repositoryOwners = new Map<string, number>();
+  for (const entry of listings) {
+    if (!isRecord(entry) || typeof entry.project_url !== "string") continue;
+    let owner: string | undefined;
+    try {
+      owner = githubRepository(entry.project_url)?.toLowerCase();
+    } catch {
+      owner = undefined;
+    }
+    if (owner) repositoryOwners.set(owner, (repositoryOwners.get(owner) ?? 0) + 1);
+  }
+  const quiverThunderstore = (repositoryId: number, community: string): Portal => ({
+    id: launcherModPortalId({ name: "Thunderstore" }, repositoryId),
+    site: "community_site",
+    name: "Thunderstore",
+    url: `https://thunderstore.io/c/${community}/`,
+    instructions: quiverThunderstoreInstructions,
+  });
+  return (
+    listing: Record<string, unknown>,
+    previous: Record<string, unknown> | undefined,
+  ): Portal[] => {
+    const generated = gameBananaLayer(listing, previous);
+    if (typeof listing.id !== "string" || excluded.has(listing.id)) return generated;
+    const authored = listingPortals(withoutLauncherAdmissionSeeds(listing));
+    let room = 8 - authored.length - generated.length;
+    if (room <= 0) return generated;
+    const providers = new Set(bindings.get(listing.id));
+    const definition = declared.get(listing.id);
+    for (const portal of [...authored, ...generated]) {
+      if (!isRecord(portal) || typeof portal.url !== "string") continue;
+      const host = URL.parse(portal.url)?.hostname;
+      if (host === "thunderstore.io" || host === "gamebanana.com")
+        providers.add(host.split(".")[0]!);
+    }
+    for (const url of definition?.urls ?? [])
+      for (const provider of ["thunderstore", "gamebanana"])
+        if (url.startsWith(`${provider}.`)) providers.add(provider);
+    const additions: Portal[] = [];
+    if (!state) {
+      // Without a readable checkpoint, keep only an identical signed community
+      // for the same listing, project and original game.
+      if (
+        !providers.has("thunderstore") &&
+        previous?.id === listing.id &&
+        previous.project_url === listing.project_url &&
+        observationHash(previous.original_game ?? null) ===
+          observationHash(listing.original_game ?? null)
+      )
+        for (const portal of listingPortals(previous)) {
+          const match =
+            isRecord(portal) &&
+            typeof portal.id === "string" &&
+            typeof portal.url === "string" &&
+            portal.instructions === quiverThunderstoreInstructions
+              ? {
+                  id: /^obs-gh-thunderstore-([1-9]\d{0,15})$/u.exec(portal.id)?.[1],
+                  community:
+                    /^https:\/\/thunderstore\.io\/c\/([a-z0-9]+(?:[-_][a-z0-9]+)*)\/$/u.exec(
+                      portal.url,
+                    )?.[1],
+                }
+              : undefined;
+          if (match?.id && match.community) {
+            const retained = quiverThunderstore(Number(match.id), match.community);
+            if (observationHash(retained) === observationHash(portal)) additions.push(retained);
+            break;
+          }
+        }
+      return additions.length && room > 0 ? [...generated, ...additions] : generated;
+    }
+    let slug: string | undefined;
+    try {
+      slug =
+        typeof listing.project_url === "string"
+          ? githubRepository(listing.project_url)?.toLowerCase()
+          : undefined;
+    } catch {
+      slug = undefined;
+    }
+    // A curation describes one app. A repository behind several listings can
+    // serve games the curated section does not, so it applies to none of them.
+    const chosen = slug && repositoryOwners.get(slug) === 1 ? curated.get(slug) : undefined;
+    if (!chosen) return generated;
+    if (chosen.gamebanana && !providers.has("gamebanana") && room > 0) {
+      const portal = gameBananaPortal(chosen.gamebanana);
+      if (!definition?.urls.has(comparableUrl(portal.url))) {
+        additions.push(portal);
+        room--;
+      }
+    }
+    const repositoryId = slug ? repositoryIds.get(slug) : undefined;
+    if (chosen.thunderstore && repositoryId && !providers.has("thunderstore") && room > 0)
+      additions.push(quiverThunderstore(repositoryId, chosen.thunderstore));
+    return additions.length ? [...generated, ...additions] : generated;
+  };
 }
 
 function comparableUrl(value: string) {
   const url = URL.parse(value);
   if (!url) return value;
-  return `${url.hostname.toLowerCase()}${url.pathname.replace(/\/+$/u, "")}`;
+  return `${url.hostname.toLowerCase().replace(/^www\./u, "")}${url.pathname.replace(/\/+$/u, "")}`;
 }

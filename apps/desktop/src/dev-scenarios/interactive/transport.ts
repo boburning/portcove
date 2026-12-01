@@ -124,6 +124,8 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
   let automaticSnapshots = true;
   let readyNotices = true;
   let officialCatalogAutomatic = true;
+  let artworkDownloads = true;
+  let automaticInstalledUpdateChecks = true;
   let applicationUpdatePreferences: Awaited<
     ReturnType<typeof desktopApi.applicationUpdatePreferences>
   > = { channel: "beta", automatic_checks: false };
@@ -441,6 +443,29 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
       officialCatalogAutomatic = args.enabled;
       return officialCatalogAutomatic;
     },
+    get_artwork_downloads: () => artworkDownloads,
+    set_artwork_downloads: (args) => {
+      if (typeof args?.enabled !== "boolean")
+        return unsupported("set_artwork_downloads (unexpected arguments)");
+      requireArgs("set_artwork_downloads", args, { enabled: args.enabled });
+      artworkDownloads = args.enabled;
+      return artworkDownloads;
+    },
+    get_automatic_installed_update_checks: () => automaticInstalledUpdateChecks,
+    set_automatic_installed_update_checks: (args) => {
+      if (typeof args?.enabled !== "boolean")
+        return unsupported("set_automatic_installed_update_checks (unexpected arguments)");
+      requireArgs("set_automatic_installed_update_checks", args, { enabled: args.enabled });
+      automaticInstalledUpdateChecks = args.enabled;
+      return automaticInstalledUpdateChecks;
+    },
+    // Scenarios contact no provider: a scheduled check finds nothing due.
+    check_installed_automatically: () =>
+      ({
+        outcome: automaticInstalledUpdateChecks ? "nothing_due" : "turned_off",
+        outcomes: [],
+        next_due_at: null,
+      }) satisfies Awaited<ReturnType<typeof desktopApi.checkInstalledAutomatically>>,
     refresh_official_catalog_automatically: () =>
       ({
         outcome: "not_configured",
@@ -575,7 +600,7 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
       );
       return {
         format_version: 1,
-        policy_version: "balanced-v1",
+        policy_version: "balanced-v2",
         game_id: game?.id ?? null,
         edition_id: request.edition_id ?? null,
         editions:
@@ -649,6 +674,10 @@ export function installInteractiveTransport(journey: Journey, refuse: (message: 
     discover_orphaned_operations: (args) => {
       requireArgs("discover_orphaned_operations", args, { generation });
       return;
+    },
+    get_library_storage: (args) => {
+      requireArgs("get_library_storage", args, { generation });
+      return doctor.library;
     },
     get_doctor_report: (args) => {
       requireArgs("get_doctor_report", args, { generation });

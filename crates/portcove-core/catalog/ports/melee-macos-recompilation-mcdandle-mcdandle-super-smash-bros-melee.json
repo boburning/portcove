@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "super-smash-bros-melee",
-      "evidence_urls": ["https://github.com/McDandle/melee-macos-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/McDandle/melee-macos-recomp",
+        "https://github.com/McDandle/melee-macos-recomp/blob/39e30dec9fa7d90fba960ca9189b573a7938e3df/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/McDandle/melee-macos-recomp/blob/39e30dec9fa7d90fba960ca9189b573a7938e3df/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

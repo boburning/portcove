@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "voidsw-shadow-warrior",
+    "name": "Shadow Warrior / VoidSW",
+    "original_game_title": "Shadow Warrior",
+    "original_game": {
+      "format_version": 1,
+      "id": "shadow-warrior",
+      "evidence_urls": [
+        "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/sw"
+      ],
+      "source_editions": [
+        {
+          "id": "shadow-warrior-pc",
+          "title": "Shadow Warrior (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://voidpoint.io/terminx/eduke32/-/tree/0baaeaab4d4169e6842a45002298b4458aff49a0/source/sw"
+          ]
+        }
+      ]
+    },
+    "summary": "VoidSW uses the original Shadow Warrior DOS data. It shares its source repository with EDuke32.",
+    "project_url": "https://voidpoint.io/terminx/eduke32",
+    "issue_number": 6766,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://wiki.eduke32.com/wiki/Frequently_Asked_Questions",
+    "release_url": "https://dukeworld.com/eduke32/synthesis/20261126-10673-0baaeaab4/",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact archive and its VoidSW executable before Portcove offers this download.",
+        "tracking_issue": 6766,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "voidsw-shadow-warrior",
+    "origin": {
+      "project_url": "https://voidpoint.io/terminx/eduke32",
+      "repository": {
+        "host": "voidpoint.io",
+        "id": "1"
+      }
+    },
+    "decisions": []
+  }
+}

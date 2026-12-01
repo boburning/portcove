@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "minuteworld94-dawn-of-the-dragon-recomp",
+    "project_url": "https://github.com/Minuteworld94/Dawn-of-the-dragon-recomp",
+    "name": "The Legend of Spyro: Dawn of the Dragon (Xbox 360) / Dawn-of-the-dragon-recomp (Minuteworld94)",
+    "summary": "A static recompilation of The Legend of Spyro Dawn of the Dragon",
+    "issue_number": 3851,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-spyro-dawn-of-the-dragon",
+      "evidence_urls": ["https://github.com/Minuteworld94/Dawn-of-the-dragon-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Spyro: Dawn of the Dragon",
+    "artwork": {
+      "game_id": 1584,
+      "cover_id": 91689,
+      "image_id": "co1yqx",
+      "image_sha256": "05563de9d6f0de61e48e3c069209508a6dbfe677189167f7267de15c4a19b82a",
+      "game_slug": "the-legend-of-spyro-dawn-of-the-dragon",
+      "match_kind": "underlying-game"
+    }
+  }
+}

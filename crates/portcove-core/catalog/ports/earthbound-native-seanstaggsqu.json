@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "earthbound",
-      "evidence_urls": ["https://github.com/seanstaggsQU/EarthboundNativePublic"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/seanstaggsQU/EarthboundNativePublic",
+        "https://github.com/seanstaggsQU/EarthboundNativePublic/blob/0a84df7796abe1dcc075a07d99d884ae80f372ed/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "earthbound-super-nintendo-usa",
+          "title": "EarthBound (Super Nintendo USA ROM)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/seanstaggsQU/EarthboundNativePublic/blob/0a84df7796abe1dcc075a07d99d884ae80f372ed/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "EarthBound"
   }

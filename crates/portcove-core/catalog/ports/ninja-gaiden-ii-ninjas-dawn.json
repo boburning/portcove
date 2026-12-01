@@ -17,13 +17,25 @@
       "image_sha256": "a0bc1cada14ee0c8c64b5c8e3744230300cd659cd6c21950c6af6a6e990814ee",
       "game_slug": "ninja-gaiden-ii",
       "match_kind": "underlying-game"
-    }
-  },
-  "original_game_review": {
-    "disposition": "unresolved",
-    "reason": "Retained listing has generic Explore text with no setup/source facts; authenticated primary HEAD read returned HTTP404. Recover attributable upstream original-game target evidence before assigning a canonical ID.",
-    "evidence_urls": [
-      "https://github.com/TheSaltTrader/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project"
-    ]
+    },
+    "original_game": {
+      "format_version": 1,
+      "id": "ninja-gaiden-ii",
+      "evidence_urls": [
+        "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/blob/2e5831ba3935de8e3f105c16a25f89cb64899908/README.md",
+        "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/commit/2e5831ba3935de8e3f105c16a25f89cb64899908"
+      ],
+      "source_editions": [
+        {
+          "id": "ninja-gaiden-ii-xbox-360-544307d5",
+          "title": "Ninja Gaiden II (Xbox 360, Title ID 544307D5)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/evil84/Ninja-s-Dawn---A-Ninja-Gaiden-2-Recompilation-Project/blob/2e5831ba3935de8e3f105c16a25f89cb64899908/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Ninja Gaiden II"
   }
 }

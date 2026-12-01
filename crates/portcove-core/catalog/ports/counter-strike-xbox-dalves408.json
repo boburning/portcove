@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Counter-Strike"
+    "original_game_title": "Counter-Strike",
+    "artwork": {
+      "game_id": 266357,
+      "cover_id": 329960,
+      "image_id": "co72lk",
+      "image_sha256": "851a52bea4829cb872b894eb9566f0371af901a16700579ebc95b7d44873d0ca",
+      "game_slug": "counter-strike--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

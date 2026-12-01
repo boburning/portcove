@@ -129,6 +129,7 @@
     "mods_one": "Mods · {{count}} cambio",
     "mods_many": "Mods · {{count}} cambios",
     "mods_other": "Mods · {{count}} cambios",
+    "notApplied": "No se aplica nada hasta que lo revises y lo apliques.",
     "open_one": "Revisar {{count}} cambio",
     "open_many": "Revisar {{count}} cambios",
     "open_other": "Revisar {{count}} cambios",

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Guitar Hero: Metallica"
+    "original_game_title": "Guitar Hero: Metallica",
+    "artwork": {
+      "game_id": 2674,
+      "cover_id": 88974,
+      "image_id": "co1wni",
+      "image_sha256": "504e4cde488b444679ff01ae447996588bfb5f5f16cb124f7c58a188e473b9ea",
+      "game_slug": "guitar-hero-metallica",
+      "match_kind": "underlying-game"
+    }
   }
 }

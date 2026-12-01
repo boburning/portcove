@@ -25,9 +25,11 @@ import {
   newestGreen,
   planPublication,
   priorVersions,
+  publishedAt,
   publishedTargets,
   renewalDue,
   sameTargets,
+  scheduledMediaPending,
   signConfig,
   treeDigest,
   limitSignerHistory,
@@ -246,9 +248,12 @@ void test("public browsing stays inside whole-tree concurrency identity but outs
   site(prior, {});
   put(prior, "targets/data.json", "immutable target");
   put(prior, "browse/index.html", "<h1>Development catalog</h1>");
+  put(prior, "objects/sha256/" + "a".repeat(64) + ".jsonl.gz", "listing object");
   const before = treeDigest(prior);
   copyPriorRepository(prior, tuf);
   assert.equal(existsSync(path.join(tuf, "browse")), false);
+  // Listing manifest objects are served extras, never repository content.
+  assert.equal(existsSync(path.join(tuf, "objects")), false);
   assert.equal(readFileSync(path.join(tuf, "targets/data.json"), "utf8"), "immutable target");
   assert.equal(
     readFileSync(path.join(tuf, "metadata/timestamp.json"), "utf8"),
@@ -257,6 +262,9 @@ void test("public browsing stays inside whole-tree concurrency identity but outs
   put(prior, "browse/index.html", "<h1>Changed visitor pages</h1>");
   assert.notEqual(treeDigest(prior), before);
 });
+
+// Windows System32 bash.exe launches WSL instead of the Git checkout shell.
+const workflowBash = process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "bash";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const workflows = path.join(root, ".github", "workflows");
@@ -829,6 +837,58 @@ void test("configs bind one plan, a fresh generation time and only the role's ow
   });
 });
 
+void test("a scheduled media receipt newer than the prior publication is a publish input", (t) => {
+  const dir = temp(t);
+  const planned = new Date("2026-11-30T16:53:00.000Z");
+  // The publication time is recovered exactly from the timestamp a plan signs.
+  put(dir, "metadata/timestamp.json", {
+    signed: { expires: planPublication(null, planned).expires.timestamp },
+  });
+  assert.equal(publishedAt(dir), planned.getTime());
+  assert.equal(publishedAt(null), null);
+  assert.equal(publishedAt(path.join(dir, "absent")), null);
+  const completed = Date.parse("2026-11-30T17:20:00.000Z");
+  // A receipt the prior publication could not have consumed publishes once;
+  // the next publication is planned after it and stops the repeat.
+  assert.equal(scheduledMediaPending(publishedAt(dir), completed), true);
+  assert.equal(scheduledMediaPending(Date.parse("2026-11-30T17:31:00.000Z"), completed), false);
+  assert.equal(scheduledMediaPending(publishedAt(dir), null), false);
+  assert.equal(scheduledMediaPending(null, completed), false);
+  put(dir, "metadata/timestamp.json", { signed: {} });
+  assert.throws(() => publishedAt(dir), /expiry is malformed/u);
+});
+
+void test("the media input fails open and survives an older selected source", (t) => {
+  const repository = path.resolve(import.meta.dirname, "..");
+  // Without a credential the inventory is unavailable: a warning and `false`,
+  // never a failed or forced publication.
+  const output = execFileSync(
+    process.execPath,
+    [path.join(repository, "scripts/catalog-publish.mts"), "media-pending", "--prior", "none"],
+    {
+      cwd: temp(t),
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", GITHUB_ACTIONS: "true" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  assert.equal(output.trim(), "false");
+  // The publisher runs the selected CI-green source's script, which may
+  // predate the subcommand: the decision gates on it instead of failing.
+  const workflow = parse(
+    readFileSync(path.join(repository, ".github/workflows/catalog-publish.yml"), "utf8"),
+  ) as { jobs: Record<string, { steps: { name?: string; run?: string }[] }> };
+  const decide = Object.values(workflow.jobs)
+    .flatMap((job) => job.steps)
+    .find((step) => step.name === "Decide whether to publish")?.run;
+  assert.ok(decide);
+  assert.match(
+    decide,
+    /media=false\n\s*if grep -qF 'command === "media-pending"' scripts\/catalog-publish\.mts; then\n\s*media=\$\(node scripts\/catalog-publish\.mts media-pending --prior "\$PRIOR"\)\n\s*fi/u,
+  );
+  assert.match(decide, /\[ "\$media" = false \]/u);
+});
+
 void test("a CI-triggered run also renews a timestamp that expires within the window", (t) => {
   const dir = temp(t);
   const now = new Date("2026-11-15T12:00:00.000Z");
@@ -1003,11 +1063,66 @@ void test("only an explicit manual owner request bootstraps catalog history", (t
   assert.equal(continued.context.history_store, "history");
 });
 
+void test("an observation dispatch only coalesces publication and grants no owner activation", () => {
+  const workflow = read("catalog-publish.yml");
+  const decide = workflow.jobs.prepare!.steps!.find(({ id }) => id === "decide")!;
+  assert.deepEqual(decide.env, {
+    OBSERVATION_COALESCE:
+      "${{ github.event_name == 'workflow_dispatch' && inputs.observation_coalesce == true }}",
+  });
+  assert.match(decide.run!, /renewal-due --prior "\$PRIOR" --hours "\$hours"/u);
+  assert.match(
+    decide.run!,
+    /OBSERVATION_COALESCE" = true \]; then\n\s+conditional=true; hours=20/u,
+  );
+  const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
+  // The decide step and the run name, which distinguishes these runs from manual ones.
+  assert.equal(source.match(/inputs\.observation_coalesce/gu)?.length, 2);
+  assert.match(
+    source,
+    /^run-name: Catalog publish \(\$\{\{ github\.event_name \}\}\$\{\{ inputs\.observation_coalesce && ', observation' \|\| '' \}\}\)$/mu,
+  );
+  const trigger = read("catalog-publish-after-observation.yml");
+  assert.deepEqual(trigger.on, {
+    workflow_run: {
+      workflows: ["Configured upstream observer"],
+      types: ["completed"],
+      branches: ["main"],
+    },
+  });
+  assert.deepEqual(trigger.permissions, { contents: "read" });
+  const dispatch = trigger.jobs.dispatch!;
+  assert.deepEqual(dispatch.permissions, { actions: "write" });
+  const [download, request] = dispatch.steps!;
+  assert.match(download!.uses!, /^actions\/download-artifact@[0-9a-f]{40}$/u);
+  assert.deepEqual(download!.with, {
+    pattern: "catalog-upstream-observations-*",
+    path: "${{ runner.temp }}/handoff",
+    "run-id": "${{ github.event.workflow_run.id }}",
+    "github-token": "${{ github.token }}",
+  });
+  assert.match(
+    request!.run!,
+    /gh workflow run catalog-publish\.yml --repo "\$REPOSITORY" --ref main -f observation_coalesce=true/u,
+  );
+  // It passes no owner activation input and never signs or publishes itself.
+  assert.doesNotMatch(
+    JSON.stringify(dispatch),
+    /bootstrap_history|activate_|cover_replacement|secrets\./u,
+  );
+});
+
 void test("the history bootstrap flag is reachable only from the manual dispatch input", () => {
   const workflow = read("catalog-publish.yml");
   const source = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.deepEqual(workflow.on.workflow_dispatch, {
     inputs: {
+      observation_coalesce: {
+        description:
+          "Publish completed observations only when the published timestamp is at least four hours old",
+        type: "boolean",
+        default: false,
+      },
       bootstrap_history: {
         description: "Owner activation only - create the first signed catalog history checkpoint",
         type: "boolean",
@@ -1028,6 +1143,18 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
       activate_landscape_covers: {
         description:
           "Owner activation only - enable projected landscape covers after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
+      activate_project_popularity: {
+        description:
+          "Owner activation only - enable GitHub-star project facts after official reader qualification",
+        type: "boolean",
+        default: false,
+      },
+      activate_upstream_mod_support: {
+        description:
+          "Owner activation only - enable reviewed upstream mod support statements after official reader qualification",
         type: "boolean",
         default: false,
       },
@@ -1074,7 +1201,10 @@ void test("the history bootstrap flag is reachable only from the manual dispatch
     /if \[ -n "\$history_mode" \]; then\n[^]*?limit-signer-history[^]*?\n\s*fi/u,
   );
   assert.equal(source.match(/HISTORY_BOOTSTRAP=requested/gu)?.length, 1);
-  const publish = workflow.jobs.publish!.steps!.map((step) => step.run ?? "").join("\n");
+  // The readback job reads the publication back after any Pages deployment.
+  const publish = [...workflow.jobs.publish!.steps!, ...workflow.jobs.readback!.steps!]
+    .map((step) => step.run ?? "")
+    .join("\n");
   assert.match(
     publish,
     /if \[ -n "\$HISTORY_MODE" \]; then\n\s*node scripts\/catalog-publish\.mts stage-history/u,
@@ -1188,12 +1318,37 @@ type Workflow = {
 const read = (name: string) => parse(readFileSync(path.join(workflows, name), "utf8")) as Workflow;
 
 void test("the existing Pages readback emits the receipt only after matching live evidence", () => {
-  const steps = read("catalog-publish.yml").jobs.publish!.steps!;
+  // The readback job runs after publish and, under the GitHub Actions Pages
+  // source, after the deploy job (#1422); under the branch source it runs right
+  // after the push, as the publish job's readback step did.
+  const workflow = read("catalog-publish.yml");
+  const job = workflow.jobs.readback! as Job & { needs?: string[] };
+  assert.deepEqual(job.needs, ["prepare", "publish", "deploy"]);
+  assert.match(
+    job.if!,
+    /needs\.publish\.result == 'success' &&\s+\(needs\.deploy\.result == 'success' \|\| needs\.deploy\.result == 'skipped' \|\| needs\.deploy\.result == 'cancelled'\)/u,
+  );
+  assert.deepEqual(job.permissions, { contents: "read" });
+  const steps = job.steps!;
   const index = steps.findIndex(({ id }) => id === "readback");
+  // A deploy cancelled by a newer pending one is accepted only after the
+  // served generation is proven to contain this publication's.
+  const proof = steps.findIndex(({ run }) => run?.includes("pages-site.mts readback") ?? false);
+  assert.ok(proof >= 0 && proof < index);
   const readback = steps[index]!.run!;
   assert.match(
     readback,
-    /\[ "\$actual" = "\$expected" \][^\n]+\[ "\$sample_actual" = "\$sample_expected" \] && \[ "\$history_verified" = true \]; then\s+echo [^\n]+\s+if node scripts\/catalog-publication-receipt\.mts/u,
+    /\[ "\$actual" = "\$expected" \][^\n]+\[ "\$sample_actual" = "\$sample_expected" \] && \[ "\$history_verified" = true \] && \[ "\$listing_verified" = true \]; then\s+echo [^\n]+\s+if node scripts\/catalog-publication-receipt\.mts/u,
+  );
+  // Every listing manifest object is read back anonymously; a missing one
+  // fails the run rather than warning.
+  assert.match(
+    readback,
+    /listing_readback=\$\(node scripts\/catalog-listing-objects\.mts readback /u,
+  );
+  assert.match(
+    readback,
+    /if \[ -n "\$listing_unverified" \]; then\n\s+echo "::error::Pages did not serve the listing manifest[^]*?\n\s+exit 1/u,
   );
   assert.equal(readback.match(/receipt=true/gu)?.length, 1);
   assert.match(readback, /report\.cover_approvals \? "true" : "false"/u);
@@ -1229,12 +1384,17 @@ void test("compact listing activation selects the released reader and rechecks i
     /--cover-approval-report "\$RUNNER_TEMP\/observation-bundle\/report\.json"/u,
   );
   assert.deepEqual(observe.env, {
+    LISTING_MANIFEST: "${{ vars.PORTCOVE_LISTING_MANIFEST }}",
     ACTIVATE_COVER_CHECKPOINT:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_cover_checkpoint == true }}",
     ACTIVATE_PROJECT_COVERS:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_covers == true }}",
     ACTIVATE_LANDSCAPE_COVERS:
       "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}",
+    ACTIVATE_PROJECT_POPULARITY:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}",
+    ACTIVATE_UPSTREAM_MOD_SUPPORT:
+      "${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_upstream_mod_support == true }}",
     PORTCOVE_COVER_REVIEW_PACKET:
       "${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}",
     PORTCOVE_COVER_REVIEW_SHA256:
@@ -1263,24 +1423,35 @@ void test("compact listing activation selects the released reader and rechecks i
   assert.ok(steps.indexOf(observe) < steps.findIndex(({ id }) => id === "prepare"));
   const outputs = (prepare as Job & { outputs?: Record<string, string> }).outputs!;
   assert.equal(outputs.reader_activation, "${{ steps.observe.outputs.reader_activation }}");
-  // The prepare job reads anonymously; activation adds no permission.
-  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read" });
+  // The prepare job reads anonymously; activation adds no permission. Reading
+  // the live Pages source (#1422) is the only addition, and it is read-only.
+  assert.deepEqual(prepare.permissions, { contents: "read", actions: "read", pages: "read" });
 
   const publish = workflow.jobs.publish! as Job & { env?: Record<string, string> };
   assert.equal(
     publish.env?.CATALOG_READER_ACTIVATION,
     "${{ needs.prepare.outputs.reader_activation }}",
   );
-  assert.deepEqual(publish.permissions, { contents: "write" });
+  assert.deepEqual(publish.permissions, { contents: "write", actions: "read", pages: "read" });
   const push = publish.steps!.find((step) => step.run?.includes("for attempt in"))!;
   // Each fresh Pages base is rechecked after the worktree is recreated and
   // before anything is staged or pushed.
   const loop = push.run!;
+  // The recheck lives in `stage_catalog`, which every attempt calls after
+  // recreating the worktree, and which the generation route calls after
+  // materializing the verified tip.
   const worktree = loop.indexOf("git worktree add --quiet --force site");
   const recheck = loop.indexOf("node scripts/catalog-released-reader.mts site");
-  assert.ok(loop.indexOf("for attempt in") < worktree && worktree < recheck);
+  const attempt = loop.indexOf("for attempt in");
+  const stage = loop.indexOf("stage_catalog", attempt);
+  assert.ok(attempt < worktree && worktree < stage);
+  assert.ok(stage < loop.indexOf("git -C site push"));
+  assert.ok(loop.indexOf("stage_catalog() {") < recheck);
   assert.ok(recheck < loop.indexOf("catalog-pages-overlay.mts"));
-  assert.ok(recheck < loop.indexOf("git -C site push"));
+  const generation = loop.indexOf(
+    "node scripts/pages-site.mts checkout --mode workflow --site site",
+  );
+  assert.ok(generation > 0 && generation < loop.indexOf("stage_catalog", generation));
   assert.match(
     loop,
     /if \[ -n "\$CATALOG_READER_ACTIVATION" \]; then\n\s*node scripts\/catalog-released-reader\.mts site\n\s*fi/u,
@@ -1295,17 +1466,18 @@ void test("a stopped listing publication, pending activation or capacity guard f
     observe.run!,
     /--withdrawals crates\/portcove-core\/catalog\/listing-withdrawals\.json \\\n/u,
   );
-  const steps = workflow.jobs.publish!.steps!;
+  const steps = workflow.jobs.readback!.steps!;
   const stop = steps.findIndex(
     ({ name }) =>
       name ===
-      "Fail the run when listing publication stopped or is pending, or the capacity guard failed",
+      "Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed",
   );
-  const push = steps.findIndex(({ run }) => run?.includes("git -C site push"));
   const readback = steps.findIndex(({ id }) => id === "readback");
-  // Last: freshness, definitions and policy are pushed and read back first.
+  // Last: freshness, definitions and policy are published (pushed, or deployed
+  // by the needed deploy job) and read back first.
   assert.equal(stop, steps.length - 1);
-  assert.ok(push < readback && readback < stop);
+  assert.ok(workflow.jobs.publish!.steps!.some(({ run }) => run?.includes("git -C site push")));
+  assert.ok(readback >= 0 && readback < stop);
   assert.equal(steps[stop]!.if, undefined);
   assert.equal(steps[stop]!["continue-on-error"], undefined);
   // The prepare job measures the staged compact target, after the catalog
@@ -1329,7 +1501,7 @@ void test("a stopped listing publication, pending activation or capacity guard f
       const summary = path.join(scratch, "summary.md");
       rmSync(summary, { force: true });
       try {
-        const stdout = execFileSync("bash", ["-c", steps[stop]!.run!], {
+        const stdout = execFileSync(workflowBash, ["-c", steps[stop]!.run!], {
           env: { ...process.env, RUNNER_TEMP: scratch, GITHUB_STEP_SUMMARY: summary },
           encoding: "utf8",
         });
@@ -1415,8 +1587,12 @@ void test("late catalog readback stays in the existing read-only scheduled prepa
   const { permissions, steps } = workflow.jobs.prepare!;
   const index = steps!.findIndex(({ id }) => id === "late-readback");
   const continuation = steps![index]!;
-  assert.deepEqual(permissions, { contents: "read", actions: "read" });
-  assert.equal(continuation.if, "github.event_name == 'schedule'");
+  assert.deepEqual(permissions, { contents: "read", actions: "read", pages: "read" });
+  // Commit-based: it runs only while the prior site is the `gh-pages` branch.
+  assert.equal(
+    continuation.if,
+    "github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'",
+  );
   assert.match(continuation.run!, /catalog-publication-continuation\.mts --site site --output/u);
   assert.equal(steps![index + 1]!.if, "steps.late-readback.outputs.observation == 'true'");
   assert.match(String(steps![index + 1]!.with!.name), /^catalog-publication-late-observation-/u);
@@ -1438,7 +1614,14 @@ void test("catalog keys reach only one signing step per role, from main", async 
     branches: ["main"],
   });
   assert.deepEqual(publish.permissions, { contents: "read" });
-  assert.deepEqual(publish.concurrency, { group: "catalog-publish", "cancel-in-progress": false });
+  const eligibleWake =
+    "(github.event_name != 'workflow_run' || " +
+    "(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))";
+  assert.deepEqual(publish.concurrency, {
+    group: "${{ " + eligibleWake + " && 'catalog-publish' || 'catalog-publish-ineligible-ci' }}",
+    "cancel-in-progress": false,
+  });
+  assert.ok(publish.jobs.prepare!.if!.replace(/\s+/gu, " ").includes(eligibleWake));
   assert.match(publish.jobs.prepare!.if!, /^github\.ref == 'refs\/heads\/main' && /u);
   assert.match(publish.jobs.prepare!.if!, /workflow_run\.conclusion == 'success'/u);
   assert.match(publish.jobs.prepare!.if!, /workflow_run\.event == 'push'/u);
@@ -1472,8 +1655,25 @@ void test("catalog keys reach only one signing step per role, from main", async 
     "sign-policy",
   ]);
   assert.deepEqual(publish.jobs["sign-timestamp"]!.needs, ["prepare", "sign-snapshot"]);
-  // Only the publish job writes, and it holds no catalog key.
-  assert.deepEqual(publish.jobs.publish!.permissions, { contents: "write" });
+  // Only the publish job writes repository contents, and it holds no catalog
+  // key or Pages authority. Only the reusable deploy job (pages-deploy.yml) may
+  // deploy Pages, and it receives no secrets (#1422).
+  assert.deepEqual(publish.jobs.publish!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  const deploy = publish.jobs.deploy! as Job & { needs?: string; secrets?: unknown };
+  assert.equal(deploy.uses, "./.github/workflows/pages-deploy.yml");
+  assert.equal(deploy.secrets, undefined);
+  assert.equal(deploy.needs, "publish");
+  assert.deepEqual(deploy.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "write",
+    "id-token": "write",
+  });
+  assert.deepEqual(publish.jobs.readback!.permissions, { contents: "read" });
   assert.doesNotMatch(JSON.stringify(publish), /\bsecrets\./u);
   const currentSource = readFileSync(path.join(workflows, "catalog-publish.yml"), "utf8");
   assert.match(currentSource, /browse_unchanged=\$\(node scripts\/public-catalog.mts unchanged/u);
@@ -1553,6 +1753,87 @@ void test("catalog keys reach only one signing step per role, from main", async 
       name,
     );
   }
+});
+
+void test("a signed upstream mod support statement honors current opt-outs and reviews on retention", async () => {
+  const { fixtureListing } = await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
+  const { checkModSupportStatementRegistry } = await import("./mod-support-statements.mts");
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const port = { ...fixtureListing, project_url: "https://github.com/fixture/port" };
+  const canonical = { format_version: upstreamModSupportListingFormat, listings: [port] };
+  const fact = {
+    provider: "github" as const,
+    repository_id: 42,
+    repository: "fixture/port",
+    readme_path: "README.md",
+    readme_blob_sha: "1".repeat(40),
+    line: 7,
+    statement_sha256: "a".repeat(64),
+    observed_at: "2026-11-29T00:00:00.000Z",
+    fresh_until: "2026-12-27T00:00:00.000Z",
+  };
+  const reviews = (digest: string | undefined) =>
+    checkModSupportStatementRegistry({
+      format_version: 1,
+      method: "fixture",
+      statements:
+        digest === undefined
+          ? []
+          : [
+              {
+                listing: port.id,
+                repository: "fixture/port",
+                readme_path: "README.md",
+                readme_blob_sha: "1".repeat(40),
+                line: 7,
+                statement_sha256: digest,
+              },
+            ],
+    });
+  const current = reviews(fact.statement_sha256);
+  const statement = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      ).find(({ id }) => id === port.id),
+    ).upstream_mod_support;
+  const first = projectListingDelivery(canonical, [], null, {
+    now,
+    upstreamSupportDefaults: () => fact,
+    upstreamSupportExcluded: new Set(),
+  });
+  assert.deepEqual(statement(first.bytes), fact);
+  // An unreadable checkpoint keeps the fresh statement of an eligible listing.
+  const outage = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set(),
+    upstreamSupportRegistry: current,
+  });
+  assert.deepEqual(statement(outage.bytes), fact);
+  // A statement the current reviews removed or replaced is not republished.
+  for (const changed of [reviews(undefined), reviews("b".repeat(64))])
+    assert.equal(
+      statement(
+        projectListingDelivery(canonical, [], first.bytes, {
+          now,
+          upstreamSupportExcluded: new Set(),
+          upstreamSupportRegistry: changed,
+        }).bytes,
+      ),
+      undefined,
+    );
+  // A new opt-out removes it even though the checkpoint is unreadable.
+  const optedOut = projectListingDelivery(canonical, [], first.bytes, {
+    now,
+    upstreamSupportExcluded: new Set([port.id]),
+    upstreamSupportRegistry: current,
+  });
+  assert.equal(statement(optedOut.bytes), undefined);
+  // Opt-outs that cannot be read retain nothing.
+  const unknown = projectListingDelivery(canonical, [], first.bytes, { now });
+  assert.equal(statement(unknown.bytes), undefined);
 });
 
 void test("exact provider cross-links enrich the signed listing without changing package authority", async () => {
@@ -1970,6 +2251,58 @@ void test("descriptive edition enrollment preserves independent release observat
     view(projectListingDelivery(directory(added), [], fromSigned.bytes, { now }).bytes),
     { ...added, upstream_observation: observed },
   );
+
+  // Appending original-game evidence, alone or with an added edition, keeps the
+  // signed observation. Removing, replacing or reordering evidence does not.
+  const cited = {
+    ...after,
+    original_game: {
+      ...after.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+    },
+  };
+  const citedWithEdition = {
+    ...cited,
+    original_game: { ...cited.original_game, source_editions: [edition, another] },
+  };
+  for (const enriched of [cited, citedWithEdition])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(enriched), [], fromSigned.bytes, { now }).bytes),
+      { ...enriched, upstream_observation: observed },
+    );
+  // Without an added edition, appended evidence keeps editions in their exact order.
+  const twoEditions = {
+    ...after,
+    original_game: { ...original, source_editions: [edition, another] },
+  };
+  const twoSigned = projectListingDelivery(directory(twoEditions), [], fromSigned.bytes, { now });
+  const reordered = {
+    ...twoEditions,
+    original_game: {
+      ...twoEditions.original_game,
+      evidence_urls: [...original.evidence_urls, "https://example.com/game/readme"],
+      source_editions: [another, edition],
+    },
+  };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(reordered), [], twoSigned.bytes, { now }).bytes),
+    reordered,
+  );
+  for (const evidence of [
+    [],
+    ["https://example.com/other"],
+    ["https://example.com/game/readme", "https://example.com/game"],
+    ["https://example.com/game", "https://example.com/game"],
+  ]) {
+    const changed = {
+      ...after,
+      original_game: { ...after.original_game, evidence_urls: evidence },
+    };
+    assert.deepEqual(
+      view(projectListingDelivery(directory(changed), [], fromSigned.bytes, { now }).bytes),
+      changed,
+    );
+  }
 });
 
 void test("scheduled media projects the exact edition, retains signed defaults, and respects later exclusions", async () => {
@@ -3368,9 +3701,59 @@ void test("format 15 restrictions require the released reader and never reach ol
   assert.equal(decoded.directory.listings[0]!.download_block_reason, reason);
   assert.deepEqual(decoded.directory.listings[0]!.restrictions, restrictions);
 
+  // The first format beyond the newest one the publisher can project.
+  const { upstreamModSupportListingFormat } = await import("./readme-mod-sources.mts");
   assert.throws(
-    () => projectListingDelivery({ format_version: 22, listings: [current] }, [], null, { now: 0 }),
+    () =>
+      projectListingDelivery(
+        { format_version: upstreamModSupportListingFormat + 1, listings: [current] },
+        [],
+        null,
+        { now: 0 },
+      ),
     /supported bounded canonical directory/u,
+  );
+});
+
+void test("summary and manual setup edits preserve an independent signed release observation", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const directory = (listing: Record<string, unknown>) => ({
+    format_version: 16,
+    listings: [listing],
+  });
+  const view = (bytes: Buffer) =>
+    requiredFixture(
+      fixtureRecords(
+        fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+      )[0],
+    );
+  const now = Date.parse("2026-11-10T00:01:00Z");
+  const prior = projectListingDelivery(
+    directory(fixtureListing),
+    [fixturePolicy(fixtureListing).listing_update],
+    null,
+    { now },
+  );
+  const observed = requiredFixture(view(prior.bytes).upstream_observation);
+  const guide = {
+    steps: [{ title: "Get the game", instruction: "Use the upstream release page." }],
+    warnings: [],
+  };
+  for (const edited of [
+    { ...fixtureListing, summary: "A rewritten player summary." },
+    { ...fixtureListing, manual_setup: guide },
+  ])
+    assert.deepEqual(
+      view(projectListingDelivery(directory(edited), [], prior.bytes, { now }).bytes),
+      { ...edited, upstream_observation: observed },
+    );
+  // Release identity fields still invalidate the signed observation.
+  const renamed = { ...fixtureListing, name: "A different listing" };
+  assert.deepEqual(
+    view(projectListingDelivery(directory(renamed), [], prior.bytes, { now }).bytes),
+    renamed,
   );
 });
 
@@ -3623,6 +4006,60 @@ void test("an absent observed digest frees signed capacity without counting a re
   assert.deepEqual(replay.bytes, bounded.bytes);
 });
 
+void test("descriptive delivery replaces a mixed historical release window with the bound namespace", async () => {
+  const { fixtureListing, fixturePolicy } =
+    await import("./fixtures/listing-observation-delivery-fixture.mts");
+  const { projectListingDelivery } = await import("./listing-observation-delivery.mts");
+  const root = "https://github.com/owner/game/releases";
+  const listing = { ...fixtureListing, release_url: `${root}/tag/client%2Fv1` };
+  const directory = { format_version: 11, listings: [listing] };
+  const observation = fixtureRecord(fixturePolicy().listing_update.upstream_observation);
+  const release = requiredFixture(fixtureRecords(observation.releases)[0]);
+  const scopedRelease = {
+    ...release,
+    version: "client/v1",
+    release_url: `${root}/tag/client%2Fv1`,
+    assets: [],
+  };
+  const scoped = {
+    ...listing,
+    upstream_observation: { ...observation, releases: [scopedRelease] },
+  };
+  const valid = projectListingDelivery(directory, [scoped], null);
+  const retained = fixtureRecord(JSON.parse(valid.bytes.toString()));
+  const rows = fixtureRecords(fixtureRecord(retained.directory).listings);
+  const retainedObservation = fixtureRecord(requiredFixture(rows[0]).upstream_observation);
+  const mixed = [
+    {
+      ...scopedRelease,
+      id: Number(release.id) + 1,
+      version: "server/v2",
+      release_url: `${root}/tag/server%2Fv2`,
+    },
+    scopedRelease,
+  ];
+  retainedObservation.releases = mixed;
+  const old = Buffer.from(JSON.stringify(retained));
+  const rejected = projectListingDelivery(
+    directory,
+    [{ ...listing, upstream_observation: { ...observation, releases: mixed } }],
+    old,
+  );
+  const check = (bytes: Buffer) =>
+    fixtureRecord(
+      requiredFixture(
+        fixtureRecords(
+          fixtureRecord(fixtureRecord(JSON.parse(bytes.toString())).directory).listings,
+        )[0],
+      ),
+    );
+  assert.equal(check(rejected.bytes).upstream_observation, undefined);
+  const replacement = projectListingDelivery(directory, [scoped], old);
+  assert.deepEqual(fixtureRecord(check(replacement.bytes).upstream_observation).releases, [
+    scopedRelease,
+  ]);
+});
+
 void test("descriptive delivery encodes an exact GitHub slash tag from a retained observation", async () => {
   const { fixtureListing, fixturePolicy } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");
@@ -3637,7 +4074,7 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
   const raw = `${root}/download/${tag}/${name}`;
   const encoded = `${root}/download/${encodeURIComponent(tag)}/${name}`;
   const listing = { format_version: 11, listings: [fixtureListing] };
-  const deliver = (url: string) =>
+  const deliver = (url: string, version = tag) =>
     projectListingDelivery(
       listing,
       [
@@ -3648,8 +4085,8 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
             releases: [
               {
                 ...release,
-                version: tag,
-                release_url: `${root}/tag/${encodeURIComponent(tag)}`,
+                version,
+                release_url: `${root}/tag/${encodeURIComponent(version)}`,
                 assets: [{ ...asset, url }],
               },
             ],
@@ -3660,6 +4097,15 @@ void test("descriptive delivery encodes an exact GitHub slash tag from a retaine
     );
   const result = deliver(raw);
   assert.deepEqual(result.bytes, deliver(encoded).bytes);
+  const plain = `${root}/download/v1.0/${name}`;
+  assert.deepEqual(
+    deliver(plain.replace("owner/game", "Owner/GAME"), "v1.0").bytes,
+    deliver(plain, "v1.0").bytes,
+  );
+  for (const suffix of ["?", "#"]) {
+    const invalid = plain.replace("owner/game", "Owner/GAME") + suffix;
+    assert.ok(deliver(invalid, "v1.0").bytes.toString().includes(invalid));
+  }
   const directory = fixtureRecord(fixtureRecord(JSON.parse(result.bytes.toString())).directory);
   const published = requiredFixture(fixtureRecords(directory.listings)[0]);
   const publishedObservation = fixtureRecord(published.upstream_observation);
@@ -3742,7 +4188,9 @@ void test("last-good data must be referenced in the verified role and exact phys
 void test("completed source observations stay bound to current canonical provider, hints and route facts", async () => {
   const { fixtureListing, fixturePolicy } =
     await import("./fixtures/listing-observation-delivery-fixture.mts");
-  const { completedListingCandidates } = await import("./listing-observation-delivery.mts");
+  const { completedListingCandidates, projectListingDelivery } =
+    await import("./listing-observation-delivery.mts");
+  const { releaseObservationListingFields } = await import("./listing-observation-declaration.mts");
   const { checkpoint, progress, keyOf } =
     await import("./fixtures/upstream-checkpoint-fixture.mts");
   const policy = fixturePolicy(),
@@ -3760,7 +4208,27 @@ void test("completed source observations stay bound to current canonical provide
     checkpoint: state,
     catalog: { ports: [], listings: [fixtureListing] },
   };
-  assert.equal(completedListingCandidates(input, { ports: [] }, canonical).length, 1);
+  const retained = completedListingCandidates(input, { ports: [] }, canonical);
+  assert.equal(retained.length, 1);
+  const compactInput = {
+    ...input,
+    checkpoint: checkpoint({
+      [keyOf("owner/game")]: progress("owner/game", [], {
+        repository_id: 42,
+        last_complete_facts_sha256: policy.facts_sha256,
+        last_complete_policies: [
+          { ...policy, listing_update: releaseObservationListingFields(policy.listing_update) },
+        ],
+      }),
+    }),
+  };
+  const compactCandidates = completedListingCandidates(compactInput, { ports: [] }, canonical);
+  assert.equal(compactCandidates.length, 1);
+  const now = Date.now();
+  assert.deepEqual(
+    projectListingDelivery(canonical, compactCandidates, null, { now }),
+    projectListingDelivery(canonical, retained, null, { now }),
+  );
   const original = {
     format_version: 1,
     id: "original-game",
@@ -4822,4 +5290,237 @@ void test("a listing-only port reuses exact edition evidence for its own mod sou
   assert.equal(ambiguous.has(donorId), true);
   assert.equal(ambiguous.has(conflictingId), true);
   assert.equal(ambiguous.has(recipient.id), false);
+});
+
+void test("the scheduled game media receipt honours the shared due-identity bound", async () => {
+  const { readScheduledGameMediaProposal } = await import("./listing-scheduled-game-media.mts");
+  const { scheduledGameMediaDueLimit } = await import("./scheduled-game-media-bound.mts");
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `subject-${index}`);
+  const receipt = (count: number) => ({
+    format_version: 1,
+    selected_ids: ids(count),
+    additions: [],
+  });
+  assert.equal(scheduledGameMediaDueLimit, 80);
+  assert.deepEqual(
+    readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit)).selected_ids,
+    ids(scheduledGameMediaDueLimit),
+  );
+  assert.throws(() => readScheduledGameMediaProposal(receipt(scheduledGameMediaDueLimit + 1)));
+});
+
+void test("a selected source older than the Pages helpers publishes gh-pages as before, or stops before signing (source skew)", (t) => {
+  // Run 46287980969: this workflow ran from main's head, but the selected
+  // CI-green source predated #9551, so publish failed with MODULE_NOT_FOUND
+  // after signing. Before the switch such a source publishes exactly as
+  // before (mirror unavailable); otherwise it stops in prepare, before signing.
+  const workflow = read("catalog-publish.yml");
+  const steps = workflow.jobs.prepare!.steps!;
+  const guard = steps.find(({ name }) => name === "Require a compatible CI-green source")!;
+  const selected = steps.findIndex(({ id }) => id === "commit");
+  assert.ok(selected >= 0 && steps.indexOf(guard) > selected);
+  const build = steps.findIndex(({ name }) => name === "Build the catalog tools");
+  assert.ok(build > steps.indexOf(guard));
+  const run = (cwd: string, site: Record<string, string>) => {
+    const output = path.join(temp(t), "out");
+    writeFileSync(output, "");
+    try {
+      const stdout = execFileSync(workflowBash, ["-e", "-c", guard.run!], {
+        cwd,
+        env: {
+          ...process.env,
+          HISTORY_BOOTSTRAP: "",
+          GITHUB_OUTPUT: output,
+          SITE_MODE: "",
+          SITE_SOURCE: "",
+          SITE_RELATION: "",
+          ...site,
+        },
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+      return { status: 0, stdout, output: readFileSync(output, "utf8") };
+    } catch (error) {
+      const failure = error as { status: number; stdout: string };
+      return {
+        status: failure.status,
+        stdout: failure.stdout,
+        output: readFileSync(output, "utf8"),
+      };
+    }
+  };
+  const branch = { SITE_MODE: "legacy", SITE_SOURCE: "gh-pages" };
+  const older = mkdtempSync(path.join(os.tmpdir(), "catalog-older-source-"));
+  try {
+    // An older source: the earlier catalog helpers, no Pages helpers.
+    for (const file of [
+      "scripts/catalog-pages-overlay.mts",
+      "scripts/catalog-definition-reader-gate.mts",
+      "scripts/listing-cover-reader-proof.mts",
+    ]) {
+      mkdirSync(path.dirname(path.join(older, file)), { recursive: true });
+      writeFileSync(path.join(older, file), "");
+    }
+    // Run 46571791250 selected the pre-#9722 tools and reached listing-object
+    // staging after building. An incomplete object route must stop at the source guard.
+    const assertObjectRouteRefused = () => {
+      const refused = run(older, branch);
+      assert.equal(refused.status, 1, refused.stdout);
+      assert.match(refused.stdout, /supports listing-object staging, overlay and readback/u);
+      assert.equal(refused.output, "");
+    };
+    const objects = path.join(older, "scripts/catalog-listing-objects.mts");
+    assertObjectRouteRefused();
+    writeFileSync(objects, 'if (command === "stage") {}');
+    assertObjectRouteRefused();
+    writeFileSync(objects, 'if (command === "stage") {} else if (command === "readback") {}');
+    assertObjectRouteRefused();
+    writeFileSync(path.join(older, "scripts/catalog-pages-overlay.mts"), '"listing-objects": {}');
+    // A publisher without the manifest carrier flags is refused too.
+    assertObjectRouteRefused();
+    writeFileSync(
+      path.join(older, "scripts/listing-observation-delivery.mts"),
+      '"return-to-compact": { type: "boolean" }',
+    );
+    // Branch source, pre-switch pointer: publish as before, mirror unavailable.
+    const legacy = run(older, branch);
+    assert.equal(legacy.status, 0, legacy.stdout);
+    assert.match(legacy.output, /^pages_helpers=false$/mu);
+    assert.match(legacy.stdout, /publishing to gh-pages as before/u);
+    // The Actions source, or a workflow-era pointer after a flip-back, needs
+    // the helpers: stop before signing.
+    for (const site of [
+      { SITE_MODE: "workflow", SITE_SOURCE: "generation" },
+      { ...branch, SITE_RELATION: "equal" },
+      { SITE_MODE: "legacy", SITE_SOURCE: "generation" },
+    ]) {
+      const refused = run(older, site);
+      assert.equal(refused.status, 1, JSON.stringify(site));
+      assert.match(refused.stdout, /supports Pages generations/u);
+    }
+    // An older helper that lacks a subcommand this workflow calls counts as
+    // missing too (here: no `readback ... --generation tip`).
+    mkdirSync(path.join(older, ".github/actions/pages-generation"), { recursive: true });
+    writeFileSync(path.join(older, ".github/actions/pages-generation/action.yml"), "");
+    writeFileSync(
+      path.join(older, "scripts/pages-site.mts"),
+      [
+        'if (command === "mode") {}',
+        'switch (command) { case "checkout": case "sync-legacy": case "readback": }',
+        "export function syncLegacy() {}",
+        "export function advanceOrReport() {}",
+      ].join("\n"),
+    );
+    assert.match(run(older, branch).output, /^pages_helpers=false$/mu);
+    assert.equal(run(older, { SITE_MODE: "workflow", SITE_SOURCE: "generation" }).status, 1);
+  } finally {
+    rmSync(older, { recursive: true, force: true });
+  }
+  // This source has every helper the workflow calls.
+  const current = run(path.resolve(import.meta.dirname, ".."), {
+    SITE_MODE: "workflow",
+    SITE_SOURCE: "generation",
+  });
+  assert.equal(current.status, 0, current.stdout);
+  assert.match(current.output, /^pages_helpers=true$/mu);
+  // Signing jobs depend on prepare, so a refusal comes before any signing.
+  for (const [name, job] of Object.entries(workflow.jobs))
+    if (/sign/u.test(name)) assert.ok(([job.needs].flat() as string[]).includes("prepare"), name);
+  assert.equal(
+    (workflow.jobs.prepare as { outputs?: Record<string, string> }).outputs!.pages_helpers,
+    "${{ steps.source.outputs.pages_helpers }}",
+  );
+});
+
+void test("without the Pages helpers the workflow revision's controller gates every legacy push", () => {
+  // The behaviour (a complete, digest-bound pointer; the route changing during
+  // a retry) runs against a real remote in pages-site.test.mts. This pins the
+  // wiring: the gate comes from GITHUB_SHA, never from the older payload source.
+  const workflow = read("catalog-publish.yml");
+  const publish = workflow.jobs.publish!;
+  const route = publish.steps!.find(({ id }) => id === "route")!.run!;
+  assert.match(route, /git worktree add --quiet --detach "\$controller" "\$GITHUB_SHA"/u);
+  assert.match(route, /node "\$controller\/scripts\/pages-site\.mts" legacy-gate/u);
+  assert.doesNotMatch(route, /curl|legacy_commit/u);
+  // F-a: a missing prepare answer fails safe to the gated helperless route.
+  assert.equal(
+    (publish as { env?: Record<string, string> }).env!.PAGES_HELPERS,
+    "${{ needs.prepare.outputs.pages_helpers || 'false' }}",
+  );
+  assert.match(route, /if \[ "\$\{PAGES_HELPERS:-false\}" != false \]; then/u);
+  const step = publish.steps!.find(({ id }) => id === "publish")!;
+  assert.match(step.run!, /mode="\$PAGES_MODE"/u);
+  assert.match(
+    step.run!,
+    /if \[ "\$PAGES_HELPERS" != false \]; then[\s\S]*?sync-legacy[\s\S]*?else[\s\S]*?"\$PAGES_CONTROLLER\/scripts\/pages-site\.mts" legacy-gate/u,
+  );
+  // Every retry fetches the new base with a forced refspec (a depth-1 fetch
+  // cannot prove it descends from the previous attempt's).
+  assert.match(step.run!, /git fetch --quiet --depth=1 origin \+refs\/heads\/gh-pages:/u);
+  assert.equal(
+    (publish.steps!.find(({ id }) => id === "generation") as { if?: string }).if,
+    "env.PAGES_HELPERS != 'false'",
+  );
+  // The readback job calls the helper only for a cancelled workflow-source
+  // deploy, which a source without the helpers never reaches.
+  const proof = workflow.jobs.readback!.steps!.find(({ run }) =>
+    run?.includes("pages-site.mts readback"),
+  )!;
+  assert.equal(proof.if, "needs.deploy.result == 'cancelled'");
+});
+
+void test("listing manifest objects are carried in prepare and overlaid in publish", () => {
+  const workflow = read("catalog-publish.yml");
+  const prepare = workflow.jobs.prepare!.steps!.map(({ run }) => run ?? "").join("\n");
+  assert.match(
+    prepare,
+    /node scripts\/catalog-listing-objects\.mts stage --observation "\$RUNNER_TEMP\/observation-bundle" \\\n\s+--bundle "\$BUNDLE" --work "\$RUNNER_TEMP\/catalog-work"/u,
+  );
+  const publish = workflow.jobs.publish!.steps!.map(({ run }) => run ?? "").join("\n");
+  assert.match(
+    publish,
+    /catalog-pages-overlay\.mts[^]*?--listing-objects "\$RUNNER_TEMP\/catalog-work\/listing-objects"/u,
+  );
+});
+
+void test("the owner-set listing manifest variable selects the publisher's carrier flag", () => {
+  const workflow = read("catalog-publish.yml");
+  const observe = workflow.jobs.prepare!.steps!.find(({ id }) => id === "observe")!;
+  assert.equal(
+    (observe as { env?: Record<string, string> }).env?.LISTING_MANIFEST,
+    "${{ vars.PORTCOVE_LISTING_MANIFEST }}",
+  );
+  const script = observe.run!;
+  const selector = /case "\$\{LISTING_MANIFEST:-\}" in[^]*?esac/u.exec(script)?.[0];
+  assert.ok(selector, "the variable is mapped before preparation runs");
+  // `node` stands in for the published-manifest probe: it succeeds only when
+  // the prior signed policy names the manifest.
+  const flags = (value: string, published = true, prior = "site/catalog") =>
+    execFileSync(
+      "bash",
+      [
+        "-c",
+        `set -euo pipefail; node() { ${published ? "return 0" : "return 1"}; }; cover_options=(); PRIOR=${prior}; LISTING_MANIFEST=${JSON.stringify(value)}\n${selector}\necho "flags:\${cover_options[*]:-}"`,
+      ],
+      { encoding: "utf8" },
+    )
+      .split("\n")
+      .find((line) => line.startsWith("flags:"))!
+      .slice("flags:".length);
+  assert.equal(flags(""), "");
+  assert.equal(flags("on"), "--manifest");
+  assert.equal(flags("return"), "--return-to-compact");
+  // A finished return publishes compact alone instead of failing every run.
+  assert.equal(flags("return", false), "");
+  assert.equal(flags("return", true, "none"), "");
+  assert.throws(() => flags("yes"));
+  assert.match(
+    selector,
+    /publishedTargets\(process\.argv\[1\]\), "policy\/official\/catalog\.manifest\.json"/u,
+  );
+  // The flags reach the publisher in the same invocation.
+  assert.ok(
+    script.indexOf(selector) < script.indexOf("node scripts/listing-observation-delivery.mts"),
+  );
+  assert.match(script, /"\$\{cover_options\[@\]\}"/u);
 });

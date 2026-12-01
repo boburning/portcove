@@ -76,11 +76,27 @@
       ],
       "source_editions": [
         {
-          "id": "chrono-trigger-nintendo-ds",
-          "title": "Chrono Trigger (Nintendo DS)",
+          "id": "chrono-trigger-nintendo-ds-yque",
+          "title": "Chrono Trigger (Nintendo DS, USA, YQUE)",
           "system": "nintendo-ds",
           "evidence_urls": [
-            "https://github.com/power-pudu/egg-of-time/blob/ed0b61101f3e18cefc5bee9894717dd480747964/README.md"
+            "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
+          ]
+        },
+        {
+          "id": "chrono-trigger-nintendo-ds-yqup",
+          "title": "Chrono Trigger (Nintendo DS, Europe, YQUP)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
+          ]
+        },
+        {
+          "id": "chrono-trigger-nintendo-ds-yquj",
+          "title": "Chrono Trigger (Nintendo DS, Japan, YQUJ)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/power-pudu/egg-of-time/blob/2755c247248ef5ca0936082bc649d84960b50b69/README.md"
           ]
         }
       ]

@@ -428,9 +428,11 @@ pub(crate) fn held_updates(
     held
 }
 
+type HoldKey<'a> = (&'a str, u64, &'a str, &'a str, &'a str, Option<&'a str>);
+
 /// The display identity shared by current keys and legacy keys with no observed
 /// file facts. Legacy keys keep their explanation until the next fresh check.
-fn parse_hold_key(key: &str) -> Option<(&str, u64, &str, &str, &str, Option<&str>)> {
+fn parse_hold_key(key: &str) -> Option<HoldKey<'_>> {
     let parts = key.split('|').collect::<Vec<_>>();
     let ([profile, revision, project, file, candidate]
     | [profile, revision, project, file, candidate, _]

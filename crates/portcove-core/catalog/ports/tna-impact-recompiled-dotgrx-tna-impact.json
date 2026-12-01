@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "tna-impact",
       "evidence_urls": ["https://github.com/dotGrx/TNA-IMPACT-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "tna-impact-xbox-360-xex-md5-b94f2c9c",
+          "title": "TNA iMPACT! (Xbox 360 USA/Europe, default.xex MD5 b94f2c9cf46b9afffe05cfb0a1e24fb6)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/dotGrx/TNA-IMPACT-Recomp/blob/f05d82a433bf2198d1bcb66d51c9a9db925a9fa4/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

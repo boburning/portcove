@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-automodellista-recomp",
+    "project_url": "https://github.com/apexJCL/automodellista-recomp",
+    "name": "Auto Modellista (original Xbox) / automodellista-recomp (apexJCL)",
+    "summary": "Auto Modellista — xbox recomp",
+    "issue_number": 8893,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "auto-modellista",
+      "evidence_urls": [
+        "https://github.com/apexJCL/automodellista-recomp",
+        "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "auto-modellista-xbox-region-free-v2",
+          "title": "Auto Modellista (Xbox region-free, version 2)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/automodellista-recomp/blob/2d38e2b9cabc4004fe7dae27c15bf41958f346dc/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Auto Modellista",
+    "artwork": {
+      "game_id": 3791,
+      "cover_id": 467441,
+      "image_id": "coa0oh",
+      "image_sha256": "d59198106d3a6bf66f5855be6c1ad9657040f9fe2ebc18ce4578976da7b2915d",
+      "game_slug": "auto-modellista",
+      "match_kind": "underlying-game"
+    }
+  }
+}

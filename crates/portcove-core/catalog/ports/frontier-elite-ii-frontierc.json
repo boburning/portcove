@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Trugath/FrontierC"],
       "source_editions": []
     },
-    "original_game_title": "Frontier: Elite II"
+    "original_game_title": "Frontier: Elite II",
+    "artwork": {
+      "game_id": 2953,
+      "cover_id": 98123,
+      "image_id": "co23pn",
+      "image_sha256": "ed095ddde6439eb157d2a4793868448d05695d91b6d0fb262da7f976a112e909",
+      "game_slug": "frontier-elite-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

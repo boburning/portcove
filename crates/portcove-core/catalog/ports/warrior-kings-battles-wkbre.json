@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "warrior-kings-battles",
+    "origin": {
+      "project_url": "https://github.com/AdrienTD/wkbre",
+      "repository": {
+        "host": "github.com",
+        "id": "60420167"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "warrior-kings-battles-wkbre",
+    "project_url": "https://github.com/AdrienTD/wkbre",
+    "name": "Warrior Kings: Battles / wkbre (AdrienTD)",
+    "summary": "Warrior Kings (Battles) game engine reimplementation / recreation",
+    "issue_number": 7092,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "warrior-kings-battles",
+      "evidence_urls": ["https://github.com/AdrienTD/wkbre"],
+      "source_editions": []
+    },
+    "original_game_title": "Warrior Kings: Battles"
+  }
+}

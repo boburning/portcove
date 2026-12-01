@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "a2-racer-ii",
       "evidence_urls": ["https://github.com/jjmhalew/A2RacerIIRE"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L29-L34",
+            "https://github.com/jjmhalew/A2RacerIIRE/blob/cbd3d78b11a70b901622fbd94d524a4829d7c062/README.md#L185-L187"
+          ],
+          "system": "windows",
+          "title": "A2 Racer II (Windows, Dutch CD, 1.01)",
+          "id": "a2-racer-ii-windows-dutch-cd-1-01"
+        }
+      ]
     },
     "original_game_title": "A2 Racer II",
     "artwork": {
@@ -21,6 +31,34 @@
       "image_sha256": "1ce411ea39cfa386382121801fb9941f9c08042587db85d2e3f30f1a914b256b",
       "game_slug": "a2-racer-ii",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1585766-5dd353adf243d62f2c01a19a0f8c61bf04da50c9cc96f1148911ebeebc643313",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "a2-racer-ii",
+          "source_edition_id": "a2-racer-ii-windows-dutch-cd-1-01"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scxzl2.png",
+        "sha256": "b8eeaafed09564fa626eeffdc96ab89fea467b028079055830175103dcf57cb3",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/a2-racer-ii",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 80309,
+          "record_id": 1585766,
+          "kind": "screenshot",
+          "image_id": "scxzl2",
+          "game_slug": "a2-racer-ii",
+          "alpha_channel": true
+        }
+      }
+    ]
   }
 }

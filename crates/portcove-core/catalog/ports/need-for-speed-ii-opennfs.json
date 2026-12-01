@@ -4,15 +4,40 @@
     "id": "need-for-speed-ii-opennfs",
     "project_url": "https://github.com/OpenNFS/OpenNFS",
     "name": "Need for Speed II / OpenNFS (OpenNFS)",
-    "summary": "An attempt to recreate the classic Need for Speed Games (1-6), unpacking their original data files into a modern, scratch built engine.",
+    "summary": "OpenNFS documents partial coverage of these original asset formats. The parser is being reworked, and some titles fail to load in current builds. Gameplay remains in development.",
     "issue_number": 6858,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "need-for-speed-ii",
       "evidence_urls": ["https://github.com/OpenNFS/OpenNFS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "pc",
+          "title": "Need for Speed II (PC game data)",
+          "id": "need-for-speed-ii-pc"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "playstation",
+          "title": "Need for Speed II (PlayStation game data)",
+          "id": "need-for-speed-ii-playstation"
+        }
+      ]
     },
-    "original_game_title": "Need for Speed II"
+    "original_game_title": "Need for Speed II",
+    "artwork": {
+      "game_id": 91,
+      "cover_id": 505919,
+      "image_id": "coaudb",
+      "image_sha256": "b78e48245af32a935d7bdffabb5b377ed2362e1f474ca4ce8e28e34326c262e1",
+      "game_slug": "need-for-speed-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

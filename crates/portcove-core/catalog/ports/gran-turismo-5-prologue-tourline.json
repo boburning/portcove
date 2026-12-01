@@ -11,8 +11,26 @@
       "format_version": 1,
       "id": "gran-turismo-5-prologue",
       "evidence_urls": ["https://github.com/mathewdouglas/Tourline-Prologue"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gran-turismo-5-prologue-playstation-3-bcus98158-v3-00",
+          "title": "Gran Turismo 5 Prologue (PlayStation 3, North America BCUS98158, disc 3.00)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/mathewdouglas/Tourline-Prologue/blob/7d0ab12d71537e602b266e82f5e01548753d4aa3/docs/player-setup.md#L174-L180",
+            "https://github.com/mathewdouglas/Tourline-Prologue/blob/7d0ab12d71537e602b266e82f5e01548753d4aa3/docs/player-setup.md#L274-L285"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Gran Turismo 5 Prologue"
+    "original_game_title": "Gran Turismo 5 Prologue",
+    "artwork": {
+      "game_id": 1599,
+      "cover_id": 93727,
+      "image_id": "co20bj",
+      "image_sha256": "3dc1cd13d4823313dd3151130ac9bc34a7bcda223677a8ec4a9598dff2d01773",
+      "game_slug": "gran-turismo-5-prologue",
+      "match_kind": "underlying-game"
+    }
   }
 }

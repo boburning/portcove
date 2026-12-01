@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rollcage"
+    "original_game_title": "Rollcage",
+    "artwork": {
+      "game_id": 8332,
+      "cover_id": 317591,
+      "image_id": "co6t1z",
+      "image_sha256": "e1aa3c38f7245e0259244a306aef3ed0fa8a86907c02d60c122b7c35b14e3acc",
+      "game_slug": "rollcage",
+      "match_kind": "underlying-game"
+    }
   }
 }

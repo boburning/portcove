@@ -365,6 +365,11 @@ identity, including a retained pending setup or registration after its current
 listing disappears. The first directory is bundled with the client.
 `listing_delivery.rs` already implements the signed descriptive-directory reader
 and its accepted local state; it is not awaiting a second feed implementation.
+Its `listing_manifest.rs` submodule reads the chunked listing manifest when
+signed policy names it: a digest-keyed object cache, one assembled-document
+selection row and a typed `update_required` refusal, all Core-owned. CLI and
+Tauri only pass its status and capability through
+([chunked manifest reader](SIGNED-CATALOG.md#chunked-listing-manifest-reader)).
 Actual protected provisioning/publication and unchanged-client production
 acceptance remain with #246/#534 through the existing
 [descriptive-directory delivery contract](DEFINITION-DELIVERY.md#descriptive-directory-delivery).
@@ -622,6 +627,51 @@ quarantine and cleanup paths; cleanup resolves them again after metadata commit.
 Recovery retains the post-lock journal read and unstarted legacy-intent handling.
 Checked forward transitions preserve quarantine, metadata and cleanup ordering;
 interrupted operations retain their journal and recover under the existing locks.
+
+## Superseded installation reclamation
+
+`installation_reclamation` in Core inventories a port's registered managed
+installations and plans removing only superseded ones that nothing protects. It
+reads the existing authorities: `port_settings` active and previous, `staged`,
+retained-build references (setups, profiles and their recovery offers), the
+selected profile revision, `lifecycle_operations`, open `launch_sessions`,
+pending `carried_files`, the setup-switch journal and mod-file preservation.
+Folder ownership comes from the same `output_root::removal_paths` check port
+removal uses. A candidate folder must hold exactly its verified manifest's files
+(`Installer::manifest_differences`, for every adapter, counting mutable and
+generated paths), verify unchanged (`verify_managed_with_unknown`) and pass the portable
+classification port removal backs up first; TFE recovery data, ReGaiden
+graphics exports, links and special files also keep it. Kept folders are not
+backed up or touched. It adds no retention
+authority, table or library schema change.
+
+The plan digest binds the exact generations, folders and byte counts and the
+database facts above. Apply consumes one-use consent, holds the port lock and
+recomputes the plan. A per-port JSON record under the library recovery folder,
+written before any folder moves, is the crash authority: quarantine via
+`removal_paths`, delete the rows in one immediate transaction that rechecks
+every protection (moving folders back if one appeared), delete the quarantine,
+then mark the record completed. A resume re-verifies every still-registered
+planned folder against the record before moving anything and moves everything
+back when one differs. A resume that cannot continue keeps the record and
+reports `RecoveryRequired`; `abandon_installation_reclamation` moves
+quarantined folders of still-registered installations back, reports the rest,
+removes only empty quarantine folders and clears the record (fsyncing its
+folder). An unreadable record is a per-port hold reported in status and moved
+aside on cancellation, never a library-wide failure. The same plan resumes an interrupted record or
+replays a completed one. It is not a lifecycle journal kind, so older clients
+neither recover nor misread it.
+
+While a record is pending, Library rollback, staged activation, install and
+prepared-copy registration, port removal, output relocation, archive-data
+transition, library moves, setup reference successors (binding and advancing a
+setup), setup switching and profile successors refuse with the plan SHA-256, and launch-session creation refuses for an installation in the
+plan. Inventory and `PortStatus.pending_reclamation` report each planned
+installation's quarantine and record state. Resume at startup is a follow-up.
+
+Retired recovery offers do not protect an installation, as a deliberate rule:
+only a reference's current build and its remaining offers do. Profile revisions
+naming a retired build stay inspectable history, as retirement documents.
 
 ## Privileged webview boundary
 
@@ -3646,6 +3696,56 @@ change does not add. The next bulk check after the reset starts with the deferre
 re-checking its first games, and the order survives restart because it is read from the
 library database. Launching an installed game never reads update-check state or waits for
 a check.
+
+Scheduled installed-game checks reuse that path. Core owns a host-wide choice,
+`automatic_installed_update_checks` in host preferences, which is on unless the player turns
+it off. `check_installed_updates_automatically` refuses without I/O while it is off, skips
+(`already_running`) while another installed-game check runs in the process, and otherwise
+checks only the managed installations that are due: never checked, a last successful
+check older than four hours, or a failed check older than one hour (a `reconnected`
+trigger retries failed checks at once). Installations Core would refuse to check (a
+pending setup, or an external folder beside the managed one) are left to the player's own
+check. An installed-game check that a provider throttled keeps the game waiting until the
+stated reset, or 15 minutes when none was stated; a check that reached no verdict for
+another reason (a listing cut short without a throttle, or an interrupted check) waits
+one hour. Both waits last while Portcove runs; the durable order is unchanged, so the
+game goes first afterwards. Only while it holds the check guard and a due game reads
+GitHub, Core asks the adapter for the GitHub allowance (`/rate_limit` costs no allowance)
+and admits the longest oldest-first prefix of due games whose local forecast fits half of
+the remaining allowance, so a scheduled check cannot spend the
+allowance the player's own checks and installs need. The result carries the per-game
+results it recorded and the next due time. The player's "Check installed ports for
+updates" uses the same Core path (`check_installed_updates`): it waits for a scheduled
+check that is running, then checks every managed installation. Externally registered and
+user-prepared runtimes are never checked; an observation does not give them a Portcove
+replacement owner. A scheduled check never downloads, stages or activates anything: the
+existing `automatic` update policy keeps its meaning ("Install when I run updates") and
+is applied only by an explicit player update run.
+
+A fresh signed observation can bring a game's turn forward (see
+[shared observations](UPSTREAM-OBSERVATIONS.md#shared-observations-in-preliminary-package-browsing)):
+when the managed selection rules applied to it pick a package whose provider digest
+differs from the installed SHA-256, and the observation is newer than the game's
+last check, the game is due at once. GitLab installations use GitLab's own selection,
+and a direct-manifest installation is due when its signed definition declares a package
+digest it lacks and its last check has not seen. An observed change skips only the
+success interval; failed-check spacing and throttles still apply, and the live check
+alone decides and records the result. Externally owned runtimes are never checked;
+their status may carry an informational `external_upstream_release`.
+
+Desktop schedules these checks from the update-center hook. The first request waits about
+20 seconds (plus up to 30 seconds of jitter) after the workspace loads; later requests
+follow Core's next due time, at least two minutes and at most an hour apart, with the same
+jitter. An `online` event or a heartbeat gap that shows the computer slept asks again
+after a short settle with the `reconnected` trigger. A scheduled official catalog refresh that
+delivered new catalog data asks again soon. While another library task runs the
+request waits a minute. Failures stay quiet and back off exponentially to an hour; the
+Updates view explains them. Only successful scheduled results replace rows the player is
+looking at, and only for the installation selection the check started with; a failed,
+throttled or incomplete scheduled check never clears a known update or turns a game "up
+to date". Other windows share the process-wide Core guard and durable freshness, so they
+find nothing due and contact no provider. Nothing about these checks leaves the device
+except the provider requests themselves.
 
 What the table does not cover:
 

@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-kuf-recomp",
+    "project_url": "https://github.com/apexJCL/kuf-recomp",
+    "name": "Kingdom Under Fire: Heroes (original Xbox) / kuf-recomp (apexJCL)",
+    "summary": "Kingdom Under Fire: Heroes — xbox recomp (bring your own game)",
+    "issue_number": 8931,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "kingdom-under-fire-heroes",
+      "evidence_urls": [
+        "https://github.com/apexJCL/kuf-recomp",
+        "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "kingdom-under-fire-heroes-xbox-region-free-v1",
+          "title": "Kingdom Under Fire: Heroes (Xbox region-free, version 1)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/kuf-recomp/blob/9d0f813b9356e0e592bfcd84e0857f6d132a9a2e/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Kingdom Under Fire: Heroes",
+    "artwork": {
+      "game_id": 5882,
+      "cover_id": 192462,
+      "image_id": "co44i6",
+      "image_sha256": "cef144c48f7d92d01b93dbdf3887c12ece131d8987f4642e5b8fa546d069da3c",
+      "game_slug": "kingdom-under-fire-heroes",
+      "match_kind": "underlying-game"
+    }
+  }
+}

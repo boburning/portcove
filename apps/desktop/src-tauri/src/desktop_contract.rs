@@ -73,6 +73,16 @@ pub(crate) struct UpdateCheckOutcome {
     pub(crate) deferred: Option<portcove_core::UpdateCheckDeferral>,
 }
 
+/// One scheduled check. `outcomes` holds only the games checked now; every game's
+/// durable last result stays in its status.
+#[derive(Debug, Serialize, JsonSchema)]
+pub(crate) struct AutomaticInstalledUpdateCheck {
+    pub(crate) outcome: portcove_core::AutomaticUpdateCheckOutcome,
+    pub(crate) outcomes: Vec<UpdateCheckOutcome>,
+    /// Unix seconds when the next installed game becomes due, if any is installed.
+    pub(crate) next_due_at: Option<i64>,
+}
+
 #[derive(Debug, Serialize, JsonSchema)]
 pub(crate) struct SourceBatchOutcome {
     pub(crate) profile_id: String,
@@ -92,6 +102,10 @@ pub(crate) struct BootstrapStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[allow(
+    dead_code,
+    reason = "the CLI schema exporter has no native command bodies"
+)]
 pub(crate) enum LibrarySelectionEffect {
     Keep,
     ChangeStartup,
@@ -501,6 +515,7 @@ pub fn export_transport_schemas() -> Value {
             "cli_command_context": output::<CliCommandContext>(),
             "desktop_error": output::<DesktopError>(),
             "update_check_outcome": output::<UpdateCheckOutcome>(),
+            "automatic_installed_update_check": output::<AutomaticInstalledUpdateCheck>(),
             "reconcile_outcome": output::<BatchOutcome<ReconcileResult>>(),
             "source_verification_outcome": output::<SourceBatchOutcome>(),
             "launch_result": output::<LaunchResult>(),
@@ -558,6 +573,7 @@ pub fn export_transport_schemas() -> Value {
             "game_comparison_request": schemars::schema_for!(portcove_core::GameComparisonRequest),
             "bug_report_field": schemars::schema_for!(portcove_core::BugReportField),
             "report_kind": schemars::schema_for!(portcove_core::ReportKind),
+            "automatic_update_check_trigger": schemars::schema_for!(portcove_core::AutomaticUpdateCheckTrigger),
             "install_input": schemars::schema_for!(InstallInput),
             "organization_change": schemars::schema_for!(portcove_core::OrganizationChange),
             "catalog_download_request": schemars::schema_for!(portcove_core::CatalogDownloadRequest),

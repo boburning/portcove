@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-6",
+    "origin": {
+      "project_url": "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced",
+      "repository": {
+        "host": "github.com",
+        "id": "1468288771"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "primetimerer-project-grand-tourer-advanced",
+    "project_url": "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced",
+    "name": "Gran Turismo 6 (PS3) / Project-Grand-Tourer-Advanced (PrimeTimerer)",
+    "summary": "Native Windows PC port of Gran Turismo 6 (EU BCES01893, update 1.22): static recompilation and a one-click setup launcher. The game is not included.",
+    "issue_number": 8869,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "gran-turismo-6",
+      "evidence_urls": ["https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced"],
+      "source_editions": [
+        {
+          "id": "gran-turismo-6-playstation-3-bces01893-update-1-22",
+          "title": "Gran Turismo 6 (PlayStation 3, Europe BCES01893, update 1.22)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/PrimeTimerer/Project-Grand-Tourer-Advanced/blob/ff3d77241c2db32643caac01a862ad465724fe5c/README.md#L3-L18"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Gran Turismo 6"
+  }
+}

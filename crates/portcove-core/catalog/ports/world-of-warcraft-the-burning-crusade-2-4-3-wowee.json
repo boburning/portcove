@@ -11,8 +11,27 @@
       "format_version": 1,
       "id": "world-of-warcraft-the-burning-crusade",
       "evidence_urls": ["https://github.com/Kelsidavis/WoWee"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "world-of-warcraft-burning-crusade-original-client-data-2-4-3",
+          "title": "World of Warcraft: The Burning Crusade (original client data, 2.4.3)",
+          "evidence_urls": [
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L16-L22",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L165-L175",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/README.md#L179-L207",
+            "https://github.com/Kelsidavis/WoWee/blob/4ea3aba893ea803b12854c3dce8914cd08290457/Data/expansions/tbc/expansion.json#L1-L7"
+          ]
+        }
+      ]
     },
-    "original_game_title": "World of Warcraft: The Burning Crusade"
+    "original_game_title": "World of Warcraft: The Burning Crusade",
+    "artwork": {
+      "game_id": 227,
+      "cover_id": 90582,
+      "image_id": "co1xw6",
+      "image_sha256": "11b09b3df342e0fcc4f00151d0da58ce43a97df441ba692605914f8a722b6b0d",
+      "game_slug": "world-of-warcraft-the-burning-crusade",
+      "match_kind": "underlying-game"
+    }
   }
 }

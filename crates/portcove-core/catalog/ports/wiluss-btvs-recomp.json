@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "buffy-the-vampire-slayer",
+    "origin": {
+      "project_url": "https://github.com/wiluss/btvs-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1450349020"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "wiluss-btvs-recomp",
+    "project_url": "https://github.com/wiluss/btvs-recomp",
+    "name": "Buffy the Vampire Slayer (original Xbox) / btvs-recomp (wiluss)",
+    "summary": "Independent Buffy the Vampire Slayer (Xbox, 2002) recompilation for Apple Silicon",
+    "issue_number": 8929,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "buffy-the-vampire-slayer",
+      "evidence_urls": ["https://github.com/wiluss/btvs-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Buffy the Vampire Slayer"
+  }
+}

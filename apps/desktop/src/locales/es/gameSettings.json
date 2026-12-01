@@ -262,6 +262,15 @@
       "turnedOn": "Se activó {{name}}.",
       "using": "Ahora se usa {{name}}."
     },
+    "packageDetails": {
+      "position": "Posición de carga",
+      "positionValue": "{{position}} de {{total}}",
+      "requires": "Requiere",
+      "source": "Origen",
+      "sourceLocal": "Añadido desde un archivo",
+      "sourceProvider": "Proyecto <project/> de <provider/>",
+      "summary": "Detalles de {{name}}"
+    },
     "recipe": {
       "allowCode": "Permito que los paquetes indicados a continuación ejecuten código de mods.",
       "checkAllProviders": "Buscar en el proveedor todos los mods que faltan",
@@ -421,6 +430,16 @@
       "chooseFileAgain": "Vuelve a elegir el archivo del mod. La selección guardada no indica el juego de origen.",
       "chooseSource": "Elige una fuente",
       "clearFilters": "Borrar filtros",
+      "columnMetric": {
+        "downloads": "Descargas",
+        "likes": "Me gusta",
+        "name": "Versión",
+        "newest": "Añadido",
+        "ratings": "Valoraciones",
+        "updated": "Actualizado"
+      },
+      "columnMod": "Mod",
+      "columnStatus": "Estado",
       "count_one": "{{count}} mod",
       "count_many": "{{count}} mods",
       "count_other": "{{count}} mods",
@@ -428,11 +447,17 @@
       "currentMods": "Mods actuales",
       "details": "Detalles",
       "disabledFilter": "Desactivados",
+      "discard": "Descartar",
+      "discardAll": "Descartar todo",
+      "discardConfirm_one": "¿Descartar {{count}} cambio pendiente? No se ha aplicado nada.",
+      "discardConfirm_many": "¿Descartar {{count}} cambios pendientes? No se ha aplicado nada.",
+      "discardConfirm_other": "¿Descartar {{count}} cambios pendientes? No se ha aplicado nada.",
       "discardOlder": "Descartar cambios anteriores",
       "done": "Listo",
       "draftLimit": "Una configuración admite hasta {{limit}} mods. Aplica o deshaz cambios para añadir más.",
       "draftSaveFailed": "Portcove no pudo guardar este borrador para más tarde. Aún puedes revisarlo aquí. Si cierras Portcove, podrías perder estos cambios.",
       "editOrder": "Editar orden",
+      "editOrderHint": "Usa Subir y Bajar en cada mod. El nuevo orden queda pendiente hasta que lo revises.",
       "emptySource": "{{provider}} no ofrece mods para este port.",
       "enabledFilter": "Activados",
       "filters": "Filtros",
@@ -441,6 +466,7 @@
       "installedCount_one": "Mods instalados {{count}}",
       "installedCount_many": "Mods instalados {{count}}",
       "installedCount_other": "Mods instalados {{count}}",
+      "keepChanges": "Conservar cambios",
       "metrics": {
         "downloads_one": "{{value}} descarga",
         "downloads_many": "{{value}} descargas",
@@ -494,6 +520,8 @@
       "search": "Buscar mods",
       "searchInstalled": "Buscar mods instalados",
       "setup": "Perfil",
+      "setupTools": "Herramientas de la configuración",
+      "showInstalled": "Ver en mods instalados",
       "sort": "Orden",
       "sorts": {
         "downloads": "Más descargados",

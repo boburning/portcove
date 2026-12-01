@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "qwarks-awakening-up-your-arsenal-hd",
+    "project_url": "https://github.com/undecuple/qwarks-awakening",
+    "name": "Ratchet & Clank: Up Your Arsenal HD (PS3) / Qwark's Awakening",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
+    "issue_number": 8867,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-and-clank-up-your-arsenal-hd",
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-up-your-arsenal-hd-playstation-3-bcus98282-collection-disc",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Up Your Arsenal HD (PlayStation 3, US, BCUS98282, Collection disc)"
+        }
+      ]
+    },
+    "original_game_title": "Ratchet & Clank: Up Your Arsenal HD",
+    "artwork": {
+      "game_id": 253148,
+      "cover_id": 311784,
+      "image_id": "co6oko",
+      "image_sha256": "6d77d7d72e4825875cd2c06c65bcfb51208f462cd14c5d53d1794254b15b984f",
+      "game_slug": "ratchet-and-clank-up-your-arsenal",
+      "match_kind": "underlying-game"
+    }
+  }
+}

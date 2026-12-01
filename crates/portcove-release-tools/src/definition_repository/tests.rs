@@ -1526,8 +1526,7 @@ fn legacy_safety_successor_cannot_add_a_repository_bound_listing() {
         portcove_listing_carrier::LEGACY_TARGET,
         &serde_json::to_vec(&next).unwrap(),
     )
-    .err()
-    .expect("plain legacy recovery must also reject repository-bound rows");
+    .expect_err("plain legacy recovery must also reject repository-bound rows");
     assert!(refusal.to_string().contains("repository-bound listing"));
 }
 
@@ -1894,7 +1893,7 @@ fn without_a_prior_compact_target_listing_admission_matches_main() {
         }
         for prior_legacy in [None, Some((&prior_floor, prior.as_slice()))] {
             let actual =
-                check_listings(&files, prior_legacy, None).map_err(|error| error.to_string());
+                check_listings(&files, prior_legacy, None, None).map_err(|error| error.to_string());
             let expected = main_check_listings(&files, prior_legacy);
             assert_eq!(
                 actual.is_ok(),
@@ -1935,6 +1934,7 @@ fn legacy_only_return_exceeds_both_floors_and_keeps_compact_withdrawals() {
             &proposal(bytes),
             Some((&legacy_floor, prior_legacy.as_slice())),
             Some(&compact_floor),
+            None,
         )
         .map_err(|error| error.to_string())
     };
@@ -1957,6 +1957,7 @@ fn legacy_only_return_exceeds_both_floors_and_keeps_compact_withdrawals() {
         &Files::new(),
         Some((&legacy_floor, prior_legacy.as_slice())),
         Some(&compact_floor),
+        None,
     )
     .unwrap_err()
     .to_string();
@@ -1968,6 +1969,7 @@ fn legacy_only_return_exceeds_both_floors_and_keeps_compact_withdrawals() {
         &proposal(legacy(8, &["gone", "other"])),
         Some((&returned_floor, returned.as_slice())),
         Some(&compact_floor),
+        None,
     )
     .unwrap_err()
     .to_string();
@@ -2429,4 +2431,269 @@ async fn compact_directory_successor_keeps_legacy_bytes_and_one_decompressed_flo
     assemble_definition_repository(&fixture.assembly("hold"))
         .await
         .unwrap();
+}
+
+/// Phase 2 (design 3.2, 3.7): while compact still serves released readers the
+/// manifest carries the higher, distinct revision and every compact
+/// withdrawal; its floor then rises, and a return to compact must exceed it
+/// and keep every manifest withdrawal.
+#[test]
+fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
+    use super::history_checkpoint::{ListingFloor, check_listings};
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use flate2::write::GzEncoder;
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    use std::io::Write as _;
+
+    let legacy = serde_json::to_vec(&json!({
+        "listing_delivery_schema":1,"revision":3,"withdrawn_ids":[],
+        "directory":{"format_version":11,"listings":[{"id":"kept"}]}
+    }))
+    .unwrap();
+    let compact = |revision: u64, withdrawn: &[&str]| {
+        let decoded = serde_json::to_vec(&json!({
+            "listing_delivery_schema":1,"revision":revision,"withdrawn_ids":withdrawn,
+            "directory":{"format_version":11,"listings":[{"id":"kept"}]}
+        }))
+        .unwrap();
+        let mut gzip = GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gzip.write_all(&decoded).unwrap();
+        serde_json::to_vec(&json!({
+            "carrier": portcove_listing_carrier::COMPACT_CARRIER,
+            "decoded_bytes": decoded.len(),
+            "decoded_sha256": sha(&decoded),
+            "gzip_base64": STANDARD.encode(gzip.finish().unwrap()),
+        }))
+        .unwrap()
+    };
+    let rows = [json!({"id":"kept","name":"Kept"})];
+    let manifest = |revision: u64, withdrawn: &[&str]| {
+        let withdrawn = withdrawn
+            .iter()
+            .map(|id| (*id).to_owned())
+            .collect::<Vec<_>>();
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: 15,
+                issued_at: 1,
+                withdrawn_ids: &withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let files = |compact_body: Option<Vec<u8>>, manifest_body: Option<Vec<u8>>| {
+        let mut files = Files::from([(
+            portcove_listing_carrier::LEGACY_TARGET.to_owned(),
+            legacy.clone(),
+        )]);
+        if let Some(body) = compact_body {
+            files.insert(portcove_listing_carrier::COMPACT_TARGET.to_owned(), body);
+        }
+        if let Some(body) = manifest_body {
+            files.insert(MANIFEST_TARGET.to_owned(), body);
+        }
+        files
+    };
+    let targets = |files: &Files| {
+        bundle::listing_targets(files)
+            .map(|targets| targets.manifest.map(|manifest| manifest.revision))
+            .map_err(|error| error.to_string())
+    };
+
+    // Coexistence: the manifest is above compact and keeps its withdrawals.
+    let both = targets(&files(
+        Some(compact(7, &["gone"])),
+        Some(manifest(9, &["gone"])),
+    ))
+    .unwrap();
+    assert_eq!(both, Some(9));
+    for (revision, withdrawn) in [(7, &["gone"][..]), (6, &["gone"][..]), (9, &[][..])] {
+        let failure = targets(&files(
+            Some(compact(7, &["gone"])),
+            Some(manifest(revision, withdrawn)),
+        ))
+        .unwrap_err();
+        assert!(
+            failure.contains("must exceed the compact revision"),
+            "{failure}"
+        );
+    }
+    let failure = targets(&files(None, Some(manifest(9, &["gone"])))).unwrap_err();
+    assert!(
+        failure.contains("requires its compact carrier"),
+        "{failure}"
+    );
+    // A non-canonical manifest is refused before any floor is compared.
+    let mut padded = manifest(9, &["gone"]);
+    padded.push(b' ');
+    assert!(targets(&files(Some(compact(7, &["gone"])), Some(padded))).is_err());
+
+    // Floors after a published manifest at revision 9.
+    let floor = |revision: u64, identity: &[u8], withdrawn: &[&str]| ListingFloor {
+        revision,
+        decoded_sha256: sha(identity),
+        withdrawn_ids: withdrawn.iter().map(|id| (*id).to_owned()).collect(),
+    };
+    let legacy_floor = floor(3, &legacy, &[]);
+    // The compact floor is the published compact's real decoded identity, so
+    // an unchanged compact can be told apart from a changed one.
+    let published_compact = compact(7, &["gone"]);
+    let compact_floor = ListingFloor {
+        revision: 7,
+        decoded_sha256: bundle::listing_revision(
+            portcove_listing_carrier::COMPACT_TARGET,
+            &published_compact,
+        )
+        .unwrap()
+        .decoded_sha256,
+        withdrawn_ids: ["gone".to_owned()].into(),
+    };
+    let published = manifest(9, &["gone", "later"]);
+    let manifest_floor = floor(9, &published, &["gone", "later"]);
+    let check = |files: Files| {
+        check_listings(
+            &files,
+            Some((&legacy_floor, legacy.as_slice())),
+            Some(&compact_floor),
+            Some(&manifest_floor),
+        )
+        .map_err(|error| error.to_string())
+    };
+    // The manifest rises over an unchanged compact; an exact retry of the
+    // published manifest is accepted.
+    check(files(
+        Some(published_compact.clone()),
+        Some(manifest(10, &["gone", "later"])),
+    ))
+    .unwrap();
+    check(files(
+        Some(published_compact.clone()),
+        Some(published.clone()),
+    ))
+    .unwrap();
+    // A changed compact takes a revision above every carrier (design 3.2),
+    // and the manifest stays above it.
+    check(files(
+        Some(compact(10, &["gone", "later"])),
+        Some(manifest(11, &["gone", "later"])),
+    ))
+    .unwrap();
+    for revision in [8, 9] {
+        let failure = check(files(
+            Some(compact(revision, &["gone"])),
+            Some(manifest(12, &["gone", "later"])),
+        ))
+        .unwrap_err();
+        assert!(
+            failure.contains("changed compact listing must exceed the manifest revision"),
+            "{failure}"
+        );
+    }
+    let failure = check(files(
+        Some(published_compact.clone()),
+        Some(manifest(9, &["gone", "later", "x"])),
+    ))
+    .unwrap_err();
+    assert!(
+        failure.contains("manifest revision rollback/equivocation"),
+        "{failure}"
+    );
+    let failure = check(files(
+        Some(published_compact.clone()),
+        Some(manifest(8, &["gone", "later"])),
+    ))
+    .unwrap_err();
+    assert!(failure.contains("rollback"), "{failure}");
+    // `--return-to-compact`: above the manifest revision, with its withdrawals.
+    check(files(Some(compact(10, &["gone", "later"])), None)).unwrap();
+    let failure = check(files(Some(compact(9, &["gone", "later"])), None)).unwrap_err();
+    assert!(
+        failure.contains("must exceed the manifest revision"),
+        "{failure}"
+    );
+    let failure = check(files(Some(compact(10, &["gone"])), None)).unwrap_err();
+    assert!(
+        failure.contains("removed an authenticated manifest withdrawal"),
+        "{failure}"
+    );
+    // Dropping both compact and the manifest is refused before the manifest
+    // rule: the retained legacy body does not exceed the compact revision.
+    let failure = check(files(None, None)).unwrap_err();
+    assert!(
+        failure.contains("legacy-only listing return must exceed the compact revision"),
+        "{failure}"
+    );
+}
+
+/// Design PR 6: the signer allows the manifest target only as Core inspected
+/// it: exact digest, revision and withdrawal count, beside compact.
+#[tokio::test]
+async fn signer_allows_a_manifest_only_as_core_inspected_it() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let fixture = Fixture::new().await;
+    replace_listing_directory(&fixture, 1);
+    select_compact(&fixture, 2, false, false);
+    let root = fixture.root().join("bundle");
+    let payload: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.join(portcove_listing_carrier::LEGACY_TARGET)).unwrap(),
+    )
+    .unwrap();
+    let withdrawn = payload["withdrawn_ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    let rows = [json!({"id": "manifest-row", "name": "Manifest row"})];
+    let bytes = encode_manifest(
+        &ManifestInput {
+            listing_revision: 3,
+            listing_format: 15,
+            issued_at: 1,
+            withdrawn_ids: &withdrawn,
+            listings: &rows,
+        },
+        None,
+    )
+    .unwrap()
+    .bytes;
+    let path = root.join(MANIFEST_TARGET);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, &bytes).unwrap();
+    let files = io::tree(&root, BUNDLE_FILES, BUNDLE_MAX).unwrap();
+    let mut report: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.root().join("inspection.json")).unwrap()).unwrap();
+    report["files"] = json!(bundle::identities(&files));
+    // Core's report without the manifest identity: the target is unreferenced.
+    assert!(bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).is_err());
+    report["listing_manifest"] = json!({
+        "target": MANIFEST_TARGET,
+        "revision": 3,
+        "sha256": sha(&bytes),
+        "object_count": portcove_listing_carrier::manifest::decode_manifest(&bytes)
+            .unwrap()
+            .aggregate
+            .objects,
+        "withdrawn_count": withdrawn.len(),
+    });
+    let (signed, _) = bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).unwrap();
+    assert!(signed.contains_key(MANIFEST_TARGET));
+    for (field, value) in [
+        ("sha256", json!("0".repeat(64))),
+        ("revision", json!(4)),
+        ("withdrawn_count", json!(withdrawn.len() + 1)),
+        ("object_count", json!(99)),
+        ("target", json!("policy/official/other.json")),
+    ] {
+        let mut changed = report.clone();
+        changed["listing_manifest"][field] = value;
+        assert!(
+            bundle::inspect(&root, &serde_json::to_vec(&changed).unwrap()).is_err(),
+            "{field}"
+        );
+    }
 }

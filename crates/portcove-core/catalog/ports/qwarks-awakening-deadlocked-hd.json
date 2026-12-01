@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "qwarks-awakening-deadlocked-hd",
+    "project_url": "https://github.com/undecuple/qwarks-awakening",
+    "name": "Ratchet: Deadlocked HD (PS3) / Qwark's Awakening",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
+    "issue_number": 8868,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-deadlocked-hd",
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-deadlocked-hd-playstation-3-npua80646-digital",
+          "system": "playstation-3",
+          "title": "Ratchet: Deadlocked HD (PlayStation 3, US, NPUA80646, digital)"
+        }
+      ]
+    },
+    "original_game_title": "Ratchet: Deadlocked HD",
+    "artwork": {
+      "game_id": 254579,
+      "cover_id": 311787,
+      "image_id": "co6okr",
+      "image_sha256": "963fdbef00c8662838625f36566a3e90f34c53b56cca96700efd23733ff67382",
+      "game_slug": "ratchet-deadlocked--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

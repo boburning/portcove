@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Need for Speed: Most Wanted"
+    "original_game_title": "Need for Speed: Most Wanted",
+    "artwork": {
+      "game_id": 243048,
+      "cover_id": 294243,
+      "image_id": "co6b1f",
+      "image_sha256": "25ed7f5aa7dacdb1853021d593dcc536d240f5e757ae2db568d60b33639ad23d",
+      "game_slug": "need-for-speed-most-wanted--4",
+      "match_kind": "underlying-game"
+    }
   }
 }

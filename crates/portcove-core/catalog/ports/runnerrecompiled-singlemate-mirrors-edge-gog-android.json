@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "runnerrecompiled-singlemate-mirrors-edge-gog-android",
+    "name": "Mirror's Edge (GOG PC) — RunnerRecompiled",
+    "original_game_title": "Mirror's Edge (GOG PC)",
+    "original_game": {
+      "format_version": 1,
+      "id": "mirrors-edge-xbox-360",
+      "evidence_urls": [
+        "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md#L13-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "mirrors-edge-windows-gog",
+          "title": "Mirror's Edge (Windows, GOG)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md#L13-L20",
+            "https://github.com/singlemate/RunnerRecompiled/releases/tag/builder-0.3.3"
+          ]
+        }
+      ]
+    },
+    "summary": "RunnerRecompiled builds a native Android player on a Windows PC using your own installed GOG copy of Mirror's Edge. Keep the generated app and game data private.",
+    "project_url": "https://github.com/singlemate/RunnerRecompiled",
+    "issue_number": 6637,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md",
+    "release_url": "https://github.com/singlemate/RunnerRecompiled/releases/tag/builder-0.3.3",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "The publisher supplies a Windows builder and an Android shell. Use the upstream guide to prepare the player from your own GOG copy. Portcove still needs to verify the exact builder, private output, and upgrade and save continuity.",
+        "tracking_issue": 6637,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "runnerrecompiled-singlemate-mirrors-edge-gog-android",
+    "origin": {
+      "project_url": "https://github.com/singlemate/RunnerRecompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1429987193"
+      }
+    },
+    "decisions": []
+  }
+}

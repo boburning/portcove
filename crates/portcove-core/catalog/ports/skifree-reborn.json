@@ -59,9 +59,23 @@
       "id": "skifree",
       "evidence_urls": [
         "https://github.com/sp00nznet/skifree/blob/v0.4.0/README.md#download",
-        "https://github.com/sp00nznet/skifree"
+        "https://github.com/sp00nznet/skifree",
+        "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
+        "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56",
+        "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L85-L90"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "skifree-windows",
+          "title": "SkiFree (Windows, 32-bit release)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L7-L7",
+            "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L49-L56",
+            "https://github.com/sp00nznet/skifree/blob/48797feacd67601df35c2f81c2acdb60064c8a2b/README.md#L85-L90"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

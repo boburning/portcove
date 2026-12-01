@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mario-party",
+    "origin": {
+      "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1426500143"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "jcoker85-marioparty123recomp-mp1",
+    "project_url": "https://github.com/jcoker85/MarioParty123Recomp",
+    "name": "Mario Party (N64) / MarioParty123Recomp (jcoker85)",
+    "summary": "Mario Party 1-3 (USA) recompiled for PC using n64recomp",
+    "issue_number": 9011,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-party",
+      "evidence_urls": ["https://github.com/jcoker85/MarioParty123Recomp"],
+      "source_editions": [
+        {
+          "id": "mario-party-nintendo-64",
+          "title": "Mario Party (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/jcoker85/MarioParty123Recomp/blob/30ce4c616be36d0d54a66d829a29123451e612a0/README.md#L3-L11"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mario Party"
+  }
+}

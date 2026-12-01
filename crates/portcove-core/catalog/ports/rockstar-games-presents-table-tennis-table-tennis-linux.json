@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rockstar Games Presents Table Tennis"
+    "original_game_title": "Rockstar Games Presents Table Tennis",
+    "artwork": {
+      "game_id": 2541,
+      "cover_id": 120986,
+      "image_id": "co2lcq",
+      "image_sha256": "512af1e90d933acea84e17303348cec279dac19e9bc51cfac0097e633d9d4fa5",
+      "game_slug": "rockstar-games-presents-table-tennis",
+      "match_kind": "underlying-game"
+    }
   }
 }

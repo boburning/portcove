@@ -10,9 +10,35 @@
     "original_game": {
       "format_version": 1,
       "id": "sonic-riders-zero-gravity",
-      "evidence_urls": ["https://github.com/KnivesDevilish/SR-ZGS"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/KnivesDevilish/SR-ZGS",
+        "https://github.com/KnivesDevilish/SR-ZGS/blob/d13556dae0a4a5f9b41f2446f6f3f093b9674111/README.md#L258-L271"
+      ],
+      "source_editions": [
+        {
+          "id": "sonic-riders-zero-gravity-wii",
+          "title": "Sonic Riders: Zero Gravity (Wii, NTSC-U RS9E8P)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/KnivesDevilish/SR-ZGS/blob/d13556dae0a4a5f9b41f2446f6f3f093b9674111/README.md#L258-L271"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Sonic Riders: Zero Gravity"
+    "original_game_title": "Sonic Riders: Zero Gravity",
+    "artwork": {
+      "game_id": 5168,
+      "cover_id": 93154,
+      "image_id": "co1zvm",
+      "image_sha256": "d48cb1e35838d26f8bdbb6a48e6a4042f19c08fb5f1984466956ab774687d20f",
+      "game_slug": "sonic-riders-zero-gravity",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["dolphin-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/KnivesDevilish/SR-Source/blob/ae2f4b5af73490141cbc7cc5a69a2fe54e0ef917/README.md#L717"
+    ]
   }
 }

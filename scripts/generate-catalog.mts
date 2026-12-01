@@ -1,4 +1,5 @@
 import { coverBackedMediaMatches } from "./shared-cover-projection.mts";
+import { scheduledGameMediaDueLimit } from "./scheduled-game-media-bound.mts";
 import {
   requireOriginalGameDecision,
   checkOriginalGameConsistency,
@@ -21,7 +22,6 @@ import {
   reviewCompatibilityFixture,
   serializeCurrentCatalog,
   readCatalogSource,
-  catalogSourceNames,
 } from "./catalog-authoring.mts";
 import type { CurrentCatalog, NamedRecord } from "./catalog-authoring.mts";
 import { createHash } from "node:crypto";
@@ -59,6 +59,7 @@ import {
 } from "./shared-original-media.mts";
 import { previewReviewedOriginalMedia } from "./reviewed-original-media.mts";
 import { isDeepStrictEqual } from "node:util";
+import { generatedCatalogOutputs } from "./catalog-generated-outputs.mts";
 
 interface Difference {
   path: string;
@@ -68,27 +69,20 @@ interface Difference {
 type ProposalChecks = Record<"accepted" | "input" | "output", ProposalReceipt>;
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const catalogRoot = join(root, "crates", "portcove-core", "catalog");
-const outputPath = join(catalogRoot, "catalog.json");
-const listingsPath = join(catalogRoot, catalogSourceNames.listings);
-const managedSetupReviewPath = join(
-  root,
-  "apps",
-  "desktop",
-  "src",
-  "managed-setup-review.generated.json",
-);
-const enrollmentPath = join(catalogRoot, "route-enrollment.generated.json");
-const generatedRegistrationPath = join(catalogRoot, catalogSourceNames.generatedRegistration);
+const output = (name: keyof typeof generatedCatalogOutputs) =>
+  join(root, ...generatedCatalogOutputs[name].split("/"));
+const outputPath = output("catalog");
+const listingsPath = output("listings");
+const managedSetupReviewPath = output("managedSetupReview");
+const enrollmentPath = output("routeEnrollment");
+const generatedRegistrationPath = output("generatedRegistration");
 const routeTestRoot = join(root, "crates", "portcove-core", "src", "testdata");
 const routeTestPaths = {
-  prepared: join(routeTestRoot, "prepared-route-tests.generated.rs"),
-  managed: join(routeTestRoot, "managed-route-tests.generated.rs"),
-  retained: join(routeTestRoot, "retained-prepared-tests.generated.rs"),
+  prepared: output("preparedRouteTests"),
+  managed: output("managedRouteTests"),
+  retained: output("retainedPreparedTests"),
 };
-const acceptedRouteExpectationsPath = join(
-  routeTestRoot,
-  "accepted-route-expectations.generated.json",
-);
+const acceptedRouteExpectationsPath = output("acceptedRouteExpectations");
 const historicalPath = join(catalogRoot, "catalog-schema2-migration-fixture.json");
 
 function readJson(path: string): unknown {
@@ -878,7 +872,7 @@ async function prepareArtworkProposalRun(
       "Game media worksets require selected catalog identities and matching refresh ids.",
     );
   const scheduledCoverTools =
-    mediaDue && mediaPlan && mediaDue.limit <= 48
+    mediaDue && mediaPlan && mediaDue.limit <= scheduledGameMediaDueLimit
       ? await import("./listing-scheduled-cover.mts")
       : undefined;
   const coverBudget =
@@ -1080,7 +1074,7 @@ async function prepareArtworkProposalRun(
   });
   if (listingProposal && listingCheck)
     writeFileSync(join(outputRoot, "listing-media-proposal.json"), listingProposal, { flag: "wx" });
-  if (mediaDue && mediaPlan && gameMedia && mediaDue.limit <= 48) {
+  if (mediaDue && mediaPlan && gameMedia && mediaDue.limit <= scheduledGameMediaDueLimit) {
     const { scheduledGameMediaFile, scheduledGameMediaProposal } =
       await import("./listing-scheduled-game-media.mts");
     const data = scheduledGameMediaProposal(gameMedia, mediaPlan.selected);

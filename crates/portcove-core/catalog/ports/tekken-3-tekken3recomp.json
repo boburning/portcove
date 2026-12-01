@@ -17,11 +17,25 @@
       "image_sha256": "fc798e151ef18b8f60df2a6328c7e4635d301229a034f5e50d6164647a08c8f4",
       "game_slug": "tekken-3--1",
       "match_kind": "underlying-game"
-    }
-  },
-  "original_game_review": {
-    "disposition": "unresolved",
-    "reason": "Retained listing has generic Explore text with no setup/source facts; authenticated primary HEAD read returned HTTP404. Recover attributable upstream original-game target evidence before assigning a canonical ID.",
-    "evidence_urls": ["https://github.com/fabioap-cpu/Tekken3Recomp"]
+    },
+    "original_game": {
+      "format_version": 1,
+      "id": "tekken-3",
+      "evidence_urls": [
+        "https://github.com/szczuru/Tekken3Recomp/blob/3cafe2ea7f034d23222b551ce0aa196f7ec4243d/README.md",
+        "https://github.com/szczuru/Tekken3Recomp/commit/3cafe2ea7f034d23222b551ce0aa196f7ec4243d"
+      ],
+      "source_editions": [
+        {
+          "id": "tekken-3-playstation-usa",
+          "title": "Tekken 3 (PlayStation USA)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/szczuru/Tekken3Recomp/blob/3cafe2ea7f034d23222b551ce0aa196f7ec4243d/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tekken 3"
   }
 }

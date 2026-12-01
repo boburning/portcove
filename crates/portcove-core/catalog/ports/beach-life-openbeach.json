@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/h4570/openbeach"],
       "source_editions": []
     },
-    "original_game_title": "Beach Life"
+    "original_game_title": "Beach Life",
+    "artwork": {
+      "game_id": 11822,
+      "cover_id": 133689,
+      "image_id": "co2v5l",
+      "image_sha256": "27e1e3efd26951dc44fe496b9ebe88f9b0d266f2ecb77208074ced5bd1ff1210",
+      "game_slug": "beach-life",
+      "match_kind": "underlying-game"
+    }
   }
 }

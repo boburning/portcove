@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rangerxt-army-men-sarges-heroes-64-recompiled",
+    "project_url": "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled",
+    "name": "Army Men: Sarge's Heroes (N64) / Army-Men-Sarges-Heroes-64-Recompiled (RangerXT)",
+    "summary": "Army Men: Sarge's Heroes 64 Recompiled — an unofficial N64Recomp-based PC port. Requires a user-supplied North American N64 ROM.",
+    "issue_number": 9016,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "army-men-sarges-heroes",
+      "evidence_urls": [
+        "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled",
+        "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled/blob/c7e54a48f74f22602e12ca9e81809fb41e04ccd4/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "army-men-sarges-heroes-nintendo-64-north-america",
+          "title": "Army Men: Sarge's Heroes (Nintendo 64 North America)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/RangerXT/Army-Men-Sarges-Heroes-64-Recompiled/blob/c7e54a48f74f22602e12ca9e81809fb41e04ccd4/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Army Men: Sarge's Heroes",
+    "artwork": {
+      "game_id": 3440,
+      "cover_id": 126301,
+      "image_id": "co2pgd",
+      "image_sha256": "1b15148e4d10078a5446a3706d3d86a30638c7d9e19e127c99a53bdad5b21ecc",
+      "game_slug": "army-men-sarge-s-heroes",
+      "match_kind": "underlying-game"
+    }
+  }
+}

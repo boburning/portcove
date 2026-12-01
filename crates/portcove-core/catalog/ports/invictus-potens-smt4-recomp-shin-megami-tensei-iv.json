@@ -11,8 +11,31 @@
       "format_version": 1,
       "id": "shin-megami-tensei-iv",
       "evidence_urls": ["https://github.com/Invictus-potens/smt4-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "shin-megami-tensei-iv-nintendo-3ds-usa-00040000000e5c00",
+          "title": "Shin Megami Tensei IV (Nintendo 3DS, USA, 00040000000E5C00)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Shin Megami Tensei IV"
+    "original_game_title": "Shin Megami Tensei IV",
+    "artwork": {
+      "game_id": 6886,
+      "cover_id": 76542,
+      "image_id": "co1n26",
+      "image_sha256": "385f785c8bf667054b97d394070cd7eac922da2b5e2d6ff76f8b92e275a4ff2e",
+      "game_slug": "shin-megami-tensei-iv",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["citra-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/Invictus-potens/smt4-recomp/blob/88bb44669d88f2225cb0955301e33acd90fadd39/README.md#L205"
+    ]
   }
 }

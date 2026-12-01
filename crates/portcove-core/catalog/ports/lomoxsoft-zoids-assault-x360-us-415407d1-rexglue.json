@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Zoids Assault"
+    "original_game_title": "Zoids Assault",
+    "artwork": {
+      "game_id": 47418,
+      "cover_id": 276749,
+      "image_id": "co5xjh",
+      "image_sha256": "102d0d75bd204afaed419a2b50d43e8fade12d131639801ee5755fa5de7c64fe",
+      "game_slug": "zoids-assault",
+      "match_kind": "underlying-game"
+    }
   }
 }

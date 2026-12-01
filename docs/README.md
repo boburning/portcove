@@ -14,6 +14,7 @@ record. Find current work in GitHub issues and the Roadmap Project.
 | Check files, manage updates or recover retained work               | [Player task guide](../README.md#manage-check-update-and-recover) and [CLI tasks](CLI.md#task-guides)               |
 | Upgrade Portcove or recover an application update                  | [Upgrade procedure](UPGRADING.md) and [observed update/recovery journey](media/application-update/README.md)        |
 | Understand a term or a verification claim                          | [Glossary](../GLOSSARY.md) and [content-design rules](CONTENT-DESIGN.md)                                            |
+| Know what Portcove sends online and what stays on your device      | [Privacy](PRIVACY.md)                                                                                               |
 
 Discover and `portcove catalog listings` show the full catalog of projects.
 For definitions that describe how Portcove manages a port, use `catalog list`,
@@ -73,6 +74,7 @@ Project item until implemented; dated outcomes remain historical evidence.
 | Repository rules or hosted settings                                                | [Repository settings](REPOSITORY-SETTINGS.md)                                                                                                                                                                     |
 | Limits, their class, effect and planned disposition                                | [Restriction register](RESTRICTION-REGISTER.md)                                                                                                                                                                   |
 | Security reports or vulnerability boundaries                                       | [Security policy](../SECURITY.md)                                                                                                                                                                                 |
+| Outbound network requests, their data and the checks that keep them classified     | [Outbound requests](NETWORK-REQUESTS.md) and [privacy](PRIVACY.md)                                                                                                                                                |
 | Product targets and release-stage vocabulary                                       | [Product roadmap and release stages](ROADMAP.md)                                                                                                                                                                  |
 | Domain terminology, content wording or a naming migration                          | [Glossary](../GLOSSARY.md), [content design](CONTENT-DESIGN.md), [domain guidance](agents/domain.md) and [source observation/registration decision](adr/0005-distinguish-source-observations-and-registration.md) |
 
@@ -127,6 +129,8 @@ would change and stays proposed until its own pull requests land.
 - [Supported capability contracts as the unit of integration](design/INTEGRATION-CONTRACTS.md)
 - [Scaling signed catalog distribution](design/CATALOG-DISTRIBUTION-SCALING.md)
 - [Automatic managed acquisition from upstream releases](design/AUTOMATIC-MANAGED-ACQUISITION.md)
+- [Vendor-hosted runtime installation and release-shipped setup manifests](design/VENDOR-RUNTIMES-AND-SETUP-MANIFESTS.md)
+- [New releases on a held upstream line](design/RELEASE-CLASS-HOLDS.md)
 
 ## Historical evidence
 

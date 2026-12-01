@@ -58,6 +58,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 7299,
+      "cover_id": 100653,
+      "image_id": "co25nx",
+      "image_sha256": "2b634bf5a1b84bcdd3bb4d10e9063a3187291781f36f49dc763b81266a9158fc",
+      "game_slug": "disgaea-d2-a-brighter-darkness",
+      "match_kind": "underlying-game"
     }
   }
 }

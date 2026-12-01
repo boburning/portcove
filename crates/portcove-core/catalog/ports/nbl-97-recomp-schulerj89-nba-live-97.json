@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "nba-live-97",
       "evidence_urls": ["https://github.com/schulerj89/nbl-97-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nba-live-97-ps1-usa-slus-00267",
+          "title": "NBA Live 97 (PlayStation USA, SLUS-00267)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/schulerj89/nbl-97-recomp/blob/dde01b943e4bea3263b2571d4e846317fc68e1d5/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

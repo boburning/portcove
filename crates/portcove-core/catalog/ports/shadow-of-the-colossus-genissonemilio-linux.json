@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Shadow of the Colossus"
+    "original_game_title": "Shadow of the Colossus",
+    "artwork": {
+      "game_id": 2207,
+      "cover_id": 79055,
+      "image_id": "co1ozz",
+      "image_sha256": "9c625bb9076a364924df706cf9e5cb0bf4fc962cf9241191ae16ca0ce94b68cf",
+      "game_slug": "shadow-of-the-colossus",
+      "match_kind": "underlying-game"
+    }
   }
 }

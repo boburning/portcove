@@ -88,7 +88,7 @@ void test("Linux desktop prerequisite installation is shared, bounded, and retry
   invocation(nativeInstall, ["--prefer-archive-mirror", "--install-timeout-seconds=600"]);
   const docsInstall = installedBy("rust_docs");
   assert.equal(docsInstall["timeout-minutes"], 30);
-  invocation(docsInstall, ["--prefer-archive-mirror", "--install-timeout-seconds=600"]);
+  invocation(docsInstall, ["--install-timeout-seconds=600"]);
   assert.equal(
     installerSteps(deepQuality).filter(
       (step) => prerequisiteInvocation(step.run).length === 0 && step["timeout-minutes"] === 15,

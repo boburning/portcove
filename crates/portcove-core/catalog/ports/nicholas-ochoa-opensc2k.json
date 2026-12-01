@@ -66,7 +66,16 @@
         "https://github.com/OpenSC2K/OpenSC2K/blob/main/docs/install.md",
         "https://github.com/OpenSC2K/OpenSC2K"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/OpenSC2K/OpenSC2K/blob/e99ef12fc245549fe37766ee7269e6a621a26581/docs/install.md"
+          ],
+          "id": "simcity-2000-special-edition-windows-95-1996",
+          "title": "SimCity 2000 Special Edition (Windows 95, 1996)",
+          "system": "windows"
+        }
+      ]
     }
   },
   "upstream_lineage": {

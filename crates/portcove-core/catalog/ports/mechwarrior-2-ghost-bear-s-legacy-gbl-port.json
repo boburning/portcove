@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/BatMahn/GBL-Port"],
       "source_editions": []
     },
-    "original_game_title": "MechWarrior 2: Ghost Bear's Legacy"
+    "original_game_title": "MechWarrior 2: Ghost Bear's Legacy",
+    "artwork": {
+      "game_id": 19189,
+      "cover_id": 161238,
+      "image_id": "co3geu",
+      "image_sha256": "ccff29f724f1977abd643aa3de3c326062f92613979e4f7eab4ecd40c8309907",
+      "game_slug": "mechwarrior-2-ghost-bears-legacy",
+      "match_kind": "underlying-game"
+    }
   }
 }

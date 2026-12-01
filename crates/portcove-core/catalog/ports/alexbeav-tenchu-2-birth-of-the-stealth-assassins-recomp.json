@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Tenchu 2: Birth of the Stealth Assassins"
+    "original_game_title": "Tenchu 2: Birth of the Stealth Assassins",
+    "artwork": {
+      "game_id": 4114,
+      "cover_id": 112867,
+      "image_id": "co2f37",
+      "image_sha256": "1bd0ee2f981053a2413413584ca19ea8e4fb9056caeb5384a8b5a44eaefeb134",
+      "game_slug": "tenchu-2-birth-of-the-stealth-assassins",
+      "match_kind": "underlying-game"
+    }
   }
 }

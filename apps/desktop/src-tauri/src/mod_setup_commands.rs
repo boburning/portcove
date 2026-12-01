@@ -792,6 +792,10 @@ pub(crate) async fn get_provider_project(
 
 /// Reviews one provider file for a setup: downloads it privately and inspects
 /// it, changing nothing but private staging.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "keep the flat Desktop IPC fields"
+)]
 #[tauri::command]
 pub(crate) async fn plan_provider_install(
     state: tauri::State<'_, DesktopState>,
@@ -908,6 +912,10 @@ pub(crate) async fn preview_mod_setup_draft(
     .await
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "keep the flat Desktop IPC fields"
+)]
 #[tauri::command]
 pub(crate) async fn apply_mod_setup_draft(
     state: tauri::State<'_, DesktopState>,

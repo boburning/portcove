@@ -306,7 +306,7 @@ impl DefinitionCatalogProjection {
             // A single-port projection supplies only its admitted contract.
             // Keep the baseline's catalog and unrelated source graph.
             let mut supplied = self.catalog.authoritative_document();
-            let port = supplied
+            let mut port = supplied
                 .ports
                 .pop()
                 .ok_or_else(|| PortcoveError::state("projected port is missing"))?;
@@ -329,6 +329,10 @@ impl DefinitionCatalogProjection {
                 .iter_mut()
                 .find(|previous| previous.id == selected)
             {
+                if legacy_layout_correction {
+                    // The legacy contract predates current display artwork.
+                    carry_display_artwork(&mut port, previous);
+                }
                 *previous = port;
                 sources
                     .contracts
@@ -404,11 +408,28 @@ impl DefinitionCatalogProjection {
         }
         let mut previous = previous.clone();
         previous.reviewed_package_layouts = next.reviewed_package_layouts.clone();
+        // Display-only artwork is not part of the legacy contract's authority.
+        carry_display_artwork(&mut previous, next);
         Ok(serde_json::to_value(next)? == serde_json::to_value(previous)?)
     }
 
     pub(crate) fn snapshot(&self) -> &DefinitionSnapshot {
         &self.snapshot
+    }
+}
+
+/// Copies only display artwork, which grants no installation, source or
+/// execution authority, from `source` onto `target`.
+fn carry_display_artwork(target: &mut crate::PortDefinition, source: &crate::PortDefinition) {
+    if let (Some(target), Some(source)) =
+        (target.presentation.as_mut(), source.presentation.as_ref())
+    {
+        target.artwork.clone_from(&source.artwork);
+        target.companion_cover.clone_from(&source.companion_cover);
+        target
+            .collection_covers
+            .clone_from(&source.collection_covers);
+        target.media.clone_from(&source.media);
     }
 }
 

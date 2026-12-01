@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "ancient-conquest",
-      "evidence_urls": ["https://github.com/fmestevez/openconquest"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/fmestevez/openconquest",
+        "https://github.com/fmestevez/openconquest/blob/4d2d1f5ba2a08cf546819b45362c5c0b12b4cfbc/README.md#L1-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "ancient-conquest-pc-1999",
+          "title": "Ancient Conquest: Quest for the Golden Fleece (PC, 1999)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/fmestevez/openconquest/blob/4d2d1f5ba2a08cf546819b45362c5c0b12b4cfbc/README.md#L1-L8"
+          ]
+        }
+      ]
     },
     "original_game_title": "Ancient Conquest"
   }

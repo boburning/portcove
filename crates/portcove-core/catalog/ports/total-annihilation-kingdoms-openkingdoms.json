@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/OpenKingdoms/OpenKingdoms"],
       "source_editions": []
     },
-    "original_game_title": "Total Annihilation: Kingdoms"
+    "original_game_title": "Total Annihilation: Kingdoms",
+    "artwork": {
+      "game_id": 11614,
+      "cover_id": 347146,
+      "image_id": "co7fuy",
+      "image_sha256": "26cf5b98559874721d49580fe1991bf11e560c7fcbea360019fdca0f9f231328",
+      "game_slug": "total-annihilation-kingdoms",
+      "match_kind": "underlying-game"
+    }
   }
 }

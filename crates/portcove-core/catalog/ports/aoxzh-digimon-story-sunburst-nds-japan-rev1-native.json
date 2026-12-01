@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "aoxzh-digimon-story-sunburst-nds-japan-rev1-native",
+    "project_url": "https://github.com/aoxzh/digimon-story-sunburst-recomp",
+    "name": "Digimon Story: Sunburst (DS Japan Rev 1) / aoxzh native recomp",
+    "summary": "Sources-only Windows x64 static recompilation of Digimon Story: Sunburst (NDS) - bring your own ROM, builds on first start",
+    "issue_number": 6775,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "digimon-story-sunburst",
+      "evidence_urls": [
+        "https://github.com/aoxzh/digimon-story-sunburst-recomp",
+        "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
+      ],
+      "source_editions": [
+        {
+          "id": "digimon-story-sunburst-nintendo-ds-japan-rev1",
+          "title": "Digimon Story: Sunburst (Nintendo DS Japan, Rev 1)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/aoxzh/digimon-story-sunburst-recomp/blob/802a2813c292fd1069ce0c00cfe99fd6b48050c9/README.md#L51-L63"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Digimon Story: Sunburst"
+  }
+}

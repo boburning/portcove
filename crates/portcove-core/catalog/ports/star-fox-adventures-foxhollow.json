@@ -54,7 +54,48 @@
         "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/README.md",
         "https://github.com/JackPriceBurns/foxhollow"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "star-fox-adventures-gamecube-gsae01-rev-0",
+          "title": "Star Fox Adventures (GameCube USA, GSAE01, disc 0, revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+          ]
+        },
+        {
+          "id": "star-fox-adventures-gamecube-gsae01-rev-1",
+          "title": "Star Fox Adventures (GameCube USA, GSAE01, disc 0, revision 1)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+          ]
+        },
+        {
+          "id": "star-fox-adventures-gamecube-gsaj01-rev-0",
+          "title": "Star Fox Adventures (GameCube Japan, GSAJ01, disc 0, revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+          ]
+        },
+        {
+          "id": "star-fox-adventures-gamecube-gsap01-rev-0",
+          "title": "Star Fox Adventures (GameCube Europe, GSAP01, disc 0, revision 0)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+          ]
+        },
+        {
+          "id": "star-fox-adventures-gamecube-gsap01-rev-1",
+          "title": "Star Fox Adventures (GameCube Europe, GSAP01, disc 0, revision 1)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/JackPriceBurns/foxhollow/blob/0f054e6c1f2d63af06897677ebdc9f1936b61c75/src/main.c"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

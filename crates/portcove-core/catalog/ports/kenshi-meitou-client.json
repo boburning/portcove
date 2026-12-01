@@ -51,6 +51,21 @@
         "https://github.com/VlcekM/MeitouClient/blob/v0.22.2-nightly.20261118/README.md#download-and-requirements"
       ],
       "source_editions": []
+    },
+    "artwork": {
+      "game_id": 30225,
+      "cover_id": 587634,
+      "image_id": "coclf6",
+      "image_sha256": "44880edbf16e7df5463e88c2f118d2153f81e528dafadefc42b5cd317e3f3747",
+      "game_slug": "kenshi",
+      "match_kind": "underlying-game"
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["kenshi"],
+    "evidence_urls": [
+      "https://github.com/VlcekM/MeitouClient/blob/908089a51282350698631d29767c67715a02db2c/README.md#L15",
+      "https://github.com/VlcekM/MeitouClient/blob/908089a51282350698631d29767c67715a02db2c/README.md#L17"
+    ]
   }
 }

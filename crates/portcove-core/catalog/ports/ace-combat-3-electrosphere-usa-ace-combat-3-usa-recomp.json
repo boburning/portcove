@@ -69,15 +69,43 @@
       ],
       "source_editions": [
         {
-          "id": "ace-combat-3-electrosphere-playstation",
-          "title": "Ace Combat 3: Electrosphere (PlayStation)",
+          "id": "ace-combat-3-electrosphere-ps1-usa-slus-00972",
+          "title": "Ace Combat 3: Electrosphere (PlayStation USA, SLUS-00972)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/ace-combat-3-electrosphere-usa-recomp/blob/6969f481fb52dd581c01efa331a434f0a902a685/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-1345952-dacf62b6b21f4f300089a4bc0078a8818052f80afb804e51eab7d6705bb7f1d4",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-3-electrosphere",
+          "source_edition_id": "ace-combat-3-electrosphere-ps1-usa-slus-00972"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scsujk.png",
+        "sha256": "87196bcf32b07529b37991ecb7d562b212868f4e0a759964ff8605a2c4242bd5",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-3-electrosphere--1",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 306600,
+          "record_id": 1345952,
+          "kind": "screenshot",
+          "image_id": "scsujk",
+          "game_slug": "ace-combat-3-electrosphere--1",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "psx_managed_windows_v1": "split-mods",

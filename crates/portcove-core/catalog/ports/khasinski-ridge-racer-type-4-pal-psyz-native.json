@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "R4: Ridge Racer Type 4"
+    "original_game_title": "R4: Ridge Racer Type 4",
+    "artwork": {
+      "game_id": 18699,
+      "cover_id": 382078,
+      "image_id": "co86ta",
+      "image_sha256": "f910bb7fab7ac1e9c56480d7376bcf3e18613d98736808ffedff72d9bf52aac1",
+      "game_slug": "r4-ridge-racer-type-4--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

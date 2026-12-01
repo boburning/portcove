@@ -7,8 +7,8 @@
 // are verified from the listing-floor ledger that `portcove-release-tools`
 // derives from the bodies before any of them can be pruned.
 //
-// Retention is OFF by default (`all`): nothing here changes a publication
-// until the lead activates `ledger` and then `window` in a reviewed change.
+// `all` changes nothing and `ledger` serves the verified ledger without
+// pruning. The publisher runs `window`, activated by the lead in a reviewed change.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -17,6 +17,7 @@ import { parseArgs } from "node:util";
 import {
   compactListingDeliveryTarget,
   listingDeliveryTarget,
+  listingManifestTarget,
 } from "./listing-directory-carrier.mts";
 import { isRecord } from "./runtime-values.mts";
 import { type PublicationPin, readPublicationPins } from "./catalog-publication-pins.mts";
@@ -30,7 +31,13 @@ export const listingFloorLedgerMaximumBytes = 8 * 1024 ** 2;
 export const retainedRepositoryBound = 768 * 1024 ** 2;
 export const pagesTreeBound = 900_000_000;
 
-const listingTargets = [listingDeliveryTarget, compactListingDeliveryTarget] as const;
+/** Every listing carrier whose bodies the window prunes and the ledger
+ * describes, the chunked manifest included (its objects are retained apart). */
+const listingTargets = [
+  listingDeliveryTarget,
+  compactListingDeliveryTarget,
+  listingManifestTarget,
+] as const;
 const hex = /^[0-9a-f]{64}$/u;
 const sha256 = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 

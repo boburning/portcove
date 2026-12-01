@@ -650,6 +650,39 @@ fn official_catalog_automatic_updates_default_on_and_persist_an_explicit_off() {
 }
 
 #[test]
+fn automatic_installed_update_checks_default_on_and_stay_independent() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("preferences.json");
+    let store = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(store.automatic_installed_update_checks().unwrap());
+    assert!(!path.exists());
+
+    store.set_automatic_installed_update_checks(false).unwrap();
+    let restarted = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(!restarted.automatic_installed_update_checks().unwrap());
+    // The catalog choice is separate: turning game checks off leaves it on.
+    assert!(restarted.official_catalog_automatic_updates().unwrap());
+
+    restarted
+        .set_automatic_installed_update_checks(true)
+        .unwrap();
+    assert!(restarted.automatic_installed_update_checks().unwrap());
+    assert!(
+        !fs::read_to_string(&path)
+            .unwrap()
+            .contains("automatic_installed_update_checks")
+    );
+
+    fs::write(
+        &path,
+        br#"{"format_version":1,"library_root":null,"automatic_installed_update_checks":1}"#,
+    )
+    .unwrap();
+    assert!(restarted.automatic_installed_update_checks().is_err());
+    assert!(restarted.official_catalog_automatic_updates().unwrap());
+}
+
+#[test]
 fn reviewed_startup_choice_never_expands_to_a_full_reset() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("preferences.json");
@@ -703,4 +736,28 @@ fn reviewed_saved_choice_refuses_to_overwrite_a_concurrent_selection() {
         crate::ErrorCode::Conflict
     );
     assert_eq!(fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn artwork_downloads_default_on_and_persist_an_explicit_off() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("preferences.json");
+    let store = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(store.artwork_downloads().unwrap());
+    store.set_artwork_downloads(false).unwrap();
+    let restarted = HostPreferenceStore::new(path.clone()).unwrap();
+    assert!(!restarted.artwork_downloads().unwrap());
+    restarted.set_artwork_downloads(true).unwrap();
+    assert!(restarted.artwork_downloads().unwrap());
+    assert!(
+        !fs::read_to_string(&path)
+            .unwrap()
+            .contains("artwork_downloads")
+    );
+    fs::write(
+        &path,
+        br#"{"format_version":1,"library_root":null,"artwork_downloads":"sometimes"}"#,
+    )
+    .unwrap();
+    assert!(restarted.artwork_downloads().is_err());
 }

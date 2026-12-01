@@ -11,10 +11,30 @@
       "format_version": 1,
       "id": "super-street-fighter-ii",
       "evidence_urls": [
-        "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp"
+        "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp",
+        "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp/blob/e9b9cccaceb714e8d2c2f43e791e372c762429b5/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-street-fighter-ii-cps2-ssf2",
+          "title": "Super Street Fighter II (CPS-2, World 931005, ssf2)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/README.md#L31",
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2/README.md",
+            "https://github.com/omegakatana92/Super-Street-Fighter-II-The-New-Challengers-Recomp/blob/e9b9cccaceb714e8d2c2f43e791e372c762429b5/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Super Street Fighter II: The New Challengers"
+    "original_game_title": "Super Street Fighter II: The New Challengers",
+    "artwork": {
+      "game_id": 12860,
+      "cover_id": 324698,
+      "image_id": "co6yje",
+      "image_sha256": "a748221fc4c4aa8604c97341e8a7d6719f2f01cc2c8f224e3b6342c2df906bcc",
+      "game_slug": "super-street-fighter-ii-the-new-challengers",
+      "match_kind": "underlying-game"
+    }
   }
 }

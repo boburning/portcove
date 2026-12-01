@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Resistance 3"
+    "original_game_title": "Resistance 3",
+    "artwork": {
+      "game_id": 3206,
+      "cover_id": 107710,
+      "image_id": "co2b3y",
+      "image_sha256": "8d45bd674929075792d28d23a93e9bde2c1c097b760f83ed00ad76580de178db",
+      "game_slug": "resistance-3",
+      "match_kind": "underlying-game"
+    }
   }
 }

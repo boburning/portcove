@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wootbeer-warecomp",
+    "project_url": "https://github.com/wootbeer/warecomp",
+    "name": "Worms Armageddon (N64) / warecomp (wootbeer)",
+    "summary": "Worms Armageddon N64 Recomp",
+    "issue_number": 9023,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "worms-armageddon",
+      "evidence_urls": ["https://github.com/wootbeer/warecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Worms Armageddon",
+    "artwork": {
+      "game_id": 948,
+      "cover_id": 82380,
+      "image_id": "co1rkc",
+      "image_sha256": "236c1aea9b74fc8b2c06db45eb883d51eb1a7b22ba400cee64bec9c764eeeef1",
+      "game_slug": "worms-armageddon",
+      "match_kind": "underlying-game"
+    }
+  }
+}

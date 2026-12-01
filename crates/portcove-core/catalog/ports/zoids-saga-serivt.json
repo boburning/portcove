@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Zoids Saga"
+    "original_game_title": "Zoids Saga",
+    "artwork": {
+      "game_id": 49460,
+      "cover_id": 290679,
+      "image_id": "co68af",
+      "image_sha256": "57658cf7248fb44d76a3a010e45873eca0b0454bc70893a0af74d9cb1c3b255f",
+      "game_slug": "zoids-saga",
+      "match_kind": "underlying-game"
+    }
   }
 }

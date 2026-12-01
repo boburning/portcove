@@ -758,7 +758,15 @@ function captureBackupFocusCleanup(evidenceName = cleanupName) {
         ? `-${driver.pid}`
         : "";
   const original = path.join(output, `${evidenceName}-final-processes${suffix}.json`);
-  const captured = observeNativeSession("SnapshotDriverTree", original);
+  // The hosted presentation run retained a completed snapshot but timed out
+  // waiting for the helper to return it. Keep the identity check and give that
+  // read the same bounded allowance as the extended native snapshot.
+  const captured = observeNativeSession(
+    "SnapshotDriverTree",
+    original,
+    undefined,
+    selection.profile === "presentation" ? 30_000 : undefined,
+  );
   artifacts.push(original);
   assert.deepEqual(
     captured.driver,
@@ -897,6 +905,10 @@ async function verifySettingsRows() {
               return {
                 viewportWidth: window.innerWidth,
                 groups: { [group]: { content: rect(content), rows: children.map(rect) } },
+                integrationHeadings:
+                  group === "integrations"
+                    ? children.map((row) => row.querySelector("h2")?.textContent?.trim())
+                    : [],
                 bundlePathFits:
                   group !== "advanced" ||
                   (() => {
@@ -996,6 +1008,7 @@ interface SettingsRect {
 interface SettingsRows {
   viewportWidth: number;
   groups: Record<string, { content: SettingsRect; rows: SettingsRect[] }>;
+  integrationHeadings: (string | undefined)[];
   bundlePathFits: boolean;
   updatePreferencesFit: boolean;
 }
@@ -1005,12 +1018,20 @@ function assertSettingsRowGeometry(rows: SettingsRows, size: { width: number; he
     "library-storage": 4,
     "game-files": 4,
     updates: 3,
-    integrations: 3,
+    integrations: 4,
     controls: 2,
     advanced: 3,
   };
   for (const [name, group] of Object.entries(rows.groups)) {
     assert.equal(group.rows.length, expectedRows[name], `${name} row count changed`);
+    if (name === "integrations") {
+      assert.deepEqual(rows.integrationHeadings, [
+        "Steam shortcuts",
+        "GitHub connection",
+        "Artwork",
+        "SteamGridDB artwork",
+      ]);
+    }
     for (const [index, row] of group.rows.entries()) {
       assert.ok(
         Math.abs(row.width - group.content.width) < 3,
@@ -2484,6 +2505,60 @@ async function captureSelectedDriverLaunch(launchStarted: number) {
     });
   }
   captureBackupFocusDriverLaunch(launchStarted);
+}
+
+async function verifyCompactSettingsKeyboard(
+  browser: WebDriver,
+  viewport: { width: number; height: number },
+) {
+  let focusedSettingsControl = false;
+  for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
+    await browser.actions().sendKeys(Key.TAB).perform();
+    focusedSettingsControl = await executeBrowserScript(browser, () =>
+      Boolean(document.activeElement?.closest("[data-settings-group]")),
+    );
+  }
+  assert.equal(focusedSettingsControl, true);
+  const focus = await executeBrowserScript(browser, () => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return null;
+    const bounds = active.getBoundingClientRect();
+    return {
+      tag: active.tagName,
+      left: bounds.left,
+      right: bounds.right,
+      top: bounds.top,
+      bottom: bounds.bottom,
+    };
+  });
+  assert.ok(focus);
+  assert.notEqual(focus.tag, "BODY");
+  assert.ok(focus.left >= 0 && focus.right <= viewport.width);
+  assert.ok(focus.top >= 0 && focus.bottom <= viewport.height);
+  await selectSettingsCategory("about");
+  const about = await browser.findElement(By.css(".about-card"));
+  await executeBrowserScript(
+    browser,
+    (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
+    about,
+  );
+  const aboutHeight = await executeBrowserScript(
+    browser,
+    (element) => ({
+      height: element.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }),
+    about,
+  );
+  if (aboutHeight.height > aboutHeight.viewport)
+    await assert.rejects(
+      captureKeyboardTarget("settings-about-panel-refused", about),
+      /Capture target exceeds viewport; capture identified title\/actions instead/,
+    );
+  await captureKeyboardTarget(
+    "settings-about-title-compact",
+    await about.findElement(By.css("h3")),
+  );
 }
 
 async function verifyCompactSettingsJumps() {
@@ -4260,54 +4335,7 @@ try {
     assert.deepEqual(layout.legacy_shell_buttons, []);
     await verifyCompactSettingsJumps();
 
-    let focusedSettingsControl = false;
-    for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
-      await browser.actions().sendKeys(Key.TAB).perform();
-      focusedSettingsControl = await executeBrowserScript(browser, () =>
-        Boolean(document.activeElement?.closest("[data-settings-group]")),
-      );
-    }
-    assert.equal(focusedSettingsControl, true);
-    const focus = await executeBrowserScript(browser, () => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement)) return null;
-      const bounds = active.getBoundingClientRect();
-      return {
-        tag: active.tagName,
-        left: bounds.left,
-        right: bounds.right,
-        top: bounds.top,
-        bottom: bounds.bottom,
-      };
-    });
-    assert.ok(focus);
-    assert.notEqual(focus.tag, "BODY");
-    assert.ok(focus.left >= 0 && focus.right <= navigationLayout.width);
-    assert.ok(focus.top >= 0 && focus.bottom <= navigationLayout.height);
-    await selectSettingsCategory("about");
-    const about = await browser.findElement(By.css(".about-card"));
-    await executeBrowserScript(
-      browser,
-      (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
-      about,
-    );
-    const aboutHeight = await executeBrowserScript(
-      browser,
-      (element) => ({
-        height: element.getBoundingClientRect().height,
-        viewport: window.innerHeight,
-      }),
-      about,
-    );
-    if (aboutHeight.height > aboutHeight.viewport)
-      await assert.rejects(
-        captureKeyboardTarget("settings-about-panel-refused", about),
-        /Capture target exceeds viewport; capture identified title\/actions instead/,
-      );
-    await captureKeyboardTarget(
-      "settings-about-title-compact",
-      await about.findElement(By.css("h3")),
-    );
+    await verifyCompactSettingsKeyboard(browser, navigationLayout);
 
     await selectSettingsCategory("updates");
     const gameUpdatesLink = await browser.findElement(

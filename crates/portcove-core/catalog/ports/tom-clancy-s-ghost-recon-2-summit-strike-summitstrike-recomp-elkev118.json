@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tom-clancys-ghost-recon-2-summit-strike",
+    "origin": {
+      "project_url": "https://github.com/ElKev118/summitstrike-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1433913620"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "tom-clancy-s-ghost-recon-2-summit-strike-summitstrike-recomp-elkev118",
+    "project_url": "https://github.com/ElKev118/summitstrike-recomp",
+    "name": "Tom Clancy's Ghost Recon 2: Summit Strike / summitstrike-recomp",
+    "summary": "Native Windows port of Tom Clancy's Ghost Recon 2: Summit Strike (Xbox) via static recompilation — Vulkan renderer, up to 6x resolution, SMAA, FSR 1. Bring your own game files",
+    "issue_number": 8683,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "tom-clancys-ghost-recon-2-summit-strike",
+      "evidence_urls": ["https://github.com/ElKev118/summitstrike-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Tom Clancy's Ghost Recon 2: Summit Strike"
+  }
+}

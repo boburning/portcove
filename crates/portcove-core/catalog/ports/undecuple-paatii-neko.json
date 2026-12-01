@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "toro-lets-party",
+    "origin": {
+      "project_url": "https://github.com/undecuple/paatii-neko",
+      "repository": {
+        "host": "github.com",
+        "id": "1426337391"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "undecuple-paatii-neko",
+    "project_url": "https://github.com/undecuple/paatii-neko",
+    "name": "Toro! Let's Party! (PS3) / paatii-neko (undecuple)",
+    "summary": "パーティー猫！ (Paatii Neko!): PC port of TORO! Let's Party! (PS3) by static recompilation",
+    "issue_number": 8840,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "toro-lets-party",
+      "evidence_urls": ["https://github.com/undecuple/paatii-neko"],
+      "source_editions": []
+    },
+    "original_game_title": "Toro! Let's Party!"
+  }
+}

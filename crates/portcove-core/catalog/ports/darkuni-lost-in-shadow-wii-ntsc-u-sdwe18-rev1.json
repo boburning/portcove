@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Lost in Shadow"
+    "original_game_title": "Lost in Shadow",
+    "artwork": {
+      "game_id": 4980,
+      "cover_id": 404972,
+      "image_id": "co8oh8",
+      "image_sha256": "fd5b6cca2d581a48eeed52f13d3bcefa8a2889849d2a18aebd748f666f4ea7ce",
+      "game_slug": "lost-in-shadow",
+      "match_kind": "underlying-game"
+    }
   }
 }

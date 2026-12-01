@@ -3,6 +3,22 @@ import { landscapeCoverListingFormat } from "./shared-original-media.mts";
  * descriptive listing target, the sole live listing carrier (#1422). The legacy
  * format-11 target stays named with its last signed bytes for older previews
  * and never changes again. No executable authority. */
+import {
+  committedModSupportStatements,
+  type ModSupportStatementRegistry,
+} from "./mod-support-statements.mts";
+import {
+  isReadmeModPortal,
+  retainedUpstreamModSupport,
+  upstreamModSupportDefaults,
+  upstreamModSupportListingFormat,
+  type UpstreamModSupport,
+} from "./readme-mod-sources.mts";
+import {
+  deliveredProjectPopularity,
+  listingPopularityDefaults,
+  projectPopularityListingFormat,
+} from "./repository-popularity.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -11,6 +27,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -73,15 +90,21 @@ import {
 } from "./catalog-cover-approval.mts";
 import { proveReleasedCoverInspection } from "./listing-cover-reader-proof.mts";
 import { readCatalogPublicationBundle } from "./release-catalog-inspection.mts";
-import { listingDeclarationHash } from "./listing-upstream-observation.mts";
+import {
+  listingDeclarationHash,
+  listingPublicationUpdate,
+  matchesListingReleaseScope,
+} from "./listing-upstream-observation.mts";
+import { releaseObservationListingFields } from "./listing-observation-declaration.mts";
 import {
   firstPartyListingModDefaults,
+  listingReadmeProofs,
   listingModPortalDefaults,
   isReciprocalModPortal,
   withoutGeneratedModPortals,
   withoutLauncherAdmissionSeeds,
 } from "./listing-mod-portal-projection.mts";
-import { isReadmeModPortal } from "./readme-mod-sources.mts";
+import { quiverThunderstoreInstructions } from "./quiver-mod-sources.mts";
 import { compatibleGithubListingAssetUrl, observationHash } from "./upstream-observer.mts";
 import {
   catalogObservationSources,
@@ -108,6 +131,8 @@ import {
   listingDeliveryMaximum as maximum,
   listingDeliveryTarget,
   listingDirectoryTextMaximum,
+  listingManifestMaximum,
+  listingManifestTarget,
   ListingPublicationStop,
 } from "./listing-directory-carrier.mts";
 
@@ -115,7 +140,7 @@ export { listingDeliveryTarget, ListingPublicationStop };
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const legacyListingFormat = 11;
 const observedProjectCoverFormat = 20;
-const latestListingFormat = landscapeCoverListingFormat;
+const latestListingFormat = upstreamModSupportListingFormat;
 /** Rehearse optional portal bytes through the same final acceptance as the base. */
 export async function stageModPortalProjection<T, R>(
   baseline: T,
@@ -234,21 +259,30 @@ function withoutArtwork(record: Record<string, unknown>) {
 }
 
 function releaseObservationListingHash(listing: Record<string, unknown>) {
-  return listingDeclarationHash(withoutArtwork(listing));
+  return listingDeclarationHash(releaseObservationListingFields(listing));
 }
 
-/** An added descriptive edition does not change recurring release collection.
- * Keep all other listing facts and every previously accepted edition in scope. */
+/** Appended original-game evidence URLs and added descriptive editions do not
+ * change recurring release collection. Keep all other listing facts, every
+ * previously recorded evidence URL in order and every previously accepted
+ * edition in scope. Without an added edition the editions stay in their exact
+ * order. Appending to a missing prior evidence list never qualifies. When both
+ * lists are missing, only added editions can qualify, as before; Core requires
+ * the list, so a valid signed listing always has one. */
 function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
   if (!isRecord(prior) || !isRecord(current)) return false;
-  const { source_editions: priorEditions, ...priorGame } = prior;
-  const { source_editions: currentEditions, ...currentGame } = current;
+  const { source_editions: priorEditions, evidence_urls: priorUrls, ...priorGame } = prior;
+  const { source_editions: currentEditions, evidence_urls: currentUrls, ...currentGame } = current;
   if (
     prior.format_version !== 1 ||
     typeof prior.id !== "string" ||
     !Array.isArray(priorEditions) ||
     !Array.isArray(currentEditions) ||
-    currentEditions.length <= priorEditions.length ||
+    currentEditions.length < priorEditions.length ||
+    !appendsEvidenceUrls(priorUrls, currentUrls) ||
+    (currentEditions.length === priorEditions.length &&
+      (isDeepStrictEqual(priorUrls, currentUrls) ||
+        !isDeepStrictEqual(priorEditions, currentEditions))) ||
     !isDeepStrictEqual(priorGame, currentGame)
   )
     return false;
@@ -281,6 +315,18 @@ function addsDescriptiveSourceEditions(prior: unknown, current: unknown) {
       return false;
   }
   return existing.size === 0;
+}
+
+/** The current evidence URLs keep every prior URL, in order, and only append strings. */
+function appendsEvidenceUrls(prior: unknown, current: unknown) {
+  if (prior === undefined && current === undefined) return true;
+  if (!Array.isArray(prior) || !Array.isArray(current) || current.length < prior.length)
+    return false;
+  return (
+    prior.every((url, index) => typeof url === "string" && current[index] === url) &&
+    current.every((url) => typeof url === "string") &&
+    new Set(current).size === current.length
+  );
 }
 
 function matchesReleaseObservationListing(
@@ -379,20 +425,21 @@ export function completedListingCandidates(
         (policy) => policy.port_id === port.id,
       );
       const policy = policies.length === 1 ? policies[0] : undefined;
+      const update = policy && listingPublicationUpdate(policy);
       if (
-        !policy ||
-        !isRecord(policy.listing_update) ||
-        !matchesReleaseObservationListing(policy.listing_update, canonicalListing) ||
-        !isRecord(policy.listing_update.upstream_observation)
+        !update ||
+        !matchesReleaseObservationListing(update, canonicalListing) ||
+        !isRecord(update.upstream_observation) ||
+        !matchesListingReleaseScope(canonicalListing, update.upstream_observation)
       )
         continue;
-      if (!matchesAdmittedRepository(port.id, policy.listing_update.upstream_observation)) {
+      if (!matchesAdmittedRepository(port.id, update.upstream_observation)) {
         gaps.push(`${port.id}: observer result names a different GitHub repository ID`);
         continue;
       }
       // These are the completed observation's original coverage and clocks, not
       // a fresh provider check. Failed later attempts do not re-date this record.
-      candidates.push(policy.listing_update);
+      candidates.push(update);
     }
   }
   return candidates;
@@ -512,6 +559,21 @@ export function projectListingDelivery(
     gameMediaDefaults?: ReturnType<typeof scheduledGameMediaDefaults>;
     scheduledCovers?: ReadonlyMap<string, IgdbArtwork>;
     listingFormatFloor?: number;
+    /** GitHub stars from the observer checkpoint; listing format 22 and later. */
+    popularityDefaults?: ReturnType<typeof listingPopularityDefaults>;
+    /**
+     * Reviewed upstream mod support statements from the README lane; listing
+     * format 23 and later. Absent when the checkpoint is unreadable, so each
+     * listing keeps only its own still-fresh signed statement.
+     */
+    upstreamSupportDefaults?: (listing: Record<string, unknown>) => UpstreamModSupport | undefined;
+    /**
+     * Listings opted out with `no_observed_mod_portals`. Without it, a signed
+     * statement is not retained, because the opt-out cannot be checked.
+     */
+    upstreamSupportExcluded?: ReadonlySet<string>;
+    /** The currently reviewed statements; retention requires the exact one. */
+    upstreamSupportRegistry?: ModSupportStatementRegistry;
   } = {},
 ) {
   const {
@@ -528,6 +590,10 @@ export function projectListingDelivery(
     gameMediaDefaults,
     scheduledCovers,
     listingFormatFloor,
+    popularityDefaults,
+    upstreamSupportDefaults,
+    upstreamSupportExcluded,
+    upstreamSupportRegistry,
   } = options;
   const raw = directory(canonical);
   const previousDocument = previous
@@ -564,6 +630,7 @@ export function projectListingDelivery(
       !current ||
       !matchesReleaseObservationListing(candidate, current) ||
       !isRecord(candidate.upstream_observation) ||
+      !matchesListingReleaseScope(current, candidate.upstream_observation) ||
       !matchesAdmittedRepository(String(current.id), candidate.upstream_observation)
     )
       continue;
@@ -614,12 +681,16 @@ export function projectListingDelivery(
         old &&
         matchesReleaseObservationListing(old, listing) &&
         isRecord(old.upstream_observation) &&
+        matchesListingReleaseScope(listing, old.upstream_observation) &&
         matchesAdmittedRepository(String(listing.id), old.upstream_observation)
           ? old.upstream_observation
           : undefined;
-      const authored = isRecord(result.upstream_observation)
-        ? result.upstream_observation
-        : undefined;
+      const authored =
+        isRecord(result.upstream_observation) &&
+        matchesListingReleaseScope(listing, result.upstream_observation)
+          ? result.upstream_observation
+          : undefined;
+      if (!authored) delete result.upstream_observation;
       if (prior && (!authored || observedAt(prior) > observedAt(authored)))
         result.upstream_observation = prior;
       const held = isRecord(result.upstream_observation) ? result.upstream_observation : undefined;
@@ -656,14 +727,15 @@ export function projectListingDelivery(
       const generated = format >= 16 ? (firstPartyModDefaults?.(listing, old) ?? []) : [];
       const portal = format >= 16 ? modPortalDefaults?.(listing, old) : undefined;
       if (portal) {
-        // The registry's authenticated community outranks a reciprocal or
-        // README-designated Thunderstore community.
+        // The registry's authenticated community outranks a reciprocal, README-
+        // designated or Quiver-curated Thunderstore community.
         const reciprocal = generated.findIndex(
           (candidate) =>
             isReciprocalModPortal(candidate) ||
             (portal.name === "Thunderstore" &&
               candidate.name === "Thunderstore" &&
-              isReadmeModPortal(candidate)),
+              (candidate.instructions === quiverThunderstoreInstructions ||
+                isReadmeModPortal(candidate))),
         );
         if (reciprocal >= 0) generated[reciprocal] = portal;
         else if (!generated.some(({ name }) => name === portal.name)) generated.push(portal);
@@ -702,6 +774,35 @@ export function projectListingDelivery(
           }
           if (media.length) result.media = media;
         }
+      }
+      delete result.project_popularity;
+      if (format >= projectPopularityListingFormat) {
+        const popularity = deliveredProjectPopularity(result, old, popularityDefaults?.(result));
+        if (
+          popularity !== undefined &&
+          Buffer.byteLength(JSON.stringify({ ...result, project_popularity: popularity })) <=
+            compactListingRecordMaximum
+        )
+          result.project_popularity = popularity;
+      }
+      // An explanation for listings that have no mod website. Any website,
+      // however it was found, replaces it.
+      delete result.upstream_mod_support;
+      if (
+        format >= upstreamModSupportListingFormat &&
+        !(Array.isArray(result.mod_portals) && result.mod_portals.length > 0)
+      ) {
+        const support = upstreamSupportDefaults
+          ? upstreamSupportDefaults(result)
+          : upstreamSupportExcluded && !upstreamSupportExcluded.has(String(result.id))
+            ? retainedUpstreamModSupport(result, old, now, upstreamSupportRegistry)
+            : undefined;
+        if (
+          support !== undefined &&
+          Buffer.byteLength(JSON.stringify({ ...result, upstream_mod_support: support })) <=
+            compactListingRecordMaximum
+        )
+          result.upstream_mod_support = support;
       }
       return result;
     })
@@ -860,7 +961,6 @@ function compatibleObservation(observation: Record<string, unknown>) {
       if (
         !isRecord(release) ||
         typeof release.version !== "string" ||
-        !release.version.includes("/") ||
         !Array.isArray(release.assets)
       )
         return release;
@@ -896,6 +996,20 @@ export function publishedAbove<T extends { bytes: Buffer; revision: number; chan
     revision,
     changed: true,
   };
+}
+
+/** The revision of a signed listing manifest; release-tools and Core check
+ * everything else about it. */
+export function listingManifestRevision(wire: Buffer) {
+  const manifest: unknown = JSON.parse(wire.toString("utf8"));
+  if (
+    !isRecord(manifest) ||
+    manifest.manifest_schema !== 1 ||
+    !Number.isSafeInteger(manifest.listing_revision) ||
+    Number(manifest.listing_revision) < 1
+  )
+    throw new Error("Listing manifest revision is invalid");
+  return Number(manifest.listing_revision);
 }
 
 function readDeliveryCarrier(wire: Buffer, carrier: string) {
@@ -1119,6 +1233,10 @@ const liveListingReaderFloors = new Map([
   [19, "0.1.0-preview.21"],
   [observedProjectCoverFormat, "0.1.0-preview.22"],
   [landscapeCoverListingFormat, "0.1.0-preview.22"],
+  // preview.23 shipped before this reader; activation verifies the actual release.
+  [projectPopularityListingFormat, "0.1.0-preview.24"],
+  // The first planned reader of format 23; activation verifies the actual release.
+  [upstreamModSupportListingFormat, "0.1.0-preview.25"],
 ]);
 
 type ListingPriorInputs = {
@@ -1268,6 +1386,9 @@ export async function prepareObservationBundle(options: {
   activateCoverCheckpoint?: boolean;
   activateProjectCovers?: boolean;
   activateLandscapeCovers?: boolean;
+  /** Raise the compact carrier to format 22 once a released reader reads it. */
+  activateProjectPopularity?: boolean;
+  activateUpstreamModSupport?: boolean;
   coverApproval?: ReturnType<typeof protectedCoverApproval>;
   priorHistory?: string;
   readArtworkHealth?: typeof readHostedArtworkHealth;
@@ -1287,6 +1408,11 @@ export async function prepareObservationBundle(options: {
   withdrawals?: string;
   /** Per-invocation Core CLI deadline; tests shorten it. */
   cliTimeoutMs?: number;
+  /** Publish the chunked listing manifest beside compact (design PR 6). Off by
+   * default; activation is a separate owner step. */
+  manifest?: boolean;
+  /** Drop a published manifest and publish compact above its revision. */
+  returnToCompact?: boolean;
 }) {
   if (existsSync(options.output)) throw new Error("Observation bundle output already exists");
   const automatic = options.officialReleasedReader === true;
@@ -1295,6 +1421,7 @@ export async function prepareObservationBundle(options: {
   for (const target of [
     listingDeliveryTarget,
     compactListingDeliveryTarget,
+    listingManifestTarget,
     artworkCheckpointTarget,
   ])
     if (existsSync(path.join(options.bundle, target)))
@@ -1312,6 +1439,19 @@ export async function prepareObservationBundle(options: {
   if (!Object.hasOwn(priorTargets, listingDeliveryTarget))
     throw new Error("Prior repository has no retained legacy listing target");
   const priorCompact = Object.hasOwn(priorTargets, compactListingDeliveryTarget);
+  const priorManifestDigest = priorTargets[listingManifestTarget];
+  if (options.manifest && options.returnToCompact)
+    throw new Error("--manifest and --return-to-compact are exclusive");
+  if (options.manifest && !priorCompact)
+    throw new Error("The listing manifest is published only beside the signed compact listing.");
+  if (options.returnToCompact && priorManifestDigest === undefined)
+    throw new Error("Return to compact requires a published listing manifest.");
+  // Only an explicit return drops a published manifest: a run without either
+  // flag must never silently change the carrier set readers follow.
+  if (priorManifestDigest !== undefined && !options.manifest && !options.returnToCompact)
+    throw new Error(
+      "The prior publication carries the listing manifest; pass --manifest or --return-to-compact.",
+    );
   const priorCoverDigest = priorTargets[artworkCheckpointTarget];
   const coverEnabled = priorCoverDigest !== undefined || options.activateCoverCheckpoint === true;
   if (
@@ -1322,6 +1462,14 @@ export async function prepareObservationBundle(options: {
   if (options.activateLandscapeCovers && (!automatic || !priorCompact))
     throw new Error(
       "Landscape cover activation requires the authenticated compact listing and official released reader.",
+    );
+  if (options.activateProjectPopularity && (!automatic || !priorCompact))
+    throw new Error(
+      "Project popularity activation requires the authenticated compact listing and official released reader.",
+    );
+  if (options.activateUpstreamModSupport && (!automatic || !priorCompact))
+    throw new Error(
+      "Upstream mod support activation requires the authenticated compact listing and official released reader.",
     );
   const segmentedHistory = Object.hasOwn(
     priorTargets,
@@ -1382,6 +1530,7 @@ export async function prepareObservationBundle(options: {
   // compact target carries every listing change.
   let legacyWire: Buffer;
   let compactWire: Buffer | null = null;
+  let priorManifestWire: Buffer | null = null;
   let previous: Buffer;
   let priorCover: Buffer | null = null;
   let priorApprovals = readApprovedCoverJournal(undefined);
@@ -1416,6 +1565,15 @@ export async function prepareObservationBundle(options: {
     previous = compactWire
       ? readDeliveryCarrier(compactWire, compactListingDeliveryTarget).bytes
       : legacyWire;
+    if (priorManifestDigest !== undefined) {
+      priorManifestWire = await verifiedPriorTarget(
+        prior,
+        report,
+        listingManifestTarget,
+        listingManifestMaximum,
+      );
+      if (!priorManifestWire) throw new Error("Prior listing manifest is not referenced");
+    }
     if (priorCoverDigest !== undefined) {
       priorCover = await verifiedPriorTarget(
         prior,
@@ -1452,6 +1610,17 @@ export async function prepareObservationBundle(options: {
       : renewal.wire;
     compactWire = priorCompact ? renewal.wire : null;
     previous = renewal.bytes;
+    if (priorManifestDigest !== undefined) {
+      // Renewed exactly; the signer authenticates it with the other targets.
+      if (!/^[a-f0-9]{64}$/u.test(priorManifestDigest))
+        throw new Error("Historical listing manifest has no exact digest");
+      priorManifestWire = await readControllerToolFile(
+        path.join(priorRepository, "targets", `${priorManifestDigest}.${listingManifestTarget}`),
+        listingManifestMaximum,
+      );
+      if (hash(priorManifestWire) !== priorManifestDigest)
+        throw new Error("Historical listing manifest differs from its signed target");
+    }
     if (priorCover) readArtworkCheckpoint(priorCover, previous);
     priorUnverified = error instanceof Error ? error.message.slice(0, 300) : "verification failed";
     diagnostics.push(
@@ -1460,11 +1629,18 @@ export async function prepareObservationBundle(options: {
   }
   const legacyDocument = delivery(parseCatalogSource(legacyWire.toString("utf8")));
   const previousDocument = delivery(parseCatalogSource(previous.toString("utf8")));
-  const listingFormatFloor = options.activateLandscapeCovers
-    ? landscapeCoverListingFormat
-    : options.activateProjectCovers
-      ? observedProjectCoverFormat
-      : 0;
+  const priorManifestRevision = priorManifestWire
+    ? listingManifestRevision(priorManifestWire)
+    : undefined;
+  const listingFormatFloor = options.activateUpstreamModSupport
+    ? upstreamModSupportListingFormat
+    : options.activateProjectPopularity
+      ? projectPopularityListingFormat
+      : options.activateLandscapeCovers
+        ? landscapeCoverListingFormat
+        : options.activateProjectCovers
+          ? observedProjectCoverFormat
+          : 0;
   const format = compactDirectoryFormat(
     canonical,
     priorCompact ? previousDocument : null,
@@ -1571,7 +1747,23 @@ export async function prepareObservationBundle(options: {
       }
     }
   }
+  let popularityDefaults: ReturnType<typeof listingPopularityDefaults> | undefined;
+  if (format >= projectPopularityListingFormat && !renewal && modCheckpoint !== undefined) {
+    try {
+      popularityDefaults = listingPopularityDefaults(modCheckpoint, canonical.listings, now);
+    } catch (error) {
+      // Prior delivered counts remain, with their own observation clocks.
+      diagnostics.push(
+        `repository popularity unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "invalid checkpoint"}`,
+      );
+    }
+  }
   let modPortalDefaults: ReturnType<typeof listingModPortalDefaults> | undefined;
+  let upstreamSupportDefaults:
+    | ((listing: Record<string, unknown>) => UpstreamModSupport | undefined)
+    | undefined;
+  let upstreamSupportExcluded: ReadonlySet<string> | undefined;
+  let upstreamSupportRegistry: ModSupportStatementRegistry | undefined;
   let firstPartyModDefaults: ReturnType<typeof firstPartyListingModDefaults> | undefined;
   if (automatic && format >= 16 && !renewal) {
     try {
@@ -1586,6 +1778,37 @@ export async function prepareObservationBundle(options: {
           .filter((record) => record.no_observed_mod_portals)
           .map((record) => record.listing.id),
       );
+      // Reviewed emulator-format declarations reach the GameBanana projection.
+      const modFormats = {
+        declarations: new Map(
+          source.authored.flatMap((record) =>
+            record.mod_ecosystem_v1?.formats
+              ? [[record.listing.id, record.mod_ecosystem_v1.formats] as const]
+              : [],
+          ),
+        ),
+        formats: source.mod_ecosystems?.formats ?? [],
+      };
+      if (format >= upstreamModSupportListingFormat)
+        try {
+          const statements = committedModSupportStatements();
+          // Retention needs both the current opt-outs and the current reviews.
+          upstreamSupportExcluded = excluded;
+          upstreamSupportRegistry = statements;
+          const defaults = upstreamModSupportDefaults(
+            listingReadmeProofs(current, canonical.listings, modCheckpoint, now),
+            statements,
+            now,
+          );
+          // The catalog opt-out suppresses this explanation like derived websites.
+          if (defaults)
+            upstreamSupportDefaults = (listing) =>
+              excluded.has(String(listing.id)) ? undefined : defaults(listing);
+        } catch (error) {
+          diagnostics.push(
+            `upstream mod support unavailable: ${error instanceof Error ? error.message.slice(0, 300) : "invalid checkpoint"}`,
+          );
+        }
       try {
         modPortalDefaults = listingModPortalDefaults(current, registry, excluded, now);
       } catch (error) {
@@ -1601,6 +1824,7 @@ export async function prepareObservationBundle(options: {
           modCheckpoint,
           excluded,
           now,
+          modFormats,
         );
       } catch (error) {
         diagnostics.push(
@@ -1612,6 +1836,7 @@ export async function prepareObservationBundle(options: {
           undefined,
           excluded,
           now,
+          modFormats,
         );
       }
     } catch (error) {
@@ -1956,7 +2181,78 @@ export async function prepareObservationBundle(options: {
     }
   }
   // Every compact revision exceeds the frozen legacy revision, the signer's
-  // replay floor for the first compact publication.
+  // replay floor for the first compact publication. A changed compact, and a
+  // return to compact, also rise above a published manifest (design 3.2); an
+  // unchanged compact keeps its revision below the manifest it was encoded for.
+  const aboveManifest = <T extends { bytes: Buffer; revision: number; changed: boolean }>(
+    projected: T,
+  ) => {
+    const result = publishedAbove(projected, legacyDocument.revision);
+    return priorManifestRevision !== undefined && (result.changed || options.returnToCompact)
+      ? publishedAbove(result, priorManifestRevision)
+      : result;
+  };
+  let manifestRun = 0;
+  /** Encode the staged compact into a manifest proposal with release-tools;
+   * the signer and Core inspection check it again. */
+  const encodeManifest = (compact: Buffer, revision: number) => {
+    const directory = path.join(workspace, `listing-manifest-${++manifestRun}`);
+    mkdirSync(directory);
+    writeFileSync(path.join(directory, "compact.json"), compact, { flag: "wx" });
+    if (priorManifestWire)
+      writeFileSync(path.join(directory, "prior.json"), priorManifestWire, { flag: "wx" });
+    const config = path.join(directory, "config.json");
+    writeFileSync(
+      config,
+      JSON.stringify({
+        schema_version: 1,
+        compact: "compact.json",
+        revision,
+        issued_at: Math.floor(now / 1000),
+        prior_manifest: priorManifestWire ? "prior.json" : null,
+        output: "out",
+      }),
+      { flag: "wx" },
+    );
+    let report: unknown;
+    try {
+      report = JSON.parse(
+        execFileSync(options.tools, ["encode-listing-manifest", config], {
+          env: environment,
+          timeout: 90000,
+          maxBuffer: 1024 * 1024,
+          encoding: "utf8",
+        }),
+      );
+    } catch (error) {
+      throw new ListingPublicationStop(
+        "manifest_encoding",
+        "The listing manifest could not be encoded from the staged compact listing",
+        { reason: error instanceof Error ? error.message.slice(0, 300) : "encoding failed" },
+      );
+    }
+    const bytes = readFileSync(path.join(directory, "out", "catalog.manifest.json"));
+    if (
+      !isRecord(report) ||
+      report.schema_version !== 1 ||
+      report.operation !== "encode-listing-manifest" ||
+      report.revision !== revision ||
+      report.sha256 !== hash(bytes) ||
+      !Number.isSafeInteger(report.objects) ||
+      !Number.isSafeInteger(report.new_objects) ||
+      !Number.isSafeInteger(report.stored_bytes)
+    )
+      throw new Error("Listing manifest encoding report differs");
+    return {
+      bytes,
+      objects: path.join(directory, "out"),
+      report: {
+        objects: Number(report.objects),
+        new_objects: Number(report.new_objects),
+        stored_bytes: Number(report.stored_bytes),
+      },
+    };
+  };
   let withdrawals: string[] = [];
   const project = (
     observations: readonly Record<string, unknown>[],
@@ -1965,13 +2261,17 @@ export async function prepareObservationBundle(options: {
     media = mediaDefaults,
     covers = scheduledCovers,
   ) =>
-    publishedAbove(
+    aboveManifest(
       projectListingDelivery(canonical, observations, previous, {
         revisionFloor: legacyDocument.revision,
         listingFormatFloor,
         compatible,
         now,
         withdrawals,
+        ...(popularityDefaults ? { popularityDefaults } : {}),
+        ...(upstreamSupportDefaults ? { upstreamSupportDefaults } : {}),
+        ...(upstreamSupportExcluded ? { upstreamSupportExcluded } : {}),
+        ...(upstreamSupportRegistry ? { upstreamSupportRegistry } : {}),
         ...(coverCheckpoint ? { coverCheckpoint } : {}),
         ...(coverApprovals.approvals.length ? { coverApprovals } : {}),
         ...(sharedCoverDefaults ? { sharedCoverDefaults } : {}),
@@ -1980,7 +2280,6 @@ export async function prepareObservationBundle(options: {
         ...(media ? { gameMediaDefaults: media } : {}),
         ...(covers ? { scheduledCovers: covers } : {}),
       }),
-      legacyDocument.revision,
     );
   // Stage the complete authenticated representation; Core's normal publication
   // inspector validates these exact bytes.
@@ -1988,6 +2287,9 @@ export async function prepareObservationBundle(options: {
     projected: { bytes: Buffer; changed: boolean },
     destinationRoot: string,
     scheduledCheckpoint = scheduledCoverPublication,
+    /** Validation scratch stages check Core's view of the listing only; the
+     * final stage encodes the manifest once. */
+    withManifest = true,
   ) => {
     const wire = renewal
       ? compactWire
@@ -2000,6 +2302,36 @@ export async function prepareObservationBundle(options: {
     writeFileSync(legacyPath, legacyWire, { flag: "wx" });
     if (wire)
       writeFileSync(path.join(destinationRoot, compactListingDeliveryTarget), wire, {
+        flag: "wx",
+      });
+    // A renewal keeps exactly the prior carriers: the prior manifest or none,
+    // never a new one. An unchanged compact keeps the exact prior manifest; a
+    // changed compact gets a new manifest above it. A return drops it.
+    const manifest = renewal
+      ? priorManifestWire && {
+          bytes: priorManifestWire,
+          objects: null,
+          report: null,
+          source: "renewal" as const,
+        }
+      : priorManifestWire && options.manifest && wire && compactWire?.equals(wire)
+        ? {
+            bytes: priorManifestWire,
+            objects: null,
+            report: null,
+            source: "unchanged-compact" as const,
+          }
+        : options.manifest && wire && withManifest
+          ? {
+              ...encodeManifest(
+                wire,
+                delivery(parseCatalogSource(projected.bytes.toString("utf8"))).revision + 1,
+              ),
+              source: "encoded" as const,
+            }
+          : null;
+    if (manifest)
+      writeFileSync(path.join(destinationRoot, listingManifestTarget), manifest.bytes, {
         flag: "wx",
       });
     const checkpoint = scheduledCheckpoint
@@ -2017,7 +2349,7 @@ export async function prepareObservationBundle(options: {
     } catch (error) {
       throw classifyCoreInspectionFailure(error);
     }
-    return { wire, cover };
+    return { wire, cover, manifest };
   };
   let projected:
     | ReturnType<typeof retainedListingRenewal>
@@ -2061,7 +2393,7 @@ export async function prepareObservationBundle(options: {
           const candidate = project(observations);
           const scratch = path.join(workspace, `validation-${++validationRun}`);
           try {
-            stage(candidate, scratch);
+            stage(candidate, scratch, scheduledCoverPublication, false);
             return true;
           } catch (error) {
             if (error instanceof CoreInspectionRefusal) return false;
@@ -2085,7 +2417,7 @@ export async function prepareObservationBundle(options: {
         try {
           const proposed = project(admitted, undefined, undefined, mediaDefaults, proposedCovers);
           if (!proposed.bytes.equals(projected.bytes)) {
-            stage(proposed, scratch, proposedCoverPublication);
+            stage(proposed, scratch, proposedCoverPublication, false);
             scheduledCovers = proposedCovers;
             scheduledCoverPublication = proposedCoverPublication;
             projected = proposed;
@@ -2105,7 +2437,7 @@ export async function prepareObservationBundle(options: {
         try {
           const proposed = project(admitted, undefined, undefined, proposedMedia);
           if (!proposed.bytes.equals(projected.bytes)) {
-            stage(proposed, scratch);
+            stage(proposed, scratch, scheduledCoverPublication, false);
             mediaDefaults = proposedMedia;
             projected = proposed;
           }
@@ -2133,6 +2465,7 @@ export async function prepareObservationBundle(options: {
     throw new Error("Canonical inputs changed during observation projection");
   const bundle = path.join(options.output, "bundle");
   let wire: Buffer | null = null;
+  let stagedManifest: ReturnType<typeof stage>["manifest"] = null;
   let coverProof: Awaited<ReturnType<typeof proveReleasedCoverInspection>> | undefined;
   if (!stopped) {
     if (!projected) throw new Error("No listing projection was prepared");
@@ -2167,7 +2500,7 @@ export async function prepareObservationBundle(options: {
           );
         }
       }
-      return { wire: staged.wire, proof };
+      return { wire: staged.wire, proof, manifest: staged.manifest };
     };
     try {
       if (modPortalDefaults || firstPartyModDefaults) {
@@ -2181,9 +2514,9 @@ export async function prepareObservationBundle(options: {
           },
         );
         projected = selected.projection;
-        ({ wire, proof: coverProof } = selected.staged);
+        ({ wire, proof: coverProof, manifest: stagedManifest } = selected.staged);
       } else {
-        ({ wire, proof: coverProof } = await stageFinal(projected));
+        ({ wire, proof: coverProof, manifest: stagedManifest } = await stageFinal(projected));
       }
     } catch (error) {
       // Core refusing an exact prior renewal is never a listing-only stop.
@@ -2208,7 +2541,7 @@ export async function prepareObservationBundle(options: {
     projected = renewal;
     // The renewal is the exact prior publication; Core refusing it is not a
     // listing-only failure and fails preparation.
-    ({ wire } = stage(renewal, bundle));
+    ({ wire, manifest: stagedManifest } = stage(renewal, bundle));
   }
   if (!projected) throw new Error("No listing projection was prepared");
   const delivered = delivery(parseCatalogSource(projected.bytes.toString("utf8")));
@@ -2343,6 +2676,29 @@ export async function prepareObservationBundle(options: {
           transport_changed: !wire.equals(compactWire ?? Buffer.alloc(0)),
         }
       : {}),
+    ...(stagedManifest
+      ? {
+          listing_manifest: {
+            target: listingManifestTarget,
+            sha256: hash(stagedManifest.bytes),
+            bytes: stagedManifest.bytes.length,
+            revision: listingManifestRevision(stagedManifest.bytes),
+            source: stagedManifest.source,
+            ...(stagedManifest.report && stagedManifest.objects
+              ? {
+                  objects: stagedManifest.report.objects,
+                  new_objects: stagedManifest.report.new_objects,
+                  stored_bytes: stagedManifest.report.stored_bytes,
+                  // Served beside the repository by the Pages overlay; never a target.
+                  object_root: path.relative(options.output, stagedManifest.objects),
+                }
+              : {}),
+          },
+        }
+      : {}),
+    // A stop or renewal that kept the manifest leaves the return pending.
+    ...(options.returnToCompact && stagedManifest ? { listing_manifest_return_pending: true } : {}),
+    ...(options.returnToCompact && !stagedManifest ? { listing_manifest_returned: true } : {}),
     legacy_target: {
       sha256: hash(legacyWire),
       bytes: legacyWire.length,
@@ -2396,7 +2752,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "activate-cover-checkpoint": { type: "boolean", default: false },
       "activate-project-covers": { type: "boolean", default: false },
       "activate-landscape-covers": { type: "boolean", default: false },
+      "activate-project-popularity": { type: "boolean", default: false },
+      "activate-upstream-mod-support": { type: "boolean", default: false },
       "prior-history": { type: "string" },
+      manifest: { type: "boolean", default: false },
+      "return-to-compact": { type: "boolean", default: false },
     },
   });
   for (const key of [
@@ -2438,6 +2798,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         activateCoverCheckpoint: values["activate-cover-checkpoint"],
         activateProjectCovers: values["activate-project-covers"],
         activateLandscapeCovers: values["activate-landscape-covers"],
+        activateProjectPopularity: values["activate-project-popularity"],
+        activateUpstreamModSupport: values["activate-upstream-mod-support"],
+        manifest: values.manifest,
+        returnToCompact: values["return-to-compact"],
         ...(coverApproval ? { coverApproval } : {}),
         ...(values["prior-history"] ? { priorHistory: path.resolve(values["prior-history"]) } : {}),
         ...(values.withdrawals ? { withdrawals: path.resolve(values.withdrawals) } : {}),

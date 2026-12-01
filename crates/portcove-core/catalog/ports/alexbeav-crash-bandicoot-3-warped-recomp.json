@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "crash-bandicoot-3-warped-playstation",
-          "title": "Crash Bandicoot 3: Warped (PlayStation)",
+          "id": "crash-bandicoot-3-warped-playstation-scus-94244",
+          "title": "Crash Bandicoot 3: Warped (PlayStation USA, SCUS-94244)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/crash-bandicoot-3-warped-recomp/blob/a50db59d0e6f89001ae50857f46af3ec30c39e54/game.toml"

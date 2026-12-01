@@ -354,7 +354,7 @@ normalize original game-file references.
 
 ## Release channels
 
-Game-port release channels display as **Stable / Preview / Rolling**. Current game-port CLI inputs prefer `stable` / `preview` / `rolling`; `beta` remains a compatibility alias for `preview`. Both Preview spellings select the same existing stream. Canonical JSON, catalog, installation and preference values remain `stable` / `beta` / `rolling`; no serialized `preview` value or saved-choice migration is introduced. Copied commands and integrations may retain `beta` when the intended CLI's Preview input support is unverified, preserving supported older consumers. Changing the spelling does not select a different release. Offered channels, the selected stream and the actual upstream release are separate facts. Preview prefers eligible prereleases and can fall back to an eligible stable release; that fallback does not acquire an upstream Beta/Alpha designation. Original upstream tags/names, application Public beta milestones, qualification evidence and compatibility limitations retain their own meaning.
+Game-port release channels display as **Stable / Preview / Rolling**. Current game-port CLI inputs prefer `stable` / `preview` / `rolling`; `beta` remains a compatibility alias for `preview`. Both Preview spellings select the same existing stream. Canonical JSON, catalog, installation and preference values remain `stable` / `beta` / `rolling`; no serialized `preview` value or saved-choice migration is introduced. Copied commands and integrations may retain `beta` when the intended CLI's Preview input support is unverified, preserving supported older consumers. Changing the spelling does not select a different release. Offered channels, the selected stream and the actual upstream release are separate facts. For installs and game updates, Preview prefers eligible prereleases and can fall back to an eligible stable release; a catalog download offer on Preview takes the newest eligible release of either kind, so a newer stable release is offered above an older prerelease. A stable release offered on Preview does not acquire an upstream Beta/Alpha designation. Original upstream tags/names, application Public beta milestones, qualification evidence and compatibility limitations retain their own meaning.
 
 Use `portcove plan PORT_ID --channel preview`, `portcove install PORT_ID --channel preview`,
 `portcove ensure PORT_ID --channel preview`, or `portcove channel set PORT_ID preview`.
@@ -561,15 +561,18 @@ show for a listing-only port. Exports through format 15 omit the links.
 Pending setups and retained launch records use their existing formats.
 The current directory supplies links and withdrawals.
 
-The catalog listing document has its own format version. Readers accept formats
-1–16 with independent field gates: format 7 adds advice, format 8 adds GitLab
+The catalog listing document has its own format version with independent field
+gates. Format 7 adds advice, format 8 adds GitLab
 descriptive observations using provider-qualified project/tag identities, format 9
 adds the first-listed date, format 10 adds funding links, format 11 adds cover collections
 format 12 adds implementation descriptions, format 13 adds IGDB backgrounds and
 screenshots, format 14 adds verified source-edition bindings and format 15 adds
-typed acquisition restrictions. Format 16 adds mod website links. `catalog listings --format-version 8` preserves advice and
-GitLab observations and omits the date. Exports to 5/6 omit only
-inert advice; any GitLab-bearing export below 8 refuses. A reader that understands
+typed acquisition restrictions. Format 16 adds mod website links. Format 17
+adds immutable GitHub repository identities. A full directory containing these
+identities requires at least format 17. For an eligible historical directory,
+`catalog inspect-listings --path listings.json --format-version 8` preserves
+advice and GitLab observations and omits the date. A GitLab-bearing directory
+requires at least format 8. A reader that understands
 only format 6 cannot consume 7 or 8; failed refresh retains its previous accepted
 directory. CLI, Tauri and independent refresh share the same Core validation.
 Command capabilities and document-format negotiation remain separate.
@@ -741,6 +744,12 @@ selection.
   absent), `unreachable` (including HTTP 403), `expired`, `verification_failed`
   or `not_configured` (this build appoints no location; an invalid compiled
   location is `verification_failed`), with a `reason` when it did not verify.
+  Automatic listing refresh shares these states and adds
+  `requires_newer_portcove`. That state means the authenticated listings need a
+  newer Portcove: a newer listing format, or a chunked manifest this release
+  refuses as `update_required`. It is reported even when known definitions
+  refresh in the same check (`outcome` `refreshed`). Definition inspection never
+  reports it.
 - Only a `verified` report carries `provenance` (the authenticated metadata
   versions, digests, earliest expiration and index digest) and `definitions`:
   each indexed definition's namespace, stable ID, revision, target, and the
@@ -932,7 +941,8 @@ product version. Later gaps need their own demonstrated owner and migration.
 query as Desktop. Optional `--edition`, `--platform`, `--environment`, repeatable
 `--require` and repeatable `--source-profile` describe the comparison context.
 An explicit source context is hypothetical; an explicit environment is not a
-claim that this device was tested. `--refresh` reuses the configured release
+claim that this device was tested. A suggestion that still needs original files
+lists them as `Requires these original files before setup: Label (id)`. `--refresh` reuses the configured release
 provider and its normal cache/network policy; `--evaluated-at` pins the Unix-seconds
 replay clock. The default query does not create a new polling or discovery service.
 
@@ -2748,10 +2758,11 @@ progress, and library schema 78 records it under `retired` in
 with their setup reference or with the port, and library export and import do
 not carry them (the exported setup revisions still name every build they used).
 Retirement only ends the offer: the installation stays
-on disk and can be bound again. Portcove has no command yet that removes one
-superseded installation on its own; removing the whole port is the only
-cleanup route, so superseded installations accumulate on disk. A player can also
-retire a chosen offer earlier with `installation reference-retire`.
+on disk and can be bound again. Once no setup offers it and it is neither
+active nor the rollback target, `installation reclaim-plan` and
+`installation reclaim` remove it on its own (see
+[Reclaim superseded installed versions](#reclaim-superseded-installed-versions)).
+A player can also retire a chosen offer earlier with `installation reference-retire`.
 Stale `--expected-revision` values fail as `conflict`.
 
 Clients can offer `profile create-clean` when `capabilities.commands` includes
@@ -3493,6 +3504,133 @@ input and output directions. The retirement result has the same shape as the
 preview's `revision` member. Check the
 selected CLI's capabilities and schemas before using this maintained-source
 contract with a released binary.
+
+### Reclaim superseded installed versions
+
+```text
+portcove --library PATH --json installation generations PORT_ID
+portcove --library PATH --json installation reclaim-plan PORT_ID
+portcove --library PATH --json installation reclaim PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --release-unrestored --yes
+```
+
+`installation.generations` returns `InstallationGenerationInventory`: every
+registered managed installation of the port, its regular-file bytes and file
+count on disk, whether it is reclaimable, and each `holds[]` reason that keeps
+it. `installation.reclaim-plan` returns `InstallationReclamationPlan`: the exact
+generations `reclaim` would remove (install record, resolved folder, bytes and
+file count), the full inventory and `plan_sha256`. Both only read.
+
+Core reuses the existing protections and adds no retention authority. A
+generation is kept (`hold`) when it is `active`, `previous` (the rollback
+target), `staged`, a setup's current build (`setup_reference`), a setup's
+offered recovery build (`recovery_offer`, which includes Default's offers), the
+selected setup's build (`selected_setup`), or the source of a pending carry
+(`carry_pending`). Every generation is kept while the port has unfinished
+lifecycle journals (`lifecycle_work_pending`), a running or collecting game
+(`launch_session`), an interrupted setup switch (`setup_switch_pending`), a
+pending mod-file preservation (`file_preservation_pending`) or an interrupted
+cleanup (`reclamation_pending`). A folder is also kept when it is outside the
+managed versions folder and every owned game output folder or overlaps another
+registered folder (`not_portcove_owned`), holds any file its verified manifest
+does not list, for every adapter and including the game's mutable and generated
+paths, such as saves and settings (`player_files_present`), holds preparation
+recovery data (`recovery_data_present`), contains changed shipped files, links
+or special files or cannot be verified (`unclassified_contents`), or is already
+`missing`. Only a generation no other protection keeps gets this full manifest
+check, so kept versions are measured but not hashed. Player data under the
+library's user folder, saves, backups, original game files and external
+registrations are never part of a plan.
+
+Retired recovery offers deliberately do not keep an installation. Only a setup's
+current build and the offers it still makes protect one; once the retention
+policy or the player retires an offer, that build is reclaimable when nothing
+else holds it. Earlier setup revisions that used it stay inspectable history, as
+retirement already describes, but recovering one of them after the cleanup needs
+that version installed again.
+
+`installation reclaim` issues Core's one-use consent for the reviewed
+`--expected-plan`, then applies exactly that plan under the port lock. Core
+recomputes the plan there and refuses with `conflict`, changing nothing, when
+any installation, selection, reference, journal, session or measured folder
+changed. `--yes` confirms without a prompt; `--non-interactive` refuses an
+unconfirmed cleanup. An empty plan is refused.
+
+Apply first records the plan in the library's recovery folder, moves each
+folder into the same quarantine area port removal uses, deletes the reviewed
+installation records in one transaction that rechecks every protection, then
+deletes the quarantine. If a protection appeared, it moves every folder back and
+drops the record. Any failure after the record is written reports
+`recovery_required`. After an interruption, `installation.generations` and the
+port's status report `pending_reclamation`: the plan SHA-256 and, for each
+planned installation, whether its folder is `quarantined` and whether its
+record is already removed (`record_removed`). `reclaim-plan` returns that same
+plan with `resumes_interrupted: true`. Until it finishes, Core refuses with
+`conflict` and `pending_plan_sha256` (changing nothing) to roll back, activate a
+staged version, stage or activate an install or update, publish a prepared
+copy, bind or advance a setup, switch setups, or remove the port, and refuses to
+launch an installation in that plan. Relocating the game's output folder,
+changing archive data and moving the library wait too. The active version stays
+playable. Run `installation reclaim` with that plan to finish the cleanup
+(`resumed: true`). Before it moves or deletes anything, a resume measures and
+re-verifies every planned folder still registered, wherever it is now, against
+the record. If any differs, for example because a game kept running from it and
+saved there, it moves every folder back, drops the record and refuses with
+`no_changes`; review again. Startup does not resume it automatically yet.
+
+If a resume cannot continue (a planned record changed, or a folder is missing or
+present twice), it reports `recovery_required` and keeps the record. Cancel the
+cleanup with `installation reclaim-abandon`
+(`installation.reclaim-abandon`, result `InstallationReclamationAbandonment`):
+under the port lock it moves each quarantined folder whose installation is still
+registered back, lists every installation it could not put back in
+`unrestored` with where its files are, removes empty quarantine folders and
+clears the record. It never deletes files. A version whose record the
+interrupted cleanup already removed is listed as unrestored with its quarantined
+location. Cancelling refuses with a conflict, and keeps the record, in two cases:
+
+- When every planned record is already removed, the remaining step only deletes
+  the moved folders, so finish with `installation reclaim`.
+- When a still-registered version could not be moved back and its files may
+  remain, the refusal is `recovery_required`, with an `unrestored` detail giving
+  the cause for each version. Examples are an offline drive or a folder that
+  exists at both the original and the moved location. Run the cancel again once
+  the cause is fixed. If the cause cannot be fixed, `--release-unrestored` with the exact
+  `--expected-plan` ends the cleanup anyway, including after the database step.
+  It deletes no files. Versions it moved back stay installed. Every other
+  reviewed version stops being listed: its row is removed in one transaction
+  that rechecks every protection, as apply does, and release refuses if one
+  appeared, naming every held version. A row that another client changed
+  after review stays listed and is reported as changed; its listed folder may
+  then not hold that version's files, which stay at the reported path. Each version is
+  reported with where its files are, or with no path when the location cannot
+  be resolved. Moved-aside files under the library's `recovery/` folder are
+  reported only in this result, so keep it until you have moved or deleted
+  them.
+
+A folder missing from both locations does not hold the record. The record's
+`operation_id` must be the canonical UUID Core wrote; any other value makes the
+record unreadable, so it never names a folder to delete. A cleanup record Portcove cannot read holds only that port: status and
+inventory report it under `pending_reclamation.problem`, and
+`reclaim-abandon` without `--expected-plan` moves it aside, reported as
+`preserved_record`. Doctor's repair plan lists a moved-aside version as a
+pending cleanup rather than stale metadata. Applying a plan that already completed
+returns its recorded `InstallationReclamationResult` with `replayed: true` and
+removes nothing else. The record keeps only the latest plan per port.
+
+JSON command names are `installation.generations`, `installation.reclaim-plan`,
+`installation.reclaim` and `installation.reclaim-abandon`. In human mode,
+`installation reclaim` shows the expected plan, including a recorded one it
+resumes or replays. `schema export` includes
+`installation_generation_inventory`, `installation_reclamation_plan`,
+`installation_reclamation_result` and `installation_reclamation_abandonment`,
+and `PortStatus` gains the optional
+`pending_reclamation` field. These are additive: the commands, schemas and field
+keep API schema 101, so check `capabilities` for `installation.reclaim` rather
+than the version. Desktop does not offer this cleanup yet, and
+Portcove applies no automatic retention policy to installed versions; both are
+follow-ups.
 
 ## Move from another launcher
 

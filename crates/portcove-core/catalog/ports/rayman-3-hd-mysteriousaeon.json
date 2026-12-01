@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Rayman 3 HD"
+    "original_game_title": "Rayman 3 HD",
+    "artwork": {
+      "game_id": 47449,
+      "cover_id": 165349,
+      "image_id": "co3jl1",
+      "image_sha256": "75b4e58511fad5de39f6fc5173e102b776583527e2e587e8bbbaea90aadfdb3c",
+      "game_slug": "rayman-3-hd",
+      "match_kind": "underlying-game"
+    }
   }
 }

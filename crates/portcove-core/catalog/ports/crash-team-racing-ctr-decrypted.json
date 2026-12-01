@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "crash-team-racing",
-      "evidence_urls": ["https://github.com/Decryptu/ctr-decrypted"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Decryptu/ctr-decrypted",
+        "https://github.com/Decryptu/ctr-decrypted/blob/a02016859dbfc6894717e430b79d0464aba59ae6/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "crash-team-racing-playstation-ntsc-u-retail",
+          "title": "Crash Team Racing (PlayStation NTSC-U retail, raw single-track BIN)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/Decryptu/ctr-decrypted/blob/a02016859dbfc6894717e430b79d0464aba59ae6/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Crash Team Racing"
+    "original_game_title": "Crash Team Racing",
+    "artwork": {
+      "game_id": 1192,
+      "cover_id": 361766,
+      "image_id": "co7r52",
+      "image_sha256": "857ab4be415b6baf136a594b32afa654c830446c1e565cb8e047a9bd76bb18d6",
+      "game_slug": "crash-team-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }

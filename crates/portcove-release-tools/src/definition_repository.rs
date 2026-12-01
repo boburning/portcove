@@ -23,12 +23,14 @@ mod history_checkpoint;
 mod io;
 mod key_inventory;
 mod listing_floor_ledger;
+mod listing_manifest_encoding;
 mod policy;
 mod public_history;
 mod repository;
 mod signing;
 pub use key_inventory::{CatalogKeyInventory, inspect_catalog_key_inventory};
 pub use listing_floor_ledger::{LedgerReport, PATH as LISTING_FLOOR_LEDGER_PATH};
+pub use listing_manifest_encoding::{ListingManifestEncoding, encode_listing_manifest};
 pub use repository::{
     DefinitionHistoryReport, assemble_definition_repository, verify_definition_history,
     verify_definition_repository,

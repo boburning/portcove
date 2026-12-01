@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "peggle-2-xbox-live-arcade",
       "evidence_urls": ["https://github.com/macprotips/peggle2-mac"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "peggle-2-xbla-58411436",
+          "title": "Peggle 2 (Xbox 360 XBLA, title ID 58411436)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/macprotips/peggle2-mac/blob/c19e48f7e62394e706762dda0412d4ea25798af4/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

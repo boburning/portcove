@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "new-pokemon-snap",
-      "evidence_urls": ["https://github.com/finalpantasy/new-poke-snap-switch-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/finalpantasy/new-poke-snap-switch-recomp",
+        "https://github.com/finalpantasy/new-poke-snap-switch-recomp/blob/1fd58191103db542457203639495224e9eb11a80/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "new-pokemon-snap-nintendo-switch",
+          "title": "New Pokémon Snap (Nintendo Switch, version 2.0.1)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/finalpantasy/new-poke-snap-switch-recomp/blob/1fd58191103db542457203639495224e9eb11a80/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "New Pokémon Snap"
+    "original_game_title": "New Pokémon Snap",
+    "artwork": {
+      "game_id": 135142,
+      "cover_id": 125085,
+      "image_id": "co2oil",
+      "image_sha256": "b97296aae8a056842922f2eedd59e4971c12406d9c17294ecc614ddb89273665",
+      "game_slug": "new-pokemon-snap",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -1,18 +1,95 @@
 # Publication hosting without history growth (design, November 23, 2026)
 
-Proposed design, revision 6. Nothing here is implemented or activated, and no
-repository setting has changed. The [signed catalog contract](../SIGNED-CATALOG.md),
-[RELEASING](../RELEASING.md) and the adopted
-[catalog distribution scaling design](CATALOG-DISTRIBUTION-SCALING.md) stay the
-current contracts until each step below lands through its own pull request and,
-where marked, an owner decision. Work belongs to
+Adopted design, revision 7 (2026-11-29). Implemented by
+[#9551](https://github.com/boburning/portcove/pull/9551) as one change set whose
+behaviour the live Pages source selects; the settings steps of section 6 are
+the cutover. [RELEASING](../RELEASING.md#pages-hosting-generations-and-pages-state)
+owns the operating contract; the [signed catalog contract](../SIGNED-CATALOG.md)
+and the adopted [catalog distribution scaling design](CATALOG-DISTRIBUTION-SCALING.md)
+are unchanged. Work belongs to
 [#1422](https://github.com/boburning/portcove/issues/1422) and
 [#246](https://github.com/boburning/portcove/issues/246). Source: `main` at
 `f8799fb31`. Measurements: a `gh-pages`-only bare clone at `758583339`
 (2026-11-23T17:24:26Z), the repository's public deployment and artifact
 listings, and anonymous Pages `HEAD` requests on the same day.
 
-**Revision 6** applies the lead's check of revision 5. The served-marker
+**Revision 7 (2026-11-29)** records the owner's direction on #1422 (comments
+7250519421 and 7250537175): implement now as **one big-bang cutover, with no
+shadow period and no 14-day probation**. M0, M1, M2, M3 and M5 collapse into
+one change whose behaviour the Pages API `build_type` selects, so merging it is
+safe before the switch and the switch itself is the cutover.
+
+- **How verification replaces probation.** Before the switch every producer
+  still pushes `gh-pages` and then mirrors the pushed tree into a generation,
+  proving parity on every publication: the generation composed from the
+  previous one plus the producer's change equals the pushed tree, file for
+  file. The `pages-deploy.yml` dry run after each producer run materializes the verified tip
+  from its artifacts exactly as the deploy job would, compares it with
+  `gh-pages` and uploads the exact Pages artifact without deploying it. The
+  cutover gate is coverage, not time: at least one parity-clean, contiguous
+  run of each producer kind (catalog publish, nightly feed, and the dry run;
+  a withdrawal has no routine trigger, so its feed-component route is covered
+  by the feed run and the offline tests), plus at least one `clean` (not
+  `raced`) workflow-path rehearsal after the last code change, and a
+  reconciler `pages-api` result of "API read ok, no fallback". Probation's remaining value, the
+  flip-back, stays: producers resync `gh-pages` from the verified tip on their
+  own when the source is switched back.
+- **Deviations from revisions 1–6** (each with its reason):
+  - Components are stored as separate artifacts and a generation names one per
+    component. A compare-and-swap lost to another component is then recomposed
+    in Git without re-uploading, which the workflow step model cannot loop over.
+    `files_sha256` hashes the component inventories, which hash every file, so
+    the generation ID still commits to every file.
+  - Rule 2 drops the `producer_run` and `source_commit` ordering: a tagged
+    release runs from an older commit than a nightly, and a mirror can follow a
+    later run. Content monotonicity (metadata versions, feed versions,
+    withdrawals) already refuses every replay of older bytes; provenance still
+    binds `source_commit` to the uploading run.
+  - Provenance allows `app-release.yml` runs from a `v*` release tag that names
+    the run commit (owner-only creation by ruleset); `head_branch == main` would
+    refuse every tagged feed. A reusable workflow's run reports the caller's
+    path, so the allowlist names the callers (`nightly-preview.yml`,
+    `app-release.yml`), not `app-release-build.yml`.
+  - Deploy receipts are found through `checkpoint` records on `pages-state` that
+    name the verified commit and the receipt artifact
+    (`pages-deployed-<commit>`), because artifacts cannot be listed by prefix.
+    The pre-switch dry run records them too, so walks stay short from day one.
+  - Every GitHub API call is bounded per job (60 for a producer, 150 for the
+    reconciler, at most 900 by dispatch; `POINTER_EVIDENCE_DEFERRED` past it)
+    against the repository's 1,000 requests an hour, and history windows are
+    capped at the walk bound. Pre-switch dry runs checkpoint a verified tip
+    even while it trails `gh-pages`, so a deferred chain heals. A pending
+    producer-called deploy cancelled by a newer one is accepted by its
+    dependents only after a containment readback that follows `previous`.
+  - The 6,000-file / 256 MiB complete-site application bound (7.3) warns
+    instead of refusing:
+    refusing would stop all publication whenever the body window is off.
+    Mirroring before the switch has its own 256 MiB budget, so the switch waits
+    for `window`.
+  - Restore copies a pin's listing bodies forward into one new generation (the
+    existing runbook's scope) rather than composing a renewal; returning to
+    last-good content remains a source revert published at higher versions.
+  - The reconciler runs when any producer run completes (`workflow_run`), not
+    on the hour. Scheduled events in this repository arrive hours late or not
+    at all, so the schedule is only a backstop. That reconcile never rehearses,
+    and the superseded-deploy proof waits 105 minutes, derived from job limits
+    rather than the clock (RELEASING, Cancelled deploys). Only this
+    repository's own producer runs from their own events start it. Its
+    relevance read is scoped to the triggering attempt. The publishing pause
+    waits out a quiet period on GitHub's clock after the producers drained,
+    so it does not start between a check and a settings change.
+  - A tagged release's feed is deployed by the reconcile that follows its
+    `App release` run, because the `github-pages` environment admits `main`,
+    not `v*` tags.
+  - The commit-based late readback runs only before the switch; the deploy
+    job's served-marker read-back and the reconciler replace it afterwards.
+  - Checkpointed catalog history is refused under the workflow source until it
+    gains a generation prior (it is inactive and never runs beside the window).
+  - The `SERVED_MARKER_CHECKPOINT` constant (`servedMarkerCheckpoint`) stays off
+    until a one-line change after O-H2b.
+  - Section 9's arithmetic was obsolete; it is recomputed below.
+
+**Revision 6** applied the lead's check of revision 5. The served-marker
 floor protects only genuine commits, never a known failure. Recovery from a
 forged marker is stated. The test table renders as a table again, and the
 branch condition no longer overclaims.
@@ -119,17 +196,17 @@ history about 160–200 MB smaller.
 
 ## 1. Constraints and how the recommendation meets each
 
-| Constraint                                                           | Recommendation                                                                                                                                                                           |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| $0; GitHub only; no new infrastructure or paid service               | Pages, Actions artifacts and releases in this public repository. Standard runners are free for public repositories. The repository already keeps about 2.5 GB of 90-day artifacts (2.2). |
-| Trust model unchanged                                                | Nothing signed changes. The composer moves bytes the signers already produced. TUF verification, floors, expiry and withdrawals work as today.                                           |
-| Signing roles, keys, bootstrap and root rotation untouched           | Untouched. The signing jobs and their environments do not change.                                                                                                                        |
-| Fixed client base URLs under `https://boburning.github.io/portcove/` | Same origin and paths. Only the mechanism that puts bytes there changes.                                                                                                                 |
-| Unattended publisher                                                 | Producers compose, advance the pointer and deploy without human steps. An hourly reconciler redeploys the verified pointer tip when a deployment was lost.                               |
-| Restore from a pinned last-good publication                          | Generation pins in prerelease assets, a rolling weekly pin, and existing `gh-pages` commit pins from the frozen branch. Restore copies files forward into a new generation (5.6).        |
-| Audit and replay evidence for the supported window                   | Every generation's exact files for 90 days (the public-repository maximum), the pointer chain for all time, and pins indefinitely.                                                       |
-| Playing an installed game never depends on this                      | Unchanged: launch reads only retained local contracts.                                                                                                                                   |
-| No recurring manual repair                                           | No branch accumulates served bytes. The only Git growth is the pointer chain, about 3 MiB a year.                                                                                        |
+| Constraint                                                           | Recommendation                                                                                                                                                                                           |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| $0; GitHub only; no new infrastructure or paid service               | Pages, Actions artifacts and releases in this public repository. Standard runners are free for public repositories. The repository already keeps about 2.5 GB of 90-day artifacts (2.2).                 |
+| Trust model unchanged                                                | Nothing signed changes. The composer moves bytes the signers already produced. TUF verification, floors, expiry and withdrawals work as today.                                                           |
+| Signing roles, keys, bootstrap and root rotation untouched           | Untouched. The signing jobs and their environments do not change.                                                                                                                                        |
+| Fixed client base URLs under `https://boburning.github.io/portcove/` | Same origin and paths. Only the mechanism that puts bytes there changes.                                                                                                                                 |
+| Unattended publisher                                                 | Producers compose, advance the pointer and deploy without human steps. A reconciler after every producer run (the schedule is a backstop) redeploys the verified pointer tip when a deployment was lost. |
+| Restore from a pinned last-good publication                          | Generation pins in prerelease assets, a rolling weekly pin, and existing `gh-pages` commit pins from the frozen branch. Restore copies files forward into a new generation (5.6).                        |
+| Audit and replay evidence for the supported window                   | Every generation's exact files for 90 days (the public-repository maximum), the pointer chain for all time, and pins indefinitely.                                                                       |
+| Playing an installed game never depends on this                      | Unchanged: launch reads only retained local contracts.                                                                                                                                                   |
+| No recurring manual repair                                           | No branch accumulates served bytes. The only Git growth is the pointer chain, about 3 MiB a year.                                                                                                        |
 
 ## 2. Current state and measurements
 
@@ -155,15 +232,17 @@ These steps read the branch itself, not the served site:
   `updates/withdrawn.json` at `refs/remotes/origin/gh-pages`.
 - The pin store in #8631 names `gh-pages` commits (`pages_commit`).
 
-The held [`application-release.yml`](../../.github/workflows/application-release.yml)
-controller already targets a workflow-built site:
+The retired `application-release.yml` controller (last present at
+[`e89d5aa5b`](https://github.com/boburning/portcove/blob/e89d5aa5b3bf4700c1066e26fc36fdcf3464a4ed/.github/workflows/application-release.yml);
+see the [retired release engine](../archive/retired-release-engine.md#windows-application-cutover))
+targeted a workflow-built site:
 
 - Its `feed` job runs in the `github-pages` environment with `pages: write`
   and `id-token: write`.
 - Its site tooling expects `build_type: workflow`, complete-site generations
   and a 6,000-file / 256 MiB site bound.
 
-It is not active. This design is compatible with it (7.3).
+It never activated and was retired on 2026-11-29 (#9530); see 7.3.
 
 ### 2.2 Measured numbers (2026-11-23)
 
@@ -382,8 +461,8 @@ files any other way.
 - any symlink or hard link, or a duplicate path;
 - an `updates/withdrawn.json` that is not a superset of the prior one;
 - a site over its bounds. These are the existing 900,000,000-byte Pages
-  check, and, while the held application controller exists, its 6,000-file /
-  256 MiB bound. Windowed, the site measures 1,569 files and 31 MB.
+  check, and the 6,000-file / 256 MiB complete-site bound that any future
+  application producer must meet (7.3). Windowed, the site measures 1,569 files and 31 MB.
 
 ### 4.2 Generation
 
@@ -745,7 +824,8 @@ readback job (if: always() && needs.producer succeeded)
     own and carries its component inventory.
   - If no such generation is served within 15 minutes, the scheduled late
     readback observes it later, as today.
-- **Hourly reconciler.** `pages-deploy.yml` also runs on a schedule. If the
+- **Reconciler.** `pages-deploy.yml` also runs when a producer run completes,
+  with a schedule as a backstop (revision 7 deviation). If the
   served `site-generation.json` differs from the verified tip on two
   consecutive cache-busted reads, it deploys the tip. A lost deployment heals
   without a person.
@@ -756,7 +836,7 @@ readback job (if: always() && needs.producer succeeded)
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before step 5                            | Nothing durable                                                                                                                             | The next run starts clean                                                                                                                                                                                            |
 | Artifact uploaded, pointer push lost     | An orphan artifact                                                                                                                          | Expires after 90 days; never deployed, because no verified pointer names it                                                                                                                                          |
-| Pointer pushed, deploy failed or dropped | Pointer ahead of the served site                                                                                                            | The next deploy job or the hourly reconciler deploys the tip; the report flags the lag                                                                                                                               |
+| Pointer pushed, deploy failed or dropped | Pointer ahead of the served site                                                                                                            | The next deploy job or the reconcile after that producer run deploys the tip; the report flags the lag                                                                                                               |
 | Deploy timed out (10 min)                | Previous deployment serving (UNKNOWN; T-INTERRUPT)                                                                                          | Same as above                                                                                                                                                                                                        |
 | Deployed, readback failed                | As today                                                                                                                                    | Late readback on the next schedule; the existing warning                                                                                                                                                             |
 | A pushed tip fails verification          | **Known failure:** repaired automatically and publication continues, with a `POINTER_REPAIRED` alarm. **UNKNOWN evidence:** a visible stall | Known failure: the next producer or reconciler writes a `repair` commit (4.3). UNKNOWN: rebuild from the served site if it is that generation; otherwise retry, or the lead makes a reviewed `pages-skip.json` entry |
@@ -972,18 +1052,18 @@ After M3 a compact change costs one 90-day artifact and nothing permanent.
 
 Each action is one-time, and none recurs. Do them in this order:
 
-| ID        | When                   | Exact action                                                                                                                                                                                                 | Consequence in plain language                                                                                                                                                                                                                                     | Undo                                          |
-| --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **O-H6**  | Before M1              | Settings → Actions → General → **Artifact and log retention: confirm 90 days**. Read the account's billing page for Actions storage.                                                                         | Generations stay available for 90 days. Shows whether artifact storage is billed for a public repository (it is expected to be free).                                                                                                                             | Read-only; nothing to undo                    |
-| **O-H7**  | Before M1              | Settings → Environments → `github-pages`: **read and report** the current deployment branch and tag rules, reviewers and administrator bypass.                                                               | Lets the lead write M2 against the actual policy, including any rule kept for the held application controller.                                                                                                                                                    | Read-only; nothing to undo                    |
-| **O-H3**  | Before M1              | Settings → Rules → new branch ruleset for `pages-state`: **block force pushes**, **restrict deletions**. No bypass list. Also add a **tag ruleset for `main`** that restricts creation, with no bypass list. | The pointer history cannot be rewritten or removed. Publishers still advance it with normal pushes. Content is checked by verification (4.3), not by this rule. No tag can pose as the `main` branch in provenance checks.                                        | Disable the ruleset                           |
-| **O-H0**  | Before M2              | Create a **throwaway public repository**. Grant the lead write access for the rehearsal, then delete the repository afterwards.                                                                              | A safe place to test atomic replacement, a source flip, an interrupted deployment and about 20 deployments an hour, without touching the real site. If declined, the first production deployment is the rehearsal, and only if the owner accepts that explicitly. | Delete the repository                         |
-| **O-H1**  | M2                     | **Approve the merge** of M2, which gives the reusable `pages-deploy.yml` job `pages: write` and `id-token: write` in the `github-pages` environment.                                                         | Workflow code on `main` gains the ability to publish the website. It replaces today's route, in which anyone with write access can push `gh-pages`. Nothing is signed differently.                                                                                | Revert the PR                                 |
-| **O-H2a** | M3, first              | Settings → Environments → `github-pages` → Deployment branches and tags: **add a branch rule for `main`**. **Keep `gh-pages`** for now. Keep administrator bypass off.                                       | Both the old branch build and the new workflow can deploy during the switch. Until O-H2b, today's exposure remains: a writer can still deploy from `gh-pages`. Do O-H4 and O-H2b on the same day to keep that window short.                                       | Remove the `main` rule                        |
-| **O-H4**  | M3, second             | Settings → Pages → Build and deployment → Source: change **"Deploy from a branch" (`gh-pages`) to "GitHub Actions"**. Then confirm that the first workflow deployment serves the expected generation.        | Pushes to `gh-pages` stop publishing. The site keeps serving the last branch deployment until the first workflow deployment, which usually runs within the hour. The 10-builds-an-hour soft limit stops applying.                                                 | Switch back after the lead's sync commit (M4) |
-| **O-H2b** | M3, third              | Same environment page: **remove the `gh-pages` rule**, leaving only `main`.                                                                                                                                  | Only workflows running from `main` can deploy the site. A branch or pull request cannot.                                                                                                                                                                          | Re-add `gh-pages`                             |
-| **O-H4r** | Only if M4 or M5 fails | **Flip back:** after the lead's sync commit of the verified tip to `gh-pages`, reverse O-H4 (Source → "Deploy from a branch", `gh-pages`, root), and re-add `gh-pages` to the environment if O-H2b was done. | The site is served from `gh-pages` again, exactly as before the switch. Producers resume their `gh-pages` writes through a reverted PR.                                                                                                                           | Repeat O-H4                                   |
-| **O-H5**  | After M5 (M6)          | Either freeze `gh-pages` with a ruleset that **restricts updates** (recommended), or archive it as one or two `git bundle` release assets and delete the branch.                                             | The old history stops changing, or moves into archive files. No force-push, ever.                                                                                                                                                                                 | Lift the rule; push the bundle back           |
+| ID        | When                   | Exact action                                                                                                                                                                                                 | Consequence in plain language                                                                                                                                                                                                                                                                                                                           | Undo                                          |
+| --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **O-H6**  | Before M1              | Settings → Actions → General → **Artifact and log retention: confirm 90 days**. Read the account's billing page for Actions storage.                                                                         | Generations stay available for 90 days. Shows whether artifact storage is billed for a public repository (it is expected to be free).                                                                                                                                                                                                                   | Read-only; nothing to undo                    |
+| **O-H7**  | Before M1              | Settings → Environments → `github-pages`: **read and report** the current deployment branch and tag rules, reviewers and administrator bypass.                                                               | Lets the lead write M2 against the actual policy, including any rule kept for the held application controller.                                                                                                                                                                                                                                          | Read-only; nothing to undo                    |
+| **O-H3**  | Before M1              | Settings → Rules → new branch ruleset for `pages-state`: **block force pushes**, **restrict deletions**. No bypass list. Also add a **tag ruleset for `main`** that restricts creation, with no bypass list. | The pointer history cannot be rewritten or removed. Publishers still advance it with normal pushes. Content is checked by verification (4.3), not by this rule. No tag can pose as the `main` branch in provenance checks.                                                                                                                              | Disable the ruleset                           |
+| **O-H0**  | Before M2              | Create a **throwaway public repository**. Grant the lead write access for the rehearsal, then delete the repository afterwards.                                                                              | A safe place to test atomic replacement, a source flip, an interrupted deployment and about 20 deployments an hour, without touching the real site. If declined, the first production deployment is the rehearsal, and only if the owner accepts that explicitly.                                                                                       | Delete the repository                         |
+| **O-H1**  | M2                     | **Approve the merge** of M2, which gives the reusable `pages-deploy.yml` job `pages: write` and `id-token: write` in the `github-pages` environment.                                                         | Workflow code on `main` gains the ability to publish the website. It replaces today's route, in which anyone with write access can push `gh-pages`. Nothing is signed differently.                                                                                                                                                                      | Revert the PR                                 |
+| **O-H2a** | M3, first              | Settings → Environments → `github-pages` → Deployment branches and tags: **add a branch rule for `main`**. **Keep `gh-pages`** for now. Keep administrator bypass off.                                       | Both the old branch build and the new workflow can deploy during the switch. Until O-H2b, today's exposure remains: a writer can still deploy from `gh-pages`. Do O-H4 and O-H2b on the same day to keep that window short.                                                                                                                             | Remove the `main` rule                        |
+| **O-H4**  | M3, second             | Settings → Pages → Build and deployment → Source: change **"Deploy from a branch" (`gh-pages`) to "GitHub Actions"**. Then confirm that the first workflow deployment serves the expected generation.        | Pushes to `gh-pages` stop publishing. The site keeps serving the last branch deployment until the first workflow deployment: the one reconcile the lead dispatches straight after the switch (scheduled events here arrive hours late or not at all, and no producer runs while publishing is paused). The 10-builds-an-hour soft limit stops applying. | Switch back after the lead's sync commit (M4) |
+| **O-H2b** | M3, third              | Same environment page: **remove the `gh-pages` rule**, leaving only `main`.                                                                                                                                  | Only workflows running from `main` can deploy the site. A branch or pull request cannot.                                                                                                                                                                                                                                                                | Re-add `gh-pages`                             |
+| **O-H4r** | Only if M4 or M5 fails | **Flip back:** after the lead's sync commit of the verified tip to `gh-pages`, reverse O-H4 (Source → "Deploy from a branch", `gh-pages`, root), and re-add `gh-pages` to the environment if O-H2b was done. | The site is served from `gh-pages` again, exactly as before the switch. Producers resume their `gh-pages` writes through a reverted PR.                                                                                                                                                                                                                 | Repeat O-H4                                   |
+| **O-H5**  | After M5 (M6)          | Either freeze `gh-pages` with a ruleset that **restricts updates** (recommended), or archive it as one or two `git bundle` release assets and delete the branch.                                             | The old history stops changing, or moves into archive files. No force-push, ever.                                                                                                                                                                                                                                                                       | Lift the rule; push the bundle back           |
 
 No ruleset bypass, new secret, credential, signing role or key is needed.
 
@@ -1013,21 +1093,18 @@ is untouched.
 
 Compact-only delivery, the released-reader gate, the body window, the ledger,
 history checkpoints, signing jobs and environments, the triggers and schedule,
-the `unchanged` and `renewal-due` decisions, and readback receipts with their
+the `unchanged`, `renewal-due` and `media-pending` decisions, and readback receipts with their
 seven-day artifacts.
 
-### 7.3 Held application controller
+### 7.3 Retired application controller
 
-The held controller already assumes `build_type: workflow`, one composer of a
-complete site, and generation markers. M2 must not change its inert files.
-
-When it activates, there are two paths, each under its own reviewed change:
-
-- it becomes the `updates` producer through the same composer, verification
-  and pointer; or
-- it replaces the composer as the sole Pages writer.
-
-Either way, the 6,000-file / 256 MiB bound holds: the windowed site is 1,569
+The held `application-release*` workflow family assumed `build_type: workflow`,
+one composer of a complete site, and generation markers. The owner retired it on
+2026-11-29 (#9530) without activating it; the tag-based `app-release.yml` path
+replaced it. Its retained readers of earlier application publications stay
+compatible with this design. Any future application `updates` producer becomes
+one through the same composer, verification and pointer under its own reviewed
+change, and the 6,000-file / 256 MiB bound holds: the windowed site is 1,569
 files and 31 MB.
 
 ## 8. Operations: what replaces owner maintenance
@@ -1061,6 +1138,34 @@ force-push or exception is part of it.
 
 ## 9. Interim and deadline
 
+**Recomputed 2026-11-29 (revision 7).** The revision 1–6 figures below assumed
+6.8 MB a day before the cutover; they are kept only as history. Measured
+2026-11-29: `gh-pages` packs to about 270 MiB (≈283 MB) in 130 commits and
+grows 43–125 MB a day, because compact listing bodies are gzip-base64 and every
+publication adds roughly one body to history. The served tree is 2,596 files and
+641,340,474 bytes with `CATALOG_RETAIN_BODIES=all`.
+
+```text
+days until packed history reaches X = (X − 283 MB) / rate
+```
+
+| Threshold                                 | At 125 MB/day             | At 43 MB/day           |
+| ----------------------------------------- | ------------------------- | ---------------------- |
+| GitHub's 1 GB Pages-source recommendation | ≈5.7 days: **2026-12-05** | ≈16.7 days: 2026-12-16 |
+| The adopted 2 GiB (2,147.5 MB) O3 trigger | ≈14.9 days: 2026-12-14    | ≈43 days: 2027-01-11   |
+
+The lead's projection of 1 GB around 2026-12-04 to 12-06 matches the upper
+rate. The body window shrinks the served tree, not history: pruned bodies stay
+in `gh-pages` history until the last write. History stops growing at the
+switch (O-H4); afterwards `gh-pages` changes only by a flip-back sync commit.
+Frozen history is therefore ≈283 MB + rate × days to the switch: a switch on
+2026-12-03 freezes it at about 0.45–0.8 GB. The signer's separate 768 MiB
+retained-repository guard (PH-01) concerns the served tree and is handled by the
+body window, not by this change. **Deadline: switch before 2026-12-05.**
+
+<details>
+<summary>Revision 1–6 arithmetic (superseded)</summary>
+
 Until M3, the adopted plan stands unchanged: the #8619 cutover, the #8631
 window (activated within about a week of the cutover), and O3 if it falls due.
 
@@ -1087,6 +1192,8 @@ which leaves two weeks for slips.
 If M3 slips past the due date, O3 is performed once under the adopted plan. M3
 still removes every later compaction, and history then stops at whatever size
 O3 left.
+
+</details>
 
 ## 10. Test plan
 

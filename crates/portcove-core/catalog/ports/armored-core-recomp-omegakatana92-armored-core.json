@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "armored-core-ps1",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Armored-Core-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1368782789"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "armored-core-recomp-omegakatana92-armored-core",
+    "project_url": "https://github.com/omegakatana92/Armored-Core-Recomp",
+    "name": "Armored Core / Armored-Core-Recomp (omegakatana92)",
+    "summary": "A fan made port or recomp of armored core  for the psx or ps1 provide your own rom or iso.",
+    "issue_number": 3518,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "armored-core",
+      "evidence_urls": ["https://github.com/omegakatana92/Armored-Core-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Armored Core"
+  }
+}

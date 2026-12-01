@@ -17,6 +17,13 @@ import {
   type DownloadChoice,
 } from "../features/browsing/download-choice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
+import {
+  DownloadHoldDetails,
+  DownloadHoldNotice,
+  distinctReleaseHolds,
+  downloadHoldRoute,
+  useReleaseHoldCopy,
+} from "../features/browsing/DownloadHoldNotice";
 import type { Perform } from "../features/operations/use-operation-state";
 import { pickInstallFolder } from "../file-picker";
 import { gameIdentityLabel } from "../port-identity";
@@ -113,6 +120,7 @@ function useDownloadChoices({
   const extractionId = useId();
   const optionsId = useId();
   const downloadRegion = useRef<HTMLElement>(null);
+  const checkButton = useRef<HTMLButtonElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const [result, setResult] = useState<CatalogDownloadCandidates>();
   const [selectedKey, setSelectedKey] = useState("");
@@ -137,6 +145,7 @@ function useDownloadChoices({
     );
   };
   const [checking, setChecking] = useState(autoCheck);
+  const [checkingFromButton, setCheckingFromButton] = useState(false);
   /** Releases to list; undefined keeps Core's default window. */
   const [releaseWindow, setReleaseWindow] = useState<number>();
   const [choosingFolder, setChoosingFolder] = useState(false);
@@ -164,35 +173,65 @@ function useDownloadChoices({
       window?: number,
     ) => {
       const observation = requests.current.begin();
+      const lookup = (release?: ReleaseReference) =>
+        window === undefined
+          ? desktopApi.catalogDownloadCandidates(entry.id, generation, release, selectedChannel)
+          : desktopApi.catalogDownloadCandidates(
+              entry.id,
+              generation,
+              release,
+              selectedChannel,
+              window,
+            );
       return Promise.resolve()
-        .then(() =>
-          window === undefined
-            ? desktopApi.catalogDownloadCandidates(entry.id, generation, releaseId, selectedChannel)
-            : desktopApi.catalogDownloadCandidates(
-                entry.id,
-                generation,
-                releaseId,
-                selectedChannel,
-                window,
-              ),
-        )
+        .then(() => lookup(releaseId))
         .then((next) => {
+          // A saved release that Core now holds is a stale preference, not a
+          // choice: forget it and use the current recommendation.
+          const chosen = next.releases.find(
+            (release) =>
+              next.selected_release_id != null &&
+              releaseKey(release.id) === releaseKey(next.selected_release_id),
+          );
+          if (releaseId === undefined || !chosen?.hold || !requests.current.isCurrent(observation))
+            return { next, forgotten: false };
+          return lookup(undefined).then((fresh) => ({ next: fresh, forgotten: true }));
+        })
+        .then(({ next, forgotten }) => {
           if (!requests.current.isCurrent(observation)) return;
+          const retained = forgotten ? undefined : retainedPackage;
+          if (forgotten) {
+            setReleaseChoice(undefined);
+            setPackageChoice("");
+            const { choice } = readDownloadChoice(libraryRoot, entry.id, upstream);
+            if (choice)
+              setChoiceWarning(
+                writeDownloadChoice(libraryRoot, entry.id, upstream, {
+                  ...choice,
+                  release: null,
+                  package: "",
+                }),
+              );
+          }
           if (
             next.port_id !== entry.id ||
             !next.candidates.every(validCandidate) ||
             !next.releases.every((release) => isReleaseReference(release.id))
           )
             throw new Error("The download list no longer matches this game. Check again.");
+          // The refusal replaces the check control. Hand focus to the same region
+          // only while that control still owns it.
+          if (next.refusal && document.activeElement === checkButton.current)
+            downloadRegion.current?.focus();
           setResult(next);
-          const retained = retainedPackage
-            ? next.candidates.find((candidate) => assetKey(candidate) === retainedPackage)
+          const retainedCandidate = retained
+            ? next.candidates.find((candidate) => assetKey(candidate) === retained)
             : undefined;
           const recommended = next.candidates.find((candidate) =>
             sameAsset(candidate.asset_id, next.recommended_asset_id),
           );
-          if (next.allowed && retained) setSelectedKey(assetKey(retained));
-          else if (next.allowed && retainedPackage)
+          if (next.allowed && retainedCandidate) setSelectedKey(assetKey(retainedCandidate));
+          else if (next.allowed && retained)
             setError(
               new Error(
                 "Your selected package is no longer available in this release. Choose another file or review upstream releases.",
@@ -205,21 +244,28 @@ function useDownloadChoices({
           if (requests.current.isCurrent(observation)) setError(failure);
         })
         .finally(() => {
-          if (requests.current.isCurrent(observation)) setChecking(false);
+          if (!requests.current.isCurrent(observation)) return;
+          setChecking(false);
+          setCheckingFromButton(false);
         });
     },
-    [entry.id, generation],
+    [entry.id, generation, libraryRoot, upstream],
   );
-  const check = (releaseId?: ReleaseReference, selectedChannel = channel, keepPackage = false) => {
+  const check = (
+    releaseId?: ReleaseReference,
+    selectedChannel = channel,
+    fromCheckButton = false,
+  ) => {
     if (controlsBusy) return;
     setChecking(true);
+    setCheckingFromButton(fromCheckButton);
     setError(undefined);
     setResult(undefined);
     setSelectedKey("");
     return loadCandidates(
       releaseId,
       selectedChannel,
-      keepPackage ? packageChoice : undefined,
+      fromCheckButton ? packageChoice : undefined,
       releaseWindow,
     );
   };
@@ -285,6 +331,7 @@ function useDownloadChoices({
     extractionId,
     optionsId,
     downloadRegion,
+    checkButton,
     reviewButton,
     result,
     selectedKey,
@@ -303,6 +350,7 @@ function useDownloadChoices({
     setExtract,
     remember,
     checking,
+    checkingFromButton,
     error,
     request,
     setRequest,
@@ -322,8 +370,14 @@ function DownloadChoices(props: Parameters<typeof useDownloadChoices>[0]) {
   return <DownloadChoicesView {...useDownloadChoices(props)} />;
 }
 
+type DownloadChoiceModel = Omit<
+  ReturnType<typeof useDownloadChoices>,
+  "downloadRegion" | "checkButton" | "reviewButton"
+>;
+
 function DownloadChoicesView({
   downloadRegion,
+  checkButton,
   reviewButton,
   ...model
 }: ReturnType<typeof useDownloadChoices>) {
@@ -352,9 +406,11 @@ function DownloadChoicesView({
     >
       <ActionRow>
         <Button
+          ref={checkButton}
           data-focusable
           variant={model.result ? "outline" : "primary"}
           disabled={model.controlsBusy}
+          focusableWhenDisabled={model.checkingFromButton}
           onClick={() => void model.check(model.releaseChoice, model.channel, true)}
         >
           {model.checking
@@ -370,52 +426,9 @@ function DownloadChoicesView({
         )}
       </ActionRow>
       <ActionReviewFailure error={model.error} />
-      {model.choiceWarning && (
-        <p role="status" className="text-sm">
-          {model.choiceWarning}
-        </p>
-      )}
-      {model.result &&
-        (model.result.reason || !model.result.allowed || !model.candidates.length) && (
-          <p role="status">
-            {model.result.reason ||
-              "No downloadable package is currently offered here. Check the upstream project for setup instructions."}
-          </p>
-        )}
+      <DownloadAvailabilityFeedback model={model} />
       {model.result?.allowed && (
-        <>
-          {<RecommendedDownload {...{ model }} />}
-          <Button
-            data-focusable
-            variant="outline"
-            aria-expanded={model.optionsOpen || !model.selected || !model.destination}
-            aria-controls={model.optionsId}
-            onClick={() => model.setOptionsOpen((value) => !value)}
-          >
-            Change download options
-          </Button>
-          {<DownloadOptions {...model} result={model.result} />}
-          <ActionRow>
-            <Button
-              data-focusable
-              variant="primary"
-              disabled={model.controlsBusy || !model.selected || !model.destination}
-              ref={reviewButton}
-              onClick={() => {
-                if (!model.selected || !model.destination) return;
-                model.setRequest({
-                  port_id: model.entry.id,
-                  release_id: model.selected.release_id,
-                  asset_id: model.selected.asset_id,
-                  destination_parent: model.destination,
-                  extract_archive: model.selected.can_extract && model.extract,
-                });
-              }}
-            >
-              Review download
-            </Button>
-          </ActionRow>
-        </>
+        <AvailableDownloadChoices model={model} result={model.result} reviewButton={reviewButton} />
       )}
       {model.request && (
         <DownloadReview
@@ -431,6 +444,78 @@ function DownloadChoicesView({
         />
       )}
     </section>
+  );
+}
+
+function DownloadAvailabilityFeedback({
+  model: { choiceWarning, result, entry, candidates },
+}: {
+  model: Pick<DownloadChoiceModel, "choiceWarning" | "result" | "entry" | "candidates">;
+}) {
+  const hold = result?.download_hold;
+  return (
+    <>
+      {choiceWarning && (
+        <p role="status" className="text-sm">
+          {choiceWarning}
+        </p>
+      )}
+      {hold && <DownloadHoldNotice hold={hold} route={downloadHoldRoute(entry)} />}
+      {result &&
+        !hold?.offer_withheld &&
+        (result.reason || !result.allowed || !candidates.length) && (
+          <p role="status">
+            {result.reason ||
+              "No downloadable package is currently offered here. Check the upstream project for setup instructions."}
+          </p>
+        )}
+    </>
+  );
+}
+
+function AvailableDownloadChoices({
+  model,
+  result,
+  reviewButton,
+}: {
+  model: DownloadChoiceModel;
+  result: CatalogDownloadCandidates;
+  reviewButton: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <>
+      <RecommendedDownload model={model} />
+      <Button
+        data-focusable
+        variant="outline"
+        aria-expanded={model.optionsOpen || !model.selected || !model.destination}
+        aria-controls={model.optionsId}
+        onClick={() => model.setOptionsOpen((value) => !value)}
+      >
+        Change download options
+      </Button>
+      <DownloadOptions {...model} result={result} />
+      <ActionRow>
+        <Button
+          data-focusable
+          variant="primary"
+          disabled={model.controlsBusy || !model.selected || !model.destination}
+          ref={reviewButton}
+          onClick={() => {
+            if (!model.selected || !model.destination) return;
+            model.setRequest({
+              port_id: model.entry.id,
+              release_id: model.selected.release_id,
+              asset_id: model.selected.asset_id,
+              destination_parent: model.destination,
+              extract_archive: model.selected.can_extract && model.extract,
+            });
+          }}
+        >
+          Review download
+        </Button>
+      </ActionRow>
+    </>
   );
 }
 
@@ -762,6 +847,8 @@ function DownloadOptions({
   | "canShowOlderReleases"
   | "chooseFolder"
 > & { result: CatalogDownloadCandidates }) {
+  const releaseHoldCopy = useReleaseHoldCopy();
+  const releaseHolds = distinctReleaseHolds(model.result.releases);
   return (
     (model.optionsOpen || !selected || !model.destination) && (
       <div id={model.optionsId} className="grid min-w-0 gap-3 pt-2">
@@ -793,14 +880,24 @@ function DownloadOptions({
             disabled={model.controlsBusy}
             options={[
               { value: "", label: "Choose a release" },
-              ...model.result.releases.map((release) => ({
-                value: releaseKey(release.id),
-                label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
-              })),
+              // Core marks a held release; it stays listed but can't be chosen.
+              ...model.result.releases.map((release) =>
+                release.hold
+                  ? {
+                      value: releaseKey(release.id),
+                      label: releaseHoldCopy.label(release.tag),
+                      disabled: true,
+                    }
+                  : {
+                      value: releaseKey(release.id),
+                      label: `${release.tag}${release.preview ? " · Preview" : " · Stable"}`,
+                    },
+              ),
             ]}
+            description={releaseHoldCopy.description(releaseHolds)}
             onChange={(value) => {
               const release = model.result.releases.find((item) => releaseKey(item.id) === value);
-              if (release) {
+              if (release && !release.hold) {
                 model.remember({ release: release.id, package: "" });
                 model.setReleaseChoice(release.id);
                 model.setPackageChoice("");
@@ -809,6 +906,13 @@ function DownloadOptions({
             }}
           />
         )}
+        {model.result.releases.length > 0 &&
+          releaseHolds.map((hold) => (
+            <DownloadHoldDetails
+              key={`${hold.reason}:${hold.explanation}:${hold.tracking_issue ?? ""}`}
+              hold={hold}
+            />
+          ))}
         {model.result.releases.length > 0 && model.canShowOlderReleases && (
           <Button
             variant="outline"
@@ -928,12 +1032,7 @@ function downloadSelection(
   return { candidates, concise, displayed, selected };
 }
 
-function RecommendedDownload({
-  model,
-}: Pick<
-  { model: Omit<ReturnType<typeof useDownloadChoices>, "downloadRegion" | "reviewButton"> },
-  "model"
->) {
+function RecommendedDownload({ model }: Pick<{ model: DownloadChoiceModel }, "model">) {
   return (
     model.selected && (
       <section className="grid min-w-0 gap-2" aria-label="Recommended download">

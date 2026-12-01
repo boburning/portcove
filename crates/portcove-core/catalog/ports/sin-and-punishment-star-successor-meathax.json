@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sin-and-punishment-star-successor-meathax",
+    "project_url": "https://github.com/meathax/sinandpun",
+    "name": "Sin & Punishment: Star Successor (Wii) / Star Successor Recompiled",
+    "summary": "Source and documentation for Sin & Punishment: Star Successor static recompilation",
+    "issue_number": 8737,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sin-and-punishment-star-successor",
+      "evidence_urls": ["https://github.com/meathax/sinandpun"],
+      "source_editions": []
+    },
+    "original_game_title": "Sin & Punishment: Star Successor",
+    "artwork": {
+      "game_id": 1468,
+      "cover_id": 567806,
+      "image_id": "coc64e",
+      "image_sha256": "2e6a3e07d417a24ccee4086e97ccbd68ec89f3a34fd1f73bccd368396ae3b932",
+      "game_slug": "sin-punishment-star-successor",
+      "match_kind": "underlying-game"
+    }
+  }
+}

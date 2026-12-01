@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "legend-of-legaia",
       "evidence_urls": ["https://github.com/AndrewAltimit/legend-of-legaia-re"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "legend-of-legaia-playstation-scus-94254",
+          "title": "Legend of Legaia (PlayStation USA, SCUS-94254)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/AndrewAltimit/legend-of-legaia-re/blob/3f34cdc9f1cdccff6607c71236ec0cf67b073bf3/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

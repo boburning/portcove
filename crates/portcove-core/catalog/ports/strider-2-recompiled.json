@@ -62,7 +62,16 @@
       "format_version": 1,
       "id": "strider-2",
       "evidence_urls": ["https://github.com/strider973/STRIDER-2-Recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "strider-2-playstation-slus-01163",
+          "title": "Strider 2 (PlayStation USA, SLUS-01163)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/strider973/STRIDER-2-Recompiled/blob/de06b17aec80f76d611bf99f62185901df79deb6/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Strider 2"
   }

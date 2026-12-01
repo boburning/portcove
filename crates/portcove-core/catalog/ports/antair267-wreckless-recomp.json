@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wreckless: The Yakuza Missions"
+    "original_game_title": "Wreckless: The Yakuza Missions",
+    "artwork": {
+      "game_id": 4568,
+      "cover_id": 82836,
+      "image_id": "co1rx0",
+      "image_sha256": "c60139c51c99e33729979b226276529bac4b1ced9d7f0b93a10277e0ce5c3bae",
+      "game_slug": "wreckless-the-yakuza-missions",
+      "match_kind": "underlying-game"
+    }
   }
 }

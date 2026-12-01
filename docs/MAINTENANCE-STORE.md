@@ -901,14 +901,20 @@ publication has been verified.
 
 `--upstream` (with `--all`) adds the `upstream-observations` source.
 
-- **Input:** the checkpoint recovery snapshot of the newest completed
-  `configured-upstream-observer.yml` run on `main` from a natural schedule or a
-  push (`producerEvents`), with a `success` or `failure` conclusion, created in
-  the last 24 hours, that still retains its unexpired
-  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact. Gated
-  push runs and runs whose export did not retain a snapshot are passed over.
-  - The maintained GitHub client reads up to 24 completed runs per producer
-    event and checks candidates newest-first, with at most 56 metadata GETs.
+- **Input:** the newest unexpired checkpoint recovery snapshot from the
+  `configured-upstream-observer.yml` workflow on `main`, for a schedule or a
+  push (`producerEvents`) in the last 24 hours. Completed workflows with a
+  `success` or `failure` conclusion remain eligible. A queued or in-progress
+  workflow is eligible after its exact run attempt has one completed, successful
+  `observe` job. Independent package-drift jobs may still be running.
+  Gated push runs and runs without an
+  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact are
+  passed over. An unverified active job leaves the completed-run path available.
+  - The maintained GitHub client samples up to 32 recent runs across all
+    states and the 24 most recent completed runs per producer event. It checks
+    up to eight active and 24 completed candidates per event, newest first,
+    with at most 90 metadata GETs. Active lookup verifies a complete inventory
+    of at most 32 jobs for the exact run attempt.
     Push runs that handled admission only cannot displace the scheduled window.
     The in-memory artifact transfer uses the observer's sixteen-MiB streaming
     snapshot limit.
@@ -1245,6 +1251,18 @@ nothing.
 - Technical viability never resolves a deferral. For each pending deferral, the
   report lists the linked port assessments that changed after it was recorded,
   for its authority to reconsider.
+- A pending technical hold can show `material_evidence` in the report. It uses
+  post-hold changes to retained upstream facts and verified Core capability
+  output. A Project hold needs a fresh complete issue read and the catalog's
+  canonical link to the open issue. A Core acquisition hold uses its exact port
+  identity. Upstream evidence needs an immutable repository identity, fresh
+  collection with verified membership, and complete evidence for that port.
+  The observer must record a change in comparable provider facts. A scheduling
+  clock reset after a catalog edit and a first observation do not count.
+  Core output must belong to the current verified platform read and come from
+  a changes-only observation. Each signal includes the port, date and
+  evidence digest. Upstream signals also identify the provider repository. A signal gives the recorded owner evidence to review and
+  leaves the hold and its workflow unchanged.
 - Episodes have their own IDs: a condition lifted and later recorded again
   becomes `<id>.1`, so a return to an earlier state stays in history, while an
   unchanged read writes nothing.
@@ -1431,15 +1449,17 @@ node scripts/maintenance-inventory.mts handoffs --record
 - No dispatch command exists.
 
 **Report.** "Next action" columns in the subjects and hosted-intake tables show
-the action, invocation, authority, `dispatch disabled: <reason>; resume:
+the action, invocation, authority, the agent route when one is authorized
+(`Agent route (<scope>): …`), `dispatch disabled: <reason>; resume:
 <condition>`, the receipt, and the open operation with its fence (marked stale
 when it predates the current sequence or applicable assessment). Handoffs are not listed as inventory
 subjects. The changes-only digest includes handoff transitions with their
 recorded condition (`handoff_condition`) and names the same action as the
 report.
 
-The registry keeps executor dispatch, separate handoff schedules, digest posting
-and publication disabled. The [hosted operation](#hosted-operation) records
+The registry keeps executor dispatch, separate handoff schedules and publication
+disabled. Scheduled runs deliver the changes-only digest
+([digest delivery](#changes-only-digest)). The [hosted operation](#hosted-operation) records
 handoffs daily and hands verified pending final audits to the native intake
 worker on the same run. Other work continues through its recorded resume
 condition and existing executor.
@@ -1447,9 +1467,24 @@ condition and existing executor.
 **Executor contract.** `handoffContracts` in the same module gives every kind a
 typed contract. It is pure data and a pure reducer, `applyHandoffEvent`. It
 reads no store, makes no network call, uses no credential and dispatches
-nothing. Dispatch stays `disabled` for all six kinds, and a test asserts it.
-That includes the three routine kinds: their dispatch also stays disabled
-until the owner explicitly decides how executor credentials are delegated.
+nothing. Store-driven dispatch stays `disabled` for all six kinds, and a test
+asserts it.
+
+**Agent routes.** On 2026-11-29 the owner authorized a daily agent executor
+(#9530). It reads the delivered digest on #4129 and acts through the owner
+account's existing guarded-merge route. It uses no new credential. Each
+registry entry's `agent_route` states its scope, and both the report's next
+action and the digest show it:
+
+| Kind                                                      | Route      | What the executor may do                                                                                                   |
+| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `release-health-condition`, `upstream-observer-exception` | `deliver`  | Open and guarded-merge the accounting or fix PR. The original scheduled report or retained checkpoint remains the receipt. |
+| `release-content-finding`                                 | `prepare`  | Open the hold PR. It merges only after a person confirms the finding.                                                      |
+| `release-health-relocation`                               | `evidence` | Dispatch the read-only `upstream-relocation-evidence.yml`. The rename stays a reviewed catalog change.                     |
+| `hosted-intake-blocked`, `hosted-intake-holds`            | none       | Owner-only: they spend the Project credential and change intake decisions.                                                 |
+
+The store still clears a handoff only from its original receipt. An agent PR or
+dispatch is never recorded as completion.
 
 - **Deciding facts:** the source, the stored facts, the condition fields covered
   by the assessment's `input_digest` and the excluded fields. They match the
@@ -1545,11 +1580,13 @@ never comment on or edit issues or Project fields, or dispatch any workflow. It
 must never use the Project, signing or publication credentials or any delegated
 token. It must never publish, call an AI service, choose a remedy or act on a
 moved fence. The release-content plan also never confirms game data, writes a
-hold or accounting entry, or starts relocation evidence.
+hold or accounting entry, or starts relocation evidence. These limits apply to
+this deterministic job. The owner-authorized daily agent executor acts
+separately, within each kind's [agent route](#executor-handoffs).
 
-The owner-only kinds (`release-health-relocation`, `hosted-intake-blocked`,
-`hosted-intake-holds`) stay inert owner intake. Their executors need owner
-authority, which has not been granted.
+The intake kinds (`hosted-intake-blocked`, `hosted-intake-holds`) stay inert
+owner intake. `release-health-relocation` remains owner authority for the
+rename. The agent executor may only dispatch its read-only evidence workflow.
 
 **Persistence not yet added.** The `operations` table holds the fence sequence
 and assessment, executor, state, revision and receipt reference and SHA-256.
@@ -1574,7 +1611,14 @@ from that recovery point on a local PostgreSQL server. Core results whose
 [scoped dependencies](#storage-contract) are unchanged are reused; the store
 selects the subjects whose inputs changed or whose clock-dated facts became
 visible. A full Core pass still runs when no complete full pass finished in
-the last seven days. A failed
+the last seven days. Collection is fenced to the hosted intake revision that
+`reconcile-intake-receipts` verified at the start of the run. Intake comments
+arrive continuously, so a newer revision at collection time (`revision_mismatch`)
+is a recorded deferral: the hosted-intake run is recorded as partial with an
+`intake-receipt-fence` gap, so its handoffs are not reassessed and the last
+reconciled ones stay current; the evidence records the reason, the run warns and
+the next run retries. A failed, incomplete or missing
+intake observation still fails the run. A failed
 source preserves its last verified data. The backup checks the committed store
 independently of the collection exit status.
 
@@ -1735,9 +1779,11 @@ reservation still applies. The GitHub summary reports deferred work and the date
 recovery point.
 The hosted receipt records the collection ledger's completion criterion separately
 from the command outcome. It counts failed sources and Core gaps even when the
-command returned successfully. Individual source coverage remains in the inventory.
-A coalesced request records reuse, and a missing or invalid result records unknown
-ledger completion.
+command returned successfully. The receipt names recognized failed sources and
+keeps the collector's cover and media artwork coverage even when the full report
+is unavailable. The count includes any unrecognized failed source. Individual
+source coverage remains in the inventory. A coalesced request records reuse, and
+a missing or invalid result records unknown ledger completion.
 Admission evidence groups outstanding charges by operation, recorded outcome and
 charge basis. Unrecognized operation labels share one `other` group. The group
 totals sum to `unreconciled_bytes`. An estimate still
@@ -1853,8 +1899,23 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   - Each entry names the subject and its previous and new state, and flags a
     return to an earlier result. A handoff entry also carries its recorded
     condition as `handoff_condition` (null for other subjects).
-- Posting the digest belongs to an existing authorized executor and is not
-  automated here; that dispatch stays disabled.
+- The scheduled workflow's `deliver-digest` job delivers a non-empty digest
+  rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
+  posts one comment on #4129 through the shared GitHub client with the
+  workflow token (`issues: write` only; requests limited to that issue's comments) and acknowledges with the comment URL
+  as the receipt. The comment ends with the digest file's SHA-256 marker. A
+  retry with the same digest finds that marker and reuses the comment instead
+  of posting again. A digest with no entries posts nothing, so an unchanged
+  observation creates no repeated notification. A digest longer than 60,000
+  characters is truncated at a line boundary; the run's report artifact holds
+  the complete digest. If acknowledgement is resource-deferred, its
+  notifications stay pending and appear in the next digest. Acknowledgement
+  uses the executor login (`PORTCOVE_DISCOVERY_DATABASE_URL`) and its own
+  admission request, `github:<run>:acknowledge:<revision>:<attempt>`, so the
+  run's earlier migration never makes it look like an equivalent completed
+  request. The job downloads the collect attempt's own report artifact, so
+  rerunning only the delivery job reuses the marked comment. Executor
+  dispatch stays disabled.
 - `acknowledge` runs with the executor role. It records the delivering
   executor's own receipt reference against exactly that digest's still-pending
   notifications, and a replay changes nothing. The collector and report roles

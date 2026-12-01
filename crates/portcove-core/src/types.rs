@@ -1354,6 +1354,15 @@ pub struct PortListing {
     /// Accepted descriptive observation, never a package or execution grant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upstream_observation: Option<ListingUpstreamObservation>,
+    /// Labeled GitHub stars of this listing's own project repository (format 22).
+    /// Never a quality, release, admission or recommendation input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_popularity: Option<ListingProjectPopularity>,
+    /// The listing's own GitHub project states in a reviewed README line that the
+    /// port supports mods, and no mod website is known (format 23). An
+    /// explanation only: it grants no website, browse, install or folder action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upstream_mod_support: Option<ListingUpstreamModSupport>,
     /// Authored exception takes precedence over observations only with this reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability_override_reason: Option<String>,
@@ -1475,6 +1484,61 @@ pub struct ListingUpstreamObservation {
     pub release_limit: usize,
     pub releases: Vec<ListingObservedRelease>,
 }
+/// Repository interest observed separately from release facts. Absence means
+/// unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+/// count, and an `unavailable` attempt can keep the last-good count with its
+/// original clock, which a reader shows as stale after `fresh_until`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingProjectPopularity {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity; the count belongs to this exact repository.
+    pub repository_id: Option<u64>,
+    /// Current canonical `owner/name`, which may differ after a same-ID rename.
+    pub repository: String,
+    pub status: ListingPopularityStatus,
+    pub stargazers: Option<u64>,
+    pub attempted_at: String,
+    /// Last successful read or conditional revalidation.
+    pub observed_at: Option<String>,
+    pub fresh_until: Option<String>,
+}
+
+/// Where the upstream project said it supports mods, and when the README lane
+/// last saw that statement. A listing carries this or mod websites, never both.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingUpstreamModSupport {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity of the listing's own project repository.
+    pub repository_id: u64,
+    /// Current canonical `owner/name`.
+    pub repository: String,
+    /// The README the provider served, by path and Git blob.
+    pub readme_path: String,
+    pub readme_blob_sha: String,
+    /// 1-based line holding the reviewed statement in that blob.
+    pub line: u32,
+    /// SHA-256 of the normalized statement line.
+    pub statement_sha256: String,
+    pub observed_at: String,
+    pub fresh_until: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityProvider {
+    Github,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityStatus {
+    Observed,
+    Unavailable,
+    Held,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListingObservedRelease {
@@ -1551,6 +1615,10 @@ pub struct PortListingStatus {
     /// Explicit saved Library entry, independent of any installation or registration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library_membership: Option<crate::LibraryMembership>,
+    /// The download hold that applies on this device, for presentation. The
+    /// download offer and the download itself repeat every check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -1701,6 +1769,9 @@ pub struct ExternalRuntimeRecord {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PortStatus {
+    /// An interrupted cleanup of superseded versions that must finish first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_reclamation: Option<crate::PendingReclamation>,
     /// Recorded file preservation during the switch to the current active version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carried_files: Option<crate::CarriedFilesStatus>,
@@ -1732,6 +1803,11 @@ pub struct PortStatus {
     pub readiness: Option<LaunchReadiness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_update_check: Option<UpdateSnapshot>,
+    /// For an externally owned runtime only: a newer upstream release than the
+    /// one it was set up from or registered after, from the signed shared
+    /// observation. Informational; Portcove never replaces that runtime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_upstream_release: Option<crate::ExternalUpstreamRelease>,
     /// Successor-definition policy decisions. Legacy catalog ports retain an empty list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub definition_operations: Vec<crate::DefinitionOperationAssessment>,
@@ -3031,6 +3107,8 @@ impl CapabilityDocument {
             listing_delivery_carriers: vec![
                 "json-v1".into(),
                 crate::definition_repository::publisher_policy::listing_delivery::COMPACT_CARRIER
+                    .into(),
+                crate::definition_repository::publisher_policy::listing_delivery::manifest::MANIFEST_CARRIER
                     .into(),
             ],
             definition_features: crate::definition_capabilities::supported_definition_features(),

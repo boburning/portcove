@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "asuka-120-final",
       "evidence_urls": ["https://github.com/elprogramadorloco-arch/asuka100-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "asuka-120-final-playstation-slps-02074",
+          "title": "Asuka 120% Final (PlayStation Japan, SLPS-02074)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/elprogramadorloco-arch/asuka100-recomp/blob/07a121a137a40ca871a23336be68b514c2cb73cf/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

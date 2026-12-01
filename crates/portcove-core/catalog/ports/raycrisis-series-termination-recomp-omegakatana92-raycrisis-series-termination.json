@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "raycrisis-series-termination",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359543841"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "raycrisis-series-termination-recomp-omegakatana92-raycrisis-series-termination",
+    "project_url": "https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp",
+    "name": "RayCrisis: Series Termination / Raycrisis-Series-Termination-Recomp (omegakatana92)",
+    "summary": "A fan made port using mstan's psxrecomp tool and no offcial game assets and the bios as well as the game files arent included in this package.",
+    "issue_number": 3532,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "raycrisis-series-termination",
+      "evidence_urls": ["https://github.com/omegakatana92/Raycrisis-Series-Termination-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "RayCrisis: Series Termination"
+  }
+}

@@ -129,6 +129,7 @@ export default interface Resources {
       "emptyDescription": "A backup will appear here after you back up this installation’s managed saves and settings.",
       "loadFailed": "Backup history could not be loaded",
       "loading": "Loading backup history",
+      "mostRecent": "Most recent",
       "notLoadedYet": "The backup list has not been loaded yet.",
       "refresh": "Refresh backup history",
       "refreshing": "Refreshing backup history",
@@ -294,15 +295,21 @@ export default interface Resources {
         "system": "Original system"
       },
       "compare": {
+        "factColumn": "Fact",
         "files": "Required files",
+        "filesNotListed": "Not listed",
         "filesOptional": "Optional files",
         "filesUnlisted": "Requirements are not listed here. Check the project’s setup instructions.",
+        "gameFiles": "Game files",
+        "glance": "At a glance",
         "instructions": "Project instructions",
         "noChannel": "No update channel is listed.",
         "noPlatform": "No platform is listed.",
+        "optionalList": "Optional: {{list}}",
         "options": "Comparison options and reports",
         "optionsIntro": "Feature details are not available for every project. Check the reports and project instructions. Your saves and mods may not work with another port.",
         "outsideFilters": "Outside the current filters.",
+        "seeDetails": "Described in the details below",
         "setup": "How to set it up",
         "several": "Compare setup requirements for {{total}} options. Check each option’s instructions for shared save locations.",
         "single": "Review this port’s setup requirements and reports.",
@@ -345,6 +352,7 @@ export default interface Resources {
       "continueLabel": "{{title}} recently played",
       "credits": "Image credits",
       "detailLabel": "{{title}} game details",
+      "lastPlayed": "Last played {{when}}",
       "openDetails": "Game details"
     },
     "implementation": {
@@ -368,6 +376,11 @@ export default interface Resources {
       "portCount_one": "{{count, number}} port",
       "portCount_other": "{{count, number}} ports",
       "portsLabel": "{{title}} ports"
+    },
+    "libraryUpdates": {
+      "available_one": "An update is available for {{count}} port",
+      "available_other": "Updates are available for {{count}} ports",
+      "review": "Review updates"
     },
     "maintenance": {
       "offer": "Current managed offer",
@@ -422,6 +435,21 @@ export default interface Resources {
       "staged": "Update saved for later",
       "updateDetails": "Update details"
     },
+    "projectStars": {
+      "badgeStale_one": "{{formatted}} GitHub star for {{repository}} when last checked; may be out of date",
+      "badgeStale_other": "{{formatted}} GitHub stars for {{repository}} when last checked; may be out of date",
+      "badge_one": "{{formatted}} GitHub star for {{repository}}",
+      "badge_other": "{{formatted}} GitHub stars for {{repository}}",
+      "current_one": "{{formatted}} star on GitHub, checked {{checked}}. Repository:",
+      "current_other": "{{formatted}} stars on GitHub, checked {{checked}}. Repository:",
+      "held": "The repository at this address changed, so no star count is shown. Repository:",
+      "label": "GitHub stars",
+      "retained_one": "{{formatted}} star on GitHub when last checked on {{checked}}; the latest check failed. Repository:",
+      "retained_other": "{{formatted}} stars on GitHub when last checked on {{checked}}; the latest check failed. Repository:",
+      "stale_one": "{{formatted}} star on GitHub when last checked on {{checked}}; this count may be out of date. Repository:",
+      "stale_other": "{{formatted}} stars on GitHub when last checked on {{checked}}; this count may be out of date. Repository:",
+      "unavailable": "The star count is unavailable right now. Repository:"
+    },
     "search": {
       "clear": "Clear search",
       "cleared": "Search cleared.",
@@ -435,6 +463,11 @@ export default interface Resources {
       "quiet": "GitHub reported on {{checked}} that the project had not changed since {{date}}. New versions are unlikely unless work resumes.",
       "recent": "GitHub reported on {{checked}} that the project last changed in {{date}}.",
       "unknown": "GitHub was checked on {{checked}}. The latest change date is unknown."
+    },
+    "upstreamModSupport": {
+      "evidence": "README line {{line}} in {{path}}, checked {{checked}}. Repository:",
+      "label": "Mods from the project",
+      "statement": "The project’s README says this port supports mods. Portcove doesn’t know where to find mods for it yet."
     }
   },
   "catalogUpdates": {
@@ -456,7 +489,8 @@ export default interface Resources {
         "notPublished": "Last checked {{time}}. No catalog updates have been published yet.",
         "off": "Automatic updates are off. Choose Refresh official catalog to check now.",
         "pending": "Portcove checks for catalog updates shortly after it opens.",
-        "unavailable": "Portcove couldn’t check for catalog updates at {{time}}. Your current catalog stays in use, and Portcove will try again later."
+        "unavailable": "Portcove couldn’t check for catalog updates at {{time}}. Your current catalog stays in use, and Portcove will try again later.",
+        "updateRequired": "Last checked {{time}}. Newer catalog listings need a newer version of Portcove. Update Portcove to receive them. Your current catalog stays in use."
       },
       "title": "Official catalog updates",
       "unavailable": "Official catalog updates are unavailable in this release."
@@ -875,6 +909,7 @@ export default interface Resources {
     "changeReview": {
       "mods_one": "Mods · {{count}} change",
       "mods_other": "Mods · {{count}} changes",
+      "notApplied": "Nothing is applied until you review and apply it.",
       "open_one": "Review {{count}} change",
       "open_other": "Review {{count}} changes",
       "settings_one": "Game settings · {{count}} change",
@@ -1509,6 +1544,15 @@ export default interface Resources {
         "turnedOn": "Turned on {{name}}.",
         "using": "Now using {{name}}."
       },
+      "packageDetails": {
+        "position": "Load position",
+        "positionValue": "{{position}} of {{total}}",
+        "requires": "Requires",
+        "source": "Source",
+        "sourceLocal": "Added from a file",
+        "sourceProvider": "<provider/> project <project/>",
+        "summary": "Details for {{name}}"
+      },
       "recipe": {
         "allowCode": "I allow the exact packages below to run mod code.",
         "checkAllProviders": "Check the provider for every missing mod",
@@ -1668,17 +1712,32 @@ export default interface Resources {
         "chooseFileAgain": "Choose the mod file again. The saved choice has no source scope.",
         "chooseSource": "Choose a source",
         "clearFilters": "Clear filters",
+        "columnMetric": {
+          "downloads": "Downloads",
+          "likes": "Likes",
+          "name": "Version",
+          "newest": "Added",
+          "ratings": "Ratings",
+          "updated": "Updated"
+        },
+        "columnMod": "Mod",
+        "columnStatus": "Status",
         "count_one": "{{count}} mod",
         "count_other": "{{count}} mods",
         "covers": "Covers",
         "currentMods": "Current mods",
         "details": "Details",
         "disabledFilter": "Disabled",
+        "discard": "Discard",
+        "discardAll": "Discard all",
+        "discardConfirm_one": "Discard {{count}} pending change? Nothing has been applied.",
+        "discardConfirm_other": "Discard {{count}} pending changes? Nothing has been applied.",
         "discardOlder": "Discard older changes",
         "done": "Done",
         "draftLimit": "A setup can hold up to {{limit}} mods. Apply or undo some changes before adding more.",
         "draftSaveFailed": "Portcove couldn’t save this draft for later. You can still review it here. Closing Portcove may lose these changes.",
         "editOrder": "Edit order",
+        "editOrderHint": "Use Move up and Move down on each mod. The new order is staged until you review it.",
         "emptySource": "{{provider}} has no mods for this port.",
         "enabledFilter": "Enabled",
         "filters": "Filters",
@@ -1686,6 +1745,7 @@ export default interface Resources {
         "installed": "Installed",
         "installedCount_one": "Installed mods {{count}}",
         "installedCount_other": "Installed mods {{count}}",
+        "keepChanges": "Keep changes",
         "metrics": {
           "downloads_one": "{{value}} download",
           "downloads_other": "{{value}} downloads",
@@ -1733,6 +1793,8 @@ export default interface Resources {
         "search": "Search mods",
         "searchInstalled": "Search installed mods",
         "setup": "Setup",
+        "setupTools": "Setup tools",
+        "showInstalled": "Show in Installed mods",
         "sort": "Sort",
         "sorts": {
           "downloads": "Most downloaded",
@@ -1937,6 +1999,53 @@ export default interface Resources {
       "volumeShort_other": "<games/> need {{required}} of temporary space on the same drive, which has {{available}} free. That isn't enough for all of them; later games may stop for space.",
       "volumeUnknown_one": "<games/> needs {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs.",
       "volumeUnknown_other": "<games/> need {{required}} of temporary space on the same drive. Its free space is unknown; each game is checked before it runs."
+    },
+    "downloadHold": {
+      "details": {
+        "summary": "Technical details",
+        "tracking": "Tracking issue #{{issue}}"
+      },
+      "lead": {
+        "listing": "Portcove can’t download this game.",
+        "packages": "Portcove can’t download some packages for this game.",
+        "platform": "Portcove can’t download this game on this device.",
+        "releases": "Portcove can’t download some versions of this game.",
+        "reviewedPackagesOnly": "Portcove can download only reviewed packages for this game."
+      },
+      "next": {
+        "existing": "If you already have the game, choose Use an existing installation.",
+        "otherPackages": "This doesn’t apply to the game’s other packages.",
+        "otherReleases": "This doesn’t apply to other versions.",
+        "projectWebsite": "See the project’s website for setup.",
+        "registered": "Your current installation stays as it is.",
+        "reviewedPackages": "This doesn’t apply to packages Portcove has reviewed.",
+        "setupGuide": "Follow the project’s setup guide to get the game."
+      },
+      "openGameFiles": "Open Game files",
+      "reason": {
+        "bundledGameData": "The packages include original game files, and permission to download them isn’t confirmed.",
+        "knownDefectiveArtifact": "A known problem affects these packages.",
+        "legacyRightsReview": "Permission to download these packages is still under review.",
+        "legacyUnclassified": "The catalog doesn’t give a specific reason.",
+        "noUsefulRoute": "These packages don’t provide a usable copy of this game.",
+        "packageFactsUnresolved": "Portcove hasn’t confirmed the right package and its terms yet.",
+        "safetyEvidenceMismatch": "The project’s published safety check doesn’t match these packages.",
+        "thirdPartyComponentTerms": "The packages include parts from other creators, and their terms aren’t confirmed.",
+        "upstreamOwnedRoute": "The project provides its own downloads and setup.",
+        "upstreamProhibition": "The project’s terms restrict how these packages can be shared.",
+        "upstreamTransitionUnreviewed": "The project changed how it publishes packages, and Portcove hasn’t reviewed the change."
+      },
+      "release": {
+        "lead": {
+          "releases": "Portcove can’t download versions marked Unavailable.",
+          "reviewedPackagesOnly": "Versions marked Unavailable have no package Portcove has reviewed."
+        },
+        "unavailable": "{{tag}} · Unavailable"
+      },
+      "status": {
+        "listing": "Portcove can’t download this game",
+        "platform": "Portcove can’t download this game on this device"
+      }
     },
     "managedRoute": {
       "cancel": "Cancel",
@@ -2405,7 +2514,7 @@ export default interface Resources {
     "feedback": {
       "copied": "This feedback is too long for a link, so it was copied instead. Open the feedback form on GitHub and paste it in.",
       "copyFailed": "This feedback is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into the feedback form on GitHub.",
-      "description": "This is everything that will go into a GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it, and folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub feedback issue. Choose what you were trying to do and how far you got, then describe what happened in your own words. Nothing is sent until you choose how to send it. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "title": "Send feedback"
     },
     "problem": {
@@ -2413,7 +2522,7 @@ export default interface Resources {
       "close": "Close",
       "copied": "This report is too long for a link, so it was copied instead. Open a new bug report on GitHub and paste it in.",
       "copyFailed": "This report is too long for a link and could not be copied automatically. Select and copy the text below, then paste it into a new bug report on GitHub.",
-      "description": "This is everything that will go into a GitHub bug report. Nothing is sent until you choose how to send it: from your GitHub account if you're signed in, on GitHub, or as copied text. Folder paths and your user name are replaced. Don't include original game files or saves.",
+      "description": "This is everything that will go into a public GitHub bug report. Preparing and editing it sends nothing, and Copy text keeps it on this device. Open on GitHub puts this text in the page address, so your browser sends it to GitHub when the page opens. If you're signed in, Submit creates a public issue from your GitHub account. Portcove replaces sensitive values it recognizes, such as sign-in tokens, your library and home folders, and user names in folder paths. Other paths, file names and details you type can remain, so review the text before you send it. Don't include original game files or saves.",
       "open": "Report a problem",
       "prepareFailed": "The report could not be prepared. Try again.",
       "submit": "Open on GitHub",
@@ -2429,6 +2538,13 @@ export default interface Resources {
     }
   },
   "settings": {
+    "artworkDownloads": {
+      "description": "Portcove downloads game covers, catalog images and mod thumbnails itself and keeps copies on this device. Image hosts receive ordinary request details such as your IP address, but no account, library or device details. When this is off, Portcove shows only artwork already saved here. Artwork you search for with SteamGridDB is always fetched when you ask.",
+      "label": "Download artwork from the internet",
+      "readFailed": "Couldn't read the artwork download choice. Reopen Settings to try again.",
+      "saveFailed": "Portcove couldn't confirm that your choice was saved. Reopen Settings to check.",
+      "title": "Artwork"
+    },
     "language": {
       "applyFailed": "Portcove couldn't confirm the display language. Reopen Settings to check.",
       "current": "Current language: {{language}}.",

@@ -433,7 +433,14 @@ fn thumbnail_with_fetch(
     };
 
     let path = cache_path(library, asset)?;
+    let requires_transparency = asset.role == CatalogMediaRole::Logo
+        && asset
+            .igdb
+            .as_ref()
+            .is_some_and(|image| image.alpha_channel == Some(true));
     let (role, width, height) = match asset.role {
+        // Older logo derivatives did not check that the provider preserved transparency.
+        CatalogMediaRole::Logo if requires_transparency => ("source-transparent-logo", 568, 320),
         CatalogMediaRole::Logo => ("logo", 568, 320),
         CatalogMediaRole::KeyArt => ("key-art", 960, 640),
         CatalogMediaRole::LandscapeCover => ("landscape-cover", 960, 640),
@@ -453,7 +460,11 @@ fn thumbnail_with_fetch(
         png,
     };
     let convert = |bytes: &[u8]| {
-        let decoded = crate::artwork_image::decode_with_thumbnail_bounds(bytes, width, height)?;
+        let decoded = if requires_transparency {
+            crate::artwork_image::decode_transparent_logo(bytes, width, height)?
+        } else {
+            crate::artwork_image::decode_with_thumbnail_bounds(bytes, width, height)?
+        };
         if decoded.width != asset.width || decoded.height != asset.height {
             return Err(PortcoveError::verification(
                 "catalog image dimensions differ from its admitted metadata",
@@ -875,6 +886,49 @@ mod tests {
         })
         .unwrap_err();
         assert_eq!(error.message, repeated.message);
+    }
+
+    #[test]
+    fn catalog_logos_require_the_transparency_declared_by_the_provider() {
+        let directory = tempfile::tempdir().unwrap();
+        let library = Library::open(directory.path().join("library")).unwrap();
+        let encode = |background_alpha| {
+            let pixels = image::RgbaImage::from_fn(2, 1, |x, _| {
+                image::Rgba([20, 40, 60, if x == 0 { u8::MAX } else { background_alpha }])
+            });
+            let mut png = Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgba8(pixels)
+                .write_to(&mut png, image::ImageFormat::Png)
+                .unwrap();
+            png.into_inner()
+        };
+        let opaque = encode(u8::MAX);
+        let mut asset = logo();
+        asset.sha256 = crate::signed_catalog::digest(&opaque);
+        let err = thumbnail_with_fetch(&library, &asset, || Ok(opaque.clone()))
+            .expect_err("the original RGBA pixels are all opaque");
+        assert!(err.message.contains("lost the transparency"));
+        assert!(!cache_path(&library, &asset).unwrap().exists());
+
+        // Seed the original and a derivative from the old recipe. The current
+        // claimed-alpha logo may not take the otherwise-valid cached derivative.
+        let mut legacy = asset.clone();
+        legacy.igdb.as_mut().unwrap().alpha_channel = None;
+        thumbnail_with_fetch(&library, &legacy, || Ok(opaque)).unwrap();
+        let err = thumbnail_with_fetch(&library, &asset, || panic!("reuse the cached original"))
+            .expect_err("the cached original RGBA pixels are all opaque");
+        assert!(err.message.contains("lost the transparency"));
+
+        let transparent = encode(0);
+        asset.sha256 = crate::signed_catalog::digest(&transparent);
+        let thumbnail = thumbnail_with_fetch(&library, &asset, || Ok(transparent)).unwrap();
+        assert!(!thumbnail.png.is_empty());
+        let before = crate::artwork_image::decode_count();
+        let cached =
+            thumbnail_with_fetch(&library, &asset, || panic!("reuse the verified derivative"))
+                .unwrap();
+        assert_eq!(cached.png, thumbnail.png);
+        assert_eq!(crate::artwork_image::decode_count(), before);
     }
 
     #[test]

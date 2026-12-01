@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "easymod0-cbfd-recompiled-netplay",
+    "project_url": "https://github.com/easymod0/CBFD-Recompiled-Netplay",
+    "name": "Conker's Bad Fur Day (N64) / CBFD-Recompiled-Netplay (easymod0)",
+    "summary": "Conker's Bad Fur Day: Recompiled with online multiplayer (netplay). Fork of sciaschi/CBFD-Recompiled.",
+    "issue_number": 9087,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "conker-s-bad-fur-day",
+      "evidence_urls": ["https://github.com/easymod0/CBFD-Recompiled-Netplay"],
+      "source_editions": []
+    },
+    "original_game_title": "Conker's Bad Fur Day",
+    "artwork": {
+      "game_id": 1286,
+      "cover_id": 86478,
+      "image_id": "co1uq6",
+      "image_sha256": "b069fddecc98b4807eca1682d4c3858eff1cbce95901329777305ee1338ccab7",
+      "game_slug": "conker-s-bad-fur-day",
+      "match_kind": "underlying-game"
+    }
+  }
+}

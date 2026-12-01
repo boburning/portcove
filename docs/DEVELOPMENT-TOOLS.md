@@ -9,15 +9,21 @@ required to merge.
 
 ## Dependency patches
 
-- **Tauri event registration.** The `@tauri-apps/api@2.12.4` patch releases the
-  callback allocated by a rejected `listen()` and rethrows the original error.
-  Both published entrypoints at 2.12.4 retain the refused handler.
+- **Tauri event registration.** The patch applies to `@tauri-apps/api@>=2.12.4 <3`
+  and releases the callback allocated by a rejected `listen()` and rethrows the
+  original error. The workspace pins 2.12.4. Both published entrypoints at
+  2.12.4 and 2.12.5 retain the refused handler; `event.js` and `event.cjs` are
+  identical in both, and upstream `packages/api/src/event.ts` is unchanged
+  between those tags. A changed patch context or out-of-range version fails
+  installation.
   `desktop-events.test.ts` uses the actual API with an emulated transport and
   checks successful registration and unlisten alongside a refused registration.
+  It fails against an unpatched install.
   Remove the patch when the selected upstream ESM and CommonJS entrypoints
   pass the cleanup and live-listener controls. The existing native
   rejected-registration and late-disposal scenarios exercise the WebView lifetime.
-  [Published API 2.12.4](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4)
+  [Published API 2.12.4](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4),
+  [published API 2.12.5](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5)
 - **Localization lint.** i18next-cli 1.95.3 uses upstream namespace-aware
   interpolation lint instead of the former local default-namespace patch.
   Keep the missing and provided nested interpolation controls and the
@@ -1122,7 +1128,10 @@ historical timing hints from `.config/rust-test-timing-hints.json`; hints affect
 scheduling only. Refresh them by dispatching the `Refresh Rust timing hints` workflow with a recent
 hosted CI run ID: it downloads that run's `runtime-diagnostics-windows-*` artifacts and
 uploads the regenerated file as the `rust-test-timing-hints` artifact (read-only; commit
-it through the ordinary pull request route). The same generator runs locally with
+it through the ordinary pull request route). The generator covers only the test
+binaries the source run executed, and impact selection often runs a subset. Use a
+run whose Windows partitions executed every workspace test binary, or keep the
+committed entries for each binary the run skipped and name both sources. The same generator runs locally with
 `node scripts/rust-timing-hints.mts generate <junit.xml>...`; `summary --timeout SECONDS`
 lists tests near a timeout, and CI prints that list for each Windows partition. The independently discovered current inventory owns coverage,
 including new tests without a timing hint. Each selected test belongs to exactly

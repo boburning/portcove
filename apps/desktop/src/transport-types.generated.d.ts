@@ -131,6 +131,20 @@ export type CatalogForeignReleaseId = {
 export type PreparedSharedPreferencesContract =
   ("regaiden041-windows" | "smb1r-1.1-stable-windows") | "gbrecompiled-windows-v1";
 /**
+ * What the player's copy is compared against.
+ */
+export type ExternalUpstreamBasis =
+  | {
+      kind: "set_up_release";
+      tag: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "registration";
+      registered_at: number;
+      [k: string]: unknown;
+    };
+/**
  * A read-only projection of the existing operation guards for client presentation.
  * An `allowed` result is not an authorization token: execution rechecks current
  * inputs under its own lock and may still require an exact reviewed plan.
@@ -274,6 +288,19 @@ export type SourceContractResult =
     };
 export type SourceEvidenceKind = "structural_check" | "automated_lifecycle" | "hands_on" | "known_failure";
 export type SourceEvidenceOutcome = "passed" | "failed" | "not_run" | "unknown";
+/**
+ * One managed setup step a qualification check exercised on the exact artifact.
+ */
+export type SetupCoverage =
+  | "install"
+  | "verify"
+  | "launch"
+  | "update"
+  | "rollback"
+  | "backup_restore"
+  | "removal_preservation"
+  | "interrupted_recovery"
+  | "unrecognized";
 export type LaunchBlocker =
   | "missing_source"
   | "unreadable_source"
@@ -705,10 +732,16 @@ export type CompoundSourceFormat = "stfs-live";
  */
 export type StfsPackageType = "live" | "pirs";
 /**
+ * How far a download hold reaches for one listing on this device.
+ */
+export type DownloadHoldExtent = "listing" | "platform" | "reviewed-packages-only" | "releases" | "packages";
+/**
  * Why the upstream listing download is not this host's route. Each one leaves
  * existing-installation registration and every installed copy unchanged.
  */
 export type CatalogDownloadRefusal = "managed-route";
+export type ListingPopularityProvider = "github";
+export type ListingPopularityStatus = "observed" | "unavailable" | "held";
 export type RestrictionEffect = "hold" | "permit";
 /**
  * Removal, rollback and backup are deliberately absent: a restriction never
@@ -801,6 +834,14 @@ export type RepairItemKind =
   | "backup_recovery_required";
 export type JournalValidationStage =
   "columns" | "kind" | "phase" | "payload" | "family" | "acquisition" | "acquisition_inventory";
+/**
+ * A condition attached to advice, separate from operation readiness.
+ */
+export type RecommendationCondition = {
+  kind: "requires-original-files";
+  source_profile_id: string;
+  [k: string]: unknown;
+};
 export type RecommendationDimension = "gameplay" | "stability" | "performance" | "controls" | "setup" | "maintenance";
 export type RecommendationDimensionState = "known" | "unknown" | "not-applicable" | "conflicting";
 export type RecommendationEvidenceDisposition =
@@ -840,6 +881,12 @@ export type RecommendationOperationEligibility =
   | {
       kind: "held";
       reason: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "awaiting-original-files";
+      reason: string;
+      source_profile_ids: string[];
       [k: string]: unknown;
     };
 export type RecommendationReason =
@@ -932,6 +979,28 @@ export type HostToolProbeState =
   | "incompatible_version"
   | "cancelled"
   | "success";
+/**
+ * Why one installation generation is kept. Generations without holds are
+ * superseded, unreferenced, Portcove-owned folders with no player files.
+ */
+export type InstallationGenerationHold =
+  | "active"
+  | "previous"
+  | "staged"
+  | "setup_reference"
+  | "recovery_offer"
+  | "selected_setup"
+  | "carry_pending"
+  | "lifecycle_work_pending"
+  | "launch_session"
+  | "setup_switch_pending"
+  | "file_preservation_pending"
+  | "reclamation_pending"
+  | "not_portcove_owned"
+  | "player_files_present"
+  | "recovery_data_present"
+  | "unclassified_contents"
+  | "missing";
 export type JakModsBuildStatus = "available" | "unavailable" | "unknown" | "external";
 export type JakModsProjectKind = "open_goal_build" | "external";
 export type OutputLaunchRequest = LaunchSessionView | null;
@@ -972,6 +1041,11 @@ export type LibraryRecoveryExclusion =
   | "unknown_save_locations"
   | "host_credentials";
 export type LibrarySelectionSource = "invocation" | "saved" | "platform_default";
+/**
+ * Why a manifest generation was not adopted (design 3.6 step 8). The stored
+ * listing state and every floor are unchanged by each of these.
+ */
+export type ListingManifestFailure = "incomplete" | "verification" | "unsupported" | "update_required" | "deadline";
 export type ListingAction = "attach-existing" | "relink-existing" | "launch" | "remove-registration";
 export type AdvisoryApplicability = "current-route" | "historical" | "context-required";
 export type CapabilityFeature =
@@ -1038,7 +1112,14 @@ export type ProviderAutoUpdateOutcome =
 export type OfficialCatalogAutomaticOutcome =
   "turned_off" | "not_configured" | "already_running" | "unavailable" | "refreshed";
 export type DefinitionDeliveryServing =
-  "verified" | "not_served" | "incomplete" | "unreachable" | "expired" | "verification_failed" | "not_configured";
+  | "verified"
+  | "not_served"
+  | "incomplete"
+  | "unreachable"
+  | "expired"
+  | "verification_failed"
+  | "requires_newer_portcove"
+  | "not_configured";
 /**
  * Versioned best-effort progress envelope. Durable activity history remains
  * authoritative after reconnect or restart.
@@ -1426,6 +1507,7 @@ export type OutputDesktopApplicationUpdateProgress =
       phase: "installing";
       [k: string]: unknown;
     };
+export type AutomaticUpdateCheckOutcome = "turned_off" | "already_running" | "nothing_due" | "checked";
 export type OutputDesktopAutomaticSnapshotsEnabled = boolean;
 export type OutputDesktopDatReferenceStatuses = DatReferenceStatus[];
 export type InstallBatchItemState = ("queued" | "running" | "failed" | "cancelled") | "ready" | "held" | "interrupted";
@@ -1644,6 +1726,10 @@ export interface TransportOutputs {
   host_tool_probe_result: OutputHostToolProbeResult;
   host_tool_status: HostToolStatus;
   install_plan: InstallPlan;
+  installation_generation_inventory: InstallationGenerationInventory;
+  installation_reclamation_abandonment: OutputInstallationReclamationAbandonment;
+  installation_reclamation_plan: OutputInstallationReclamationPlan;
+  installation_reclamation_result: OutputInstallationReclamationResult;
   jakmods_catalog: OutputJakmodsCatalog;
   launch_request: OutputLaunchRequest;
   launcher_library_inventory: OutputLauncherLibraryInventory;
@@ -1760,6 +1846,7 @@ export interface TransportOutputs {
   desktop_application_update_progress: OutputDesktopApplicationUpdateProgress;
   desktop_application_update_status: OutputDesktopApplicationUpdateStatus;
   desktop_artwork_selection_preview: OutputDesktopArtworkSelectionPreview;
+  desktop_automatic_installed_update_check: OutputDesktopAutomaticInstalledUpdateCheck;
   desktop_automatic_snapshots_enabled: OutputDesktopAutomaticSnapshotsEnabled;
   desktop_backup_review: OutputDesktopBackupReview;
   desktop_bootstrap_status: OutputDesktopBootstrapStatus;
@@ -1816,7 +1903,7 @@ export interface TransportOutputs {
   desktop_store_game_installs: OutputStoreGameInstalls;
   desktop_submitted_report: OutputDesktopSubmittedReport;
   desktop_support_bundle_export: OutputDesktopSupportBundleExport;
-  desktop_update_check_outcome: OutputDesktopUpdateCheckOutcome;
+  desktop_update_check_outcome: UpdateCheckOutcome;
   desktop_workspace_snapshot: OutputDesktopWorkspaceSnapshot;
 }
 export interface OutputAbout {
@@ -2059,8 +2146,18 @@ export interface PortStatus {
    */
   exact_release_hold?: ExactReleaseHold | null;
   external_runtime?: ExternalRuntimeRecord | null;
+  /**
+   * For an externally owned runtime only: a newer upstream release than the
+   * one it was set up from or registered after, from the signed shared
+   * observation. Informational; Portcove never replaces that runtime.
+   */
+  external_upstream_release?: ExternalUpstreamRelease | null;
   last_launched_at: number | null;
   last_update_check?: UpdateSnapshot | null;
+  /**
+   * An interrupted cleanup of superseded versions that must finish first.
+   */
+  pending_reclamation?: PendingReclamation | null;
   /**
    * Client-facing projection of core-owned operation guards. Execution rechecks.
    */
@@ -2269,6 +2366,21 @@ export interface UserSelectedLaunch {
    */
   arguments: string[];
 }
+/**
+ * A newer upstream release than an externally owned installation's basis.
+ * Informational only: it grants no update, replacement or acquisition.
+ */
+export interface ExternalUpstreamRelease {
+  basis: ExternalUpstreamBasis;
+  /**
+   * When the shared observation saw these facts, if it said.
+   */
+  observed_at?: string | null;
+  published_at: string;
+  release_url: string;
+  version: string;
+  [k: string]: unknown;
+}
 export interface UpdateSnapshot {
   check: UpdateCheck;
   checked_at: number;
@@ -2321,6 +2433,39 @@ export interface UpstreamActivity {
    * Empty (an observation without a recorded repository) describes no port.
    */
   repository: string;
+  [k: string]: unknown;
+}
+/**
+ * An interrupted reclamation that must finish before this port's versions can
+ * be selected, activated, bound or launched again.
+ */
+export interface PendingReclamation {
+  generations: PendingReclamationGeneration[];
+  /**
+   * Absent when the cleanup record cannot be read.
+   */
+  plan_sha256: string | null;
+  /**
+   * Why the cleanup record cannot be read. Versions of this game stay held
+   * until the cleanup is cancelled.
+   */
+  problem?: string | null;
+  [k: string]: unknown;
+}
+export interface PendingReclamationGeneration {
+  install_id: string;
+  /**
+   * The folder the installation was registered at.
+   */
+  path: string;
+  /**
+   * The folder was moved into the cleanup quarantine.
+   */
+  quarantined: boolean;
+  /**
+   * The installation record was already deleted.
+   */
+  record_removed: boolean;
   [k: string]: unknown;
 }
 export interface PortActionAssessment {
@@ -2411,6 +2556,12 @@ export interface SourceEvidence {
   portcove_commit: string | null;
   portcove_version: string | null;
   scope: SourceEvidenceScope;
+  /**
+   * Exactly which managed setup steps a passed automated lifecycle check
+   * exercised. Recommendations derive setup evidence only from this list,
+   * never from `method` prose; an empty list supplies no setup evidence.
+   */
+  setup_coverage?: SetupCoverage[];
   [k: string]: unknown;
 }
 export interface SourceEvidenceScope {
@@ -3856,6 +4007,11 @@ export interface OutputCatalogDownloadCandidates {
    */
   coverage: CatalogDownloadCoverage | null;
   default_destination_parent: string | null;
+  /**
+   * The download hold that applies on this device. When it withholds the
+   * offer, `reason` carries its authored explanation.
+   */
+  download_hold?: DownloadHoldSummary | null;
   packages: CatalogPackageAssessment[];
   port_id: string;
   reason: string | null;
@@ -3904,6 +4060,25 @@ export interface CatalogDownloadCoverage {
   releases_checked: number;
   [k: string]: unknown;
 }
+/**
+ * The download hold that applies to one listing on this device. Presentation
+ * only: it grants nothing, and every offer and download repeats the full check.
+ */
+export interface DownloadHoldSummary {
+  /**
+   * The authored explanation of the deciding hold: supporting evidence for
+   * details, not a player summary.
+   */
+  explanation: string;
+  extent: DownloadHoldExtent;
+  /**
+   * Core withholds the whole download offer on this device. A scoped hold
+   * leaves other releases or packages to the offer's own checks.
+   */
+  offer_withheld: boolean;
+  reason: RestrictionReason;
+  tracking_issue?: number | null;
+}
 export interface CatalogPackageAssessment {
   asset_id: CatalogDownloadAssetId;
   reason: string;
@@ -3912,6 +4087,12 @@ export interface CatalogPackageAssessment {
 }
 export interface CatalogDownloadRelease {
   assets_complete: boolean;
+  /**
+   * The listing hold that keeps this release from being chosen for
+   * download on this device. A held release is listed as unavailable; the
+   * offer and the final check on the bytes still decide every package.
+   */
+  hold?: DownloadHoldSummary | null;
   id: CatalogDownloadReleaseId;
   preview: boolean;
   tag: string;
@@ -4016,6 +4197,11 @@ export interface PortListing {
    * Empty means unknown; it is not an execution compatibility declaration.
    */
   platforms: Platform[];
+  /**
+   * Labeled GitHub stars of this listing's own project repository (format 22).
+   * Never a quality, release, admission or recommendation input.
+   */
+  project_popularity?: ListingProjectPopularity | null;
   project_url: string;
   /**
    * Initial self-service release choice only; never the installed update policy.
@@ -4029,6 +4215,12 @@ export interface PortListing {
   restrictions?: AcquisitionRestriction[];
   setup_url?: string | null;
   summary: string;
+  /**
+   * The listing's own GitHub project states in a reviewed README line that the
+   * port supports mods, and no mod website is known (format 23). An
+   * explanation only: it grants no website, browse, install or folder action.
+   */
+  upstream_mod_support?: ListingUpstreamModSupport | null;
   /**
    * Accepted descriptive observation, never a package or execution grant.
    */
@@ -4044,6 +4236,31 @@ export interface ListingModPortal {
   name: string;
   site: ModPortalSite;
   url: string;
+}
+/**
+ * Repository interest observed separately from release facts. Absence means
+ * unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+ * count, and an `unavailable` attempt can keep the last-good count with its
+ * original clock, which a reader shows as stale after `fresh_until`.
+ */
+export interface ListingProjectPopularity {
+  attempted_at: string;
+  fresh_until: string | null;
+  /**
+   * Last successful read or conditional revalidation.
+   */
+  observed_at: string | null;
+  provider: ListingPopularityProvider;
+  /**
+   * Current canonical `owner/name`, which may differ after a same-ID rename.
+   */
+  repository: string;
+  /**
+   * Stable provider identity; the count belongs to this exact repository.
+   */
+  repository_id: number | null;
+  stargazers: number | null;
+  status: ListingPopularityStatus;
 }
 export interface ListingReleaseMaintenance {
   /**
@@ -4061,7 +4278,8 @@ export interface ListingPinnedRelease {
 export interface AcquisitionRestriction {
   effect: RestrictionEffect;
   /**
-   * Player-facing explanation; required for a hold and refused for a permit.
+   * Authored explanation, shown by the CLI and in Desktop's technical
+   * details; required for a hold and refused for a permit.
    */
   explanation?: string | null;
   /**
@@ -4097,6 +4315,36 @@ export interface RestrictedArtifact {
   asset_name?: string | null;
   sha256: string;
   version: string;
+}
+/**
+ * Where the upstream project said it supports mods, and when the README lane
+ * last saw that statement. A listing carries this or mod websites, never both.
+ */
+export interface ListingUpstreamModSupport {
+  fresh_until: string;
+  /**
+   * 1-based line holding the reviewed statement in that blob.
+   */
+  line: number;
+  observed_at: string;
+  provider: ListingPopularityProvider;
+  readme_blob_sha: string;
+  /**
+   * The README the provider served, by path and Git blob.
+   */
+  readme_path: string;
+  /**
+   * Current canonical `owner/name`.
+   */
+  repository: string;
+  /**
+   * Stable provider identity of the listing's own project repository.
+   */
+  repository_id: number;
+  /**
+   * SHA-256 of the normalized statement line.
+   */
+  statement_sha256: string;
 }
 export interface ListingUpstreamObservation {
   attempted_at: string;
@@ -4499,6 +4747,12 @@ export interface OutputGameComparison {
   required_capabilities: string[];
   source_context_is_hypothetical: boolean;
   source_profile_ids: string[];
+  /**
+   * Catalog names of profiles named by recommendation conditions.
+   */
+  source_profile_labels?: {
+    [k: string]: string;
+  };
   [k: string]: unknown;
 }
 export interface PortRecommendationAssessment {
@@ -4509,6 +4763,10 @@ export interface PortRecommendationAssessment {
   policy_version: string;
   recommended: RecommendationScope | null;
   /**
+   * Conditions of the recommended starting point; empty when unconditional.
+   */
+  recommended_conditions?: RecommendationCondition[];
+  /**
    * Feed this union back through the existing observation store on refresh.
    * Corrections do not erase original failure evidence.
    */
@@ -4517,6 +4775,10 @@ export interface PortRecommendationAssessment {
   [k: string]: unknown;
 }
 export interface RecommendationCandidateAssessment {
+  /**
+   * Conditions of eligible advice, such as original files to register first.
+   */
+  conditions?: RecommendationCondition[];
   dimensions: RecommendationDimensionAssessment[];
   evidence: RecommendationEvidenceAssessment[];
   /**
@@ -4574,6 +4836,8 @@ export interface RecommendationScope {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4606,6 +4870,8 @@ export interface RecommendationScope1 {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4651,6 +4917,12 @@ export interface ComparisonPort {
         kind: "held";
         reason: string;
         [k: string]: unknown;
+      }
+    | {
+        kind: "awaiting-original-files";
+        reason: string;
+        source_profile_ids: string[];
+        [k: string]: unknown;
       };
   port_id: string;
   project_url: string;
@@ -4692,7 +4964,8 @@ export interface OutputGameComparisonRequest {
   edition_id: string | null;
   /**
    * An explicit observation environment, not a claim that this machine matches it.
-   * Omission uses an unqualified environment and cannot inherit another device's evidence.
+   * Omission uses an unqualified environment: platform-level evidence for the
+   * exact release still applies, device-specific performance evidence does not.
    */
   environment_id: string | null;
   /**
@@ -5382,6 +5655,131 @@ export interface OutputHostToolProbeResult {
   tool_id: string;
   [k: string]: unknown;
 }
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory {
+  generations: InstallationGeneration[];
+  /**
+   * An interrupted reclamation. Apply its plan again to finish.
+   */
+  pending_reclamation?: PendingReclamation | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One registered installation generation and what keeps it.
+ */
+export interface InstallationGeneration {
+  /**
+   * Bytes of regular files in the folder; absent when it cannot be measured.
+   */
+  bytes_on_disk: number | null;
+  file_count: number | null;
+  holds: InstallationGenerationHoldReason[];
+  install: InstallRecord;
+  reclaimable: boolean;
+  [k: string]: unknown;
+}
+export interface InstallationGenerationHoldReason {
+  /**
+   * Supporting evidence, such as setup IDs or a journal ID.
+   */
+  detail?: string | null;
+  hold: InstallationGenerationHold;
+  [k: string]: unknown;
+}
+/**
+ * The outcome of cancelling an interrupted reclamation.
+ */
+export interface OutputInstallationReclamationAbandonment {
+  /**
+   * Absent when the cleanup record could not be read.
+   */
+  plan_sha256: string | null;
+  port_id: string;
+  /**
+   * An unreadable cleanup record, moved aside for review.
+   */
+  preserved_record?: string | null;
+  /**
+   * Installations whose folders are back at their registered location.
+   */
+  restored: string[];
+  /**
+   * Installations Portcove could not put back, with where their files are.
+   */
+  unrestored: UnrestoredGeneration[];
+  [k: string]: unknown;
+}
+export interface UnrestoredGeneration {
+  install_id: string;
+  /**
+   * Where the folder's files are now, when known.
+   */
+  path: string | null;
+  reason: string;
+  [k: string]: unknown;
+}
+/**
+ * Reviewed reclamation. `plan_sha256` binds the exact generations, their
+ * folders and byte counts, and the protecting state they were derived from.
+ */
+export interface OutputInstallationReclamationPlan {
+  inventory: InstallationGenerationInventory1;
+  plan_sha256: string;
+  port_id: string;
+  reclaim: ReclaimableGeneration[];
+  reclaim_bytes: number;
+  /**
+   * True when this plan finishes an interrupted reclamation.
+   */
+  resumes_interrupted: boolean;
+  [k: string]: unknown;
+}
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory1 {
+  generations: InstallationGeneration[];
+  /**
+   * An interrupted reclamation. Apply its plan again to finish.
+   */
+  pending_reclamation?: PendingReclamation | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One exact generation a plan reclaims.
+ */
+export interface ReclaimableGeneration {
+  bytes: number;
+  file_count: number;
+  install: InstallRecord;
+  /**
+   * The exact folder that is removed.
+   */
+  path: string;
+  [k: string]: unknown;
+}
+export interface OutputInstallationReclamationResult {
+  completed_at: number;
+  plan_sha256: string;
+  port_id: string;
+  reclaimed: ReclaimableGeneration[];
+  reclaimed_bytes: number;
+  /**
+   * True when this plan was already applied and nothing else changed.
+   */
+  replayed: boolean;
+  /**
+   * True when this call finished an interrupted reclamation.
+   */
+  resumed: boolean;
+  [k: string]: unknown;
+}
 export interface OutputJakmodsCatalog {
   complete: boolean;
   feed_url: string;
@@ -6050,6 +6448,12 @@ export interface ListingDeliveryStatus {
   fallback_code?: CatalogFallbackCode | null;
   fallback_reason: string | null;
   listing_count: number;
+  /**
+   * Chunked manifest delivery state. Absent unless a manifest generation was
+   * adopted or refused, so a client with no published manifest sees the
+   * earlier shape exactly.
+   */
+  listing_manifest?: ListingManifestStatus | null;
   repository_root_sha256: string | null;
   revision: number | null;
   selected: boolean;
@@ -6059,6 +6463,32 @@ export interface ListingDeliveryStatus {
    */
   transport_target_sha256?: string | null;
   withdrawn_ids: string[];
+  [k: string]: unknown;
+}
+/**
+ * Manifest delivery state, present only when a manifest was adopted or refused.
+ */
+export interface ListingManifestStatus {
+  /**
+   * The latest refusal since the last adoption. It changed no stored state.
+   */
+  last_failure?: ListingManifestAttempt | null;
+  /**
+   * Whether the selected listings are an adopted manifest generation.
+   */
+  selected: boolean;
+  [k: string]: unknown;
+}
+export interface ListingManifestAttempt {
+  attempted_at: string;
+  code: ListingManifestFailure;
+  /**
+   * Whether compact still delivered at this attempt, so catalog updates
+   * keep arriving through it. Always `false` for a refusal of an acquired
+   * manifest generation during admission, which never falls back.
+   */
+  compact_fallback: boolean;
+  reason: string;
   [k: string]: unknown;
 }
 export interface PortListingStatus {
@@ -6071,6 +6501,11 @@ export interface PortListingStatus {
    * Optional inert read model; absence cannot suppress an independently allowed action.
    */
   capabilities?: PortCapabilityReport | null;
+  /**
+   * The download hold that applies on this device, for presentation. The
+   * download offer and the download itself repeat every check.
+   */
+  download_hold?: DownloadHoldSummary | null;
   /**
    * Explicit saved Library entry, independent of any installation or registration.
    */
@@ -6528,7 +6963,9 @@ export interface FileNotice {
 export interface OutputOfficialCatalogAutomaticRefresh {
   outcome: OfficialCatalogAutomaticOutcome;
   /**
-   * What the location served, when `outcome` is `unavailable`.
+   * What the location served, when `outcome` is `unavailable`. A
+   * `refreshed` outcome carries `requires_newer_portcove` when definitions
+   * refreshed but the published listings need a newer Portcove.
    */
   serving: DefinitionDeliveryServing | null;
   /**
@@ -7646,7 +8083,8 @@ export interface RecommendationCapabilityObservation {
 export interface RecommendationObservation {
   explanation: string;
   /**
-   * Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.
+   * Explicit accepted fixes. Only applicable (exact release and artifact) observed
+   * gameplay/save success can clear a failure.
    */
   fixes: string[];
   id: string;
@@ -8412,6 +8850,32 @@ export interface ApplicationUpdateAvailable {
 export interface OutputDesktopArtworkSelectionPreview {
   original_sha256: string;
   png_base64: string;
+  [k: string]: unknown;
+}
+/**
+ * One scheduled check. `outcomes` holds only the games checked now; every game's
+ * durable last result stays in its status.
+ */
+export interface OutputDesktopAutomaticInstalledUpdateCheck {
+  /**
+   * Unix seconds when the next installed game becomes due, if any is installed.
+   */
+  next_due_at: number | null;
+  outcome: AutomaticUpdateCheckOutcome;
+  outcomes: UpdateCheckOutcome[];
+  [k: string]: unknown;
+}
+/**
+ * One game's result in a bulk update check. A `deferred` item was not checked:
+ * a provider allowance or throttle stopped it, its update state is unknown, and
+ * the next bulk check after `deferred.resets_at` starts with it.
+ */
+export interface UpdateCheckOutcome {
+  deferred?: UpdateCheckDeferral | null;
+  error: FailureReport | null;
+  ok: boolean;
+  port_id: string;
+  result: UpdateCheck | null;
   [k: string]: unknown;
 }
 export interface OutputDesktopBackupReview {
@@ -9180,19 +9644,6 @@ export interface SupportBundleSection {
   reasons: SupportBundleReason[];
   records: number | null;
   status: SupportBundleSectionStatus;
-  [k: string]: unknown;
-}
-/**
- * One game's result in a bulk update check. A `deferred` item was not checked:
- * a provider allowance or throttle stopped it, its update state is unknown, and
- * the next bulk check after `deferred.resets_at` starts with it.
- */
-export interface OutputDesktopUpdateCheckOutcome {
-  deferred?: UpdateCheckDeferral | null;
-  error: FailureReport | null;
-  ok: boolean;
-  port_id: string;
-  result: UpdateCheck | null;
   [k: string]: unknown;
 }
 export interface OutputDesktopWorkspaceSnapshot {

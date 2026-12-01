@@ -53,7 +53,16 @@
         "https://github.com/EXOK/Celeste64"
       ],
       "source_editions": []
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/19773",
+        "instructions": "GameBanana runs a mod section for this game. Check that a mod supports this game before you use it."
+      }
+    ]
   },
   "external_registration_v1": true,
   "integration": {

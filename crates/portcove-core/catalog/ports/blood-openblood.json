@@ -10,8 +10,22 @@
     "original_game": {
       "format_version": 1,
       "id": "blood",
-      "evidence_urls": ["https://github.com/dagrigorev/OpenBlood"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/dagrigorev/OpenBlood",
+        "https://github.com/dagrigorev/OpenBlood/blob/a6d6e8cd55413e6c21625fd6f46c9ec8dd573e81/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "blood-pc",
+          "title": "Blood (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/ZDoom/Raze/blob/19e5f308de065fb432beb9d11070ece12da3ea3c/wadsrc/static/engine/grpinfo.txt",
+            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/blood-raze.json",
+            "https://github.com/dagrigorev/OpenBlood/blob/a6d6e8cd55413e6c21625fd6f46c9ec8dd573e81/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Blood"
   }

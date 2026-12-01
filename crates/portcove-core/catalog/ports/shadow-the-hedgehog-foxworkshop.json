@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Shadow the Hedgehog"
+    "original_game_title": "Shadow the Hedgehog",
+    "artwork": {
+      "game_id": 4105,
+      "cover_id": 86439,
+      "image_id": "co1up3",
+      "image_sha256": "ff31e693b054ef661c4b7c65799a494e4f70098f4ff7438c26b85d0d835bd803",
+      "game_slug": "shadow-the-hedgehog",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Trials Fusion"
+    "original_game_title": "Trials Fusion",
+    "artwork": {
+      "game_id": 3191,
+      "cover_id": 107817,
+      "image_id": "co2b6x",
+      "image_sha256": "9538170e68c8864a5a876f8261410b7344ceb09981cdf655e065ce8a7a06ba40",
+      "game_slug": "trials-fusion",
+      "match_kind": "underlying-game"
+    }
   }
 }

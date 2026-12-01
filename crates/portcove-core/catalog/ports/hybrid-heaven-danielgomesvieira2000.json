@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hybrid-heaven-danielgomesvieira2000",
+    "project_url": "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp",
+    "name": "Hybrid Heaven / danielgomesvieira2000",
+    "summary": "Hybrid Heaven: Recompiled - a native PC port of Hybrid Heaven (N64) via static recompilation. Bring your own ROM.",
+    "issue_number": 5694,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "hybrid-heaven",
+      "evidence_urls": [
+        "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp",
+        "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp/blob/467bd1be98c8759730faf3f96edeca4674c4f2dc/README.md#L8-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "hybrid-heaven-nintendo-64-usa",
+          "title": "Hybrid Heaven (Nintendo 64, USA retail)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/danielgomesvieira2000/hybrid-heaven-recomp/blob/467bd1be98c8759730faf3f96edeca4674c4f2dc/README.md#L8-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Hybrid Heaven",
+    "artwork": {
+      "game_id": 3513,
+      "cover_id": 152879,
+      "image_id": "co39yn",
+      "image_sha256": "bf0007c9b9a4ef9b1d297695a5dcfce8154960e72d9860e15da72cdb89bcf3f5",
+      "game_slug": "hybrid-heaven",
+      "match_kind": "underlying-game"
+    }
+  }
+}

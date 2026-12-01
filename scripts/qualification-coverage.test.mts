@@ -300,7 +300,12 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
     "disabled",
     "extra-argument",
     "missing-runtime",
+    "workspace-runs-after-node-failure",
+    "prerequisites-before-workspace",
+    "desktop-runs-after-prerequisite-failure",
+    "primary-mirror-skipped",
     "lost-artifacts",
+    "artifacts-before-report",
     "success-only",
   ]) {
     const changed = editedWorkflow((jobs) => {
@@ -310,16 +315,43 @@ void test("doctest scopes, pinned runtime and failure artifacts remain executabl
       );
       if (mutation === "disabled") caller.if = false;
       if (mutation === "extra-argument") caller.run = String(caller.run) + " hidden";
+      if (mutation === "workspace-runs-after-node-failure") caller.if = "${{ !cancelled() }}";
       if (mutation === "missing-runtime") {
         const setup = requiredFixture(
           steps(job).find((step) => String(step.uses).startsWith("actions/setup-node@")),
         );
         record(setup.with)["node-version-file"] = "other-node-version";
       }
+      if (mutation === "prerequisites-before-workspace") {
+        const recipe = steps(job);
+        const index = recipe.indexOf(caller);
+        recipe[index] = requiredFixture(recipe[index + 1]);
+        recipe[index + 1] = caller;
+        record(job).steps = recipe;
+      }
+      if (mutation === "desktop-runs-after-prerequisite-failure") {
+        const desktop = requiredFixture(
+          steps(job).find((step) => step.run === "node scripts/qualification-rustdoc.mts desktop"),
+        );
+        desktop.if = "${{ !cancelled() }}";
+      }
+      if (mutation === "primary-mirror-skipped") {
+        const prerequisites = requiredFixture(
+          steps(job).find((step) => step.id === "rustdoc_linux_prerequisites"),
+        );
+        prerequisites.run = String(prerequisites.run) + " --prefer-archive-mirror";
+      }
       const uploader = requiredFixture(
         steps(job).find((step) => String(step.uses).startsWith("actions/upload-artifact@")),
       );
       if (mutation === "lost-artifacts") record(uploader.with).path = "work/unrelated/";
+      if (mutation === "artifacts-before-report") {
+        const recipe = steps(job);
+        const index = recipe.indexOf(uploader);
+        recipe[index] = requiredFixture(recipe[index - 1]);
+        recipe[index - 1] = uploader;
+        record(job).steps = recipe;
+      }
       if (mutation === "success-only") uploader.if = "success()";
     });
     assert.throws(

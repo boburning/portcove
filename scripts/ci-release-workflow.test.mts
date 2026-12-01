@@ -571,7 +571,6 @@ void test("controller fixtures cover Windows driver, semantic worker, and bootst
       "scripts/release-windows-webview-driver.test.mts",
       "scripts/windows-webview-driver-policy.psm1",
       "scripts/bounded-zip.mts",
-      "scripts/application-release-private.mts",
       "scripts/semantic-review-linux-supervisor*.py",
       "scripts/semantic-review-linux-supervisor.test.mts",
     ])

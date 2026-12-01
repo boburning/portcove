@@ -1,3 +1,4 @@
+import { checkModEcosystemRegistry, modEcosystemRegistryName } from "./mod-ecosystems.mts";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,12 @@ import {
   parseCatalogSource,
 } from "./catalog-authoring.mts";
 import { errorMessage } from "./runtime-values.mts";
+import {
+  enrollmentTable,
+  factsTableName,
+  serializeEnrollmentTable,
+} from "./catalog-generated-registration.mts";
+import { generatedCatalogOutputs } from "./catalog-generated-outputs.mts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const catalogCoherenceInputs = [
@@ -20,16 +27,14 @@ export const catalogCoherenceInputs = [
   "listings.json",
 ].map((name) => `crates/portcove-core/catalog/${name}`);
 export const catalogPortSourcePrefix = "crates/portcove-core/catalog/ports/";
+/** Optional reviewed input the generator reads when present. */
+export const catalogModEcosystemInput = `crates/portcove-core/catalog/${modEcosystemRegistryName}`;
+/** Optional generated facts the generator reads to register listing-only ports. */
+export const catalogPackageFactsInput = `crates/portcove-core/catalog/${factsTableName}`;
 /** Every committed file that `generate-catalog.mts` writes; none is an authoring source. */
-export const generatedCatalogAggregates = [
-  "crates/portcove-core/catalog/catalog.json",
-  "crates/portcove-core/catalog/listings.json",
-  "crates/portcove-core/catalog/route-enrollment.generated.json",
-  "crates/portcove-core/src/testdata/accepted-route-expectations.generated.json",
-  "crates/portcove-core/src/testdata/managed-route-tests.generated.rs",
-  "crates/portcove-core/src/testdata/prepared-route-tests.generated.rs",
-  "crates/portcove-core/src/testdata/retained-prepared-tests.generated.rs",
-] as const;
+export const generatedCatalogAggregates: readonly string[] = Object.values(generatedCatalogOutputs);
+/** The generated registration table, compared with the staged sources it derives from. */
+export const catalogGeneratedRegistration = generatedCatalogOutputs.generatedRegistration;
 
 function runGit(cwd: string, args: readonly string[]) {
   const result = spawnSync("git", args, {
@@ -74,8 +79,7 @@ export function resolveCatalogAggregateConflicts(
     ),
   ];
   if (!unmerged.length) return { resolved: [] as string[] };
-  const aggregates: readonly string[] = generatedCatalogAggregates;
-  const sources = unmerged.filter((file) => !aggregates.includes(file));
+  const sources = unmerged.filter((file) => !generatedCatalogAggregates.includes(file));
   if (sources.length)
     throw new Error(
       `Resolve and stage these conflicted paths first, then rerun: ${sources.join(", ")}`,
@@ -100,13 +104,28 @@ export function checkStagedCatalog(cwd = root) {
   const changed = git("diff", "--cached", "--name-only", "--no-renames", "-z").split("\0");
   if (
     !changed.some(
-      (file) => catalogCoherenceInputs.includes(file) || file.startsWith(catalogPortSourcePrefix),
+      (file) =>
+        catalogCoherenceInputs.includes(file) ||
+        file === catalogModEcosystemInput ||
+        file === catalogPackageFactsInput ||
+        file === catalogGeneratedRegistration ||
+        file.startsWith(catalogPortSourcePrefix),
     )
   )
     return { checked: false };
   if (git("ls-files", "--unmerged", "-z")) throw new Error("Cannot inspect an unmerged index");
   const snapshot = () =>
-    git("ls-files", "--stage", "-z", "--", ...catalogCoherenceInputs, catalogPortSourcePrefix);
+    git(
+      "ls-files",
+      "--stage",
+      "-z",
+      "--",
+      ...catalogCoherenceInputs,
+      catalogModEcosystemInput,
+      catalogPackageFactsInput,
+      catalogGeneratedRegistration,
+      catalogPortSourcePrefix,
+    );
   const before = snapshot();
   const blobs = new Map<string, string>();
   for (const entry of before.split("\0").filter(Boolean)) {
@@ -173,7 +192,16 @@ export function checkStagedCatalog(cwd = root) {
       if (content === undefined) throw new Error("Required indexed port blob is missing");
       return checkedAuthoredPort(parseCatalogSource(content), name.slice(0, -5));
     });
-  const assembled = assembleCatalogRecords(parseCatalogSource(shared), records);
+  const ecosystemBlob = blobs.get(catalogModEcosystemInput);
+  const ecosystems = ecosystemBlob === undefined ? undefined : contents.get(ecosystemBlob);
+  const factsBlob = blobs.get(catalogPackageFactsInput);
+  const facts = factsBlob === undefined ? undefined : contents.get(factsBlob);
+  const assembled = assembleCatalogRecords(
+    parseCatalogSource(shared),
+    records,
+    facts === undefined ? undefined : parseCatalogSource(facts),
+    ecosystems === undefined ? undefined : checkModEcosystemRegistry(JSON.parse(ecosystems)),
+  );
   if (serializeCurrentCatalog(assembled.catalog) !== embedded)
     throw new Error(
       "Indexed embedded catalog is stale; generate and stage matching source records",
@@ -182,8 +210,25 @@ export function checkStagedCatalog(cwd = root) {
     throw new Error(
       "Indexed listing projection is stale; generate and stage matching listing bytes",
     );
+  const registrationBlob = blobs.get(catalogGeneratedRegistration);
+  // The generator always writes the table; a staged deletion is not a source edit.
+  if (registrationBlob === undefined && changed.includes(catalogGeneratedRegistration))
+    throw new Error(
+      "Indexed generated registration table was removed; generate and stage it again",
+    );
+  if (
+    registrationBlob !== undefined &&
+    serializeEnrollmentTable(enrollmentTable(assembled.generation)) !==
+      contents.get(registrationBlob)
+  )
+    throw new Error(
+      "Indexed generated registration table is stale; generate and stage matching bytes",
+    );
+  // As in generate-catalog.mts: generated registrations are reviewed through
+  // their own gate, not the independent compatibility fixture.
+  const generated = new Set(assembled.generation.enrollments.map(({ port_id }) => port_id));
   const compatibility = reviewCompatibilityFixture(
-    current,
+    { ...current, ports: current.ports.filter(({ id }) => !generated.has(id)) },
     JSON.parse(legacy),
     Buffer.from(additions),
   );

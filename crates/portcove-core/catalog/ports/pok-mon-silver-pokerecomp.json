@@ -25,6 +25,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Silver"
+    "original_game_title": "Pokémon Silver",
+    "artwork": {
+      "game_id": 1513,
+      "cover_id": 266341,
+      "image_id": "co5pid",
+      "image_sha256": "3912aeb009ea0e9fce19375978837d69982ee4ed3f1ad96deefc2314351dc0bb",
+      "game_slug": "pokemon-silver-version",
+      "match_kind": "underlying-game"
+    }
   }
 }

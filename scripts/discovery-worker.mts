@@ -28,7 +28,9 @@ import {
   externalListIds,
   externalRepository,
   leadPaths,
+  currentPortIndexes,
 } from "./discovery-external-lists.mts";
+import type { CurrentPortIndex } from "./discovery-external-lists.mts";
 import { discoveryGitHubScope } from "./discovery-github.mts";
 import {
   leadFamilyIds,
@@ -879,6 +881,12 @@ type ListingPreviewInput = {
   repository: string;
   lead_revision: string;
   observed_at: string;
+  /**
+   * Allowlisted port indexes whose latest complete read, at this run, still
+   * names the repository. Preparation re-checks their age and pairs them with a
+   * live desktop release; membership alone never admits.
+   */
+  port_indexes: CurrentPortIndex[];
 } & (
   | { desktop_asset_hint: true; release_id: number; release_response_sha256: string }
   | { desktop_asset_hint: false; scope: NonNullable<ReturnType<typeof listingScopeHint>> }
@@ -917,11 +925,18 @@ export function scheduledListingPreview(
         repository: lead.repository,
         lead_revision: lead.revision,
       };
+      const portIndexes = currentPortIndexes(
+        leads.external,
+        `https://github.com/${lead.repository.toLowerCase()}`,
+        lead.id,
+        runStartedAt,
+      );
       if (hint && release?.project_url === project)
         return [
           {
             ...identity,
             observed_at: hint.observed_at,
+            port_indexes: portIndexes,
             desktop_asset_hint: true as const,
             release_id: release.release_id,
             release_response_sha256: release.response_sha256,
@@ -933,6 +948,7 @@ export function scheduledListingPreview(
             {
               ...identity,
               observed_at: lead.observed_at,
+              port_indexes: portIndexes,
               desktop_asset_hint: false as const,
               scope,
             },
@@ -940,16 +956,35 @@ export function scheduledListingPreview(
         : [];
     })
     .sort((a, b) => a.repository_id - b.repository_id);
-  const evidence = observed.map((input) => ({ input, sha256: sha256(input) }));
+  // The round advances past its lowest ID, so always prepare that candidate first.
+  // Share the rest of the deadline between direct upstream signals and curated leads.
+  const [first, ...remaining] = observed;
+  const direct: ListingPreviewInput[] = [];
+  const curated: ListingPreviewInput[] = [];
+  for (const input of remaining) {
+    if (!input.desktop_asset_hint && input.scope.kind === "curated-source") curated.push(input);
+    else direct.push(input);
+  }
+  const ordered = first ? [first] : [];
+  for (let index = 0; index < Math.max(direct.length, curated.length); index++) {
+    const directInput = direct[index];
+    const curatedInput = curated[index];
+    if (directInput) ordered.push(directInput);
+    if (curatedInput) ordered.push(curatedInput);
+  }
+  const evidence = ordered.map((input) => ({ input, sha256: sha256(input) }));
   return {
     handoff: {
       format: "portcove-discovery-listing-handoff",
       format_version: 1,
+      // The evidence travels with its digest, so preparation and the admission
+      // replay can verify it and read the port indexes current at this run.
       candidates: evidence.map(({ input, sha256: digest }) => ({
         id: `github-${input.repository_id}`,
         project_url: `https://github.com/${input.repository}`,
         repository_id: input.repository_id,
         evidence_sha256: digest,
+        evidence: input,
       })),
     },
     receipt: {

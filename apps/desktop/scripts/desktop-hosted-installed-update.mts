@@ -722,6 +722,158 @@ async function readToolState(file: string) {
   return { tauri, native };
 }
 
+async function observeInstalledUpdateAndRelaunch(
+  browser: WebDriver,
+  appPid: number,
+  installLabel: string,
+) {
+  // Outlives the chained waits below (25 + 2 + 10 + 3 minutes) with margin.
+  const watch = await watchProcesses(appPid, 50 * 60);
+  try {
+    await clickButton(browser, installLabel, 120_000);
+    event("install-clicked");
+    await screenshot(browser, "06-installing");
+    const exited = await waitUntil(
+      async () => watch.events.find((entry) => entry.kind === "exited" && entry.pid === appPid),
+      "from-version exit",
+      25 * 60_000,
+    );
+    event("from-app-exited", exited);
+    const installer = await waitUntil(
+      async () =>
+        watch.events.find(
+          (entry) =>
+            entry.kind === "started" && /(^|\s)\/UPDATE(\s|$)/u.test(entry.command_line ?? ""),
+        ),
+      "NSIS update installer",
+      120_000,
+    ).catch(() => null);
+    report.installer_process = installer;
+    check("nsis-update-installer-observed", installer !== null, installer);
+    const installerPid = installer!.pid;
+    const installerExit = await waitUntil(
+      async () =>
+        watch.events.find((entry) => entry.kind === "exited" && entry.pid === installerPid),
+      "NSIS installer exit",
+      10 * 60_000,
+    );
+    event("installer-exited", installerExit);
+    check(
+      "installer-arguments-passive-update",
+      /(^|\s)\/P(\s|$)/u.test(installer!.command_line ?? ""),
+      installer!.command_line,
+    );
+    const relaunch = await waitUntil(
+      async () =>
+        watch.events.find(
+          (entry) =>
+            entry.kind === "started" &&
+            entry.pid !== appPid &&
+            entry.path !== undefined &&
+            entry.path !== null &&
+            windowsPathKey(entry.path) === windowsPathKey(application),
+        ),
+      "automatic relaunch",
+      3 * 60_000,
+    ).catch(() => null);
+    report.relaunch = relaunch
+      ? { mode: "automatic", process: relaunch }
+      : { mode: "none-observed" };
+    event("relaunch", report.relaunch);
+    if (relaunch) {
+      await new Promise((resolve) => setTimeout(resolve, 15_000));
+      check("installer-relaunched-app", true, relaunch);
+      check("relaunched-app-stays-running", processAlive(relaunch.pid), relaunch);
+      report.relaunch_close = closeProcess(relaunch.pid);
+    } else
+      // The plugin asks NSIS to restart Portcove (`/R`), so no relaunch is a
+      // failure. Later checks still run so the evidence stays complete.
+      checkDeferred("installer-relaunched-app", false, {
+        reason: "no new installed Portcove process within three minutes of the installer exit",
+        installer_command_line: installer!.command_line,
+      });
+  } finally {
+    await watch.stop();
+  }
+}
+
+async function verifyUpdatedInstallation({
+  toVersion,
+  releaseTag,
+  tools,
+  previousExecutableSha256,
+  preferenceHash,
+  userBefore,
+}: {
+  toVersion: string;
+  releaseTag: string;
+  tools: Awaited<ReturnType<typeof readToolState>>;
+  previousExecutableSha256: string;
+  preferenceHash: string;
+  userBefore: Awaited<ReturnType<typeof userManifest>>;
+}) {
+  // Confirm the installed version and the retained preferences and player data.
+  const toRegistration = uninstallEntries();
+  report.to_registration = toRegistration;
+  check(
+    "registration-reports-new-version",
+    toRegistration.length === 1 &&
+      toRegistration[0]?.hive === "HKCU" &&
+      toRegistration[0]?.display_version === toVersion,
+    toRegistration,
+  );
+  const toRoot = registrationInstallRoot(toRegistration[0]);
+  check("updated-registration-names-isolated-install-root", toRoot.matches, toRoot);
+  const toExecutable = await hashFile(application);
+  report.to_executable = { ...toExecutable, version: executableVersion(application) };
+  check("installed-executable-replaced", toExecutable.sha256 !== previousExecutableSha256);
+  check(
+    "update-preference-file-unchanged",
+    (await hashFile(preferencesFile)).sha256 === preferenceHash,
+  );
+  const userAfterUpdate = await userManifest();
+  check(
+    "player-data-byte-identical-after-update",
+    manifestDifferences(userBefore, userAfterUpdate).length === 0,
+    manifestDifferences(userBefore, userAfterUpdate),
+  );
+
+  // Read the updated app in a fresh session.
+  const toCopy = await releaseCopy(releaseTag);
+  const second = await startSession("to", tools);
+  try {
+    const browser = second.browser;
+    const status = await updateStatus(browser);
+    check("running-app-reports-new-version", status.current_version === toVersion, status);
+    check("preference-survives-update", (await updatePreferences(browser)).channel === channel);
+    await screenshot(browser, "07-to-started");
+    await openInstalledUpdateSettings(browser);
+    await assertPreviewSelected(browser, toCopy.preview);
+    await clickButton(browser, toCopy.check);
+    const checked = await waitUntil(
+      async () => {
+        const current = await updateStatus(browser);
+        return !current.checking && current.last_checked_unix_seconds ? current : null;
+      },
+      "post-update check",
+      180_000,
+    );
+    report.post_update_check = checked;
+    check(
+      "post-update-check-offers-nothing-older",
+      checked.available === null || compareVersions(checked.available.version, toVersion) > 0,
+      checked,
+    );
+    await screenshot(browser, "08-to-update-settings");
+    await openLibrary(browser);
+    await screenshot(browser, "09-to-library");
+  } finally {
+    await endSession(second, "to");
+  }
+  for (const row of installedApplicationProcesses())
+    event("closing-leftover-app", { row, result: closeProcess(row.pid) });
+}
+
 async function main() {
   await mkdir(output, { recursive: true });
   for (const directory of Object.values(scope)) await mkdir(directory, { recursive: true });
@@ -839,7 +991,6 @@ async function main() {
     markers: appearedSince(markersBefore, markersIsolated),
   };
   event("isolated-session-baseline", report.isolated_session_created);
-  let appPid: number;
   try {
     const browser = first.browser;
     const status = await updateStatus(browser);
@@ -872,7 +1023,7 @@ async function main() {
 
     const owned = installedApplicationProcesses();
     check("one-installed-app-process", owned.length === 1, owned);
-    appPid = owned[0]!.pid;
+    const appPid = owned[0]!.pid;
     report.from_process = owned[0];
 
     // Refusal: another Portcove process uses the library during the install.
@@ -932,74 +1083,7 @@ async function main() {
     check("cli-hold-changed-nothing", previewAfter.preview_sha256 === hold.previewSha);
 
     // The successful update, now that nothing else holds the library.
-    // Outlives the chained waits below (25 + 2 + 10 + 3 minutes) with margin.
-    const watch = await watchProcesses(appPid, 50 * 60);
-    try {
-      await clickButton(browser, fromCopy.install, 120_000);
-      event("install-clicked");
-      await screenshot(browser, "06-installing");
-      const exited = await waitUntil(
-        async () => watch.events.find((entry) => entry.kind === "exited" && entry.pid === appPid),
-        "from-version exit",
-        25 * 60_000,
-      );
-      event("from-app-exited", exited);
-      const installer = await waitUntil(
-        async () =>
-          watch.events.find(
-            (entry) =>
-              entry.kind === "started" && /(^|\s)\/UPDATE(\s|$)/u.test(entry.command_line ?? ""),
-          ),
-        "NSIS update installer",
-        120_000,
-      ).catch(() => null);
-      report.installer_process = installer;
-      check("nsis-update-installer-observed", installer !== null, installer);
-      const installerPid = installer!.pid;
-      const installerExit = await waitUntil(
-        async () =>
-          watch.events.find((entry) => entry.kind === "exited" && entry.pid === installerPid),
-        "NSIS installer exit",
-        10 * 60_000,
-      );
-      event("installer-exited", installerExit);
-      check(
-        "installer-arguments-passive-update",
-        /(^|\s)\/P(\s|$)/u.test(installer!.command_line ?? ""),
-        installer!.command_line,
-      );
-      const relaunch = await waitUntil(
-        async () =>
-          watch.events.find(
-            (entry) =>
-              entry.kind === "started" &&
-              entry.pid !== appPid &&
-              entry.path !== undefined &&
-              entry.path !== null &&
-              windowsPathKey(entry.path) === windowsPathKey(application),
-          ),
-        "automatic relaunch",
-        3 * 60_000,
-      ).catch(() => null);
-      report.relaunch = relaunch
-        ? { mode: "automatic", process: relaunch }
-        : { mode: "none-observed" };
-      event("relaunch", report.relaunch);
-      if (relaunch) {
-        await new Promise((resolve) => setTimeout(resolve, 15_000));
-        check("installer-relaunched-app", true, relaunch);
-        check("relaunched-app-stays-running", processAlive(relaunch.pid), relaunch);
-        report.relaunch_close = closeProcess(relaunch.pid);
-      } else
-        // The plugin asks NSIS to restart Portcove (`/R`), so no relaunch is a
-        // failure. Later checks still run so the evidence stays complete.
-        checkDeferred("installer-relaunched-app", false, {
-          reason: "no new installed Portcove process within three minutes of the installer exit",
-          installer_command_line: installer!.command_line,
-        });
-    } finally {
-      await watch.stop();
-    }
+    await observeInstalledUpdateAndRelaunch(browser, appPid, fromCopy.install);
   } finally {
     await endSession(first, "from");
   }
@@ -1021,66 +1105,15 @@ async function main() {
   for (const row of leftovers)
     event("closing-leftover-app", { row, result: closeProcess(row.pid) });
 
-  // 7. The installed version is the feed's version and nothing was lost.
-  const toRegistration = uninstallEntries();
-  report.to_registration = toRegistration;
-  check(
-    "registration-reports-new-version",
-    toRegistration.length === 1 &&
-      toRegistration[0]?.hive === "HKCU" &&
-      toRegistration[0]?.display_version === toVersion,
-    toRegistration,
-  );
-  const toRoot = registrationInstallRoot(toRegistration[0]);
-  check("updated-registration-names-isolated-install-root", toRoot.matches, toRoot);
-  const toExecutable = await hashFile(application);
-  report.to_executable = { ...toExecutable, version: executableVersion(application) };
-  check("installed-executable-replaced", toExecutable.sha256 !== fromExecutable.sha256);
-  check(
-    "update-preference-file-unchanged",
-    (await hashFile(preferencesFile)).sha256 === preferenceHash,
-  );
-  const userAfterUpdate = await userManifest();
-  check(
-    "player-data-byte-identical-after-update",
-    manifestDifferences(userBefore, userAfterUpdate).length === 0,
-    manifestDifferences(userBefore, userAfterUpdate),
-  );
-
-  // 8. A fresh session on the updated installation.
-  const toCopy = await releaseCopy(feed.offer.tag);
-  const second = await startSession("to", tools);
-  try {
-    const browser = second.browser;
-    const status = await updateStatus(browser);
-    check("running-app-reports-new-version", status.current_version === toVersion, status);
-    check("preference-survives-update", (await updatePreferences(browser)).channel === channel);
-    await screenshot(browser, "07-to-started");
-    await openInstalledUpdateSettings(browser);
-    await assertPreviewSelected(browser, toCopy.preview);
-    await clickButton(browser, toCopy.check);
-    const checked = await waitUntil(
-      async () => {
-        const current = await updateStatus(browser);
-        return !current.checking && current.last_checked_unix_seconds ? current : null;
-      },
-      "post-update check",
-      180_000,
-    );
-    report.post_update_check = checked;
-    check(
-      "post-update-check-offers-nothing-older",
-      checked.available === null || compareVersions(checked.available.version, toVersion) > 0,
-      checked,
-    );
-    await screenshot(browser, "08-to-update-settings");
-    await openLibrary(browser);
-    await screenshot(browser, "09-to-library");
-  } finally {
-    await endSession(second, "to");
-  }
-  for (const row of installedApplicationProcesses())
-    event("closing-leftover-app", { row, result: closeProcess(row.pid) });
+  // 7–8. Confirm the installation and observe the updated app in a fresh session.
+  await verifyUpdatedInstallation({
+    toVersion,
+    releaseTag: feed.offer.tag,
+    tools,
+    previousExecutableSha256: fromExecutable.sha256,
+    preferenceHash,
+    userBefore,
+  });
 
   // 9. Library identity and player data after the updated app ran.
   const userFinal = await userManifest();

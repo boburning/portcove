@@ -55,8 +55,20 @@ name: Listing facts batch
 
 on:
   schedule:
-    # Every six hours: how soon a new release is seen, never how much lands.
-    - cron: "41 */6 * * *"
+    # Hourly: how soon a new release is seen and a green batch merges, never
+    # how much lands. GitHub drops or delays many scheduled slots, so a
+    # six-hourly cron left green batches waiting a day. The concurrency group
+    # never cancels a running batch and keeps at most one run pending, so
+    # slots that arrive during a run collapse into one.
+    - cron: "41 * * * *"
+  # GitHub fires few of this repository's scheduled slots, so the batch also
+  # starts when main's CI completes after a push to main (owner decision on
+  # #1422, 2026-11-30). It runs main's own copy of this workflow; `gate`
+  # admits only a push CI run of this repository's main.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -67,19 +79,33 @@ on:
 permissions:
   contents: read
 
+# A CI completion that `gate` will refuse (not a push to this repository's
+# main, such as a fork's pull request from a branch named `main`) gets its
+# own throwaway group, so it can never replace a pending batch run.
 concurrency:
-  group: listing-facts-batch
+  group: >-
+    ${{ github.event_name == 'workflow_run' &&
+    (github.event.workflow_run.event != 'push' ||
+    github.event.workflow_run.head_branch != 'main' ||
+    github.event.workflow_run.head_repository.full_name != github.repository) &&
+    format('listing-facts-batch-ignored-{0}', github.run_id) || 'listing-facts-batch' }}
   cancel-in-progress: false
 
 env:
-  # A scheduled run is never a dry run; a dispatch is one unless unchecked.
+  # A scheduled or main-CI run is never a dry run; a dispatch is one unless unchecked.
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
 
 jobs:
   gate:
     # Disabled unless the owner set the variable; a dispatch may still dry-run.
+    # A CI completion counts only for a push to this repository's main: the
+    # branch filter alone also matches a fork's pull request from its `main`.
     if: >-
       github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)) &&
       (vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true' ||
       (github.event_name == 'workflow_dispatch' && inputs.dry_run))
     runs-on: ubuntu-latest
@@ -348,14 +374,16 @@ jobs:
   prepare:
     needs: gate
     if: >-
+      github.run_attempt == 1 &&
       needs.gate.outputs.blocked == 'false' &&
       (needs.gate.outputs.pr_state == 'none' ||
       (github.event_name == 'workflow_dispatch' && inputs.dry_run))
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: 138
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       shards: ${{ steps.shards.outputs.shards }}
       now: ${{ steps.inputs.outputs.now }}
@@ -378,6 +406,32 @@ jobs:
       - name: Install locked dependencies before credentials
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+      - name: Restore the worker state and run history
+        id: legacy_worker_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 5
+        with:
+          path: |
+            work/listing-facts-batch/state.json
+            work/listing-facts-batch/history.json
+          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: listing-facts-batch-v2-
+      - name: Verify the worker checkpoint before building or inspecting archives
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LEGACY_CACHE_KEY: ${{ steps.legacy_worker_cache.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          if [ -e "$WORK/state.json" ] || [ -e "$WORK/history.json" ]; then
+            test -s "$WORK/state.json" && test -s "$WORK/history.json"
+            mv "$WORK/state.json" "$WORK/state.json.legacy"
+            mv "$WORK/history.json" "$WORK/history.json.legacy"
+          fi
+          node scripts/listing-facts-batch.mts worker-state-check --base "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --legacy-cache-key "$LEGACY_CACHE_KEY" --state "$WORK/state.json" \
+            --history "$WORK/history.json" --deadline-minutes 2
       - uses: ./.github/actions/setup-rust
         timeout-minutes: 15
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -408,15 +462,6 @@ jobs:
           node scripts/listing-facts-observations.mts --output "$WORK/inputs/observations.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Restore the worker state and run history
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        timeout-minutes: 5
-        with:
-          path: |
-            work/listing-facts-batch/state.json
-            work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: listing-facts-batch-v2-
       - name: Restore independent archive inspection evidence
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
@@ -425,6 +470,34 @@ jobs:
           path: work/listing-facts-batch/inspection-receipts/facts.json
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: listing-facts-inspections-v1-
+      # The repository's Actions cache runs over GitHub's 10 GB limit, so the
+      # cache above is often evicted between runs. `combine` also keeps the
+      # same receipts as a 14-day artifact; restore the newest digest-checked
+      # one from this repository's own main runs. `attach-inspections`
+      # validates the content.
+      - name: Restore retained inspections from an earlier run when the cache was evicted
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/listing-facts-batch.mts restore-retained-inspections \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" --deadline-minutes 2 \
+            --output "$WORK/inspection-receipts/facts.json"
+      - name: Recover sealed proposal inspections when the cache is missing
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PORTCOVE_FACTS_BATCH_APP_SLUG: ${{ vars.PORTCOVE_FACTS_BATCH_APP_SLUG }}
+        run: |
+          set -euo pipefail
+          if [ ! -s "$WORK/inspection-receipts/facts.json" ] && [ -s "$WORK/history.json" ]; then
+            node scripts/listing-facts-batch.mts restore-proposed-inspections \
+              --history "$WORK/history.json" --deadline-minutes 0.75 \
+              --output "$WORK/inspection-receipts/facts.json"
+          fi
       - name: Record this run's inputs
         id: inputs
         timeout-minutes: 2
@@ -629,6 +702,19 @@ jobs:
         with:
           path: work/listing-facts-batch/inspection-receipts/facts.json
           key: listing-facts-inspections-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep completed inspections where cache eviction cannot reach them
+        if: ${{ env.DRY_RUN != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          # One stable name, so `prepare` finds the newest copy in one
+          # repository-wide read however many gate-only runs came between.
+          name: listing-facts-inspections
+          path: work/listing-facts-batch/inspection-receipts/facts.json
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: ignore
       - name: Regenerate the catalog from merged inspection facts
         id: generate
         timeout-minutes: 5
@@ -761,7 +847,7 @@ jobs:
 
   decide:
     needs: [prepare, inspect, combine, reproduce]
-    if: ${{ !cancelled() && needs.prepare.result != 'skipped' }}
+    if: ${{ !cancelled() && github.run_attempt == 1 && needs.prepare.result != 'skipped' }}
     runs-on: ubuntu-latest
     # The sum of its steps' budgets.
     timeout-minutes: 120
@@ -1041,7 +1127,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # A dry run saves no state: it must not move the cursor of real runs.
-      - name: Persist the worker state and run history of a run with nothing to propose
+      - name: Retain the accepted no-change checkpoint
         # A refused batch saves nothing either: the next run derives it again.
         if: >-
           ${{ needs.combine.result == 'success' && env.DRY_RUN != 'true' &&
@@ -1049,13 +1135,15 @@ jobs:
           steps.ready.outputs.ready != 'true' && steps.assess.outputs.stop == 'false' &&
           steps.assess.outputs.transient != 'true' &&
           steps.effective.outputs.material == 'false' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
       # A transient reproduction proposes nothing and keeps the previous
       # cursor, but its run history is kept: a second consecutive one stops
@@ -1084,21 +1172,24 @@ jobs:
           delete state.inspection_receipts;
           writeFileSync(stateFile, JSON.stringify(state));
           STATE
-      - name: Persist the run history of a transient reproduction
+      - name: Retain the accepted transient checkpoint
         if: >-
           ${{ env.DRY_RUN != 'true' && steps.assess.outputs.transient == 'true' &&
           steps.assess.outputs.stop == 'false' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
   deliver:
     needs: decide
     if: >-
+      github.run_attempt == 1 &&
       vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true' &&
       !(github.event_name == 'workflow_dispatch' && inputs.dry_run) &&
       needs.decide.outputs.ready == 'true'
@@ -1149,11 +1240,15 @@ jobs:
       # configuration, hooks, attribute files or fsmonitor (no filter, diff
       # or merge driver can run). The downloaded artifacts are data: the
       # patch, its outputs record, the delta, the worker report and the state.
-      - name: Apply the batch in a separate worktree and check it with main's script
+      - name: Bind the retained batch to current main before minting
         id: batch
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: |
           set -euo pipefail
+          defer_stale_batch() {
+            echo "::notice::$1 A fresh run will derive against current main. The worker checkpoint was preserved."
+            exit 0
+          }
           isolated_git() {
             HOME="$RUNNER_TEMP/git-home" XDG_CONFIG_HOME="$RUNNER_TEMP/git-home" \
               GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 \
@@ -1161,18 +1256,75 @@ jobs:
               -c core.fsmonitor=false "$@"
           }
           mkdir -p "$RUNNER_TEMP/git-home"
-          patch="$GITHUB_WORKSPACE/work/listing-facts-batch/batch.patch"
-          isolated_git worktree add --quiet --detach "$RUNNER_TEMP/batch" HEAD
+          work="$GITHUB_WORKSPACE/work/listing-facts-batch"
+          patch="$work/batch.patch"
+          record="$work/outputs/outputs.json"
+          base=$(git rev-parse HEAD)
+          test "$base" = "$GITHUB_SHA"
+          isolated_git worktree add --quiet --detach "$RUNNER_TEMP/batch" "$base"
           isolated_git -C "$RUNNER_TEMP/batch" -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             am --quiet --no-verify "$patch"
           commit=$(git -C "$RUNNER_TEMP/batch" rev-parse HEAD)
           # One commit on this run's main; checked from the untouched checkout
           # by main's script, which reads the batch only as Git objects.
-          test "$(git rev-parse "${commit}^")" = "$(git rev-parse HEAD)"
-          node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base HEAD --head "$commit"
+          test "$(git show -s --format=%P "$commit")" = "$base"
+          node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base "$base" --head "$commit"
           node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" outputs-check --revision "$commit" \
-            --record "$GITHUB_WORKSPACE/work/listing-facts-batch/outputs/outputs.json" --patch "$patch"
+            --record "$record" --patch "$patch" --run-id "$GITHUB_RUN_ID" --producer-sha "$base"
+
+          # An old workflow blob cannot be pushed by this App. Recheck the
+          # exact data change against the current protected main before minting.
+          git fetch --no-tags origin refs/heads/main
+          target=$(git rev-parse 'FETCH_HEAD^{commit}')
+          git merge-base --is-ancestor "$base" "$target"
+          if [ "$target" != "$base" ]; then
+            inputs=(
+              crates/portcove-core/catalog/listing-package-facts.generated.json
+              crates/portcove-core/catalog/generated-registration.generated.json
+            )
+            git diff --quiet "$base" "$target" -- "${inputs[@]}" \
+              .node-version package.json pnpm-lock.yaml pnpm-workspace.yaml || {
+              status=$?
+              [ "$status" = 1 ] || exit "$status"
+              defer_stale_batch 'Main changed the batch baseline or locked development tools.'
+            }
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" delivery-rules-check --base "$base" --head "$target"
+            tree=$(isolated_git merge-tree --write-tree --no-messages "$target" "$commit")
+            git diff --quiet "$commit" "$tree" -- "${inputs[@]}"
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" paths --base "$target" --head "$tree"
+            isolated_git worktree add --quiet --detach "$RUNNER_TEMP/main" "$target"
+            mapfile -t allowed < <(node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" allowlist)
+            for file in "${allowed[@]}"; do
+              if git cat-file -e "${tree}:${file}" 2>/dev/null; then
+                git cat-file blob "${tree}:${file}" > "$RUNNER_TEMP/main/${file}"
+              else
+                rm -f "$RUNNER_TEMP/main/${file}"
+              fi
+            done
+            isolated_git -C "$RUNNER_TEMP/main" add -A -- "${allowed[@]}"
+            isolated_git -C "$RUNNER_TEMP/main" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet --no-verify -C "$commit"
+            test "$(git -C "$RUNNER_TEMP/main" rev-parse 'HEAD^{tree}')" = "$tree"
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/main/node_modules"
+            GITHUB_EVENT_NAME=push node "$RUNNER_TEMP/main/scripts/listing-facts-batch.mts" \
+              verify --base "$target" --own-run true --reproduce false
+            node "$RUNNER_TEMP/main/scripts/listing-facts-batch.mts" capacity --output "$work/delivery-capacity.json"
+            jq -e '.ok == true' "$work/delivery-capacity.json" > /dev/null
+            commit=$(git -C "$RUNNER_TEMP/main" rev-parse HEAD)
+            node "$GITHUB_WORKSPACE/scripts/listing-facts-batch.mts" outputs-check --revision "$commit" \
+              --record "$record" --patch "$patch" --run-id "$GITHUB_RUN_ID" --producer-sha "$base"
+          fi
+          test "$(git show -s --format=%P "$commit")" = "$target"
+          remote_main=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ ! "$remote_main" =~ ^[a-f0-9]{40}$'\t'refs/heads/main$ ]]; then
+            echo '::error::Could not establish the current main ref.'
+            exit 1
+          fi
+          if [ "$remote_main" != "$(printf '%s\trefs/heads/main' "$target")" ]; then
+            defer_stale_batch 'Main advanced during delivery qualification.'
+          fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       # The only step that references the App's key, immediately before the
       # first step that needs the token. No `owner` or `repositories` input:
@@ -1185,6 +1337,7 @@ jobs:
       # behind the path allowlist). Revoked when the job ends.
       - name: Mint the short-lived App token for delivery
         id: app
+        if: steps.batch.outputs.commit != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         timeout-minutes: 2
         with:
@@ -1196,6 +1349,7 @@ jobs:
       # credential is given to this one `git push` through its environment:
       # nothing is written to the git configuration or the remote URL.
       - name: Push the one-commit batch branch
+        if: steps.batch.outputs.commit != ''
         timeout-minutes: 2
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
@@ -1219,6 +1373,7 @@ jobs:
       # Opened by the App, so its required checks start without a person.
       # Main's script, reading the batch's provenance from the checked commit.
       - name: Open the batch pull request
+        if: steps.batch.outputs.commit != ''
         timeout-minutes: 3
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
@@ -1233,14 +1388,17 @@ jobs:
             --report "$GITHUB_WORKSPACE/work/listing-facts-batch/worker-report.json" --deadline-minutes 2
       # Only now does the cursor move: a delivery that failed above saves no
       # state, so the next run derives these identities again.
-      - name: Persist the worker state and run history
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Retain the accepted worker checkpoint
+        if: steps.batch.outputs.commit != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         timeout-minutes: 5
         with:
+          name: listing-facts-worker-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             work/listing-facts-batch/state.json
             work/listing-facts-batch/history.json
-          key: listing-facts-batch-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
 
   notify:
     needs: [gate, prepare, inspect, combine, reproduce, decide, merge, deliver]

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "scar-squadra-corse-alfa-romeo",
+    "origin": {
+      "project_url": "https://github.com/MertCNOZ/ScarPort",
+      "repository": {
+        "host": "github.com",
+        "id": "1456904430"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mertcnoz-scarport",
+    "project_url": "https://github.com/MertCNOZ/ScarPort",
+    "name": "SCAR: Squadra Corse Alfa Romeo (original Xbox) / ScarPort (MertCNOZ)",
+    "summary": "Unofficial native PC port of SCAR - Squadra Corse Alfa Romeo (Xbox), with the ScarPort launcher. Bring your own copy of the game.",
+    "issue_number": 8969,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "scar-squadra-corse-alfa-romeo",
+      "evidence_urls": ["https://github.com/MertCNOZ/ScarPort"],
+      "source_editions": []
+    },
+    "original_game_title": "SCAR: Squadra Corse Alfa Romeo"
+  }
+}

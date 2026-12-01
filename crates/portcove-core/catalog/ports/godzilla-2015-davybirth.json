@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "godzilla",
-      "evidence_urls": ["https://github.com/DavyBirth/godzilla-pc"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DavyBirth/godzilla-pc",
+        "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "godzilla-playstation-4-cusa02046-update0101",
+          "title": "Godzilla (PlayStation 4, CUSA02046, update 01.01)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/DavyBirth/godzilla-pc/blob/baad2634d9d165fc8cb5cf3e1d9a6a58bd24f471/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "GODZILLA"
+    "original_game_title": "GODZILLA",
+    "artwork": {
+      "game_id": 8731,
+      "cover_id": 134606,
+      "image_id": "co2vv2",
+      "image_sha256": "34f87fb136addc2e2d908f87acd4dc45f41cc910df1939ef0a480c3cd49abead",
+      "game_slug": "godzilla-the-game--1",
+      "match_kind": "underlying-game"
+    }
   }
 }

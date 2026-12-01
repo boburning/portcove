@@ -188,14 +188,14 @@ it("composes readiness and declared intent in either update order without changi
   expect(state.filter).toEqual({ ...filter, channels: ["stable"] });
 });
 
-it("defaults only an unset Library sort to Title A–Z and retains explicit legacy selections", async () => {
-  expect(state.librarySort).toBe("name");
+it("defaults only an unset Library sort to Recently played and retains explicit legacy selections", async () => {
+  expect(state.librarySort).toBe("recent");
   expect(state.catalogSort).toBe("name");
   await act(async () =>
-    state.setLibrarySort((previous) => (previous === "name" ? "recent" : "catalog")),
+    state.setLibrarySort((previous) => (previous === "recent" ? "name" : "catalog")),
   );
-  expect(state.librarySort).toBe("recent");
-  for (const sort of ["catalog", "name-desc", "recent"] as const) {
+  expect(state.librarySort).toBe("name");
+  for (const sort of ["catalog", "name", "name-desc"] as const) {
     initialInputs = {
       ...state.browsingInputs,
       sections: {

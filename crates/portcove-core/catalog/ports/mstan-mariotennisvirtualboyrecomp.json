@@ -53,7 +53,16 @@
         "https://github.com/mstan/MarioTennisVirtualBoyRecomp",
         "https://github.com/mstan/MarioTennisVirtualBoyRecomp/blob/28995d368538559005aaaf9a78ab8e35eacecd71/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "marios-tennis-virtual-boy-crc-7ce7460d",
+          "title": "Mario’s Tennis (Virtual Boy, CRC32 7CE7460D)",
+          "system": "virtual-boy",
+          "evidence_urls": [
+            "https://github.com/mstan/MarioTennisVirtualBoyRecomp/blob/f23ea82d74dfe34b6365461efad021c5b2581725/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Mario's Tennis"
   }

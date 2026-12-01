@@ -64,6 +64,13 @@ const safeId = (id: string) => /^[a-z0-9][a-z0-9-]{0,127}$/u.test(id);
 
 const checkpointOwner = { format_version: 1, tool: "portcove-prepare-port" };
 
+/** Platform hints only filter returned games; identities that differ only in hints share one query. */
+function gameMemoKey(identity: unknown) {
+  if (!isRecord(identity) || !("platform_hint_ids" in identity)) return JSON.stringify(identity);
+  const { platform_hint_ids: _hints, ...query } = identity;
+  return JSON.stringify(query);
+}
+
 export function openArtworkCheckpoint(directory: string) {
   try {
     mkdirSync(directory);
@@ -611,7 +618,7 @@ function memoInspector(inspector: Inspector, now: () => number) {
         !record.mapping
       )
         return null;
-      const game = entries.get(`game:${JSON.stringify(record.checks.identity)}`);
+      const game = entries.get(`game:${gameMemoKey(record.checks.identity)}`);
       const image = entries.get(`image:${record.mapping.image_id}`);
       return game && image
         ? new Date(Math.min(game.observedAt, image.observedAt)).toISOString()
@@ -619,7 +626,7 @@ function memoInspector(inspector: Inspector, now: () => number) {
     },
     options: {
       inspectGame: (identity: unknown) =>
-        memo(`game:${JSON.stringify(identity)}`, () => {
+        memo(`game:${gameMemoKey(identity)}`, () => {
           metrics.game_queries++;
           if (!inspector.inspectGame) throw new Error("Artwork identity inspector unavailable");
           return inspector.inspectGame(

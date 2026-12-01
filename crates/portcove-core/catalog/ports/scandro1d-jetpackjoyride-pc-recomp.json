@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "jetpack-joyride-deluxe",
+    "origin": {
+      "project_url": "https://github.com/scandro1d/JetpackJoyride-PC-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1468303202"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "scandro1d-jetpackjoyride-pc-recomp",
+    "project_url": "https://github.com/scandro1d/JetpackJoyride-PC-recomp",
+    "name": "Jetpack Joyride Deluxe (PS3) / JetpackJoyride-PC-recomp (scandro1d)",
+    "summary": "One-click Windows builder for a native PC port of Jetpack Joyride Deluxe (US, v1.02) for PS3, made from your own game files with ps3recomp.",
+    "issue_number": 8852,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "jetpack-joyride-deluxe",
+      "evidence_urls": ["https://github.com/scandro1d/JetpackJoyride-PC-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Jetpack Joyride Deluxe"
+  }
+}

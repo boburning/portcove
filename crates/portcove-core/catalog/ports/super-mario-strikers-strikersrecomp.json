@@ -23,9 +23,19 @@
       "id": "super-mario-strikers",
       "evidence_urls": [
         "https://github.com/aharonahdoot/StrikersRecomp/blob/cd88f71f5a836c103484c038454b4143000d883c/README.md",
-        "https://github.com/aharonahdoot/StrikersRecomp"
+        "https://github.com/aharonahdoot/StrikersRecomp",
+        "https://github.com/aharonahdoot/StrikersRecomp/blob/cd88f71f5a836c103484c038454b4143000d883c/README.md#L3-L11"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-mario-strikers-gamecube-ntsc-g4qe01",
+          "title": "Super Mario Strikers (GameCube, NTSC, G4QE01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/aharonahdoot/StrikersRecomp/blob/cd88f71f5a836c103484c038454b4143000d883c/README.md#L3-L11"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Mario Strikers"
   }

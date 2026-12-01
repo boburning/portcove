@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/facundosterzerforino/legoland-port"],
       "source_editions": []
     },
-    "original_game_title": "LEGOLAND"
+    "original_game_title": "LEGOLAND",
+    "artwork": {
+      "game_id": 78777,
+      "cover_id": 282050,
+      "image_id": "co61mq",
+      "image_sha256": "9595dd991fd81dac71fc94b4af52a1bfd518301bb774ab368f7b8db9a4f7b77c",
+      "game_slug": "legoland",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,9 +10,56 @@
     "original_game": {
       "format_version": 1,
       "id": "advance-wars",
-      "evidence_urls": ["https://github.com/sergiomanzur/AW-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/sergiomanzur/AW-Recompiled",
+        "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "advance-wars-game-boy-advance-usa-rev1",
+          "title": "Advance Wars (Game Boy Advance USA, revision 1)",
+          "system": "game-boy-advance",
+          "evidence_urls": [
+            "https://github.com/sergiomanzur/AW-Recompiled/blob/d06edf7f6786479933121df093d6a8bd3de0ce6b/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Advance Wars"
+    "original_game_title": "Advance Wars",
+    "artwork": {
+      "game_id": 1691,
+      "cover_id": 525738,
+      "image_id": "cob9nu",
+      "image_sha256": "26bc49cd5c5617fb10d474c370c8890d549a1fa4657b6af300472ee30eb2fd8c",
+      "game_slug": "advance-wars",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-20227-d3cf8f5be1f50d0a34e0ce3bd6229b5625f96396f0c05d700b14cd1ad8e3749e",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "advance-wars",
+          "source_edition_id": "advance-wars-game-boy-advance-usa-rev1"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/xhhyrgwo9z1ebf0qy9gs.png",
+        "sha256": "75da5a0d87cf9d6aedec6244bb747e935bffffaa5499a6cdd609f6b4a54d850a",
+        "width": 1086,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/advance-wars",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1691,
+          "record_id": 20227,
+          "kind": "screenshot",
+          "image_id": "xhhyrgwo9z1ebf0qy9gs",
+          "game_slug": "advance-wars"
+        }
+      }
+    ]
   }
 }

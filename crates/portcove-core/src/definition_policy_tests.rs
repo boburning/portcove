@@ -164,7 +164,7 @@ fn representative_schema_examples_use_existing_core_capabilities_and_exact_contr
         "../tests/fixtures/definition-policy/capabilities.json"
     ))
     .unwrap();
-    let catalog = crate::Catalog::embedded().unwrap();
+    let catalog = crate::catalog::managed_route_fixture_catalog();
     for example in examples {
         let port = catalog.port(&example.port_id).unwrap();
         assert_eq!(port.adapter, example.adapter, "{}", example.family);

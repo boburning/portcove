@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "MOJO!"
+    "original_game_title": "MOJO!",
+    "artwork": {
+      "game_id": 5931,
+      "cover_id": 630105,
+      "image_id": "codi6x",
+      "image_sha256": "2c8a2f5900d10ea1f92b1247eca880163a83355223a30f42b18dd710abc7b2fd",
+      "game_slug": "mojo",
+      "match_kind": "underlying-game"
+    }
   }
 }

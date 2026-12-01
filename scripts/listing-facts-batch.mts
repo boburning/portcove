@@ -61,6 +61,7 @@
 //     --run-id ID [--gate ok|refused] [--paths ok|violated] [--reproduction ok|refused] \
 //     [--facts FILE] [--now ISO]
 //   node scripts/listing-facts-batch.mts carry --report FILE --state FILE [--base REV]
+//   node scripts/listing-facts-batch.mts restore-proposed-inspections --history FILE --output FILE
 //   node scripts/listing-facts-batch.mts capacity --output FILE
 //   node scripts/listing-facts-batch.mts delta|versions|open-pull-request …
 //   node scripts/listing-facts-batch.mts merge-intent|collect …   (job plumbing)
@@ -78,6 +79,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -159,6 +161,7 @@ import {
   type WorkerState,
 } from "./listing-package-facts.mts";
 import { isRecord } from "./runtime-values.mts";
+import { GitHubApiError } from "./github-operation.mts";
 import { listingDirectoryTextMaximum } from "./listing-directory-carrier.mts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -169,6 +172,90 @@ export const batchBranchPrefix = "automation/listing-facts-batch-";
 export const inputsArtifactPrefix = "listing-facts-batch-inputs-";
 /** The run's outputs record: digests of the facts table and batch patch it produced. */
 export const outputsArtifactPrefix = "listing-facts-batch-outputs-";
+/**
+ * The events that start a batch run: the schedule, completion of main's CI
+ * after a push to main (admitted by the workflow's `gate`), and a dispatch.
+ */
+export const batchRunEvents: readonly string[] = ["schedule", "workflow_run", "workflow_dispatch"];
+
+/** The combining job's inspection receipts, kept apart from the evictable cache. */
+export const inspectionsArtifactPrefix = "listing-facts-inspections-";
+/**
+ * The receipts artifact's stable name. One repository-wide lookup by this
+ * name finds the newest copy however many gate-only runs came between; the
+ * per-run names above are still read for artifacts kept before it.
+ */
+export const inspectionsArtifactName = "listing-facts-inspections";
+
+/** Whether a workflow run of this job may have kept receipts to reuse. */
+export function retainedInspectionRun(run: unknown, repo: string): boolean {
+  return (
+    isRecord(run) &&
+    typeof run.id === "number" &&
+    Number.isSafeInteger(run.id) &&
+    typeof run.run_attempt === "number" &&
+    Number.isSafeInteger(run.run_attempt) &&
+    run.run_attempt >= 1 &&
+    run.head_branch === "main" &&
+    isRecord(run.head_repository) &&
+    run.head_repository.full_name === repo &&
+    typeof run.event === "string" &&
+    batchRunEvents.includes(run.event) &&
+    run.path === ".github/workflows/listing-facts-batch.yml"
+  );
+}
+
+/**
+ * Runs holding an unexpired stable-name receipts artifact, newest first, from
+ * a repository-wide artifact listing: only `main` and never a fork's head.
+ * Each run is still read and checked with `retainedInspectionRun` before use.
+ */
+export function stableInspectionRuns(artifacts: unknown): string[] {
+  if (!isRecord(artifacts) || !Array.isArray(artifacts.artifacts)) return [];
+  const runs: string[] = [];
+  for (const artifact of artifacts.artifacts) {
+    if (
+      !isRecord(artifact) ||
+      artifact.name !== inspectionsArtifactName ||
+      artifact.expired !== false ||
+      !isRecord(artifact.workflow_run) ||
+      typeof artifact.workflow_run.id !== "number" ||
+      !Number.isSafeInteger(artifact.workflow_run.id) ||
+      artifact.workflow_run.head_branch !== "main" ||
+      artifact.workflow_run.repository_id !== artifact.workflow_run.head_repository_id
+    )
+      continue;
+    const id = String(artifact.workflow_run.id);
+    if (!runs.includes(id)) runs.push(id);
+  }
+  return runs;
+}
+
+/**
+ * Earlier runs whose retained inspection receipts may be reused, newest first:
+ * only this repository's `main` runs of this workflow started by an event in
+ * `batchRunEvents`,
+ * and after a re-run this run's own earlier attempts. Each entry names the
+ * exact artifact to look up.
+ */
+export function retainedInspectionCandidates(
+  runs: unknown,
+  repo: string,
+  current: { runId: string; attempt: number },
+): { runId: string; name: string }[] {
+  if (!isRecord(runs) || !Array.isArray(runs.workflow_runs)) return [];
+  const names: { runId: string; name: string }[] = [];
+  for (const run of runs.workflow_runs) {
+    if (!retainedInspectionRun(run, repo) || !isRecord(run) || typeof run.run_attempt !== "number")
+      continue;
+    const id = String(run.id);
+    const last =
+      id === current.runId ? Math.min(run.run_attempt, current.attempt) - 1 : run.run_attempt;
+    for (let attempt = last; attempt >= 1; attempt -= 1)
+      names.push({ runId: id, name: `${inspectionsArtifactPrefix}${id}-${attempt}` });
+  }
+  return names;
+}
 /** Title prefix of the one issue per stop condition. */
 export const stopIssuePrefix = "Listing facts batch stopped: ";
 export const freshnessIssueTitle = "Listing facts batch: facts are falling behind the clock";
@@ -454,6 +541,14 @@ export function checkerChanges(changed: readonly string[], checker: readonly str
       checker.some((entry) => (entry.endsWith("/") ? file.startsWith(entry) : file === entry)),
     )
     .toSorted();
+}
+
+/** Runtime rules shared by the producer and an advanced delivery target. */
+export function deliveryRuleChanges(changed: readonly string[], checker: readonly string[]) {
+  const runtime = checker.filter(
+    (file) => /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file),
+  );
+  return checkerChanges(changed, runtime);
 }
 
 /**
@@ -1166,6 +1261,7 @@ const apiVersion = "2022-11-28";
  * the request's harness budget, not a product deadline.
  */
 export const githubResponseBytes = 8 * 1024 * 1024;
+const recoveredFactsBytes = 32 * 1024 * 1024;
 export const githubRequestMs = 30_000;
 /**
  * GitHub's documented retry guidance for a refusal that states no wait (a
@@ -1264,11 +1360,15 @@ export function inspectionRefusal(error: unknown): RefusalReason {
  * request fails, as soon as the bound is passed, so an oversized answer is
  * never buffered whole.
  */
-async function boundedBody(response: Response, url: string): Promise<Buffer> {
+async function boundedBody(
+  response: Response,
+  url: string,
+  maximum = githubResponseBytes,
+): Promise<Buffer> {
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > githubResponseBytes) {
+  if (Number.isFinite(declared) && declared > maximum) {
     await response.body?.cancel();
-    throw new OversizedResponseError(`${url} answered more than ${githubResponseBytes} bytes.`);
+    throw new OversizedResponseError(`${url} answered more than ${maximum} bytes.`);
   }
   if (!response.body) return Buffer.alloc(0);
   const reader = response.body.getReader();
@@ -1278,9 +1378,9 @@ async function boundedBody(response: Response, url: string): Promise<Buffer> {
     const { done, value } = (await reader.read()) as { done: boolean; value?: Uint8Array };
     if (done || !value) break;
     length += value.byteLength;
-    if (length > githubResponseBytes) {
+    if (length > maximum) {
       await reader.cancel();
-      throw new OversizedResponseError(`${url} answered more than ${githubResponseBytes} bytes.`);
+      throw new OversizedResponseError(`${url} answered more than ${maximum} bytes.`);
     }
     chunks.push(value);
   }
@@ -1309,12 +1409,26 @@ export async function githubRequest(
   token: string | undefined,
   options: {
     body?: unknown;
+    rawGitBlobBytes?: number;
     deadline?: number;
     fetch?: typeof fetch;
     now?: () => number;
     sleep?: (ms: number) => Promise<unknown>;
   } = {},
 ): Promise<unknown> {
+  const raw = options.rawGitBlobBytes;
+  if (
+    raw !== undefined &&
+    (method !== "GET" ||
+      options.body !== undefined ||
+      !/^https:\/\/api\.github\.com\/repos\/[\w.-]+\/[\w.-]+\/git\/blobs\/[a-f0-9]{40}$/u.test(
+        url,
+      ) ||
+      !Number.isSafeInteger(raw) ||
+      raw < 1 ||
+      raw > recoveredFactsBytes)
+  )
+    throw new Error("A bounded GitHub Git blob is required.");
   const now = options.now ?? Date.now;
   const fetcher = options.fetch ?? fetch;
   const pause = options.sleep ?? sleep;
@@ -1345,8 +1459,10 @@ export async function githubRequest(
     try {
       response = await fetcher(url, {
         method,
+        ...(raw === undefined ? {} : { redirect: "error" as const }),
         headers: {
-          accept: "application/vnd.github+json",
+          accept:
+            raw === undefined ? "application/vnd.github+json" : "application/vnd.github.raw+json",
           "x-github-api-version": apiVersion,
           "user-agent": "portcove-listing-facts-batch",
           ...(options.body === undefined ? {} : { "content-type": "application/json" }),
@@ -1364,7 +1480,7 @@ export async function githubRequest(
     if (resume !== undefined) quota.resumeAt = Math.max(quota.resumeAt, resume);
     let body: Buffer;
     try {
-      body = await boundedBody(response, url);
+      body = await boundedBody(response, url, response.ok ? raw : undefined);
     } catch (error) {
       if (error instanceof OversizedResponseError) throw error;
       cause = `a network failure while reading the response (${error instanceof Error ? error.message : "unknown"})`;
@@ -1397,6 +1513,7 @@ export async function githubRequest(
         providerSays,
       );
     }
+    if (raw !== undefined) return body;
     if (!body.length) return null;
     try {
       return JSON.parse(body.toString("utf8")) as unknown;
@@ -1607,8 +1724,10 @@ export function provenanceProblems(
   if (run.path !== batchWorkflowPath)
     problems.push(`Run ${run.id} is ${run.path}, not the batch workflow ${batchWorkflowPath}.`);
   if (run.head_branch !== "main") problems.push(`Run ${run.id} did not run from main.`);
-  if (!["schedule", "workflow_dispatch"].includes(run.event))
-    problems.push(`Run ${run.id} was started by ${run.event}, not by the schedule or a dispatch.`);
+  if (!batchRunEvents.includes(run.event))
+    problems.push(
+      `Run ${run.id} was started by ${run.event}, not by the schedule, main's CI or a dispatch.`,
+    );
   if (run.head_sha !== provenance.source_commit)
     problems.push(
       `Run ${run.id} ran ${run.head_sha}, not the recorded ${provenance.source_commit}.`,
@@ -1745,6 +1864,100 @@ export function outputsProblems(
   if (patch && parsed.batch_patch_sha256 !== sha256(patch))
     problems.push("The batch patch is not the one the named run produced.");
   return problems;
+}
+
+/** A verified proposal can supply inspection hints after cache eviction. Nothing
+ * from its tree is executed and the next worker still produces and qualifies a new batch. */
+export async function restoreProposedInspections(input: {
+  runId: string;
+  repository: string;
+  appSlug: string;
+  read: (route: string) => Promise<unknown>;
+  readBlob: (sha: string, bytes: number) => Promise<Buffer>;
+  readOutputs: (runId: string) => Promise<Buffer | undefined>;
+}) {
+  const { runId, repository, appSlug, read } = input;
+  if (!/^[1-9][0-9]{0,15}$/u.test(runId) || !expectedBatchAuthor(appSlug)) return;
+  const branch = `${batchBranchPrefix}${runId}`;
+  const owner = repository.split("/")[0];
+  const pulls = await read(
+    `/pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=2`,
+  );
+  if (!Array.isArray(pulls) || pulls.length !== 1) return;
+  const pull: unknown = pulls[0];
+  if (
+    !isRecord(pull) ||
+    !isRecord(pull.head) ||
+    !isRecord(pull.base) ||
+    !isRecord(pull.head.repo) ||
+    !isRecord(pull.base.repo) ||
+    !isRecord(pull.user) ||
+    pull.head.ref !== branch ||
+    pull.base.ref !== "main" ||
+    pull.head.repo.full_name !== repository ||
+    pull.base.repo.full_name !== repository ||
+    !isBatchAppAuthor(pull.user) ||
+    !isExpectedBatchAuthor(String(pull.user.login), appSlug) ||
+    typeof pull.head.sha !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(pull.head.sha)
+  )
+    return;
+  const run = await read(`/actions/runs/${runId}`);
+  if (
+    !isRecord(run) ||
+    !isRecord(run.repository) ||
+    run.status !== "completed" ||
+    !["success", "failure"].includes(String(run.conclusion))
+  )
+    return;
+
+  const reference = await read(`/contents/${factsTablePath}?ref=${pull.head.sha}`);
+  if (
+    !isRecord(reference) ||
+    reference.path !== factsTablePath ||
+    reference.type !== "file" ||
+    typeof reference.sha !== "string" ||
+    !/^[a-f0-9]{40}$/u.test(reference.sha) ||
+    typeof reference.size !== "number" ||
+    !Number.isSafeInteger(reference.size) ||
+    reference.size < 1 ||
+    reference.size > recoveredFactsBytes
+  )
+    return;
+  const bytes = await input.readBlob(reference.sha, reference.size);
+  if (
+    bytes.length !== reference.size ||
+    createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex") !==
+      reference.sha
+  )
+    return;
+  let facts: ListingFactsTable;
+  try {
+    const parsed = parseCatalogSource(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    checkListingFactsTable(parsed);
+    facts = parsed;
+  } catch {
+    return;
+  }
+  const provenance = facts.provenance;
+  if (
+    !provenance ||
+    provenanceProblems(
+      provenance,
+      {
+        id: Number(run.id),
+        path: String(run.path),
+        head_sha: String(run.head_sha),
+        head_branch: typeof run.head_branch === "string" ? run.head_branch : null,
+        event: String(run.event),
+        repository: String(run.repository.full_name),
+      },
+      { repository, headRef: branch },
+    ).length
+  )
+    return;
+  if (outputsProblems(provenance, await input.readOutputs(runId), bytes).length) return;
+  return { bytes, head: pull.head.sha };
 }
 
 /** A retained artifact's files, read from its ZIP within fixed bounds. */
@@ -1966,7 +2179,7 @@ export const reproductionBatchRequests = reproductionHourlyRequests / reproducti
  * alphabet is never starved by newer ones: each batch lands the oldest
  * waiting entries, and every carried entry lands within its queue position
  * divided by one batch's entries. The rest is carried: each keeps its
- * baseline entry (or stays absent when it is new), so the next scheduled run
+ * baseline entry (or stays absent when it is new), so the next batch run
  * derives it again, reusing its inspection receipts (`waiting` returned,
  * saved as the worker state's `carried`), and a later batch lands it.
  * Carried work is never dropped and never reported complete
@@ -2545,7 +2758,7 @@ export function stopIssueBody(condition: StopCondition, runUrl: string) {
       : []),
     "The job does nothing while any issue titled `" +
       stopIssuePrefix +
-      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next scheduled run continue. A recurrence reopens this same issue.",
+      "…` is open. Investigate, repair or accept the cause, then close this issue to let the next batch run continue. A recurrence reopens this same issue.",
   ].join("\n");
 }
 /** The freshness alert body; the alert does not stop the job, whose next batch is the remedy. */
@@ -3386,6 +3599,275 @@ async function findPriorBatchStop() {
   );
 }
 
+function parseWorkerHistory(bytes: string): RunRecord[] {
+  const parsed: unknown = JSON.parse(bytes);
+  if (
+    !Array.isArray(parsed) ||
+    parsed.some(
+      (item) =>
+        !isRecord(item) ||
+        typeof item.run_id !== "string" ||
+        !/^\d+$/u.test(item.run_id) ||
+        typeof item.versions !== "string" ||
+        (item.versions !== "unknown" && !ruleVersions.test(item.versions)),
+    )
+  )
+    throw new Error("The retained listing batch history has unreadable rule versions.");
+  return parsed as RunRecord[];
+}
+
+function readWorkerHistory(file: string): RunRecord[] {
+  return existsSync(file) ? parseWorkerHistory(readFileSync(file, "utf8")) : [];
+}
+
+const workerCheckpointSteps = {
+  accepted: [
+    "Retain the accepted worker checkpoint",
+    "Retain the accepted no-change checkpoint",
+    "Retain the accepted transient checkpoint",
+  ],
+  legacy: [
+    "Persist the worker state and run history of a run with nothing to propose",
+    "Persist the run history of a transient reproduction",
+  ],
+};
+
+export function acceptedWorkerCheckpoint(jobs: readonly unknown[]) {
+  const matches: ("accepted" | "legacy-delivery" | "legacy-cache")[] = [];
+  for (const job of jobs) {
+    if (!isRecord(job) || (job.name !== "deliver" && job.name !== "decide")) continue;
+    if (!Array.isArray(job.steps))
+      throw new Error("The listing worker has unreadable checkpoint steps.");
+    const steps = job.steps.filter(isRecord);
+    const succeeded = (name: string) =>
+      steps.some((step) => step.name === name && step.conclusion === "success");
+    if (job.name === "deliver") {
+      if (!succeeded("Open the batch pull request")) continue;
+      // An opened proposal requires its checkpoint even if the upload failed.
+      matches.push(
+        steps.some((step) => step.name === workerCheckpointSteps.accepted[0])
+          ? "accepted"
+          : "legacy-delivery",
+      );
+    } else if (workerCheckpointSteps.accepted.slice(1).some(succeeded)) {
+      matches.push("accepted");
+    } else if (workerCheckpointSteps.legacy.some(succeeded)) {
+      matches.push("legacy-cache");
+    }
+  }
+  if (matches.length > 1)
+    throw new Error("The listing worker has conflicting accepted checkpoints.");
+  return matches[0];
+}
+
+/** Find the checkpoint from the completed attempt, even if a later job failed. */
+async function workerCheckpointAttempt(
+  repo: string,
+  runId: string,
+  attempt: number,
+  credential: string,
+) {
+  const actions = `https://api.github.com/repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs`;
+  const getPage = (page: number) => githubJson(`${actions}?per_page=100&page=${page}`, credential);
+  const first = await getPage(1);
+  if (
+    !isRecord(first) ||
+    typeof first.total_count !== "number" ||
+    !Number.isSafeInteger(first.total_count) ||
+    first.total_count < 0 ||
+    first.total_count > 600
+  )
+    throw new Error(`Run ${runId} attempt ${attempt} has an incomplete job inventory.`);
+  const pages = [
+    first,
+    ...(await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(first.total_count / 100) - 1) }, (_, index) =>
+        getPage(index + 2),
+      ),
+    )),
+  ];
+  const jobs = pages.flatMap((page) => {
+    if (!isRecord(page) || page.total_count !== first.total_count || !Array.isArray(page.jobs))
+      throw new Error(`Run ${runId} attempt ${attempt} changed during job inventory.`);
+    return page.jobs as unknown[];
+  });
+  const ids = new Set(jobs.map((job) => isRecord(job) && job.id));
+  if (
+    jobs.length !== first.total_count ||
+    ids.size !== jobs.length ||
+    [...ids].some((id) => typeof id !== "number" || !Number.isSafeInteger(id))
+  )
+    throw new Error(`Run ${runId} attempt ${attempt} has missing or duplicate jobs.`);
+  return acceptedWorkerCheckpoint(jobs);
+}
+
+async function restoreWorkerCheckpoint(
+  base: string,
+  runId: string,
+  attempt: number,
+  state: string,
+  history: string,
+  cacheKey: string | undefined,
+) {
+  const repo = repository();
+  const credential = token();
+  if (!credential)
+    throw new Error("Reading accepted worker checkpoints requires the workflow token.");
+  const route = `https://api.github.com/repos/${repo}/actions`;
+  const current = await githubJson(`${route}/runs/${runId}`, credential);
+  if (
+    !retainedInspectionRun(current, repo) ||
+    !isRecord(current) ||
+    current.head_sha !== base ||
+    String(current.id) !== runId ||
+    current.run_attempt !== attempt ||
+    typeof current.workflow_id !== "number" ||
+    typeof current.updated_at !== "string"
+  )
+    throw new Error("The listing worker cannot authenticate its checkpoint run inventory.");
+  const workflow = current.workflow_id;
+  const readPage = (page: number) =>
+    githubJson(`${route}/workflows/${workflow}/runs?per_page=100&page=${page}`, credential);
+  const provenance = currentFacts(base).provenance;
+  for await (const run of completedWorkerRuns(workflow, readPage)) {
+    if (!retainedInspectionRun(run, repo)) continue;
+    if (
+      String(run.id) === runId ||
+      (current.status === "completed" && String(run.updated_at) > current.updated_at)
+    )
+      continue;
+    const attempts = Number(run.run_attempt);
+    if (attempts > 5)
+      throw new Error(`Listing worker run ${String(run.id)} exceeded the attempt inventory.`);
+    const lastAttempt = attempts - Number(run.status !== "completed");
+    for (let previousAttempt = lastAttempt; previousAttempt > 0; previousAttempt--) {
+      const priorRunId = String(run.id);
+      const kind = await workerCheckpointAttempt(repo, priorRunId, previousAttempt, credential);
+      if (!kind) continue;
+      if (attempts !== 1)
+        throw new Error(
+          `Retried run ${priorRunId} has an accepted checkpoint that needs explicit recovery.`,
+        );
+      const exactCache =
+        kind !== "accepted" &&
+        cacheKey === `listing-facts-batch-v2-${priorRunId}-${previousAttempt}`;
+      if (kind === "legacy-cache" && !exactCache)
+        throw new Error(
+          `The newer accepted checkpoint ${priorRunId}/${previousAttempt} exists only in the worker cache.`,
+        );
+      if (
+        kind === "legacy-delivery" &&
+        !exactCache &&
+        (previousAttempt !== 1 ||
+          run.run_attempt !== 1 ||
+          provenance?.workflow_run_id !== priorRunId ||
+          provenance.source_commit !== run.head_sha)
+      )
+        throw new Error(
+          `Legacy checkpoint ${priorRunId}/${previousAttempt} is not bound to the committed facts.`,
+        );
+      const name = exactCache
+        ? cacheKey
+        : kind === "legacy-delivery"
+          ? `listing-facts-batch-state-${priorRunId}`
+          : `listing-facts-worker-checkpoint-${priorRunId}-${previousAttempt}`;
+      const archive = exactCache
+        ? undefined
+        : await readRetainedArtifact(priorRunId, name, credential);
+      const files = archive && artifactFiles(archive, ["state.json", "history.json"]);
+      const stateBytes = exactCache ? readFileSync(`${state}.legacy`) : files?.get("state.json");
+      const historyBytes = exactCache
+        ? readFileSync(`${history}.legacy`)
+        : files?.get("history.json");
+      const parsed: unknown = stateBytes && JSON.parse(stateBytes.toString("utf8"));
+      if (
+        !stateBytes ||
+        !historyBytes ||
+        !isRecord(parsed) ||
+        parsed.format !== 3 ||
+        !Array.isArray(parsed.pending) ||
+        !Array.isArray(parsed.retry) ||
+        parseWorkerHistory(historyBytes.toString("utf8")).at(-1)?.run_id !== priorRunId
+      )
+        throw new Error(`Accepted listing worker checkpoint ${name} contains an invalid pair.`);
+      mkdirSync(path.dirname(state), { recursive: true });
+      writeFileSync(state, stateBytes, { flag: "wx" });
+      writeFileSync(history, historyBytes, { flag: "wx" });
+      return name;
+    }
+  }
+  return undefined;
+}
+
+export async function* completedWorkerRuns(
+  workflow: number,
+  readPage: (page: number) => Promise<unknown>,
+) {
+  let previousNumber: number | undefined;
+  let total: number | undefined;
+  let observed = 0;
+  const complete: { updated: string; run: Record<string, unknown> }[] = [];
+  for (let page = 1; ; page++) {
+    const response = await readPage(page);
+    if (
+      !isRecord(response) ||
+      !Array.isArray(response.workflow_runs) ||
+      typeof response.total_count !== "number" ||
+      !Number.isSafeInteger(response.total_count) ||
+      response.total_count < 0 ||
+      (total !== undefined && response.total_count !== total)
+    )
+      throw new Error("The listing worker run inventory is unreadable.");
+    total = response.total_count;
+    for (const run of response.workflow_runs as unknown[]) {
+      if (
+        !isRecord(run) ||
+        run.workflow_id !== workflow ||
+        typeof run.run_number !== "number" ||
+        !Number.isSafeInteger(run.run_number) ||
+        (previousNumber !== undefined && run.run_number !== previousNumber - 1)
+      )
+        throw new Error("The listing worker run inventory has missing or duplicate identities.");
+      previousNumber = run.run_number;
+      observed++;
+      if (run.status !== "completed" && run.run_attempt === 1) continue;
+      if (typeof run.updated_at !== "string" || !Number.isFinite(Date.parse(run.updated_at)))
+        throw new Error(`Listing worker run ${run.run_number} has no completion time.`);
+      complete.push({ updated: run.updated_at, run });
+    }
+    if (observed === total && (previousNumber === 1 || total === 0)) break;
+    if (response.workflow_runs.length !== 100)
+      throw new Error(
+        "The listing worker run inventory ended before the earlier runs were accounted for.",
+      );
+  }
+  // A rerun retains its original run number. Compare completions across all
+  // pages before choosing state, including a prior attempt of a pending retry.
+  complete.sort((first, second) => second.updated.localeCompare(first.updated));
+  for (const { run } of complete) yield run;
+}
+
+async function requireWorkerHistory(
+  history: readonly RunRecord[],
+  priorState: string | undefined,
+  checkProductionBaseline: boolean,
+  base: string | undefined,
+) {
+  if (
+    !history.length &&
+    (priorState === "true" ||
+      (checkProductionBaseline &&
+        (priorState !== "false" ||
+          !base ||
+          currentFacts(base).provenance ||
+          (await findPriorBatchStop()))))
+  ) {
+    throw new Error(
+      "The prior listing batch history is missing. Restore the bound worker state and history before retrying.",
+    );
+  }
+}
+
 /** One issue the job files: its title and body. */
 export interface JobIssue {
   title: string;
@@ -3461,6 +3943,43 @@ async function main(argv: string[]): Promise<string> {
     stepDeadline.at = Date.now() + minutes * 60_000;
   }
   switch (command) {
+    case "worker-state-check": {
+      const attempt = Number(option["run-attempt"]);
+      if (
+        !option.state ||
+        !option.history ||
+        !option.base ||
+        !option["run-id"] ||
+        !Number.isSafeInteger(attempt) ||
+        attempt < 1
+      )
+        throw new Error(
+          "worker-state-check needs --state, --history, --base, --run-id and --run-attempt.",
+        );
+      if (attempt !== 1)
+        throw new Error("Start a fresh listing worker run after a failed or interrupted attempt.");
+      if (!existsSync(option.state) && !existsSync(option.history)) {
+        const restored = await restoreWorkerCheckpoint(
+          option.base,
+          option["run-id"],
+          attempt,
+          option.state,
+          option.history,
+          option["legacy-cache-key"],
+        );
+        if (restored) return `Restored accepted listing worker checkpoint ${restored}.\n`;
+      }
+      const hasState = existsSync(option.state);
+      if (hasState !== existsSync(option.history) || (hasState && !statSync(option.state).size))
+        throw new Error("The listing worker state and run history must be restored together.");
+      await requireWorkerHistory(
+        readWorkerHistory(option.history),
+        String(hasState),
+        true,
+        option.base,
+      );
+      return "The listing worker can proceed with its retained inputs.\n";
+    }
     case "plan": {
       // Which pull-request checks a facts change needs; read-only and offline.
       // Required checks gate pull requests and merge groups; a push to main
@@ -3708,12 +4227,150 @@ async function main(argv: string[]): Promise<string> {
       // data-only composition.
       return `${batchAllowlist.join("\n")}\n`;
     }
+    case "restore-proposed-inspections": {
+      if (!option.history || !option.output)
+        throw new Error("Inspection recovery needs history and output paths.");
+      const history: unknown = JSON.parse(readFileSync(option.history, "utf8"));
+      const appSlug = process.env.PORTCOVE_FACTS_BATCH_APP_SLUG;
+      if (!Array.isArray(history) || !history.length || !appSlug)
+        return "No retained batch history for proposal inspection recovery.\n";
+      const repo = repository();
+      const recent: unknown[] = history.slice(-5).reverse();
+      for (const record of recent) {
+        if (!isRecord(record) || typeof record.run_id !== "string") continue;
+        const runId = record.run_id;
+        const recovered = await restoreProposedInspections({
+          runId,
+          repository: repo,
+          appSlug,
+          read: (route) => githubJson(`https://api.github.com/repos/${repo}${route}`, token()),
+          readBlob: async (sha, length) => {
+            const bytes = await githubRequest(
+              "GET",
+              `https://api.github.com/repos/${repo}/git/blobs/${sha}`,
+              token(),
+              {
+                rawGitBlobBytes: length,
+              },
+            );
+            if (!Buffer.isBuffer(bytes)) throw new Error("The GitHub blob could not be read.");
+            return bytes;
+          },
+          readOutputs: readSealedProposedOutputs,
+        }).catch((error: unknown) => {
+          const status =
+            error instanceof GithubStatusError || error instanceof GitHubApiError
+              ? error.status
+              : null;
+          if (!(error instanceof OversizedResponseError) && status !== 404 && status !== 410)
+            throw error;
+          process.stderr.write(`Inspection evidence for batch ${runId} is unavailable.\n`);
+          return undefined;
+        });
+        if (!recovered) continue;
+        mkdirSync(path.dirname(option.output), { recursive: true });
+        writeFileSync(option.output, recovered.bytes, { flag: "wx" });
+        return `Recovered inspection receipts from batch ${runId} at ${recovered.head} (${recovered.bytes.length} bytes).\n`;
+      }
+      return "No verified proposal inspection receipts were recovered.\n";
+    }
+    case "restore-retained-inspections": {
+      // The Actions cache can be evicted; the combining job also keeps its
+      // receipts as an artifact. `attach-inspections` validates them next.
+      const attempt = Number(option["run-attempt"]);
+      if (!option.output || !option["run-id"] || !Number.isSafeInteger(attempt) || attempt < 1)
+        throw new Error("Retained inspection restore needs --output, --run-id and --run-attempt.");
+      if (existsSync(option.output) && statSync(option.output).size > 0)
+        return "Inspection receipts are already present.\n";
+      const credential = token();
+      if (!credential) return "No token to read retained inspection receipts.\n";
+      const repo = repository();
+      const write = (facts: Buffer, name: string) => {
+        // Written beside the target and moved in whole: a partial file would
+        // hide the receipts from the later recovery step.
+        mkdirSync(path.dirname(option.output!), { recursive: true });
+        const temporary = `${option.output}.${process.pid}.tmp`;
+        writeFileSync(temporary, facts, { flag: "wx" });
+        renameSync(temporary, option.output!);
+        return `Restored retained inspections ${name} (${facts.length} bytes).\n`;
+      };
+      const unavailable = (what: string) => (error: unknown) => {
+        process.stderr.write(
+          `${what} unavailable: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        return undefined;
+      };
+      // The stable name first: one repository-wide read, whatever the cadence.
+      const stable = await githubJson(
+        `https://api.github.com/repos/${repo}/actions/artifacts?name=${inspectionsArtifactName}&per_page=20`,
+        credential,
+      ).catch(unavailable("The retained inspection artifacts are"));
+      for (const runId of stableInspectionRuns(stable).slice(0, 5)) {
+        const run = await githubJson(
+          `https://api.github.com/repos/${repo}/actions/runs/${runId}`,
+          credential,
+        ).catch(unavailable(`Run ${runId} is`));
+        if (!retainedInspectionRun(run, repo)) continue;
+        const facts = await readRetainedInspections(
+          runId,
+          inspectionsArtifactName,
+          credential,
+        ).catch(unavailable(`Retained inspections of run ${runId} are`));
+        if (facts) return write(facts, `${inspectionsArtifactName} of run ${runId}`);
+      }
+      // Artifacts kept before the stable name: one per run and attempt.
+      const runs = await githubJson(
+        `https://api.github.com/repos/${repo}/actions/workflows/listing-facts-batch.yml/runs?branch=main&per_page=30`,
+        credential,
+      ).catch((error: unknown) => {
+        process.stderr.write(
+          `This workflow's recent runs could not be read: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+        return undefined;
+      });
+      for (const candidate of retainedInspectionCandidates(runs, repo, {
+        runId: option["run-id"],
+        attempt,
+      })) {
+        const facts = await readRetainedInspections(
+          candidate.runId,
+          candidate.name,
+          credential,
+        ).catch((error: unknown) => {
+          process.stderr.write(
+            `Retained inspections ${candidate.name} are unavailable: ${error instanceof Error ? error.message : String(error)}\n`,
+          );
+          return undefined;
+        });
+        if (facts) return write(facts, candidate.name);
+      }
+      return "No retained inspection artifact was found.\n";
+    }
+    case "delivery-rules-check": {
+      if (!option.base || !option.head)
+        throw new Error("delivery-rules-check needs --base and --head.");
+      const changed = changedPaths(git, option.base, option.head);
+      if (!changed) throw new Error("Cannot inspect the delivery target's rule changes.");
+      const affected = deliveryRuleChanges(changed, checkerPaths(readCheckout));
+      if (affected.length)
+        throw new Error(
+          `Listing facts rules changed during this run; requalify: ${affected.join(", ")}.`,
+        );
+      return "The listing facts qualification rules are unchanged.\n";
+    }
     case "outputs-check": {
       // The deliver job: the applied patch and facts table are this run's.
       if (!option.record || !option.patch)
         throw new Error("outputs-check needs --record and --patch.");
       const current = currentFacts(option.revision);
       if (!current.provenance) throw new Error("A batch must record its provenance.");
+      if (
+        (option["run-id"] !== undefined &&
+          option["run-id"] !== current.provenance.workflow_run_id) ||
+        (option["producer-sha"] !== undefined &&
+          option["producer-sha"] !== current.provenance.source_commit)
+      )
+        throw new Error("The batch provenance does not name this workflow run and revision.");
       const problems = outputsProblems(
         current.provenance,
         readFileSync(option.record),
@@ -3726,23 +4383,7 @@ async function main(argv: string[]): Promise<string> {
     case "assess": {
       if (!option.history || !option["run-id"])
         throw new Error("assess needs --history and --run-id.");
-      let history: RunRecord[] = [];
-      if (existsSync(option.history)) {
-        const parsed: unknown = JSON.parse(readFileSync(option.history, "utf8"));
-        if (
-          !Array.isArray(parsed) ||
-          parsed.some(
-            (item) =>
-              !isRecord(item) ||
-              typeof item.run_id !== "string" ||
-              !/^\d+$/u.test(item.run_id) ||
-              typeof item.versions !== "string" ||
-              (item.versions !== "unknown" && !ruleVersions.test(item.versions)),
-          )
-        )
-          throw new Error("The retained listing batch history has unreadable rule versions.");
-        history = parsed as RunRecord[];
-      }
+      const history = readWorkerHistory(option.history);
       let workerSummary: WorkerSummary | undefined;
       try {
         workerSummary = option["worker-report"]
@@ -3765,19 +4406,12 @@ async function main(argv: string[]): Promise<string> {
       }
       const prior = history.at(-1);
       const readVersionReview = option["read-rule-version-review"] === "true";
-      if (
-        !prior &&
-        (option["prior-worker-state"] === "true" ||
-          (readVersionReview &&
-            (option["prior-worker-state"] !== "false" ||
-              !option.base ||
-              currentFacts(option.base).provenance ||
-              (await findPriorBatchStop()))))
-      ) {
-        throw new Error(
-          "The prior listing batch history is missing. Restore the bound worker state and history before retrying.",
-        );
-      }
+      await requireWorkerHistory(
+        history,
+        option["prior-worker-state"],
+        readVersionReview,
+        option.base,
+      );
       const reviewIssue =
         readVersionReview && prior && prior.versions !== versions
           ? await readRuleVersionReview(prior, versions)
@@ -4356,6 +4990,101 @@ async function runArtifact(
   });
   if (!response.ok) return `The run's ${name} artifact answered ${response.status}.`;
   return artifactFiles(Buffer.from(await response.arrayBuffer()), allowed);
+}
+
+/** One retained receipts artifact's `facts.json`, or undefined when unusable. */
+async function readRetainedArtifact(runId: string, name: string, credential: string) {
+  const repo = repository();
+  const result = await githubJson(
+    `https://api.github.com/repos/${repo}/actions/runs/${runId}/artifacts?name=${name}`,
+    credential,
+  );
+  if (!isRecord(result) || !Array.isArray(result.artifacts) || result.artifacts.length !== 1)
+    return;
+  const artifact: unknown = result.artifacts[0];
+  if (
+    !isRecord(artifact) ||
+    artifact.name !== name ||
+    artifact.expired !== false ||
+    !isRecord(artifact.workflow_run) ||
+    String(artifact.workflow_run.id) !== runId ||
+    typeof artifact.id !== "number" ||
+    !Number.isSafeInteger(artifact.id) ||
+    artifact.id < 1 ||
+    typeof artifact.size_in_bytes !== "number" ||
+    !Number.isSafeInteger(artifact.size_in_bytes) ||
+    artifact.size_in_bytes < 22 ||
+    // The bounded download helper's default ceiling.
+    artifact.size_in_bytes > 8 * 1024 * 1024 ||
+    typeof artifact.digest !== "string" ||
+    !/^sha256:[a-f0-9]{64}$/u.test(artifact.digest)
+  )
+    return;
+  const { downloadGitHubArtifactArchive } = await import("./github-artifact-download.mts");
+  const archive = await downloadGitHubArtifactArchive(
+    `repos/${repo}/actions/artifacts/${artifact.id}/zip`,
+    {
+      credential: { kind: "explicit", token: credential },
+      maxBytes: artifact.size_in_bytes,
+      deadline: performance.now() + Math.min(60_000, (stepDeadline.at ?? Infinity) - Date.now()),
+    },
+  );
+  if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
+    return;
+  return archive;
+}
+
+async function readRetainedInspections(runId: string, name: string, credential: string) {
+  const archive = await readRetainedArtifact(runId, name, credential);
+  const facts = archive && artifactFiles(archive, ["facts.json"]).get("facts.json");
+  return facts?.length ? facts : undefined;
+}
+
+async function readSealedProposedOutputs(runId: string) {
+  const repo = repository();
+  const credential = token();
+  if (!credential) return;
+  const name = `${outputsArtifactPrefix}${runId}`;
+  const result = await githubJson(
+    `https://api.github.com/repos/${repo}/actions/runs/${runId}/artifacts?name=${name}`,
+    credential,
+  );
+  if (!isRecord(result) || !Array.isArray(result.artifacts) || result.artifacts.length !== 1)
+    return;
+  const artifact: unknown = result.artifacts[0];
+  if (
+    !isRecord(artifact) ||
+    artifact.name !== name ||
+    artifact.expired !== false ||
+    !isRecord(artifact.workflow_run) ||
+    String(artifact.workflow_run.id) !== runId ||
+    typeof artifact.id !== "number" ||
+    !Number.isSafeInteger(artifact.id) ||
+    artifact.id < 1 ||
+    typeof artifact.size_in_bytes !== "number" ||
+    !Number.isSafeInteger(artifact.size_in_bytes) ||
+    artifact.size_in_bytes < 22 ||
+    artifact.size_in_bytes > 64 * 1024 ||
+    typeof artifact.digest !== "string" ||
+    !/^sha256:[a-f0-9]{64}$/u.test(artifact.digest)
+  )
+    return;
+  const { downloadGitHubArtifactArchive } = await import("./github-artifact-download.mts");
+  const archive = await downloadGitHubArtifactArchive(
+    `repos/${repo}/actions/artifacts/${artifact.id}/zip`,
+    {
+      credential: { kind: "explicit", token: credential },
+      maxBytes: artifact.size_in_bytes,
+      deadline: performance.now() + Math.min(120_000, (stepDeadline.at ?? Infinity) - Date.now()),
+    },
+  );
+  if (archive.length !== artifact.size_in_bytes || `sha256:${sha256(archive)}` !== artifact.digest)
+    return;
+  try {
+    return artifactFiles(archive, ["outputs.json"]).get("outputs.json");
+  } catch {
+    return undefined;
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

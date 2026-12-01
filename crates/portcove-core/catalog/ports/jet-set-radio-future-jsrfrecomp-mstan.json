@@ -10,9 +10,40 @@
     "original_game": {
       "format_version": 1,
       "id": "jet-set-radio-future",
-      "evidence_urls": ["https://github.com/mstan/JSRFRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/mstan/JSRFRecomp",
+        "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+        "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
+      ],
+      "source_editions": [
+        {
+          "id": "jet-set-radio-future-xbox-usa-standalone",
+          "title": "Jet Set Radio Future (Xbox USA standalone)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+            "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
+          ]
+        },
+        {
+          "id": "jet-set-radio-future-xbox-ntsc-u-cert-rev4",
+          "title": "Jet Set Radio Future (Xbox NTSC-U certificate revision 4)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/README.md",
+            "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/docs/PLAYING.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Jet Set Radio Future"
+    "original_game_title": "Jet Set Radio Future",
+    "artwork": {
+      "game_id": 1570,
+      "cover_id": 382964,
+      "image_id": "co87hw",
+      "image_sha256": "374eb365f6d13c121330b7e11a392fc13b3792108ca314aac088e36ed40c3de7",
+      "game_slug": "jet-set-radio-future",
+      "match_kind": "underlying-game"
+    }
   }
 }

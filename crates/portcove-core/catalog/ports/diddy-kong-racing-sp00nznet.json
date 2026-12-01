@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Diddy Kong Racing"
+    "original_game_title": "Diddy Kong Racing",
+    "artwork": {
+      "game_id": 2723,
+      "cover_id": 88723,
+      "image_id": "co1wgj",
+      "image_sha256": "1a844d513546a07d99461f949c36e7c9d7ececcd0465b618b982b817b23f7391",
+      "game_slug": "diddy-kong-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }

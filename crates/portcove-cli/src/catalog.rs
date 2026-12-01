@@ -52,7 +52,8 @@ pub(crate) enum CatalogCommand {
         /// Target operating system/architecture, independent of the source console.
         #[arg(long)]
         platform: Option<String>,
-        /// Explicit evidence environment ID; omission does not borrow other-device gameplay.
+        /// Recorded evidence environment ID for device-specific performance; omission uses no
+        /// device's performance. Other facts for the exact release apply on its whole platform.
         #[arg(long)]
         environment: Option<String>,
         /// Required capability ID, repeatable. Unknown is not treated as satisfied.
@@ -443,14 +444,12 @@ pub(crate) async fn execute(
         CatalogCommand::Status => {
             render_read_success(mode, name, library.catalog_status()?, human::catalog_status)
         }
-        CatalogCommand::ListingStatus => {
-            render_read_success(mode, name, library.listing_delivery_status()?, |value| {
-                format!(
-                    "Listing revision: {:?}; selected: {}; entries: {}",
-                    value.revision, value.selected, value.listing_count
-                )
-            })
-        }
+        CatalogCommand::ListingStatus => render_read_success(
+            mode,
+            name,
+            library.listing_delivery_status()?,
+            listing_status,
+        ),
         CatalogCommand::ListingRefresh {
             metadata_base_url,
             targets_base_url,
@@ -462,12 +461,7 @@ pub(crate) async fn execute(
             let refreshed = service
                 .refresh_listings(&source, progress_renderer(mode, service.catalog()))
                 .await?;
-            render_read_success(mode, name, refreshed, |value| {
-                format!(
-                    "Listing revision: {:?}; selected: {}; entries: {}",
-                    value.revision, value.selected, value.listing_count
-                )
-            })
+            render_read_success(mode, name, refreshed, listing_status)
         }
         CatalogCommand::DefinitionRefresh {
             stable_id,
@@ -657,5 +651,84 @@ pub(crate) async fn execute(
                 )
             }
         }
+    }
+}
+
+fn listing_status(value: &portcove_core::ListingDeliveryStatus) -> String {
+    let mut text = format!(
+        "Listing revision: {:?}; selected: {}; entries: {}",
+        value.revision, value.selected, value.listing_count
+    );
+    if let Some(manifest) = &value.listing_manifest {
+        if manifest.selected {
+            text.push_str("; carrier: chunked manifest");
+        }
+        if let Some(failure) = &manifest.last_failure {
+            if failure.code == portcove_core::ListingManifestFailure::UpdateRequired {
+                // Compact may still deliver while a newer format is published.
+                text.push_str(if failure.compact_fallback {
+                    "\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+                } else {
+                    "\nUpdate Portcove to receive catalog updates."
+                });
+            } else {
+                text.push_str(
+                    "\nThe latest catalog update was not applied; the current listings stay.",
+                );
+            }
+        }
+    }
+    text
+}
+
+#[cfg(test)]
+mod listing_status_tests {
+    use portcove_core::{
+        ListingDeliveryStatus, ListingManifestAttempt, ListingManifestFailure,
+        ListingManifestStatus,
+    };
+
+    #[test]
+    fn listing_status_names_the_manifest_only_when_core_reports_it() {
+        let mut status = ListingDeliveryStatus {
+            revision: Some(3),
+            selected: true,
+            listing_count: 2,
+            ..ListingDeliveryStatus::default()
+        };
+        assert_eq!(
+            super::listing_status(&status),
+            "Listing revision: Some(3); selected: true; entries: 2"
+        );
+        status.listing_manifest = Some(ListingManifestStatus {
+            selected: false,
+            last_failure: Some(ListingManifestAttempt {
+                code: ListingManifestFailure::UpdateRequired,
+                reason: "update Portcove to receive catalog updates: unsupported required feature"
+                    .into(),
+                attempted_at: "2026-11-30T00:00:00Z".into(),
+                compact_fallback: true,
+            }),
+        });
+        assert_eq!(
+            super::listing_status(&status),
+            "Listing revision: Some(3); selected: true; entries: 2\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+        );
+        // A stored compact selection that is no longer published is not a
+        // delivery: only Core's record of the attempt decides.
+        if let Some(manifest) = &mut status.listing_manifest
+            && let Some(failure) = &mut manifest.last_failure
+        {
+            failure.compact_fallback = false;
+        }
+        assert!(
+            super::listing_status(&status)
+                .ends_with("\nUpdate Portcove to receive catalog updates.")
+        );
+        let json = serde_json::to_value(&status).unwrap();
+        assert_eq!(
+            json["listing_manifest"]["last_failure"]["code"],
+            "update_required"
+        );
     }
 }

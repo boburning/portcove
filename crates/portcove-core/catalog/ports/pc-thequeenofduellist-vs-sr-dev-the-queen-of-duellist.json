@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-queen-of-duellist",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-thequeenofduellist"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-thequeenofduellist",
+        "https://github.com/vs-sr-dev/pc-thequeenofduellist/blob/e3be880c9f2c26220afc9bb047f4eaf0b725213a/README.md#L18-L25"
+      ],
+      "source_editions": [
+        {
+          "id": "the-queen-of-duellist-fm-towns-japan-rev-a-hme-166a",
+          "title": "The Queen of Duellist (FM Towns, Japan Rev A, HME-166A)",
+          "system": "fm-towns-marty",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-thequeenofduellist/blob/e3be880c9f2c26220afc9bb047f4eaf0b725213a/README.md#L18-L25"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

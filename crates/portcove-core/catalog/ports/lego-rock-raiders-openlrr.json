@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/trigger-segfault/OpenLRR"],
       "source_editions": []
     },
-    "original_game_title": "LEGO Rock Raiders"
+    "original_game_title": "LEGO Rock Raiders",
+    "artwork": {
+      "game_id": 2157,
+      "cover_id": 176904,
+      "image_id": "co3si0",
+      "image_sha256": "2eddf8a8e6685d0ed12eebfedf9cf0e1bed573b3aa0e642665d53f410c06650d",
+      "game_slug": "lego-rock-raiders",
+      "match_kind": "underlying-game"
+    }
   }
 }

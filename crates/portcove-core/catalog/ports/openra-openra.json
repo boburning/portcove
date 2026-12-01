@@ -72,5 +72,12 @@
       "https://github.com/OpenRA/OpenRA/blob/b4f3d8ae02b6bd6f4a3a5441e6d0daf7c5073787/README.md",
       "https://github.com/OpenRA/OpenRA"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["openra-resource-center"],
+    "evidence_urls": [
+      "https://github.com/OpenRA/OpenRA/blob/b70cab2b43d831039b21528ac88f46180ae02b88/README.md#L40",
+      "https://github.com/OpenRA/OpenRA/blob/b70cab2b43d831039b21528ac88f46180ae02b88/README.md#L44"
+    ]
   }
 }

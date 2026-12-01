@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "dance-dance-revolution-1st-mix",
       "evidence_urls": ["https://github.com/bmbelo87/ddr-1st-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dance-dance-revolution-1st-mix-playstation-slpm-86222",
+          "title": "Dance Dance Revolution 1st Mix (PlayStation Japan, SLPM-86222)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/bmbelo87/ddr-1st-recomp/blob/395aa9ff8b8d3ce0f58995749f01662be3cfa8b6/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

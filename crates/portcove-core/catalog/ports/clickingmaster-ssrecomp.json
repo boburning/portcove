@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/ClickingMaster/ssrecomp"],
       "source_editions": []
     },
-    "original_game_title": "Pokémon SoulSilver"
+    "original_game_title": "Pokémon SoulSilver",
+    "artwork": {
+      "game_id": 1520,
+      "cover_id": 92205,
+      "image_id": "co1z59",
+      "image_sha256": "4091ad4166b4863819f7d31f55d702e74834a6d53f8e91657a089fa9c8574e74",
+      "game_slug": "pokemon-soulsilver-version",
+      "match_kind": "underlying-game"
+    }
   }
 }

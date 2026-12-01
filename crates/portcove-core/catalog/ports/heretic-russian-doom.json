@@ -11,8 +11,31 @@
       "format_version": 1,
       "id": "heretic",
       "evidence_urls": ["https://github.com/Russian-Doom/russian-doom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/Russian-Doom/russian-doom/blob/e97fdcbeaacad9402ec6893b72ec2488dbbaba8a/src/d_iwad.c#L51-L57"
+          ],
+          "system": "pc",
+          "title": "Heretic (PC)",
+          "id": "heretic-pc"
+        }
+      ]
     },
-    "original_game_title": "Heretic"
+    "original_game_title": "Heretic",
+    "artwork": {
+      "game_id": 6362,
+      "cover_id": 76355,
+      "image_id": "co1mwz",
+      "image_sha256": "2e4af7089e82b680fb16c4f894c8c3ac09ccb469d296fd7322c2b0d67921fc04",
+      "game_slug": "heretic",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/Russian-Doom/russian-doom/blob/1bc29239ba8b330fd8faad492334ab722fb75447/README.md#L5"
+    ]
   }
 }

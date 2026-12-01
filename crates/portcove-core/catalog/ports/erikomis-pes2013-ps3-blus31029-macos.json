@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pro Evolution Soccer 2013"
+    "original_game_title": "Pro Evolution Soccer 2013",
+    "artwork": {
+      "game_id": 2941,
+      "cover_id": 502480,
+      "image_id": "coarps",
+      "image_sha256": "55a204b437c2b7a0e6bc251e167d606ca076b0e706a164367aa7802426fe913d",
+      "game_slug": "pro-evolution-soccer-2013",
+      "match_kind": "underlying-game"
+    }
   }
 }

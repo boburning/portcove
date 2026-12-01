@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-legends-z-a-lz-a-recomp-mrwifi1143",
+    "name": "Pokémon Legends: Z-A / LZ&A Recomp",
+    "original_game_title": "Pokémon Legends: Z-A",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-legends-z-a",
+      "evidence_urls": [
+        "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-legends-z-a-nintendo-switch-2-0-2",
+          "title": "Pokémon Legends: Z-A (Nintendo Switch, 2.0.2)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28"
+          ]
+        }
+      ]
+    },
+    "summary": "The LegendsZA branch of LZ&A Recomp documents a native PC port using your own Nintendo Switch game with update 2.0.2.",
+    "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+    "issue_number": 3020,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/blob/773c04f92f86dde0df9b03f33bb37fc54ba3dcb1/README.md#L13-L28",
+    "release_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp/-/releases/LegendsZA-v1.3.1",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "This repository releases two different games plus hotfix archives. Verify the exact Z-A package and its local input preparation before Portcove offers downloads.",
+        "tracking_issue": 3020,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "pokemon-legends-z-a-lz-a-recomp-mrwifi1143",
+    "origin": {
+      "project_url": "https://gitlab.com/mr.wifi1143/LZA-Recomp",
+      "repository": {
+        "host": "gitlab.com",
+        "id": "88608822"
+      }
+    },
+    "decisions": []
+  }
+}

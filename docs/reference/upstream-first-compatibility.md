@@ -51,6 +51,35 @@ their certification, source checks, settings and consent semantics.
 | [Advance Wars #166](https://github.com/boburning/portcove/issues/166)                                                                  | Product deferral/upstream dependency; no admitted current definition         | The removed recipe had synthetic fixtures only, with no identified installed consumer. Its serialized identifier is reserved and refused, not reused or advertised as supported runtime compatibility.                                                                                                                                                     |
 | [Arcanum #828](https://github.com/boburning/portcove/issues/828)                                                                       | Upstream dependency/product deferral pending a useful executable/setup route | No active Core builder or admitted definition existed. Dated private filesystem/save-parser/codec patches and reproductions remain historical/upstream-contribution evidence. They establish no actual game-data or runtime acceptance.                                                                                                                    |
 
+### Self-updating upstreams moved to registration · November 29, 2026
+
+The owner decided on [#2926](https://github.com/boburning/portcove/issues/2926)
+to move five ports whose players install their own updates, with no switch that
+removes every update path, from managed acquisition to guided download and
+registration:
+
+- BattleShip;
+- F-Zero X G-Diffuser;
+- Gen2Recomped Gold, Silver and Crystal.
+
+This is a **hard cutover**. The owner directed on November 29, 2026 that, before
+any real beta release, route changes do not need compatibility readers or
+transition paths. New installs download the official package and register it,
+and upstream's updater owns runtime replacement. Installs with a captured
+installed contract keep reading it. Older pre-contract installs get no frozen
+reader. Scheduled and check-all update checks skip managed installs whose
+current route offers no managed update. Core tests that exercise managed
+mechanisms through these ports use the former definitions as a dated test
+fixture.
+
+**Recorded exception: Severed Chains.** It meets the same updater rule but is not
+moved. Its launcher downloads Java and builds a version-specific classpath, so a
+registration with literal arguments would not survive its own updates. The
+[owner decided](https://github.com/boburning/portcove/issues/2926#issuecomment-7249816226)
+that it stays a managed route as the recorded exception to the updater rule.
+Reopen it when upstream ships a switch that covers every update path, or when a
+reviewed script-registration route exists.
+
 The removed creation responsibilities include NES cycle patches, GBA/SNES
 generation/build graphs, Render96 extraction/resource/audio/compiler/linker
 orchestration, Gundam's replacement setup and feature-altering patches, and

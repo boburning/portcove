@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Soulcalibur II"
+    "original_game_title": "Soulcalibur II",
+    "artwork": {
+      "game_id": 227989,
+      "cover_id": 282480,
+      "image_id": "co61yo",
+      "image_sha256": "006c0d740a26690765e77f75e8022cded21b893fe46652d53bdea8f2bfb0f0f8",
+      "game_slug": "soulcalibur-ii--3",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,16 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "donkey-kong-bananza",
-      "evidence_urls": ["https://github.com/Lucas-blip-png/dkb-pc-recomp"],
+      "evidence_urls": [
+        "https://github.com/Lucas-blip-png/dkb-pc-recomp",
+        "https://github.com/Lucas-blip-png/dkb-pc-recomp/blob/1c3f822ac40eb0459c9f0658e762a6eb1a3559a9/README.md"
+      ],
       "source_editions": [
         {
-          "id": "donkey-kong-bananza-nintendo-switch",
-          "title": "Donkey Kong Bananza (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/Lucas-blip-png/dkb-pc-recomp"]
+          "id": "donkey-kong-bananza-nintendo-switch-2",
+          "title": "Donkey Kong Bananza (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/Lucas-blip-png/dkb-pc-recomp/blob/1c3f822ac40eb0459c9f0658e762a6eb1a3559a9/README.md"
+          ]
         }
       ]
     },
-    "original_game_title": "Donkey Kong Bananza"
+    "original_game_title": "Donkey Kong Bananza",
+    "artwork": {
+      "game_id": 338106,
+      "cover_id": 530126,
+      "image_id": "cobd1q",
+      "image_sha256": "30ad2d0f47c4c3e695c440e3b8845d6a6402d823c1e061756da43ead5df938f0",
+      "game_slug": "donkey-kong-bananza",
+      "match_kind": "underlying-game"
+    }
   }
 }

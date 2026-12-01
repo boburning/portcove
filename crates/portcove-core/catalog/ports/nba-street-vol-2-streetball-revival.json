@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/luckvj/streetball-revival"],
       "source_editions": []
     },
-    "original_game_title": "NBA Street Vol. 2"
+    "original_game_title": "NBA Street Vol. 2",
+    "artwork": {
+      "game_id": 4036,
+      "cover_id": 112521,
+      "image_id": "co2etl",
+      "image_sha256": "e61554a28e030ce475473bf9fd1a3c55d8ecc40ea4f43c267dfc61bd14e6142d",
+      "game_slug": "nba-street-vol-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

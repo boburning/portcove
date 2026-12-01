@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Kirby Super Star"
+    "original_game_title": "Kirby Super Star",
+    "artwork": {
+      "game_id": 3719,
+      "cover_id": 221562,
+      "image_id": "co4qyi",
+      "image_sha256": "d975555dcf94670a64c59e998b8660fab05512f72d5f816a163034ecd72e2323",
+      "game_slug": "kirby-super-star",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,9 +10,45 @@
     "original_game": {
       "format_version": 1,
       "id": "harry-potter-and-the-sorcerers-stone",
-      "evidence_urls": ["https://github.com/artemnikonov/hpengine"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/artemnikonov/hpengine",
+        "https://github.com/artemnikonov/hpengine/blob/248032e268de8b2016c4a10969d3bf7d940a4bd0/README.md#L157-L166"
+      ],
+      "source_editions": [
+        {
+          "id": "harry-potter-and-the-sorcerers-stone-pc-us-english-1-53",
+          "title": "Harry Potter and the Sorcerer's Stone (PC, US English 1.53)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/artemnikonov/hpengine/blob/248032e268de8b2016c4a10969d3bf7d940a4bd0/README.md#L157-L166"
+          ]
+        },
+        {
+          "id": "harry-potter-and-the-sorcerers-stone-pc-uk-english-1-1",
+          "title": "Harry Potter and the Sorcerer's Stone (PC, UK English 1.1)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/artemnikonov/hpengine/blob/248032e268de8b2016c4a10969d3bf7d940a4bd0/README.md#L157-L166"
+          ]
+        },
+        {
+          "id": "harry-potter-and-the-sorcerers-stone-pc-russian-ea",
+          "title": "Harry Potter and the Sorcerer's Stone (PC, Russian EA)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/artemnikonov/hpengine/blob/248032e268de8b2016c4a10969d3bf7d940a4bd0/README.md#L157-L166"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Harry Potter and the Sorcerer's Stone"
+    "original_game_title": "Harry Potter and the Sorcerer's Stone",
+    "artwork": {
+      "game_id": 112660,
+      "cover_id": 165205,
+      "image_id": "co3jh1",
+      "image_sha256": "704c56f1b55e5857be2293af08efe50f46a3748ff564c478618248198824cc76",
+      "game_slug": "harry-potter-and-the-sorcerers-stone--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

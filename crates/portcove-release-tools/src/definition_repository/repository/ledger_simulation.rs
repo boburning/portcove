@@ -197,6 +197,7 @@ fn listings(floors: &HistoricalRevisionFloors, proposal: &[(&str, Vec<u8>)]) -> 
             .as_ref()
             .map(|(floor, body)| (floor, body.as_slice())),
         floors.compact_listing.as_ref(),
+        floors.manifest_listing.as_ref(),
     )
 }
 
@@ -510,4 +511,343 @@ fn a_lowered_entry_cannot_replace_the_latest_legacy_body_after_the_cutover() {
 #[test]
 fn a_lowered_entry_cannot_replace_the_latest_compact_body_after_a_legacy_return() {
     latest_named_body_is_required(&legacy_return(), COMPACT_TARGET, LEGACY_TARGET);
+}
+
+/// Design 3.2: a proposed carrier may reuse a historical listing revision only
+/// with that revision's exact identity, so a compact successor cannot take a
+/// revision a manifest already published (or the reverse).
+#[test]
+fn a_proposed_carrier_cannot_reuse_a_revision_another_carrier_published() {
+    let withdrawn: Vec<String> = Vec::new();
+    let legacy_body = legacy(3, &withdrawn, "r3");
+    let mut floors = HistoricalRevisionFloors::default();
+    // Revision 9 was published by a manifest: its identity is the manifest digest.
+    floors.listing_revisions.insert(9, "f".repeat(64));
+    floors.listing_revisions.insert(3, sha(&legacy_body));
+    let proposal = |compact_revision: u64| {
+        [
+            (LEGACY_TARGET.to_owned(), legacy_body.clone()),
+            (
+                COMPACT_TARGET.to_owned(),
+                compact(compact_revision, &withdrawn, "next", 6),
+            ),
+        ]
+        .into_iter()
+        .collect::<Files>()
+    };
+    let failure = floors
+        .check_proposed_revisions(&proposal(9))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        failure.contains("already published by another carrier"),
+        "{failure}"
+    );
+    floors.check_proposed_revisions(&proposal(10)).unwrap();
+    // Legacy and compact at one revision decode to the same bytes, as today.
+    floors
+        .check_proposed_revisions(
+            &[(LEGACY_TARGET.to_owned(), legacy_body.clone())]
+                .into_iter()
+                .collect::<Files>(),
+        )
+        .unwrap();
+}
+
+/// History verification of the manifest carrier (design 3.2, 6.1): consecutive
+/// policy versions may name the same manifest; the floor rises with the newest
+/// manifest; a body carrier revision that a manifest published equivocates;
+/// a superseded manifest body is pruned and ledger-backed like compact.
+#[test]
+fn history_observes_the_manifest_as_its_own_windowed_carrier() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let withdrawn: Vec<String> = Vec::new();
+    let rows = [json!({"id": "row", "name": "Manifest"})];
+    let manifest = |revision: u64| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: 15,
+                issued_at: 1,
+                withdrawn_ids: &withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let body = |revision: u64| legacy(revision, &withdrawn, "r3");
+    let publication = |version: u64, compact_revision: u64, manifest_revision: Option<u64>| {
+        let mut bodies = vec![
+            (LEGACY_TARGET, body(3)),
+            (
+                COMPACT_TARGET,
+                compact(
+                    compact_revision,
+                    &withdrawn,
+                    &format!("r{compact_revision}"),
+                    6,
+                ),
+            ),
+        ];
+        if compact_revision == 3 {
+            bodies[1].1 = compact(3, &withdrawn, "r3", 6);
+        }
+        if let Some(revision) = manifest_revision {
+            bodies.push((MANIFEST_TARGET, manifest(revision)));
+        }
+        Publication { version, bodies }
+    };
+    let history = vec![
+        publication(1, 3, None),
+        publication(2, 3, Some(9)),
+        // The next version names the exact same manifest.
+        publication(3, 3, Some(9)),
+        publication(4, 10, Some(11)),
+    ];
+    let files = tree(&history, |_, _| true);
+    let (_, floors) = verify(&history, &files, None).unwrap();
+    let floor = floors.manifest_listing.as_ref().unwrap();
+    assert_eq!(floor.revision, 11);
+    assert_eq!(floor.decoded_sha256, sha(&manifest(11)));
+    assert_eq!(floors.compact_listing.as_ref().unwrap().revision, 10);
+    floors.check_ledger_floors().unwrap();
+
+    // A compact that reuses the manifest's revision 11 equivocates.
+    let mut collided = history.clone();
+    collided.push(publication(5, 11, Some(12)));
+    let files = tree(&collided, |_, _| true);
+    let failure = verify(&collided, &files, None).err().unwrap().to_string();
+    assert!(failure.contains("equivocates"), "{failure}");
+
+    // Manifest bodies are windowed like compact: with the ledger built while
+    // every body was served, the superseded manifest may leave the tree and
+    // verification is identical; without it the pruned body is missing.
+    let (complete, _) = verify(&history, &files_all(&history), None).unwrap();
+    let ledger = Ledger::parse(&complete.ledger).unwrap();
+    let superseded = sha(&manifest(9));
+    let window = tree(&history, |target, body| {
+        !(target == MANIFEST_TARGET && sha(body) == superseded)
+    });
+    let (pruned, pruned_floors) = verify(&history, &window, Some(&ledger)).unwrap();
+    assert_eq!(pruned, complete);
+    assert_eq!(
+        pruned_floors.manifest_listing.as_ref().unwrap().revision,
+        11
+    );
+    let failure = verify(&history, &window, None).err().unwrap().to_string();
+    assert!(failure.contains("missing"), "{failure}");
+    // The newest manifest body is never replaceable by its ledger entry.
+    let newest = sha(&manifest(11));
+    let without_newest = tree(&history, |target, body| {
+        !(target == MANIFEST_TARGET && sha(body) == newest)
+    });
+    let failure = verify(&history, &without_newest, Some(&ledger))
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(failure.contains("outside the served tree"), "{failure}");
+
+    // Ledger edits by a keyless writer fail closed for a pruned manifest.
+    let edited = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut document: serde_json::Value = serde_json::from_slice(&complete.ledger).unwrap();
+        for entry in document["entries"].as_array_mut().unwrap() {
+            if entry["sha256"] == superseded {
+                change(entry);
+            }
+        }
+        Ledger::parse(
+            &crate::definition_repository::io::canonical(&serde_json::to_vec(&document).unwrap())
+                .unwrap(),
+        )
+    };
+    // A forged decoded digest, which could otherwise hide an equivocation
+    // with another carrier's body at the same revision, is malformed.
+    let forged = edited(&|entry| entry["decoded_sha256"] = json!("0".repeat(64)));
+    assert!(message(forged).contains("identity is malformed"));
+    // A raised revision for the pruned manifest exceeds the served floor.
+    let raised = edited(&|entry| entry["revision"] = json!(20)).unwrap();
+    let failure = verify(&history, &window, Some(&raised))
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(failure.contains("outside the served tree"), "{failure}");
+}
+
+/// A manifest ledger entry is bounded by the manifest's own byte bound, not
+/// the 65,536-byte policy bound, so a large published manifest never stops
+/// history verification.
+#[test]
+fn a_manifest_ledger_entry_above_the_policy_bound_parses() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, MAX_MANIFEST_BYTES};
+    let digest = "a".repeat(64);
+    let document = |length: usize| {
+        crate::definition_repository::io::canonical(
+            &serde_json::to_vec(&json!({
+                "ledger_schema": 1,
+                "kind": "catalog-listing-floor-ledger",
+                "entries": [{
+                    "policy_version": 1,
+                    "target": MANIFEST_TARGET,
+                    "sha256": digest,
+                    "length": length,
+                    "revision": 2,
+                    "decoded_sha256": digest,
+                    "withdrawn_ids_count": 0,
+                    "withdrawn_ids_sha256": withdrawn_digest(&BTreeSet::new()),
+                }],
+            }))
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    assert!(Ledger::parse(&document(70_000)).is_ok());
+    assert!(Ledger::parse(&document(MAX_MANIFEST_BYTES)).is_ok());
+    assert!(Ledger::parse(&document(MAX_MANIFEST_BYTES + 1)).is_err());
+}
+
+fn files_all(publications: &[Publication]) -> PublicHistory {
+    tree(publications, |_, _| true)
+}
+
+/// T-PUB (#9700): 3,000 publications with compact alone, then the manifest
+/// beside it, then a return to compact. Every publication is admitted against
+/// the floors of all earlier ones; carriers never share a revision; floors only
+/// rise; and the body window with the ledger verifies exactly as the complete
+/// served tree does.
+#[test]
+fn manifest_publications_keep_distinct_rising_floors_through_the_window() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    const ACTIVATION: u64 = 1_000;
+    const RETURN: u64 = 2_600;
+    let manifest = |revision: u64, withdrawn: &[String], label: &str| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: 15,
+                issued_at: revision,
+                withdrawn_ids: withdrawn,
+                listings: &[json!({"id": "row", "name": label})],
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let mut publications = Vec::new();
+    let mut withdrawn: Vec<String> = Vec::new();
+    // Legacy alone at revision 1, then compact activated beside it at 2.
+    let legacy_body = legacy(1, &withdrawn, "c1");
+    let mut compact_revision = 2;
+    let mut compact_body = compact(2, &withdrawn, "c2", 6);
+    let mut manifest_body: Option<(u64, Vec<u8>)> = None;
+    for version in 1..=PUBLICATIONS {
+        let manifest_named = (ACTIVATION..RETURN).contains(&version);
+        if version == 1_700 {
+            withdrawn.push("withdrawn-row".into());
+        }
+        let changed = version > 2 && (version % 3 == 0 || version == 1_700 || version == RETURN);
+        if changed {
+            // A changed compact rises above every carrier's published revision.
+            let floor = manifest_body
+                .as_ref()
+                .map_or(compact_revision, |(revision, _)| {
+                    (*revision).max(compact_revision)
+                });
+            compact_revision = floor + 1;
+            compact_body = compact(compact_revision, &withdrawn, &format!("c{version}"), 6);
+        }
+        if manifest_named && (changed || manifest_body.is_none()) {
+            let revision = compact_revision + 1;
+            manifest_body = Some((
+                revision,
+                manifest(revision, &withdrawn, &format!("m{version}")),
+            ));
+        }
+        // The signer keeps the frozen legacy target beside compact, exactly
+        // as the publisher republishes it.
+        let mut bodies = vec![(LEGACY_TARGET, legacy_body.clone())];
+        if version > 1 {
+            bodies.push((COMPACT_TARGET, compact_body.clone()));
+        }
+        if manifest_named {
+            bodies.push((MANIFEST_TARGET, manifest_body.as_ref().unwrap().1.clone()));
+        }
+        publications.push(Publication { version, bodies });
+    }
+
+    // Admission: each publication against the floors of every earlier one.
+    let mut floors = HistoricalRevisionFloors::default();
+    let mut served = PublicHistory::default();
+    let current = AuthenticatedTargets::default();
+    let mut previous_floors: (u64, u64) = (0, 0);
+    for publication in &publications {
+        if publication.version > 1 {
+            listings(&floors, &publication.bodies).unwrap_or_else(|error| {
+                panic!("publication {} refused: {error}", publication.version)
+            });
+        }
+        for (target, body) in &publication.bodies {
+            served.insert(public_target_path(target, body).unwrap(), body);
+        }
+        floors
+            .observe(
+                &served,
+                &current,
+                "official-policy.json",
+                publication.version,
+                &descriptor(publication),
+            )
+            .unwrap();
+        let now = (
+            floors.compact_listing.as_ref().map_or(0, |f| f.revision),
+            floors.manifest_listing.as_ref().map_or(0, |f| f.revision),
+        );
+        assert!(now.0 >= previous_floors.0 && now.1 >= previous_floors.1);
+        previous_floors = now;
+    }
+    assert_eq!(
+        floors.compact_listing.as_ref().unwrap().revision,
+        compact_revision
+    );
+    assert!(compact_revision > manifest_body.as_ref().unwrap().0);
+
+    // Equal-revision reuse across carriers was refused above; also the
+    // obvious violations are refused at the end of the history.
+    let last = floors.compact_listing.as_ref().unwrap().revision;
+    for proposal in [
+        vec![
+            (LEGACY_TARGET, legacy_body.clone()),
+            (COMPACT_TARGET, compact(last - 1, &withdrawn, "old", 6)),
+        ],
+        vec![
+            (LEGACY_TARGET, legacy_body.clone()),
+            (COMPACT_TARGET, compact(last + 1, &[], "forgot", 6)),
+        ],
+        vec![
+            (LEGACY_TARGET, legacy_body.clone()),
+            (COMPACT_TARGET, compact(last + 1, &withdrawn, "next", 6)),
+            (MANIFEST_TARGET, manifest(last + 1, &withdrawn, "same")),
+        ],
+    ] {
+        assert!(listings(&floors, &proposal).is_err());
+    }
+
+    // The window: complete and windowed trees verify identically.
+    let complete = tree(&publications, |_, _| true);
+    let (all, _) = verify(&publications, &complete, None).unwrap();
+    let ledger = Ledger::parse(&all.ledger).unwrap();
+    assert_eq!(ledger.len(), complete.len());
+    let keep = newest_only(&publications);
+    let window = tree(&publications, |target, body| {
+        keep.contains(&(target.to_owned(), sha(body)))
+    });
+    assert_eq!(window.len(), 3);
+    let (pruned, pruned_floors) = verify(&publications, &window, Some(&ledger)).unwrap();
+    assert_eq!(pruned, all);
+    assert_eq!(
+        pruned_floors.manifest_listing, floors.manifest_listing,
+        "the manifest floor survives pruning"
+    );
 }

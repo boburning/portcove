@@ -57,9 +57,21 @@
       "id": "super-3-d-noahs-ark-dos",
       "evidence_urls": [
         "https://github.com/ReflectionHLE/ReflectionHLE/blob/74f07efcc40142a5727caacebec848c48b141eca/README.md",
-        "https://github.com/ReflectionHLE/ReflectionHLE"
+        "https://github.com/ReflectionHLE/ReflectionHLE",
+        "https://github.com/ReflectionHLE/ReflectionHLE/blob/74f07efcc40142a5727caacebec848c48b141eca/src/backend/gamedefs/be_gamedefs_n3dwt10.h#L7-L18",
+        "https://github.com/ReflectionHLE/ReflectionHLE/blob/74f07efcc40142a5727caacebec848c48b141eca/src/backend/gamedefs/be_gamedefs_n3dwt10.h#L41-L49"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-3-d-noahs-ark-dos-wisdom-tree",
+          "title": "Super 3-D Noah’s Ark (DOS, Wisdom Tree)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/ReflectionHLE/ReflectionHLE/blob/74f07efcc40142a5727caacebec848c48b141eca/src/backend/gamedefs/be_gamedefs_n3dwt10.h#L7-L18",
+            "https://github.com/ReflectionHLE/ReflectionHLE/blob/74f07efcc40142a5727caacebec848c48b141eca/src/backend/gamedefs/be_gamedefs_n3dwt10.h#L41-L49"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

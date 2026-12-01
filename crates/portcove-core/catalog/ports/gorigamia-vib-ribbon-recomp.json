@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "vib-ribbon",
+    "origin": {
+      "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1464567233"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "gorigamia-vib-ribbon-recomp",
+    "project_url": "https://github.com/gorigamia/vib-ribbon-recomp",
+    "name": "Vib-Ribbon (PS1) / vib-ribbon-recomp (gorigamia)",
+    "summary": "Experimental static recompilation of Vib-Ribbon (PS1) using PSXRecomp. You supply your own disc.",
+    "issue_number": 9096,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "vib-ribbon",
+      "evidence_urls": ["https://github.com/gorigamia/vib-ribbon-recomp"],
+      "source_editions": [
+        {
+          "id": "vib-ribbon-playstation",
+          "title": "Vib-Ribbon (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/gorigamia/vib-ribbon-recomp/blob/be2d87acf9a92b9eb18ab712013ce820099ddb56/README.md#L3-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Vib-Ribbon"
+  }
+}

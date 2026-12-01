@@ -24,6 +24,14 @@
         }
       ]
     },
-    "original_game_title": "Marvel: Ultimate Alliance"
+    "original_game_title": "Marvel: Ultimate Alliance",
+    "artwork": {
+      "game_id": 4999,
+      "cover_id": 117143,
+      "image_id": "co2idz",
+      "image_sha256": "391e7cc94c5f85f2ea8b3724a66e85c67a671c76725bb21ce46fed1d0107530c",
+      "game_slug": "marvel-ultimate-alliance",
+      "match_kind": "underlying-game"
+    }
   }
 }

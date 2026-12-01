@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/second-impressions/caesar2-port"],
       "source_editions": []
     },
-    "original_game_title": "Caesar II"
+    "original_game_title": "Caesar II",
+    "artwork": {
+      "game_id": 7509,
+      "cover_id": 227323,
+      "image_id": "co4vej",
+      "image_sha256": "6b78ff3dc08ce2fb65d9f29cc591ec9c0b7a78818daea036222cb5cff3f8f27f",
+      "game_slug": "caesar-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

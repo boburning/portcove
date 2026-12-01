@@ -44,6 +44,76 @@ export function matchesReceiptTagPattern(pattern: string, ref: string) {
   );
 }
 
+// Owner decision on #1422 (2026-11-24): nothing nested below a receipt name
+// may be created by anyone. GitHub documents ruleset ref matching as Ruby
+// `File.fnmatch` with `FNM_PATHNAME`: `*` takes one path component, `**/`
+// takes zero or more whole components, and a `**` not followed by `/` acts
+// as `*`. So `<receipt prefix>/*/**/*` needs a receipt-shaped component plus
+// at least one more, at any depth, and never matches a real one-component
+// receipt. Only a live probe confirms GitHub's actual evaluator. Release
+// consumers do not require this policy: readers already refuse a namespace
+// containing a nested name, and this denial only removes that denial of
+// service.
+export function receiptNestedNamePatterns(namespace: string) {
+  return receiptTagPatterns(namespace).map((pattern) => `${pattern}/**/*`);
+}
+
+export const receiptNestedNamePatternList: readonly string[] =
+  receiptTagNamespaces.flatMap(receiptNestedNamePatterns);
+
+/** Ruby `File.fnmatch(pattern, path, File::FNM_PATHNAME)` for patterns whose
+ * components are literals with `*` wildcards or a whole `**` component (no
+ * `?`, brackets, braces or escapes). Without `FNM_DOTMATCH` a wildcard never
+ * matches a leading `.` in a component; Git refuses such ref components. */
+function fnmatchPathname(pattern: string, path: string) {
+  const parts = pattern.split("/");
+  const names = path.split("/");
+  const component = (glob: string, name: string) =>
+    !(name.startsWith(".") && !glob.startsWith(".")) &&
+    new RegExp(
+      `^${glob
+        .split("*")
+        .map((literal) => literal.replace(/[.+?^${}()|[\]\\]/gu, "\\$&"))
+        .join("[^/]*")}$`,
+      "u",
+    ).test(name);
+  const match = (i: number, j: number): boolean => {
+    if (i === parts.length) return j === names.length;
+    const glob = parts[i]!;
+    if (glob === "**" && i < parts.length - 1)
+      return match(i + 1, j) || (j < names.length && !names[j]!.startsWith(".") && match(i, j + 1));
+    return (
+      j < names.length && component(glob === "**" ? "*" : glob, names[j]!) && match(i + 1, j + 1)
+    );
+  };
+  return match(0, 0);
+}
+
+/** Interprets only the ratified nested-name patterns. */
+export function matchesReceiptNestedNamePattern(pattern: string, ref: string) {
+  return receiptNestedNamePatternList.includes(pattern) && fnmatchPathname(pattern, ref);
+}
+
+// Owner decision on #1422 (2026-11-29): a tag named exactly a receipt prefix,
+// such as `refs/tags/portcove-production-prepared`, matches no receipt
+// pattern, so any writer could create it. Git then refuses every receipt below
+// it (a ref cannot be both a file and a directory), so nobody may create one.
+// A GitHub ruleset include without `*`, `?` or brackets is an exact ref under
+// `File.fnmatch`, so these names never match a receipt (`.../v1.0.0`), a
+// nested name or the sibling namespace by prefix. Release consumers do not
+// require this policy.
+export function receiptBareNameRefs(namespace: string) {
+  return receiptTagPatterns(namespace).map((pattern) => pattern.slice(0, -"/*".length));
+}
+
+export const receiptBareNameRefList: readonly string[] =
+  receiptTagNamespaces.flatMap(receiptBareNameRefs);
+
+/** Interprets only the ratified bare receipt names: exact equality. */
+export function matchesReceiptBareName(pattern: string, ref: string) {
+  return receiptBareNameRefList.includes(pattern) && fnmatchPathname(pattern, ref);
+}
+
 export const releaseOwner = {
   actor_type: "User",
   actor_id: 43177418,

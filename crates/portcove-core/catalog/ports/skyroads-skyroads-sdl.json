@@ -11,8 +11,35 @@
       "format_version": 1,
       "id": "skyroads",
       "evidence_urls": ["https://github.com/pedrocatalao/skyroads-sdl"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "skyroads-dos",
+          "title": "SkyRoads (DOS)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/pedrocatalao/skyroads-sdl/blob/04a65f9886e8d07d52582121c5a245676d5ac040/README.md",
+            "https://github.com/boburning/portcove/issues/5850"
+          ]
+        },
+        {
+          "id": "skyroads-xmas-special-dos",
+          "title": "SkyRoads Xmas Special (DOS, 1994)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/pedrocatalao/skyroads-sdl/blob/04a65f9886e8d07d52582121c5a245676d5ac040/README.md",
+            "https://github.com/boburning/portcove/issues/5850"
+          ]
+        }
+      ]
     },
-    "original_game_title": "SkyRoads"
+    "original_game_title": "SkyRoads",
+    "artwork": {
+      "game_id": 19235,
+      "cover_id": 141241,
+      "image_id": "co30zd",
+      "image_sha256": "940dedd52d17501a0a46f1af051579f8f77f52d49d6638a9e698c34a4529c1ce",
+      "game_slug": "skyroads",
+      "match_kind": "underlying-game"
+    }
   }
 }

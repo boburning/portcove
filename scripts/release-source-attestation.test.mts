@@ -111,7 +111,7 @@ void test("bootstrap assembly attestation binds both fixed subjects and selects 
     inspectReleaseSourceAttestation([prior[0], wanted[0]], input, "application-assembly").authority,
     "none",
   );
-  assert.throws(() => inspectReleaseSourceAttestation(wanted, input, "application-package"));
+  assert.throws(() => inspectReleaseSourceAttestation(wanted, input));
   assert.throws(() =>
     inspectReleaseSourceAttestation([wanted[0], wanted[0]], input, "application-assembly"),
   );
@@ -121,90 +121,6 @@ void test("bootstrap assembly attestation binds both fixed subjects and selects 
       { ...input, subjects: [input.subjects[0]!] },
       "application-assembly",
     ),
-  );
-});
-void test("native controller attestation cannot be substituted with the legacy workflow", () => {
-  const raw = fixture();
-  raw[0]!.verificationResult.signature.certificate.buildSignerURI = `https://github.com/boburning/portcove/.github/workflows/application-release.yml@${expected.ref}`;
-  assert.equal(
-    inspectReleaseSourceAttestation(raw, expected, "application-controller").authority,
-    "none",
-  );
-  assert.throws(() => inspectReleaseSourceAttestation(raw, expected));
-  assert.throws(() =>
-    inspectReleaseSourceAttestation(fixture(), expected, "application-controller"),
-  );
-});
-
-void test("application package provenance requires the reusable attester identity", () => {
-  const raw = fixture();
-  raw[0]!.verificationResult.signature.certificate.buildSignerURI = `https://github.com/boburning/portcove/.github/workflows/application-release-package.yml@${expected.ref}`;
-  assert.equal(
-    inspectReleaseSourceAttestation(raw, expected, "application-package").authority,
-    "none",
-  );
-  assert.throws(() => inspectReleaseSourceAttestation(raw, expected));
-  assert.throws(() => inspectReleaseSourceAttestation(fixture(), expected, "application-package"));
-});
-
-void test("native evidence requires its fixed reusable attester and complete three-subject matrix", () => {
-  const input = {
-    ...expected,
-    subjects: [
-      { filename: "native-qualification.json", sha256: "c".repeat(64) },
-      { filename: "native-capture.json", sha256: "d".repeat(64) },
-      { filename: "native-evidence.json", sha256: "e".repeat(64) },
-    ],
-  };
-  const raw = fixture();
-  raw[0]!.verificationResult.signature.certificate.buildSignerURI = `https://github.com/boburning/portcove/.github/workflows/application-release-native.yml@${expected.ref}`;
-  raw[0]!.verificationResult.statement.subject = input.subjects.map((subject) => ({
-    name: subject.filename,
-    digest: { sha256: subject.sha256 },
-  }));
-  assert.equal(inspectReleaseSourceAttestation(raw, input, "application-native").authority, "none");
-  assert.throws(() => inspectReleaseSourceAttestation(raw, input, "application-package"));
-  assert.throws(() =>
-    inspectReleaseSourceAttestation(
-      raw,
-      { ...input, subjects: input.subjects.slice(0, 1) },
-      "application-native",
-    ),
-  );
-  const prior = structuredClone(raw);
-  prior[0]!.verificationResult.signature.certificate.runInvocationURI = `https://github.com/boburning/portcove/actions/runs/${expected.run_id}/attempts/1`;
-  assert.equal(
-    inspectReleaseSourceAttestation([prior[0], raw[0]], input, "application-native").authority,
-    "none",
-  );
-  assert.throws(() =>
-    inspectReleaseSourceAttestation([raw[0], raw[0]], input, "application-native"),
-  );
-});
-
-void test("package re-attestation after failed artifact upload selects the expected original attempt", () => {
-  const wanted = fixture();
-  wanted[0]!.verificationResult.signature.certificate.buildSignerURI = `https://github.com/boburning/portcove/.github/workflows/application-release-package.yml@${expected.ref}`;
-  const earlier = structuredClone(wanted);
-  earlier[0]!.verificationResult.signature.certificate.runInvocationURI = `https://github.com/boburning/portcove/actions/runs/${expected.run_id}/attempts/1`;
-  const result = inspectReleaseSourceAttestation(
-    [earlier[0], wanted[0]],
-    expected,
-    "application-package",
-  );
-  assert.equal(result.authority, "none");
-  assert.equal(
-    result.certificate.runInvocationURI,
-    wanted[0]!.verificationResult.signature.certificate.runInvocationURI,
-  );
-  assert.throws(
-    () => inspectReleaseSourceAttestation([wanted[0], wanted[0]], expected, "application-package"),
-    /ambiguous/u,
-  );
-  assert.throws(
-    () =>
-      inspectReleaseSourceAttestation([earlier[0], earlier[0]], expected, "application-package"),
-    /ambiguous/u,
   );
 });
 void test("source report parser binds complete exact subjects and workflow/source/run/attempt without minting authority", () => {

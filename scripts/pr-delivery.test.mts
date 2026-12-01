@@ -1356,14 +1356,14 @@ void test("a separate merge credential carries the merge mutation alone", async 
 void test("workflow attempt job inventory follows pagination and rejects incomplete totals", async () => {
   let incomplete = false;
   const client = await deliveryFixture(({ endpoint }) => {
-    assert.match(endpoint, /actions\/runs\/42\/jobs\?filter=all/);
-    if (endpoint.includes("page=2"))
+    assert.match(endpoint, /actions\/runs\/42\/jobs\?filter=all&per_page=25(?:&|$)/u);
+    if (new URL(endpoint, "https://api.github.com").searchParams.get("page") === "2")
       return Response.json({ total_count: 5, jobs: workflowJobs().slice(1) });
     return Response.json(
       { total_count: incomplete ? 6 : 5, jobs: workflowJobs().slice(0, 1) },
       {
         headers: {
-          link: '<https://api.github.com/repos/boburning/portcove/actions/runs/42/jobs?filter=all&per_page=100&page=2>; rel="next"',
+          link: '<https://api.github.com/repos/boburning/portcove/actions/runs/42/jobs?filter=all&per_page=25&page=2>; rel="next"',
         },
       },
     );

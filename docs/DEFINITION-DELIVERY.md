@@ -1122,9 +1122,15 @@ identity. Preview.9 also accepts complete projections matching the baseline
 schema and scope. Use the compatible representation for each supported reader.
 The current reader also carries forward a reviewed layout from a legacy
 single-port projection when the same subject is already embedded. The typed
-port must match apart from its reviewed layouts, and neither side can provide
-source contracts or qualification for that subject. The usual transition checks
-still require every previously reviewed platform to keep its layout check.
+port must match apart from its reviewed layouts and display-only artwork
+(`artwork`, `companion_cover`, `collection_covers` and `media`), and neither
+side can provide source contracts or qualification for that subject. The
+effective port keeps the embedded subject's current display artwork, which
+grants no installation, source or execution authority; legacy display fields
+are ignored. The retained definition snapshot still holds the exact legacy
+bytes, so a later reader of that snapshot alone sees its older display fields.
+The usual transition checks still require every previously reviewed platform
+to keep its layout check.
 
 Authenticated loading, freshness/revocation, transactional catalog selection and
 scoped runtime activation are implemented in core. Production root and grant
@@ -1290,7 +1296,18 @@ anchor even while automatic updates are off. `Library::enable_official_catalog`
 keeps its exact-plan confirmation for callers that want an explicit step.
 
 Desktop schedules one refresh about 15 seconds after a library has loaded, then
-about every 24 hours while it runs. Checks never overlap: Core allows one official
+about every twelve hours while it runs. When the scoped signed metadata still names
+exactly the admitted compact listing target's digest, the scheduled check renews
+the stored listings under the freshly authenticated metadata without reading the
+target again; admission is the same as for an equal revision with equal bytes. A
+changed digest, a legacy carrier or an absent compact row reads the target
+normally, and unreadable stored state fails the check as admission would. The
+manual refresh always reads it. The shortcut compares only the signed digest
+(within the existing byte bound), not the signed length, and re-runs the compact
+parser but not the carrier decoder on the stored decoded bytes; both were
+verified when those bytes were first admitted. Observation refreshes change the
+compact target on most publications, so most scheduled checks still read it:
+about two full reads (roughly 5 MB each) per running client per day. Checks never overlap: Core allows one official
 catalog refresh at a time per process, a scheduled check skips while another runs
 and a player's refresh waits for it. Desktop also waits while another task holds
 the library. The scheduled check authenticates one repository snapshot for both listings and
@@ -2286,8 +2303,9 @@ bundled one) until its application is updated. A reader at format 10 accepts a
 format-9 snapshot; the snapshot replaces its own records by ID, so a record it
 delivers without links shows none, while bundled records it omits keep theirs.
 Which format a publication uses is a publication decision; this contract does not
-change it. `catalog listings --format-version 9` produces the same directory
-without funding links, which format-9 readers accept.
+change it. `catalog inspect-listings --path listings.json --format-version 9`
+omits funding links from a supplied directory eligible for format 9. A directory
+containing immutable GitHub repository identities requires format 17 or later.
 
 CLI `catalog listing-refresh --metadata-base-url <https-base>
 --targets-base-url <https-base>` performs an explicit refresh under the installed

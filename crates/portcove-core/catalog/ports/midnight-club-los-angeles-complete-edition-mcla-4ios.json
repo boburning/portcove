@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "midnight-club-los-angeles-complete-edition-mcla-4ios",
+    "project_url": "https://github.com/KoreanSeats1/MCLA-4iOS",
+    "name": "Midnight Club: Los Angeles - Complete Edition / MCLA 4iOS (KoreanSeats1)",
+    "summary": "Midnight Club: Los Angeles on iPhone and iPad — ARM64 static recompilation, native Metal, and an experimental 60 FPS patch. Bring your own game files.",
+    "issue_number": 7071,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "midnight-club-los-angeles-complete-edition",
+      "evidence_urls": [
+        "https://github.com/KoreanSeats1/MCLA-4iOS",
+        "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+        "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
+      ],
+      "source_editions": [
+        {
+          "id": "midnight-club-los-angeles-complete-edition-xbox-360-usa",
+          "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360 USA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/README.md",
+            "https://github.com/KoreanSeats1/MCLA-4iOS/blob/90eb2d9cf334cdef3aacc64aee035ed07ee65407/docs/GAME_PREP.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Midnight Club: Los Angeles - Complete Edition"
+  }
+}

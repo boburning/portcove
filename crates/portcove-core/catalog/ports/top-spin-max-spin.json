@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Top Spin"
+    "original_game_title": "Top Spin",
+    "artwork": {
+      "game_id": 5234,
+      "cover_id": 513124,
+      "image_id": "coazxg",
+      "image_sha256": "c72a31d4e9e7c57c83c83bb6a33afc36079afbc5d4e70775a75f1ef337a55bf2",
+      "game_slug": "top-spin",
+      "match_kind": "underlying-game"
+    }
   }
 }

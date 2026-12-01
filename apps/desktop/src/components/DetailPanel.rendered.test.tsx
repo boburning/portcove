@@ -629,6 +629,94 @@ describe("desktop components", () => {
     expect(html).not.toContain('class="scrim"');
   });
 
+  it("states when the game was last played beside the installation fact, only when known", () => {
+    const status: PortStatus = {
+      ...portStatus(),
+      active: installRecord(),
+      last_launched_at: Math.floor(Date.now() / 1000) - 2 * 24 * 60 * 60,
+      readiness: { launchable: true, blockers: [], pending_setup: false },
+    };
+    const played = renderToStaticMarkup(
+      <DetailPanel
+        port={{ ...port, source_profile: null }}
+        sourcePath=""
+        setSourcePath={vi.fn()}
+        actions={actions}
+        status={status}
+      />,
+    );
+    expect(played).toMatch(/data-last-played[^>]*>.*Last played 2 days ago/);
+    const never = renderToStaticMarkup(
+      <DetailPanel
+        port={{ ...port, source_profile: null }}
+        sourcePath=""
+        setSourcePath={vi.fn()}
+        actions={actions}
+        status={{ ...status, last_launched_at: null }}
+      />,
+    );
+    expect(never).not.toContain("data-last-played");
+  });
+
+  it("states the managed installation's update state on the Overview versions card", () => {
+    const base: PortStatus = {
+      ...portStatus(),
+      active: installRecord(),
+      readiness: { launchable: true, blockers: [], pending_setup: false },
+    };
+    const render = (status: PortStatus) =>
+      renderToStaticMarkup(
+        <DetailPanel
+          port={{ ...port, source_profile: null }}
+          sourcePath=""
+          setSourcePath={vi.fn()}
+          actions={actions}
+          status={status}
+        />,
+      );
+    expect(render(base)).toContain("Updates not checked yet");
+    const staged = render({
+      ...base,
+      staged: { ...installRecord(), version: "1.3", staged: true },
+    });
+    expect(staged).toContain("Update saved for later · 1.3");
+    const active = base.active!;
+    const checked = (update_available: boolean, channel = base.channel) =>
+      ({
+        ...base,
+        last_update_check: {
+          checked_at: 1,
+          check: {
+            port_id: base.port_id,
+            channel,
+            installed_version: active.version,
+            installed_artifact: { ...active.artifact },
+            installed_runtime: active.runtime ?? null,
+            required_runtime: null,
+            update_available,
+            release: {
+              version: "2.0",
+              channel,
+              published_at: null,
+              asset: {
+                name: "a.zip",
+                sha256: "c".repeat(64),
+                size: 1,
+                url: "https://example.com/a.zip",
+              },
+            },
+          },
+        },
+      }) as unknown as PortStatus;
+    expect(render(checked(true))).toContain("Update available at last check · 2.0");
+    expect(render(checked(false))).toContain("No update found at last check");
+    expect(render(checked(false))).not.toContain("Up to date");
+    // A check for another channel no longer describes this installation.
+    expect(render(checked(true, "beta"))).toContain("Updates not checked yet");
+    const external = render({ ...base, active: null });
+    expect(external).not.toContain("Updates not checked yet");
+  });
+
   it("labels presentation omitted by an older catalog", () => {
     const html = renderToStaticMarkup(
       <DetailPanel
@@ -1688,17 +1776,17 @@ describe("desktop components", () => {
   it("explains folder and ZIP choices for an exact game-file set", () => {
     const html = renderToStaticMarkup(
       <DetailPanel
-        port={currentCatalogPort("g-diffuser")}
+        port={currentCatalogPort("diablo-hellfire-devilutionx")}
         sourceProfile={{
           ...sourceProfile(),
-          id: "g-diffuser-source-set",
-          label: "F-Zero X G-Diffuser cartridge, Expansion Kit, and 64DD IPL set",
+          id: "diablo-hellfire-devilutionx-originals",
+          label: "Exact three-file game set",
           kind: "file-set",
           accepted_extensions: [],
           members: [
             {
               id: "cartridge",
-              label: "F-Zero X (USA Rev 0) cartridge",
+              label: "First game file",
               accepted_filenames: ["baserom.us.rev0.z64"],
               accepted_sha1: ["5f658e88ffa9de23cba6986a8fd3d3a90d7b4340"],
               accepted_sha256: ["2be0f861c30752bbdfa727753a454108bc973c27ad814744f191b1278c1f482d"],
@@ -1706,7 +1794,7 @@ describe("desktop components", () => {
             },
             {
               id: "expansion-kit",
-              label: "English translated F-Zero X Expansion Kit disk",
+              label: "Second game file",
               accepted_filenames: ["baserom.translated.ek.ndd"],
               accepted_sha1: ["fde9fa6f29a52be0144bda74caf8583c036c20ce"],
               accepted_sha256: [],
@@ -1714,7 +1802,7 @@ describe("desktop components", () => {
             },
             {
               id: "ipl",
-              label: "Nintendo 64DD IPL",
+              label: "Third game file",
               accepted_filenames: ["N64DDIPLROM.n64", "64DD_IPL_US_MJR.n64"],
               accepted_sha1: [
                 "bf861922dcb78c316360e3e742f4f70ff63c9bc3",

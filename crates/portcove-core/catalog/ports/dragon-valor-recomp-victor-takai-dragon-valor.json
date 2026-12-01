@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "dragon-valor",
       "evidence_urls": ["https://github.com/victor-takai/dragon-valor-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dragon-valor-playstation-usa-two-disc-slus01092-slus01164",
+          "title": "Dragon Valor (PlayStation, USA, SLUS01092 + SLUS01164 discs)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/victor-takai/dragon-valor-recomp/blob/775eab711e7126329acbf0262faaec123c21dc1b/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

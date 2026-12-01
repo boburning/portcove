@@ -11,8 +11,26 @@
       "format_version": 1,
       "id": "buzz-quiz-world",
       "evidence_urls": ["https://github.com/mario910/buzz-quizworld-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "buzz-quiz-world-ps3-eu-bces00644-v1-00",
+          "title": "Buzz! Quiz World (PlayStation 3, Europe v1.00, BCES00644)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/README.md",
+            "https://github.com/mario910/buzz-quizworld-recomp/blob/05e74704bea9181395d188273abe2e2acc9e8161/docs/disc-100-status.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Buzz!: Quiz World"
+    "original_game_title": "Buzz!: Quiz World",
+    "artwork": {
+      "game_id": 7284,
+      "cover_id": 111698,
+      "image_id": "co2e6q",
+      "image_sha256": "2c25e81fc622d8109fff99397a76acec4401ff98cb213f215b4a891c9c24ec9d",
+      "game_slug": "buzz-quiz-world",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "marvel-super-heroes",
-      "evidence_urls": ["https://github.com/omegakatana92/Marvel-Super-Heroes-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Marvel-Super-Heroes-Recomp",
+        "https://github.com/omegakatana92/Marvel-Super-Heroes-Recomp/blob/9681a2ed7b400ee5c08a0302e2e2e56d050ead21/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "marvel-super-heroes-cps2-msh",
+          "title": "Marvel Super Heroes (CPS-2, Europe 951024, MAME set msh)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Marvel-Super-Heroes-Recomp/blob/9681a2ed7b400ee5c08a0302e2e2e56d050ead21/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Marvel Super Heroes"
+    "original_game_title": "Marvel Super Heroes",
+    "artwork": {
+      "game_id": 27890,
+      "cover_id": 393313,
+      "image_id": "co8fhd",
+      "image_sha256": "d73248d9ec6f349745c21bb48b66c257fb1501a40637ec1f04c01f9cd576fb41",
+      "game_slug": "marvel-super-heroes",
+      "match_kind": "underlying-game"
+    }
   }
 }

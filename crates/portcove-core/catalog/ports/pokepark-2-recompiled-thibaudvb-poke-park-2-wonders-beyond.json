@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "pokepark-2-wonders-beyond",
       "evidence_urls": ["https://github.com/ThibaudVB/Pokepark-2-Recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pokepark-2-wii-pal-s2lp01-rev0",
+          "title": "PokéPark 2: Wonders Beyond (Wii, PAL, S2LP01 Rev0)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/ThibaudVB/Pokepark-2-Recompiled/blob/f4c83b078db9266e459e25b821c4cd129a535448/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

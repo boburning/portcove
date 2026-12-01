@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "taiko-no-tatsujin-system-357-green",
-      "evidence_urls": ["https://github.com/R19988088/TaikoGreenRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/R19988088/TaikoGreenRecomp",
+        "https://github.com/R19988088/TaikoGreenRecomp/blob/57b51a26748bb32b8589bc4b01cc3353ff887ae5/README.md#L3-L11"
+      ],
+      "source_editions": [
+        {
+          "id": "taiko-no-tatsujin-system-357-green",
+          "title": "Taiko no Tatsujin (System 357 Green)",
+          "system": "arcade-system-357",
+          "evidence_urls": [
+            "https://github.com/R19988088/TaikoGreenRecomp/blob/57b51a26748bb32b8589bc4b01cc3353ff887ae5/README.md#L3-L11"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

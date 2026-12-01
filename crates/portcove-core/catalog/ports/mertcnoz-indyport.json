@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "indiana-jones-and-the-emperors-tomb",
+    "origin": {
+      "project_url": "https://github.com/MertCNOZ/IndyPort",
+      "repository": {
+        "host": "github.com",
+        "id": "1452644248"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mertcnoz-indyport",
+    "project_url": "https://github.com/MertCNOZ/IndyPort",
+    "name": "Indiana Jones and the Emperor's Tomb (original Xbox) / IndyPort (MertCNOZ)",
+    "summary": "Unofficial native PC port of Indiana Jones and the Emperor's Tomb (Xbox, USA and Europe), with the IndyPort launcher. Bring your own copy of the game.",
+    "issue_number": 8968,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "indiana-jones-and-the-emperors-tomb",
+      "evidence_urls": ["https://github.com/MertCNOZ/IndyPort"],
+      "source_editions": []
+    },
+    "original_game_title": "Indiana Jones and the Emperor's Tomb"
+  }
+}

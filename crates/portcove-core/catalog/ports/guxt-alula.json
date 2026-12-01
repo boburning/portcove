@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/alula/guxtdecomp"],
       "source_editions": []
     },
-    "original_game_title": "Guxt"
+    "original_game_title": "Guxt",
+    "artwork": {
+      "game_id": 84492,
+      "cover_id": 137769,
+      "image_id": "co2yax",
+      "image_sha256": "64946df9f6dcd80fc39c434633232dafe135ffa11e8ccebba971ea47b5088cb8",
+      "game_slug": "guxt",
+      "match_kind": "underlying-game"
+    }
   }
 }

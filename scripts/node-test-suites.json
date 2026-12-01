@@ -338,6 +338,22 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
+      "file": "scripts/pages-site.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3513],
+        ["release-check", 4313]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/pages-publishing-pause.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3514],
+        ["release-check", 4314]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
       "file": "scripts/catalog-readback-depth.test.mts",
       "memberships": [
         ["catalog-full-2", 3509],
@@ -362,14 +378,6 @@
       "ordinary_families": ["application-release-contract-tests"]
     },
     {
-      "file": "scripts/application-release-budget.test.mts",
-      "memberships": [
-        ["catalog-full-3", 400],
-        ["release-check", 50200]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
       "file": "scripts/application-release-context.test.mts",
       "memberships": [
         ["catalog-full-3", 500],
@@ -382,14 +390,6 @@
       "memberships": [
         ["catalog-full-3", 600],
         ["release-check", 50400]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
-      "file": "scripts/application-release-native.test.mts",
-      "memberships": [
-        ["catalog-full-3", 700],
-        ["release-check", 50500]
       ],
       "ordinary_families": ["application-release-contract-tests"]
     },
@@ -611,6 +611,13 @@
       ]
     },
     {
+      "file": "scripts/held-release-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8928],
+        ["repository-tools-2", 3928]
+      ]
+    },
+    {
       "file": "scripts/listing-funding.test.mts",
       "memberships": [
         ["catalog-full-2", 8917],
@@ -672,6 +679,54 @@
       "memberships": [
         ["catalog-full", 1201],
         ["repository-tools", 402]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/mod-ecosystems.test.mts",
+      "memberships": [
+        ["catalog-full", 1208],
+        ["repository-tools", 422]
+      ],
+      "ordinary_families": ["catalog-authoring-contract-tests"]
+    },
+    {
+      "file": "scripts/mod-support-statements.test.mts",
+      "memberships": [
+        ["catalog-full", 1484],
+        ["repository-tools", 553]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/quiver-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1207],
+        ["repository-tools", 421]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/gamebanana-port-sections.test.mts",
+      "memberships": [
+        ["catalog-full", 1206],
+        ["repository-tools", 420]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/requalification-targets.test.mts",
+      "memberships": [
+        ["catalog-full", 1485],
+        ["repository-tools", 554]
+      ],
+      "ordinary_families": ["catalog-contract-tests"]
+    },
+    {
+      "file": "scripts/repository-popularity.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
       ],
       "ordinary_families": ["upstream-health-contract-tests"]
     },
@@ -1662,6 +1717,13 @@
       "memberships": [
         ["catalog-full-2", 9200],
         ["repository-tools-2", 4200]
+      ]
+    },
+    {
+      "file": "scripts/maintenance-digest-delivery.test.mts",
+      "memberships": [
+        ["catalog-full", 60],
+        ["repository-tools", 60]
       ]
     },
     {

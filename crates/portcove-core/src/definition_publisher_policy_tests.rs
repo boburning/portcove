@@ -1288,6 +1288,7 @@ async fn successor_preparation_uses_authenticated_libraries_and_live_provider() 
         portcove_commit: None,
         method: "isolated fixture".into(),
         evidence_ids: vec!["fixture-qualification".into()],
+        setup_coverage: Vec::new(),
     };
     source.qualification = vec![
         observation(SourceEvidenceKind::HandsOn),
@@ -7743,6 +7744,9 @@ async fn managed_policy_expiry_keeps_verified_public_launch_and_holds_fresh_acqu
 
 #[path = "listing_delivery_tests.rs"]
 mod descriptive_listing_delivery;
+
+#[path = "listing_manifest_tests.rs"]
+mod listing_manifest_delivery;
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 #[tokio::test]

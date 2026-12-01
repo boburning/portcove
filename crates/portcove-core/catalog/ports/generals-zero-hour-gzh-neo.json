@@ -13,6 +13,21 @@
       "evidence_urls": ["https://github.com/gzhneo/Game"],
       "source_editions": []
     },
-    "original_game_title": "Command & Conquer: Generals"
+    "original_game_title": "Command & Conquer: Generals",
+    "artwork": {
+      "game_id": 649,
+      "cover_id": 77701,
+      "image_id": "co1nyd",
+      "image_sha256": "cb7747c59fa5851d3f4ef5d9dacc2871e3b782a96c9986c55516540566db967c",
+      "game_slug": "command-conquer-generals",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["cnc-generals"],
+    "evidence_urls": [
+      "https://github.com/gzhneo/Game/blob/149653d2f5f0f998b0cb9b4f2483b2bbd0a9e25f/README.md#L51",
+      "https://github.com/gzhneo/Game/blob/149653d2f5f0f998b0cb9b4f2483b2bbd0a9e25f/README.md#L52"
+    ]
   }
 }

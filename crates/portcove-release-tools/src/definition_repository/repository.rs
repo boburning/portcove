@@ -159,6 +159,8 @@ async fn authenticate(
                 portcove_listing_carrier::MAX_BYTES as u64
             } else if name.raw() == portcove_listing_carrier::COVER_CHECKPOINT_TARGET {
                 portcove_listing_carrier::COVER_CHECKPOINT_MAX as u64
+            } else if name.raw() == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES as u64
             } else if name.raw().starts_with("policy/") {
                 65536
             } else if name.raw() == "definitions/index.json" {
@@ -367,7 +369,24 @@ pub(super) async fn inspect_prior(
             .as_ref()
             .map(|(floor, body)| (floor, body.as_slice())),
         floors.compact_listing.as_ref(),
+        floors.manifest_listing.as_ref(),
     )?;
+    // Distinct revisions across carriers (design 3.2): a proposed carrier may
+    // reuse a historical revision only with that revision's exact identity.
+    // Legacy and compact at one revision decode to the same bytes, so only a
+    // manifest identity can differ from a body carrier's.
+    floors.check_proposed_revisions(&context.targets)?;
+    // A schema-1 history checkpoint records only the legacy and compact
+    // carriers; adding the manifest is a carrier-set change that needs the
+    // schema-2 checkpoint (design 6.5, H1).
+    if (pointer.is_some() || context.bootstrap_history)
+        && (floors.manifest_listing.is_some()
+            || context
+                .targets
+                .contains_key(portcove_listing_carrier::manifest::MANIFEST_TARGET))
+    {
+        return invalid("catalog listing manifest requires a schema-2 history checkpoint");
+    }
     let history = if pointer.is_some() || context.bootstrap_history {
         let timestamp_bytes = at(&roles, "timestamp.json")?;
         let timestamp: Signed<TufTimestamp> = serde_json::from_slice(timestamp_bytes)?;
@@ -665,6 +684,9 @@ struct HistoricalRevisionFloors {
     listing_revisions: BTreeMap<u64, String>,
     legacy_listing: Option<(super::history_checkpoint::ListingFloor, Vec<u8>)>,
     compact_listing: Option<super::history_checkpoint::ListingFloor>,
+    /// The newest chunked-manifest floor (phase 2). Superseded manifest bodies
+    /// are windowed and ledgered like compact; the newest stays served.
+    manifest_listing: Option<super::history_checkpoint::ListingFloor>,
     cover_history: HistoricalCoverFloor,
     /// Published listing-floor ledger, consulted only for a listing body that
     /// is absent from the retained tree (#1422 body window).
@@ -707,7 +729,10 @@ impl HistoricalRevisionFloors {
             }
             let digest = hex::encode(&identity.hashes.sha256);
             let path = format!("targets/{digest}.{}", target.raw());
-            let listing = portcove_listing_carrier::is_listing_target(target.raw());
+            let listing = bundle::is_listing_carrier(target.raw());
+            // Every listing carrier's bodies (legacy, compact and the manifest)
+            // are pruned by the body window and described by the ledger.
+            let ledgered = listing;
             if listing {
                 let latest = self
                     .latest_named
@@ -718,7 +743,7 @@ impl HistoricalRevisionFloors {
                 }
             }
             let Some(raw) = files.get(&path) else {
-                if listing
+                if ledgered
                     && let Some(entry) = self
                         .ledger
                         .as_ref()
@@ -732,6 +757,8 @@ impl HistoricalRevisionFloors {
             };
             let maximum = if portcove_listing_carrier::is_listing_target(target.raw()) {
                 portcove_listing_carrier::MAX_BYTES
+            } else if target.raw() == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES
             } else if target.raw() == "definitions/index.json" {
                 DEFINITION_INDEX_MAX as usize
             } else if definition_role {
@@ -746,8 +773,10 @@ impl HistoricalRevisionFloors {
                 return invalid("catalog historical target identity/bound differs");
             }
             if listing {
-                self.recorder
-                    .reference(target.raw(), &digest, Some(version));
+                if ledgered {
+                    self.recorder
+                        .reference(target.raw(), &digest, Some(version));
+                }
                 self.verified_bodies.insert(path.clone());
             }
             // The physical body is immutable, but every signed reference must
@@ -763,21 +792,23 @@ impl HistoricalRevisionFloors {
                     decoded_sha256: listing.decoded_sha256,
                     withdrawn_ids: listing.withdrawn_ids,
                 };
-                self.recorder.facts(
-                    listing_floor_ledger::Entry {
-                        policy_version: version,
-                        target: target.raw().into(),
-                        sha256: digest.clone(),
-                        length: identity.length,
-                        revision: floor.revision,
-                        decoded_sha256: floor.decoded_sha256.clone(),
-                        withdrawn_ids_count: floor.withdrawn_ids.len() as u64,
-                        withdrawn_ids_sha256: listing_floor_ledger::withdrawn_digest(
-                            &floor.withdrawn_ids,
-                        ),
-                    },
-                    true,
-                );
+                if ledgered {
+                    self.recorder.facts(
+                        listing_floor_ledger::Entry {
+                            policy_version: version,
+                            target: target.raw().into(),
+                            sha256: digest.clone(),
+                            length: identity.length,
+                            revision: floor.revision,
+                            decoded_sha256: floor.decoded_sha256.clone(),
+                            withdrawn_ids_count: floor.withdrawn_ids.len() as u64,
+                            withdrawn_ids_sha256: listing_floor_ledger::withdrawn_digest(
+                                &floor.withdrawn_ids,
+                            ),
+                        },
+                        true,
+                    );
+                }
                 if let Some(prior) = self
                     .listing_revisions
                     .insert(floor.revision, floor.decoded_sha256.clone())
@@ -785,7 +816,15 @@ impl HistoricalRevisionFloors {
                 {
                     return invalid("catalog retained listing carrier history equivocates");
                 }
-                if target.raw() == portcove_listing_carrier::COMPACT_TARGET {
+                if target.raw() == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                    if self
+                        .manifest_listing
+                        .as_ref()
+                        .is_none_or(|prior| prior.revision < floor.revision)
+                    {
+                        self.manifest_listing = Some(floor);
+                    }
+                } else if target.raw() == portcove_listing_carrier::COMPACT_TARGET {
                     if self
                         .compact_listing
                         .as_ref()
@@ -879,6 +918,8 @@ from a pinned publication (docs/RELEASING.md) before publishing"
         for (target, revision) in &self.ledger_floors {
             let served = if target == portcove_listing_carrier::COMPACT_TARGET {
                 self.compact_listing.as_ref().map(|floor| floor.revision)
+            } else if target == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                self.manifest_listing.as_ref().map(|floor| floor.revision)
             } else {
                 self.legacy_listing
                     .as_ref()
@@ -889,6 +930,23 @@ from a pinned publication (docs/RELEASING.md) before publishing"
                     "catalog newest listing body is outside the served tree; restore it from a \
 pinned publication (docs/RELEASING.md) before publishing",
                 );
+            }
+        }
+        Ok(())
+    }
+
+    fn check_proposed_revisions(&self, new: &Files) -> Result<()> {
+        let next = bundle::listing_targets(new)?;
+        for carrier in [&next.legacy, &next.compact, &next.manifest]
+            .into_iter()
+            .flatten()
+        {
+            if self
+                .listing_revisions
+                .get(&carrier.revision)
+                .is_some_and(|identity| identity != &carrier.decoded_sha256)
+            {
+                return invalid("catalog listing revision is already published by another carrier");
             }
         }
         Ok(())

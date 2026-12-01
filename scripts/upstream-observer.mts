@@ -14,6 +14,7 @@ export async function readObserverMetadata(
   sdk: Awaited<ReturnType<typeof createGitHubClient>>,
   endpoint: string,
   policy: GitHubRequestPolicy = { replay: "once", attempts: 0 },
+  headers: Record<string, string> = {},
 ) {
   const evidence: { attempt?: GitHubAttemptObservation } = {};
   const previousObserve = policy.observe;
@@ -25,6 +26,7 @@ export async function readObserverMetadata(
     const response = await sdk.request({
       method: "GET",
       url: new URL(endpoint, "https://api.github.com/").href,
+      headers,
       request: { portcove: policy },
     });
     if (!evidence.attempt)
@@ -313,8 +315,12 @@ export function boundedRetainedRetryClock(now: number, clock: string | null): st
   return clock === null || Date.parse(clock) <= now + providerRetryHorizonMs ? clock : null;
 }
 /** A provider status failure that keeps the HTTP status for stated coverage. */
-export function providerStatusFailure(status: number) {
-  const failure = new ObservationFailure("provider-status", `provider returned HTTP ${status}`);
+export function providerStatusFailure(status: number, retryAt: string | null = null) {
+  const failure = new ObservationFailure(
+    "provider-status",
+    `provider returned HTTP ${status}`,
+    retryAt,
+  );
   failure.httpStatus = status;
   return failure;
 }
@@ -503,10 +509,21 @@ function timestamp(value: unknown, label: string, nullable = false) {
   return value;
 }
 
+/** GitHub owner and repository names are ASCII and case-insensitive. Tags and filenames are not. */
+export function githubRepositoryMatches(observed: unknown, repository: string) {
+  return (
+    typeof observed === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/u.test(observed) &&
+    observed.toLowerCase() === repository.toLowerCase()
+  );
+}
+
 function downloadUrl(value: unknown, config: { repository: string }, tag: string, name: string) {
   const observed = textFact(value, "asset URL", 4096);
   const url = new URL(observed);
-  const prefix = `/${config.repository}/releases/download/`;
+  const repoEnd = config.repository.length + 1;
+  const path = url.pathname.slice(repoEnd);
+  const prefix = "/releases/download/";
   const filename = encodeURIComponent(name);
   const encodedPath = `${prefix}${encodeURIComponent(tag)}/${filename}`;
   const tagSegments = tag.split("/");
@@ -514,30 +531,39 @@ function downloadUrl(value: unknown, config: { repository: string }, tag: string
   const matchingSegmentedTag =
     tagSegments.length > 1 &&
     tagSegments.every((segment) => segment !== "" && segment !== "." && segment !== "..") &&
-    url.pathname === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
+    path === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
   requireFact(
     url.origin === "https://github.com" &&
       !url.username &&
       !url.password &&
-      !url.search &&
-      !url.hash &&
-      (url.pathname === encodedPath || matchingSegmentedTag),
+      !observed.includes("?") &&
+      !observed.includes("#") &&
+      githubRepositoryMatches(url.pathname.slice(1, repoEnd), config.repository) &&
+      (path === encodedPath || matchingSegmentedTag),
     "asset-scope",
     "asset URL does not match the configured repository, tag and filename",
   );
-  return { observed, encoded: `${url.origin}${encodedPath}` };
+  const declaredRoot = `${url.origin}/${config.repository}`;
+  return {
+    observed,
+    // A plain link changes only its literal repository spelling. Preserve other
+    // input spellings for the existing Core boundary.
+    declared: observed === `${url.origin}${url.pathname}` ? `${declaredRoot}${path}` : observed,
+    encoded: `${declaredRoot}${encodedPath}`,
+  };
 }
 
-/** Older descriptive readers require one exact encoded tag segment. */
+/** Keep the declared GitHub spelling. Signed delivery also requires an encoded tag segment. */
 export function compatibleGithubListingAssetUrl(
   value: string,
   repository: string,
   tag: string,
   name: string,
+  form: "declared" | "encoded" = "encoded",
 ) {
-  if (!tag.includes("/")) return value;
   try {
-    return downloadUrl(value, { repository }, tag, name).encoded;
+    const links = downloadUrl(value, { repository }, tag, name);
+    return form === "encoded" && tag.includes("/") ? links.encoded : links.declared;
   } catch (error) {
     // Leave an invalid observation to the existing Core verification boundary.
     if (
@@ -796,14 +822,14 @@ export function repositoryFact(
   requireFact(
     isRecord(repository) &&
       repository.id === config.repository_id &&
-      repository.full_name === config.repository &&
+      githubRepositoryMatches(repository.full_name, config.repository) &&
       typeof repository.archived === "boolean",
     "repository-identity",
     "configured repository identity changed",
   );
   return {
     id: repository.id,
-    full_name: repository.full_name,
+    full_name: config.repository,
     archived: repository.archived,
   };
 }
@@ -993,10 +1019,8 @@ export function validateGithubPinMetadata(
 
 function nextPage(link: string, pathname: string, page: number, config: ObserverConfig) {
   if (!link) return false;
-  const paths = [
-    pathname,
-    pathname.replace(`/repos/${config.repository}`, `/repositories/${config.repository_id}`),
-  ];
+  const namedRoot = `/repos/${config.repository}`;
+  const numericPath = pathname.replace(namedRoot, `/repositories/${config.repository_id}`);
   const relations = new Set();
   for (const part of link.split(",")) {
     const match = part.trim().match(/^<([^>]+)>; rel="(next|prev|first|last)"$/);
@@ -1013,7 +1037,14 @@ function nextPage(link: string, pathname: string, page: number, config: Observer
         !url.username &&
         !url.password &&
         !url.hash &&
-        paths.includes(url.pathname) &&
+        (url.pathname === numericPath ||
+          (pathname.startsWith(namedRoot) &&
+            url.pathname.startsWith("/repos/") &&
+            githubRepositoryMatches(
+              url.pathname.slice("/repos/".length, namedRoot.length),
+              config.repository,
+            ) &&
+            url.pathname.slice(namedRoot.length) === pathname.slice(namedRoot.length))) &&
         url.searchParams.get("per_page") === "100" &&
         [...url.searchParams.keys()].length === 2 &&
         Number.isInteger(number) &&
@@ -1981,6 +2012,13 @@ export async function observeUpstream(
         ? retainedPolicy
         : { replay: "safe-read", attempts: 0, maxAttempts: config.budget.retries + 1 };
     failedReads.set(url, policy);
+    const statusFailure = (status: number) =>
+      providerStatusFailure(
+        status,
+        status === 404 && pathname === `/repos/${config.repository}`
+          ? new Date(now() + config.cadence_hours * 3600_000).toISOString()
+          : null,
+      );
     try {
       const response = await sdk.request({
         method: "GET",
@@ -1999,7 +2037,7 @@ export async function observeUpstream(
         failedReads.delete(url);
         return { url, value: previous };
       }
-      if (response.status !== 200) throw providerStatusFailure(response.status);
+      if (response.status !== 200) throw statusFailure(response.status);
       requireFact(
         (response.headers["content-type"] ?? "").includes("application/json"),
         "invalid-metadata",
@@ -2054,7 +2092,7 @@ export async function observeUpstream(
             "invalid-metadata",
             "provider returned malformed UTF-8 JSON",
           );
-        if (error.status !== null) throw providerStatusFailure(error.status);
+        if (error.status !== null) throw statusFailure(error.status);
       }
       throw new ObservationFailure(
         "transport",

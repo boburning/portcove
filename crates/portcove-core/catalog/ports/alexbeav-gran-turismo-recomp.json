@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Gran Turismo"
+    "original_game_title": "Gran Turismo",
+    "artwork": {
+      "game_id": 1594,
+      "cover_id": 298116,
+      "image_id": "co6e10",
+      "image_sha256": "3f8cd808af3e50dc0f4534ee2bb28589a25e06ad32f494faffbccaba20ad5650",
+      "game_slug": "gran-turismo",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { focusableControls } from "../../focus";
+import { ProjectStarsBadge } from "./ProjectStars";
 import { VirtualCollectionRows } from "./VirtualCollectionRows";
 import { ImplementationFacts } from "./ImplementationFacts";
 import { useGameComparison } from "../recommendations/use-game-comparison";
@@ -16,7 +17,16 @@ import {
   type Organization,
 } from "../organization/OrganizationControls";
 import type { TFunction } from "i18next";
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Trans } from "react-i18next";
 import { useAppTranslation } from "../../localization";
 import { ArrowRight, GitCompareArrows } from "lucide-react";
@@ -272,7 +282,7 @@ export function GroupedDiscover({
         >
           {comparison && (
             <>
-              <DialogHeader>
+              <DialogHeader ref={bindComparisonHeader}>
                 <DialogTitle
                   id={`${descriptionPrefix}:comparison-title`}
                   ref={heading}
@@ -305,6 +315,18 @@ export function GroupedDiscover({
                 <p className="mb-4 text-xs text-pc-muted-foreground">
                   {t("discover.compare.optionsIntro")}
                 </p>
+                {comparison.ports.length > 1 && (
+                  <ComparisonGlance
+                    ports={comparison.ports}
+                    statuses={statuses}
+                    platform={
+                      evidence.context.platform || devicePlatform || evidence.report?.platform
+                    }
+                    explicitOtherPlatform={Boolean(
+                      evidence.context.platform && evidence.context.platform !== devicePlatform,
+                    )}
+                  />
+                )}
                 <div className="port-comparison-grid">
                   {comparison.ports.map((port) => (
                     <ComparisonProject
@@ -339,6 +361,34 @@ export function GroupedDiscover({
       </Dialog>
     </>
   );
+}
+
+function bindComparisonHeader(header: HTMLDivElement | null) {
+  const popup = header?.parentElement;
+  if (!header || !popup) return;
+
+  const updateScrollArea = () => {
+    const frame = getComputedStyle(popup);
+    const availableHeight =
+      Number.parseFloat(frame.maxHeight) -
+      Number.parseFloat(frame.paddingBlockStart) -
+      Number.parseFloat(frame.paddingBlockEnd) -
+      Number.parseFloat(frame.borderBlockStartWidth) -
+      Number.parseFloat(frame.borderBlockEndWidth) -
+      header.offsetHeight;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const minimumReviewHeight = Math.min(9 * rem, window.innerHeight * 0.35);
+    popup.toggleAttribute("data-comparison-pane-scroll", availableHeight >= minimumReviewHeight);
+  };
+  const observer = new ResizeObserver(updateScrollArea);
+  observer.observe(header);
+  window.addEventListener("resize", updateScrollArea);
+  updateScrollArea();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", updateScrollArea);
+    popup.removeAttribute("data-comparison-pane-scroll");
+  };
 }
 
 type ComparisonReturnOrigin = {
@@ -683,6 +733,99 @@ function ComparisonProjectActions({
   );
 }
 
+/**
+ * The same per-port facts as the detail cards, side by side so options can be
+ * scanned across. Nothing here ranks or recommends a port; the cards below
+ * keep each port's reports, evidence and actions.
+ */
+export function ComparisonGlance({
+  ports,
+  statuses,
+  platform,
+  explicitOtherPlatform,
+}: {
+  ports: readonly CatalogEntry[];
+  statuses: ReadonlyMap<string, PortStatus>;
+  platform: PortDefinition["platforms"][number] | undefined;
+  explicitOtherPlatform: boolean;
+}) {
+  const { t } = useAppTranslation("browsing");
+  const rows: { label: string; value: (port: CatalogEntry) => ReactNode }[] = [
+    {
+      label: t("discover.chip.platform"),
+      value: (port) => {
+        const platforms = availablePlatforms(port);
+        return platforms.length
+          ? platforms.map(platformLabel).join(", ")
+          : t("discover.compare.noPlatform");
+      },
+    },
+    {
+      label: t("discover.chip.channel"),
+      value: (port) =>
+        port.channels?.length
+          ? port.channels.map((channel) => releaseChannelPresentation(channel).label).join(", ")
+          : t("discover.compare.noChannel"),
+    },
+    {
+      label: t("discover.compare.setup"),
+      value: (port) => {
+        const label = installationMethodLabel(port);
+        // Where the card describes the launch route instead, point to it.
+        return label === "Unavailable in this catalog" &&
+          comparisonLaunchNotices(port, platform, explicitOtherPlatform).length > 0
+          ? t("discover.compare.seeDetails")
+          : label;
+      },
+    },
+    {
+      // Optional and required files stay distinct, as on each card.
+      label: t("discover.compare.gameFiles"),
+      value: (port) => {
+        const files = port.presentation?.source_requirements ?? [];
+        if (!files.length) return t("discover.compare.filesNotListed");
+        const list = files.map(({ label }) => label).join(", ");
+        return port.optional_game_source && !port.bios_source_profile
+          ? t("discover.compare.optionalList", { list })
+          : list;
+      },
+    },
+    {
+      label: t("discover.compare.updates"),
+      value: (port) => renderComparisonOwnership(t, statuses.get(port.id)),
+    },
+  ];
+  return (
+    <div className="comparison-glance">
+      <table>
+        <caption>{t("discover.compare.glance")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">{t("discover.compare.factColumn")}</span>
+            </th>
+            {ports.map((port) => (
+              <th key={port.id} scope="col">
+                <bdi>{gameProjectLabel(port) || port.name}</bdi>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ label, value }) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {ports.map((port) => (
+                <td key={port.id}>{value(port)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 type ComparisonPortFactsProps = {
   port: CatalogEntry;
   status: PortStatus | undefined;
@@ -690,6 +833,25 @@ type ComparisonPortFactsProps = {
   platform: PortDefinition["platforms"][number] | undefined;
   explicitOtherPlatform: boolean;
 };
+
+/** Launch advisories a port's comparison shows for the chosen platform. */
+function comparisonLaunchNotices(
+  port: CatalogEntry,
+  platform: PortDefinition["platforms"][number] | undefined,
+  explicitOtherPlatform: boolean,
+) {
+  const report = port.listingStatus?.capabilities;
+  // Launch advisories display their own edition scope. The comparison uses separate edition IDs.
+  return report?.format_version === 1 && report.port_id === port.id
+    ? report.advisories.filter(
+        ({ notice, applicability }) =>
+          notice.launch_behavior &&
+          notice.platform === platform &&
+          (applicability !== "historical" ||
+            (explicitOtherPlatform && notice.route === "upstream-setup")),
+      )
+    : [];
+}
 
 function ComparisonSetupFacts({
   port,
@@ -701,18 +863,7 @@ function ComparisonSetupFacts({
   const { t: tDetail } = useAppTranslation("detail");
   const setupLabel = installationMethodLabel(port);
   const setupKnown = setupLabel !== "Unavailable in this catalog";
-  const report = port.listingStatus?.capabilities;
-  // Launch advisories display their own edition scope. The comparison uses separate edition IDs.
-  const launchNotices =
-    report?.format_version === 1 && report.port_id === port.id
-      ? report.advisories.filter(
-          ({ notice, applicability }) =>
-            notice.launch_behavior &&
-            notice.platform === platform &&
-            (applicability !== "historical" ||
-              (explicitOtherPlatform && notice.route === "upstream-setup")),
-        )
-      : [];
+  const launchNotices = comparisonLaunchNotices(port, platform, explicitOtherPlatform);
   if (single && !setupKnown && launchNotices.length === 0) return null;
   return (
     <div>
@@ -1174,6 +1325,8 @@ function DiscoverGameObservation({
               />
             </p>
           )}
+          {/* One attributed implementation; a game never shows a summed count. */}
+          <ProjectStarsBadge port={first} />
           <BrowsePortObservationsContent
             t={t}
             port={first}

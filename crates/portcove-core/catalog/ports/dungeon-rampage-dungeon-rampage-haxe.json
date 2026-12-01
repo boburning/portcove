@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Tutez64/Dungeon-Rampage-Haxe"],
       "source_editions": []
     },
-    "original_game_title": "Dungeon Rampage"
+    "original_game_title": "Dungeon Rampage",
+    "artwork": {
+      "game_id": 142975,
+      "cover_id": 427335,
+      "image_id": "co95qf",
+      "image_sha256": "b212e18fe19e6a06e9e943f10cf3f076064fd93d77ebf46608438edddc7d77e0",
+      "game_slug": "dungeon-rampage",
+      "match_kind": "underlying-game"
+    }
   }
 }

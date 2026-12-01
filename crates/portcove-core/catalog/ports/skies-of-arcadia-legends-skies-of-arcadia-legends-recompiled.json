@@ -77,5 +77,11 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["dolphin-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/ogdanimal/SkiesOfArcadiaLegends-Recomp/blob/897f3c2dd9d5c282304de07fa1aa8e5a5b5fba75/README.md#L246"
+    ]
   }
 }

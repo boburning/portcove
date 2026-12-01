@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Spawn: Armageddon"
+    "original_game_title": "Spawn: Armageddon",
+    "artwork": {
+      "game_id": 4160,
+      "cover_id": 111432,
+      "image_id": "co2dzc",
+      "image_sha256": "1820607e0036ff16b91ee036db40c0deec7253a140d1475de69ca072a1bbb34f",
+      "game_slug": "spawn-armageddon",
+      "match_kind": "underlying-game"
+    }
   }
 }

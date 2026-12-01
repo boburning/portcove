@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "adolini1715-avp-extinction-port",
+    "project_url": "https://github.com/Adolini1715/AVP-Extinction-Port",
+    "name": "Aliens versus Predator: Extinction (original Xbox) / AVP-Extinction-Port (Adolini1715)",
+    "summary": "A port of AVP Extinction for the PC.",
+    "issue_number": 8906,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "aliens-versus-predator-extinction",
+      "evidence_urls": [
+        "https://github.com/Adolini1715/AVP-Extinction-Port",
+        "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "aliens-versus-predator-extinction-xbox-usa",
+          "title": "Aliens versus Predator: Extinction (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Adolini1715/AVP-Extinction-Port/blob/7b24da41e41e8144ee7c6b2a2b864e8ffcb33926/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Aliens versus Predator: Extinction",
+    "artwork": {
+      "game_id": 5720,
+      "cover_id": 440231,
+      "image_id": "co9fon",
+      "image_sha256": "951c7b00cdf178405286a2f71b1488a040dd55cf06afe6ab59b093906c3317cc",
+      "game_slug": "aliens-versus-predator-extinction",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-372320-dafad42094149916b5e5cf649f62e112ebea733b7f7116e6facaf0a64db4199c",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aliens-versus-predator-extinction",
+          "source_edition_id": "aliens-versus-predator-extinction-xbox-usa"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc7za8.png",
+        "sha256": "7ee59af38bc2649c4b51e677596c072e87dffc2e510f1dd9b5034bfbc8b51f7a",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aliens-versus-predator-extinction",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5720,
+          "record_id": 372320,
+          "kind": "screenshot",
+          "image_id": "sc7za8",
+          "game_slug": "aliens-versus-predator-extinction",
+          "alpha_channel": false
+        }
+      }
+    ]
+  }
+}

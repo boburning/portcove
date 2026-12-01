@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Ninja Gaiden II"
+    "original_game_title": "Ninja Gaiden II",
+    "artwork": {
+      "game_id": 6782,
+      "cover_id": 130660,
+      "image_id": "co2stg",
+      "image_sha256": "a0bc1cada14ee0c8c64b5c8e3744230300cd659cd6c21950c6af6a6e990814ee",
+      "game_slug": "ninja-gaiden-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

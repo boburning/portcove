@@ -24,6 +24,7 @@ mod game_settings_commands;
 mod game_updates;
 mod ghostship_recovery;
 mod host_startup;
+mod installed_update_checks;
 mod library_recovery_bundle;
 mod library_selection;
 mod library_transfer;
@@ -32,6 +33,8 @@ mod mod_file_commands;
 mod mod_original_commands;
 mod mod_setup_commands;
 mod organization_commands;
+#[cfg(test)]
+mod outbound_inventory;
 mod output_location;
 mod portable_saves_commands;
 mod preparation;
@@ -50,6 +53,7 @@ mod transport;
 mod webview_boundary;
 #[cfg(feature = "native-compatibility-qualification")]
 mod webview_boundary_qualification;
+mod webview_environment;
 mod windows_installation;
 
 use transport::{
@@ -1040,35 +1044,18 @@ async fn check_installed(
 ) -> DesktopResult<Vec<UpdateCheckOutcome>> {
     let state = state.inner().clone();
     blocking_async_service(state, move |service| async move {
-        let installed = service
-            .statuses()?
-            .into_iter()
-            .filter(|status| status.active.is_some())
-            .map(|status| status.port_id)
-            .collect::<Vec<_>>();
         let operation = OperationCoordinator::new("check_installed", None);
         // Core returns the complete batch. Keep feedback indeterminate until it
         // settles rather than replaying per-item progress after the work ended.
+        // Core waits for a scheduled check already running, then runs this one.
         emit_operation(&app, operation.started());
-        let mut outcomes = Vec::with_capacity(installed.len());
-        for (port_id, result) in service.check_updates(installed).await? {
-            outcomes.push(match result {
-                Ok(result) => UpdateCheckOutcome {
-                    port_id,
-                    ok: true,
-                    result: Some(result),
-                    error: None,
-                    deferred: None,
-                },
-                Err(error) => UpdateCheckOutcome {
-                    port_id,
-                    ok: false,
-                    result: None,
-                    deferred: error.update_check_deferral(),
-                    error: Some(error.into()),
-                },
-            });
-        }
+        let outcomes = match service.check_installed_updates().await {
+            Ok(results) => installed_update_checks::outcomes(results),
+            Err(error) => {
+                emit_operation(&app, operation.finished(OperationResult::Failed));
+                return Err(error.into());
+            }
+        };
         // Games a provider allowance deferred are unknown, not failed: they wait
         // for the next check after the reset rather than failing the batch.
         let success = outcomes
@@ -2233,8 +2220,8 @@ fn request_supervised_launch(
     let executable = std::env::current_exe().map_err(PortcoveError::from)?;
     let mut command =
         ChildProcessPolicy::native_command(ChildProcessClass::HostIntegration, &executable)?;
-    copy_launch_preparation_environment(&mut command, std::env::vars_os());
     command
+        .envs(launch_preparation_environment(std::env::vars_os()))
         .arg("--portcove-supervise")
         .arg(&request_path)
         .stdin(Stdio::null())
@@ -2271,10 +2258,9 @@ fn request_supervised_launch(
     result
 }
 
-fn copy_launch_preparation_environment(
-    command: &mut std::process::Command,
+fn launch_preparation_environment(
     environment: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
-) {
+) -> impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)> {
     // This is the trusted Portcove supervisor, which prepares game files
     // before spawning the game under the separate child-process policy.
     const PREPARATION_VARIABLES: &[&str] = &[
@@ -2286,7 +2272,7 @@ fn copy_launch_preparation_environment(
         "MAME_HOME",
         "RETROBAT_ROOT",
     ];
-    command.envs(environment.into_iter().filter(|(name, _)| {
+    environment.into_iter().filter(|(name, _)| {
         name.to_str().is_some_and(|name| {
             PREPARATION_VARIABLES.iter().any(|variable| {
                 if cfg!(windows) {
@@ -2296,7 +2282,7 @@ fn copy_launch_preparation_environment(
                 }
             })
         })
-    }));
+    })
 }
 
 fn wait_for_launch_acceptance<R, S, W>(
@@ -2647,6 +2633,22 @@ fn start_launch_recovery(library_root: &Path, session_id: &str) -> portcove_core
     Ok(())
 }
 
+/// The library volume's capacity only: two filesystem queries, so the shell
+/// can show free space without running diagnostics.
+#[tauri::command]
+async fn get_library_storage(
+    state: tauri::State<'_, DesktopState>,
+    generation: u64,
+) -> DesktopResult<portcove_core::StorageSummary> {
+    let state = state.inner().clone();
+    blocking_worker(move || {
+        let summary = library_at_generation(&state, generation)?.storage_summary()?;
+        require_library_generation(state_generation(&state), generation)?;
+        Ok(summary)
+    })
+    .await
+}
+
 #[tauri::command]
 async fn get_doctor_report(
     state: tauri::State<'_, DesktopState>,
@@ -2815,12 +2817,16 @@ fn resolve_source_evidence_url(
         .map_err(Into::into)
 }
 
+/// The player-facing privacy explanation linked from Settings.
+const PRIVACY_URL: &str = "https://github.com/boburning/portcove/blob/main/docs/PRIVACY.md";
+
 fn validate_external_url(service: &PortcoveService, url: &str) -> DesktopResult<()> {
     let known = matches!(
         url,
         "https://github.com/boburning/portcove"
             | "https://github.com/login/device"
             | "https://github.com/boburning/portcove/blob/main/docs/UPGRADING.md#upgrade-portcove"
+            | PRIVACY_URL
     ) || service.is_reviewed_resource_url(url)?;
     if !known {
         return Err(PortcoveError::usage(
@@ -3074,7 +3080,12 @@ pub fn run() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let context = startup_context::new();
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut context = startup_context::new();
+    // Windows creates the main window in setup with Portcove's WebView2
+    // environment, which disables WebView2 crash uploads (see webview_environment).
+    #[cfg(windows)]
+    let deferred_main_window = webview_environment::defer_main_window(context.config_mut());
     #[cfg(any(windows, target_os = "linux"))]
     if let Err(message) = runtime_support::check(
         context
@@ -3097,6 +3108,19 @@ pub fn run() -> std::process::ExitCode {
     }
     // Before any window exists, so every window uses the same taskbar identity.
     recent_play_shortcuts::adopt_installed_identity();
+    // Portcove's custom WebView2 environment is created before Wry builds its
+    // first webview. Keep the UI thread's STA alive through the event loop.
+    #[cfg(windows)]
+    let _ui_apartment = match webview_environment::webview2::UiThreadApartment::enter() {
+        Ok(apartment) => apartment,
+        Err(error) => {
+            eprintln!(
+                "Portcove desktop stopped: could not initialize the WebView2 thread: {error}"
+            );
+            diagnostics::shutdown(&mut diagnostic_guard);
+            return std::process::ExitCode::FAILURE;
+        }
+    };
     let configured_root = std::env::var_os("PORTCOVE_LIBRARY")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from);
@@ -3156,6 +3180,7 @@ pub fn run() -> std::process::ExitCode {
         })
         .invoke_handler(main_window_invoke_handler(tauri::generate_handler![
             get_bootstrap_status,
+            get_library_storage,
             get_runtime_diagnostic_health,
             get_locale_preference,
             game_settings_commands::get_game_settings,
@@ -3296,6 +3321,9 @@ pub fn run() -> std::process::ExitCode {
             artwork::get_companion_cover_thumbnail,
             artwork::get_collection_cover_thumbnail,
             artwork::get_catalog_media_thumbnail,
+            artwork::get_provider_artwork_thumbnail,
+            artwork::get_artwork_downloads,
+            artwork::set_artwork_downloads,
             artwork::import_artwork,
             artwork::preview_local_artwork,
             artwork::set_background_artwork_framing,
@@ -3325,6 +3353,9 @@ pub fn run() -> std::process::ExitCode {
             verify_sources,
             check_port,
             check_installed,
+            installed_update_checks::check_installed_automatically,
+            installed_update_checks::get_automatic_installed_update_checks,
+            installed_update_checks::set_automatic_installed_update_checks,
             forecast_installed_update_checks,
             add_source,
             get_game_file_roots,
@@ -3446,6 +3477,10 @@ pub fn run() -> std::process::ExitCode {
         .setup(move |app| {
             #[cfg(feature = "native-compatibility-qualification")]
             webview_boundary_qualification::validate_fixture()?;
+            #[cfg(windows)]
+            if let Some(config) = &deferred_main_window {
+                webview_environment::create_main_window(app.handle(), config)?;
+            }
             if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
                 window.set_focus()?;
             }
@@ -4139,7 +4174,6 @@ mod tests {
 
     #[test]
     fn launch_supervisor_receives_disc_tool_configuration_without_credentials() {
-        let mut command = std::process::Command::new("portcove-desktop");
         let session = [
             ("PORTCOVE_PREFERENCES", "isolated-preferences.json"),
             ("PORTCOVE_CHDMAN", "chdman"),
@@ -4158,24 +4192,23 @@ mod tests {
                 ("SDL_DYNAMIC_API", "unrelated"),
             ])
             .map(|(key, value)| (key.into(), value.into()));
-        copy_launch_preparation_environment(&mut command, environment);
-
-        let copied = command
-            .get_envs()
+        let copied = launch_preparation_environment(environment)
             .collect::<std::collections::BTreeMap<_, _>>();
         assert_eq!(copied.len(), session.len());
         for (key, value) in session {
             assert_eq!(
                 copied.get(std::ffi::OsStr::new(key)),
-                Some(&Some(std::ffi::OsStr::new(value))),
+                Some(&std::ffi::OsString::from(value)),
             );
         }
-        let mut lowercase = std::process::Command::new("portcove-desktop");
-        copy_launch_preparation_environment(
-            &mut lowercase,
-            [("portcove_chdman".into(), "lowercase".into())],
-        );
-        assert_eq!(lowercase.get_envs().count(), usize::from(cfg!(windows)));
+        let lowercase =
+            launch_preparation_environment([("portcove_chdman".into(), "lowercase".into())])
+                .collect::<Vec<_>>();
+        if cfg!(windows) {
+            assert_eq!(lowercase, [("portcove_chdman".into(), "lowercase".into())]);
+        } else {
+            assert!(lowercase.is_empty());
+        }
     }
 
     #[test]

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tanookistudios-vpw64deluxerecomp",
+    "project_url": "https://github.com/TanookiStudios/VPW64DeluxeRecomp",
+    "name": "Virtual Pro Wrestling 2 (Deluxe fan edition) (N64) / VPW64DeluxeRecomp (TanookiStudios)",
+    "summary": "Virtual Pro Wrestling 64 Deluxe (N64) rebuilt as a native Mac, Windows and Linux program. Bring your own ROM.",
+    "issue_number": 9057,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "virtual-pro-wrestling-2-deluxe-fan-edition",
+      "evidence_urls": [
+        "https://github.com/TanookiStudios/VPW64DeluxeRecomp",
+        "https://github.com/TanookiStudios/VPW64DeluxeRecomp/blob/584d4281394a0957cb21131c6fe0294ed3e1b9ef/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "virtual-pro-wrestling-2-deluxe-fan-edition-nintendo-64",
+          "title": "Virtual Pro Wrestling 64 Deluxe (Nintendo 64 fan edition)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/TanookiStudios/VPW64DeluxeRecomp/blob/584d4281394a0957cb21131c6fe0294ed3e1b9ef/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Virtual Pro Wrestling 2 (Deluxe fan edition)"
+  }
+}

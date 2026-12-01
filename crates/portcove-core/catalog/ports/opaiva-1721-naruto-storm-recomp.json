@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "opaiva-1721-naruto-storm-recomp",
+    "project_url": "https://github.com/OPaiva-1721/naruto-storm-recomp",
+    "name": "Naruto: Ultimate Ninja Storm (PS3) / naruto-storm-recomp (OPaiva-1721)",
+    "summary": "Experimental Naruto Ultimate Ninja Storm PS3 recompilation port for Windows/D3D12. Sources and tools only.",
+    "issue_number": 8874,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "naruto-ultimate-ninja-storm",
+      "evidence_urls": ["https://github.com/OPaiva-1721/naruto-storm-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Naruto: Ultimate Ninja Storm",
+    "artwork": {
+      "game_id": 19635,
+      "cover_id": 85873,
+      "image_id": "co1u9d",
+      "image_sha256": "31b1d8226bce6f96c7defc5e33d75b754bd7b5193cd7d2fa5e967d5a56632d47",
+      "game_slug": "naruto-ultimate-ninja-storm",
+      "match_kind": "underlying-game"
+    }
+  }
+}

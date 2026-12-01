@@ -5,6 +5,11 @@ import { isRecord } from "./runtime-values.mts";
 export const listingDeliveryTarget = "policy/official/catalog.listings.json";
 export const compactListingDeliveryTarget = "policy/official/catalog.listings.compact.json";
 export const listingDeliveryMaximum = 8 * 1024 ** 2;
+/** The chunked listing manifest (design 3.2); its objects are served beside the
+ * repository, never as signed targets. */
+export const listingManifestTarget = "policy/official/catalog.manifest.json";
+/** `portcove_listing_carrier::manifest::MAX_MANIFEST_BYTES`; a test pins it. */
+export const listingManifestMaximum = 2_362_672;
 export const compactListingDecodedMaximum = 32 * 1024 ** 2;
 export const compactListingCarrier = "gzip-base64-json-v1";
 export const compactListingRecordMaximum = 1024 ** 2;
@@ -33,6 +38,7 @@ export type ListingStopCode =
   | "conflicting_observations"
   | "cover_evidence_unavailable"
   | "cover_reader_unavailable"
+  | "manifest_encoding"
   | "core_refusal";
 
 export class ListingPublicationStop extends Error {

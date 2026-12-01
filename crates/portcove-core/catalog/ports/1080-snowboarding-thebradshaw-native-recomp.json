@@ -10,8 +10,20 @@
     "original_game": {
       "format_version": 1,
       "id": "1080-snowboarding",
-      "evidence_urls": ["https://github.com/thebradshaw/1080-Snowboarding-decomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/thebradshaw/1080-Snowboarding-decomp",
+        "https://github.com/thebradshaw/1080-Snowboarding-decomp/blob/5d8e35bf0e6393f9ea2c77ead352c282f2de366f/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "1080-snowboarding-nintendo-64-usa",
+          "title": "1080° Snowboarding (Nintendo 64 USA, unmodified ROM)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/thebradshaw/1080-Snowboarding-decomp/blob/5d8e35bf0e6393f9ea2c77ead352c282f2de366f/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "1080° Snowboarding",
     "artwork": {
@@ -21,6 +33,33 @@
       "image_sha256": "ae2c75fb8a633f8b3d84e5db80db39307da3768cccbcedf73485bee7b3df70db",
       "game_slug": "1080-snowboarding",
       "match_kind": "underlying-game"
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-10921-5200edf1e1b4ca778caa8e1468192f5e3f5168b679cb84515baeaaeea2bcbc3b",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "1080-snowboarding",
+          "source_edition_id": "1080-snowboarding-nintendo-64-usa"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/ut7osge57ot4s48o5zm9.png",
+        "sha256": "b428a658e85eb80585819dd26b3a853dcbfdfd71c49ec07cafe59fc831ac4cdb",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/1080-snowboarding",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3328,
+          "record_id": 10921,
+          "kind": "screenshot",
+          "image_id": "ut7osge57ot4s48o5zm9",
+          "game_slug": "1080-snowboarding"
+        }
+      }
+    ]
   }
 }

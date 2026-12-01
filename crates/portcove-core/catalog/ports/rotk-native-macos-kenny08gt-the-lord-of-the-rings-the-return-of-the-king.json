@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "the-lord-of-the-rings-the-return-of-the-king",
-      "evidence_urls": ["https://github.com/kenny08gt/rotk-native"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/kenny08gt/rotk-native",
+        "https://github.com/kenny08gt/rotk-native/blob/7003605209c1a458e9cd10b1f7d0df352e5c5168/README.md#L3-L15"
+      ],
+      "source_editions": [
+        {
+          "id": "the-lord-of-the-rings-the-return-of-the-king-gamecube",
+          "title": "The Lord of the Rings: The Return of the King (GameCube, USA GKLE69)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/kenny08gt/rotk-native/blob/7003605209c1a458e9cd10b1f7d0df352e5c5168/README.md#L3-L15"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

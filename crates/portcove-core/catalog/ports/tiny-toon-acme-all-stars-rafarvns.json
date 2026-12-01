@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Tiny Toon Adventures: ACME All-Stars"
+    "original_game_title": "Tiny Toon Adventures: ACME All-Stars",
+    "artwork": {
+      "game_id": 8052,
+      "cover_id": 90634,
+      "image_id": "co1xxm",
+      "image_sha256": "8c0199ae2e2d94d490445632dde2745d77a8bd27ab35c821d9ddc13b3f95abbd",
+      "game_slug": "tiny-toon-adventures-acme-all-stars",
+      "match_kind": "underlying-game"
+    }
   }
 }

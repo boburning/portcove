@@ -1,6 +1,6 @@
 //! Game-centered, read-only discovery. Observations describe an offered artifact;
 //! they never grant an operation or change a player's installed/selected identity.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,8 @@ pub struct GameComparisonRequest {
     #[serde(default)]
     pub platform: Option<Platform>,
     /// An explicit observation environment, not a claim that this machine matches it.
-    /// Omission uses an unqualified environment and cannot inherit another device's evidence.
+    /// Omission uses an unqualified environment: platform-level evidence for the
+    /// exact release still applies, device-specific performance evidence does not.
     #[serde(default)]
     pub environment_id: Option<String>,
     #[serde(default)]
@@ -154,6 +155,9 @@ pub struct GameComparison {
     pub environment_id: String,
     pub source_profile_ids: BTreeSet<String>,
     pub source_context_is_hypothetical: bool,
+    /// Catalog names of profiles named by recommendation conditions.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub source_profile_labels: BTreeMap<String, String>,
     pub required_capabilities: BTreeSet<String>,
     pub evaluated_at: u64,
     pub input_id: String,
@@ -225,5 +229,7 @@ pub(crate) fn evaluation_time(request: &GameComparisonRequest) -> Result<u64> {
     )
 }
 
+mod qualification_setup;
+pub(crate) use qualification_setup::qualification_setup_evidence;
 #[cfg(test)]
 mod tests;

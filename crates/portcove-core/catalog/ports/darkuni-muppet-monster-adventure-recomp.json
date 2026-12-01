@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Muppet Monster Adventure"
+    "original_game_title": "Muppet Monster Adventure",
+    "artwork": {
+      "game_id": 3258,
+      "cover_id": 136637,
+      "image_id": "co2xfh",
+      "image_sha256": "72b8ade48f75ebfe9058c1df946ce6948d571d9f418c5132337d5d7459dc5b84",
+      "game_slug": "muppet-monster-adventure",
+      "match_kind": "underlying-game"
+    }
   }
 }

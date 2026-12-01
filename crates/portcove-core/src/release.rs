@@ -26,15 +26,18 @@ use crate::{
 };
 
 mod catalog_download;
-mod catalog_download_observation;
+pub(crate) mod catalog_download_observation;
 mod exact;
 #[cfg(any(test, feature = "qualification-fixtures"))]
 mod forbidden_memories_qualification;
+pub(crate) mod managed_observation;
 mod managed_variant;
 mod observation;
 mod uploader_continuity;
 pub(crate) use catalog_download::repository_from_url as catalog_download_repository;
-pub(crate) use catalog_download::{CatalogGithubRepository, GithubCatalogDownloadScope};
+pub(crate) use catalog_download::{
+    CatalogGithubRepository, GithubCatalogDownloadScope, github_listing_release_namespace,
+};
 pub(crate) use exact::ExactReleaseRefusal;
 pub use exact::{
     ExactReleaseHold, ExactReleaseHoldReason, ExactReleaseIdentity, ExactReleaseSelection,
@@ -43,6 +46,7 @@ pub(crate) use exact::{
     ExactReleaseQuery, is_published as is_exact_release_published, require_exact_release_route,
     reviewed_forge_exact_release_unsupported,
 };
+pub(crate) use managed_observation::observed_managed_package;
 pub use managed_variant::ManagedPackageVariant;
 pub(crate) use observation::encoded_segment_matches as observed_url_segment_matches;
 pub use observation::{
@@ -1927,8 +1931,7 @@ impl GithubReleaseProvider {
     async fn refresh_saved_release_assets(
         &self,
         port: &PortDefinition,
-        channel: ReleaseChannel,
-        platform: Platform,
+        (channel, platform): (ReleaseChannel, Platform),
         scope: Option<&crate::DefinitionAcquisitionScope>,
         inventory: &mut GithubReleaseInventory,
         refresh: &mut SavedReleaseAssetRefresh,
@@ -2308,8 +2311,7 @@ impl GithubReleaseProvider {
         if let Some(refresh) = &mut saved_refresh {
             self.refresh_saved_release_assets(
                 port,
-                channel,
-                platform,
+                (channel, platform),
                 scope,
                 &mut inventory,
                 refresh,
@@ -2876,6 +2878,29 @@ pub(crate) fn select_channel_candidate<'a, T>(
     releases
         .iter()
         .find(|release| selectable(release) && !beta(release) && !is_rolling(release))
+}
+
+/// The catalog download offer's channel release (#9702). Stable and Rolling
+/// match `select_channel_candidate`. Preview offers the newest selectable
+/// release of either kind in the given newest-first order, so a newer stable
+/// release is preferred over an older prerelease. It never falls through to an
+/// unrelated rolling-only tag. Managed resolution keeps
+/// `select_channel_candidate`.
+pub(crate) fn select_catalog_download_candidate<'a, T>(
+    releases: &'a [T],
+    channel: ReleaseChannel,
+    rolling_tag: Option<&str>,
+    selectable: impl Fn(&T) -> bool,
+    beta: impl Fn(&T) -> bool,
+    tag: impl Fn(&T) -> &str,
+) -> Option<&'a T> {
+    if channel != ReleaseChannel::Beta {
+        return select_channel_candidate(releases, channel, rolling_tag, selectable, beta, tag);
+    }
+    releases.iter().find(|release| {
+        selectable(release)
+            && !rolling_tag.is_some_and(|rolling| tag(release).eq_ignore_ascii_case(rolling))
+    })
 }
 
 /// The channel candidate when the observed newest-first prefix already decides
@@ -5215,7 +5240,7 @@ mod tests {
             "testdata/battleship-v1.6-release-2026-10-25.json"
         ))
         .unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("battleship").unwrap();
         for &platform in &port.platforms {
             let asset = choose_asset(port, platform, &release.assets).unwrap_or_else(|error| {

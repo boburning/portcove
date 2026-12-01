@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Mario Bros."
+    "original_game_title": "Super Mario Bros.",
+    "artwork": {
+      "game_id": 358,
+      "cover_id": 312995,
+      "image_id": "co6pib",
+      "image_sha256": "fb2d070525d15611263971517872c8c00c63ceb8285037b93b5b8a0b82167101",
+      "game_slug": "super-mario-bros",
+      "match_kind": "underlying-game"
+    }
   }
 }

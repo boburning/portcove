@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "PokéPark Wii: Pikachu's Adventure"
+    "original_game_title": "PokéPark Wii: Pikachu's Adventure",
+    "artwork": {
+      "game_id": 4558,
+      "cover_id": 92182,
+      "image_id": "co1z4m",
+      "image_sha256": "0d5eb4b0e633431555f847a9a0294b807b27af36499221e3677ad6695e523e0d",
+      "game_slug": "pokepark-wii-pikachu-s-adventure",
+      "match_kind": "underlying-game"
+    }
   }
 }

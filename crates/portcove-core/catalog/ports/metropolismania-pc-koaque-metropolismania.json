@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/koaque/Metropolismania-PC"],
       "source_editions": [
         {
-          "id": "metropolismania-playstation-2",
-          "title": "Metropolismania (PlayStation 2)",
+          "id": "metropolismania-playstation-2-slus-20377",
+          "title": "Metropolismania (PlayStation 2 USA VER 1.02, SLUS-20377)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/koaque/Metropolismania-PC/blob/7b23b0188fa13e12a39577496043a9f19d641c62/README.md"

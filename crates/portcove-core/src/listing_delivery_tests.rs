@@ -681,8 +681,24 @@ async fn authenticated_gitlab_listing_observations_and_unknown_format_recovery_s
     // Readers reject unknown formats and retain the previously accepted directory.
     candidate["directory"]["format_version"] =
         json!(crate::catalog::listings::MAX_LISTING_FORMAT + 1);
+    candidate["directory"]["listings"][0]["future_field"] = json!("a newer reader's field");
     let next_root = publish(&fixture, &key, 2, &candidate).await;
-    assert!(refresh(&library, &fixture, &next_root).await.is_err());
+    let error = refresh(&library, &fixture, &next_root).await.unwrap_err();
+    // The manual refresh tells the player to update Portcove.
+    assert_eq!(error.code, crate::ErrorCode::Unsupported);
+    assert_eq!(
+        error.presentation().presentation_key,
+        "listing_format_newer"
+    );
+    assert!(error.presentation().summary.contains("Update Portcove"));
+    assert_eq!(
+        error.details.get("listing_format").map(String::as_str),
+        Some(
+            (crate::catalog::listings::MAX_LISTING_FORMAT + 1)
+                .to_string()
+                .as_str()
+        )
+    );
     assert_eq!(
         library.listing_delivery_status().unwrap().target_sha256,
         original
@@ -1263,6 +1279,7 @@ async fn signed_listing_mod_portals_update_without_installation_or_operational_a
         service
             .catalog()
             .listing_document()
+            .legacy_fixture()
             .export_format(15)
             .unwrap()
             .listings
@@ -1655,6 +1672,40 @@ async fn automatic_official_refresh_defaults_on_stays_quiet_and_preserves_state(
         "New unmanaged port"
     );
 
+    // A correctly signed newer format that adds row fields needs a newer
+    // Portcove: it is recorded as that, not as an authentication failure, and
+    // the accepted selection stays.
+    let mut newer = feed(3);
+    newer["directory"]["format_version"] = json!(crate::catalog::listings::MAX_LISTING_FORMAT + 1);
+    newer["directory"]["listings"][0]["future_field"] = json!("a newer reader's field");
+    publish(&fixture, &key, 3, &newer).await;
+    let newer_format = automatic_refresh_fixture(
+        &service,
+        &preferences,
+        &root,
+        SOURCE,
+        &repository,
+        FilesystemTransport,
+    )
+    .await
+    .unwrap();
+    assert_eq!(newer_format.outcome, Outcome::Unavailable);
+    assert_eq!(
+        newer_format.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
+    );
+    assert_eq!(library.activities(10).unwrap().len(), activities);
+    assert_eq!(
+        library
+            .load_catalog()
+            .unwrap()
+            .0
+            .listing("new-unmanaged-port")
+            .unwrap()
+            .name,
+        "New unmanaged port"
+    );
+
     // Tampered metadata and an outage both keep the accepted selection.
     let timestamp = fixture.metadata.join("timestamp.json");
     let signed = fs::read(&timestamp).unwrap();
@@ -1750,7 +1801,11 @@ async fn signed_legacy_observation_directory_preserves_authored_comparison_descr
     let (_temp, library) = library();
     let embedded = Catalog::embedded().unwrap();
     let ids = ["2ship2harkinian", "zelda64-recomp"];
-    let mut legacy = embedded.listing_document().export_format(11).unwrap();
+    let mut legacy = embedded
+        .listing_document()
+        .legacy_fixture()
+        .export_format(11)
+        .unwrap();
     legacy
         .listings
         .retain(|listing| ids.contains(&listing.id.as_str()));
@@ -2062,4 +2117,77 @@ async fn compact_directory_beyond_the_released_entry_count_round_trips_through_r
             .listing(&format!("scaled-listing-{}", count - 1))
             .is_ok()
     );
+}
+
+/// Records every URL a scheduled refresh asks for.
+#[derive(Debug, Clone, Default)]
+struct RecordingTransport(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+#[async_trait::async_trait]
+impl tough::Transport for RecordingTransport {
+    async fn fetch(
+        &self,
+        url: reqwest::Url,
+    ) -> std::result::Result<tough::TransportStream, tough::TransportError> {
+        self.0.lock().unwrap().push(url.to_string());
+        tough::Transport::fetch(&FilesystemTransport, url).await
+    }
+}
+
+/// A scheduled refresh renews unchanged compact listings from authenticated
+/// metadata alone, and reads the target again as soon as its signed digest changes.
+#[tokio::test]
+async fn a_scheduled_refresh_renews_an_unchanged_compact_target_without_reading_it() {
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let (_temp, library) = library();
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let source = DefinitionRepositorySource {
+        metadata_base_url: fixture.metadata_url(),
+        targets_base_url: fixture.targets_url(),
+    };
+    let reads = |transport: &RecordingTransport| {
+        transport
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|url| url.contains("catalog.listings.compact.json"))
+            .count()
+    };
+    let root = publish_compact(&fixture, &key, 1, &feed(1)).await;
+    provision(&library, &root);
+    let first = RecordingTransport::default();
+    let status =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, first.clone())
+            .await
+            .unwrap();
+    assert_eq!(status.revision, Some(1));
+    assert_eq!(reads(&first), 1);
+    let admitted = listing_delivery::stored_timestamp_version(&library).unwrap();
+
+    // Re-signed metadata naming the same bytes: renewed without a target read.
+    let root = publish_compact(&fixture, &key, 2, &feed(1)).await;
+    let renewal = RecordingTransport::default();
+    let renewed =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, renewal.clone())
+            .await
+            .unwrap();
+    assert_eq!(reads(&renewal), 0);
+    assert_eq!(renewed.revision, Some(1));
+    assert_eq!(
+        renewed.transport_target_sha256,
+        status.transport_target_sha256
+    );
+    assert!(listing_delivery::stored_timestamp_version(&library).unwrap() > admitted);
+
+    // A changed signed digest is read and admitted normally.
+    let root = publish_compact(&fixture, &key, 3, &feed(2)).await;
+    let changed = RecordingTransport::default();
+    let updated =
+        listing_delivery::scheduled_refresh_fixture(&service, &source, &root, changed.clone())
+            .await
+            .unwrap();
+    assert_eq!(reads(&changed), 1);
+    assert_eq!(updated.revision, Some(2));
 }

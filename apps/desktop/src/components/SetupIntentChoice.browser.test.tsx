@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { StrictMode } from "react";
 import { controlledAct as act } from "../../test/controlled-react-act";
@@ -136,13 +136,22 @@ it("keeps the current StrictMode read when the replayed owner rejects late", asy
 
 it("retains the confirmed choice through a save refusal and permits the same choice again", async () => {
   vi.spyOn(desktopApi, "portIntents").mockResolvedValue([intent("harbor")]);
+  const pending = deferred<PortIntent>();
   const save = vi
     .spyOn(desktopApi, "setPortIntent")
-    .mockRejectedValueOnce(new Error("Controlled choice save refusal."))
+    .mockReturnValueOnce(pending.promise)
     .mockResolvedValueOnce(intent("harbor", "ignored"));
   await render(<SetupIntentChoice portId="harbor" generation={7} />);
   const ignored = page.getByRole("radio", { name: "Ignore this game", exact: true });
-  await ignored.click();
+  await expect.element(ignored).toBeEnabled();
+  (ignored.element() as HTMLInputElement).focus();
+  await userEvent.keyboard(" ");
+  await expect.element(choices()).toHaveAttribute("aria-busy", "true");
+  expect(document.activeElement).toBe(ignored.element());
+  await expect.element(ignored).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard(" {ArrowUp}");
+  expect(save).toHaveBeenCalledExactlyOnceWith("harbor", "ignored", 7);
+  await act(async () => pending.reject(new Error("Controlled choice save refusal.")));
   await expect
     .element(page.getByRole("alert"))
     .toHaveTextContent("Controlled choice save refusal.");
@@ -151,13 +160,36 @@ it("retains the confirmed choice through a save refusal and permits the same cho
     .element(page.getByRole("radio", { name: "Tell me when it's ready", exact: true }))
     .toBeChecked();
   expect(radios().every((radio) => !radio.disabled)).toBe(true);
-  await ignored.click();
+  await expect.element(ignored).toHaveFocus();
+  await userEvent.keyboard(" ");
   await expect.element(ignored).toBeChecked();
   expect(save.mock.calls).toEqual([
     ["harbor", "ignored", 7],
     ["harbor", "ignored", 7],
   ]);
   expect(page.getByRole("alert").query()).toBeNull();
+});
+
+it("moves focus to the confirmed choice when Use again disappears", async () => {
+  vi.spyOn(desktopApi, "portIntents").mockResolvedValue([
+    { ...intent("harbor"), explicitly_uninstalled_at: 1 },
+  ]);
+  const pending = deferred<PortIntent>();
+  const save = vi.spyOn(desktopApi, "setPortIntent").mockReturnValue(pending.promise);
+  await render(<SetupIntentChoice portId="harbor" generation={7} />);
+  const retry = page.getByRole("button", { name: /^Use “/ });
+  const confirmed = page.getByRole("radio", { name: "Tell me when it's ready", exact: true });
+  await expect.element(retry).toBeEnabled();
+  (retry.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(confirmed).toHaveFocus();
+  await expect.element(confirmed).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard(" ");
+  expect(save).toHaveBeenCalledExactlyOnceWith("harbor", "notify", 7);
+  await act(async () => pending.resolve(intent("harbor")));
+  await expect.element(retry).not.toBeInTheDocument();
+  await expect.element(confirmed).toHaveFocus();
+  await expect.element(confirmed).toBeChecked();
 });
 
 it("says when a temporary failure runs again and keeps a lasting one waiting for a change", async () => {

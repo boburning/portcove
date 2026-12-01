@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "This Is Football 2"
+    "original_game_title": "This Is Football 2",
+    "artwork": {
+      "game_id": 44833,
+      "cover_id": 28451,
+      "image_id": "lji5bztboxcgkyizlotq",
+      "image_sha256": "f951ba16e003ac26076c41a1757882d515d4de80a97a4939e81447720ef9a548",
+      "game_slug": "this-is-football-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

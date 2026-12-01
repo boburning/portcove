@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "sonic-heroes",
+    "origin": {
+      "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1454510418"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
+    "project_url": "https://github.com/teclilla18/sonic-heroes-recomp",
+    "name": "Sonic Heroes (GameCube) / teclilla18 Switch-first static recomp",
+    "summary": "Static recompilation of Sonic Heroes (GameCube), with alpha test builds for PC and Switch. The upstream marks them as test builds, not for regular play.",
+    "issue_number": 5198,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "sonic-heroes",
+      "evidence_urls": ["https://github.com/teclilla18/sonic-heroes-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Sonic Heroes"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "prince-of-persia-the-sands-of-time-repop-fulgernet",
+    "project_url": "https://github.com/FulGerNet/rePOP",
+    "name": "Prince of Persia: The Sands of Time / rePOP",
+    "summary": "Static recompilation of Prince of Persia: The Sands of Time (original Xbox) to native Windows and Android, including the E3 2003 demo. You supply your own game files.",
+    "issue_number": 8691,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "prince-of-persia-the-sands-of-time",
+      "evidence_urls": [
+        "https://github.com/FulGerNet/rePOP",
+        "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "prince-of-persia-the-sands-of-time-xbox-ntsc-retail-5553001d",
+          "title": "Prince of Persia: The Sands of Time (Xbox NTSC retail, 5553001D)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
+          ]
+        },
+        {
+          "id": "prince-of-persia-the-sands-of-time-xbox-e3-2003-demo",
+          "title": "Prince of Persia: The Sands of Time (Xbox E3 2003 demo)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/FulGerNet/rePOP/blob/7c2a995c83e07facf582c77fc954bc3968fdd9e5/README.md#L30-L35"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Prince of Persia: The Sands of Time",
+    "artwork": {
+      "game_id": 836,
+      "cover_id": 224517,
+      "image_id": "co4t8l",
+      "image_sha256": "0055a919ece65a39a4c5071de84cf67d66b1931fd59865326efec1c5efef6371",
+      "game_slug": "prince-of-persia-the-sands-of-time",
+      "match_kind": "underlying-game"
+    }
+  }
+}

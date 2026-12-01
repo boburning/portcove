@@ -65,15 +65,43 @@
       ],
       "source_editions": [
         {
-          "id": "armored-core-project-phantasma-playstation",
-          "title": "Armored Core: Project Phantasma (PlayStation)",
+          "id": "armored-core-project-phantasma-playstation-slus-00670",
+          "title": "Armored Core: Project Phantasma (PlayStation USA, SLUS-00670)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/armored-core-project-phantasma-recomp/blob/5f79ffc1515435a2fd5ae318bad4f0159308f54a/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-350484-bd42097002bbb1ebfa28a3a1a0348db7afbfb705c7bcc3556d22c81db9634088",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "armored-core-project-phantasma",
+          "source_edition_id": "armored-core-project-phantasma-playstation-slus-00670"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc7ifo.png",
+        "sha256": "e8c9bee934539635f838452f8368d76761aad41600d3bfc08f7f783ae920a53e",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/armored-core-project-phantasma",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 19428,
+          "record_id": 350484,
+          "kind": "screenshot",
+          "image_id": "sc7ifo",
+          "game_slug": "armored-core-project-phantasma",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "psx_managed_windows_v1": "split-mods",
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],

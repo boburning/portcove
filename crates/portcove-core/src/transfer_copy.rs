@@ -208,6 +208,8 @@ pub(crate) fn verify_reviewed_tree(root: &Path, expected: &AdoptionCopyPlan) -> 
 }
 
 pub(crate) fn copy_database(library: &Library, plan: &LibraryMovePlan) -> Result<()> {
+    // Moved installation paths would no longer match an interrupted cleanup.
+    crate::installation_reclamation::require_no_pending_reclamations(library)?;
     let destination = plan.destination_root.join("portcove.sqlite3");
     if destination.exists() {
         regular_file(&destination)?;

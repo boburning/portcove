@@ -785,6 +785,705 @@
     "title": "DesktopArtworkSelectionPreview",
     "type": "object"
   },
+  "automatic_installed_update_check": {
+    "$defs": {
+      "ArtifactIdentity": {
+        "properties": {
+          "asset_name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_name",
+          "sha256",
+          "size"
+        ],
+        "type": "object"
+      },
+      "AutomaticUpdateCheckOutcome": {
+        "oneOf": [
+          {
+            "const": "turned_off",
+            "description": "The player turned automatic checks off; nothing was contacted or changed.",
+            "type": "string"
+          },
+          {
+            "const": "already_running",
+            "description": "Another update check is still running; this one was skipped.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_due",
+            "description": "Every installed game was checked recently enough or is waiting for a reset.",
+            "type": "string"
+          },
+          {
+            "const": "checked",
+            "description": "The due games were checked. Individual results can still have failed.",
+            "type": "string"
+          }
+        ]
+      },
+      "ErrorCode": {
+        "enum": [
+          "usage",
+          "unsupported",
+          "not_found",
+          "source_invalid",
+          "network",
+          "verification",
+          "install",
+          "state",
+          "launch",
+          "conflict",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "ExactReleaseIdentity": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "asset_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "commit_sha1": {
+                "type": "string"
+              },
+              "provider": {
+                "const": "github",
+                "type": "string"
+              },
+              "release_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "repository_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "provider",
+              "repository_id",
+              "release_id",
+              "asset_id",
+              "commit_sha1"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "commit_sha1": {
+                "type": "string"
+              },
+              "link_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "package_file_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "project_id": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "provider": {
+                "const": "gitlab",
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "project_id",
+              "link_id",
+              "package_file_id",
+              "commit_sha1"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "provider": {
+                "const": "direct-manifest",
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExactReleaseSelection": {
+        "additionalProperties": false,
+        "description": "An exact release and package chosen for one port, channel and platform.\nOnly the configured provider can supply their current metadata and download URL.",
+        "properties": {
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "identity": {
+            "$ref": "#/$defs/ExactReleaseIdentity"
+          },
+          "platform": {
+            "$ref": "#/$defs/Platform"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "description": "Exact upstream tag or declared direct-manifest version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port_id",
+          "channel",
+          "platform",
+          "version",
+          "filename",
+          "size",
+          "sha256",
+          "identity"
+        ],
+        "type": "object"
+      },
+      "FailurePresentation": {
+        "properties": {
+          "mutation_state": {
+            "$ref": "#/$defs/MutationState"
+          },
+          "phase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "presentation_key": {
+            "type": "string"
+          },
+          "recovery_actions": {
+            "items": {
+              "$ref": "#/$defs/RecoveryAction"
+            },
+            "type": "array"
+          },
+          "recovery_target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FailureRecoveryTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "technical_context": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "technical_message": {
+            "type": "string"
+          },
+          "tone": {
+            "$ref": "#/$defs/FailureTone"
+          }
+        },
+        "required": [
+          "presentation_key",
+          "summary",
+          "tone",
+          "mutation_state",
+          "phase",
+          "recovery_actions",
+          "technical_message",
+          "technical_context"
+        ],
+        "type": "object"
+      },
+      "FailureRecoveryTarget": {
+        "description": "A known item to inspect, never authorization to resume or change it.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "preparation",
+                "type": "string"
+              },
+              "port_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "port_id"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "FailureReport": {
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/ErrorCode"
+          },
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          },
+          "presentation": {
+            "$ref": "#/$defs/FailurePresentation"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details",
+          "presentation"
+        ],
+        "type": "object"
+      },
+      "FailureTone": {
+        "enum": [
+          "neutral",
+          "error"
+        ],
+        "type": "string"
+      },
+      "MutationState": {
+        "enum": [
+          "not_started",
+          "no_changes",
+          "committed",
+          "recovery_required",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "Platform": {
+        "enum": [
+          "windows-x86-64",
+          "linux-x86-64",
+          "macos-x86-64",
+          "macos-aarch64"
+        ],
+        "type": "string"
+      },
+      "RecoveryAction": {
+        "enum": [
+          "review_current_state",
+          "review_preparation",
+          "view_technical_details"
+        ],
+        "type": "string"
+      },
+      "ReleaseAsset": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "size",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "ReleaseChannel": {
+        "enum": [
+          "stable",
+          "beta",
+          "rolling"
+        ],
+        "type": "string"
+      },
+      "ResolvedRelease": {
+        "properties": {
+          "asset": {
+            "$ref": "#/$defs/ReleaseAsset"
+          },
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uploader_continuity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UploaderContinuityRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "channel",
+          "published_at",
+          "asset"
+        ],
+        "type": "object"
+      },
+      "RuntimeIdentity": {
+        "properties": {
+          "archive_root": {
+            "type": "string"
+          },
+          "artifact": {
+            "$ref": "#/$defs/ArtifactIdentity"
+          },
+          "executable": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/$defs/RuntimeOrigin"
+          },
+          "target_directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "artifact",
+          "archive_root",
+          "target_directory",
+          "executable"
+        ],
+        "type": "object"
+      },
+      "RuntimeOrigin": {
+        "enum": [
+          "verified_download",
+          "adopted_tree"
+        ],
+        "type": "string"
+      },
+      "UpdateCheck": {
+        "properties": {
+          "channel": {
+            "$ref": "#/$defs/ReleaseChannel"
+          },
+          "channel_latest_version": {
+            "description": "The channel's ordinary candidate when it differs from the exact target.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exact_release": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExactReleaseSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "installed_artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "installed_runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "installed_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "release": {
+            "$ref": "#/$defs/ResolvedRelease"
+          },
+          "required_runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RuntimeIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "update_available": {
+            "type": "boolean"
+          },
+          "upstream_activity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpstreamActivity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Repository maintenance facts from the provider's most recent observation of\nthis port. Absent means unknown, never active. It may be older than\n`checked_at` when this check did not read the repository itself."
+          }
+        },
+        "required": [
+          "port_id",
+          "channel",
+          "installed_version",
+          "installed_artifact",
+          "installed_runtime",
+          "required_runtime",
+          "update_available",
+          "release"
+        ],
+        "type": "object"
+      },
+      "UpdateCheckDeferral": {
+        "description": "An update check that did not run because a provider allowance or throttle\nstopped it (a refusal, a deferral within the same bulk check, or a rate-limited\nanswer). The game's update state is unknown, never \"checked\" or \"up to date\";\nthe next bulk check after `resets_at` starts with it.",
+        "properties": {
+          "reset_reported": {
+            "description": "True when the provider reported `resets_at`; false when Portcove estimated it.",
+            "type": "boolean"
+          },
+          "resets_at": {
+            "description": "When the allowance is expected to reopen, in Unix seconds, if known.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "resets_at",
+          "reset_reported"
+        ],
+        "type": "object"
+      },
+      "UpdateCheckOutcome": {
+        "description": "One game's result in a bulk update check. A `deferred` item was not checked:\na provider allowance or throttle stopped it, its update state is unknown, and\nthe next bulk check after `deferred.resets_at` starts with it.",
+        "properties": {
+          "deferred": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpdateCheckDeferral"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FailureReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "port_id": {
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/UpdateCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "port_id",
+          "ok",
+          "result",
+          "error"
+        ],
+        "type": "object"
+      },
+      "UploaderContinuityBasis": {
+        "enum": [
+          "predates-baseline",
+          "repository-owner",
+          "project-automation",
+          "established",
+          "accepted",
+          "not-observed"
+        ],
+        "type": "string"
+      },
+      "UploaderContinuityRecord": {
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/UploaderContinuityBasis"
+          },
+          "uploaded_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uploader_id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "basis"
+        ],
+        "type": "object"
+      },
+      "UpstreamActivity": {
+        "description": "What the release provider reported about the upstream repository while Portcove\nwas already reading it to select a release. A maintenance observation only: it\ngrants or revokes no release, update, install or catalog authority, and it is\nnot the catalog's reviewed `upstream_status` declaration.",
+        "properties": {
+          "archived": {
+            "description": "The repository owner archived the repository (read-only upstream).",
+            "type": "boolean"
+          },
+          "last_change_at": {
+            "description": "Unix seconds of the latest push the provider reported, when it reported one.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Unix seconds when the provider reported these facts.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "repository": {
+            "default": "",
+            "description": "The GitHub `owner/name` repository these facts describe. A port whose\ncatalog provider or repository differs no longer owns this observation.\nEmpty (an observation without a recorded repository) describes no port.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "observed_at",
+          "archived"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One scheduled check. `outcomes` holds only the games checked now; every game's\ndurable last result stays in its status.",
+    "properties": {
+      "next_due_at": {
+        "description": "Unix seconds when the next installed game becomes due, if any is installed.",
+        "format": "int64",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "outcome": {
+        "$ref": "#/$defs/AutomaticUpdateCheckOutcome"
+      },
+      "outcomes": {
+        "items": {
+          "$ref": "#/$defs/UpdateCheckOutcome"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "outcome",
+      "outcomes",
+      "next_due_at"
+    ],
+    "title": "AutomaticInstalledUpdateCheck",
+    "type": "object"
+  },
   "automatic_snapshots_enabled": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "boolean",
@@ -1396,6 +2095,17 @@
           "assets_complete": {
             "type": "boolean"
           },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DownloadHoldSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing hold that keeps this release from being chosen for\ndownload on this device. A held release is listed as unavailable; the\noffer and the final check on the bytes still decide every package."
+          },
           "id": {
             "$ref": "#/$defs/CatalogDownloadReleaseId"
           },
@@ -1510,6 +2220,96 @@
           "reason"
         ],
         "type": "object"
+      },
+      "DownloadHoldExtent": {
+        "description": "How far a download hold reaches for one listing on this device.",
+        "oneOf": [
+          {
+            "const": "listing",
+            "description": "Every fresh download of this listing is held, on every platform.",
+            "type": "string"
+          },
+          {
+            "const": "platform",
+            "description": "Every fresh download of this listing is held on this device's platform.",
+            "type": "string"
+          },
+          {
+            "const": "reviewed-packages-only",
+            "description": "Fresh downloads are held except for exact packages a permit names.",
+            "type": "string"
+          },
+          {
+            "const": "releases",
+            "description": "Downloads of exact releases are held; other releases can be offered.",
+            "type": "string"
+          },
+          {
+            "const": "packages",
+            "description": "Downloads of exact packages are held; other packages can be offered.",
+            "type": "string"
+          }
+        ]
+      },
+      "DownloadHoldSummary": {
+        "additionalProperties": false,
+        "description": "The download hold that applies to one listing on this device. Presentation\nonly: it grants nothing, and every offer and download repeats the full check.",
+        "properties": {
+          "explanation": {
+            "description": "The authored explanation of the deciding hold: supporting evidence for\ndetails, not a player summary.",
+            "type": "string"
+          },
+          "extent": {
+            "$ref": "#/$defs/DownloadHoldExtent"
+          },
+          "offer_withheld": {
+            "description": "Core withholds the whole download offer on this device. A scoped hold\nleaves other releases or packages to the offer's own checks.",
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/$defs/RestrictionReason"
+          },
+          "tracking_issue": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "extent",
+          "offer_withheld",
+          "reason",
+          "explanation"
+        ],
+        "type": "object"
+      },
+      "RestrictionReason": {
+        "description": "Descriptive classification of why a hold exists. Never evaluated.",
+        "oneOf": [
+          {
+            "enum": [
+              "bundled-game-data",
+              "upstream-owned-route",
+              "package-facts-unresolved",
+              "legacy-rights-review",
+              "no-useful-route",
+              "upstream-prohibition",
+              "safety-evidence-mismatch",
+              "third-party-component-terms",
+              "known-defective-artifact",
+              "upstream-transition-unreviewed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "legacy-unclassified",
+            "description": "Reader-only normalization of an untyped legacy restriction.",
+            "type": "string"
+          }
+        ]
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1539,6 +2339,17 @@
           "string",
           "null"
         ]
+      },
+      "download_hold": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DownloadHoldSummary"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The download hold that applies on this device. When it withholds the\noffer, `reason` carries its authored explanation."
       },
       "packages": {
         "items": {
@@ -3173,6 +3984,13 @@
               }
             ]
           },
+          "recommended_conditions": {
+            "description": "Conditions of the recommended starting point; empty when unconditional.",
+            "items": {
+              "$ref": "#/$defs/RecommendationCondition"
+            },
+            "type": "array"
+          },
           "retained_regressions": {
             "description": "Feed this union back through the existing observation store on refresh.\nCorrections do not erase original failure evidence.",
             "items": {
@@ -3208,6 +4026,13 @@
       },
       "RecommendationCandidateAssessment": {
         "properties": {
+          "conditions": {
+            "description": "Conditions of eligible advice, such as original files to register first.",
+            "items": {
+              "$ref": "#/$defs/RecommendationCondition"
+            },
+            "type": "array"
+          },
           "dimensions": {
             "items": {
               "$ref": "#/$defs/RecommendationDimensionAssessment"
@@ -3321,6 +4146,27 @@
             },
             "required": [
               "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "RecommendationCondition": {
+        "description": "A condition attached to advice, separate from operation readiness.",
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "requires-original-files",
+                "type": "string"
+              },
+              "source_profile_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "source_profile_id"
             ],
             "type": "object"
           }
@@ -3535,6 +4381,30 @@
               "reason"
             ],
             "type": "object"
+          },
+          {
+            "description": "The only missing prerequisite is the player's original files. This is a\nstated condition of advice, never setup, install or launch readiness.",
+            "properties": {
+              "kind": {
+                "const": "awaiting-original-files",
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "source_profile_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "reason",
+              "source_profile_ids"
+            ],
+            "type": "object"
           }
         ]
       },
@@ -3622,7 +4492,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -3759,6 +4629,13 @@
         },
         "type": "array",
         "uniqueItems": true
+      },
+      "source_profile_labels": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Catalog names of profiles named by recommendation conditions.",
+        "type": "object"
       }
     },
     "required": [
@@ -4215,6 +5092,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -4508,6 +5435,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5028,6 +5962,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -5321,6 +6305,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -6023,6 +7014,56 @@
         ],
         "type": "string"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -6474,6 +7515,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -10017,7 +11065,7 @@
             "$ref": "#/$defs/RestrictionEffect"
           },
           "explanation": {
-            "description": "Player-facing explanation; required for a hold and refused for a permit.",
+            "description": "Authored explanation, shown by the CLI and in Desktop's technical\ndetails; required for a hold and refused for a permit.",
             "type": [
               "string",
               "null"
@@ -10754,6 +11802,80 @@
         ],
         "type": "object"
       },
+      "ListingPopularityProvider": {
+        "enum": [
+          "github"
+        ],
+        "type": "string"
+      },
+      "ListingPopularityStatus": {
+        "enum": [
+          "observed",
+          "unavailable",
+          "held"
+        ],
+        "type": "string"
+      },
+      "ListingProjectPopularity": {
+        "additionalProperties": false,
+        "description": "Repository interest observed separately from release facts. Absence means\nunknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no\ncount, and an `unavailable` attempt can keep the last-good count with its\noriginal clock, which a reader shows as stale after `fresh_until`.",
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "fresh_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Last successful read or conditional revalidation.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`, which may differ after a same-ID rename.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity; the count belongs to this exact repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stargazers": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/ListingPopularityStatus"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "status",
+          "stargazers",
+          "attempted_at",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingReleaseMaintenance": {
         "additionalProperties": false,
         "properties": {
@@ -10775,6 +11897,60 @@
           "reason",
           "reconsider_when",
           "pinned_releases"
+        ],
+        "type": "object"
+      },
+      "ListingUpstreamModSupport": {
+        "additionalProperties": false,
+        "description": "Where the upstream project said it supports mods, and when the README lane\nlast saw that statement. A listing carries this or mod websites, never both.",
+        "properties": {
+          "fresh_until": {
+            "type": "string"
+          },
+          "line": {
+            "description": "1-based line holding the reviewed statement in that blob.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "readme_blob_sha": {
+            "type": "string"
+          },
+          "readme_path": {
+            "description": "The README the provider served, by path and Git blob.",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity of the listing's own project repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "statement_sha256": {
+            "description": "SHA-256 of the normalized statement line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "readme_path",
+          "readme_blob_sha",
+          "line",
+          "statement_sha256",
+          "observed_at",
+          "fresh_until"
         ],
         "type": "object"
       },
@@ -11409,6 +12585,17 @@
             },
             "type": "array"
           },
+          "project_popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingProjectPopularity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labeled GitHub stars of this listing's own project repository (format 22).\nNever a quality, release, admission or recommendation input."
+          },
           "project_url": {
             "type": "string"
           },
@@ -11454,6 +12641,17 @@
           },
           "summary": {
             "type": "string"
+          },
+          "upstream_mod_support": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingUpstreamModSupport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's own GitHub project states in a reviewed README line that the\nport supports mods, and no mod website is known (format 23). An\nexplanation only: it grants no website, browse, install or folder action."
           },
           "upstream_observation": {
             "anyOf": [
@@ -16911,6 +18109,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -17299,6 +18547,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -19214,6 +20469,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SourceAdmission": {
         "oneOf": [
           {
@@ -19602,6 +20907,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -23702,7 +25014,7 @@
             "$ref": "#/$defs/RestrictionEffect"
           },
           "explanation": {
-            "description": "Player-facing explanation; required for a hold and refused for a permit.",
+            "description": "Authored explanation, shown by the CLI and in Desktop's technical\ndetails; required for a hold and refused for a permit.",
             "type": [
               "string",
               "null"
@@ -25549,6 +26861,71 @@
         ],
         "type": "object"
       },
+      "DownloadHoldExtent": {
+        "description": "How far a download hold reaches for one listing on this device.",
+        "oneOf": [
+          {
+            "const": "listing",
+            "description": "Every fresh download of this listing is held, on every platform.",
+            "type": "string"
+          },
+          {
+            "const": "platform",
+            "description": "Every fresh download of this listing is held on this device's platform.",
+            "type": "string"
+          },
+          {
+            "const": "reviewed-packages-only",
+            "description": "Fresh downloads are held except for exact packages a permit names.",
+            "type": "string"
+          },
+          {
+            "const": "releases",
+            "description": "Downloads of exact releases are held; other releases can be offered.",
+            "type": "string"
+          },
+          {
+            "const": "packages",
+            "description": "Downloads of exact packages are held; other packages can be offered.",
+            "type": "string"
+          }
+        ]
+      },
+      "DownloadHoldSummary": {
+        "additionalProperties": false,
+        "description": "The download hold that applies to one listing on this device. Presentation\nonly: it grants nothing, and every offer and download repeats the full check.",
+        "properties": {
+          "explanation": {
+            "description": "The authored explanation of the deciding hold: supporting evidence for\ndetails, not a player summary.",
+            "type": "string"
+          },
+          "extent": {
+            "$ref": "#/$defs/DownloadHoldExtent"
+          },
+          "offer_withheld": {
+            "description": "Core withholds the whole download offer on this device. A scoped hold\nleaves other releases or packages to the offer's own checks.",
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/$defs/RestrictionReason"
+          },
+          "tracking_issue": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "extent",
+          "offer_withheld",
+          "reason",
+          "explanation"
+        ],
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "usage",
@@ -25845,6 +27222,77 @@
           "user-selected"
         ],
         "type": "string"
+      },
+      "ExternalUpstreamBasis": {
+        "description": "What the player's copy is compared against.",
+        "oneOf": [
+          {
+            "description": "The release the player set up from Portcove's guided download.",
+            "properties": {
+              "kind": {
+                "const": "set_up_release",
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "tag"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No release identity is known; only when the copy was registered.",
+            "properties": {
+              "kind": {
+                "const": "registration",
+                "type": "string"
+              },
+              "registered_at": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "registered_at"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ExternalUpstreamRelease": {
+        "description": "A newer upstream release than an externally owned installation's basis.\nInformational only: it grants no update, replacement or acquisition.",
+        "properties": {
+          "basis": {
+            "$ref": "#/$defs/ExternalUpstreamBasis"
+          },
+          "observed_at": {
+            "description": "When the shared observation saw these facts, if it said.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "release_url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "release_url",
+          "basis"
+        ],
+        "type": "object"
       },
       "FactSource": {
         "description": "Where a fact came from, highest precedence first.",
@@ -27280,6 +28728,80 @@
         ],
         "type": "object"
       },
+      "ListingPopularityProvider": {
+        "enum": [
+          "github"
+        ],
+        "type": "string"
+      },
+      "ListingPopularityStatus": {
+        "enum": [
+          "observed",
+          "unavailable",
+          "held"
+        ],
+        "type": "string"
+      },
+      "ListingProjectPopularity": {
+        "additionalProperties": false,
+        "description": "Repository interest observed separately from release facts. Absence means\nunknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no\ncount, and an `unavailable` attempt can keep the last-good count with its\noriginal clock, which a reader shows as stale after `fresh_until`.",
+        "properties": {
+          "attempted_at": {
+            "type": "string"
+          },
+          "fresh_until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "description": "Last successful read or conditional revalidation.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`, which may differ after a same-ID rename.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity; the count belongs to this exact repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stargazers": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/ListingPopularityStatus"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "status",
+          "stargazers",
+          "attempted_at",
+          "observed_at",
+          "fresh_until"
+        ],
+        "type": "object"
+      },
       "ListingReleaseMaintenance": {
         "additionalProperties": false,
         "properties": {
@@ -27301,6 +28823,60 @@
           "reason",
           "reconsider_when",
           "pinned_releases"
+        ],
+        "type": "object"
+      },
+      "ListingUpstreamModSupport": {
+        "additionalProperties": false,
+        "description": "Where the upstream project said it supports mods, and when the README lane\nlast saw that statement. A listing carries this or mod websites, never both.",
+        "properties": {
+          "fresh_until": {
+            "type": "string"
+          },
+          "line": {
+            "description": "1-based line holding the reviewed statement in that blob.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/$defs/ListingPopularityProvider"
+          },
+          "readme_blob_sha": {
+            "type": "string"
+          },
+          "readme_path": {
+            "description": "The README the provider served, by path and Git blob.",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Current canonical `owner/name`.",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Stable provider identity of the listing's own project repository.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "statement_sha256": {
+            "description": "SHA-256 of the normalized statement line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "repository_id",
+          "repository",
+          "readme_path",
+          "readme_blob_sha",
+          "line",
+          "statement_sha256",
+          "observed_at",
+          "fresh_until"
         ],
         "type": "object"
       },
@@ -28074,6 +29650,62 @@
           "7z"
         ],
         "type": "string"
+      },
+      "PendingReclamation": {
+        "description": "An interrupted reclamation that must finish before this port's versions can\nbe selected, activated, bound or launched again.",
+        "properties": {
+          "generations": {
+            "items": {
+              "$ref": "#/$defs/PendingReclamationGeneration"
+            },
+            "type": "array"
+          },
+          "plan_sha256": {
+            "description": "Absent when the cleanup record cannot be read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problem": {
+            "description": "Why the cleanup record cannot be read. Versions of this game stay held\nuntil the cleanup is cancelled.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "plan_sha256",
+          "generations"
+        ],
+        "type": "object"
+      },
+      "PendingReclamationGeneration": {
+        "properties": {
+          "install_id": {
+            "type": "string"
+          },
+          "path": {
+            "description": "The folder the installation was registered at.",
+            "type": "string"
+          },
+          "quarantined": {
+            "description": "The folder was moved into the cleanup quarantine.",
+            "type": "boolean"
+          },
+          "record_removed": {
+            "description": "The installation record was already deleted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "install_id",
+          "path",
+          "quarantined",
+          "record_removed"
+        ],
+        "type": "object"
       },
       "PendingSetupBinding": {
         "additionalProperties": false,
@@ -29592,6 +31224,17 @@
             },
             "type": "array"
           },
+          "project_popularity": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingProjectPopularity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Labeled GitHub stars of this listing's own project repository (format 22).\nNever a quality, release, admission or recommendation input."
+          },
           "project_url": {
             "type": "string"
           },
@@ -29637,6 +31280,17 @@
           },
           "summary": {
             "type": "string"
+          },
+          "upstream_mod_support": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListingUpstreamModSupport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's own GitHub project states in a reviewed README line that the\nport supports mods, and no mod website is known (format 23). An\nexplanation only: it grants no website, browse, install or folder action."
           },
           "upstream_observation": {
             "anyOf": [
@@ -29691,6 +31345,17 @@
               }
             ],
             "description": "Optional inert read model; absence cannot suppress an independently allowed action."
+          },
+          "download_hold": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DownloadHoldSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The download hold that applies on this device, for presentation. The\ndownload offer and the download itself repeat every check."
           },
           "library_membership": {
             "anyOf": [
@@ -30032,6 +31697,17 @@
               }
             ]
           },
+          "external_upstream_release": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ExternalUpstreamRelease"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an externally owned runtime only: a newer upstream release than the\none it was set up from or registered after, from the signed shared\nobservation. Informational; Portcove never replaces that runtime."
+          },
           "last_launched_at": {
             "default": null,
             "format": "int64",
@@ -30049,6 +31725,17 @@
                 "type": "null"
               }
             ]
+          },
+          "pending_reclamation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PendingReclamation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An interrupted cleanup of superseded versions that must finish first."
           },
           "port_actions": {
             "description": "Client-facing projection of core-owned operation guards. Execution rechecks.",
@@ -30399,7 +32086,7 @@
             "type": "string"
           },
           "environment_id": {
-            "description": "Explicit relevant environment identity; not inferred from the current host.",
+            "description": "Explicit relevant environment identity; not inferred from the current host.\nOnly device-specific facts (performance) require it to match the context;\nsee [`RecommendationDimension::environment_specific`].",
             "type": "string"
           },
           "game_id": {
@@ -31367,6 +33054,56 @@
         ],
         "type": "object"
       },
+      "SetupCoverage": {
+        "description": "One managed setup step a qualification check exercised on the exact artifact.",
+        "oneOf": [
+          {
+            "const": "install",
+            "description": "Install from the exact artifact into a managed destination.",
+            "type": "string"
+          },
+          {
+            "const": "verify",
+            "description": "Verify the installed files against the recorded manifest.",
+            "type": "string"
+          },
+          {
+            "const": "launch",
+            "description": "A responsive native launch and ordinary close; never gameplay.",
+            "type": "string"
+          },
+          {
+            "const": "update",
+            "description": "Update from an earlier release to this one. Replacing an adopted copy\nwith a download of the same release is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "rollback",
+            "description": "Roll back to the retained earlier release.",
+            "type": "string"
+          },
+          {
+            "const": "backup_restore",
+            "description": "Back up and restore persistent data.",
+            "type": "string"
+          },
+          {
+            "const": "removal_preservation",
+            "description": "Remove and reinstall the managed installation while preserving\npersistent data; removing an external registration is not this step.",
+            "type": "string"
+          },
+          {
+            "const": "interrupted_recovery",
+            "description": "Recover from an interrupted preparation or corrupted runtime copy.",
+            "type": "string"
+          },
+          {
+            "const": "unrecognized",
+            "description": "A step this reader does not know. A reader keeps accepting a newer\ncatalog that adds steps; an unknown step never contributes setup\nevidence, and this repository's own catalog may not use it.",
+            "type": "string"
+          }
+        ]
+      },
       "SetupDownloadSelection": {
         "description": "The exact download reviewed during a user-selected setup or replacement.",
         "properties": {
@@ -31914,6 +33651,13 @@
           },
           "scope": {
             "$ref": "#/$defs/SourceEvidenceScope"
+          },
+          "setup_coverage": {
+            "description": "Exactly which managed setup steps a passed automated lifecycle check\nexercised. Recommendations derive setup evidence only from this list,\nnever from `method` prose; an empty list supplies no setup evidence.",
+            "items": {
+              "$ref": "#/$defs/SetupCoverage"
+            },
+            "type": "array"
           }
         },
         "required": [

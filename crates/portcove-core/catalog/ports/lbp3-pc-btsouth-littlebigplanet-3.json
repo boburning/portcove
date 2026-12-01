@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "littlebigplanet-3",
       "evidence_urls": ["https://github.com/btsouth/lbp3-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "littlebigplanet-3-playstation-4-cusa00063-base-v01-00",
+          "title": "LittleBigPlanet 3 (PlayStation 4 Europe, CUSA00063, base version 01.00)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/btsouth/lbp3-pc/blob/00eabd13c0fd4e0ea3e29b1aafa2edf00b439764/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,535 @@
+# Pages deployment and reconciliation (#1422; design
+# docs/design/PUBLICATION-HOSTING.md 4.5-4.8 and 8). `scripts/pages-site.mts`
+# composes, verifies and materializes generations; this workflow is the only
+# Pages deployer once the Pages API reports `build_type: workflow`.
+#
+# - Workflow source: deploys the verified `pages-state` tip, reads the served
+#   marker back and records a checkpoint. Producers call it after advancing the
+#   pointer; the reconcile after each producer run (and the schedule, as a
+#   backstop) redeploys a tip a lost or dropped deployment left behind,
+#   repairs a known-bad pointer suffix, and refreshes artifacts older than 60
+#   days so a generation never depends on an expired upload.
+# - Branch (legacy) source: never deploys. The reconcile dry-runs the same
+#   materialization, proves it equals `gh-pages` file for file and records the
+#   checkpoint. `operation: genesis` (lead, once) creates the pointer root.
+# - `operation: restore` (lead, workflow source) copies the listing bodies of a
+#   pin-store entry merged to main forward into one new generation (design 5.6);
+#   the schedule keeps chosen generation pins and a weekly rolling pin as
+#   `pages-pin-<16 hex>` prereleases.
+#
+# Driver (S1): scheduled events in this repository arrive hours late or not at
+# all, so the reconcile runs on the completion of every producer run
+# (`workflow_run`), whatever its conclusion; the hourly schedule is only a
+# backstop. A producer run whose jobs were all skipped (catalog publication
+# after pull-request CI) is ignored. The `workflow_run` reconcile uses the
+# reconciler budget (150), so it also heals a chain whose producer mirrors
+# deferred; it never rehearses (dispatch and schedule do). Its run name names
+# the producer run attempt (`after producer run <id> attempt <n>`). Only a run
+# of one of this repository's own producer files, from one of their own
+# trigger events, starts a reconcile (F1). A run started with the job token
+# raises no `workflow_run`, so the one such producer (a catalog run that the
+# observation dispatcher starts) dispatches its own reconcile with
+# `producer_run`, which never rehearses either (B3).
+#
+# Only the `deploy` job has `pages: write` and `id-token: write`, and only it runs
+# in the `github-pages` environment, which admits `main` (O-H2a/O-H2b).
+name: Pages deploy
+run-name: Pages deploy (${{ github.event_name }}${{ inputs.operation && format(', {0}', inputs.operation) || '' }}${{ github.event_name == 'workflow_run' && format(', after producer run {0} attempt {1}', github.event.workflow_run.id, github.event.workflow_run.run_attempt) || '' }}${{ inputs.producer_run && format(', after producer run {0}', inputs.producer_run) || '' }})
+
+on:
+  workflow_run:
+    workflows: [Catalog publish, Nightly preview, App release, Withdraw release]
+    types: [completed]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: reconcile (default); genesis (lead, once, before the switch); restore (lead, a pin-store entry merged to main)
+        type: choice
+        default: reconcile
+        options: [reconcile, genesis, restore]
+      restore_pin:
+        description: restore only - the pin-store entry name (release/catalog-publication-pins.json on main)
+        type: string
+        default: ""
+      producer_run:
+        # B3: set by a job-token producer run, whose completion raises no
+        # `workflow_run`, when it starts its own reconcile. Such a reconcile
+        # never rehearses and its run name names the producer run.
+        description: reconcile only - the producer run this reconcile follows (set by a job-token catalog run; empty otherwise)
+        type: string
+        default: ""
+      evidence_budget:
+        description: GitHub API calls each job may spend, an integer from 1 to 900 (empty - 150; PH-19). Raise only to catch up stale checkpoints.
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      called:
+        # Inside a called workflow `github.event_name` is the caller's event, so
+        # producer calls are told apart by this input (S2).
+        description: Set by producers; skips reconciler maintenance
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  # PH-19: each job spends at most 60 GitHub API calls in a producer-called run
+  # and 150 in the reconciler (every call counted); a stale checkpoint ends the
+  # read with POINTER_EVIDENCE_DEFERRED instead of an unbounded walk. An invalid
+  # or out-of-range `evidence_budget` (1-900) fails every step that reads.
+  PORTCOVE_PAGES_EVIDENCE_BUDGET: ${{ inputs.evidence_budget != '' && inputs.evidence_budget || inputs.called == true && '60' || '150' }}
+
+jobs:
+  mode:
+    # F1: a `workflow_run` reconcile starts only for a run of this repository's
+    # own producer files, each from its own trigger events (per file, exactly
+    # `producerWorkflows` in pages-site.mts, the provenance rules). A fork pull request whose workflow
+    # merely carries a producer's name has another head repository, and any
+    # pull-request run has another event, so neither spends the shared token
+    # budget. Nothing else changes: the run uses main's workflow and scripts and
+    # reads only the producer run's jobs, so a run that did start would gain no
+    # write or deploy it does not already have. Inside a producer call
+    # (`inputs.called`) github.event is the caller's and is not checked.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || inputs.called == true ||
+      (github.event.workflow_run.head_repository.full_name == github.repository && (
+      (github.event.workflow_run.path == '.github/workflows/catalog-publish.yml' && contains(fromJSON('["push","schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/nightly-preview.yml' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/app-release.yml' && contains(fromJSON('["push"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/withdraw-release.yml' && contains(fromJSON('["workflow_dispatch"]'), github.event.workflow_run.event)))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+      actions: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      api: ${{ steps.mode.outputs.api }}
+      relevant: ${{ steps.producer.outputs.relevant || 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      # S1: a producer run attempt whose every job was skipped touched
+      # nothing. The read is scoped to the attempt that triggered this run (a
+      # re-run keeps the run ID). Any read failure, or more jobs than one page,
+      # counts as work. Never inside
+      # a producer call (F4): there github.event is the caller's trigger, for
+      # example the CI run that started a catalog run.
+      - name: Read whether the completed producer run did any work
+        id: producer
+        if: github.event_name == 'workflow_run' && inputs.called != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node scripts/pages-site.mts producer-run --run "$RUN" --attempt "$ATTEMPT"
+      - name: Read the live Pages source
+        if: steps.producer.outputs.relevant != 'false'
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pages-site.mts mode
+
+  # Step 0.5 of the cutover runbook: the reconciler read the Pages API itself
+  # (`api=ok`). A fallback to the branch source is a failed job of its own, so
+  # it never hides behind a green dry run.
+  pages-api:
+    needs: mode
+    if: always() && needs.mode.result == 'success' && needs.mode.outputs.relevant != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Report the Pages API read
+        env:
+          API: ${{ needs.mode.outputs.api }}
+          MODE: ${{ needs.mode.outputs.mode }}
+        run: |
+          if [ "$API" = ok ]; then
+            echo "Pages API read ok, no fallback: build_type is $MODE." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error title=Pages API fallback::the Pages API was unreadable; the branch source was assumed (api=${API:-missing})."
+          exit 1
+
+  restore:
+    needs: mode
+    # A process guard like withdraw-release.yml: the owner's account (which
+    # agents acting as the owner use) starts and re-runs a restore (F8).
+    if: >-
+      needs.mode.outputs.mode == 'workflow' && github.event_name == 'workflow_dispatch' &&
+      inputs.operation == 'restore' && github.actor_id == '43177418' && github.triggering_actor == 'boburning'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages-catalog-restore
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESTORE_PIN: ${{ inputs.restore_pin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Copy the pinned listing bodies forward
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts checkout --mode workflow --site site
+          node scripts/pages-site.mts restore --mode workflow --site site --restore-pin "$RESTORE_PIN"
+      - uses: ./.github/actions/pages-generation
+        with:
+          mode: workflow
+          component: catalog
+          restore-pin: ${{ inputs.restore_pin }}
+
+  deploy:
+    needs: [mode, restore]
+    if: >-
+      always() && needs.mode.result == 'success' && needs.mode.outputs.mode == 'workflow' &&
+      inputs.operation != 'genesis' && (needs.restore.result == 'success' || needs.restore.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: github-pages
+    # Deployments serialize. GitHub keeps one pending run per group, so a newer
+    # deploy cancels a pending one; the newer one deploys a descendant tip, but
+    # the cancelled caller's dependents (catalog readback, the withdraw release
+    # phase) then prove their generation served with `readback --generation`
+    # instead of relying on this job's success.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state repair and checkpoint records only
+      actions: read
+      pages: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify and materialize the pages-state tip
+        id: plan
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts deploy-plan --mode workflow --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.plan.outputs.deploy == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+      - id: deployment
+        if: steps.plan.outputs.deploy == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Read the served generation back
+        if: steps.plan.outputs.deploy == 'true'
+        env:
+          GENERATION: ${{ steps.plan.outputs.generation }}
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 900
+      - name: Write the deploy receipt
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/receipt"
+          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s}\n' \
+            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/receipt/receipt.json"
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          GENERATION: ${{ steps.plan.outputs.generation }}
+      - id: receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-deployed-${{ steps.plan.outputs.pointer }}
+          path: ${{ runner.temp }}/receipt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the checkpoint
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          RECEIPT_ID: ${{ steps.receipt.outputs.artifact-id }}
+          RECEIPT_DIGEST: ${{ steps.receipt.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts checkpoint --mode workflow --commit "$POINTER" \
+            --artifact-id "$RECEIPT_ID" --artifact-name "pages-deployed-$POINTER" --artifact-digest "$RECEIPT_DIGEST"
+      - name: Alarm on a repaired pointer
+        if: steps.plan.outputs.repaired == 'true'
+        run: |
+          echo "::error title=POINTER_REPAIRED::pages-state carried a known-bad suffix; it was skipped and the verified generation deployed. Investigate the skipped commits in the run log."
+          exit 1
+
+  dry-run:
+    needs: mode
+    if: needs.mode.outputs.mode == 'legacy' && inputs.operation != 'genesis' && inputs.operation != 'restore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state repair and checkpoint records only
+      actions: read
+      pages: read
+    outputs:
+      dryrun: ${{ steps.plan.outputs.dryrun }}
+      checkpoint: ${{ steps.plan.outputs.checkpoint }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Materialize the pages-state tip and compare it with gh-pages
+        id: plan
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts deploy-plan --mode legacy --out "$RUNNER_TEMP/site"
+      # The exact Pages artifact the deploy job would upload; it is never deployed.
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.plan.outputs.dryrun == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+          name: pages-dry-run
+          retention-days: 1
+      # B2: the verified tip is checkpointed even while it trails gh-pages, so
+      # a chain whose mirrors deferred heals on the next reconcile.
+      - name: Write the verification receipt
+        if: steps.plan.outputs.checkpoint == 'true'
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          GENERATION: ${{ steps.plan.outputs.generation }}
+          EQUAL: ${{ steps.plan.outputs.dryrun }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/receipt"
+          printf '{"schema_version":1,"pointer":"%s","generation":"%s","run":%s,"dry_run":true,"equals_gh_pages":%s}\n' \
+            "$POINTER" "$GENERATION" "$GITHUB_RUN_ID" "$EQUAL" > "$RUNNER_TEMP/receipt/receipt.json"
+      - id: receipt
+        if: steps.plan.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-deployed-${{ steps.plan.outputs.pointer }}
+          path: ${{ runner.temp }}/receipt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the checkpoint
+        if: steps.plan.outputs.checkpoint == 'true'
+        env:
+          POINTER: ${{ steps.plan.outputs.pointer }}
+          RECEIPT_ID: ${{ steps.receipt.outputs.artifact-id }}
+          RECEIPT_DIGEST: ${{ steps.receipt.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          node scripts/pages-site.mts checkpoint --mode legacy --commit "$POINTER" \
+            --artifact-id "$RECEIPT_ID" --artifact-name "pages-deployed-$POINTER" --artifact-digest "$RECEIPT_DIGEST"
+      - name: Alarm on a repaired pointer
+        if: steps.plan.outputs.repaired == 'true'
+        run: |
+          echo "::error title=POINTER_REPAIRED::pages-state carried a known-bad suffix; it was skipped."
+          exit 1
+
+  # F9: rehearse the workflow-source producer path (generation worktree,
+  # workflow staging, upload, artifact round trip) without advancing
+  # pages-state or deploying. Its own job: the dry run's receipt and checkpoint
+  # never depend on it. `raced` (pages-state moved after the checkout) is a
+  # success that does not count toward the switch gate; only `clean` does.
+  rehearsal:
+    needs: [mode, dry-run]
+    # Dispatch and schedule only: a rehearsal after every producer run would
+    # spend the API budget for no gate value (S1), and so would one after a
+    # job-token producer run's own reconcile dispatch (B3, `producer_run`).
+    if: >-
+      always() && github.event_name != 'workflow_run' && inputs.producer_run == '' &&
+      needs.dry-run.result == 'success' && needs.dry-run.outputs.checkpoint == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    # F6: `clean` or `raced` (the Step 3 gate reads the `Rehearsal:` summary
+    # line); empty when a step failed.
+    outputs:
+      result: ${{ steps.verify.outputs.rehearsal || steps.rehearse.outputs.rehearsal }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Check out the verified generation through the workflow path
+        id: checkout
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts checkout --mode workflow --site rehearsal
+      - name: Stage it as a workflow-source producer would
+        id: rehearse
+        env:
+          GENERATION: ${{ steps.checkout.outputs.generation }}
+        run: |
+          node scripts/pages-site.mts stage --mode workflow --component catalog --site rehearsal --rehearse \
+            --generation "$GENERATION" --out "$RUNNER_TEMP/rehearsal-stage" --staged "$RUNNER_TEMP/rehearsal-stage.json"
+      - id: rehearsal-upload
+        if: steps.rehearse.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.rehearse.outputs.artifact }}
+          path: ${{ runner.temp }}/rehearsal-stage
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify the rehearsal round trip
+        id: verify
+        if: steps.rehearse.outputs.upload == 'true'
+        env:
+          NAME: ${{ steps.rehearse.outputs.artifact }}
+          ID: ${{ steps.rehearsal-upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.rehearsal-upload.outputs.artifact-digest }}
+        run: |
+          node scripts/pages-site.mts rehearse-verify --mode workflow --staged "$RUNNER_TEMP/rehearsal-stage.json" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+
+  refresh:
+    needs: [mode, deploy, dry-run]
+    if: >-
+      always() && inputs.called != true && needs.mode.result == 'success' &&
+      inputs.operation != 'genesis' &&
+      (needs.deploy.result == 'success' || needs.dry-run.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Its own group: a pending maintenance run never replaces a pending deploy.
+    concurrency:
+      group: pages-maintenance
+      cancel-in-progress: false
+    permissions:
+      contents: write # pages-state refresh records and pages-pin-* prereleases only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ needs.mode.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Find component artifacts older than 60 days
+        id: plan
+        run: node scripts/pages-site.mts refresh-plan --mode "$MODE" --out "$RUNNER_TEMP/refresh"
+      - id: upload
+        if: steps.plan.outputs.refresh != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/refresh
+          retention-days: 90
+          if-no-files-found: error
+      - name: Record the refresh
+        if: steps.plan.outputs.refresh != ''
+        env:
+          COMPONENTS: ${{ steps.plan.outputs.refresh }}
+          NAME: ${{ steps.plan.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts refresh --mode "$MODE" --component "$COMPONENTS" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"
+      - name: Keep the chosen and weekly rolling generation pins
+        if: needs.mode.outputs.mode == 'workflow'
+        run: node scripts/pages-site.mts pin-sync --mode "$MODE"
+
+  genesis:
+    needs: mode
+    if: >-
+      needs.mode.outputs.mode == 'legacy' && github.event_name == 'workflow_dispatch' && inputs.operation == 'genesis' &&
+      github.actor_id == '43177418' && github.triggering_actor == 'boburning'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # creates pages-state only
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Stage every component of gh-pages
+        id: stage
+        run: node scripts/pages-site.mts genesis --mode legacy --site site --out "$RUNNER_TEMP/genesis"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.artifact }}
+          path: ${{ runner.temp }}/genesis
+          retention-days: 90
+          if-no-files-found: error
+      - name: Push the genesis pointer
+        env:
+          NAME: ${{ steps.stage.outputs.artifact }}
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/pages-site.mts genesis --mode legacy --site site --out "$RUNNER_TEMP/genesis" \
+            --artifact-id "$ID" --artifact-name "$NAME" --artifact-digest "$DIGEST"

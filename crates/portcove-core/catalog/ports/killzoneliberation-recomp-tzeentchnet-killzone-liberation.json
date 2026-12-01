@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "killzone-liberation",
       "evidence_urls": ["https://github.com/Tzeentchnet/KillzoneLiberation-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "killzone-liberation-playstation-portable-ucus98646-v1-20",
+          "title": "Killzone: Liberation (PlayStation Portable USA, UCUS98646, version 1.20)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Tzeentchnet/KillzoneLiberation-Recomp/blob/ce33e4dbb18d671b9f8056235d4fd5b8b78a868d/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

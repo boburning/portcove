@@ -57,9 +57,21 @@
       "id": "virtua-fighter",
       "evidence_urls": [
         "https://github.com/mr-finster/vf1-recomp",
-        "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md"
+        "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md",
+        "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6",
+        "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L34-L43"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "virtua-fighter-arcade-model-1",
+          "title": "Virtua Fighter (Arcade, Model 1, MAME vf set)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L5-L6",
+            "https://github.com/mr-finster/vf1-recomp/blob/9586e1433366f8af6aa80659dc1f9f45291a086d/README.md#L34-L43"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

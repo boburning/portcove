@@ -783,6 +783,9 @@ function observerRuns() {
   const runs: FixtureRun[] = [];
   const artifacts = new Map<number, Record<string, unknown>[]>();
   const archives = new Map<number, Buffer>();
+  const jobInventories = new Map<number, Record<string, unknown>>();
+  const unavailableReads = new Set<string>();
+  const afterRunWindow = new Map<string | null, () => void>();
   const downloads: string[] = [];
   let configBytes: Buffer = observerConfig;
   const run = (
@@ -858,20 +861,42 @@ function observerRuns() {
   };
   const transport: UpstreamTransport = {
     read: (endpoint) => {
+      if (unavailableReads.has(endpoint)) return Promise.reject(new Error("read unavailable"));
       const workflow = /^actions\/workflows\/configured-upstream-observer\.yml\/runs\?(.+)$/u.exec(
         endpoint,
       );
       if (workflow) {
         const query = new URLSearchParams(workflow[1]);
         assert.equal(query.get("branch"), "main");
-        assert.equal(query.get("status"), "completed");
-        // The provider filters by trigger; a foreign row is the provider's own error.
-        return Promise.resolve({
-          workflow_runs: runs
-            .filter((row) => row.event === query.get("event") || row.event === "workflow_dispatch")
-            .toSorted((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
-            .slice(0, Number(query.get("per_page"))),
-        });
+        const status = query.get("status");
+        assert.ok(
+          status === null ||
+            status === "completed" ||
+            status === "in_progress" ||
+            status === "queued",
+        );
+        // The provider filters by trigger and status. Keep the foreign-trigger fixture.
+        const workflow_runs = runs
+          .filter(
+            (row) =>
+              (status === null || row.status === status) &&
+              (row.event === query.get("event") || row.event === "workflow_dispatch"),
+          )
+          .toSorted((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+          .slice(0, Number(query.get("per_page")))
+          .map((row) => ({ ...row }));
+        if (query.get("event") === "push") afterRunWindow.get(status)?.();
+        return Promise.resolve({ workflow_runs });
+      }
+      const listedJobs = /^actions\/runs\/(\d+)\/attempts\/(\d+)\/jobs\?per_page=32$/u.exec(
+        endpoint,
+      );
+      if (listedJobs) {
+        const row = runs.find((row) => row.id === Number(listedJobs[1]));
+        assert.equal(row?.run_attempt, Number(listedJobs[2]));
+        return Promise.resolve(
+          jobInventories.get(Number(listedJobs[1])) ?? { jobs: [], total_count: 0 },
+        );
       }
       const listed = /^actions\/runs\/(\d+)\/artifacts\?per_page=100&page=1$/u.exec(endpoint);
       if (listed) {
@@ -902,6 +927,11 @@ function observerRuns() {
     run,
     retain,
     downloads,
+    unavailableReads,
+    afterRunWindow,
+    setJobs(run: FixtureRun, jobs: Record<string, unknown>[], totalCount = jobs.length) {
+      jobInventories.set(run.id, { jobs, total_count: totalCount });
+    },
     setConfig(bytes: Buffer) {
       configBytes = bytes;
     },
@@ -933,6 +963,152 @@ void test("the newest qualifying schedule or push run is selected and bound", as
   assert.deepEqual(input.checkpoint, newCatalogObserverCheckpoint());
   assert.deepEqual(input.catalog, { ...observerCatalog, listings: observerListings.listings });
   assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+});
+
+function finishedObserverJob(run: FixtureRun) {
+  return {
+    name: "observe",
+    id: 2000,
+    run_id: run.id,
+    run_attempt: run.run_attempt,
+    head_sha: run.head_sha,
+    status: "completed",
+    conclusion: "success",
+    completed_at: new Date().toISOString(),
+  };
+}
+
+void test("a completed observe job can deliver during independent drift or reporting jobs", async () => {
+  for (const status of ["in_progress", "queued"]) {
+    const fixture = observerRuns();
+    fixture.retain(fixture.run(300, "schedule", 60));
+    const active = fixture.run(301, "push", 15, { status, conclusion: null });
+    const observer = finishedObserverJob(active);
+    fixture.setJobs(active, [
+      observer,
+      {
+        ...observer,
+        name: status === "queued" ? "report-package-drift" : "inspect-package-drift",
+        id: 2001,
+        status,
+        conclusion: null,
+        completed_at: null,
+      },
+    ]);
+    const { id } = fixture.retain(active);
+    assert.match((await fixture.read()).revision, /^upstream-observer-run:301-1@/u, status);
+    assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+  }
+});
+
+void test("a producer stays discoverable as a downstream job moves from queued to running", async () => {
+  const fixture = observerRuns();
+  fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "queued", conclusion: null });
+  const { id } = fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  const startReporting = () => {
+    active.status = "in_progress";
+  };
+  // A per-status lookup misses the run if it observes the running window
+  // before the transition and the queued window afterward.
+  fixture.afterRunWindow.set("in_progress", startReporting);
+  fixture.afterRunWindow.set(null, startReporting);
+  assert.match((await fixture.read()).revision, /^upstream-observer-run:301-1@/u);
+  assert.equal(active.status, "in_progress");
+  assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+});
+
+void test("active work without exact successful observer proof retains the prior checkpoint", async () => {
+  for (const [label, rejected] of [
+    ["already uploaded but still observing", { status: "in_progress", completed_at: null }],
+    ["cancelled observe job", { conclusion: "cancelled" }],
+    ["failed observe job", { conclusion: "failure" }],
+    ["unrelated successful job", { name: "inspect-package-drift" }],
+    ["foreign source", { head_sha: "a".repeat(40) }],
+    ["foreign attempt", { run_attempt: 2 }],
+    ["foreign run", { run_id: 600 }],
+    ["missing completion clock", { completed_at: null }],
+  ] as const) {
+    const fixture = observerRuns();
+    const { id } = fixture.retain(fixture.run(300, "schedule", 60));
+    const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+    fixture.retain(active);
+    fixture.setJobs(active, [{ ...finishedObserverJob(active), ...rejected }]);
+    assert.match((await fixture.read()).revision, /^upstream-observer-run:300-1@/u, label);
+    assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+  }
+});
+
+void test("an incomplete or ambiguous job inventory cannot attest an active producer", async () => {
+  for (const problem of ["empty", "truncated", "duplicate-name", "duplicate-id"] as const) {
+    const fixture = observerRuns();
+    const { id } = fixture.retain(fixture.run(300, "schedule", 60));
+    const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+    fixture.retain(active);
+    const job = finishedObserverJob(active);
+    switch (problem) {
+      case "empty":
+        fixture.setJobs(active, []);
+        break;
+      case "truncated":
+        fixture.setJobs(active, [job], 33);
+        break;
+      case "duplicate-name":
+        fixture.setJobs(active, [job, { ...job, id: 2001 }]);
+        break;
+      case "duplicate-id":
+        fixture.setJobs(active, [job, { ...job, name: "inspect-package-drift" }]);
+        break;
+    }
+    assert.match((await fixture.read()).revision, /^upstream-observer-run:300-1@/u, problem);
+    assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+  }
+});
+
+void test("a temporary active lookup outage leaves the completed producer available", async () => {
+  const fixture = observerRuns();
+  const { id } = fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "queued", conclusion: null });
+  fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  fixture.unavailableReads.add(
+    "actions/workflows/configured-upstream-observer.yml/runs?event=schedule&branch=main&per_page=32",
+  );
+  fixture.unavailableReads.add("actions/runs/301/attempts/1/jobs?per_page=32");
+  assert.match((await fixture.read()).revision, /^upstream-observer-run:300-1@/u);
+  assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+});
+
+void test("an active producer whose source is unavailable leaves a verified completed checkpoint", async () => {
+  const fixture = observerRuns();
+  const { id } = fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+  fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  const input = await fixture.read((revision, file) => {
+    if (revision === active.head_sha) throw new Error("commit is not present in the checkout");
+    return fixture.committed(revision, file);
+  });
+  assert.match(input.revision, /^upstream-observer-run:300-1@/u);
+  assert.deepEqual(fixture.downloads, [`repos/boburning/portcove/actions/artifacts/${id}/zip`]);
+});
+
+void test("a mismatched active producer configuration still fails", async () => {
+  const fixture = observerRuns();
+  fixture.retain(fixture.run(300, "schedule", 60));
+  const active = fixture.run(301, "push", 15, { status: "in_progress", conclusion: null });
+  fixture.retain(active);
+  fixture.setJobs(active, [finishedObserverJob(active)]);
+  await assert.rejects(
+    fixture.read((revision, file) =>
+      revision === active.head_sha && file === "release/upstream-observer.json"
+        ? Buffer.from("{}")
+        : fixture.committed(revision, file),
+    ),
+    { message: "The observer snapshot configuration differs from its producer source" },
+  );
+  assert.deepEqual(fixture.downloads, []);
 });
 
 void test("committed source read failures are distinct from malformed producer JSON", async () => {
@@ -1069,10 +1245,7 @@ void test("no retained snapshot is a failed run that observes nothing", async ()
   const fixture = observerRuns();
   fixture.run(401, "schedule", 10);
   fixture.retain(fixture.run(402, "push", 20), { artifact: { expired: true } });
-  await assert.rejects(
-    fixture.read(),
-    /None of the 2 newest completed schedule or push main observer runs/u,
-  );
+  await assert.rejects(fixture.read(), /None of the 2 latest schedule or push main observer runs/u);
   const failed = await upstreamObservation(() => fixture.read());
   assert.equal(failed.failed, true);
   assert.equal(failed.revision, "upstream-observer:unavailable");

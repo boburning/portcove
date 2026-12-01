@@ -1,11 +1,42 @@
 import { launcherModGameScopes, verifyLauncherModGameScope } from "./launcher-mod-game-scope.mts";
 import {
+  dueRepositoryPopularitySubjects,
+  recordRepositoryPopularityAttempt,
+  repositoryPopularityAccounting,
+  repositoryPopularityBatchSize,
+  repositoryPopularityMaximum,
+  repositoryPopularitySubjects,
+  validateRepositoryPopularityProgress,
+} from "./repository-popularity.mts";
+import type {
+  RepositoryPopularityReport,
+  RepositoryPopularityBatchSubject,
+  RepositoryPopularityProgress,
+  RepositoryPopularityRead,
+  RepositoryPopularitySubject,
+} from "./repository-popularity.mts";
+import {
   reciprocalModSubjects,
   recordReciprocalModAttempt,
   validateReciprocalModProgress,
   type ReciprocalModProgress,
   type ReciprocalModSubject,
 } from "./reciprocal-mod-progress.mts";
+import {
+  observeQuiverModSources,
+  quiverModSourcesDue,
+  quiverReader,
+  validateQuiverModSourcesProgress,
+  type QuiverModSourcesProgress,
+} from "./quiver-mod-sources.mts";
+import {
+  comparableTitle,
+  gameBananaReader,
+  gameBananaSectionsDue,
+  observeGameBananaSections,
+  validateGameBananaSectionsProgress,
+  type GameBananaSectionsProgress,
+} from "./gamebanana-port-sections.mts";
 import {
   readmeModSubjects,
   readmeProjects,
@@ -26,15 +57,23 @@ import {
   type ReadmeProjectProgress,
 } from "./readme-project-sources.mts";
 import {
+  gitlabReadmeProjects,
+  type observeGitlabReadmeProject,
+} from "./gitlab-readme-mod-sources.mts";
+import {
   projectListingObservation,
   projectGitLabListingObservation,
   listingProviderIdentity,
-  listingObservationReleaseIds,
+  listingAssetReleaseIds,
   listingProjectionHash,
+  listingTagNamespace,
   listingDeclarationHash,
 } from "./listing-upstream-observation.mts";
+import { releaseObservationListingFields } from "./listing-observation-declaration.mts";
 import {
+  accountProviderQuota,
   observeProviderSource,
+  providerReserveBlocked,
   validateProviderProgress,
 } from "./provider-release-observation.mts";
 import type { ProviderCapacity, ProviderProgress } from "./provider-release-observation.mts";
@@ -131,6 +170,24 @@ function listingOnly(source: ObservableSource) {
   return source.ports.every((port) => port.kind === "listing");
 }
 
+// The audited v3 projection exports its existing namespace predicate unchanged.
+// Its unnamespaced listing-only projection and asset window are identical to v2.
+// Keep shipped v3 bindings elsewhere. Any subsequent implementation or platform
+// inventory change uses its own fingerprint and must earn new completion.
+const auditedListingProjection = "1cefcac661a604b325b6d79b42403ae56e5fe20b8fe8408329d06b5c03aeec3d";
+const shippedListingProjectionV2 =
+  "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+const shippedListingProjectionV3 =
+  "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+
+function listingProjectionBinding(source: ObservableSource) {
+  if (listingProjectionHash !== auditedListingProjection) return listingProjectionHash;
+  return listingOnly(source) &&
+    source.ports.every((port) => port.listing && !listingTagNamespace(port.listing))
+    ? shippedListingProjectionV2
+    : shippedListingProjectionV3;
+}
+
 export interface CatalogObservationScopePolicy {
   policyIdentity: string;
   definitionHash: (portId: string) => string;
@@ -206,6 +263,13 @@ function retainedListingClocks(source: ObservableSource, progress: SourceProgres
   return source.ports.every(({ id }) => clocks.has(id)) ? clocks : null;
 }
 
+function retainedReleasePolicy(policy: Record<string, unknown>) {
+  const update = policy.listing_update;
+  return isRecord(update)
+    ? { ...policy, listing_update: releaseObservationListingFields(update) }
+    : policy;
+}
+
 interface SelectionProgress {
   binding: string;
   facts_sha256: string;
@@ -231,6 +295,8 @@ export interface SourceProgress {
   completed_at: string | null;
   freshness_observed_at: string | null;
   last_change_at: string | null;
+  /** Durable evidence of a completed change in comparable provider facts. */
+  last_material_facts_change_at?: string;
   change_intervals: number;
   mean_change_interval_ms: number | null;
   next_due_at: string | null;
@@ -278,6 +344,13 @@ export interface CatalogObserverCheckpoint {
   /** Keyed by GitHub repository ID; one README read serves every listing of that repository. */
   readme_mod_sources?: Record<string, ReadmeModProgress>;
   readme_project_sources?: Record<string, ReadmeProjectProgress>;
+  readme_gitlab_projects?: Record<string, ReadmeProjectProgress>;
+  /** Keyed by lowercase project `owner/name`; GitHub stars, separate from release facts. */
+  repository_popularity?: Record<string, RepositoryPopularityProgress>;
+  /** GameBanana's index and candidate section profiles; see gamebanana-port-sections.mts. */
+  gamebanana_sections?: GameBananaSectionsProgress;
+  /** Quiver Launcher's curated per-app mod sources; see quiver-mod-sources.mts. */
+  quiver_mod_sources?: QuiverModSourcesProgress;
   launcher_mod_sources?: Record<string, FirstPartyModProgress>;
   /** Historical provenance only; never a successful observation/freshness clock. */
   baseline?: {
@@ -418,12 +491,14 @@ export function catalogObservationSources(input: unknown) {
   }
   return {
     port_ids: [...seen],
-    sources: [...sources.values()].map((source) => ({
-      ...source,
-      ports: source.ports.toSorted((a, b) => a.id.localeCompare(b.id)),
-      scope_sha256: observationHash(
-        source.ports
-          .map((port) => ({
+    sources: [...sources.values()].map((source) => {
+      const projectionPolicy = listingProjectionBinding(source);
+      const ports = source.ports.toSorted((a, b) => a.id.localeCompare(b.id));
+      return {
+        ...source,
+        ports,
+        scope_sha256: observationHash(
+          ports.map((port) => ({
             id: port.id,
             definition_sha256: port.definition_sha256,
             ...(port.n64_authoring_scope_sha256
@@ -433,13 +508,13 @@ export function catalogObservationSources(input: unknown) {
               ? {
                   kind: port.kind ?? "managed-with-listing",
                   listing_sha256: listingDeclarationHash(port.listing),
-                  projection_policy: listingProjectionHash,
+                  projection_policy: projectionPolicy,
                 }
               : {}),
-          }))
-          .toSorted((a, b) => a.id.localeCompare(b.id)),
-      ),
-    })),
+          })),
+        ),
+      };
+    }),
     held,
   };
 }
@@ -469,8 +544,16 @@ export function validateCatalogObserverCheckpoint(
     validateReciprocalModProgress(value.reciprocal_mod_sources, now);
   if (value.readme_mod_sources !== undefined)
     validateReadmeModProgress(value.readme_mod_sources, now);
+  if (value.gamebanana_sections !== undefined)
+    validateGameBananaSectionsProgress(value.gamebanana_sections, now);
+  if (value.quiver_mod_sources !== undefined)
+    validateQuiverModSourcesProgress(value.quiver_mod_sources, now);
   if (value.readme_project_sources !== undefined)
     validateReadmeProjectProgress(value.readme_project_sources, now);
+  if (value.readme_gitlab_projects !== undefined)
+    validateReadmeProjectProgress(value.readme_gitlab_projects, now, "gitlab");
+  if (value.repository_popularity !== undefined)
+    validateRepositoryPopularityProgress(value.repository_popularity, now);
   if (value.baseline !== undefined) {
     const baseline = value.baseline;
     if (
@@ -567,6 +650,11 @@ export function validateCatalogObserverCheckpoint(
       [progress.completed_at, progress.freshness_observed_at, progress.last_change_at].some(
         (clock) => typeof clock === "string" && Date.parse(clock) > now,
       ) ||
+      (progress.last_material_facts_change_at !== undefined &&
+        (typeof progress.last_material_facts_change_at !== "string" ||
+          !Number.isFinite(Date.parse(progress.last_material_facts_change_at)) ||
+          Date.parse(progress.last_material_facts_change_at) > now ||
+          progress.last_complete_facts_sha256 === null)) ||
       !Array.isArray(progress.last_complete_policies) ||
       progress.last_complete_policies.some(
         (policy: unknown) =>
@@ -649,12 +737,16 @@ export function validateCatalogObserverCheckpoint(
 }
 
 type SourceResult = Awaited<ReturnType<typeof advanceObservation>>;
+type RepositoryPopularityBatchRead = { reads: Map<string, unknown> } | { unavailable: string };
+
 export interface CatalogObservationOptions extends Pick<
   ObserveOptions,
   "fetch" | "signal" | "sleep" | "token" | "githubScope"
 > {
   now?: () => number;
   deadline?: number;
+  /** Hosted opportunity horizon for due listing receipts. Batch limits still govern execution. */
+  listingFreshnessDeadline?: number;
   excludedSources?: ReadonlySet<string>;
   /** Hard cap on provider requests this operation may admit (#4779). */
   requestLimit?: number;
@@ -665,6 +757,10 @@ export interface CatalogObservationOptions extends Pick<
   scheduledPrioritySources?: ReadonlySet<string>;
   providerFetch?: typeof fetch;
   modProviderRegistryFetch?: typeof fetch;
+  /** GameBanana's public API. Its requests never count against GitHub's quota. */
+  gameBananaFetch?: typeof fetch;
+  /** Quiver Launcher's public catalog API. Never counts against GitHub's quota. */
+  quiverFetch?: typeof fetch;
   prepareLauncherModReads?: (
     repositories: readonly LauncherModRepository[],
     account: Required<Pick<ObserveOptions, "admitRequest" | "consumeResponseBytes">> & {
@@ -693,12 +789,37 @@ export interface CatalogObservationOptions extends Pick<
     >,
   ) => Promise<ReadmeModObservation>;
   readmeModRequestLimit?: number;
+  /** One conditional repository read; stars are never a release fact. */
+  observeRepositoryPopularity?: (
+    subject: RepositoryPopularitySubject,
+    etag: string | undefined,
+    /** Pinned identity; a moved repository is re-read only by this exact ID. */
+    pinnedId: number | null,
+    account: Required<
+      Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+    >,
+  ) => Promise<RepositoryPopularityRead>;
+  /**
+   * Optional verified GraphQL read of many projects in one admitted request.
+   * Returns REST-shaped bodies only for exactly verified projects; omitted
+   * projects stay due for `observeRepositoryPopularity`. An unavailable batch
+   * reports a bounded reason and leaves the rest of the lane to REST.
+   */
+  observeRepositoryPopularityBatch?: (
+    subjects: RepositoryPopularityBatchSubject[],
+    account: {
+      admitRequest: () => void;
+      consumeResponseBytes: (bytes: number | null) => void;
+    },
+  ) => Promise<RepositoryPopularityBatchRead>;
+  repositoryPopularityRequestLimit?: number;
   readmeProjectId?: (
     slug: string,
     account: Required<
       Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
     >,
   ) => Promise<number | undefined>;
+  observeGitlabReadmeProject?: typeof observeGitlabReadmeProject;
   launcherModRequestLimit?: number;
   projectProvider?: (portId: string, observation: Record<string, unknown>) => Promise<unknown>;
   exportProvider?: (
@@ -754,6 +875,7 @@ type ObservationTurn = {
   appointment: boolean;
   /** A healthy source serving a managed port. */
   managed: boolean;
+  listingOnly: boolean;
   freshnessObservedAt: string | null;
   attemptedSequence: number;
 };
@@ -761,7 +883,7 @@ type ObservationTurn = {
 /** Order already-due and retry-admitted sources before the existing request fences. */
 export function orderHostedObservationTurns<T extends ObservationTurn>(
   turns: T[],
-  freshness?: { now: number; deadline: number; freshnessMs: number },
+  freshness?: { now: number; deadline: number; listingDeadline?: number; freshnessMs: number },
 ): T[] {
   const byRole = turns.toSorted(
     (a, b) =>
@@ -780,19 +902,30 @@ export function orderHostedObservationTurns<T extends ObservationTurn>(
   const expiringManaged: T[] = [];
   const ordinaryManaged: T[] = [];
   const recovery: T[] = [];
+  const expiringListings: T[] = [];
   const remaining: T[] = [];
   for (const turn of byRole) {
+    const expires = expiry(turn);
     if (turn.appointment) {
       appointments.push(turn);
-    } else if (turn.managed && expiry(turn) <= freshness.deadline) {
+    } else if (turn.managed && expires <= freshness.deadline) {
       expiringManaged.push(turn);
     } else if (turn.managed) {
       ordinaryManaged.push(turn);
-    } else if (expiry(turn) <= freshness.now) {
+    } else if (expires <= freshness.now) {
       recovery.push(turn);
+    } else if (turn.listingOnly && expires <= (freshness.listingDeadline ?? freshness.deadline)) {
+      expiringListings.push(turn);
     } else {
       remaining.push(turn);
     }
+  }
+
+  // Alternate expiring listings with stale recovery inside the existing turn allotment.
+  const recoveryTurns: T[] = [];
+  for (let index = 0; index < Math.max(expiringListings.length, recovery.length); index++) {
+    if (index < expiringListings.length) recoveryTurns.push(expiringListings[index]!);
+    if (index < recovery.length) recoveryTurns.push(recovery[index]!);
   }
 
   // Give the first expiring managed source an early turn. The remaining urgent
@@ -801,10 +934,11 @@ export function orderHostedObservationTurns<T extends ObservationTurn>(
   const managed = expiringManaged.slice(1).concat(ordinaryManaged);
   let recovered = 0;
   for (let index = 0; index < managed.length; index++) {
-    if (index % 3 === 0 && recovered < recovery.length) ordered.push(recovery[recovered++]!);
+    if (index % 3 === 0 && recovered < recoveryTurns.length)
+      ordered.push(recoveryTurns[recovered++]!);
     ordered.push(managed[index]!);
   }
-  return ordered.concat(recovery.slice(recovered), remaining);
+  return ordered.concat(recoveryTurns.slice(recovered), remaining);
 }
 
 /** Finite shared runtime/quota, fair durable source turns, existing per-source continuation. */
@@ -840,6 +974,9 @@ export async function advanceCatalogObservations(
   }
   for (const progress of Object.values(state.sources)) {
     progress.retry_at = boundedRetainedRetryClock(now(), progress.retry_at);
+    // Older checkpoints duplicated canonical artwork and prose in every listing
+    // projection. Keep the release scope and observations, including their clocks.
+    progress.last_complete_policies = progress.last_complete_policies.map(retainedReleasePolicy);
     if (
       progress.coverage?.retry_at &&
       boundedRetainedRetryClock(now(), progress.coverage.retry_at) === null
@@ -881,6 +1018,14 @@ export async function advanceCatalogObservations(
   let responseBytes = 0;
   let operationBytes = 0;
   let unknownSizeResponses = 0;
+  // An authorized GitHub REST 304 does not consume the primary rate limit, so
+  // it consumes no share of the hosted ceiling either. Admission still counts
+  // every transport attempt. Only a token-bearing collector earns the credit
+  // (anonymous 304s are charged), and only GitHub's own `core` resource header
+  // proves the response belongs to the shared allowance the ceiling protects.
+  const authorizedProvider = typeof options.token === "string" && options.token.length > 0;
+  let unchargedConditional = 0;
+  const chargedRequests = () => requests - unchargedConditional;
   let notifyException = false;
   // Only exceptions that can affect what players install, or the configured and
   // scheduled acceptance scopes that feed definition delivery, fail the job. A
@@ -930,6 +1075,12 @@ export async function advanceCatalogObservations(
   };
   const observeResponse = (response: Response) => {
     sampleRequestLatency();
+    if (
+      authorizedProvider &&
+      response.status === 304 &&
+      response.headers.get("x-ratelimit-resource") === "core"
+    )
+      unchargedConditional++;
     const integer = (name: string) => {
       const raw = response.headers.get(name);
       return raw !== null && /^\d+$/u.test(raw) && Number.isSafeInteger(Number(raw))
@@ -988,12 +1139,15 @@ export async function advanceCatalogObservations(
         if (
           offlinePolicyOnly &&
           ((source.provider ?? "github") !== "github" ||
-            listingOnly(source) ||
             source.ports.some((port) => port.original_source_family) ||
             !progress?.repository_id ||
             progress.completed_scope_sha256 === null ||
             progress.completed_scope_sha256 === scopeBinding(source) ||
-            progress.exception_key !== null ||
+            (progress.exception_key !== null &&
+              !(
+                listingOnly(source) &&
+                ["budget", "cancelled"].includes(progress.exception_rule ?? "")
+              )) ||
             freshnessExpired(progress))
         )
           return false;
@@ -1007,11 +1161,17 @@ export async function advanceCatalogObservations(
         key: source.key,
         appointment: earlyTurn(source),
         managed: servesManagedPort(source),
+        listingOnly: listingOnly(source),
         freshnessObservedAt: state.sources[source.key]?.freshness_observed_at ?? null,
         attemptedSequence: state.sources[source.key]?.attempted_sequence ?? -1,
       })),
     options.rotateStaleSources === true
-      ? { now: now(), deadline, freshnessMs: template.stale_after_hours * 3600000 }
+      ? {
+          now: now(),
+          deadline,
+          listingDeadline: options.listingFreshnessDeadline ?? deadline,
+          freshnessMs: template.stale_after_hours * 3600000,
+        }
       : undefined,
   ).map(({ source }) => source);
   const earlyTurns = new Set(pending.filter(earlyTurn).map((source) => source.key));
@@ -1029,7 +1189,7 @@ export async function advanceCatalogObservations(
             remaining === null
               ? template.budget.requests - requests
               : remaining - Math.max(1, Math.ceil((providerLimit ?? remaining) * 0.05)),
-            requestCeiling - requests,
+            requestCeiling - chargedRequests(),
             Math.floor((deadline - now()) / forecastRequestMs()),
           ),
         );
@@ -1258,7 +1418,7 @@ export async function advanceCatalogObservations(
     options.modProviderRegistryFetch &&
     !options.signal?.aborted &&
     deadline - now() >= 1000 &&
-    Math.min(template.budget.requests, requestCeiling) - requests > 1 &&
+    Math.min(template.budget.requests - requests, requestCeiling - chargedRequests()) > 1 &&
     modProviderRegistryDue(state.mod_provider_registry, now())
   ) {
     const retainedRegistry = state.mod_provider_registry;
@@ -1310,6 +1470,111 @@ export async function advanceCatalogObservations(
         details: "A registry retry deadline would exceed the checkpoint envelope.",
       });
     }
+  }
+  let gameBananaSummary:
+    | {
+        requests: number;
+        indexed: number | null;
+        sections: number | null;
+        exception: string | null;
+      }
+    | undefined;
+  // A weekly read of GameBanana's index and candidate profiles. It has its own
+  // provider and retry clock, so a GameBanana outage stops nothing else.
+  if (
+    options.gameBananaFetch &&
+    !offlinePolicyOnly &&
+    !options.signal?.aborted &&
+    // The complete read takes about a minute; never start one that cannot finish.
+    deadline - now() >= 120_000 &&
+    gameBananaSectionsDue(state.gamebanana_sections, now())
+  ) {
+    const listingNames = new Set<string>();
+    const originalTitles = new Set<string>();
+    for (const source of sources)
+      for (const port of source.ports)
+        if (port.listing) {
+          listingNames.add(comparableTitle(port.listing.name));
+          const original = comparableTitle(port.listing.original_game_title);
+          if (original) originalTitles.add(original);
+        }
+    // Its own 90 s cap keeps a slow provider from consuming the batch that
+    // carries scheduled release work.
+    const laneDeadline = Math.min(deadline - 5000, now() + 90_000);
+    const result = await observeGameBananaSections(state.gamebanana_sections, {
+      now,
+      deadline: laneDeadline,
+      cadenceMs: 7 * 24 * 3600_000,
+      staleAfterMs: 28 * 24 * 3600_000,
+      listingNames,
+      originalTitles,
+      read: gameBananaReader(options.gameBananaFetch, () => laneDeadline - now(), options.signal),
+    });
+    gameBananaSummary = {
+      requests: result.requests,
+      indexed: result.progress.last_complete?.indexed ?? null,
+      sections: result.progress.last_complete?.sections.length ?? null,
+      exception: result.progress.exception,
+    };
+    if (
+      !options.signal?.aborted &&
+      Buffer.byteLength(JSON.stringify({ ...state, gamebanana_sections: result.progress })) <=
+        catalogCheckpointByteLimit
+    ) {
+      state.gamebanana_sections = result.progress;
+      await commitCheckpoint();
+    } else if (!options.signal?.aborted)
+      failures.push({
+        source: "gamebanana-sections",
+        repository: "gamebanana.com",
+        rule: "checkpoint-size",
+        details: "GameBanana section evidence does not fit the checkpoint. Prior evidence remains.",
+      });
+  }
+  let quiverSummary:
+    | {
+        requests: number;
+        catalog_apps: number | null;
+        curated: number | null;
+        exception: string | null;
+      }
+    | undefined;
+  // Weekly, on Quiver's own clock and a 60 s cap; an outage stops nothing else.
+  if (
+    options.quiverFetch &&
+    !offlinePolicyOnly &&
+    !options.signal?.aborted &&
+    deadline - now() >= 90_000 &&
+    quiverModSourcesDue(state.quiver_mod_sources, now())
+  ) {
+    const laneDeadline = Math.min(deadline - 5000, now() + 60_000);
+    const result = await observeQuiverModSources(state.quiver_mod_sources, {
+      now,
+      deadline: laneDeadline,
+      cadenceMs: 7 * 24 * 3600_000,
+      staleAfterMs: 28 * 24 * 3600_000,
+      read: quiverReader(options.quiverFetch, () => laneDeadline - now(), options.signal),
+    });
+    quiverSummary = {
+      requests: result.requests,
+      catalog_apps: result.progress.last_complete?.catalog_apps ?? null,
+      curated: result.progress.last_complete?.apps.length ?? null,
+      exception: result.progress.exception,
+    };
+    if (
+      !options.signal?.aborted &&
+      Buffer.byteLength(JSON.stringify({ ...state, quiver_mod_sources: result.progress })) <=
+        catalogCheckpointByteLimit
+    ) {
+      state.quiver_mod_sources = result.progress;
+      await commitCheckpoint();
+    } else if (!options.signal?.aborted)
+      failures.push({
+        source: "quiver-mod-sources",
+        repository: "quiverlauncher.com",
+        rule: "checkpoint-size",
+        details: "Quiver mod source evidence does not fit the checkpoint. Prior evidence remains.",
+      });
   }
   let reciprocalModSummary:
     | {
@@ -1429,8 +1694,10 @@ export async function advanceCatalogObservations(
       }
     | undefined;
   const stagedReadmeProjects = new Map<string, ReadmeProjectProgress>();
+  const stagedGitlabReadmeProjects = new Map<string, ReadmeProjectProgress>();
   let readmeProjectRequests = 0;
   let currentReadmeProjects = new Set<string>();
+  let currentGitlabReadmeProjects = new Set<string>();
   let readmeProjectsDue = 0;
   let readmeProjectsEnrolled = 0;
   let readmeProjectPorts = 0;
@@ -1470,6 +1737,128 @@ export async function advanceCatalogObservations(
     // keeps both the ordinary and the separate-project cohorts moving.
     const projectLimit = Math.min(8, options.readmeModRequestLimit ?? 0);
     const account = { admitRequest, observeResponse, consumeResponseBytes };
+    if (options.observeGitlabReadmeProject) {
+      const quota = ((state.provider_capacities ??= {})["https://gitlab.com"] ??= {
+        remaining: null,
+        limit: null,
+        reset_at: null,
+        retry_at: null,
+      });
+      // GitLab uses the run's shared time, request and byte limits. Its
+      // responses must not consume or overwrite the GitHub-specific reserve.
+      const gitlabCapacity = () =>
+        providerReserveBlocked(quota, now())
+          ? 0
+          : Math.max(
+              0,
+              Math.min(
+                template.budget.requests - requests,
+                requestCeiling - chargedRequests(),
+                Math.floor((deadline - now()) / forecastRequestMs()),
+              ),
+            );
+      const gitlabAccount = {
+        admitRequest: () => {
+          if (options.signal?.aborted)
+            throw new ObservationFailure("cancelled", "GitLab README observation cancelled");
+          if (gitlabCapacity() < 1)
+            throw new ObservationFailure("budget", "GitLab README request could not start");
+          requestStartedAt = now();
+          requests++;
+          if (quota.remaining !== null) quota.remaining--;
+        },
+        observeResponse: (response: Response) => {
+          sampleRequestLatency();
+          const at = now();
+          accountProviderQuota(quota, response.headers, at);
+          if (response.status === 429 && quota.retry_at === null)
+            quota.retry_at = new Date(at + template.cadence_hours * 3_600_000).toISOString();
+        },
+        consumeResponseBytes,
+      };
+      const gitlabProjects = gitlabReadmeProjects(
+        isRecord(catalog) && Array.isArray(catalog.listings) ? catalog.listings : [],
+      );
+      currentGitlabReadmeProjects = new Set(gitlabProjects.keys());
+      const gitlabPrior = state.readme_gitlab_projects ?? {};
+      const gitlabPins = readmeRepositoryPins(state.sources, "gitlab");
+      const due = [...gitlabProjects]
+        .filter(([slug, project]) => {
+          const entry = gitlabPrior[slug];
+          return (
+            !entry ||
+            Date.parse(entry.next_due_at) <= now() ||
+            (entry.progress &&
+              entry.repository_id !== null &&
+              entry.progress.binding !== readmeProjectSubject(project, entry.repository_id).binding)
+          );
+        })
+        .sort(
+          ([a], [b]) =>
+            (gitlabPrior[a]?.next_due_at ?? "").localeCompare(gitlabPrior[b]?.next_due_at ?? "") ||
+            a.localeCompare(b),
+        );
+      readmeProjectsEnrolled += gitlabProjects.size;
+      readmeProjectPorts += [...gitlabProjects.values()].reduce(
+        (n, row) => n + row.port_ids.length,
+        0,
+      );
+      readmeProjectsDue += due.length;
+      // Share the existing per-batch project allowance with GitHub.
+      const gitlabLimit = Math.min(4, projectLimit);
+      for (const [slug, project] of due) {
+        if (
+          options.signal?.aborted ||
+          gitlabCapacity() < 2 ||
+          deadline - now() < 1000 ||
+          requests - beforeProjects + 2 > gitlabLimit
+        )
+          break;
+        const prior = gitlabPrior[slug];
+        const releaseId = gitlabPins.get(slug);
+        const pin = prior?.repository_id ?? releaseId ?? undefined;
+        let id = pin;
+        let result: ReadmeModObservation = {
+          state: "held",
+          reason: "project-repository-id-conflict",
+        };
+        if (!readmeProjectPinConflicts(releaseId, prior?.repository_id)) {
+          try {
+            const observed = await options.observeGitlabReadmeProject(project, pin, gitlabAccount);
+            if (observed.deferred) {
+              if (observed.id !== undefined && prior?.repository_id == null)
+                stagedGitlabReadmeProjects.set(slug, {
+                  repository_id: observed.id,
+                  progress: null,
+                  reason: "project-readme-deferred",
+                  next_due_at: new Date(now()).toISOString(),
+                });
+              break;
+            }
+            id = observed.id ?? pin;
+            result = observed.result;
+          } catch (cause) {
+            if (!(cause instanceof ObservationFailure)) throw cause;
+            if (partialProgressRules.includes(cause.rule)) break;
+            result = { state: "unavailable", reason: cause.rule };
+          }
+        }
+        // Even a changed slug occupant cannot replace a pinned release identity.
+        const previous =
+          prior?.repository_id != null || pin === undefined
+            ? prior
+            : {
+                repository_id: pin,
+                progress: null,
+                next_due_at: new Date(now()).toISOString(),
+                reason: "project-readme-deferred",
+              };
+        stagedGitlabReadmeProjects.set(
+          slug,
+          recordReadmeProjectAttempt(project, previous, id, result, now(), template.cadence_hours),
+        );
+      }
+    }
     const lookupProject = options.readmeProjectId;
     if (lookupProject)
       for (const [slug, project] of dueProjects) {
@@ -1608,7 +1997,7 @@ export async function advanceCatalogObservations(
         (total, subject) => total + subject.port_ids.length,
         readmeProjectPorts,
       ),
-      attempted: stagedReadmeProjects.size,
+      attempted: stagedReadmeProjects.size + stagedGitlabReadmeProjects.size,
       observed: 0,
       with_sources: 0,
       ambiguous: 0,
@@ -1670,6 +2059,150 @@ export async function advanceCatalogObservations(
     readmeModSummary.requests = requests - requestsBefore + readmeProjectRequests;
     stagedReadme = { old, progress, attempts };
   }
+  // GitHub stars for each listing's own project repository. Its own allowance
+  // and checkpoint lane keep it from delaying release observation, and its
+  // results never enter release facts, projections or their digests.
+  let popularitySummary: RepositoryPopularityReport | undefined;
+  let stagedPopularity:
+    | {
+        old: Record<string, RepositoryPopularityProgress>;
+        progress: Record<string, RepositoryPopularityProgress>;
+        attempts: { key: string; previous: RepositoryPopularityProgress | undefined }[];
+        subjects: RepositoryPopularitySubject[];
+      }
+    | undefined;
+  if (options.observeRepositoryPopularity && !offlinePolicyOnly) {
+    const subjects = repositoryPopularitySubjects(
+      isRecord(catalog) && Array.isArray(catalog.listings) ? catalog.listings : [],
+    );
+    const old = state.repository_popularity ?? {};
+    const current = new Set(subjects.map(({ key }) => key));
+    // Removed projects leave the lane; current ones keep their history.
+    const progress: Record<string, RepositoryPopularityProgress> = Object.fromEntries(
+      Object.entries(old).filter(([key]) => current.has(key)),
+    );
+    const due = dueRepositoryPopularitySubjects(subjects, progress, now());
+    const attempts: { key: string; previous: RepositoryPopularityProgress | undefined }[] = [];
+    const before = requests;
+    const account = { admitRequest, observeResponse, consumeResponseBytes };
+    const allowance = Math.max(0, Math.floor(options.repositoryPopularityRequestLimit ?? 0));
+    let popularityCapacityBlocked = false;
+    // At the lane's tracked-project bound, existing entries keep renewing
+    // and new projects wait; the checkpoint never exceeds its validator.
+    const withinBound = (key: string) => {
+      if (progress[key] || Object.keys(progress).length < repositoryPopularityMaximum) return true;
+      popularityCapacityBlocked = true;
+      return false;
+    };
+    const admissible = due;
+    const batched = new Set<string>();
+    const graphql = { requests: 0, submitted_projects: 0, stopped: null as string | null };
+    if (options.observeRepositoryPopularityBatch) {
+      // Leave room for at least one REST read and its ID-bound follow-up.
+      for (
+        let offset = 0;
+        offset < admissible.length &&
+        !options.signal?.aborted &&
+        requests - before + 3 <= allowance &&
+        capacity() >= 1 &&
+        deadline - now() >= 1000;
+        offset += repositoryPopularityBatchSize
+      ) {
+        const chunk = admissible
+          .slice(offset, offset + repositoryPopularityBatchSize)
+          .filter((subject) => withinBound(subject.key));
+        if (chunk.length === 0) continue;
+        let batch: RepositoryPopularityBatchRead;
+        try {
+          batch = await options.observeRepositoryPopularityBatch(
+            chunk.map(({ key, slug }) => ({
+              key,
+              slug,
+              pinnedId: progress[key]?.repository_id ?? null,
+            })),
+            {
+              admitRequest: () => {
+                admitRequest("graphql");
+                graphql.requests++;
+                graphql.submitted_projects += chunk.length;
+              },
+              consumeResponseBytes,
+            },
+          );
+        } catch (cause) {
+          if (!(cause instanceof ObservationFailure)) throw cause;
+          if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+          graphql.stopped = cause.rule;
+          // The REST path below still runs within its own allowance.
+          break;
+        }
+        if ("unavailable" in batch) {
+          graphql.stopped = batch.unavailable;
+          break;
+        }
+        for (const subject of chunk) {
+          const body = batch.reads.get(subject.key);
+          if (body === undefined || !withinBound(subject.key)) continue;
+          const previous = progress[subject.key];
+          progress[subject.key] = recordRepositoryPopularityAttempt(
+            subject,
+            { status: "observed", etag: null, body },
+            previous,
+            now(),
+            template.cadence_hours,
+          );
+          attempts.push({ key: subject.key, previous });
+          batched.add(subject.key);
+        }
+      }
+    }
+    for (const subject of admissible) {
+      if (batched.has(subject.key)) continue;
+      if (
+        options.signal?.aborted ||
+        // A moved repository may need a second, ID-bound read.
+        requests - before + 2 > allowance ||
+        capacity() < 1 ||
+        deadline - now() < 1000
+      )
+        break;
+      if (!withinBound(subject.key)) continue;
+      const previous = progress[subject.key];
+      let read: RepositoryPopularityRead;
+      try {
+        read = await options.observeRepositoryPopularity(
+          subject,
+          previous?.etag ?? undefined,
+          previous?.repository_id ?? null,
+          account,
+        );
+      } catch (cause) {
+        if (!(cause instanceof ObservationFailure)) throw cause;
+        if (cause.retryAt) extendProviderDeferral(cause.retryAt);
+        // Rate limits and budgets stop the lane; completed attempts stay.
+        if (partialProgressRules.includes(cause.rule) || cause.rule === "rate-limit") break;
+        read = { status: "unavailable", reason: "provider-transport" };
+      }
+      progress[subject.key] = recordRepositoryPopularityAttempt(
+        subject,
+        read,
+        previous,
+        now(),
+        template.cadence_hours,
+      );
+      attempts.push({ key: subject.key, previous });
+    }
+    stagedPopularity = { old, progress, attempts, subjects };
+    popularitySummary = {
+      ...repositoryPopularityAccounting(subjects, progress, now()),
+      attempted: attempts.length,
+      requests: requests - before,
+      due: due.length - attempts.length,
+      capacity_blocked: popularityCapacityBlocked,
+      rest_requests: requests - before - graphql.requests,
+      graphql: { ...graphql, verified_projects: batched.size },
+    };
+  }
   const projectBound = async (
     port: ObservablePort,
     repositoryId: number,
@@ -1706,16 +2239,19 @@ export async function advanceCatalogObservations(
         "Observation cancelled before retaining Core projection",
       );
     const retained = retainedCoreProjection(policy);
-    return port.kind !== "listing" && port.listing
-      ? {
-          ...retained,
-          listing_update: projectListingObservation(
-            port.listing,
-            observation,
-            template.stale_after_hours,
-          ).listing_update,
-        }
-      : retained;
+    if (port.kind === "listing" || !port.listing) return retained;
+    const listingPolicy = projectListingObservation(
+      port.listing,
+      observation,
+      template.stale_after_hours,
+    );
+    return {
+      ...retained,
+      listing_update: listingPolicy.listing_update,
+      ...("publication_observation" in listingPolicy
+        ? { publication_observation: listingPolicy.publication_observation }
+        : {}),
+    };
   };
   for (const [index, source] of pending.entries()) {
     if (options.signal?.aborted || now() >= deadline) break;
@@ -1840,7 +2376,7 @@ export async function advanceCatalogObservations(
             maximumRequests: Math.min(
               64,
               template.budget.requests,
-              Math.max(0, requestCeiling - requests),
+              Math.max(0, requestCeiling - chargedRequests()),
             ),
             maximumBytes: template.budget.total_bytes,
             ...(options.signal ? { signal: options.signal } : {}),
@@ -1868,7 +2404,7 @@ export async function advanceCatalogObservations(
                 }
               : {}),
             admit: () => {
-              if (requests >= requestCeiling)
+              if (chargedRequests() >= requestCeiling)
                 throw new ObservationFailure("budget", "Shared provider request budget exhausted");
               requests++;
             },
@@ -1972,6 +2508,9 @@ export async function advanceCatalogObservations(
             progress.change_intervals++;
           }
           progress.last_change_at = new Date(now()).toISOString();
+          // GitLab collects the same project release and package inventory across listing edits.
+          if (source.provider === "gitlab" && progress.last_complete_facts_sha256 !== null)
+            progress.last_material_facts_change_at = progress.last_change_at;
         }
         progress.completed_at = retainedTiming
           ? retainedListingCompletion.completed_at
@@ -2000,7 +2539,9 @@ export async function advanceCatalogObservations(
         }
         progress.completed_scope_sha256 = binding;
         progress.last_complete_facts_sha256 = String(result.observations[0]!.facts_sha256);
-        progress.last_complete_policies = result.policies.map((p) => p as Record<string, unknown>);
+        progress.last_complete_policies = result.policies.map((policy) =>
+          retainedReleasePolicy(policy as Record<string, unknown>),
+        );
         progress.result_sha256 = observationHash({
           observations: result.observations.map((o) => o.facts_sha256),
           policies: result.policies,
@@ -2081,6 +2622,7 @@ export async function advanceCatalogObservations(
     // The source's last retained continuation position, so a failure outside
     // the observation itself still states where the next run resumes.
     let retainedCursor: string | null = null;
+    let failureStage = "binding repository identity";
     try {
       const configured = isConfigured(source);
       if (
@@ -2108,6 +2650,8 @@ export async function advanceCatalogObservations(
         progress.repository_id = identity;
         await commitCheckpoint();
       }
+      failureStage = "preparing the observation configuration";
+      const projectionPolicy = listingProjectionBinding(source);
       const config: ObserverConfig = configured
         ? configuredCandidateObserverConfig(template)
         : validateObserverConfig({
@@ -2129,7 +2673,7 @@ export async function advanceCatalogObservations(
                   ? {
                       kind: port.kind ?? "managed-with-listing",
                       listing_sha256: listingDeclarationHash(port.listing),
-                      projection_policy: listingProjectionHash,
+                      projection_policy: projectionPolicy,
                     }
                   : {}),
               })),
@@ -2137,12 +2681,15 @@ export async function advanceCatalogObservations(
           });
       const configHash = observationHash(config);
       const saveSourceCheckpoint = async (checkpoint: unknown) => {
+        const priorStage = failureStage;
+        failureStage = "saving the source checkpoint";
         await options.save(config, checkpoint);
-        if (progress.current_config && observationHash(progress.current_config) === configHash)
-          return;
-        if (progress.current_config) progress.retired_configs.push(progress.current_config);
-        progress.current_config = config;
-        await commitCheckpoint();
+        if (!progress.current_config || observationHash(progress.current_config) !== configHash) {
+          if (progress.current_config) progress.retired_configs.push(progress.current_config);
+          progress.current_config = config;
+          await commitCheckpoint();
+        }
+        failureStage = priorStage;
       };
       const policies: unknown[] = [];
       const scoped = (observation: ProviderObservation, portId: string) => ({
@@ -2268,7 +2815,7 @@ export async function advanceCatalogObservations(
           const port = source.ports[index]!;
           const policy = await projectBound(port, config.repository_id, scoped(headers, port.id));
           if (port.listing)
-            for (const id of listingObservationReleaseIds(headers)) candidates.add(id);
+            for (const id of listingAssetReleaseIds(headers, port.listing)) candidates.add(id);
           for (const projection of policy.projections as unknown[]) {
             if (isRecord(projection) && port.channels.includes(String(projection.channel)))
               for (const id of projectionAssetReleaseIds(projection)) candidates.add(id);
@@ -2286,12 +2833,71 @@ export async function advanceCatalogObservations(
         }
         return selection.release_ids;
       };
+      failureStage = "acquiring the source checkpoint lock";
+      let deferredPreviousProof = false;
       const result = await options.withSourceLock(config, async () => {
+        failureStage = "loading the source checkpoint";
         const retainedSource = decodeStoredObserverCheckpoint(
           await options.load(config),
           deadline,
           now,
         );
+        const currentEvidence =
+          isRecord(retainedSource) && isRecord(retainedSource.last_complete)
+            ? retainedSource.last_complete.observation
+            : null;
+        const canReplayCurrent =
+          !descriptive ||
+          !retainedListingCompletion ||
+          retainedSource == null ||
+          (isRecord(currentEvidence) &&
+            currentEvidence.facts_sha256 === retainedListingCompletion.facts_sha256 &&
+            currentEvidence.completed_at === retainedListingCompletion.completed_at &&
+            (currentEvidence.validation_started_at ?? currentEvidence.completed_at) ===
+              retainedListingCompletion.observed_at);
+        if (offlinePolicyOnly && !canReplayCurrent) return null;
+        const previousConfig = progress.last_complete_config;
+        const previousListingPolicy =
+          retainedSource == null &&
+          descriptive &&
+          freshOfflineCandidate &&
+          retainedListingCompletion &&
+          progress.exception_key === null &&
+          previousConfig?.format === 2 &&
+          config.format === 2 &&
+          progress.current_config &&
+          observationHash(progress.current_config) === observationHash(previousConfig) &&
+          previousConfig.policy_input_sha256 !== config.policy_input_sha256 &&
+          observationHash({
+            ...previousConfig,
+            policy_input_sha256: config.policy_input_sha256,
+          }) === configHash
+            ? {
+                config: previousConfig,
+                load: async () => {
+                  try {
+                    return decodeStoredObserverCheckpoint(
+                      await options.load(previousConfig),
+                      deadline,
+                      now,
+                    );
+                  } catch {
+                    // An unreadable optional proof must not replace the current source state.
+                    if (options.signal?.aborted)
+                      throw new ObservationFailure("cancelled", "Listing proof replay cancelled");
+                    if (now() >= deadline)
+                      throw new ObservationFailure(
+                        "budget",
+                        "Listing proof replay budget exhausted",
+                      );
+                    return null;
+                  }
+                },
+                factsSha256: retainedListingCompletion.facts_sha256,
+                observedAt: retainedListingCompletion.observed_at,
+                completedAt: retainedListingCompletion.completed_at,
+              }
+            : null;
         // The configured config also binds the scheduled artifact consumer.
         // Start a fresh provider attempt when its committed selection inputs move.
         const priorSource =
@@ -2322,6 +2928,7 @@ export async function advanceCatalogObservations(
         retainedCursor = continuationCursor(
           isRecord(priorSource) ? priorSource.continuation : null,
         );
+        failureStage = "collecting and projecting the source observation";
         const result = await advanceObservation(config, priorSource, {
           deadline,
           ...(options.fetch ? { fetch: options.fetch } : {}),
@@ -2331,7 +2938,8 @@ export async function advanceCatalogObservations(
           ...(options.sleep ? { sleep: options.sleep } : {}),
           now,
           catalogIds,
-          reprojectFreshFacts: offlinePolicyOnly ? "only" : reprojectFreshFacts,
+          reprojectFreshFacts: offlinePolicyOnly ? "only" : reprojectFreshFacts && canReplayCurrent,
+          ...(previousListingPolicy ? { previousListingPolicy } : {}),
           reuseValidatedPages: true,
           admitRequest: admitSourceRequest,
           observeResponse,
@@ -2349,7 +2957,16 @@ export async function advanceCatalogObservations(
             );
           },
         });
-        if (offlinePolicyOnly && result.report.transition === "deferred") return result;
+        deferredPreviousProof =
+          previousListingPolicy !== null &&
+          sourceRequests === 0 &&
+          (result.report.transition === "deferred" ||
+            ["budget", "cancelled"].includes(result.report.exception?.rule ?? ""));
+        if (deferredPreviousProof) return result;
+        if (offlinePolicyOnly && result.report.transition === "deferred") {
+          failureStage = "releasing the source checkpoint lock";
+          return result;
+        }
         const continuation = result.checkpoint.continuation;
         const readProgress =
           continuation &&
@@ -2361,6 +2978,7 @@ export async function advanceCatalogObservations(
         // Historical projections retain their own facts/definition identities.
         // A changed configuration may have no current observation at all.
         const fallback = progress.last_complete_policies;
+        failureStage = "collecting optional original and build evidence";
         const readOriginalRecognition = options.readOriginalRecognition;
         if (!result.report.exception && readOriginalRecognition) {
           const account = {
@@ -2588,10 +3206,18 @@ export async function advanceCatalogObservations(
             policy[evidenceKey] = { state: recognitionState, last_complete: complete };
           }
         }
+        failureStage = "exporting the source handoff";
         await options.export(source, config, result, result.report.exception ? fallback : policies);
+        failureStage = "releasing the source checkpoint lock";
         return result;
       });
-      if (offlinePolicyOnly && result.report.transition === "deferred") continue;
+      failureStage = "recording the source result";
+      if (
+        !result ||
+        deferredPreviousProof ||
+        (offlinePolicyOnly && result.report.transition === "deferred")
+      )
+        continue;
       if (result.report.exception) {
         if (
           result.report.exception.rule === "budget" &&
@@ -2648,6 +3274,7 @@ export async function advanceCatalogObservations(
           progress.last_complete_config?.format === config.format &&
           progress.last_complete_facts_sha256 !== result.report.observation?.facts_sha256;
         if (!sameScope && !retainedTiming) {
+          delete progress.last_material_facts_change_at;
           progress.last_change_at = new Date(now()).toISOString();
           progress.change_intervals = 0;
           progress.mean_change_interval_ms = null;
@@ -2666,6 +3293,9 @@ export async function advanceCatalogObservations(
                 progress.change_intervals;
           }
           progress.last_change_at = new Date(now()).toISOString();
+          if (progress.last_complete_facts_sha256 && result.report.observation?.facts_sha256)
+            progress.last_material_facts_change_at = progress.last_change_at;
+          else delete progress.last_material_facts_change_at;
         }
         progress.completed_at = result.report.last_complete_at;
         progress.next_due_at = retainedTiming
@@ -2700,7 +3330,7 @@ export async function advanceCatalogObservations(
         progress.policy_progress = null;
         progress.last_complete_policies = policies.map((policy) => {
           if (!isRecord(policy)) throw new Error("Missing complete Core projection");
-          return structuredClone(policy);
+          return retainedReleasePolicy(structuredClone(policy));
         });
         progress.result_sha256 = observationHash({
           facts_sha256: result.report.observation?.facts_sha256,
@@ -2737,7 +3367,7 @@ export async function advanceCatalogObservations(
         details:
           error instanceof ObservationFailure
             ? error.message
-            : "Source operation failed before an observation could be completed; inspect its exact scope and retained execution evidence.",
+            : `Unexpected source failure. Last recorded operation was ${failureStage}.`,
         coverage: progress.coverage,
       });
     }
@@ -2786,60 +3416,68 @@ export async function advanceCatalogObservations(
         readmeModSummary[result.state]++;
       }
     }
-    const priorProjects = state.readme_project_sources ?? {};
-    const projectProgress = Object.fromEntries(
-      Object.entries(priorProjects).filter(
-        ([slug, row]) => row.repository_id !== null || currentReadmeProjects.has(slug),
-      ),
-    );
-    let projectsChanged = Object.keys(projectProgress).length !== Object.keys(priorProjects).length;
-    let projectRows = Object.keys(projectProgress).length;
-    let projectBytes = stagedReadmeProjects.size
-      ? Buffer.byteLength(JSON.stringify({ ...state, readme_project_sources: projectProgress }))
-      : 0;
-    for (const [slug, next] of stagedReadmeProjects) {
-      const prior = priorProjects[slug];
-      const change =
-        Buffer.byteLength(JSON.stringify(next)) +
-        (prior
-          ? -Buffer.byteLength(JSON.stringify(prior))
-          : Buffer.byteLength(JSON.stringify(slug)) + (projectRows ? 2 : 1));
-      if (
-        projectBytes + change > catalogCheckpointByteLimit ||
-        (!prior && projectRows >= maxReadmeProjectRows)
-      ) {
-        readmeModSummary.capacity_blocked = true;
-        break;
+    const projectLanes = [
+      ["readme_project_sources", "github", currentReadmeProjects, stagedReadmeProjects],
+      ["readme_gitlab_projects", "gitlab", currentGitlabReadmeProjects, stagedGitlabReadmeProjects],
+    ] as const;
+    for (const [field, provider, currentProjects, stagedProjects] of projectLanes) {
+      if (provider === "gitlab" && !options.observeGitlabReadmeProject) continue;
+      const priorProjects = state[field] ?? {};
+      const projectProgress = Object.fromEntries(
+        Object.entries(priorProjects).filter(
+          ([slug, row]) => row.repository_id !== null || currentProjects.has(slug),
+        ),
+      );
+      let projectsChanged =
+        Object.keys(projectProgress).length !== Object.keys(priorProjects).length;
+      let projectRows = Object.keys(projectProgress).length;
+      let projectBytes = stagedProjects.size
+        ? Buffer.byteLength(JSON.stringify({ ...state, [field]: projectProgress }))
+        : 0;
+      for (const [slug, next] of stagedProjects) {
+        const prior = priorProjects[slug];
+        const change =
+          Buffer.byteLength(JSON.stringify(next)) +
+          (prior
+            ? -Buffer.byteLength(JSON.stringify(prior))
+            : Buffer.byteLength(JSON.stringify(slug)) + (projectRows ? 2 : 1));
+        if (
+          projectBytes + change > catalogCheckpointByteLimit ||
+          (!prior && projectRows >= maxReadmeProjectRows)
+        ) {
+          readmeModSummary.capacity_blocked = true;
+          break;
+        }
+        projectProgress[slug] = next;
+        projectBytes += change;
+        if (!prior) projectRows++;
+        projectsChanged = true;
+        if (!next.progress && next.repository_id !== null) {
+          readmeModSummary.identity_bound++;
+          continue;
+        }
+        readmeModSummary.deferred--;
+        const proof = next.progress?.last_success?.proof;
+        if (next.reason === null && proof) {
+          readmeModSummary.observed++;
+          if (proof.destinations.length) readmeModSummary.with_sources++;
+          if (proof.ambiguities?.length) readmeModSummary.ambiguous++;
+          else if (!proof.destinations.length) readmeModSummary.absent++;
+        } else if (
+          next.progress?.outcome === "held" ||
+          next.reason === "repository-binding-unresolved" ||
+          next.reason === "project-repository-id-conflict"
+        ) {
+          readmeModSummary.held++;
+        } else {
+          readmeModSummary.unavailable++;
+        }
       }
-      projectProgress[slug] = next;
-      projectBytes += change;
-      if (!prior) projectRows++;
-      projectsChanged = true;
-      if (!next.progress && next.repository_id !== null) {
-        readmeModSummary.identity_bound++;
-        continue;
+      if (projectsChanged) {
+        validateReadmeProjectProgress(projectProgress, now(), provider);
+        state[field] = projectProgress;
+        await commitCheckpoint();
       }
-      readmeModSummary.deferred--;
-      const proof = next.progress?.last_success?.proof;
-      if (next.reason === null && proof) {
-        readmeModSummary.observed++;
-        if (proof.destinations.length) readmeModSummary.with_sources++;
-        if (proof.ambiguities?.length) readmeModSummary.ambiguous++;
-        else if (!proof.destinations.length) readmeModSummary.absent++;
-      } else if (
-        next.progress?.outcome === "held" ||
-        next.reason === "repository-binding-unresolved" ||
-        next.reason === "project-repository-id-conflict"
-      ) {
-        readmeModSummary.held++;
-      } else {
-        readmeModSummary.unavailable++;
-      }
-    }
-    if (projectsChanged) {
-      validateReadmeProjectProgress(projectProgress, now());
-      state.readme_project_sources = projectProgress;
-      await commitCheckpoint();
     }
     if (readmeModSummary.capacity_blocked)
       failures.push({
@@ -2849,6 +3487,27 @@ export async function advanceCatalogObservations(
         details:
           "README progress was retained up to capacity. Deferred entries remain due after checkpoint space becomes available.",
       });
+  }
+  // Stars use storage left after required source progress and README facts.
+  if (stagedPopularity && popularitySummary && !options.signal?.aborted) {
+    const { old, progress, attempts, subjects } = stagedPopularity;
+    let bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+    while (bytes > catalogCheckpointByteLimit && attempts.length) {
+      const { key, previous } = attempts.pop()!;
+      if (previous) progress[key] = previous;
+      else delete progress[key];
+      bytes = Buffer.byteLength(JSON.stringify({ ...state, repository_popularity: progress }));
+      popularitySummary.capacity_blocked = true;
+    }
+    if (bytes <= catalogCheckpointByteLimit && observationHash(old) !== observationHash(progress)) {
+      validateRepositoryPopularityProgress(progress, now());
+      state.repository_popularity = progress;
+      await commitCheckpoint();
+    }
+    popularitySummary = {
+      ...popularitySummary,
+      ...repositoryPopularityAccounting(subjects, state.repository_popularity ?? {}, now()),
+    };
   }
   return {
     checkpoint: state,
@@ -2882,6 +3541,9 @@ export async function advanceCatalogObservations(
       ...(launcherModSummary ? { launcher_mod_sources: launcherModSummary } : {}),
       ...(reciprocalModSummary ? { reciprocal_mod_sources: reciprocalModSummary } : {}),
       ...(readmeModSummary ? { readme_mod_sources: readmeModSummary } : {}),
+      ...(popularitySummary ? { repository_popularity: popularitySummary } : {}),
+      ...(gameBananaSummary ? { gamebanana_sections: gameBananaSummary } : {}),
+      ...(quiverSummary ? { quiver_mod_sources: quiverSummary } : {}),
       ...(state.mod_provider_registry
         ? {
             mod_provider_registry: {
@@ -2938,6 +3600,7 @@ export async function advanceCatalogObservations(
       held,
       failures,
       requests,
+      uncharged_conditional_requests: unchargedConditional,
       request_accounting:
         "admitted transport attempts; internal GitHub CLI requests and actual provider charges may differ",
       provider_capacity: state.provider_retry_at

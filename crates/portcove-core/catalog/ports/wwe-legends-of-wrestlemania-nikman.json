@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wwe-legends-of-wrestlemania-nikman",
+    "project_url": "https://github.com/NikmanTheEvil/WWE-LoW-Recomp",
+    "name": "WWE Legends of WrestleMania / WWE-LoW-Recomp",
+    "summary": "WWE Legends of WrestleMania (Xbox 360) as a native Windows program via static recompilation (ReXGlue). Bring your own game - no game files included.",
+    "issue_number": 6673,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "wwe-legends-of-wrestlemania",
+      "evidence_urls": ["https://github.com/NikmanTheEvil/WWE-LoW-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "WWE Legends of WrestleMania",
+    "artwork": {
+      "game_id": 7488,
+      "cover_id": 430591,
+      "image_id": "co988v",
+      "image_sha256": "e4ad9670fcae212bab67afa143e66ad31f442f44f4ab9f00391cef8a4c8c3746",
+      "game_slug": "wwe-legends-of-wrestlemania",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 //! Inert shared transport for the signed descriptive directory.
 //! This crate does not authenticate a repository or grant any behavior.
 mod cover_checkpoint;
+pub mod manifest;
 
 pub use cover_checkpoint::{
     COVER_CHECKPOINT_MAX, COVER_CHECKPOINT_TARGET, InvalidCoverCheckpoint, check_cover_checkpoint,
@@ -64,21 +65,39 @@ pub fn decode_within(
     let compressed = STANDARD
         .decode(carrier.gzip_base64)
         .map_err(|_| InvalidCarrier)?;
-    let mut gzip = flate2::bufread::GzDecoder::new(compressed.as_slice());
-    let mut output = Vec::with_capacity(carrier.decoded_bytes);
-    gzip.by_ref()
-        .take(carrier.decoded_bytes as u64)
-        .read_to_end(&mut output)
-        .map_err(|_| InvalidCarrier)?;
-    let mut extra = [0];
-    if output.len() != carrier.decoded_bytes
-        || gzip.read(&mut extra).map_err(|_| InvalidCarrier)? != 0
-        || !gzip.get_ref().is_empty()
-        || hex::encode(Sha256::digest(&output)) != carrier.decoded_sha256
-    {
+    let (output, _) = gunzip_exact(&compressed, carrier.decoded_bytes).ok_or(InvalidCarrier)?;
+    if hex::encode(Sha256::digest(&output)) != carrier.decoded_sha256 {
         return Err(InvalidCarrier);
     }
     Ok((output, carrier.decoded_sha256))
+}
+
+/// Gunzip exactly one gzip member that must decode to exactly `decoded_bytes`.
+/// The allocation never exceeds `decoded_bytes`, so the caller's bound on it is
+/// also the decompression-ratio protection. Trailing bytes, including a second
+/// member, are refused. Returns whether the header carries no metadata
+/// (`mtime` 0, no name, comment or extra field).
+pub(crate) fn gunzip_exact(compressed: &[u8], decoded_bytes: usize) -> Option<(Vec<u8>, bool)> {
+    let mut gzip = flate2::bufread::GzDecoder::new(compressed);
+    let mut output = Vec::with_capacity(decoded_bytes);
+    gzip.by_ref()
+        .take(decoded_bytes as u64)
+        .read_to_end(&mut output)
+        .ok()?;
+    let mut extra = [0];
+    if output.len() != decoded_bytes
+        || gzip.read(&mut extra).ok()? != 0
+        || !gzip.get_ref().is_empty()
+    {
+        return None;
+    }
+    let plain = gzip.header().is_some_and(|header| {
+        header.mtime() == 0
+            && header.filename().is_none()
+            && header.comment().is_none()
+            && header.extra().is_none()
+    });
+    Some((output, plain))
 }
 
 /// The stable numeric GitHub identity reserved for automatically admitted ports.
@@ -100,7 +119,8 @@ pub fn admitted_github_repository_id(listing_id: &str) -> Option<u64> {
 /// held only scenes is omitted, as Core omits an empty list. Observations are
 /// never copied into a legacy row. Every other descriptive fact (name, summary,
 /// project URL, media, download hints, the legacy hold string, ...) is kept.
-/// Core's tests prove this equals its own export for every committed row.
+/// Core's tests prove this equals its own export for every committed row
+/// representable in format 11.
 pub fn legacy_row_projection(row: &serde_json::Value) -> serde_json::Value {
     let mut row = row.clone();
     let Some(fields) = row.as_object_mut() else {

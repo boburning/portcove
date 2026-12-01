@@ -11,7 +11,7 @@
     "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
     "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/progear/README.md",
     "issue_number": 7389,
-    "recommended_download_channel": "beta",
+    "recommended_download_channel": "stable",
     "restrictions": [
       {
         "id": "upstream-overlay-test-builds",
@@ -29,7 +29,8 @@
             "test-2026-11-26-windows-2",
             "test-2026-11-27-windows",
             "test-2026-11-27-windows-2",
-            "test-2026-11-27-windows-3"
+            "test-2026-11-27-windows-3",
+            "test-2026-11-28-windows"
           ]
         },
         "reason": "no-useful-route",
@@ -60,9 +61,7 @@
           "instruction": "Choose Play in CPS-2 Recomp. On desktop, a frontend can call the collection launcher with two arguments, `--play` and `progear`. Open the launcher without arguments to change the ROM folder or settings."
         }
       ],
-      "warnings": [
-        "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
-      ],
+      "warnings": ["Individual gameplay and save restoration are unverified."],
       "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/progear/README.md",
       "references": [
         {
@@ -92,6 +91,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 39394,
+      "cover_id": 125108,
+      "image_id": "co2oj8",
+      "image_sha256": "e23c81579356b80a1e6db2c914c6feb981aa87fea76a8b95bb011ec2141fccb8",
+      "game_slug": "progear",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

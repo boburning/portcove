@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Crash Tag Team Racing"
+    "original_game_title": "Crash Tag Team Racing",
+    "artwork": {
+      "game_id": 1194,
+      "cover_id": 358139,
+      "image_id": "co7ocb",
+      "image_sha256": "b2bbd78214f2918e639933247331e88ffe239da08078bccd151baeb779744f8d",
+      "game_slug": "crash-tag-team-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -4,14 +4,29 @@
     "id": "unreal-gold-surrealengine",
     "project_url": "https://github.com/dpjudas/SurrealEngine",
     "name": "Unreal Gold / SurrealEngine (dpjudas)",
-    "summary": "Unreal Engine 1 Reimplementation",
+    "summary": "SurrealEngine reports starting Unreal Gold versions 226 and 227i. Menus and engine features are still in development.",
     "issue_number": 6949,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "unreal-gold",
       "evidence_urls": ["https://github.com/dpjudas/SurrealEngine"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+          ],
+          "title": "Unreal Gold (original installation, version 226)",
+          "id": "unreal-gold-original-installation-226"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L53-L59"
+          ],
+          "title": "Unreal Gold (original installation, version 227i)",
+          "id": "unreal-gold-original-installation-227i"
+        }
+      ]
     },
     "original_game_title": "Unreal Gold"
   }

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/rembish/witchspace"],
       "source_editions": []
     },
-    "original_game_title": "Elite Plus"
+    "original_game_title": "Elite Plus",
+    "artwork": {
+      "game_id": 100209,
+      "cover_id": 122992,
+      "image_id": "co2mwg",
+      "image_sha256": "94c7958c65a75e6458064984a66507e9416e36a23b2ef0310b54dcceb0f8dd29",
+      "game_slug": "elite-plus",
+      "match_kind": "underlying-game"
+    }
   }
 }

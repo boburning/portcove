@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "champions-of-norrath-realms-of-everquest",
       "evidence_urls": ["https://github.com/0xjjjjjj/halogen"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "champions-of-norrath-realms-of-everquest-playstation-2-slus-20565",
+          "title": "Champions of Norrath: Realms of EverQuest (PlayStation 2 USA, SLUS-20565)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/0xjjjjjj/halogen/blob/53833285106aa91352707841771d86ef2d00ff0c/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

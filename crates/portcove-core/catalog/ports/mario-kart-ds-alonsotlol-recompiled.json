@@ -13,13 +13,23 @@
       "evidence_urls": ["https://github.com/AlonsoTlol/DS-Kart-Recompiled"],
       "source_editions": [
         {
-          "id": "mario-kart-ds-nintendo-ds",
-          "title": "Mario Kart DS (Nintendo DS)",
+          "id": "mario-kart-ds-nintendo-ds-europe-amcp",
+          "title": "Mario Kart DS (Nintendo DS Europe, AMCP)",
           "system": "nintendo-ds",
-          "evidence_urls": ["https://github.com/AlonsoTlol/DS-Kart-Recompiled"]
+          "evidence_urls": [
+            "https://github.com/AlonsoTlol/DS-Kart-Recompiled/blob/3dce349f7c7d0cb1882daa8584e2a49ccc55361e/README.md"
+          ]
         }
       ]
     },
-    "original_game_title": "Mario Kart DS"
+    "original_game_title": "Mario Kart DS",
+    "artwork": {
+      "game_id": 2345,
+      "cover_id": 525885,
+      "image_id": "cob9rx",
+      "image_sha256": "8545073c34e038d166cc5ba8b48c46888fb860abc1c25984feb520eb82ec2649",
+      "game_slug": "mario-kart-ds",
+      "match_kind": "underlying-game"
+    }
   }
 }

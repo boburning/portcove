@@ -1,0 +1,1683 @@
+{
+  "format_version": 1,
+  "record": "ports-backlog-cohort",
+  "cutoff": "2026-11-29T00:00:00Z",
+  "cutoff_commit": "c8140502eae465e08f08632499367040081cee82",
+  "probed_at": "2026-11-29",
+  "selection": "Every open [Port] issue without a catalog listing at the cutoff, excluding ScummVM routes (959 issues).",
+  "delivered": [
+    {
+      "issue": 3171,
+      "port_id": "masterllgod-rise-masterllgod-naruto-rise-of-a-ninja",
+      "pull_request": 9531
+    },
+    {
+      "issue": 3363,
+      "port_id": "lufia-gbc-recomp-omegakatana92-lufia-the-legend-returns",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3515,
+      "port_id": "mobile-suit-gundam-version-2-0-recomp-omegakatana92-mobile-suit-gundam-version-2-0",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3516,
+      "port_id": "macross-plus-game-edition-omegakatana92-macross-plus-game-edition",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3517,
+      "port_id": "real-robots-final-attack-recomp-omegakatana92-real-robots-final-attack",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3518,
+      "port_id": "armored-core-recomp-omegakatana92-armored-core",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3521,
+      "port_id": "macross-do-you-remember-love-recomp-omegakatana92-macross-do-you-remember-love",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3531,
+      "port_id": "bloody-roar-omegakatana92-bloody-roar",
+      "pull_request": 9531
+    },
+    {
+      "issue": 3532,
+      "port_id": "raycrisis-series-termination-recomp-omegakatana92-raycrisis-series-termination",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3533,
+      "port_id": "rising-zan-the-samurai-gundam-recomp-omegakatana92-rising-zan-the-samurai-gunman",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3534,
+      "port_id": "rayforce-recomp-omegakatana92-raystorm",
+      "pull_request": 9601
+    },
+    {
+      "issue": 3851,
+      "port_id": "minuteworld94-dawn-of-the-dragon-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 4009,
+      "port_id": "cerroverb-espgaluda2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 4218,
+      "port_id": "csrpfivem-nhl-legacy-blus31540-ps3recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 4284,
+      "port_id": "tekrantgaming-incredible-hulk-xbox360-rexglue-base",
+      "pull_request": 9489
+    },
+    {
+      "issue": 4333,
+      "port_id": "akshardp-xc2-recomp-switch-301",
+      "pull_request": 9607
+    },
+    {
+      "issue": 4336,
+      "port_id": "conboiii-mary-kate-ashley-magical-mystery-mall-ps1",
+      "pull_request": 9601
+    },
+    {
+      "issue": 4432,
+      "port_id": "dennisabalo18-red-dead-revolver-xbox-pal-native-pc",
+      "pull_request": 9601
+    },
+    {
+      "issue": 4682,
+      "port_id": "saintiron82-macross30-ps3-japan-ps3recomp-windows",
+      "pull_request": 9489
+    },
+    {
+      "issue": 4750,
+      "port_id": "kanapitsas-natif-portal-2-steam-linux-elf-arm64",
+      "pull_request": 9489
+    },
+    {
+      "issue": 4751,
+      "port_id": "kanapitsas-natif-half-life-2-with-episodes-steam-linux-elf-arm64",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5192,
+      "port_id": "nvd123-pokemon-pinball-gbc-local-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5198,
+      "port_id": "teclilla18-sonic-heroes-gc-switch-first-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 5530,
+      "port_id": "evil-dead-hail-to-the-king-killersheaven",
+      "pull_request": 9601
+    },
+    {
+      "issue": 5563,
+      "port_id": "battlespire-openbattlespire",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5612,
+      "port_id": "chinatown-wars-psp-official-kryo",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5676,
+      "port_id": "quake-fteqw",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5683,
+      "port_id": "stunts-stunts-engine",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5694,
+      "port_id": "hybrid-heaven-danielgomesvieira2000",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5714,
+      "port_id": "dungeon-siege-siegefx",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5853,
+      "port_id": "star-wars-battlefront-battlefront-eternal",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5886,
+      "port_id": "nightsight-jurassic-park-the-game-mac-x86-to-arm64-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5973,
+      "port_id": "warios-woods-nes-nvd123",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5987,
+      "port_id": "fast-five-hd-mrbaazzman",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5991,
+      "port_id": "skate-3-hope",
+      "pull_request": 9489
+    },
+    {
+      "issue": 5999,
+      "port_id": "kof-2000-omegakatana92",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6044,
+      "port_id": "the-sims-2-ps2-oddtrie",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6088,
+      "port_id": "doom-rzdoom",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6098,
+      "port_id": "day-of-defeat-dod13-client",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6553,
+      "port_id": "emergency-call-ambulance-native",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6563,
+      "port_id": "bioshock-2-native-preparation",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6573,
+      "port_id": "midnight-club-los-angeles-rusty-mcla",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6602,
+      "port_id": "mario-party-2-ajcohn716",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6670,
+      "port_id": "warioware-gold-nvd123",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6673,
+      "port_id": "wwe-legends-of-wrestlemania-nikman",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6693,
+      "port_id": "redguard-cyrus",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6715,
+      "port_id": "samurai-shodown-warriors-rage-omegakatana",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6733,
+      "port_id": "crimsonland-banteg-python-player",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6735,
+      "port_id": "total-annihilation-nanolathe",
+      "pull_request": 9531
+    },
+    {
+      "issue": 6775,
+      "port_id": "aoxzh-digimon-story-sunburst-nds-japan-rev1-native",
+      "pull_request": 9531
+    },
+    {
+      "issue": 6796,
+      "port_id": "darkplaces-quake",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6803,
+      "port_id": "senjin-aleste-recomped",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6808,
+      "port_id": "doom-2016-nightsight",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6836,
+      "port_id": "terminshock-tropico-1-2001-gog-native-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6868,
+      "port_id": "gothic-regoth",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6869,
+      "port_id": "gothic-ii-regoth",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6874,
+      "port_id": "command-conquer-generals-opensage",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6875,
+      "port_id": "command-conquer-generals-zero-hour-opensage",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6889,
+      "port_id": "super-mario-galaxy-galaxyquest",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6898,
+      "port_id": "airline-tycoon-deluxe-openatdeluxe",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6957,
+      "port_id": "return-to-castle-wolfenstein-rtcw-bibendovsky",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6959,
+      "port_id": "wolfenstein-enemy-territory-rtcw-bibendovsky",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6961,
+      "port_id": "need-for-speed-carbon-nfs-carbon-mac",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6968,
+      "port_id": "grand-theft-auto-1997-carnage3d",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6969,
+      "port_id": "half-life-freehl",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6971,
+      "port_id": "counter-strike-1-5-freecs",
+      "pull_request": 9601
+    },
+    {
+      "issue": 6975,
+      "port_id": "star-wars-knights-of-the-old-republic-kotor-js",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6978,
+      "port_id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords-kotor-js",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6982,
+      "port_id": "mario-kart-wii-retro-rewind-driftdroid",
+      "pull_request": 9489
+    },
+    {
+      "issue": 6985,
+      "port_id": "head-over-heels-head-over-heels",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7006,
+      "port_id": "the-great-escape-the-great-escape-in-c",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7010,
+      "port_id": "doom-sdl2-doom",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7014,
+      "port_id": "burnout-3-takedown-reburn3",
+      "pull_request": 9601
+    },
+    {
+      "issue": 7036,
+      "port_id": "chuchu-rocket-duck-marines",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7037,
+      "port_id": "doom-id-tech-1-edge-doom-engine",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7071,
+      "port_id": "midnight-club-los-angeles-complete-edition-mcla-4ios",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7089,
+      "port_id": "warrior-kings-wkbre",
+      "pull_request": 9601
+    },
+    {
+      "issue": 7091,
+      "port_id": "hack-infection-piney-apples",
+      "pull_request": 9607
+    },
+    {
+      "issue": 7092,
+      "port_id": "warrior-kings-battles-wkbre",
+      "pull_request": 9601
+    },
+    {
+      "issue": 7094,
+      "port_id": "hack-mutation-piney-apples",
+      "pull_request": 9607
+    },
+    {
+      "issue": 7096,
+      "port_id": "hack-quarantine-piney-apples",
+      "pull_request": 9607
+    },
+    {
+      "issue": 7097,
+      "port_id": "hack-outbreak-piney-apples",
+      "pull_request": 9607
+    },
+    {
+      "issue": 7101,
+      "port_id": "army-of-two-army-of-two-recomp-genesis5500",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7108,
+      "port_id": "serious-sam-next-encounter-silly-reencounter",
+      "pull_request": 9601
+    },
+    {
+      "issue": 7147,
+      "port_id": "starcraft-64-starcraft64-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7158,
+      "port_id": "emperor-rise-of-the-middle-kingdom-openemperor",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7247,
+      "port_id": "hyrule-warriors-age-of-imprisonment-hwaoi-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7266,
+      "port_id": "pharaoh-cleopatra-tutankhamun",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7276,
+      "port_id": "umineko-no-naku-koro-ni-saku-nekobako-to-musou-no-koukyoukyoku-shin",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7323,
+      "port_id": "age-of-empires-ii-definitive-edition-freeage",
+      "pull_request": 9601
+    },
+    {
+      "issue": 7326,
+      "port_id": "fallout-2-vault13",
+      "pull_request": 9489
+    },
+    {
+      "issue": 7362,
+      "port_id": "astralair-whiteeternity-rfvp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8667,
+      "port_id": "soniccolorsrecomp-volttmc-sonic-colors",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8671,
+      "port_id": "segasonic-the-hedgehog-segasonic-port-cheviman",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8672,
+      "port_id": "donkey-kong-game-boy-1994-dk94-sgb-gnome41",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8673,
+      "port_id": "gravity-rush-gravityrush-pc-lucapazienza",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8674,
+      "port_id": "star-fox-nintendo-switch-2-remake-spaceanimalsrecomp-serenityg4k",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8675,
+      "port_id": "the-nightmare-before-christmas-oogie-s-revenge-projectoogie-pallypots",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8676,
+      "port_id": "scooby-doo-unmasked-scooby-doo-remasked-josiahg2502-glitch",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8677,
+      "port_id": "dead-or-alive-xtreme-3-scarlet-doax3-scarlet-pc-negroiso",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8678,
+      "port_id": "sengoku-basara-4-sumeragi-basara4-native-pc-razzconnect",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8679,
+      "port_id": "turok-evolution-evolutionrecomp-markpremier",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8680,
+      "port_id": "teenage-mutant-ninja-turtles-iv-turtles-in-time-tmnt-iv-turtles-in-time-pc-recomp-emanuelcnjunior",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8681,
+      "port_id": "super-smash-bros-ultimate-opensmash-ultimate-opensmash-ultimate",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8682,
+      "port_id": "marvel-nemesis-rise-of-the-imperfects-marvel-nemesis-recomp-15cyber",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8683,
+      "port_id": "tom-clancy-s-ghost-recon-2-summit-strike-summitstrike-recomp-elkev118",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8684,
+      "port_id": "dead-or-alive-xtreme-3-fortune-doax3-fortune-pc-negroiso",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8685,
+      "port_id": "wario-blast-featuring-bomberman-warioblast-sgb-gnome41",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8686,
+      "port_id": "abuse-abuse-1996-antrad",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8688,
+      "port_id": "splatoon-raiders-spr-recomp-project-elie-0066",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8689,
+      "port_id": "kknd-openkrush-icereaper",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8690,
+      "port_id": "kknd2-openkrush-icereaper",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8691,
+      "port_id": "prince-of-persia-the-sands-of-time-repop-fulgernet",
+      "pull_request": 9531
+    },
+    {
+      "issue": 8692,
+      "port_id": "tony-hawk-s-project-8-project-8-plus-maxleiter",
+      "pull_request": 9531
+    },
+    {
+      "issue": 8693,
+      "port_id": "uniracers-usa-redcomp-dream-fselich",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8694,
+      "port_id": "gravity-rush-remastered-grr-pc-rodrigojacarei",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8695,
+      "port_id": "amped-2-re-amped2-nico-d-eu",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8696,
+      "port_id": "tony-hawks-pro-skater-2-pc-thpsource2",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8697,
+      "port_id": "god-of-war-iii-remastered-gow3rehooked",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8698,
+      "port_id": "asuras-wrath-ps3-recompport",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8700,
+      "port_id": "hyrule-warriors-age-of-calamity-eliasm4r-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8702,
+      "port_id": "kings-field-the-ancient-city-holyland",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8703,
+      "port_id": "crash-bandicoot-ps1-wurlyfox-c1",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8704,
+      "port_id": "the-simpsons-1991-cheviman-native-port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8705,
+      "port_id": "3d-dot-game-heroes-cubic-heroes-irnutsmurt",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8706,
+      "port_id": "13-sentinels-aegis-rim-switch-wenvil-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8707,
+      "port_id": "super-mario-rpg-switch-elkiro1311-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8708,
+      "port_id": "super-mario-rpg-switch-nit3h8wk-linux-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8710,
+      "port_id": "links-awakening-2019-awakeningframe-vr",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8711,
+      "port_id": "links-awakening-2019-inside-the-dream",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8713,
+      "port_id": "pokemon-legends-z-a-monzamac-lucabravi",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8714,
+      "port_id": "pokemon-legends-z-a-lumiose-online-linuxopt",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8716,
+      "port_id": "links-awakening-2019-las-recomp-no-avx2",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8717,
+      "port_id": "xenoblade-chronicles-3-jmars125-xc3-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8718,
+      "port_id": "mlb-the-show-26-sam110411-fastball",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8719,
+      "port_id": "cadence-of-hyrule-silviodiaz-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8720,
+      "port_id": "unicorn-overlord-switch-imalti0r-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8721,
+      "port_id": "mario-tennis-fever-rafael-fj-mtf-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8722,
+      "port_id": "fast-fusion-sts78721-slowseparation",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8723,
+      "port_id": "marvel-ultimate-alliance-3-silviodiaz-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8724,
+      "port_id": "totk-zonith-dittobyte",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8725,
+      "port_id": "totk-steeltemple-sts78721",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8726,
+      "port_id": "totk-seregasmith-linux-arm64",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8727,
+      "port_id": "totk-modrelay-online-multiplayermods",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8733,
+      "port_id": "ocarina-of-time-switch2-harpia",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8734,
+      "port_id": "fire-emblem-fortunes-weave-obelisk-chamber",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8735,
+      "port_id": "harvest-moon-magical-melody-rodoly-hmmmgc",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8736,
+      "port_id": "metroid-other-m-gminustwo-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8737,
+      "port_id": "sin-and-punishment-star-successor-meathax",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8738,
+      "port_id": "kirbys-epic-yarn-riviergrullon-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8741,
+      "port_id": "mario-kart-wii-ichris4-openxr-vr",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8742,
+      "port_id": "mario-kart-wii-heurazy-vr-plus",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8743,
+      "port_id": "mario-kart-wii-simplysanatori-kartframe",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8744,
+      "port_id": "metroid-prime-ichris4-primedgun-vr",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8745,
+      "port_id": "monster-hunter-tri-kiridor123-oceantri",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8746,
+      "port_id": "luigis-mansion-recoi1-lmcoop",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8747,
+      "port_id": "wii-sports-resort-redluigi323-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8748,
+      "port_id": "wii-play-nikman800-native-pc",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8763,
+      "port_id": "mario-kart-wii-nvd123-enhanced",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8765,
+      "port_id": "diablo-iii-reaper-of-souls-x360-boron853",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8766,
+      "port_id": "gta-iv-x360-ozordi-liberty-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8769,
+      "port_id": "daytona-usa-xbla-springah-native-renderer",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8773,
+      "port_id": "castlevania-harmony-of-despair-wrexxial",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8774,
+      "port_id": "nfs-carbon-ce-mkalkhoven-po-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8776,
+      "port_id": "sonic-unleashed-koels-macos",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8777,
+      "port_id": "sonic-unleashed-bluechilliz3-enhanced",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8781,
+      "port_id": "doritos-crash-course-panedivitasei-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8782,
+      "port_id": "doritos-crash-course-2-panedivitasei-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8783,
+      "port_id": "torchlight-xbla-retrogameworld-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8784,
+      "port_id": "prince-of-persia-forgotten-sands-retrogameworld",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8785,
+      "port_id": "dead-space-extraction-wii-piscacho",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8786,
+      "port_id": "ace-combat-6-gracemeria-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8787,
+      "port_id": "yakuza-ps2-ivanbarbosafilho",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8788,
+      "port_id": "yakuza-2-ps2-ivanbarbosafilho",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8789,
+      "port_id": "drakengard-ps2-berry-wilson",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8791,
+      "port_id": "gta-stories-batinium-combined-runtime",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8792,
+      "port_id": "maximo-ghosts-to-glory-biorhythmicstudios",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8794,
+      "port_id": "drakan-ancients-gates-christophervr",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8795,
+      "port_id": "formula-one-05-kevinl50-native",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8796,
+      "port_id": "dark-cloud-thebozos-dc-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8803,
+      "port_id": "resident-evil-outbreak-ninjacornix-reo",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8804,
+      "port_id": "killzone-lesca-191204-coop",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8805,
+      "port_id": "lotr-third-age-thebozos-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8811,
+      "port_id": "yugioh-capsule-monster-coliseum-jonaslouras",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8819,
+      "port_id": "mormonftp-gt5-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8828,
+      "port_id": "tekulvw-mag-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8832,
+      "port_id": "captiveeel20-civrev-port",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8837,
+      "port_id": "leomoon-tank-battles-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8840,
+      "port_id": "undecuple-paatii-neko",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8843,
+      "port_id": "tsamiuy-jsp-vs-ex",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8844,
+      "port_id": "finalpantasy-hot-shots-golf-ps3-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8847,
+      "port_id": "bhuiyah-infamous2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8849,
+      "port_id": "miroslavdanutalexandru-alt-resistance2port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8850,
+      "port_id": "vagenam-nexus-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8851,
+      "port_id": "ivanbarbosafilho-yakuza-kenzan-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8852,
+      "port_id": "scandro1d-jetpackjoyride-pc-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8853,
+      "port_id": "bc160201983-gow-ascension-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8860,
+      "port_id": "qwarks-awakening-quest-for-booty",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8861,
+      "port_id": "qwarks-awakening-a-crack-in-time",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8862,
+      "port_id": "qwarks-awakening-all-4-one",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8863,
+      "port_id": "qwarks-awakening-full-frontal-assault",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8864,
+      "port_id": "qwarks-awakening-into-the-nexus",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8865,
+      "port_id": "qwarks-awakening-ratchet-clank-hd",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8866,
+      "port_id": "qwarks-awakening-going-commando-hd",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8867,
+      "port_id": "qwarks-awakening-up-your-arsenal-hd",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8868,
+      "port_id": "qwarks-awakening-deadlocked-hd",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8869,
+      "port_id": "primetimerer-project-grand-tourer-advanced",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8870,
+      "port_id": "sethlikepie-gow2hd-windows",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8873,
+      "port_id": "miroslavdanutalexandru-alt-resistance3port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8874,
+      "port_id": "opaiva-1721-naruto-storm-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8875,
+      "port_id": "opaiva-1721-monster-high-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8881,
+      "port_id": "abilliontokens-bmx-xxx-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8882,
+      "port_id": "maddog847-ncaa-football-06-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8883,
+      "port_id": "maddog847-mvp-06-ncaa-baseball-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8884,
+      "port_id": "maddog847-tiger-woods-pga-tour-2004-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8885,
+      "port_id": "nacholuver1-crimson-skies-high-road-to-revenge-repo",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8886,
+      "port_id": "isifire-azurikrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8887,
+      "port_id": "jcchikikomori-outrun2-xbe-revival",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8889,
+      "port_id": "llamapixels-tenchurfdrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8893,
+      "port_id": "apexjcl-automodellista-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8897,
+      "port_id": "phobos665-gladius-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8899,
+      "port_id": "parkerallan-doa2u-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8900,
+      "port_id": "seveerj-ghoulies-pc-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8905,
+      "port_id": "markpremier-seriousrecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8906,
+      "port_id": "adolini1715-avp-extinction-port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8907,
+      "port_id": "xbox-games-recomp-pgr2recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8908,
+      "port_id": "jstackzz-mk-3d-rollback-deadly-alliance",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8909,
+      "port_id": "jstackzz-mk-3d-rollback-deception",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8910,
+      "port_id": "jstackzz-mk-3d-rollback-armageddon",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8911,
+      "port_id": "apexjcl-blinx1-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8912,
+      "port_id": "apexjcl-blinx2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8914,
+      "port_id": "dalves408-mvsc2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8915,
+      "port_id": "dalves408-halo2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8918,
+      "port_id": "zippingrocks-destroy-all-humans-2005-static-recompilation",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8922,
+      "port_id": "trev82usa-lamborghini-static-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8929,
+      "port_id": "wiluss-btvs-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8931,
+      "port_id": "apexjcl-kuf-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8932,
+      "port_id": "sageajnz-create-bf2classicrecomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 8934,
+      "port_id": "lorransouzaaguiar-digimon-world-4-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8937,
+      "port_id": "kaikoclanworth1-buffy-tvs-xbox-pc",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8938,
+      "port_id": "poststructural-rocky-recompiled",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8940,
+      "port_id": "guuzzeji-sneaky-whopper-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8941,
+      "port_id": "ricemanrhys-projectwrath",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8942,
+      "port_id": "sombertwilight-maker-fatal-frame-1-xbox-port",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8943,
+      "port_id": "sorin-c-piraterecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8944,
+      "port_id": "danimanx-projecttenshin",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8945,
+      "port_id": "boodyandmustafa-create-moh-europeanassault-pc-port",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8947,
+      "port_id": "tgp482-rdr-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8948,
+      "port_id": "stefredcore-nightfire-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8951,
+      "port_id": "apexjcl-jsrf-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8952,
+      "port_id": "apexjcl-ssx3-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8958,
+      "port_id": "jbond2003-cod2-bro-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8959,
+      "port_id": "neonoxd-mohrs-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8960,
+      "port_id": "technicrain0-rekanged",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8961,
+      "port_id": "lookingcoding-hulk-ultimate-destruction-recomp-xbox-ver",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8962,
+      "port_id": "bromurok-thekingoffightersneowaverecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8963,
+      "port_id": "pepperbelly01-aaroas-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8964,
+      "port_id": "hk21x-50cent-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8965,
+      "port_id": "hk21x-juiced-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8966,
+      "port_id": "ikeenx2007-ui-dbzsagasrecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8967,
+      "port_id": "roz1077-true-crime-new-york-city-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8968,
+      "port_id": "mertcnoz-indyport",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8969,
+      "port_id": "mertcnoz-scarport",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8972,
+      "port_id": "onedeck-launcher-crash-nitro-komp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8974,
+      "port_id": "maslin0-doublesteal-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8976,
+      "port_id": "liam-strong-frontline-xberecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 8981,
+      "port_id": "flyinrabit205-sth-recompiled",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8982,
+      "port_id": "ghostducky13-speed-force-justice-league-heroes-windows-recompilation",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8985,
+      "port_id": "starkka15-spyro-aht-pc",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8986,
+      "port_id": "miggas-jsrf-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8990,
+      "port_id": "anthonyp85-thesuffering-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8993,
+      "port_id": "cdleveille-thug-pc-port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8998,
+      "port_id": "sp00nznet-rampage-world-tour",
+      "pull_request": 9489
+    },
+    {
+      "issue": 8999,
+      "port_id": "sp00nznet-rampage-universal-tour",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9001,
+      "port_id": "bdragoncore-pommy-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9002,
+      "port_id": "tijayfly-gt64-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9007,
+      "port_id": "silntravn-zelda64recompcn",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9009,
+      "port_id": "danielgomesvieira2000-body-harvest-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9011,
+      "port_id": "jcoker85-marioparty123recomp-mp1",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9012,
+      "port_id": "jcoker85-marioparty123recomp-mp2",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9013,
+      "port_id": "jcoker85-marioparty123recomp-mp3",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9014,
+      "port_id": "marikkaratist-southparkrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9015,
+      "port_id": "lucasliet-battleship-remix",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9016,
+      "port_id": "rangerxt-army-men-sarges-heroes-64-recompiled",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9022,
+      "port_id": "seveerj-tnt64-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9023,
+      "port_id": "wootbeer-warecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9024,
+      "port_id": "tiptup300-thenewt64risrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9025,
+      "port_id": "luispolis124-animalforest64-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9030,
+      "port_id": "oneup03-donkey-kong-64-3d",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9031,
+      "port_id": "oneup03-banjorecomp3d",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9032,
+      "port_id": "oneup03-goemon64recomp3d",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9034,
+      "port_id": "haydenmc-knife-edge-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9036,
+      "port_id": "spitzdano-aidynrechronicled",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9037,
+      "port_id": "calencyr-slugfestrecompiled",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9038,
+      "port_id": "kingzmanh-wildwaters-n64-pc-port",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9040,
+      "port_id": "depressobbq-mtc-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9042,
+      "port_id": "darkluiside305-extreme-g-2-recompilation",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9052,
+      "port_id": "12feihu-bodyharvest-pc-port",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9056,
+      "port_id": "n64hub-excitebike-64-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9057,
+      "port_id": "tanookistudios-vpw64deluxerecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9071,
+      "port_id": "n64hub-dinosaur-planet-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9072,
+      "port_id": "thps64recomp-thps1-64recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9073,
+      "port_id": "thps64recomp-thps2-64recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9074,
+      "port_id": "thps64recomp-thps3-64recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9076,
+      "port_id": "podulator-goldeneye64recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9077,
+      "port_id": "scottjco-sssv-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9082,
+      "port_id": "filipezuca-megaman64recompiled-definitive",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9085,
+      "port_id": "vistalargagames-sin-and-punishment-quest-vr",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9087,
+      "port_id": "easymod0-cbfd-recompiled-netplay",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9090,
+      "port_id": "dannyowelch-deception2-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9094,
+      "port_id": "juliocacko-re15pc",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9095,
+      "port_id": "goodshepherd23-baroque-ps1-recompiled",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9096,
+      "port_id": "gorigamia-vib-ribbon-recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9101,
+      "port_id": "jcoker85-ff7recomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9103,
+      "port_id": "silhouette-mirage-ijezabella-psxrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9104,
+      "port_id": "rescue-shot-periblugaming-psxrecomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9105,
+      "port_id": "need-for-speed-high-stakes-high-speed-4-vanartechlab",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9106,
+      "port_id": "resident-evil-jmingardi-recomp",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9107,
+      "port_id": "option-tuning-car-battle-spec-r-jeevesgb-otcbrecomp",
+      "pull_request": 9601
+    },
+    {
+      "issue": 9129,
+      "port_id": "super-mario-bros-wonder-superwonders",
+      "pull_request": 9489
+    },
+    {
+      "issue": 9131,
+      "port_id": "fire-emblem-warriors-few-recomp",
+      "pull_request": 9607
+    },
+    {
+      "issue": 9132,
+      "port_id": "tokyo-mirage-sessions-fe-encore-tmsrecomp",
+      "pull_request": 9607
+    }
+  ],
+  "remaining": {
+    "mobile-vr-handheld-only": [
+      2744, 3021, 3022, 3023, 3073, 3166, 6440, 6798, 6800, 6802, 6806, 6865, 6923, 6927, 6964,
+      6970, 6980, 7016, 7031, 7035, 7058, 7064, 7067, 7081, 7087, 7100, 7102, 7106, 7109, 7110,
+      7115, 7119, 7123, 7124, 7125, 7126, 7127, 7128, 7129, 7130, 7131, 7132, 7133, 7134, 7135,
+      7136, 7137, 7138, 7139, 7140, 7151, 7156, 7163, 7164, 7168, 7169, 7170, 7172, 7210, 7212,
+      7214, 7215, 7217, 7222, 7223, 7224, 7230, 7237, 7243, 7244, 7269, 7344, 8344, 8687, 8701,
+      8709, 8712, 8732, 8739, 8740, 8752, 8758, 8761, 8762, 8775, 8779, 8790, 8793, 8812, 8953,
+      8955, 8956, 8957, 9004, 9006, 9017, 9018, 9019, 9026, 9027, 9028, 9029, 9033, 9035, 9045,
+      9046, 9047, 9048, 9058, 9060, 9062, 9064, 9078, 9080, 9081, 9084, 9086, 9130
+    ],
+    "same-repo-as-listing": [
+      3011, 6637, 6866, 7291, 7294, 7295, 7296, 7297, 7299, 7361, 7363, 7364, 7365, 7366, 7367,
+      7368, 7369, 7404, 8668, 9119, 9120, 9121
+    ],
+    "no-releases": [
+      2958, 2961, 2962, 2963, 2964, 2982, 2983, 2984, 2985, 2986, 3016, 3026, 3035, 3037, 3111,
+      3167, 3326, 3327, 3329, 3343, 3369, 3372, 3380, 3413, 3420, 3426, 3429, 3434, 3491, 3492,
+      3498, 3499, 3503, 3511, 3561, 3586, 3621, 3628, 3629, 3938, 4183, 4185, 4219, 4226, 4285,
+      4286, 4344, 4392, 4937, 4939, 4941, 4942, 4945, 5015, 5176, 5189, 5190, 5191, 5197, 5203,
+      5870, 5874, 5878, 5879, 5884, 6274, 6279, 6283, 6284, 6778, 6837, 6852, 6853, 6855, 6864,
+      6870, 6876, 6877, 6878, 6879, 6881, 6884, 6887, 6888, 6890, 6891, 6893, 6895, 6896, 6897,
+      6902, 6904, 6905, 6906, 6907, 6909, 6911, 6912, 6917, 6918, 6924, 6926, 6932, 6936, 6937,
+      6943, 6945, 6947, 6952, 6955, 6956, 6960, 6963, 6972, 6976, 6977, 6984, 6992, 6993, 6994,
+      6995, 6999, 7001, 7003, 7004, 7007, 7012, 7013, 7015, 7018, 7019, 7020, 7022, 7025, 7027,
+      7028, 7029, 7038, 7040, 7041, 7042, 7044, 7046, 7047, 7048, 7050, 7051, 7052, 7054, 7059,
+      7063, 7065, 7068, 7072, 7075, 7077, 7080, 7083, 7085, 7088, 7093, 7098, 7099, 7107, 7113,
+      7114, 7116, 7118, 7120, 7141, 7142, 7143, 7146, 7148, 7150, 7155, 7159, 7160, 7161, 7165,
+      7175, 7178, 7179, 7180, 7181, 7193, 7216, 7221, 7235, 7245, 7252, 7253, 7255, 7256, 7257,
+      7258, 7261, 7262, 7268, 7272, 7273, 7274, 7298, 7301, 7316, 7317, 7318, 7319, 7328, 7329,
+      7335, 7336, 7337, 7338, 7339, 7340, 7342, 7343, 7345, 7346, 7347, 7348, 7351, 7352, 7353,
+      7354, 7355, 7356, 7357, 7358, 7359, 7360, 8699, 8715, 8728, 8729, 8730, 8731, 8750, 8753,
+      8754, 8759, 8760, 8764, 8767, 8768, 8771, 8772, 8778, 8780, 8797, 8798, 8799, 8800, 8801,
+      8802, 8806, 8807, 8808, 8809, 8810, 8813, 8814, 8815, 8816, 8820, 8821, 8822, 8823, 8824,
+      8825, 8826, 8829, 8830, 8831, 8833, 8834, 8835, 8836, 8838, 8839, 8842, 8845, 8846, 8848,
+      8854, 8855, 8856, 8857, 8858, 8871, 8872, 8876, 8877, 8878, 8879, 8880, 8888, 8890, 8891,
+      8894, 8895, 8896, 8898, 8901, 8902, 8903, 8904, 8913, 8916, 8917, 8919, 8920, 8921, 8923,
+      8924, 8925, 8926, 8928, 8935, 8936, 8939, 8946, 8949, 8950, 8954, 8970, 8971, 8973, 8975,
+      8977, 8979, 8980, 8984, 8987, 8988, 8989, 8991, 8994, 8995, 8996, 8997, 9000, 9003, 9005,
+      9008, 9010, 9020, 9021, 9039, 9043, 9044, 9049, 9051, 9053, 9054, 9055, 9059, 9061, 9066,
+      9067, 9068, 9069, 9070, 9075, 9079, 9083, 9089, 9091, 9092, 9093, 9097, 9098, 9099, 9100,
+      9102, 9108, 9109, 9110, 9112, 9113, 9115, 9116, 9117, 9118
+    ],
+    "archived-no-release": [
+      3427, 4948, 6867, 6882, 6894, 6931, 6942, 6997, 7023, 7024, 7032, 7033, 7043, 7079, 7173,
+      7341, 8751, 8817, 8983, 9114
+    ],
+    "releases-without-assets": [
+      3798, 3853, 4264, 4583, 5888, 6777, 6871, 6872, 6873, 6880, 6900, 6934, 6935, 6998, 7000,
+      7005, 7021, 7026, 7082, 7084, 7182, 7184, 7228, 8755, 8770, 8841, 8859, 8892, 8927, 8930,
+      8933, 8978, 9041, 9050, 9063
+    ],
+    "repo-missing-or-renamed": [
+      2965, 3013, 3025, 3158, 4070, 4680, 4756, 4938, 5836, 6095, 6540, 6713, 6793, 6794, 8992
+    ],
+    "other-hardware": [6862, 6883, 6983, 7061, 7095, 7149, 7162, 7167, 7188, 8365, 8757],
+    "no-archive-asset": [2987, 3552, 6885, 6892, 6916, 7078, 8749, 8756],
+    "no-github-repo": [
+      3018, 3020, 3029, 3030, 6524, 6532, 6535, 6542, 6544, 6545, 6765, 6766, 6768, 6770, 6771,
+      6789, 6790, 6791, 6795, 8647
+    ],
+    "generic-archive-unlisted": [6618, 6919]
+  }
+}

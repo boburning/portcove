@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-mario-bros-wonder-superwonders",
+    "project_url": "https://github.com/vfjoo888/SuperWonders",
+    "name": "Super Mario Bros. Wonder (SuperWonders)",
+    "summary": "A static recompilation of Super Mario Wonders for switch 1",
+    "issue_number": 9129,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-mario-bros-wonder",
+      "evidence_urls": ["https://github.com/vfjoo888/SuperWonders"],
+      "source_editions": []
+    },
+    "original_game_title": "Super Mario Bros. Wonder",
+    "artwork": {
+      "game_id": 254339,
+      "cover_id": 310593,
+      "image_id": "co6nnl",
+      "image_sha256": "705e383706f6007474af88c107b779702a5a1616f20aecd60e8d1efb9bd1e68d",
+      "game_slug": "super-mario-bros-wonder",
+      "match_kind": "underlying-game"
+    }
+  }
+}

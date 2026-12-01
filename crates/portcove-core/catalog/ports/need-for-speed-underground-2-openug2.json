@@ -11,8 +11,26 @@
       "format_version": 1,
       "id": "need-for-speed-underground-2",
       "evidence_urls": ["https://github.com/whoismept/OpenUG2"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "need-for-speed-underground-2-pc-retail",
+          "title": "Need for Speed: Underground 2 (retail PC game data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/whoismept/OpenUG2/blob/a66dc198bca3629f616684093b8d0743f20bd6a6/docs/FORMATS.md#L1-L5",
+            "https://github.com/whoismept/OpenUG2/blob/a66dc198bca3629f616684093b8d0743f20bd6a6/docs/TEST_BUILDS.md#L19-L23"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Need for Speed: Underground 2"
+    "original_game_title": "Need for Speed: Underground 2",
+    "artwork": {
+      "game_id": 97,
+      "cover_id": 93653,
+      "image_id": "co209h",
+      "image_sha256": "0744539b20dd2374e82a30bb41d3a296e3b7fbf74b39dc4fd752c29c93440861",
+      "game_slug": "need-for-speed-underground-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

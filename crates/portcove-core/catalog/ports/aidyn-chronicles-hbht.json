@@ -20,6 +20,41 @@
         }
       ]
     },
-    "original_game_title": "Aidyn Chronicles: The First Mage"
+    "original_game_title": "Aidyn Chronicles: The First Mage",
+    "artwork": {
+      "game_id": 2850,
+      "cover_id": 449969,
+      "image_id": "co9n75",
+      "image_sha256": "672d62ba40f8273db0ff7c5463cf2a2e45b50441ed0ea8b760cc49e589b2b626",
+      "game_slug": "aidyn-chronicles-the-first-mage",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-4283-bf41a21cd789a213615ee1556585d30f29daea7453d409591db92bee2f752d13",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aidyn-chronicles-the-first-mage",
+          "source_edition_id": "aidyn-chronicles-the-first-mage-nintendo-64"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/bv8iib7zpsn264yip2ra.png",
+        "sha256": "0e62e0f56ef7a86a9a07b20630417643fed70213de2d4ffad52f3eef0945e603",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aidyn-chronicles-the-first-mage",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 2850,
+          "record_id": 4283,
+          "kind": "screenshot",
+          "image_id": "bv8iib7zpsn264yip2ra",
+          "game_slug": "aidyn-chronicles-the-first-mage"
+        }
+      }
+    ]
   }
 }

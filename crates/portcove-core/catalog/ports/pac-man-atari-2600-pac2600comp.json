@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "pac-man",
       "evidence_urls": ["https://github.com/coprsegrinder/Pac2600Comp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Pac-Man (Atari 2600 USA, Atari CX2646, 1982)",
+          "id": "pac-man-atari-2600-us-cx2646-1982",
+          "evidence_urls": [
+            "https://github.com/coprsegrinder/Pac2600Comp/blob/9e9524f30f3d24891ac80b471d74c64d85a454ae/docs/ROM_IDENTITY.md"
+          ],
+          "system": "atari-2600"
+        }
+      ]
     },
     "original_game_title": "Pac-Man"
   }

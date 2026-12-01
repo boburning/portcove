@@ -51,9 +51,30 @@
       "id": "earthbound",
       "evidence_urls": [
         "https://github.com/TheRunaway5/Phase-Distorter/blob/a15209b0e3f0c791f3929cf03079d0a936cfe2aa/README.md",
-        "https://github.com/TheRunaway5/Phase-Distorter"
+        "https://github.com/TheRunaway5/Phase-Distorter",
+        "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+        "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "earthbound-super-nintendo-usa",
+          "title": "EarthBound (Super Nintendo USA ROM)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+            "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
+          ]
+        },
+        {
+          "id": "earthbound-super-famicom-japan-mother-2",
+          "title": "Mother 2 (Super Famicom Japan ROM)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/TheRunaway5/Phase-Distorter/blob/d6b5802b4e6fec5c1f3c6781e31037d299870e24/README.md",
+            "https://www.nintendo.co.jp/wiiu/software/vc/fbdj/message/index.html"
+          ]
+        }
+      ]
     },
     "original_game_title": "EarthBound"
   }

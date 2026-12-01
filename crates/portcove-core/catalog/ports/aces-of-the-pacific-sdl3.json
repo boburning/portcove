@@ -10,9 +10,56 @@
     "original_game": {
       "format_version": 1,
       "id": "aces-of-the-pacific",
-      "evidence_urls": ["https://github.com/kylofon/aces-of-the-pacific-sdl3"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/kylofon/aces-of-the-pacific-sdl3",
+        "https://github.com/kylofon/aces-of-the-pacific-sdl3/blob/a8239d7c7c4392eb7c80ce933ae2464fd756e21a/README.md#L10-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "aces-of-the-pacific-pc-dos-cd-rom-v1-2",
+          "title": "Aces of the Pacific (DOS CD-ROM v1.2 with WWII: 1946)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kylofon/aces-of-the-pacific-sdl3/blob/a8239d7c7c4392eb7c80ce933ae2464fd756e21a/README.md#L10-L20"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Aces of the Pacific"
+    "original_game_title": "Aces of the Pacific",
+    "artwork": {
+      "game_id": 12385,
+      "cover_id": 94757,
+      "image_id": "co2145",
+      "image_sha256": "6275251bb178c1da1a648c1af937c3e3f7be08bf4835c0c198de7fcf77c8313e",
+      "game_slug": "aces-of-the-pacific",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-15557-7969fd2431abdd529456841608fcb3b43c2f0bf76681a3f32def1c3a7e4483e1",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aces-of-the-pacific",
+          "source_edition_id": "aces-of-the-pacific-pc-dos-cd-rom-v1-2"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/pphrbtwaevhd1tfkpzv6.png",
+        "sha256": "d95c75227c91cde5a459d05bc97103b40dbfa71824b7d0d4f11bbb875c239718",
+        "width": 1152,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aces-of-the-pacific",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 12385,
+          "record_id": 15557,
+          "kind": "screenshot",
+          "image_id": "pphrbtwaevhd1tfkpzv6",
+          "game_slug": "aces-of-the-pacific"
+        }
+      }
+    ]
   }
 }

@@ -35,9 +35,19 @@
       "evidence_urls": [
         "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/README.md",
         "https://github.com/Brawmario/infinite-mario-64-ever/blob/v0.1.5/README.md",
-        "https://github.com/Brawmario/infinite-mario-64-ever"
+        "https://github.com/Brawmario/infinite-mario-64-ever",
+        "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/addons/libsm64_godot/static/libsm64_global.gd#L10-L14"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-mario-64-n64-usa",
+          "title": "Super Mario 64 (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/Brawmario/infinite-mario-64-ever/blob/5d220d036205d2fe9da83f0af323b2082bb729fb/addons/libsm64_godot/static/libsm64_global.gd#L10-L14"
+          ]
+        }
+      ]
     }
   },
   "integration": {

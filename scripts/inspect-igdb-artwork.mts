@@ -56,6 +56,8 @@ export interface ArtworkPort extends Record<string, unknown> {
   igdb_regional_cover?: IgdbRegionalCover;
   /** Exact game, edition and system from the maintained port record. */
   regional_cover_edition?: string;
+  /** IGDB platforms of the reviewed source editions; only separates exact-title ties. */
+  original_platform_hint_ids?: number[];
   presentation?: ({ artwork?: unknown } & Record<string, unknown>) | null;
 }
 export interface ArtworkCatalog extends Record<string, unknown> {
@@ -79,6 +81,75 @@ export function assertPreparedArtwork(
   }
 }
 
+/** Catalog source-system slugs and their IGDB platform IDs, checked against
+ * `/v4/platforms` on 2026-11-28. Arcade boards share IGDB's Arcade platform; a
+ * generic `pc` edition may be a DOS or Windows release. */
+const igdbPlatformBySystem: ReadonlyMap<string, readonly number[]> = new Map([
+  ["linux", [3]],
+  ["nintendo-64", [4]],
+  ["wii", [5]],
+  ["pc", [6, 13]],
+  ["windows", [6]],
+  ["playstation", [7]],
+  ["playstation-2", [8]],
+  ["playstation-3", [9]],
+  ["xbox", [11]],
+  ["xbox-360", [12]],
+  ["dos", [13]],
+  ["ms-dos", [13]],
+  ["macos", [14]],
+  ["nes", [18]],
+  ["super-nintendo", [19]],
+  ["nintendo-ds", [20]],
+  ["nintendo-gamecube", [21]],
+  ["game-boy-color", [22]],
+  ["dreamcast", [23]],
+  ["game-boy-advance", [24]],
+  ["mega-drive-genesis", [29]],
+  ["sega-saturn", [32]],
+  ["game-boy", [33]],
+  ["playstation-portable", [38]],
+  ["wii-u", [41]],
+  ["playstation-4", [48]],
+  ["arcade", [52]],
+  ["capcom-cps-1", [52]],
+  ["capcom-cps-2", [52]],
+  ["konami-viper", [52]],
+  ["konami-arcade", [52]],
+  ["namco-system-22", [52]],
+  ["namco-super-system-22", [52]],
+  ["sega-system-multi-32", [52]],
+  ["taito-f3", [52]],
+  ["apple-ii", [75]],
+  ["sega-cd", [78]],
+  ["neo-geo-mvs", [79]],
+  ["neo-geo", [79, 80]],
+  ["nintendo-switch", [130]],
+  ["nintendo-64dd", [416]],
+  ["nintendo-wii", [5]],
+  ["amiga", [16]],
+  ["sega-32x", [30]],
+  ["ios", [39]],
+  ["triforce", [52]],
+  ["sega-master-system", [64]],
+  ["neo-geo-aes", [80]],
+  ["amiga-cd32", [114]],
+  ["nintendo-switch-2", [508]],
+]);
+
+/** Tie-break platforms for a reviewed original game's declared source editions. */
+export function originalPlatformHints(original: unknown): number[] {
+  if (!isRecord(original) || !Array.isArray(original.source_editions)) return [];
+  const ids = new Set<number>();
+  for (const edition of original.source_editions) {
+    const platforms = isRecord(edition)
+      ? igdbPlatformBySystem.get(String(edition.system))
+      : undefined;
+    for (const id of platforms ?? []) ids.add(id);
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
 interface DeclaredIdentity {
   kind: IgdbArtworkMatch;
   game_id: number | null;
@@ -87,6 +158,8 @@ interface DeclaredIdentity {
   evidence_url: string;
   project_url: string | null;
   platform_ids: number[];
+  /** Separates otherwise equal exact matches; never required and never widens a match. */
+  platform_hint_ids?: number[];
   edition: string | null;
   localization?: { id: number; region_id: number };
 }
@@ -101,6 +174,8 @@ interface ObservedGame {
   platforms?: number[] | null;
   version_parent?: number | null;
   version_title?: string | null;
+  game_type?: { type?: string } | null;
+  parent_game?: number | null;
 }
 interface ImageContent {
   sha256: string;
@@ -307,6 +382,16 @@ function declaredIdentity(
   const platforms = value.platform_ids ?? [];
   if (!Array.isArray(platforms) || platforms.length > 16 || !platforms.every(positiveId))
     throw new Error("Artwork original-game platforms are invalid.");
+  const hints = value.platform_hint_ids ?? [];
+  if (
+    kind !== "underlying-game" ||
+    !Array.isArray(hints) ||
+    hints.length > 16 ||
+    !hints.every(positiveId)
+  ) {
+    if (value.platform_hint_ids !== undefined)
+      throw new Error("Artwork original-game platform hints are invalid.");
+  }
   if (value.game_id == null && (kind === "port" ? !projectUrl : !platforms.length && !projectUrl))
     throw new Error(
       "Name matching requires attributable upstream project or original-game platform facts.",
@@ -326,6 +411,9 @@ function declaredIdentity(
     evidence_url: artworkEvidenceUrl(value.evidence_url),
     project_url: projectUrl,
     platform_ids: platforms,
+    ...(Array.isArray(hints) && hints.length && value.game_id == null
+      ? { platform_hint_ids: [...new Set(hints as number[])].sort((a, b) => a - b) }
+      : {}),
     edition: value.edition ?? null,
     ...(isRecord(value.localization) &&
     positiveId(value.localization.id) &&
@@ -348,7 +436,7 @@ function websiteKey(value: unknown) {
   }
 }
 
-function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
+function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity, portGuard = true) {
   if (declared.game_id != null && game.id !== declared.game_id) return false;
   if (declared.slug != null && game.slug !== declared.slug) return false;
   const names = [
@@ -373,6 +461,17 @@ function matchesIdentity(game: ObservedGame, declared: DeclaredIdentity) {
   if (declared.kind === "underlying-game") {
     if (
       !declared.platform_ids.every(
+        (id) => Array.isArray(game.platforms) && game.platforms.includes(id),
+      )
+    )
+      return false;
+    // An IGDB port entry is a separate system release; it never represents a
+    // reviewed source edition on a different system.
+    if (
+      portGuard &&
+      declared.platform_hint_ids?.length &&
+      game.game_type?.type === "Port" &&
+      !declared.platform_hint_ids.some(
         (id) => Array.isArray(game.platforms) && game.platforms.includes(id),
       )
     )
@@ -419,11 +518,24 @@ function validObservedMetadata(game: unknown): game is ObservedGame {
   )
     return false;
   if (!validOptionalList(game.platforms, positiveId)) return false;
+  if (game.parent_game != null && !positiveId(game.parent_game)) return false;
+  if (
+    game.game_type != null &&
+    (!isRecord(game.game_type) ||
+      (game.game_type.type !== undefined &&
+        (typeof game.game_type.type !== "string" || game.game_type.type.length > 64)))
+  )
+    return false;
   return (
     (game.version_parent == null || positiveId(game.version_parent)) &&
     (game.version_title == null ||
       (typeof game.version_title === "string" && game.version_title.length <= 255))
   );
+}
+
+/** Hints only filter returned games, so identities that differ only in hints share one query. */
+function providerQueryKey({ platform_hint_ids: _hints, ...declared }: DeclaredIdentity) {
+  return JSON.stringify(declared);
 }
 
 function identifiedGame(
@@ -436,8 +548,57 @@ function identifiedGame(
   if (matches.length >= 21) return { reason: "identity-query-incomplete" };
   if (values.length === 0) return { reason: "identity-not-found" };
   if (declared.game_id != null && matches.length !== 1) return { reason: "identity-not-unique" };
-  const eligible = values.filter((game) => matchesIdentity(game, declared));
-  const game = eligible.length === 1 ? eligible[0] : undefined;
+  const exact = values.filter((game) => matchesIdentity(game, declared));
+  // Several exact-title games: keep only those released on a reviewed source
+  // system. The hint never admits a game the exact rules refused.
+  const hinted =
+    exact.length > 1 && declared.platform_hint_ids?.length
+      ? exact.filter(
+          (game) =>
+            Array.isArray(game.platforms) &&
+            declared.platform_hint_ids!.some((id) => game.platforms!.includes(id)),
+        )
+      : [];
+  // Without reviewed systems, IGDB's own relationships separate one game
+  // family: a Mod or Port folds only into a candidate parent, never away from
+  // the one entry that carries the declared title. Remakes and other games
+  // stay distinct.
+  const primary = (game: ObservedGame) =>
+    declared.names.some((name) => nameKey(name) === nameKey(game.name));
+  // A Mod or Port folds into another exact candidate that IGDB names as its
+  // parent, unless only the folded entry carries the declared title itself.
+  const folded = (game: ObservedGame) => {
+    if (game.game_type?.type !== "Mod" && game.game_type?.type !== "Port") return false;
+    const parent = exact.find(({ id }) => id === game.parent_game);
+    return parent !== undefined && (primary(parent) || !primary(game));
+  };
+  const familyRoots =
+    exact.length > 1 &&
+    !declared.platform_hint_ids?.length &&
+    declared.kind === "underlying-game" &&
+    declared.game_id == null
+      ? exact.filter((game) => !folded(game))
+      : [];
+  // A lone Mod or Port whose parent is not a candidate belongs to an
+  // unmatched game, not the identified original.
+  const roots =
+    familyRoots.length === 1 &&
+    (familyRoots[0]!.game_type?.type === "Port" || familyRoots[0]!.game_type?.type === "Mod") &&
+    !exact.some(({ id }) => id === familyRoots[0]!.parent_game)
+      ? []
+      : familyRoots;
+  const eligible = hinted.length === 1 ? hinted : roots.length === 1 ? roots : exact;
+  let game = eligible.length === 1 ? eligible[0] : undefined;
+  // The Port guard only narrows. When it leaves one game that was not
+  // released on any reviewed system, the other system releases remain
+  // unexplained, so the identity stays ambiguous.
+  if (
+    game &&
+    declared.platform_hint_ids?.length &&
+    !declared.platform_hint_ids.some((id) => game.platforms?.includes(id)) &&
+    values.filter((candidate) => matchesIdentity(candidate, declared, false)).length > 1
+  )
+    return { reason: "identity-not-unique" };
   return game
     ? { game }
     : { reason: eligible.length > 1 ? "identity-not-unique" : "identity-mismatch" };
@@ -617,8 +778,18 @@ function selectOriginalCover(
     exceptions.push(exception("underlying-game", cover.reason));
     return null;
   }
+  const hints = port.original_platform_hint_ids;
+  const declaration =
+    !cover.review &&
+    isRecord(cover.declaration) &&
+    cover.declaration.game_id == null &&
+    cover.declaration.platform_hint_ids === undefined &&
+    Array.isArray(hints) &&
+    hints.length
+      ? { ...cover.declaration, platform_hint_ids: hints }
+      : cover.declaration;
   return selectCover(
-    cover.declaration,
+    declaration,
     "underlying-game",
     context,
     exceptions,
@@ -751,7 +922,7 @@ async function selectCover(
         },
       };
   }
-  const key = JSON.stringify(declared);
+  const key = providerQueryKey(declared);
   if (!context.games.has(key)) {
     if (context.metrics.game_queries >= 800) {
       exceptions.push(exception(kind, "batch-query-budget-exhausted"));
@@ -1607,7 +1778,7 @@ export function createIgdbInspector(
       const verified = declaredIdentity(identity, undefined, true);
       return inspectMetadata(
         "games",
-        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
+        `fields id,name,slug,alternative_names.name,websites.url,platforms,version_parent,version_title,game_type.type,parent_game,cover.id,cover.image_id${verified.localization ? ",game_localizations.id,game_localizations.game,game_localizations.region,game_localizations.cover.id,game_localizations.cover.image_id,game_localizations.cover.game_localization" : ""}; where ${
           verified.game_id != null
             ? `id = ${verified.game_id}`
             : verified.names
@@ -1912,7 +2083,7 @@ async function inspectHeroIdentity(identity: HeroIdentity, context: HeroPreparat
       identity.subject.kind === "port" ? "port" : "underlying-game",
       identity.acceptedExact,
     );
-    const key = JSON.stringify(declared);
+    const key = providerQueryKey(declared);
     if (!context.games.has(key))
       context.games.set(key, Promise.resolve(context.inspector.inspectGame(declared)));
     const identified = identifiedGame(await context.games.get(key), declared);

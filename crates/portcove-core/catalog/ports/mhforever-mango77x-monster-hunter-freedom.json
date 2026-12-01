@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mhforever-mango77x-monster-hunter-freedom",
+    "name": "Monster Hunter Freedom (MHForever)",
+    "project_url": "https://github.com/Mango77x/MHForever",
+    "original_game_title": "Monster Hunter Freedom",
+    "original_game": {
+      "format_version": 1,
+      "id": "monster-hunter-freedom",
+      "evidence_urls": [
+        "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+      ],
+      "source_editions": [
+        {
+          "id": "monster-hunter-freedom-psp-europe-ules-00318",
+          "title": "Monster Hunter Freedom (PSP, Europe ULES00318 v1.01)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+          ]
+        },
+        {
+          "id": "monster-hunter-freedom-psp-north-america-ulus-10084",
+          "title": "Monster Hunter Freedom (PSP, North America ULUS10084 v1.00)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+          ]
+        }
+      ]
+    },
+    "summary": "MHForever documents a native PC port for the European and North American PSP editions. Use your own matching disc image.",
+    "issue_number": 8668,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md",
+    "release_url": "https://github.com/Mango77x/MHForever/releases/tag/v0.13.2",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Before Portcove offers these downloads, review the exact package and check clean preparation and save handling for both supported PSP editions.",
+        "tracking_issue": 8668,
+        "reconsider_when": ["reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mhforever-mango77x-monster-hunter-freedom",
+    "origin": {
+      "project_url": "https://github.com/Mango77x/MHForever",
+      "repository": {
+        "host": "github.com",
+        "id": "1426205383"
+      }
+    },
+    "decisions": []
+  }
+}

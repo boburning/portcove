@@ -12,7 +12,7 @@ use crate::acquisition_restriction::{
     EffectiveRestrictions, Knowledge, Phase, RestrictedOperation, RestrictionSubject,
     SubjectArtifact,
 };
-use crate::release::GithubCatalogDownloadScope;
+use crate::release::{GithubCatalogDownloadScope, github_listing_release_namespace};
 use rusqlite::{TransactionBehavior, params};
 
 const RECORD_LIMIT: usize = 64 * 1024;
@@ -192,6 +192,10 @@ pub struct CatalogDownloadCandidates {
     /// serves this host; `reason` carries the same player explanation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal: Option<CatalogDownloadRefusal>,
+    /// The download hold that applies on this device. When it withholds the
+    /// offer, `reason` carries its authored explanation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
     pub candidates: Vec<CatalogDownloadCandidate>,
     /// Absent when an availability or provider refusal prevented discovery.
     pub coverage: Option<CatalogDownloadCoverage>,
@@ -638,12 +642,36 @@ impl PortcoveService {
         sha256: Option<&str>,
         phase: Phase,
     ) -> Result<()> {
+        let listing = self.catalog.listing(port_id)?;
+        let namespace = self.listing_download_namespace(port_id, listing)?;
+        let scope = GithubCatalogDownloadScope {
+            listing_namespace: namespace.as_deref(),
+            ..Default::default()
+        };
+        if !scope.matches_listing_namespace(release_tag) {
+            return Err(PortcoveError::verification(
+                "selected release does not belong to the listing's release namespace",
+            ));
+        }
         EffectiveRestrictions::of(&self.catalog, port_id).require(&download_artifact_subject(
             release_tag,
             asset_name,
             sha256,
             phase,
         ))
+    }
+
+    fn listing_download_namespace(
+        &self,
+        port_id: &str,
+        listing: &PortListing,
+    ) -> Result<Option<String>> {
+        match listing.release_url.as_deref() {
+            Some(url) if self.catalog.port(port_id).is_err() => {
+                github_listing_release_namespace(url)
+            }
+            _ => Ok(None),
+        }
     }
 
     /// Held sibling assets leave the offer and are explained as limitations. A
@@ -864,6 +892,8 @@ impl PortcoveService {
             allowed: false,
             reason: None,
             refusal: None,
+            download_hold: EffectiveRestrictions::of(&self.catalog, port_id)
+                .download_hold_on(Platform::current().ok()),
             candidates: Vec::new(),
             coverage: None,
             default_destination_parent: None,
@@ -915,12 +945,15 @@ impl PortcoveService {
             .map(Vec::as_slice)
             .unwrap_or_default();
         let listing_only = self.catalog.port(port_id).is_err();
+        let listing_namespace = self.listing_download_namespace(port_id, listing)?;
         let restrictions = EffectiveRestrictions::listing_only(listing);
         let github_scope = GithubCatalogDownloadScope {
             other_stream_prefixes: github_other_stream_prefixes,
+            listing_namespace: listing_namespace.as_deref(),
             package_hints: hints,
-            listing_rules: (listing_only && !listing.restrictions.is_empty())
-                .then_some((&restrictions, platform)),
+            // Every restricted listing, with or without a definition: a held
+            // release is never the recommended download.
+            listing_rules: (!listing.restrictions.is_empty()).then_some((&restrictions, platform)),
         };
         // Shared observations only serve the non-managed browse window. They never
         // enter the managed release resolver or the exact preview/download path.
@@ -1067,6 +1100,14 @@ impl PortcoveService {
         let (release_url, previous_release_url) = provider
             .candidate_release_notes_url(repository.name(), release_id, asset_id, repository_id)
             .await?;
+        if let Some(namespace) = self.listing_download_namespace(port_id, listing)?
+            && github_listing_release_namespace(&release_url)?.as_deref()
+                != Some(namespace.as_str())
+        {
+            return Err(PortcoveError::verification(
+                "selected release does not belong to the listing's release namespace",
+            ));
+        }
         let numeric_page_matches = repository_id.is_some()
             && (github_release_page_matches(&release_url, displayed_url)
                 || previous_release_url

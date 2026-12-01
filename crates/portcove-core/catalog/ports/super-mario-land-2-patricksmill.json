@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "super-mario-land-2-6-golden-coins",
-      "evidence_urls": ["https://github.com/patricksmill/sml2-rs"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/patricksmill/sml2-rs",
+        "https://github.com/patricksmill/sml2-rs/blob/6bd4089eb79f7b0fcae7a325618a11bdd31f1fcd/README.md#L68-L69"
+      ],
+      "source_editions": [
+        {
+          "id": "super-mario-land-2-game-boy-ue-v1-0",
+          "title": "Super Mario Land 2: 6 Golden Coins (Game Boy, UE v1.0)",
+          "system": "game-boy",
+          "evidence_urls": [
+            "https://github.com/patricksmill/sml2-rs/blob/6bd4089eb79f7b0fcae7a325618a11bdd31f1fcd/README.md#L68-L69"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Super Mario Land 2: 6 Golden Coins"
+    "original_game_title": "Super Mario Land 2: 6 Golden Coins",
+    "artwork": {
+      "game_id": 1071,
+      "cover_id": 348532,
+      "image_id": "co7gxg",
+      "image_sha256": "60023457d07d1a30801bd9006ba1a30bca1ba3f603941be8442c3309ba94c9d2",
+      "game_slug": "super-mario-land-2-6-golden-coins",
+      "match_kind": "underlying-game"
+    }
   }
 }

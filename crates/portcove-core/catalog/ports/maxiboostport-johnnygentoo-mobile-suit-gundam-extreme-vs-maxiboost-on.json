@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "mobile-suit-gundam-extreme-vs-maxiboost-on",
       "evidence_urls": ["https://github.com/johnnygentoo/MaxiboostPort"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gundam-extreme-vs-maxiboost-on-playstation-4-na-cusa18758-v100-update115",
+          "title": "Mobile Suit Gundam Extreme VS. Maxiboost ON (PlayStation 4, North America, CUSA18758 base 1.00 + update 1.15)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/johnnygentoo/MaxiboostPort/blob/c24d5516d9b58d76584ec321ecc23d84c44dde2d/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

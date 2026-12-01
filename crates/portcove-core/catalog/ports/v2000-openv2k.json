@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/xndbogdan/OpenV2K"],
       "source_editions": []
     },
-    "original_game_title": "V2000"
+    "original_game_title": "V2000",
+    "artwork": {
+      "game_id": 44869,
+      "cover_id": 179820,
+      "image_id": "co3ur0",
+      "image_sha256": "46f230c5626e10f02a2134fa3537b9cf214ad6e70123ed0ed49152eef5d433cb",
+      "game_slug": "v2000",
+      "match_kind": "underlying-game"
+    }
   }
 }

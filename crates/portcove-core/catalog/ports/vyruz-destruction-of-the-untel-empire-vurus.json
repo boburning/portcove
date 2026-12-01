@@ -61,7 +61,16 @@
         "https://github.com/rzrbld/vurus/blob/v202610242327-beta/docs/data_import.md",
         "https://github.com/rzrbld/vurus"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "vyruz-destruction-of-the-untel-empire-original-disc",
+          "title": "Vyruz: Destruction of the Untel Empire (original disc data)",
+          "evidence_urls": [
+            "https://github.com/rzrbld/vurus/blob/b69096d74c933b7451ecaa8bd9b453f6016fd440/docs/data_import.md#L1-L7",
+            "https://github.com/rzrbld/vurus/blob/b69096d74c933b7451ecaa8bd9b453f6016fd440/docs/data_import.md#L22-L33"
+          ]
+        }
+      ]
     }
   },
   "integration": {

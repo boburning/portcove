@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mario-tennis-fever",
+    "origin": {
+      "project_url": "https://github.com/rafael-fj/mtf-recompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1458984303"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mario-tennis-fever-rafael-fj-mtf-recomp",
+    "project_url": "https://github.com/rafael-fj/mtf-recompiled",
+    "name": "Mario Tennis Fever (Switch 2) / MTF Recomp",
+    "summary": "Static recompilation of Mario Tennis Fever (Switch 2) for Windows, with experimental Linux support. You supply your own game dump.",
+    "issue_number": 8721,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-tennis-fever",
+      "evidence_urls": ["https://github.com/rafael-fj/mtf-recompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "Mario Tennis Fever"
+  }
+}

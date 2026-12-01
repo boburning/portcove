@@ -48,9 +48,19 @@
       "id": "hollow-knight",
       "evidence_urls": [
         "https://github.com/igawa6/dualsouls/blob/1.0.3/README.md",
-        "https://github.com/igawa6/dualsouls"
+        "https://github.com/igawa6/dualsouls",
+        "https://github.com/igawa6/dualsouls/blob/5c22451435b772acde0c7e6456f9019bc1baef73/README.md#L3-L10"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hollow-knight-pc-1-5-12620",
+          "title": "Hollow Knight (PC v1.5.12620 Voidheart)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/igawa6/dualsouls/blob/5c22451435b772acde0c7e6456f9019bc1baef73/README.md#L3-L10"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hollow Knight"
   }

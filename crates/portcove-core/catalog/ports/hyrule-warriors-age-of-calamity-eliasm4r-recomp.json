@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hyrule-warriors-age-of-calamity-eliasm4r-recomp",
+    "project_url": "https://github.com/eliasm4r/AgeOfCalamityRecomp",
+    "name": "Hyrule Warriors: Age of Calamity / AgeOfCalamityRecomp (eliasm4r)",
+    "summary": "Static recompilation of Hyrule Warriors: Age of Calamity 1.3.0 for PC (Vulkan)",
+    "issue_number": 8700,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "hyrule-warriors-age-of-calamity",
+      "evidence_urls": ["https://github.com/eliasm4r/AgeOfCalamityRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Hyrule Warriors: Age of Calamity",
+    "artwork": {
+      "game_id": 138343,
+      "cover_id": 515903,
+      "image_id": "cob22n",
+      "image_sha256": "d8b2d414525cc37327b3a6833b9beac779e66e8385490814db05729383fc1c37",
+      "game_slug": "hyrule-warriors-age-of-calamity",
+      "match_kind": "underlying-game"
+    }
+  }
+}

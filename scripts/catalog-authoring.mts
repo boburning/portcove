@@ -36,6 +36,15 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { isRecord } from "./runtime-values.mts";
 import {
+  checkModEcosystemDeclaration,
+  checkModEcosystemRegistry,
+  committedModEcosystemRegistry,
+  modEcosystemRegistryName,
+  projectModEcosystemWebsites,
+  type ModEcosystemDeclaration,
+  type ModEcosystemRegistry,
+} from "./mod-ecosystems.mts";
+import {
   matchesIgdbRegionalCover,
   validArtworkCollection,
   validIgdbRegionalCover,
@@ -142,6 +151,8 @@ export interface AuthoredPort extends Record<string, unknown> {
   igdb_no_shared_cover?: true;
   /** Suppress generated community browser links for this implementation. */
   no_observed_mod_portals?: true;
+  /** Reviewed membership in shared mod ecosystems; see mod-ecosystems.mts. */
+  mod_ecosystem_v1?: ModEcosystemDeclaration;
   /** Ordered platforms with an independently reviewed flat, single-program archive. */
   reviewed_flat_package_layout_v1?: string[];
   /** Desktop review copy, outside signed and retained definition schemas. */
@@ -269,6 +280,8 @@ function publicUrl(value: unknown, field: string) {
 export const observedModPortalPrefix = "obs-ts-";
 /** Mod sources the upstream README designates; see readme-mod-sources.mts. */
 export const readmeModPortalPrefix = "obs-rd-";
+/** GameBanana sections that exactly identify a port; see gamebanana-port-sections.mts. */
+export const gameBananaPortalPrefix = "obs-gb-";
 
 function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing {
   const { integration, listing } = record;
@@ -322,6 +335,12 @@ function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing 
   return { ...listing, mod_portals: portals };
 }
 
+/** Derived links pass the same checks as authored ones. */
+function withCheckedPortals(listing: AuthoredListing): AuthoredListing {
+  if (listing.mod_portals !== undefined) checkListingModPortals(listing.mod_portals, listing.id);
+  return listing;
+}
+
 function checkListingModPortals(value: unknown, listingId: string) {
   const repositoryId = admittedGithubRepositoryId(listingId);
   const hosts = new Map<string, string | null>([
@@ -341,6 +360,7 @@ function checkListingModPortals(value: unknown, listingId: string) {
       !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(portal.id) ||
       portal.id.startsWith(observedModPortalPrefix) ||
       portal.id.startsWith(readmeModPortalPrefix) ||
+      portal.id.startsWith(gameBananaPortalPrefix) ||
       (portal.id.startsWith(observedLauncherModPortalPrefix) &&
         (repositoryId === undefined || !isBoundLauncherModPortal(portal, repositoryId))) ||
       ids.has(portal.id) ||
@@ -766,6 +786,7 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     throw new Error("An authored shared cover exclusion must be true.");
   if (value.no_observed_mod_portals !== undefined && value.no_observed_mod_portals !== true)
     throw new Error("An authored generated mod portal exclusion must be true.");
+  if (value.mod_ecosystem_v1 !== undefined) checkModEcosystemDeclaration(value.mod_ecosystem_v1);
   const regional = value.igdb_regional_cover;
   if (regional !== undefined) {
     if (listing.collection_covers !== undefined)
@@ -1182,11 +1203,30 @@ export function assembleCatalogRecords(
   shared: unknown,
   inputs: readonly unknown[],
   listingPackageFacts?: unknown,
+  /** Defaults to the committed registry; "validation-only" callers never use listings. */
+  modEcosystems?: ModEcosystemRegistry | "validation-only",
 ) {
   if (!isRecord(shared) || Object.hasOwn(shared, "ports") || Object.hasOwn(shared, "listings"))
     throw new Error("Shared catalog source must not contain a second port/listing authority.");
   if (inputs.length > 10000) throw new Error("Catalog source exceeds its bounded record count.");
   const authored = inputs.map((record) => checkedAuthoredPort(record));
+  // Every listing-producing path derives the same family links from one registry.
+  const ecosystems =
+    modEcosystems === "validation-only"
+      ? undefined
+      : (modEcosystems ?? committedModEcosystemRegistry());
+  if (ecosystems) {
+    const known = new Set(ecosystems.families.map(({ id }) => id));
+    const formats = new Set((ecosystems.formats ?? []).map(({ id }) => id));
+    for (const record of authored) {
+      for (const family of record.mod_ecosystem_v1?.families ?? [])
+        if (!known.has(family))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
+      for (const format of record.mod_ecosystem_v1?.formats ?? [])
+        if (!formats.has(format))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown format ${format}.`);
+    }
+  }
   if (new Set(authored.map((record) => record.listing.id)).size !== authored.length)
     throw new Error("Catalog source has duplicate stable listing IDs.");
   const reviewedOriginalMedia = indexAuthoredOriginalMedia(authored);
@@ -1232,7 +1272,17 @@ export function assembleCatalogRecords(
     .map((record) => {
       const hints = listingDownloadAssetHints(record);
       return {
-        ...projectListingRestrictions(structuredClone(projectReviewedProviderWebsites(record))),
+        ...projectListingRestrictions(
+          structuredClone(
+            withCheckedPortals(
+              projectModEcosystemWebsites(
+                projectReviewedProviderWebsites(record),
+                record,
+                ecosystems,
+              ),
+            ),
+          ),
+        ),
         ...(hints === undefined ? {} : { download_asset_hints: hints }),
         platforms: [
           ...(Array.isArray(record.integration?.platforms)
@@ -1354,6 +1404,8 @@ export function assembleCatalogRecords(
     catalog,
     directory: { format_version, listings },
     generation,
+    /** The registry these listings were derived with, for later reassembly. */
+    mod_ecosystems: ecosystems,
   };
 }
 
@@ -1408,10 +1460,15 @@ export function readCatalogSource(catalogRoot: string) {
     );
   });
   const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
+  const ecosystemsPath = join(catalogRoot, modEcosystemRegistryName);
+  const modEcosystems = existsSync(ecosystemsPath)
+    ? checkModEcosystemRegistry(readRegularJson(ecosystemsPath, 1024 * 1024))
+    : undefined;
   return assembleCatalogRecords(
     readRegularJson(join(catalogRoot, catalogSourceNames.shared), 8 * 1024 * 1024),
     records,
     existsSync(factsPath) ? readRegularJson(factsPath, 32 * 1024 * 1024) : undefined,
+    modEcosystems,
   );
 }
 export interface CurrentCatalog extends Record<string, unknown> {

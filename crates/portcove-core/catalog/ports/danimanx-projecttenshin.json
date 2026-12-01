@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "danimanx-projecttenshin",
+    "project_url": "https://github.com/DanimanX/ProjectTenshin",
+    "name": "Dead or Alive 3 (original Xbox) / ProjectTenshin (DanimanX)",
+    "summary": "Dead or Alive 3++ — Native Linux ARM64 / Vulkan port of doa3-re targeting Qualcomm Snapdragon + Mesa Freedreno/Turnip",
+    "issue_number": 8944,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-or-alive-3",
+      "evidence_urls": [
+        "https://github.com/DanimanX/ProjectTenshin",
+        "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dead-or-alive-3-xbox-japan-3-1",
+          "title": "Dead or Alive 3 (Xbox Japan, 3.1)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+          ]
+        },
+        {
+          "id": "dead-or-alive-3-xbox-usa-3-0",
+          "title": "Dead or Alive 3 (Xbox USA, 3.0)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+          ]
+        },
+        {
+          "id": "dead-or-alive-3-xbox-europe-3-2",
+          "title": "Dead or Alive 3 (Xbox Europe, 3.2)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/DanimanX/ProjectTenshin/blob/f0c76fdc5639c7b3e35d9b1a44480462134f51cc/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Dead or Alive 3",
+    "artwork": {
+      "game_id": 1389,
+      "cover_id": 107355,
+      "image_id": "co2au3",
+      "image_sha256": "71ac6e59f8d26522f8b48f4382d3a1ff368ddfb38952f82d14a7fe6a5402e5c1",
+      "game_slug": "dead-or-alive-3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "day-of-defeat-dod13-client",
+    "project_url": "https://github.com/whamemer/dod13-client",
+    "name": "Day of Defeat / DoD 1.3 Client",
+    "summary": "Day of Defeat client reverse-engineered.",
+    "issue_number": 6098,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "day-of-defeat",
+      "evidence_urls": ["https://github.com/whamemer/dod13-client"],
+      "source_editions": []
+    },
+    "original_game_title": "Day of Defeat",
+    "artwork": {
+      "game_id": 7551,
+      "cover_id": 124759,
+      "image_id": "co2o9j",
+      "image_sha256": "731cc4e42929cb0d0b04b85a9d2f700035fd3ec9461c8a31b43b40a10c8c4f39",
+      "game_slug": "day-of-defeat",
+      "match_kind": "underlying-game"
+    }
+  }
+}

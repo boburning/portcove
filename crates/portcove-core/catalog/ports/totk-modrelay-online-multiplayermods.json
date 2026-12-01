@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-tears-of-the-kingdom-switch-edition-totk-recomp",
+    "origin": {
+      "project_url": "https://github.com/MultiplayerMods/totk-pc-recomp-online",
+      "repository": {
+        "host": "github.com",
+        "id": "1462931743"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "totk-modrelay-online-multiplayermods",
+    "project_url": "https://github.com/MultiplayerMods/totk-pc-recomp-online",
+    "name": "The Legend of Zelda: Tears of the Kingdom (Switch) / TotK Recomp Online (ModRelay)",
+    "summary": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Windows and Linux x86-64, with a Vulkan renderer. Game files not included.",
+    "issue_number": 8727,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-tears-of-the-kingdom",
+      "evidence_urls": ["https://github.com/MultiplayerMods/totk-pc-recomp-online"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Tears of the Kingdom",
+    "artwork": {
+      "game_id": 119388,
+      "cover_id": 274264,
+      "image_id": "co5vmg",
+      "image_sha256": "43c1ab5bea6d4e2ec8805820d75b62a954275e30a69acb2967377e56bd2eceda",
+      "game_slug": "the-legend-of-zelda-tears-of-the-kingdom",
+      "match_kind": "underlying-game"
+    }
+  }
+}

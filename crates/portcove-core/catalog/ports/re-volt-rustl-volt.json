@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/Bastl34/rustl-volt"],
       "source_editions": []
     },
-    "original_game_title": "Re-Volt"
+    "original_game_title": "Re-Volt",
+    "artwork": {
+      "game_id": 3585,
+      "cover_id": 76545,
+      "image_id": "co1n29",
+      "image_sha256": "ca944fd77d7105f4d3703ac719814dfaa93ac05ff2577aca4e21500400198fb1",
+      "game_slug": "re-volt",
+      "match_kind": "underlying-game"
+    }
   }
 }

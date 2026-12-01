@@ -10,16 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "test-drive-ii-the-duel",
-      "evidence_urls": ["https://github.com/Buyukcaglar/TD2"],
+      "evidence_urls": [
+        "https://github.com/Buyukcaglar/TD2",
+        "https://github.com/Buyukcaglar/TD2/blob/40eb5c0f3f14aea2d644f6bbfc289d8635049b11/README.md"
+      ],
       "source_editions": [
         {
-          "id": "test-drive-ii-the-duel-nintendo-switch",
-          "title": "Test Drive II: The Duel (Nintendo Switch)",
-          "system": "nintendo-switch",
-          "evidence_urls": ["https://github.com/Buyukcaglar/TD2"]
+          "id": "test-drive-ii-the-duel-dos",
+          "title": "Test Drive II: The Duel (DOS base game)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/Buyukcaglar/TD2/blob/40eb5c0f3f14aea2d644f6bbfc289d8635049b11/README.md"
+          ]
         }
       ]
     },
-    "original_game_title": "Test Drive II: The Duel"
+    "original_game_title": "Test Drive II: The Duel",
+    "artwork": {
+      "game_id": 2201,
+      "cover_id": 368950,
+      "image_id": "co7wom",
+      "image_sha256": "6c24f7ab3a66dbc755c6044624e744aaa1196de90ef74957097da2101129259b",
+      "game_slug": "the-duel-test-drive-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Turok 3: Shadow of Oblivion"
+    "original_game_title": "Turok 3: Shadow of Oblivion",
+    "artwork": {
+      "game_id": 1328,
+      "cover_id": 139632,
+      "image_id": "co2zqo",
+      "image_sha256": "a49a1329b1131a0b1ea23e029e51352bece6ce6ecca691e1f51ee3d3412de9bf",
+      "game_slug": "turok-3-shadow-of-oblivion",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -65,6 +65,14 @@
         "The Windows v0.3.2-beta runtime could not start on the Windows 11 build 26300 host tested by Portcove. This release could not reserve the memory range it needs for the game. See upstream for newer beta releases.",
         "The Windows launcher saves the selected ROM path in your user registry. Windows v0.3.2-beta can read earlier settings, but beta 1 and beta 2 cannot read the newer settings it saves. Back up settings before downgrading."
       ]
+    },
+    "artwork": {
+      "game_id": 1699,
+      "cover_id": 89061,
+      "image_id": "co1wpx",
+      "image_sha256": "59b67ad9a1505219dc3adebed936fe80a6e19c0a2feca7c1c5bc187849392965",
+      "game_slug": "wario-land-4",
+      "match_kind": "underlying-game"
     }
   },
   "route_facts_v1": {

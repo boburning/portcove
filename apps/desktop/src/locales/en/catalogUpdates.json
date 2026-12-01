@@ -17,7 +17,8 @@
       "notPublished": "Last checked {{time}}. No catalog updates have been published yet.",
       "off": "Automatic updates are off. Choose Refresh official catalog to check now.",
       "pending": "Portcove checks for catalog updates shortly after it opens.",
-      "unavailable": "Portcove couldn’t check for catalog updates at {{time}}. Your current catalog stays in use, and Portcove will try again later."
+      "unavailable": "Portcove couldn’t check for catalog updates at {{time}}. Your current catalog stays in use, and Portcove will try again later.",
+      "updateRequired": "Last checked {{time}}. Newer catalog listings need a newer version of Portcove. Update Portcove to receive them. Your current catalog stays in use."
     },
     "title": "Official catalog updates",
     "unavailable": "Official catalog updates are unavailable in this release."

@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/HerbFargus/viper-racing-port"],
       "source_editions": []
     },
-    "original_game_title": "Viper Racing"
+    "original_game_title": "Viper Racing",
+    "artwork": {
+      "game_id": 937,
+      "cover_id": 784,
+      "image_id": "mx3ytab9xin2biz8egpi",
+      "image_sha256": "7019d5f98e4f672247a55ed20e12725cdd37ba241740ce40d54b3622a67fadf1",
+      "game_slug": "viper-racing",
+      "match_kind": "underlying-game"
+    }
   }
 }

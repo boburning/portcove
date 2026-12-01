@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Courier Crisis"
+    "original_game_title": "Courier Crisis",
+    "artwork": {
+      "game_id": 45491,
+      "cover_id": 247633,
+      "image_id": "co5b2p",
+      "image_sha256": "a07a2daa06b56b06d4b45557b97c3cafa1f854ef17f64dbf7a59f5fb5686afc7",
+      "game_slug": "courier-crisis",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wii-sports-resort-redluigi323-recomp",
+    "project_url": "https://github.com/redluigi323/ResortCompiled",
+    "name": "Wii Sports Resort (Wii) / ResortCompiled",
+    "summary": "Native pc port of Wii Sports Resort, with a easy launcher, easy install, and new additions too (if you want)",
+    "issue_number": 8747,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "wii-sports-resort",
+      "evidence_urls": ["https://github.com/redluigi323/ResortCompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "Wii Sports Resort",
+    "artwork": {
+      "game_id": 2182,
+      "cover_id": 577141,
+      "image_id": "cocdbp",
+      "image_sha256": "c92e885c05ebfc9922153f2767a2cb2b790565718f764679277eb10762fb0d76",
+      "game_slug": "wii-sports-resort",
+      "match_kind": "underlying-game"
+    }
+  }
+}

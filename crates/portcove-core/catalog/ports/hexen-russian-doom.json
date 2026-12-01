@@ -11,8 +11,23 @@
       "format_version": 1,
       "id": "hexen",
       "evidence_urls": ["https://github.com/Russian-Doom/russian-doom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/Russian-Doom/russian-doom/blob/e97fdcbeaacad9402ec6893b72ec2488dbbaba8a/src/d_iwad.c#L51-L57"
+          ],
+          "system": "pc",
+          "title": "Hexen (PC)",
+          "id": "hexen-pc"
+        }
+      ]
     },
     "original_game_title": "Hexen"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/Russian-Doom/russian-doom/blob/1bc29239ba8b330fd8faad492334ab722fb75447/README.md#L5"
+    ]
   }
 }

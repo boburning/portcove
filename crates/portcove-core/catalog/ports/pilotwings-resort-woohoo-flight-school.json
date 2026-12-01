@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "pilotwings-resort",
-      "evidence_urls": ["https://github.com/thefixinhixon/woohoo-flight-school"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/thefixinhixon/woohoo-flight-school",
+        "https://github.com/thefixinhixon/woohoo-flight-school/blob/7540d01574778b7823ff5eb9cc48338f14277121/README.md#L3-L5"
+      ],
+      "source_editions": [
+        {
+          "id": "pilotwings-resort-nintendo-3ds",
+          "title": "Pilotwings Resort (Nintendo 3DS)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/thefixinhixon/woohoo-flight-school/blob/7540d01574778b7823ff5eb9cc48338f14277121/README.md#L3-L5"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Pilotwings Resort"
+    "original_game_title": "Pilotwings Resort",
+    "artwork": {
+      "game_id": 6862,
+      "cover_id": 133485,
+      "image_id": "co2uzx",
+      "image_sha256": "1e7fb2b473de62e216f29af286c60416723939e35cfde3e390b48bda48f3fdc9",
+      "game_slug": "pilotwings-resort",
+      "match_kind": "underlying-game"
+    }
   }
 }

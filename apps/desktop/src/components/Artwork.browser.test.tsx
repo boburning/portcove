@@ -17,6 +17,7 @@ import type {
   ArtworkState,
   PortListing,
   SteamGridDbCandidate,
+  SteamGridDbGame,
   SteamGridDbKeyStatus,
 } from "../types";
 import { ArtworkControls, ArtworkImage, listingEvidenceText } from "./Artwork";
@@ -769,7 +770,7 @@ describe("local artwork controls", () => {
     expect(automatic).not.toHaveBeenCalled();
   });
 
-  it("restores focus to the visibility toggle after Hide commits during a catalog refresh", async () => {
+  it("keeps Apply focused until Hide commits during a catalog refresh", async () => {
     let state = artworkState("sample", "cover");
     vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) =>
       slot === "cover" ? state : artworkState(port, slot),
@@ -780,13 +781,23 @@ describe("local artwork controls", () => {
       .mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render("sample", 7, "old-cover");
     await open();
-    await confirmVisibility("cover", "Hide artwork");
-    expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
-    await render("sample", 7, "corrected-cover");
-    await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
-    state = artworkState("sample", "cover", 1);
-    state.choice.suppressed = true;
-    await act(async () => finish(state));
+    await click("cover", "Hide artwork");
+    const apply = page.getByRole("button", { name: "Apply", exact: true });
+    (apply.element() as HTMLButtonElement).focus();
+    try {
+      await userEvent.keyboard("{Enter}");
+      await expect.element(apply).toHaveFocus();
+      await expect.element(apply).toHaveAttribute("aria-busy", "true");
+      expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
+      await render("sample", 7, "corrected-cover");
+      await expect.element(apply).toHaveFocus();
+      await userEvent.keyboard("{Enter}{Space}");
+      await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
+    } finally {
+      state = artworkState("sample", "cover", 1);
+      state.choice.suppressed = true;
+      await act(async () => finish(state));
+    }
     await expect.element(page.elementLocator(button("cover", "Show artwork"))).toHaveFocus();
     expect(button("cover", "Use automatic").disabled).toBe(false);
     expect(hide).toHaveBeenCalledTimes(1);
@@ -1772,16 +1783,27 @@ describe("SteamGridDB picker", () => {
         .scrollIntoView({ block: "nearest" });
       await captureParityState("steamgriddb-more-cover-candidates");
       // Once every listed image is shown, the next provider page is requested.
-      list.mockResolvedValueOnce([candidate(15)]);
+      list.mockRejectedValueOnce({ code: "network", message: "Could not read the next page" });
+      button("cover", "Show more images").focus();
       await click("cover", "Show more images");
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain("Could not read the next page"),
+      );
+      expect(document.activeElement).toBe(button("cover", "Show more images"));
+      expect(container.querySelectorAll('[aria-label^="Use image by"]').length).toBe(14);
+      list.mockResolvedValueOnce([candidate(15)]);
+      button("cover", "Try again").focus();
+      await click("cover", "Try again");
       expect(list).toHaveBeenLastCalledWith(42, "portrait_cover", 1);
       await vi.waitFor(() =>
         expect(container.querySelectorAll('[aria-label^="Use image by"]').length).toBe(15),
       );
+      expect(document.activeElement).toBe(button("cover", "Show more images"));
       list.mockResolvedValueOnce([]);
       await click("cover", "Show more images");
       expect(list).toHaveBeenLastCalledWith(42, "portrait_cover", 2);
       await vi.waitFor(() => expect(container.textContent).not.toContain("Show more images"));
+      expect(document.activeElement).toBe(button("cover", "Back to matches"));
       vi.mocked(desktopApi.artwork).mockResolvedValue(chosen);
       await act(async () =>
         container
@@ -1803,6 +1825,110 @@ describe("SteamGridDB picker", () => {
       deliverCandidates([]);
     }
   });
+
+  it("retries the failed search term while the previous game's images are still visible", async () => {
+    vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+    const search = vi
+      .spyOn(desktopApi, "searchSteamGridDbGames")
+      .mockResolvedValueOnce([{ id: 42, name: "Previous Game", verified: false }])
+      .mockRejectedValueOnce({ code: "network", message: "Could not search SteamGridDB" })
+      .mockResolvedValueOnce([{ id: 43, name: "Replacement Game", verified: false }]);
+    const list = vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([candidate(1)]);
+    vi.spyOn(desktopApi, "steamGridDbPreview").mockResolvedValue({ png_base64: pixel });
+    await render();
+    await open();
+    await click("cover", "Find on SteamGridDB");
+    const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+    await term.fill("Previous Game");
+    await click("cover", "Search");
+    await vi.waitFor(() => expect(container.textContent).toContain("Previous Game"));
+    await click("cover", "Previous Game");
+    await vi.waitFor(() =>
+      expect(container.querySelector('[aria-label^="Use image by"]')).not.toBeNull(),
+    );
+
+    await term.fill("Replacement Game");
+    button("cover", "Search").focus();
+    await click("cover", "Search");
+    await vi.waitFor(() => expect(container.textContent).toContain("Could not search SteamGridDB"));
+    expect(document.activeElement).toBe(button("cover", "Search"));
+    await term.fill("Unsubmitted edit");
+    button("cover", "Try again").focus();
+    await click("cover", "Try again");
+    await vi.waitFor(() => expect(container.textContent).toContain("Replacement Game"));
+    expect(search.mock.calls).toEqual([
+      ["Previous Game"],
+      ["Replacement Game"],
+      ["Replacement Game"],
+    ]);
+    expect(list.mock.calls).toEqual([[42, "portrait_cover", 0]]);
+    expect(document.activeElement).toBe(button("cover", "Search"));
+  });
+
+  it("restores focus when new search results replace the focused image controls", async () => {
+    vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+    let finishSearch: (games: SteamGridDbGame[]) => void = () => {};
+    const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+      finishSearch = resolve;
+    });
+    const search = vi
+      .spyOn(desktopApi, "searchSteamGridDbGames")
+      .mockResolvedValueOnce([{ id: 42, name: "Previous Game", verified: false }])
+      .mockReturnValueOnce(pending);
+    vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([]);
+    await render();
+    await open();
+    await click("cover", "Find on SteamGridDB");
+    const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+    await term.fill("Previous Game");
+    await click("cover", "Search");
+    await page.getByRole("button", { name: "Previous Game", exact: true }).click();
+    await expect
+      .element(page.getByText("No suitable still PNG or JPEG images", { exact: false }))
+      .toBeVisible();
+
+    await term.fill("Replacement Game");
+    await click("cover", "Search");
+    await expect.element(page.getByText("Contacting SteamGridDB…", { exact: true })).toBeVisible();
+    button("cover", "Back to matches").focus();
+    expect(document.activeElement).toBe(button("cover", "Back to matches"));
+    await act(async () => finishSearch([{ id: 43, name: "Replacement Game", verified: false }]));
+
+    await expect
+      .element(page.getByRole("button", { name: "Replacement Game", exact: true }))
+      .toBeVisible();
+    expect(document.activeElement).toBe(term.element());
+    expect(search.mock.calls).toEqual([["Previous Game"], ["Replacement Game"]]);
+  });
+
+  it.each([42, 43])(
+    "uses the exact match identity to preserve focus after search (%s)",
+    async (id) => {
+      vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+      let finishSearch!: (games: SteamGridDbGame[]) => void;
+      const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+        finishSearch = resolve;
+      });
+      vi.spyOn(desktopApi, "searchSteamGridDbGames")
+        .mockResolvedValueOnce([{ id: 42, name: "Same game name", verified: false }])
+        .mockReturnValueOnce(pending);
+      await render();
+      await open();
+      await click("cover", "Find on SteamGridDB");
+      await click("cover", "Search");
+      const match = page.getByRole("button", { name: "Same game name", exact: true });
+      await expect.element(match).toBeVisible();
+
+      await click("cover", "Search");
+      const oldMatch = button("cover", "Same game name");
+      oldMatch.focus();
+      await act(async () => finishSearch([{ id, name: "Same game name", verified: false }]));
+
+      expect(match.element().getAttribute("data-steamgriddb-game")).toBe(String(id));
+      const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+      expect(document.activeElement).toBe(id === 42 ? oldMatch : term.element());
+    },
+  );
 
   it("keeps the current art and offers a retry when SteamGridDB slows Portcove down", async () => {
     await page.viewport(960, 800);
@@ -1827,7 +1953,7 @@ describe("SteamGridDB picker", () => {
       expect(choose).not.toHaveBeenCalled();
       // SteamGridDB's retry guidance holds both Search and Try again.
       expect(button("cover", "Try again").disabled).toBe(true);
-      expect(button("cover", "Search").disabled).toBe(true);
+      expect(button("cover", "Search").getAttribute("aria-disabled")).toBe("true");
       await act(async () => {
         vi.advanceTimersByTime(30_001);
       });
@@ -1882,7 +2008,7 @@ describe("SteamGridDB picker", () => {
       expect(container.textContent).toContain("Try again in 30 seconds.");
       expect(button("cover", "Paused Game").getAttribute("aria-disabled")).toBe("true");
       expect(button("cover", "Other Game").getAttribute("aria-disabled")).toBe("true");
-      expect(button("cover", "Search").disabled).toBe(true);
+      expect(button("cover", "Search").getAttribute("aria-disabled")).toBe("true");
       expect(button("cover", "Try again").disabled).toBe(true);
       await click("cover", "Paused Game");
       await click("cover", "Other Game");
@@ -1925,6 +2051,7 @@ describe("SteamGridDB picker", () => {
     document.documentElement.dataset.theme = "light";
     vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
     vi.spyOn(desktopApi, "searchSteamGridDbGames").mockResolvedValue([
+      { id: 76, name: "Earlier Game", verified: true },
       { id: 77, name: "Preview Game", verified: false },
     ]);
     vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([
@@ -1959,8 +2086,10 @@ describe("SteamGridDB picker", () => {
     container.querySelector(".steamgriddb-picker")!.scrollIntoView({ block: "start" });
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
     await captureParityState("steamgriddb-preview-unavailable");
-    await click("cover", "Back to matches");
-    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Preview Game"));
+    const back = page.getByRole("button", { name: "Back to matches", exact: true }).element();
+    (back as HTMLButtonElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(button("cover", "Preview Game"));
     await captureParityState("steamgriddb-return-to-matches");
     await click("cover", "Preview Game");
     await vi.waitFor(() => expect(container.textContent).toContain("Preview unavailable"));
@@ -2074,18 +2203,32 @@ describe("SteamGridDB picker", () => {
   });
 });
 
-it("moves focus to the Logo tab without starting its read until activation", async () => {
+it("fits all four artwork tabs and reads Logo only after keyboard activation", async () => {
+  await page.viewport(430, 780);
+  document.documentElement.dataset.theme = "light";
   await render();
   await open();
+  const tabList = page.getByRole("tablist", { name: "Artwork slot" }).element();
+  const bounds = tabList.getBoundingClientRect();
+  expect(tabList.scrollWidth).toBeLessThanOrEqual(tabList.clientWidth);
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  expect(tabs.map((tab) => tab.textContent)).toEqual(Object.values(slotLabels));
+  for (const tab of tabs) {
+    const position = tab.getBoundingClientRect();
+    expect(position.left).toBeGreaterThanOrEqual(bounds.left);
+    expect(position.right).toBeLessThanOrEqual(bounds.right);
+  }
+
   const cover = page.getByRole("tab", { name: "Cover image", exact: true });
   const logo = page.getByRole("tab", { name: "Logo", exact: true });
   await cover.click();
   const panelId = logo.element().getAttribute("aria-controls");
   expect(panelId && document.getElementById(panelId)?.getAttribute("role")).toBe("tabpanel");
-  await userEvent.keyboard("{End}");
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
   await expect.element(logo).toHaveFocus();
   await expect.element(cover).toHaveAttribute("aria-selected", "true");
   expect(desktopApi.artwork).not.toHaveBeenCalledWith("sample", "logo", 7);
+  await captureParityState("artwork-roles-reflow-before-logo-activation");
   await userEvent.keyboard("{Enter}");
   await expect.element(logo).toHaveAttribute("aria-selected", "true");
   await expect

@@ -1,5 +1,17 @@
 {
   "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "gran-turismo-5-ps3",
+    "origin": {
+      "project_url": "https://github.com/mathewdouglas/Project-Tourline-5",
+      "repository": {
+        "host": "github.com",
+        "id": "1446476478"
+      }
+    },
+    "decisions": []
+  },
   "listing": {
     "id": "gran-turismo-5-project-tourline-5",
     "project_url": "https://github.com/mathewdouglas/Project-Tourline-5",
@@ -11,8 +23,33 @@
       "format_version": 1,
       "id": "gran-turismo-5",
       "evidence_urls": ["https://github.com/mathewdouglas/Project-Tourline-5"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gran-turismo-5-playstation-3-bcus98114-disc-2-00-update-1-04",
+          "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, disc 2.00 with on-disc update 1.04)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/mathewdouglas/Project-Tourline-5/blob/b56bb98888bb0f3caf0d0deffd35a03c8ca2873a/README.md#L20-L30"
+          ]
+        },
+        {
+          "id": "gran-turismo-5-playstation-3-bcus98114-update-2-11",
+          "title": "Gran Turismo 5 (PlayStation 3, North America BCUS98114, experimental update 2.11)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/mathewdouglas/Project-Tourline-5/blob/b56bb98888bb0f3caf0d0deffd35a03c8ca2873a/docs/setup-v211.md#L1-L16"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Gran Turismo 5"
+    "original_game_title": "Gran Turismo 5",
+    "artwork": {
+      "game_id": 1602,
+      "cover_id": 93730,
+      "image_id": "co20bm",
+      "image_sha256": "6072f26d5a971c4bda0e764d1caac7575398d998a502de9a60b90af40ec6bc33",
+      "game_slug": "gran-turismo-5",
+      "match_kind": "underlying-game"
+    }
   }
 }

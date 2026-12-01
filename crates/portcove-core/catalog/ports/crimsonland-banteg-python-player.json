@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "crimsonland",
+    "origin": {
+      "project_url": "https://github.com/banteg/crimson",
+      "repository": {
+        "host": "github.com",
+        "id": "1136472413"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "crimsonland-banteg-python-player",
+    "project_url": "https://github.com/banteg/crimson",
+    "name": "Crimsonland / banteg Python desktop player",
+    "summary": "Python reimplementation of Crimsonland for desktop and browser, installed with pip. You supply your own game files.",
+    "issue_number": 6733,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "crimsonland",
+      "evidence_urls": ["https://github.com/banteg/crimson"],
+      "source_editions": []
+    },
+    "original_game_title": "Crimsonland"
+  }
+}

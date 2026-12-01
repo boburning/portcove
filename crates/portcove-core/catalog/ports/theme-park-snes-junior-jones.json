@@ -40,7 +40,24 @@
       "evidence_urls": [
         "https://github.com/Junior-Jones/Theme-Park-SNES-Static-Recomp/blob/v1.0.1/README.txt"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "title": "Theme Park (Europe, En/Fr/De, PAL)",
+          "id": "theme-park-snes-europe-en-fr-de-pal",
+          "evidence_urls": [
+            "https://github.com/Junior-Jones/Theme-Park-SNES-Static-Recomp/blob/923197f09f94c56d92069a96329d8486e681ad11/README.txt"
+          ],
+          "system": "super-nintendo"
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 283,
+      "cover_id": 440412,
+      "image_id": "co9fto",
+      "image_sha256": "daaa4948f00aa46be21dce41db681bb14650ac169992db66aea5c06de7793833",
+      "game_slug": "theme-park",
+      "match_kind": "underlying-game"
     }
   }
 }

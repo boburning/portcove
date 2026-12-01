@@ -2,6 +2,7 @@ import { useAppTranslation } from "../localization";
 import { ExternalLaunchWarnings } from "./AuthoredSetupWarnings";
 import type { HeroMediaContext } from "../hero-media";
 import { GameHero } from "./GameHero";
+import { useLastPlayedLabel } from "../features/library/last-played";
 import {
   browsePortPresentation,
   browseStatusSummary,
@@ -49,6 +50,7 @@ import { useLatestCallback } from "../shared/use-latest-callback";
 import type { CollectionLayout } from "../features/browsing/use-collection-layout";
 import {
   ArrowRight,
+  Clock3,
   Play,
   Save,
   Boxes,
@@ -129,6 +131,7 @@ const catalogSortOptions: readonly { value: CatalogSort; label: string }[] = [
   { value: "name", label: "Title A–Z" },
   { value: "name-desc", label: "Title Z–A" },
   { value: "installed-first", label: "In library first" },
+  { value: "github-stars", label: "GitHub stars" },
 ];
 
 function firstLibraryVisit({
@@ -335,9 +338,75 @@ function browserQuickViews({
         catalogUniverse ?? ports,
         favoriteIds,
       ),
+    announced: (port) => visibleUpdateAvailable(port.id, statuses.get(port.id), organization),
   });
 
   return { activeQuickView, quickViewCounts };
+}
+
+function useFavoriteResults({
+  view,
+  ports,
+  organization,
+  organizationView,
+  catalogUniverse,
+  queryContext,
+  libraryFilterCandidates,
+  catalogFilterCandidates,
+  favorites,
+}: {
+  view: View;
+  ports: CatalogEntry[];
+  organization: Organization | undefined;
+  organizationView: string;
+  catalogUniverse: CatalogEntry[] | undefined;
+  queryContext: CatalogQueryContext | undefined;
+  libraryFilterCandidates: CatalogEntry[] | undefined;
+  catalogFilterCandidates: CatalogEntry[] | undefined;
+  favorites: ReturnType<typeof useFavorites> | undefined;
+}) {
+  const confirmedPortIds = favorites?.ids;
+  const favoriteUniverse =
+    catalogUniverse ??
+    queryContext?.catalogUniverse ??
+    (view === "library" ? libraryFilterCandidates : catalogFilterCandidates) ??
+    ports;
+  const favoriteGroups = useMemo(
+    () =>
+      confirmedPortIds && (!organization || organization.snapshot)
+        ? favoriteGroupIds(favoriteUniverse, organization, confirmedPortIds)
+        : undefined,
+    [favoriteUniverse, organization, confirmedPortIds],
+  );
+  const scopedPorts = organizedPorts(
+    ports,
+    organization,
+    organizationView,
+    view === "catalog",
+    favoriteUniverse,
+    confirmedPortIds,
+  );
+  const favoriteMatches = scopedPorts.filter((port) => favoriteGroups?.has(gameGroupId(port)));
+  const favoriteCount = favoriteGroups ? new Set(favoriteMatches.map(gameGroupId)).size : undefined;
+  const visiblePorts = favorites?.only ? favoriteMatches : scopedPorts;
+  return { favoriteUniverse, favoriteGroups, favoriteCount, visiblePorts };
+}
+
+function useVisibleGameSourceDrop(
+  review: GameSourceDropReview | undefined,
+  available: boolean,
+  visiblePorts: readonly CatalogEntry[],
+) {
+  const pending = review?.pending;
+  const dismiss = review?.dismiss;
+  const visible =
+    pending !== undefined &&
+    available &&
+    visiblePorts.some((port) => gameGroupId(port) === pending.gameId);
+  useEffect(() => {
+    if (pending && !visible) dismiss?.();
+  }, [dismiss, visible, pending]);
+  return visible ? review : undefined;
 }
 
 function usePortBrowser({
@@ -436,19 +505,17 @@ function usePortBrowser({
   const stableSelect = useLatestCallback(onSelect);
   const stableContinue = useLatestCallback(onContinue);
   const stableTask = useLatestCallback(onTask);
-  const confirmedPortIds = favorites?.ids;
-  const favoriteUniverse =
-    catalogUniverse ??
-    queryContext?.catalogUniverse ??
-    (view === "library" ? libraryFilterCandidates : catalogFilterCandidates) ??
-    ports;
-  const favoriteGroups = useMemo(
-    () =>
-      confirmedPortIds && (!organization || organization.snapshot)
-        ? favoriteGroupIds(favoriteUniverse, organization, confirmedPortIds)
-        : undefined,
-    [favoriteUniverse, organization, confirmedPortIds],
-  );
+  const { favoriteUniverse, favoriteGroups, favoriteCount, visiblePorts } = useFavoriteResults({
+    view,
+    ports,
+    organization,
+    organizationView,
+    catalogUniverse,
+    queryContext,
+    libraryFilterCandidates,
+    catalogFilterCandidates,
+    favorites,
+  });
   const { composedLibrary, unresolvedReadiness, candidates, readinessCount, declaredCandidates } =
     resolveLibraryFilters({
       view,
@@ -477,29 +544,11 @@ function usePortBrowser({
     queryContext,
     composedLibrary && candidates === undefined,
   );
-  const scopedPorts = organizedPorts(
-    ports,
-    organization,
-    organizationView,
-    view === "catalog",
-    favoriteUniverse,
-    favorites?.ids,
+  const visibleSourceDrop = useVisibleGameSourceDrop(
+    gameSourceDropReview,
+    view === "catalog" && resultsReady && !loadingResults && !resultsUnavailable,
+    visiblePorts,
   );
-  const favoriteMatches = scopedPorts.filter((port) => favoriteGroups?.has(gameGroupId(port)));
-  const favoriteCount = favoriteGroups ? new Set(favoriteMatches.map(gameGroupId)).size : undefined;
-  const visiblePorts = favorites?.only ? favoriteMatches : scopedPorts;
-  const pendingGameDrop = gameSourceDropReview?.pending;
-  const dismissGameDrop = gameSourceDropReview?.dismiss;
-  const dropInResults =
-    pendingGameDrop !== undefined &&
-    view === "catalog" &&
-    resultsReady &&
-    !loadingResults &&
-    !resultsUnavailable &&
-    visiblePorts.some((port) => gameGroupId(port) === pendingGameDrop.gameId);
-  useEffect(() => {
-    if (pendingGameDrop && !dropInResults) dismissGameDrop?.();
-  }, [dismissGameDrop, dropInResults, pendingGameDrop]);
   const { activeQuickView, quickViewCounts } = browserQuickViews({
     favorites,
     favoriteGroups,
@@ -578,7 +627,7 @@ function usePortBrowser({
     steamBatch,
     loading,
     nativeSourceDrag,
-    gameSourceDropReview: dropInResults ? gameSourceDropReview : undefined,
+    gameSourceDropReview: visibleSourceDrop,
     collectionLayout,
     setCollectionLayout,
     collectionLayoutFailure,
@@ -765,6 +814,7 @@ function PortBrowserView({
       {renderDropAnnouncement()}
       {renderConnectPrompt()}
       {<BrowserLastPlayed {...{ favorites, model, renderContinue }} />}
+      <LibraryUpdatesNotice model={model} favorites={favorites} />
 
       <div
         className={cn(
@@ -1167,8 +1217,11 @@ function ContinueCard({
       <div className="continue-identity min-w-0 wrap-anywhere">
         <h2 className="continue-title m-0">{gameTitle(port)}</h2>
         {gameProjectLabel(port) && (
-          <p className="m-0 mt-1 text-xs text-pc-muted-foreground">{gameProjectLabel(port)}</p>
+          <p className="continue-project m-0 mt-1 text-xs text-pc-muted-foreground">
+            {gameProjectLabel(port)}
+          </p>
         )}
+        <LastPlayed launchedAt={status.last_launched_at} />
         {trial && (
           <p className="m-0 mt-1 text-xs text-pc-warning-foreground">Compatibility unconfirmed</p>
         )}
@@ -1206,6 +1259,48 @@ function ContinueCard({
       </div>
     </GameHero>
   );
+}
+
+/** Elapsed time since Core's recorded launch, in the app language. */
+function LastPlayed({ launchedAt }: { launchedAt: number | null | undefined }) {
+  const label = useLastPlayedLabel(launchedAt);
+  if (!label) return null;
+  return (
+    <p className="continue-last-played">
+      <Icon glyph={Clock3} />
+      {label}
+    </p>
+  );
+}
+
+/** Row-only facts: the installed version and when the game was last played. */
+function RowFacts({ status }: { status: PortStatus | undefined }) {
+  const lastPlayed = useLastPlayedLabel(status?.last_launched_at);
+  const version = status?.active?.version;
+  if (!version && !lastPlayed) return null;
+  return (
+    <span className="collection-row-facts">
+      {version && <bdi>{version}</bdi>}
+      {version && lastPlayed && <span aria-hidden="true"> · </span>}
+      {lastPlayed}
+    </span>
+  );
+}
+
+/** An observed update the player has not paused or skipped. */
+function visibleUpdateAvailable(
+  portId: string,
+  status: PortStatus | undefined,
+  organization: Organization | undefined,
+) {
+  const release = currentUpdateSnapshot(status)?.check.release;
+  const hiddenNotice = updateNoticeHidden(
+    organization?.snapshot?.update_notices[portId],
+    release?.asset.sha256
+      ? { version: release.version, artifact_sha256: release.asset.sha256 }
+      : undefined,
+  );
+  return !hiddenNotice && observedUpdateCandidate(portId, status)?.availableAtLastCheck === true;
 }
 
 type CardState = {
@@ -1251,15 +1346,7 @@ const PortCard = memo(function PortCard({
   const setupDescriptionId = useId();
   const resolveCardPresentation = () => {
     const { input, state } = browsePortPresentation(port, status, view, readiness);
-    const release = currentUpdateSnapshot(status)?.check.release;
-    const hiddenNotice = updateNoticeHidden(
-      organization?.snapshot?.update_notices[port.id],
-      release?.asset.sha256
-        ? { version: release.version, artifact_sha256: release.asset.sha256 }
-        : undefined,
-    );
-    const updateAvailable =
-      !hiddenNotice && observedUpdateCandidate(port.id, status)?.availableAtLastCheck === true;
+    const updateAvailable = visibleUpdateAvailable(port.id, status, organization);
     return { input, state, updateAvailable };
   };
   const { input, state, updateAvailable } = resolveCardPresentation();
@@ -1397,6 +1484,8 @@ function LibraryEntry({
           </span>
         </button>
         <div className="library-entry-chips">
+          {/* Outside the details button, whose accessible name is the identity. */}
+          {layout === "rows" && <RowFacts status={status} />}
           <IdentityChips
             port={{
               ...port,
@@ -1962,7 +2051,7 @@ function renderSortPortBrowserView(
 ) {
   return (
     model.setCatalogSort && (
-      <div className="browse-sort w-44 max-w-full min-w-0">
+      <div className="browse-sort w-52 max-w-full min-w-0">
         <ChoiceSelect
           inline
           label="Sort"
@@ -2440,6 +2529,51 @@ function cardCanLaunch(
     status.readiness.blockers.length === 0 &&
     !action.readiness.blocked &&
     onLaunch,
+  );
+}
+
+/**
+ * One quiet line when observed updates exist, opening the existing Updates
+ * view. Unchecked or unavailable counts show nothing: unknown is not zero.
+ */
+function LibraryUpdatesNotice({
+  model,
+  favorites,
+}: {
+  model: Parameters<typeof BrowserFilterControls>[0]["model"];
+  favorites: ReturnType<typeof usePortBrowser>["favorites"];
+}) {
+  const { t } = useAppTranslation("browsing");
+  // Counted inside the Updates view's own scoped result; unknown shows nothing.
+  const count = model.quickViewCounts.announcedUpdates;
+  if (
+    !model.composedLibrary ||
+    model.firstUseEmpty ||
+    typeof count !== "number" ||
+    count < 1 ||
+    model.activeQuickView === "updates" ||
+    model.unresolvedFilter ||
+    hasCustomUpdateFilter(model.filter)
+  )
+    return null;
+  return (
+    <div className="library-updates-notice">
+      <Icon glyph={ArrowDownCircle} />
+      <p className="m-0">{t("libraryUpdates.available", { count })}</p>
+      <Button
+        data-focusable
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          model.setLibraryReadiness?.(readinessForQuickView("updates", model.libraryReadiness));
+          if (favorites?.only) favorites.setOnly(false);
+          model.setFilter((current) => withUpdatesQuickView(current));
+        }}
+      >
+        {t("libraryUpdates.review")}
+        <Icon glyph={ArrowRight} />
+      </Button>
+    </div>
   );
 }
 

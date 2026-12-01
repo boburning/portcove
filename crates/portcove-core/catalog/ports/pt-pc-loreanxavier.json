@@ -54,7 +54,16 @@
         "https://github.com/LoreanXavier/pt-pc/blob/3b1392abe5215773d4c353f5bc1ecb85233be68a/README.md",
         "https://github.com/LoreanXavier/pt-pc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "p-t-playstation-4-us-cusa01127-playable-teaser",
+          "title": "P.T. (PlayStation 4, US, CUSA01127 playable teaser)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/LoreanXavier/pt-pc/blob/3b1392abe5215773d4c353f5bc1ecb85233be68a/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "P.T."
   }

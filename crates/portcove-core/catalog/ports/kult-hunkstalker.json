@@ -11,8 +11,26 @@
       "format_version": 1,
       "id": "kult-the-temple-of-flying-saucers",
       "evidence_urls": ["https://github.com/hunkstalker/kult-atari-st-pc-port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "kult-the-temple-of-flying-saucers-atari-st",
+          "title": "Kult: The Temple of Flying Saucers (Atari ST)",
+          "system": "atari-st",
+          "evidence_urls": [
+            "https://github.com/hunkstalker/kult-atari-st-pc-port/blob/d30f109a6a91bd8079e7abcfe7ba2dac76e0d21e/README.md",
+            "https://github.com/boburning/portcove/issues/5944"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Kult: The Temple of Flying Saucers"
+    "original_game_title": "Kult: The Temple of Flying Saucers",
+    "artwork": {
+      "game_id": 81786,
+      "cover_id": 324754,
+      "image_id": "co6yky",
+      "image_sha256": "88ac327089d10be93a013a03d0b5a5c1cb1caac8deccb7f3b77731d9940064f7",
+      "game_slug": "chamber-of-the-sci-mutant-priestess",
+      "match_kind": "underlying-game"
+    }
   }
 }

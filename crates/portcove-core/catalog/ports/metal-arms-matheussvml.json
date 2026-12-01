@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "metal-arms-glitch-in-the-system",
-      "evidence_urls": ["https://github.com/matheussvml/Metal-Arms-Recompiled"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/matheussvml/Metal-Arms-Recompiled",
+        "https://github.com/matheussvml/Metal-Arms-Recompiled/blob/782354560c177fbccc4306b04dd25540c52fe1db/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "metal-arms-glitch-in-the-system-gamecube-usa-gm5e7d",
+          "title": "Metal Arms: Glitch in the System (GameCube, USA GM5E7D)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/matheussvml/Metal-Arms-Recompiled/blob/782354560c177fbccc4306b04dd25540c52fe1db/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Metal Arms: Glitch in the System"
+    "original_game_title": "Metal Arms: Glitch in the System",
+    "artwork": {
+      "game_id": 4004,
+      "cover_id": 88496,
+      "image_id": "co1wa8",
+      "image_sha256": "2e1b7d32d715bbb664439a7a73430b6fd81dceb016b0e3e853475302f7abe3b9",
+      "game_slug": "metal-arms-glitch-in-the-system",
+      "match_kind": "underlying-game"
+    }
   }
 }

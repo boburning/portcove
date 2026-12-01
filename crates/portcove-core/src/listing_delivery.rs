@@ -19,6 +19,11 @@ pub(crate) use portcove_listing_carrier::{
     COMPACT_CARRIER, COMPACT_TARGET, LEGACY_TARGET as TARGET, MAX_BYTES, MAX_COMPACT_DECODED_BYTES,
 };
 
+/// The chunked listing manifest reader (catalog distribution phase 2).
+#[path = "listing_manifest.rs"]
+pub(crate) mod manifest;
+pub use manifest::{ListingManifestAttempt, ListingManifestFailure, ListingManifestStatus};
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ListingDeliveryDocument {
@@ -401,7 +406,11 @@ mod projection_tests {
         let baseline = Catalog::embedded().unwrap();
         let original = baseline.listing("zelda64-recomp").unwrap();
         assert!(original.implementation.is_some());
-        let legacy = baseline.listing_document().export_format(11).unwrap();
+        let legacy = baseline
+            .listing_document()
+            .legacy_fixture()
+            .export_format(11)
+            .unwrap();
         let legacy = legacy
             .listings
             .iter()
@@ -524,7 +533,11 @@ mod projection_tests {
             })
             .unwrap()
             .clone();
-        let legacy = baseline.listing_document().export_format(11).unwrap();
+        let legacy = baseline
+            .listing_document()
+            .legacy_fixture()
+            .export_format(11)
+            .unwrap();
         let legacy = legacy
             .listings
             .iter()
@@ -603,6 +616,23 @@ mod projection_tests {
     }
 }
 
+/// Only the directory's format, read before any row is decoded strictly. A
+/// newer format may add row fields this reader refuses, so the format decides
+/// first and the result is a typed "unsupported", not a row parse error.
+#[derive(Deserialize)]
+struct FormatProbe {
+    directory: crate::catalog::listings::ListingFormatProbe,
+}
+
+fn require_known_format(bytes: &[u8]) -> Result<()> {
+    // A document whose format cannot be read here is left to the strict
+    // decoder, which reports it precisely.
+    let Ok(probe) = serde_json::from_slice::<FormatProbe>(bytes) else {
+        return Ok(());
+    };
+    crate::catalog::listings::require_supported_listing_format(probe.directory.format_version)
+}
+
 impl ListingDeliveryDocument {
     pub(crate) fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > MAX_BYTES {
@@ -610,6 +640,7 @@ impl ListingDeliveryDocument {
                 "listing delivery exceeds its byte bound",
             ));
         }
+        require_known_format(bytes)?;
         let value: crate::definition_entry::strict_json::UniqueValue =
             serde_json::from_slice(bytes)?;
         Self::validate_delivery(serde_json::from_value(value.0)?)
@@ -625,6 +656,7 @@ impl ListingDeliveryDocument {
                 "compact listing delivery exceeds its byte bound",
             ));
         }
+        require_known_format(bytes)?;
         let wire: DecodedCompactDirectory = serde_json::from_slice(bytes)?;
         Self::validate_delivery(Self {
             listing_delivery_schema: wire.listing_delivery_schema,
@@ -866,6 +898,11 @@ pub struct ListingDeliveryStatus {
     pub fallback_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback_code: Option<crate::CatalogFallbackCode>,
+    /// Chunked manifest delivery state. Absent unless a manifest generation was
+    /// adopted or refused, so a client with no published manifest sees the
+    /// earlier shape exactly.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listing_manifest: Option<ListingManifestStatus>,
 }
 
 impl Default for ListingDeliveryStatus {
@@ -883,6 +920,7 @@ impl Default for ListingDeliveryStatus {
             withdrawn_ids: vec![],
             fallback_reason: None,
             fallback_code: None,
+            listing_manifest: None,
         }
     }
 }
@@ -898,6 +936,8 @@ struct CompactListingProof {
 #[serde(untagged)]
 enum ListingAdmissionProof {
     Compact(CompactListingProof),
+    /// Stored only in `listing_manifest_selection`.
+    Manifest(manifest::ManifestListingProof),
     Legacy(PolicyProvenance),
 }
 
@@ -905,6 +945,7 @@ impl ListingAdmissionProof {
     fn provenance(&self) -> &PolicyProvenance {
         match self {
             Self::Compact(proof) => &proof.transport,
+            Self::Manifest(proof) => &proof.manifest,
             Self::Legacy(proof) => proof,
         }
     }
@@ -912,6 +953,7 @@ impl ListingAdmissionProof {
     fn decoded_sha256(&self) -> &str {
         match self {
             Self::Compact(proof) => &proof.decoded_sha256,
+            Self::Manifest(proof) => &proof.assembled_sha256,
             Self::Legacy(proof) => &proof.target_sha256,
         }
     }
@@ -919,7 +961,16 @@ impl ListingAdmissionProof {
     fn transport_target_sha256(&self) -> Option<String> {
         match self {
             Self::Compact(proof) => Some(proof.transport.target_sha256.clone()),
+            Self::Manifest(proof) => Some(proof.manifest.target_sha256.clone()),
             Self::Legacy(_) => None,
+        }
+    }
+
+    /// The adopted manifest digest, for a manifest generation.
+    fn manifest_sha256(&self) -> Option<&str> {
+        match self {
+            Self::Manifest(proof) => Some(&proof.manifest.target_sha256),
+            Self::Compact(_) | Self::Legacy(_) => None,
         }
     }
 }
@@ -928,10 +979,64 @@ pub(crate) struct AuthenticatedListings {
     bytes: Vec<u8>,
     document: ListingDeliveryDocument,
     proof: ListingAdmissionProof,
+    /// The manifest bytes of a manifest generation; `None` for other carriers.
+    manifest: Option<Vec<u8>>,
+    /// A manifest refusal this compact candidate falls back from (design 3.6
+    /// step 2). Its admission records it; any other adoption clears the record.
+    manifest_refusal: Option<(ListingManifestFailure, String)>,
+}
+
+/// One listing revision floor across carriers (design 3.2). A candidate must
+/// keep the anchor and exceed the stored revision. An equal revision is only an
+/// exact retry: the same manifest digest, or for the legacy and compact
+/// carriers (which may share a revision) the same decoded bytes. An equal
+/// revision across the manifest and another carrier is refused.
+fn require_listing_advance(
+    previous: &AuthenticatedListings,
+    anchor_sha256: &str,
+    revision: u64,
+    manifest_sha256: Option<&str>,
+    bytes: Option<&[u8]>,
+) -> Result<()> {
+    let exact = match (previous.proof.manifest_sha256(), manifest_sha256) {
+        (Some(previous), Some(candidate)) => previous == candidate,
+        (None, None) => bytes.is_some_and(|bytes| bytes == previous.bytes),
+        _ => false,
+    };
+    if previous.proof.provenance().anchor_sha256 != anchor_sha256
+        || revision < previous.document.revision
+        || (revision == previous.document.revision && !exact)
+    {
+        return Err(PortcoveError::verification(
+            "listing revision replay, equivocation or authority change",
+        ));
+    }
+    Ok(())
 }
 
 impl AuthenticatedListings {
+    /// The stored listings with the highest revision across carriers. With no
+    /// adopted manifest this is exactly the legacy and compact selection.
     fn stored(connection: &Connection) -> Result<Option<Self>> {
+        let carried = Self::stored_carriers(connection)?;
+        let Some((revision, anchor_sha256)) = manifest::stored_identity(connection)? else {
+            return Ok(carried);
+        };
+        if let Some(carried) = &carried
+            && (carried.proof.provenance().anchor_sha256 != anchor_sha256
+                || carried.document.revision == revision)
+        {
+            return Err(PortcoveError::verification(
+                "stored listing carrier identity or equal-revision bytes differ",
+            ));
+        }
+        match carried {
+            Some(carried) if carried.document.revision > revision => Ok(Some(carried)),
+            _ => manifest::stored_selection(connection),
+        }
+    }
+
+    fn stored_carriers(connection: &Connection) -> Result<Option<Self>> {
         let legacy = Self::stored_in(connection, false)?;
         let compact = Self::stored_in(connection, true)?;
         let (legacy, compact) = match (legacy, compact) {
@@ -1009,6 +1114,8 @@ impl AuthenticatedListings {
                 },
                 bytes: document.into_bytes(),
                 proof,
+                manifest: None,
+                manifest_refusal: None,
             })
         })
         .transpose()
@@ -1046,6 +1153,12 @@ impl AuthenticatedListings {
             withdrawn_ids: self.document.withdrawn_ids.clone(),
             fallback_reason: None,
             fallback_code: None,
+            listing_manifest: matches!(self.proof, ListingAdmissionProof::Manifest(_)).then_some(
+                ListingManifestStatus {
+                    selected: true,
+                    last_failure: None,
+                },
+            ),
         }
     }
 }
@@ -1089,19 +1202,78 @@ impl Library {
             crate::catalog_store::CatalogState::read(&transaction)?.resolve(now)?;
         let (catalog, _) =
             crate::catalog_store::resolve_before_listings(&transaction, baseline, provenance, now)?;
-        let (_, status) = load(&transaction, catalog, now);
+        let (_, mut status) = load(&transaction, catalog, now);
+        if let Some(failure) = manifest::last_failure(&transaction)? {
+            status
+                .listing_manifest
+                .get_or_insert(ListingManifestStatus {
+                    selected: false,
+                    last_failure: None,
+                })
+                .last_failure = Some(failure);
+        }
         transaction.commit()?;
         Ok(status)
     }
 
-    fn apply_listings(&self, candidate: AuthenticatedListings) -> Result<ListingDeliveryStatus> {
-        self.admit_listings(&candidate, true)
+    /// The replay and revision checks of admission for a candidate's identity,
+    /// without its document and without writing. The manifest reader runs them
+    /// before any object fetch (design 3.6 step 3).
+    fn check_listing_revision(
+        &self,
+        provenance: &PolicyProvenance,
+        revision: u64,
+        manifest_sha256: Option<&str>,
+        bytes: Option<&[u8]>,
+    ) -> Result<()> {
+        provenance.require_fresh()?;
+        let connection = self.connection()?;
+        if let Some(floor) = installed_authority_floor(&connection, &provenance.anchor_sha256)? {
+            provenance.check_advance(&floor)?;
+        }
+        if let Some(previous) = AuthenticatedListings::stored(&connection)? {
+            require_listing_advance(
+                &previous,
+                &provenance.anchor_sha256,
+                revision,
+                manifest_sha256,
+                bytes,
+            )?;
+        }
+        Ok(())
     }
 
-    /// Every admission check of `apply_listings`, without writing. A scheduled
-    /// refresh uses it so a candidate this client would refuse records nothing.
+    fn apply_listings(&self, candidate: AuthenticatedListings) -> Result<ListingDeliveryStatus> {
+        self.admit_recording(&candidate, true)
+    }
+
+    /// Every admission check of `apply_listings`, without writing listings. A
+    /// scheduled refresh uses it so a candidate this client would refuse
+    /// changes nothing; only a refused manifest generation is recorded.
     pub(crate) fn check_listings(&self, candidate: &AuthenticatedListings) -> Result<()> {
-        self.admit_listings(candidate, false).map(|_| ())
+        self.admit_recording(candidate, false).map(|_| ())
+    }
+
+    /// Admission, recording a manifest generation's refusal for
+    /// `listing-status` (design 3.6 step 8).
+    fn admit_recording(
+        &self,
+        candidate: &AuthenticatedListings,
+        publish: bool,
+    ) -> Result<ListingDeliveryStatus> {
+        let result = self.admit_listings(candidate, publish);
+        if let Err(error) = &result {
+            if matches!(candidate.proof, ListingAdmissionProof::Manifest(_)) {
+                manifest::record_failure(self, error, false);
+            } else if let Some(refusal) = &candidate.manifest_refusal
+                && let Err(recording) = self
+                    .connection()
+                    .and_then(|connection| manifest::write_refusal(&connection, refusal, true))
+            {
+                tracing::info!(error = %recording.message, "listing manifest refusal was not recorded");
+            }
+        }
+        result
     }
 
     fn admit_listings(
@@ -1118,15 +1290,14 @@ impl Library {
             provenance.check_advance(floor)?;
         }
         let previous = AuthenticatedListings::stored(&transaction)?;
-        if let Some(previous) = &previous
-            && (previous.proof.provenance().anchor_sha256 != provenance.anchor_sha256
-                || candidate.document.revision < previous.document.revision
-                || (candidate.document.revision == previous.document.revision
-                    && candidate.bytes != previous.bytes))
-        {
-            return Err(PortcoveError::verification(
-                "listing revision replay, equivocation or authority change",
-            ));
+        if let Some(previous) = &previous {
+            require_listing_advance(
+                previous,
+                &provenance.anchor_sha256,
+                candidate.document.revision,
+                candidate.proof.manifest_sha256(),
+                Some(&candidate.bytes),
+            )?;
         }
         let now = Self::now();
         let (baseline, baseline_provenance) =
@@ -1173,7 +1344,10 @@ impl Library {
             prior.as_ref().or(historical_prior.as_ref()),
             &selected,
         )?;
-        let insert = if matches!(candidate.proof, ListingAdmissionProof::Compact(_)) {
+        let insert = if let ListingAdmissionProof::Manifest(manifest_proof) = &candidate.proof {
+            manifest::adopt(&transaction, candidate, manifest_proof, &proof)?;
+            None
+        } else if matches!(candidate.proof, ListingAdmissionProof::Compact(_)) {
             // This optional, descriptive store introduces no library schema
             // dependency. An older reader can still open and renew its separately
             // authenticated row. Both remain subject to the same replay floor.
@@ -1199,18 +1373,31 @@ impl Library {
                     document_json TEXT NOT NULL CHECK(length(CAST(document_json AS BLOB))<={MAX_COMPACT_DECODED_BYTES}),
                     provenance_json TEXT NOT NULL CHECK(length(CAST(provenance_json AS BLOB))<=16384));"
             ))?;
-            "INSERT INTO compact_listing_delivery(singleton,document_json,provenance_json) VALUES(1,?1,?2)
-             ON CONFLICT(singleton) DO UPDATE SET document_json=excluded.document_json,provenance_json=excluded.provenance_json"
+            Some("INSERT INTO compact_listing_delivery(singleton,document_json,provenance_json) VALUES(1,?1,?2)
+             ON CONFLICT(singleton) DO UPDATE SET document_json=excluded.document_json,provenance_json=excluded.provenance_json")
         } else {
-            "INSERT INTO listing_delivery(singleton,document_json,provenance_json) VALUES(1,?1,?2)
-             ON CONFLICT(singleton) DO UPDATE SET document_json=excluded.document_json,provenance_json=excluded.provenance_json"
+            Some("INSERT INTO listing_delivery(singleton,document_json,provenance_json) VALUES(1,?1,?2)
+             ON CONFLICT(singleton) DO UPDATE SET document_json=excluded.document_json,provenance_json=excluded.provenance_json")
         };
-        transaction.execute(insert, params![document, proof])?;
+        if let Some(insert) = insert {
+            transaction.execute(insert, params![document, proof])?;
+            // An adopted compact or legacy generation supersedes an earlier
+            // manifest refusal, unless this candidate is the fallback from one.
+            match &candidate.manifest_refusal {
+                Some(refusal) => manifest::write_refusal(&transaction, refusal, true)?,
+                None => {
+                    transaction.execute("DELETE FROM listing_manifest_attempt", [])?;
+                }
+            }
+        }
         transaction.execute(
             "UPDATE definition_publisher_authority SET replay_floor_json=?1 WHERE anchor_sha256=?2",
             params![serde_json::to_string(provenance)?, provenance.anchor_sha256],
         )?;
         transaction.commit()?;
+        if matches!(candidate.proof, ListingAdmissionProof::Manifest(_)) {
+            manifest::fault::kill_point(manifest::fault::Step::Adopted);
+        }
         Ok(candidate.status())
     }
 }
@@ -1228,7 +1415,11 @@ impl PortcoveService {
     }
 }
 
-pub(crate) async fn refresh<T: Transport + Send + Sync + 'static>(
+fn acquisition_timeout() -> PortcoveError {
+    PortcoveError::network("listing refresh acquisition timed out")
+}
+
+pub(crate) async fn refresh<T: Transport + Clone + Send + Sync + 'static>(
     service: &PortcoveService,
     source: &DefinitionRepositorySource,
     root: &[u8],
@@ -1241,28 +1432,41 @@ pub(crate) async fn refresh<T: Transport + Send + Sync + 'static>(
         None,
     )?;
     emit(operation.started());
-    let result = tokio::time::timeout(super::super::ACQUISITION_TIMEOUT, async {
-        let repository = operation
-            .interruptible(super::super::load_repository(
+    // Metadata and a whole-body carrier share the existing acquisition limit.
+    // Manifest objects have their own deadline from planned bytes (design 3.9).
+    let deadline = tokio::time::Instant::now() + super::super::ACQUISITION_TIMEOUT;
+    let objects_transport = transport.clone();
+    let result = async {
+        let objects_base = manifest::objects_base(&source.targets_base_url)?;
+        let repository = tokio::time::timeout_at(
+            deadline,
+            operation.interruptible(super::super::load_repository(
                 root,
                 source.metadata_base_url.clone(),
                 source.targets_base_url.clone(),
                 transport,
-            ))
-            .await?;
+            )),
+        )
+        .await
+        .unwrap_or_else(|_| Err(acquisition_timeout()))?;
+        let objects = manifest::ObjectSource {
+            transport: &objects_transport,
+            base: &objects_base,
+        };
         let candidate = operation
-            .interruptible(acquire_listings(&repository, root))
+            .interruptible(acquire_listings(
+                service.library(),
+                &repository,
+                root,
+                objects,
+                deadline,
+            ))
             .await?;
         operation.checkpoint()?;
         operation.begin_publication()?;
         service.library().apply_listings(candidate)
-    })
-    .await
-    .unwrap_or_else(|_| {
-        Err(PortcoveError::network(
-            "listing refresh acquisition timed out",
-        ))
-    });
+    }
+    .await;
     let result = service.finish_activity(activity, result);
     emit(operation.finished(OperationResult::from_result(&result)));
     result
@@ -1276,19 +1480,129 @@ pub(crate) async fn acquire_admissible(
     library: &Library,
     repository: &Repository,
     root: &[u8],
+    objects: manifest::ObjectSource<'_>,
 ) -> Result<AuthenticatedListings> {
-    let candidate = acquire_listings(repository, root).await?;
+    let deadline = tokio::time::Instant::now() + super::super::ACQUISITION_TIMEOUT;
+    let candidate = match unchanged_listings(library, repository, root)? {
+        Some(candidate) => candidate,
+        None => acquire_listings(library, repository, root, objects, deadline).await?,
+    };
     library.check_listings(&candidate)?;
     Ok(candidate)
 }
 
-async fn acquire_listings(repository: &Repository, root: &[u8]) -> Result<AuthenticatedListings> {
+/// The admitted compact listings under freshly authenticated metadata, without
+/// reading the target again, when the scoped signed metadata still names exactly
+/// the admitted transport digest. Admission then renews them like any equal
+/// revision with equal bytes. `None` reads the target normally.
+fn unchanged_listings(
+    library: &Library,
+    repository: &Repository,
+    root: &[u8],
+) -> Result<Option<AuthenticatedListings>> {
+    if !repository
+        .all_targets()
+        .any(|(name, _)| name.raw() == COMPACT_TARGET)
+    {
+        return Ok(None);
+    }
+    let connection = library.connection()?;
+    // Stored bytes are re-verified against their admitted decoded digest here.
+    let Some(stored) = AuthenticatedListings::stored(&connection)? else {
+        return Ok(None);
+    };
+    let ListingAdmissionProof::Compact(proof) = &stored.proof else {
+        return Ok(None);
+    };
+    if manifest::named(repository) {
+        return Ok(None);
+    }
+    let Some(transport) = super::unchanged_target_provenance(
+        repository,
+        root,
+        COMPACT_TARGET,
+        MAX_BYTES as u64,
+        &proof.transport.target_sha256,
+    )?
+    else {
+        return Ok(None);
+    };
+    if transport.anchor_sha256 != proof.transport.anchor_sha256 {
+        return Ok(None);
+    }
+    let decoded_sha256 = proof.decoded_sha256.clone();
+    Ok(Some(AuthenticatedListings {
+        bytes: stored.bytes,
+        document: stored.document,
+        proof: ListingAdmissionProof::Compact(CompactListingProof {
+            transport,
+            decoded_sha256,
+        }),
+        manifest: None,
+        manifest_refusal: None,
+    }))
+}
+
+fn compact_named(repository: &Repository) -> bool {
+    repository
+        .all_targets()
+        .any(|(name, _)| name.raw() == COMPACT_TARGET)
+}
+
+/// Design 3.6 step 2: the manifest when signed policy names it and this reader
+/// accepts it, otherwise compact while it is still named. With no manifest
+/// named, this is exactly the compact and legacy acquisition.
+async fn acquire_listings(
+    library: &Library,
+    repository: &Repository,
+    root: &[u8],
+    objects: manifest::ObjectSource<'_>,
+    deadline: tokio::time::Instant,
+) -> Result<AuthenticatedListings> {
+    if manifest::named(repository) {
+        let acquired = manifest::acquire(
+            library,
+            repository,
+            root,
+            objects,
+            manifest::fault::limits(),
+            deadline,
+        )
+        .await;
+        match acquired {
+            Ok(candidate) => return Ok(candidate),
+            Err(error)
+                if ListingManifestFailure::of(&error) == ListingManifestFailure::UpdateRequired
+                    && compact_named(repository) =>
+            {
+                // The compact admission records this refusal with its adoption.
+                let mut candidate =
+                    tokio::time::timeout_at(deadline, acquire_carried(repository, root))
+                        .await
+                        .unwrap_or_else(|_| Err(acquisition_timeout()));
+                match &mut candidate {
+                    Ok(candidate) => candidate.manifest_refusal = Some(manifest::refusal(&error)),
+                    Err(_) => manifest::record_failure(library, &error, true),
+                }
+                return candidate;
+            }
+            Err(error) => {
+                // The refusal changes no listing state or floor (step 8).
+                manifest::record_failure(library, &error, compact_named(repository));
+                return Err(error);
+            }
+        }
+    }
+    tokio::time::timeout_at(deadline, acquire_carried(repository, root))
+        .await
+        .unwrap_or_else(|_| Err(acquisition_timeout()))
+}
+
+async fn acquire_carried(repository: &Repository, root: &[u8]) -> Result<AuthenticatedListings> {
     // A known compact descriptor must pass the same scoped delegation and raw
     // digest checks as every other policy target. The legacy carrier is a
     // compatibility path only when signed metadata does not name the compact one.
-    let compact = repository
-        .all_targets()
-        .any(|(name, _)| name.raw() == COMPACT_TARGET);
+    let compact = compact_named(repository);
     let target = if compact { COMPACT_TARGET } else { TARGET };
     let (bytes, provenance) =
         super::acquire_target_with_limit(repository, root, target, MAX_BYTES as u64).await?;
@@ -1314,6 +1628,8 @@ async fn acquire_listings(repository: &Repository, root: &[u8]) -> Result<Authen
         bytes,
         document,
         proof,
+        manifest: None,
+        manifest_refusal: None,
     })
 }
 
@@ -1350,8 +1666,41 @@ pub(crate) fn migrate(transaction: &rusqlite::Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+/// The scheduled acquisition path, admitted through the ordinary publisher.
 #[cfg(test)]
-pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
+pub(crate) async fn scheduled_refresh_fixture<T: Transport + Clone + Send + Sync + 'static>(
+    service: &PortcoveService,
+    source: &DefinitionRepositorySource,
+    root: &[u8],
+    transport: T,
+) -> Result<ListingDeliveryStatus> {
+    provisioning::installed_fixture_root(service.library(), root)?;
+    let objects_transport = transport.clone();
+    let objects_base = manifest::objects_base(&source.targets_base_url)?;
+    let repository = super::super::load_repository(
+        root,
+        source.metadata_base_url.clone(),
+        source.targets_base_url.clone(),
+        transport,
+    )
+    .await?;
+    let objects = manifest::ObjectSource {
+        transport: &objects_transport,
+        base: &objects_base,
+    };
+    let candidate = acquire_admissible(service.library(), &repository, root, objects).await?;
+    publish_acquired(service, candidate, |_| {})
+}
+
+#[cfg(test)]
+pub(crate) fn stored_timestamp_version(library: &Library) -> Option<u64> {
+    let connection = library.connection().ok()?;
+    let stored = AuthenticatedListings::stored(&connection).ok()??;
+    Some(stored.proof.provenance().roles[1].version)
+}
+
+#[cfg(test)]
+pub(crate) async fn refresh_fixture<T: Transport + Clone + Send + Sync + 'static>(
     service: &PortcoveService,
     source: &DefinitionRepositorySource,
     root: &[u8],
@@ -1360,4 +1709,59 @@ pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
 ) -> Result<ListingDeliveryStatus> {
     provisioning::installed_fixture_root(service.library(), root)?;
     refresh(service, source, root, transport, emit).await
+}
+
+#[cfg(test)]
+#[test]
+fn a_newer_listing_format_with_new_row_fields_is_unsupported_not_a_parse_error() {
+    let future = crate::catalog::listings::MAX_LISTING_FORMAT + 1;
+    let document = serde_json::json!({
+        "listing_delivery_schema": 1,
+        "revision": 2,
+        "withdrawn_ids": [],
+        "directory": {
+            "format_version": future,
+            "listings": [{"id": "future-port", "field_from_a_newer_format": true}],
+        },
+    });
+    let bytes = serde_json::to_vec(&document).unwrap();
+    for error in [
+        ListingDeliveryDocument::parse_compact(&bytes).unwrap_err(),
+        ListingDeliveryDocument::parse(&bytes).unwrap_err(),
+    ] {
+        assert_eq!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+        assert!(
+            error
+                .message
+                .contains(&format!("listing format {future} is not supported")),
+            "{error:?}"
+        );
+    }
+    // A supported format whose otherwise valid row gains an unknown field is
+    // still refused by the strict decoder, not reported as unsupported.
+    let catalog = Catalog::embedded().unwrap();
+    let mut row = serde_json::to_value(&catalog.listing_document().listings[0]).unwrap();
+    row["field_from_a_newer_format"] = serde_json::json!(true);
+    let mut current = document;
+    current["directory"]["format_version"] =
+        serde_json::json!(catalog.listing_document().format_version);
+    current["directory"]["listings"] = serde_json::json!([row.clone()]);
+    let bytes = serde_json::to_vec(&current).unwrap();
+    for error in [
+        ListingDeliveryDocument::parse_compact(&bytes).unwrap_err(),
+        ListingDeliveryDocument::parse(&bytes).unwrap_err(),
+    ] {
+        assert_ne!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+        assert!(
+            error.message.contains("field_from_a_newer_format"),
+            "{error:?}"
+        );
+    }
+    // Without the unknown field the same row is accepted.
+    row.as_object_mut()
+        .unwrap()
+        .remove("field_from_a_newer_format");
+    current["directory"]["listings"] = serde_json::json!([row]);
+    let bytes = serde_json::to_vec(&current).unwrap();
+    ListingDeliveryDocument::parse_compact(&bytes).unwrap();
 }

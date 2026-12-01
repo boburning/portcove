@@ -4,15 +4,32 @@
     "id": "neverwinter-nights-2-xoreos",
     "project_url": "https://github.com/xoreos/xoreos",
     "name": "Neverwinter Nights 2 / xoreos (xoreos)",
-    "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+    "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
     "issue_number": 7310,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "neverwinter-nights-2",
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/nwn2/probes.cpp#L55-L74"
+          ],
+          "system": "windows",
+          "title": "Neverwinter Nights 2 (Windows game data)",
+          "id": "neverwinter-nights-2-windows"
+        }
+      ]
     },
-    "original_game_title": "Neverwinter Nights 2"
+    "original_game_title": "Neverwinter Nights 2",
+    "artwork": {
+      "game_id": 214,
+      "cover_id": 84181,
+      "image_id": "co1syd",
+      "image_sha256": "33810cb19da7111297406a2e45219fc94f0c41072f1116e3def1ea9048b61d93",
+      "game_slug": "neverwinter-nights-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

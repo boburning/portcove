@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "cadence-of-hyrule",
+    "origin": {
+      "project_url": "https://github.com/SilvioDiaz/cadence-pc-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1446286884"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "cadence-of-hyrule-silviodiaz-recomp",
+    "project_url": "https://github.com/SilvioDiaz/cadence-pc-recomp",
+    "name": "Cadence of Hyrule (Switch) / Cadence of Hyrule Recomp",
+    "summary": "AI-assisted static recompilation of Cadence of Hyrule (Switch) for Windows x64. You supply your own game dump.",
+    "issue_number": 8719,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "cadence-of-hyrule",
+      "evidence_urls": ["https://github.com/SilvioDiaz/cadence-pc-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Cadence of Hyrule"
+  }
+}

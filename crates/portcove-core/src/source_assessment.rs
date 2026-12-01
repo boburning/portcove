@@ -144,6 +144,42 @@ pub struct SourceEvidence {
     pub method: String,
     /// Reviewed catalog evidence IDs. A renderer must not treat these as URLs.
     pub evidence_ids: Vec<String>,
+    /// Exactly which managed setup steps a passed automated lifecycle check
+    /// exercised. Recommendations derive setup evidence only from this list,
+    /// never from `method` prose; an empty list supplies no setup evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup_coverage: Vec<SetupCoverage>,
+}
+
+/// One managed setup step a qualification check exercised on the exact artifact.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SetupCoverage {
+    /// Install from the exact artifact into a managed destination.
+    Install,
+    /// Verify the installed files against the recorded manifest.
+    Verify,
+    /// A responsive native launch and ordinary close; never gameplay.
+    Launch,
+    /// Update from an earlier release to this one. Replacing an adopted copy
+    /// with a download of the same release is not this step.
+    Update,
+    /// Roll back to the retained earlier release.
+    Rollback,
+    /// Back up and restore persistent data.
+    BackupRestore,
+    /// Remove and reinstall the managed installation while preserving
+    /// persistent data; removing an external registration is not this step.
+    RemovalPreservation,
+    /// Recover from an interrupted preparation or corrupted runtime copy.
+    InterruptedRecovery,
+    /// A step this reader does not know. A reader keeps accepting a newer
+    /// catalog that adds steps; an unknown step never contributes setup
+    /// evidence, and this repository's own catalog may not use it.
+    #[serde(other)]
+    Unrecognized,
 }
 
 impl SourceEvidence {

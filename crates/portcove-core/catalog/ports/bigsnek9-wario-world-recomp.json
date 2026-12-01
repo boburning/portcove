@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Wario World"
+    "original_game_title": "Wario World",
+    "artwork": {
+      "game_id": 1700,
+      "cover_id": 95044,
+      "image_id": "co21c4",
+      "image_sha256": "d29f1056f47cc8315fb08dc900606fd34fd1ec63a2b7e6f6c57c5b22965460b2",
+      "game_slug": "wario-world",
+      "match_kind": "underlying-game"
+    }
   }
 }

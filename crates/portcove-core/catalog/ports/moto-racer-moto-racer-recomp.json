@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Moto Racer"
+    "original_game_title": "Moto Racer",
+    "artwork": {
+      "game_id": 10560,
+      "cover_id": 386371,
+      "image_id": "co8a4j",
+      "image_sha256": "6884a1c89cf4abb529b80add4cb5afcab96fe08f8b566ba6fe8ca734d7c1c075",
+      "game_slug": "moto-racer",
+      "match_kind": "underlying-game"
+    }
   }
 }

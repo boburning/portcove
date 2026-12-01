@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wolfenstein-enemy-territory-rtcw-bibendovsky",
+    "project_url": "https://github.com/bibendovsky/rtcw",
+    "name": "Wolfenstein: Enemy Territory / RTCW source port (bibendovsky)",
+    "summary": "Return to Castle Wolfenstein (SP/MP/ET)",
+    "issue_number": 6959,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "wolfenstein-enemy-territory",
+      "evidence_urls": ["https://github.com/bibendovsky/rtcw"],
+      "source_editions": []
+    },
+    "original_game_title": "Wolfenstein: Enemy Territory",
+    "artwork": {
+      "game_id": 2987,
+      "cover_id": 565223,
+      "image_id": "coc44n",
+      "image_sha256": "5452bd197f3a7f1c916a67d7b8ba31425fb9bf20fe548868fcdae3f73ffddc1b",
+      "game_slug": "wolfenstein-enemy-territory",
+      "match_kind": "underlying-game"
+    }
+  }
+}

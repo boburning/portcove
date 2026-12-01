@@ -65,15 +65,42 @@
       ],
       "source_editions": [
         {
-          "id": "apocalypse-playstation",
-          "title": "Apocalypse (PlayStation)",
+          "id": "apocalypse-playstation-sles-00460",
+          "title": "Apocalypse (PlayStation Europe, SLES-00460)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/apocalypse-recomp/blob/c2223f7bfc3e63f39e39cfe9010631cfe0fe1a86/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-19254-272e95b991d1d178a84ed90b301598d4a077e458553f50a745efda7c4e66e42e",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "apocalypse",
+          "source_edition_id": "apocalypse-playstation-sles-00460"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/xj6awid0vnpoozyfjsm7.png",
+        "sha256": "56067cd0899d4beed7273e8d405a99041b6384be86e103875f07975aa6f46fcf",
+        "width": 1152,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/apocalypse--1",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 15547,
+          "record_id": 19254,
+          "kind": "screenshot",
+          "image_id": "xj6awid0vnpoozyfjsm7",
+          "game_slug": "apocalypse--1"
+        }
+      }
+    ]
   },
   "psx_managed_windows_v1": "split-mods",
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],

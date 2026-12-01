@@ -40,7 +40,14 @@
       "format_version": 1,
       "id": "yakuza-dead-souls",
       "evidence_urls": ["https://github.com/canersaka/Yakuza-Dead-Souls-Recompiled"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "yakuza-dead-souls-playstation-3-usa-blus-30826-1-00",
+          "title": "Yakuza: Dead Souls (PlayStation 3 North America, BLUS-30826 v1.00)",
+          "system": "playstation-3",
+          "evidence_urls": ["https://github.com/boburning/portcove/issues/3382"]
+        }
+      ]
     }
   },
   "upstream_lineage": {

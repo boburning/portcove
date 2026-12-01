@@ -54,7 +54,12 @@ import { useAppTranslation } from "../localization";
 import { EmptyState, Icon } from "./ui";
 import { Button } from "./ui/button";
 import { useEffect, useId, useRef, useState } from "react";
-import type { SignInOffer, UpdateBatchRead } from "../features/port-updates/use-update-center";
+import type {
+  AutomaticUpdateRead,
+  SignInOffer,
+  UpdateBatchRead,
+} from "../features/port-updates/use-update-center";
+import { Checkbox } from "./ui/checkbox";
 import type { ActivitySettingsTarget } from "../features/app-shell/focus-settings-target";
 import {
   presentPortAction,
@@ -83,11 +88,12 @@ const activityTones: Record<string, { indicator: string; status: string }> = {
     status: "text-pc-warning-foreground",
   },
 };
-type UpdateTone = "available" | "current" | "failed" | "muted" | "staged";
+type UpdateTone = "available" | "current" | "failed" | "info" | "muted" | "staged";
 const updateStateTones: Record<UpdateTone, string> = {
   available: "bg-pc-warning-subtle text-pc-warning-foreground",
   current: "bg-pc-success-subtle text-pc-success-foreground",
   failed: "bg-pc-danger-subtle text-pc-danger-foreground",
+  info: "bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground",
   muted: "bg-[var(--color-bg-subtle-hover)] text-[var(--color-text-secondary)]",
   staged: "bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground",
 };
@@ -119,6 +125,8 @@ function useUpdateCenter({
   activityFeed,
   outcomes,
   batchRead,
+  automaticRead,
+  onAutomaticChecksChange,
   busy,
   checkAll,
   signInOffer,
@@ -170,6 +178,8 @@ function useUpdateCenter({
   activityFeed?: ActivityFeed | undefined;
   outcomes: UpdateCheckOutcome[];
   batchRead?: UpdateBatchRead;
+  automaticRead?: AutomaticUpdateRead | undefined;
+  onAutomaticChecksChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
   busy?: string | undefined;
   checkAll: () => void | Promise<void>;
   signInOffer?: SignInOffer | undefined;
@@ -310,6 +320,8 @@ function useUpdateCenter({
     activities,
     activityFeed,
     batchRead,
+    automaticRead,
+    onAutomaticChecksChange,
     busy,
     checkAll,
     signInOffer,
@@ -425,6 +437,79 @@ function renderUpdateCheckToolbar(model: ReturnType<typeof useUpdateCenter>) {
         onDismissSignInOffer={model.onDismissSignInOffer}
         onReviewGithub={model.onReviewGithub}
       />
+      {model.automaticRead && model.installed.length > 0 && (
+        <AutomaticCheckSetting
+          read={model.automaticRead}
+          latestSavedCheck={model.latestSavedCheck}
+          nowSeconds={model.nowSeconds}
+          onChange={model.onAutomaticChecksChange}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A saved check older than this is shown as out of date. */
+const staleCheckSeconds = 24 * 60 * 60;
+
+function AutomaticCheckSetting({
+  read,
+  latestSavedCheck,
+  nowSeconds,
+  onChange,
+}: {
+  read: AutomaticUpdateRead;
+  latestSavedCheck: number;
+  nowSeconds: number;
+  onChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
+}) {
+  const id = useId();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const stale = latestSavedCheck > 0 && nowSeconds - latestSavedCheck > staleCheckSeconds;
+  const explanation =
+    read.enabled === undefined && read.choiceUnavailable
+      ? "Portcove couldn’t read this setting. Your installed ports can still be checked with the button above."
+      : read.enabled === false
+        ? "Portcove checks only when you choose. Nothing is downloaded or installed automatically."
+        : read.checking
+          ? "Checking installed ports in the background…"
+          : read.failed
+            ? "The last background check could not run. Earlier results stay shown, and Portcove tries again later."
+            : read.unfinished > 0
+              ? "Some installed ports were not checked in the background. Earlier results stay shown, and Portcove tries again later."
+              : stale
+                ? "Saved results are more than a day old. Portcove checks again in the background while it is open and online."
+                : "Portcove checks installed ports in the background while it is open. It never downloads or installs an update without you.";
+  return (
+    <div className="basis-full text-xs leading-[var(--leading-comfortable)] text-pc-muted-foreground">
+      <label htmlFor={id} className="flex items-start gap-2">
+        <Checkbox
+          data-focusable
+          className="mt-0.5"
+          id={id}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-description`}
+          checked={read.enabled ?? false}
+          disabled={read.enabled === undefined || saving || !onChange}
+          onCheckedChange={(checked) => {
+            if (!onChange) return;
+            setSaving(true);
+            setFailed(false);
+            void onChange(checked)
+              .catch(() => setFailed(true))
+              .finally(() => setSaving(false));
+          }}
+        />
+        <span className="grid gap-0.5">
+          <span id={`${id}-label`} className="font-bold text-pc-foreground">
+            Check installed ports for updates automatically
+          </span>
+          <span id={`${id}-description`} role="status">
+            {failed ? "Your choice could not be saved. Try again." : explanation}
+          </span>
+        </span>
+      </label>
     </div>
   );
 }
@@ -837,6 +922,9 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     <small className="mt-1 block text-xs text-[var(--color-text-secondary)]">
                       Registered user-prepared runtime
                     </small>
+                    <ExternalUpstreamNotice
+                      release={model.statuses.get(port.id)?.external_upstream_release}
+                    />
                   </div>
                   <div className="update-versions grid min-w-0 grid-cols-2 gap-3.5 max-[65rem]:grid-cols-1 max-[65rem]:gap-2">
                     <div className="update-version min-w-0">
@@ -849,9 +937,15 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     </div>
                   </div>
                   <span className="external-update-action grid justify-items-end gap-3">
-                    <span className={`${updateStateClass} ${updateStateTones.muted}`}>
-                      Updated externally
-                    </span>
+                    {model.statuses.get(port.id)?.external_upstream_release ? (
+                      <span className={`${updateStateClass} ${updateStateTones.info}`}>
+                        Newer upstream release
+                      </span>
+                    ) : (
+                      <span className={`${updateStateClass} ${updateStateTones.muted}`}>
+                        Updated externally
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-pc-interactive-foreground">
                       View game <Icon glyph={ArrowRight} size="sm" />
                     </span>
@@ -863,6 +957,29 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * What the signed shared observation shows upstream published after an
+ * externally owned copy. Informational: Portcove never replaces that copy.
+ */
+function ExternalUpstreamNotice({
+  release,
+}: {
+  release?: PortStatus["external_upstream_release"] | undefined;
+}) {
+  if (!release) return null;
+  const published = formatReleaseDate(Date.parse(release.published_at));
+  // Portcove can't see updates made outside it, so both forms stay conditional.
+  const text =
+    release.basis.kind === "set_up_release"
+      ? `${release.version} was released upstream on ${published}, after the ${release.basis.tag} you set up. If you haven't updated this copy yet, update it yourself; Portcove doesn't replace it.`
+      : `${release.version} was released upstream on ${published}, after you added this copy on ${formatReleaseDate(release.basis.registered_at * 1000)}. If you haven't updated it yet, update it yourself; Portcove doesn't replace it.`;
+  return (
+    <small className="mt-1 block text-xs [overflow-wrap:anywhere] text-[var(--color-text-secondary)]">
+      {text}
+    </small>
   );
 }
 
@@ -1608,6 +1725,10 @@ function operationLabel(operation: ActivityOperation) {
     update_catalog: "Catalog update",
   };
   return Object.hasOwn(labels, operation) ? labels[operation] : "Activity";
+}
+
+function formatReleaseDate(milliseconds: number) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(milliseconds);
 }
 
 function formatActivityTime(timestamp: number) {

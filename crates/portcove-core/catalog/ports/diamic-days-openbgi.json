@@ -63,6 +63,14 @@
           ]
         }
       ]
+    },
+    "artwork": {
+      "game_id": 413854,
+      "cover_id": 592710,
+      "image_id": "cocpc6",
+      "image_sha256": "06a27693260fca871fd342327d3bb1fd6d459e826c94258a555a961e58deb34f",
+      "game_slug": "diamic-days",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

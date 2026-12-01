@@ -50,7 +50,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-26794-60a4344e310cf264d31df4bd7625552b6b72b69fdef7f3f83329196bf20867cb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "after-burner-climax",
+          "source_edition_id": "after-burner-climax-xbox-360"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/x7xmp7funlbjqe3dwlmi.png",
+        "sha256": "257c4f9a03460326a60e96d1ffa92a59d0f7e8b1cbcac11319032d8f6dbe8586",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/after-burner-climax",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 20085,
+          "record_id": 26794,
+          "kind": "screenshot",
+          "image_id": "x7xmp7funlbjqe3dwlmi",
+          "game_slug": "after-burner-climax"
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

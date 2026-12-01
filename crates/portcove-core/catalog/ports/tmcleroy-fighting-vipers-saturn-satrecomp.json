@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fighting Vipers"
+    "original_game_title": "Fighting Vipers",
+    "artwork": {
+      "game_id": 291605,
+      "cover_id": 387204,
+      "image_id": "co8aro",
+      "image_sha256": "ae51c2c958fc1b4e40786d321575a8a38cc52023d12a4813adb0482d322d534a",
+      "game_slug": "fighting-vipers--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

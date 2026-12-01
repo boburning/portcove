@@ -10,9 +10,45 @@
     "original_game": {
       "format_version": 1,
       "id": "chaos-rings",
-      "evidence_urls": ["https://github.com/DuIslingr/CR1-U"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/DuIslingr/CR1-U",
+        "https://github.com/DuIslingr/CR1-U/blob/e27e2e7604d608de5cd2f6286db9ddf6d768b790/README.md#L23-L30"
+      ],
+      "source_editions": [
+        {
+          "id": "chaos-rings-ipad-hd-1-0-1",
+          "title": "Chaos Rings (iPad HD 1.0.1)",
+          "system": "ios",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR1-U/blob/e27e2e7604d608de5cd2f6286db9ddf6d768b790/README.md#L23-L30"
+          ]
+        },
+        {
+          "id": "chaos-rings-android-1-1-1",
+          "title": "Chaos Rings (Android 1.1.1 Google Play)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR1-U/blob/e27e2e7604d608de5cd2f6286db9ddf6d768b790/README.md#L23-L30"
+          ]
+        },
+        {
+          "id": "chaos-rings-playstation-vita-pcsg00497",
+          "title": "Chaos Rings (PlayStation Vita PCSG00497)",
+          "system": "playstation-vita",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR1-U/blob/e27e2e7604d608de5cd2f6286db9ddf6d768b790/README.md#L23-L30"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Chaos Rings"
+    "original_game_title": "Chaos Rings",
+    "artwork": {
+      "game_id": 38898,
+      "cover_id": 44267,
+      "image_id": "jbp3jbiyoys40fm5m5zk",
+      "image_sha256": "4055ce42109bd422ebeb72e00c6875d5f5de6d5c7e3086e70cc3a62bcac42472",
+      "game_slug": "chaos-rings",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -50,9 +50,19 @@
       "id": "grand-theft-auto-san-andreas",
       "evidence_urls": [
         "https://github.com/in0finite/SanAndreasUnity/blob/v4.0/README.md",
-        "https://github.com/in0finite/SanAndreasUnity"
+        "https://github.com/in0finite/SanAndreasUnity",
+        "https://github.com/in0finite/SanAndreasUnity/blob/f685c437f48721afc0787f27d22c85d96e8684c7/README.md#L24-L31"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "grand-theft-auto-san-andreas-pc",
+          "title": "Grand Theft Auto: San Andreas (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/in0finite/SanAndreasUnity/blob/f685c437f48721afc0787f27d22c85d96e8684c7/README.md#L24-L31"
+          ]
+        }
+      ]
     },
     "release_url": "https://github.com/in0finite/SanAndreasUnity/releases",
     "recommended_download_channel": "stable",

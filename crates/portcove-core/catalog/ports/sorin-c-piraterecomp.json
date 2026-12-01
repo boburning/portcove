@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sorin-c-piraterecomp",
+    "project_url": "https://github.com/sorin-c/PirateRecomp",
+    "name": "Sid Meier's Pirates! (original Xbox) / PirateRecomp (sorin-c)",
+    "summary": "Static recompilation for the Xbox version of Sid Meier's Pirates!",
+    "issue_number": 8943,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "sid-meiers-pirates",
+      "evidence_urls": ["https://github.com/sorin-c/PirateRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Sid Meier's Pirates!"
+  }
+}

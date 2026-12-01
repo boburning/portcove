@@ -203,5 +203,11 @@
     },
     "windows_temp_directory": "temp"
   },
-  "listing_inherit_asset_hints": ["windows-x86-64"]
+  "listing_inherit_asset_hints": ["windows-x86-64"],
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/fabiangreffrath/crispy-doom/blob/4556710c0d119aa7a79d1c0cdaa2b265fe4b15e2/README.md#L59"
+    ]
+  }
 }

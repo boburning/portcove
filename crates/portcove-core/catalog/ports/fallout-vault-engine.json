@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/mikyowski-ui/vault-engine"],
       "source_editions": []
     },
-    "original_game_title": "Fallout"
+    "original_game_title": "Fallout",
+    "artwork": {
+      "game_id": 13,
+      "cover_id": 91139,
+      "image_id": "co1ybn",
+      "image_sha256": "b16ff3e6dafa9c626cc48e73a88fe7d3d9d6e1500eb1991960b61f309637208f",
+      "game_slug": "fallout-a-post-nuclear-role-playing-game",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -68,9 +68,19 @@
       "id": "outrun",
       "evidence_urls": [
         "https://github.com/Endprodukt/cannonball-dx/blob/afbe061c50ad1aa50795daa98e4ab689a4d3ca46/README.md",
-        "https://github.com/Endprodukt/cannonball-dx"
+        "https://github.com/Endprodukt/cannonball-dx",
+        "https://github.com/Endprodukt/cannonball-dx/blob/09edd625138d5b95bc41b184ee8bda0e0d7c4b8b/README.md#L129-L144"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "outrun-revision-b-arcade",
+          "title": "OutRun (arcade Revision B)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/Endprodukt/cannonball-dx/blob/09edd625138d5b95bc41b184ee8bda0e0d7c4b8b/README.md#L129-L144"
+          ]
+        }
+      ]
     }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Dead Nation"
+    "original_game_title": "Dead Nation",
+    "artwork": {
+      "game_id": 2134,
+      "cover_id": 111455,
+      "image_id": "co2dzz",
+      "image_sha256": "3a48b55c84e22b371ef0a14929624607d2bd758d1f591a867a15f91a74110dab",
+      "game_slug": "dead-nation",
+      "match_kind": "underlying-game"
+    }
   }
 }

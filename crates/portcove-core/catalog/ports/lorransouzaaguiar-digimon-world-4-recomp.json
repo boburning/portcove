@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lorransouzaaguiar-digimon-world-4-recomp",
+    "project_url": "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp",
+    "name": "Digimon World 4 (original Xbox) / Digimon-World-4-Recomp (lorransouzaaguiar)",
+    "summary": "Digimon World 4 PC port — static recompilation of the original Xbox game into a native Linux and Windows program (Vulkan / OpenGL). Playable; macOS planned. Bring your own game dump.",
+    "issue_number": 8934,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "digimon-world-4",
+      "evidence_urls": [
+        "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp",
+        "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp/blob/6ba150326dda6b3b4c33071318e0a0222f3197f5/README.md#L265-L265"
+      ],
+      "source_editions": [
+        {
+          "id": "digimon-world-4-xbox-ntsc-u-42410002",
+          "title": "Digimon World 4 (Xbox, NTSC-U Title ID 42410002)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/lorransouzaaguiar/Digimon-World-4-Recomp/blob/6ba150326dda6b3b4c33071318e0a0222f3197f5/README.md#L265-L265"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Digimon World 4",
+    "artwork": {
+      "game_id": 3878,
+      "cover_id": 111418,
+      "image_id": "co2dyy",
+      "image_sha256": "b0e71b9a939eceba221fcd664f6e09168a68390e1896588ee00e9012e8da379f",
+      "game_slug": "digimon-world-4",
+      "match_kind": "underlying-game"
+    }
+  }
+}

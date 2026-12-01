@@ -28,6 +28,7 @@ import {
   dueReasons,
   reassessmentDue,
   deferralChanges,
+  holdEvidence,
   deliveryFacts,
   planReassessment,
   reassessmentTriggers,
@@ -45,6 +46,7 @@ import {
   assessmentSubject,
   readAssessmentPlatform,
   acknowledgeDigest,
+  acknowledgeRequest,
   buildDigest,
   renderDigestMarkdown,
   buildReport,
@@ -280,6 +282,46 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
+void test("digest handoff entries name the agent route or the owner action", () => {
+  const entry = (subject_key: string) => ({
+    notification_key: `n:${subject_key}`,
+    subject_key,
+    sequence: 2,
+    previous_state: "ready",
+    state: "needs-attention",
+    returns_to_earlier_result: false,
+    recorded_at: "2026-11-29T00:00:00Z",
+    handoff_condition: null,
+  });
+  const markdown = renderDigestMarkdown({
+    format: "portcove-maintenance-digest",
+    format_version: 1,
+    entries: [
+      entry("handoff:release-health-condition:release-health"),
+      entry("handoff:hosted-intake-holds:hosted-intake"),
+      entry("handoff:release-content-finding:port:2ship2harkinian"),
+    ],
+  });
+  assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
+  assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*confirmed false positive gets a reviewed \.github\/release-content-accounting\.json entry instead/u,
+  );
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*\(agent route: prepare — [^\n]*prepares the hold PR; a person confirms the finding before it merges\)/u,
+  );
+});
+
+void test("a hosted acknowledgement never shares the run's migration admission key", () => {
+  const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
+  assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
+  // The resource policy's default key for the same run's migrate (an inspect operation).
+  assert.notEqual(acknowledgeRequest(environment), "github:42:inspect:abc");
+  assert.equal(acknowledgeRequest({}), undefined);
+});
+
 void test("the hosted workflow runs daily on main with least privilege and a read-only Project credential", (context) => {
   const source = readFileSync(
     new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
@@ -293,6 +335,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     env?: Record<string, string>;
     with?: Record<string, unknown>;
     "timeout-minutes"?: number;
+    "continue-on-error"?: boolean;
   };
   type Job = {
     uses?: string;
@@ -329,7 +372,11 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
   assert.match(media.if!, /github.event_name == 'schedule'/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
-  assert.match(media.run!, /--media-due-limit 48 --media-image-budget-mib 32/u);
+  // The workset bound comes from the one constant the publisher also enforces.
+  assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
+  assert.match(media.run!, /scheduled-game-media-bound\.mts/u);
+  assert.match(media.run!, /queue\.selected > scheduledGameMediaDueLimit/u);
+  assert.doesNotMatch(media.run!, /\b48\b/u);
   assert.match(media.run!, /provider-credentials-unavailable/u);
   assert.match(media.run!, /env -i [^\n]*\n\s*node scripts\/generate-catalog\.mts/u);
   const backup = collect!.steps.find(
@@ -387,9 +434,54 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "reconcile-intake-receipts",
     "collect",
     "discover",
+    "deliver-digest",
     "resume-intake-audits",
     "restore-proof",
   ]);
+  // Digest delivery is the only job that writes an issue comment. It holds no
+  // Project or intake credential, posts only a non-empty report-backed digest,
+  // reuses a comment whose content marker already exists, and acknowledges with
+  // the comment URL as the executor receipt.
+  const delivery = workflow.jobs["deliver-digest"]!;
+  assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
+  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
+  assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
+  assert.match(
+    collect!.steps.find((step) => step.name === "Render the report and digest on local PostgreSQL")!
+      .run!,
+    /digest_entries=\$\(jq -e '\.entries \| length'/u,
+  );
+  assert.doesNotMatch(JSON.stringify(delivery), /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_IGDB/u);
+  const download = delivery.steps.find((step) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  )!;
+  assert.equal(download.with?.name, "${{ needs.collect.outputs.report_artifact }}");
+  const upload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.match(String(upload.with?.name), /'maintenance-report'/u);
+  assert.match(
+    collect!.outputs.report_artifact!,
+    /steps\.report\.outcome == 'success' && inputs\.purpose != 'verify-recovery' && format\('maintenance-report-\{0\}-\{1\}', github\.run_id, github\.run_attempt\)/u,
+  );
+  const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
+  assert.match(
+    post.run!,
+    /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
+  );
+  assert.match(post.run!, /^receipt=\$\(jq -er \.receipt/mu);
+  const acknowledge = delivery.steps.find(
+    (step) => step.name === "Acknowledge the delivered notifications",
+  )!;
+  assert.match(acknowledge.run!, /acknowledge --digest "\$DIGEST_DIR\/digest\.json"/u);
+  assert.match(acknowledge.run!, /--receipt "\$RECEIPT"/u);
+  assert.equal(acknowledge.env?.RECEIPT, "${{ steps.post.outputs.receipt }}");
+  assert.equal(
+    acknowledge.env?.PORTCOVE_MAINTENANCE_DATABASE_URL,
+    "${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}",
+  );
+  assert.match(acknowledge.run!, /if \[\[ "\$rc" == 75 \]\]; then/u);
   // Discovery collection is read-only toward GitHub, isolated on its own runner and
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;
@@ -578,12 +670,36 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     (step) => step.name === "Check that collection kept the reconciled intake fence",
   )!;
   assert.ok(collect!.steps.indexOf(fence) < collect!.steps.indexOf(media));
-  assert.match(fence.run ?? "", /receipt_fence == "verified"/u);
+  // A changed queue revision is an expected, recorded deferral; any other
+  // non-verified fence (failed, incomplete or missing) still fails the run.
+  assert.match(fence.run ?? "", /if \[\[ "\$fence" == verified \]\]; then\s+exit 0/u);
+  assert.match(
+    fence.run ?? "",
+    /elif \[\[ "\$fence" == deferred && "\$reason" == revision_mismatch \]\]; then/u,
+  );
+  assert.match(fence.run ?? "", /else\s+echo "::error title=Intake fence failed::[^"]*"\s+exit 1/u);
   assert.match(
     fence.if ?? "",
     /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,
   );
   const evidence = collect!.steps.find((step) => step.name === "Record run evidence")!;
+  // Queue visibility reads only the Actions API, so a deferred store, backup or
+  // report must not suppress it, and a failed read leaves explicit evidence.
+  const throughput = collect!.steps.find(
+    (step) => step.name === "Sample hosted Actions throughput",
+  )!;
+  assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
+  assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
+  assert.equal(throughput.if, "${{ !cancelled() && github.event_name == 'schedule' }}");
+  assert.ok(throughput["timeout-minutes"]! * 60 > 200);
+  assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
+  assert.equal(throughput["continue-on-error"], true);
+  assert.match(throughput.run!, /unavailable: \{reason: "sampling-failed"\}/u);
+  assert.equal(evidence.env?.THROUGHPUT_OUTCOME, "${{ steps.throughput.outcome }}");
+  assert.match(
+    evidence.run!,
+    /"observed" if os\.environ\["THROUGHPUT_OUTCOME"\] == "success"\s+else "unavailable" if os\.environ\["THROUGHPUT_OUTCOME"\] == "failure"\s+else "not-run"/u,
+  );
   const migration = collect!.steps.find(
     (step) => step.name === "Prepare the production resource ledger",
   )!;
@@ -605,6 +721,25 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.match(
     evidence.run ?? "",
     /if reason in \("observation_failed", "observation_incomplete", "revision_mismatch"\):\s+collection\["hosted_intake_fence_reason"\] = reason/u,
+  );
+  const collectorSource = readFileSync(
+    new URL("./maintenance-inventory.mts", import.meta.url),
+    "utf8",
+  );
+  const emittedSources = collectorSource.match(/failed_sources: \[([\s\S]*?)^    \],/mu)?.[1];
+  const retainedSources = evidence.run?.match(/source_names = \{([^}]+)\}/u)?.[1];
+  assert.ok(emittedSources);
+  assert.ok(retainedSources);
+  const sourceNames = (text: string) =>
+    (text.match(/"[a-z-]+"/gu) ?? []).sort((left, right) => left.localeCompare(right));
+  assert.deepEqual(sourceNames(retainedSources), sourceNames(emittedSources));
+  assert.match(
+    evidence.run ?? "",
+    /"failed_sources": \[name for name in failed_sources if name in source_names\]/u,
+  );
+  assert.match(
+    evidence.run ?? "",
+    /for key in \("artwork_health", "media_artwork_health"\):[\s\S]+?if coverage in \("complete", "partial", "failed"\):\s+collection\[key \+ "_coverage"\] = coverage/u,
   );
   const evidenceUpload = collect!.steps.find(
     (step) => step.name === "Retain the report, digest and evidence",
@@ -4039,6 +4174,221 @@ void test("holds and deferrals come only from their owners and episodes stay dis
   );
 });
 
+void test("technical hold evidence uses only linked, current retained facts without changing owners", () => {
+  const now = new Date("2026-11-14T11:30:00Z");
+  const created_at = "2026-11-10T00:00:00Z";
+  const changed_at = "2026-11-14T09:00:00.000Z";
+  const verified_at = "2026-11-14T10:00:00Z";
+  const upstreamRead = { coverage: "partial", completed_at: verified_at };
+  const entry = {
+    reconsideration_id: "r",
+    subject_key: "issue:7",
+    kind: "technical_hold",
+    status: "pending" as const,
+    revisit_authority: "Canonical Project owner",
+    condition: { source: "issues-project", project_status: "Blocked" },
+    created_at,
+    resolved_at: null,
+    resolution: null,
+  };
+  const heldPort = {
+    ...entry,
+    reconsideration_id: "port-hold",
+    subject_key: "port:a",
+    condition: { source: "core-target-routes", acquisition_hold: "Keep exact route held." },
+  };
+  const deferral = {
+    ...entry,
+    reconsideration_id: "deferral",
+    kind: "intentional_deferral",
+    condition: { source: "issues-project", project_status: "Deferred" },
+  };
+  const readable = {
+    port_key: "port:a",
+    platform: "linux-x86-64",
+    work: [{ number: 7, canonical: true, state: "OPEN" }],
+    latest_upstream_gap: null,
+    upstream: {
+      sources: [
+        {
+          provider: "github",
+          repository_id: 11,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "a".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 12,
+          last_material_facts_change_at: "2026-11-09T09:00:00Z",
+          last_complete_facts_sha256: "b".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 13,
+          last_material_facts_change_at: "2026-11-14T12:00:00Z",
+          last_complete_facts_sha256: "c".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 14,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "raw-upstream-message",
+        },
+        {
+          provider: "github",
+          repository_id: null,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 15,
+          last_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 16,
+          exception_key: "unsupported",
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "f".repeat(64),
+        },
+      ],
+    },
+    verified_at,
+    in_latest_core_run: true,
+    latest_core_gap: null,
+    observations: [
+      {
+        source: "core-port-capabilities-linux-x86-64",
+        observed_at: changed_at,
+        content_sha256: "d".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+      {
+        source: "catalog-records",
+        observed_at: changed_at,
+        content_sha256: "e".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+    ],
+  };
+  const other = [
+    { ...readable, port_key: "port:b", work: [{ number: 7, canonical: false, state: "OPEN" }] },
+    { ...readable, port_key: "port:c", removed: true },
+    { ...readable, port_key: "port:d", work: [{ number: 7, canonical: true, state: "CLOSED" }] },
+  ];
+  const held = [entry, heldPort, deferral, { ...entry, status: "satisfied" as const }];
+  const observed = holdEvidence(held, [readable, readable, ...other], {
+    completeIssueRead: true,
+    upstreamMembershipVerified: true,
+    upstreamRead,
+    now,
+  });
+  const evidence = [
+    {
+      port_key: "port:a",
+      source: "core-capabilities",
+      platform: "linux-x86-64",
+      changed_at,
+      content_sha256: "d".repeat(64),
+    },
+    {
+      port_key: "port:a",
+      source: "upstream-observations",
+      provider: "github",
+      repository_id: 11,
+      changed_at,
+      content_sha256: "a".repeat(64),
+    },
+  ];
+  assert.deepEqual(observed, [
+    { ...entry, material_evidence: evidence },
+    { ...heldPort, material_evidence: evidence },
+    held[2],
+    held[3],
+  ]);
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: false,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [entry, { ...heldPort, material_evidence: evidence }, held[2], held[3]],
+  );
+  const sample = {
+    ...readable,
+    observations: readable.observations.map((observation) => ({
+      ...observation,
+      changes_only: false,
+    })),
+  };
+  assert.deepEqual(
+    holdEvidence(held, [sample], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[1]] },
+      { ...heldPort, material_evidence: [evidence[1]] },
+      held[2],
+      held[3],
+    ],
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: false,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[0]] },
+      { ...heldPort, material_evidence: [evidence[0]] },
+      held[2],
+      held[3],
+    ],
+  );
+  const gaps = {
+    ...readable,
+    latest_upstream_gap: { code: "incomplete" },
+    latest_core_gap: { code: "unavailable" },
+  };
+  assert.deepEqual(
+    holdEvidence(held, [gaps], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    held,
+  );
+  const omitted = { ...readable, in_latest_core_run: false };
+  assert.deepEqual(
+    holdEvidence(held, [omitted], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead: { ...upstreamRead, coverage: "failed" },
+      now,
+    }),
+    held,
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now: new Date("2026-11-16T00:00:00Z"),
+    }),
+    held,
+  );
+});
+
 void test("dependency wake requires matching complete owner facts and never changes planning", () => {
   const project = (Status: string, fields: Record<string, string> = {}) => [
     { project_id: "P1", archived: false, fields: { Status, ...fields } },
@@ -4329,13 +4679,38 @@ void test(
 
     writeFileSync(responses, JSON.stringify({ "2ship2harkinian": report("manual") }));
     await run();
-    const changed = buildReport(store.owner).reconsiderations?.find(
+    const changedReport = buildReport(store.owner);
+    const changed = changedReport.reconsiderations?.find(
       ({ kind, status }) => kind === "intentional_deferral" && status === "pending",
     );
     assert.deepEqual(
       changed?.technical_changes?.map(({ subject_key }) => subject_key),
       ["port:2ship2harkinian@linux-x86-64"],
     );
+    const changedHold = changedReport.reconsiderations?.find(
+      ({ kind, status }) => kind === "technical_hold" && status === "pending",
+    );
+    assert.deepEqual(
+      changedHold?.material_evidence?.map(({ port_key, source, platform }) => [
+        port_key,
+        source,
+        platform,
+      ]),
+      [["port:2ship2harkinian", "core-capabilities", "linux-x86-64"]],
+    );
+    assert.match(changedHold?.material_evidence?.[0]?.content_sha256 ?? "", /^[a-f0-9]{64}$/u);
+    assert.match(renderHtml(changedReport), /Core capability output changed \(linux-x86-64\)/u);
+    assert.ok(rows().every(({ status: value }) => value === "pending"));
+    await collect({
+      cli,
+      ports: ["2ship2harkinian"],
+      environment: store.owner,
+      runner: "same-digest-sample",
+    });
+    const afterSample = buildReport(store.owner).reconsiderations?.find(
+      ({ kind }) => kind === "technical_hold",
+    );
+    assert.equal(afterSample?.material_evidence, undefined);
 
     // A failed owner read resolves nothing.
     issuesFail = true;

@@ -559,16 +559,66 @@ successful clock; an expired entry is not evidence of project deletion.
 
 ### Curated list leads
 
+**Portcove `[Port]` issues.** The `portcove-port-issues` list reads every open
+issue of this repository through the GitHub API each day, 50 per page, oldest
+first. The read is bounded by the list's byte cap, not a page count. A read that
+does not reach the last page keeps the previous one. Only the marker lines, and
+lines that state a `GitHub repository ID:`, are kept from each body.
+
+An issue counts only when all of these hold:
+
+- its title starts with `[Port]`;
+- the repository owner or this repository's own Actions bot filed it, because
+  anyone can open an issue;
+- it names exactly one GitHub upstream in its `portcove-upstream` marker;
+- it states at most one repository ID, inline or on its own line, read as the
+  hosted intake identity guard reads it.
+
+An issue whose upstream is already listed creates no hint. The list's claims
+describe only its latest read, so a closed issue is neither cited nor checked
+afterwards. The read costs about 80 requests and 25 to 35 MB, so it runs on the
+scheduled worker's budget. Admission reserves the last read's page count and
+bytes, and an interactive session may defer it.
+
+**Stable membership.** Pages are numbered and include pull requests. So any
+item that closes during the read, an issue or a pull request, shifts later
+pages back. A still-open issue could then be missed, or a closed one kept. After
+the pages, one more request lists the items closed since the read began. If any
+closed during the read, the read repeats once, provided the budget still holds
+another complete read: the first attempt's requests and charged bytes,
+including the closed-items check. If the repeat is also unstable, or cannot run, the retained
+list and its completion clock stay as they were. A reopened, deleted or
+transferred issue also shifts pages and is not detected this way. A neighbouring
+issue can then be missed until the next read, which delays its admission and
+can drop that issue's ID check for a day.
+
+A counted issue becomes a hint like any list entry. Discovery resolves it to a
+lead. Unattended runs then check lead releases oldest first while the run's
+budget lasts. So an issue whose upstream has no desktop build yet is revisited
+without any per-title step. It is nominated for admission once a desktop
+release appears.
+
+As an admission index, the issue must still be open at the latest complete
+read. It must also state the candidate's repository ID, and no current issue
+for the path may state another. An issue without a stated ID stays a discovery
+hint, but it is not admission evidence. Without the ID, a path reused before
+the first read cannot be told apart from the original repository. The
+listing cites the issue. Hosted intake reconciles against open and closed
+issues, so these hints never file a duplicate issue.
+
 `collect` first reads four public curated lists through the bounded discovery
 transport: the Decomp Buddy finds feed
 (`https://tanookistudios.com/decomp-buddy/finds.json`, 8 MiB cap), portsdr.com
-(`port-card` Repository links, 4 MiB cap) and the Alexbeav PS1 catalog
+(Repository links in `data-port-card` articles or legacy `port-card` articles,
+4 MiB cap) and the Alexbeav PS1 catalog
 (`catalog-data.js`, read as text and never executed, 1 MiB cap), and RecompSoftware's
 `data/projects/games.json` (8 MiB cap). RecompSoftware first resolves `main` to
 an immutable commit, then reads that exact revision; its successful clock retains
 the source URL, revision and SHA-256 of received content. Decomp Buddy's
 published catalog is read too, but it leaves out projects without a desktop
-download, so the finds feed and the two original lists stay inputs.
+download, so the finds feed and the two original lists stay inputs. PortsDR
+requires a complete page before it replaces the retained observation. Cards
+without a Repository link count as unlinked.
 
 Further structured sources follow the same contract (shapes verified live on
 2026-11-23; each feed answers conditional requests):
@@ -1282,6 +1332,84 @@ program. This rule leaves original-game identity unresolved. After admission,
 the ordinary upstream package checks and restrictions govern acquisition.
 Search hints only nominate candidates for these fresh checks.
 
+When neither a manifest nor the topic rule establishes scope, two facts
+together can. This is policy `github-primary-game-scope/7`, adopted by the
+ports owner under owner authority on November 30, 2026
+([#1422](https://github.com/boburning/portcove/issues/1422)). Policy 6 admitted
+no candidate: on November 30 it held 277 of 330 candidates for lack of
+manifest or topic evidence. Neither fact is evidence alone.
+
+1. **A desktop download, read live.** At preparation, the latest stable GitHub
+   release has an uploaded asset whose name marks Windows, Linux or macOS. A
+   package type that only runs on one desktop system, such as `.exe`, `.dmg`
+   or `.AppImage`, also marks it. An asset that names mobile, handheld,
+   console, VR, browser or source-only targets never counts. Examples are APK,
+   IPA, NRO, Switch, Vita, 3DS, Quest, Miyoo, Anbernic, PortMaster and PS5.
+   A helper beside a port that runs elsewhere never counts either: an
+   extractor, converter, tool, server or editor.
+2. **A trusted port index that currently names the project.** The index is on
+   the explicit `admissionPortIndexes` allowlist in
+   `scripts/discovery-external-lists.mts`:
+   - Decomp Buddy's published catalog, for entries whose lineage names a
+     source other than its automated `finds` search;
+   - luxtorpeda;
+   - macsourceports;
+   - Portcove's own open `[Port]` issues (`portcove-port-issues`, below);
+   - portsdr;
+   - recompendium;
+   - recompsoftware.
+
+   The list's hint must be linked to the candidate's repository ID, and that
+   must be the first ID ever linked to its path (`bound_id`). A repository that
+   later takes over the path earns nothing. A project deleted and recreated at
+   the same path under a new ID therefore loses index credit until a person
+   reviews it. The index's most recent complete read must still name
+   the repository. Each hint records the read that last named it for each list
+   (`list_observed`). An entry the list has since dropped no longer counts,
+   although discovery keeps it as a lead. The list must have been read
+   completely, or answered as unchanged, within 14 days of preparation. Hidden
+   and takedown claims refuse the index. Hints retained before this rule have
+   no `list_observed`; the parser versions of the conditional lists changed so
+   their next read is complete and records it.
+
+**Indexes that never count:** Decomp Buddy's `waiting` list holds matching ROM
+decompilations with no desktop program, and its `finds` feed holds Android-only
+ports and clones from automated search. Also excluded are decomp.fun (matching
+decompilations), unbaked (mobile-only source releases), PortMaster and the
+distribution package trees (handheld and distribution builds), and Open Source
+Game Clones (games only inspired by others). Every other configured list,
+including RecompLauncher's catalog, the PS1 recompilation catalog and Flathub,
+is outside the allowlist too.
+
+A repository with the `source-port` topic whose desktop entry does not settle
+scope falls back to this rule. The first-party mod observer never uses it.
+
+**What preparation still checks:** the repository must still be the
+independent, public, non-fork, non-mirror repository with that ID at a
+resolved default-branch commit. ScummVM-named projects stay out of scope. The
+listing cites the project, the release and each counted index. The rule leaves
+original-game identity unresolved, as the topic rule does, and establishes no
+package support.
+
+**Trust root.** Each handoff candidate carries the discovery evidence it was
+nominated with (`evidence`), including the counted indexes and their read
+clocks. Preparation refuses evidence that does not hash to the candidate's
+`evidence_sha256` or that names another repository ID or path. That check is
+integrity only. The evidence is authentic because the handoff is bound to the
+scheduled Maintenance inventory run that produced it, through the replay
+receipt that embeds it. So the scope decision trusts three things: the
+retained maintenance-store state that run read, the third-party index content
+it read, and GitHub's live release metadata. Preparation re-reads the release
+and re-checks the index read age. It does not re-read the index lists. The
+replay repeats both checks, so a replay more than 14 days after the index reads
+admits nothing.
+
+The local `prepare-port --discovery-listings` command with
+`--discovery-automatic-scope true` accepts any handoff file, and the digest in
+it is computed by whoever wrote it. On that path the operator is the trust
+root. Only the scheduled run's own handoff and its replay receipt reach
+catalog admission.
+
 The ordinary reviewed route remains available for projects with other evidence.
 
 ### Local runner on the shared store
@@ -1381,6 +1509,9 @@ work, the transport permits one charged, authenticated `GET /rate_limit` per quo
 generation, capped at one request and 16 KiB inside the existing time, byte and
 backoff bounds. All required resource observations must be complete and fresh;
 failed, malformed or stale observations stop without retrying the pending request.
+The quota probe uses a dedicated transport reservation. Concurrent requests with
+an expired observation defer until fresh capacity is known. A resource with no
+prior observation retains its existing bounded startup allowance.
 A previously admitted successful response remains recordable across a quota reset;
 the next operation requires fresh capacity. This does not change ambiguous POST
 recovery, physical envelopes or the requirement to retain confirmed identities.

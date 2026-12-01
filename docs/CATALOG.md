@@ -281,9 +281,11 @@ route outside Portcove. Record any repeat-launch preconditions in the explanatio
 Route-wide management facts need no invented artifact identity. Version-specific
 failures retain their exact release/artifact/edition scope; a date or a missing
 later observation never establishes recovery. Existing recommendation evidence
-keeps its own exact-scope failure and correction semantics. The feature report
-shows those records as historical until the recommendation owner has a matching
-environment and identity; it does not produce another recommendation score.
+keeps its own failure and correction semantics: an exact release/artifact/source/route
+identity, platform-wide except device-specific performance
+([policy](reference/port-recommendation-policy.md)). The feature report shows those
+records as historical until the recommendation owner has a matching environment and
+identity; it does not produce another recommendation score.
 
 A listing may carry `listed_at`, the UTC date (`YYYY-MM-DD`, a real calendar day, no
 time or offset) on which it was first added to the directory. It is descriptive: it
@@ -507,6 +509,10 @@ or its platform is unknown. Recognized GameBanana and Thunderstore community
 URLs also enable read-only browsing in Portcove. Operational bindings govern
 package acquisition and installation. An operational source ID takes
 precedence over a matching listing link.
+When a definition is present, the listing must match its exact project URL.
+The two records must also agree on the canonical original-game ID or both omit
+it. A signed listing can revise edition and evidence details independently of
+the definition.
 
 The generator also derives GameBanana and Thunderstore websites from exact,
 explicitly reviewed provider coordinates on the same implementation. An
@@ -520,10 +526,53 @@ changing the game package or installation.
 The publisher also adds mod destinations that a listing's own upstream README
 designates, under the
 [README mod source rules](UPSTREAM-OBSERVATIONS.md#upstream-readme-mod-sources).
+It also adds GameBanana sections that exactly identify a port, under the
+[GameBanana port section rules](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections).
 A generated default can survive a provider outage across a verified GitHub
 rename. The repository-bound listing keeps the same numeric identity, and the
 original game and reviewed provider association must still agree. A different
 listing or a changed legacy project URL cannot inherit the retained default.
+
+### Shared mod ecosystems
+
+Many ports load mods from a catalog that their engine's community already runs,
+such as the `/idgames` archive for classic Doom source ports or Quaddicted for
+Quake engines. Each such catalog is described once, in the reviewed registry
+[`mod-ecosystems.json`](../crates/portcove-core/catalog/mod-ecosystems.json). A
+family entry has an `id`, a `members` description of which ports belong, and one
+to four listing links whose IDs start with `family-`.
+
+A port record declares membership with `mod_ecosystem_v1`. It names one to four
+registry families and one to four commit-pinned GitHub lines that establish
+membership, such as a README line saying the port is a Doom source port. The
+generator adds each family's links to the listing's `mod_portals`, after
+authored links and reviewed provider websites. It skips a destination the
+listing or the port's definition sources already offer, and never exceeds eight
+links. `no_observed_mod_portals` suppresses these links. Every path that
+assembles listings, including discovery preparation and the staged coherence
+check, uses this committed registry, so they derive the same links. A port gains a family's
+catalog by declaring membership, and the catalog's own contents stay current at
+its source. The
+[2026-11-28 survey](evidence/mod-ecosystem-survey-2026-11-28.md) records the
+families, their members and the ports held for lack of evidence.
+
+#### Emulator mod formats
+
+Some ports load mods made for an emulator of the original console as they are,
+such as Dolphin texture packs or Switch RomFS mods. Emulator communities publish
+those mods in the original game's GameBanana section. The registry's `formats`
+list names each format with its player instructions. A port record declares the
+formats it loads in `mod_ecosystem_v1.formats`, with commit-pinned evidence
+where the port says so. A declaration needs at least one family or format.
+
+These links resolve per original game rather than at generation. The weekly
+[GameBanana observation](UPSTREAM-OBSERVATIONS.md#gamebanana-port-sections)
+keeps the index entries whose exact title is a listing's original game. The
+signed publisher then adds that section for a listing that declares a format,
+when the title matches exactly one entry, no port-specific section was
+accepted, and no other GameBanana link already speaks for the listing. The
+link's instructions name the format and say that other mods there may not work.
+A port without a section today gains one when GameBanana adds it.
 
 ### Acquisition restrictions
 
@@ -581,11 +630,62 @@ Evaluation rules:
 
 Port action assessments report a held action as not offered, with its reason
 code in `restriction`; listing action assessments are unchanged because the
-listing carries only download decisions. The download offer drops a held
+listing carries only download decisions. A listing status and the download
+offer also carry `download_hold`: the hold that applies on this device, its
+`extent` (`listing`, `platform`, `reviewed-packages-only`, `releases` or
+`packages`), whether it withholds the whole offer, its reason code, its authored
+explanation and its tracking issue. It is a presentation summary and grants
+nothing. Desktop leads with copy derived from the reason code and extent and
+keeps the authored explanation as supporting evidence in **Technical details**,
+so an explanation can stay a precise rights or review note. The CLI continues to
+show the authored explanation. The download offer drops a held
 sibling asset and names it in its limitations. When every asset of the selected
 release is held, the offer still lists the releases so a permitted package in
 another release stays reachable; it is refused with the explanation only when
 no release or package could be permitted.
+
+A held release is never the recommended download (#9627,
+[decision record](design/RELEASE-CLASS-HOLDS.md#22-client-repairs-slice-s1)).
+For every listing with restrictions, with or without a definition, the listing's
+rules reach release selection, which takes the newest release of the player's
+channel that has an offerable package: one package that suits this host and that
+the listing's rules would not withhold. A provider digest decides that package
+exactly. Without one, an artifact-scoped hold leaves it offerable, and the
+final check on its bytes still refuses a held artifact; under a whole-listing
+hold an artifact permit counts at selection only when it names that release.
+An omitted inline asset list is unknown, not unofferable, but a complete
+inventory with no offerable package is never offered; when a release chosen for
+an unknown inventory turns out, on its own asset read, to have no offerable
+package, Core moves on to the next eligible release, setting aside at most
+three such releases (one asset read each). Preview takes the newest offerable
+release of either kind, so a newer stable release is offered above an older
+prerelease (#9702); Stable never offers a prerelease. Managed installation and
+game-update resolution keep their own Preview rule: the newest prerelease,
+falling back to Stable only when none exists. When the browse window, judged
+by its inline inventories, has no offerable release, Core reads the complete
+history. When the history has none either, when every release in range proves
+unofferable on its own asset read, or when the bound on those reads is reached,
+Core keeps the newest release not held by its tag so the offer can explain its
+packages. Listings without restrictions keep their selection unchanged, and
+managed artifact holds stay with managed resolution. Each listed release
+carries an optional `hold` summary; Desktop lists a held release as unavailable
+with the player explanation and never chooses it. Where listing rules exist
+the live GitHub browse window counts releases a player can choose, reading
+further pages of 100 until it has them, the history ends or the 1,000-release
+bound is reached, and held releases inside the range read are listed in
+addition; the signed four-release browse window falls back to the live read
+when it has no offerable release. GitLab selection applies the same exact-tag
+holds to its fixed ten-release window and lists held releases with their hold,
+but does not match GitHub's fallback: when all ten newest releases are held and
+history continues, it selects no release rather than the newest unheld older
+one. Preview in that case reads on through managed resolution's history walk,
+which ignores holds and finds the newest prerelease: a stable release beyond the
+window that is newer than that prerelease is not offered; the prerelease is
+offered unless it is held, and a held one leaves no release selected.
+No current GitLab listing carries a release-scoped
+hold.
+Desktop forgets a saved release preference that Core now holds and asks for
+the current recommendation instead.
 
 Listing format 15 carries `restrictions`. In a format-15 document the legacy
 `download_block_reason` must equal the explanation of the first hold that
@@ -637,6 +737,61 @@ checks are `unknown`, and missing evidence is `unknown`, never `satisfied`. It u
 network, decides nothing and clears no hold. The [November 22, 2026 restriction evidence](evidence/acquisition-restriction-evidence-2026-11-22.md)
 records the upstream facts and a proposed scoped decision for every migrated
 row.
+
+#### Held-release review pass
+
+A hold that names exact release tags does not cover a release upstream
+publishes later. The [held-release decision](design/RELEASE-CLASS-HOLDS.md#21-a-review-report-run-at-each-pass-slice-s0)
+keeps exact tags and adds a review pass twice a day (owner decision D2), run
+by a person or an authorized agent session:
+
+```sh
+node scripts/held-release-review.mts --since <previous pass time> [--json]
+```
+
+No workflow, schedule or pipeline runs it; CI runs only its tests.
+
+- **Reads.** The committed catalog source, for every repository whose listings
+  or managed definitions carry a download hold scoped by exact release tags,
+  and each such repository's GitHub release list through the REST API.
+  GitHub orders that list by creation time, not publication, so a release
+  published in the window can sit on any page: the report reads every page of
+  100 until a short page ends the list and filters each by `published_at`. A
+  list longer than 1,000 releases is reported as `page-budget` for review by
+  hand. It writes nothing and needs no secret: it sends `GITHUB_TOKEN`, else
+  `GH_TOKEN`, when set, for reading only, and is anonymous otherwise. It
+  needs the repository's installed packages (`pnpm install`) for the GitHub
+  client, and network access to the GitHub REST API for the held
+  repositories.
+- **`--since`.** The pass time the previous run printed (`36h` and `14d` also
+  work). Without it the window is 36 hours, which covers one missed pass of an
+  uneven twice-daily schedule. After more than one missed pass, give the last
+  completed pass's time.
+- **Output.** One entry per repository, however many listings share it: its
+  hold ids and tracking issues, then every release published since `--since`
+  that no hold names. Each shows its tag, publication time, age, prerelease
+  flag, assets with sizes and its first body line. A tag held on only some of
+  the repository's listings is shown with that count. Upstream text is quoted
+  as inert code, so the human form can be posted as the review comment on the
+  tracking issue; it carries the next `--since`. `--json` gives the same report
+  as data. A repository with nothing new says so in one line.
+- **Errors.** A repository that could not be read is reported with a typed
+  reason (`not-found`, `rate-limited`, `forbidden`, `transport`,
+  `invalid-response`, `page-budget` or `unsupported-provider`) without hiding
+  the others. The exit status is 0 when every repository was read and 1
+  otherwise; any error that stops the report, such as a usage error or missing
+  packages, exits 2 with no report.
+- **For each listed release,** read its release text. If it is applied over an
+  existing copy, or is otherwise unusable as a fresh download, prepare the
+  "hold this tag" data change as an ordinary reviewed pull request: add the tag
+  to the hold on every listing that carries it, with independent review,
+  required checks and the normal guarded merge. If it is eligible, do nothing;
+  it stops appearing once it is older than `--since`.
+- **It does not guarantee** that anything is withheld in the gap: a new release
+  is offered until its hold change is published. A release edited after
+  publication, such as a replaced asset or an edited body, keeps its
+  `published_at` and is not reported. Repositories without a release-scoped
+  hold are not covered.
 
 ### Upstream listing and distribution requests
 
@@ -2127,7 +2282,23 @@ narrow that match when supplied. An independently established positive IGDB
 `game_id` and exact `slug` may pin a known identity. These are proposal inputs,
 not admission authority. Original-title lookup requires one exact eligible match
 in the complete bounded result set; undeclared editions, ambiguity, sequels and
-truncated results remain fallback. All supplied identity facts must agree before
+truncated results remain fallback. When several exact-title games remain, the
+listing's reviewed `source_editions[].system` values are mapped to IGDB platform
+IDs and keep only games released on one of those systems. This tie-break is used
+only when exactly one game remains; it never admits a game that the exact
+identity rules, including the Port-entry rule below, refused, and it never enters the provider query. Unmapped systems add no
+hint; a generic `pc` edition hints both Windows and DOS. With such reviewed
+systems, an IGDB entry typed as a Port whose platforms include none of them is
+refused, because it describes a separate system release. If that leaves only a
+game not released on any reviewed system while other exact-title releases were
+refused, the identity stays ambiguous. Without reviewed
+systems, several exact-title games may still resolve through IGDB's own
+relationships: a Mod or Port whose IGDB parent game is another candidate folds
+into that parent, unless only the folded entry carries the declared title and
+the parent matched through an alternative name. A sole remaining Port whose
+parent is not a candidate is not accepted. One remaining game is accepted;
+remakes and unrelated games stay ambiguous. All supplied identity facts must
+agree before
 image acquisition. A coverless port falls through to its identified original game.
 Missing, ambiguous, mismatched or
 unusable assets produce specific nonblocking cover exceptions and generated
@@ -2299,7 +2470,8 @@ retry deadlines when it receives them. The command reports attempted,
 deferred and due work for the operator. The proposal still requires acceptance
 through the catalog delivery path.
 
-Scheduled Maintenance inventory uses this queue for up to 48 due identities
+Scheduled Maintenance inventory uses this queue for up to
+`scheduledGameMediaDueLimit` (80) due identities
 after retaining its inventory and recovery artifacts. It uses the Core CLI
 already built by the job for validation. When the main work leaves too little
 time for the bounded media pass, the job defers it to the next schedule and
@@ -3409,6 +3581,11 @@ does not update or replace that external runtime. Preserve the offered
 registration/launch/removal boundary and all applicable holds; the declaration
 grants no acquisition, backup, rollback or deletion right. Revisit the policy only
 when an independently justified managed route or changed input warrants it.
+When the listing has a complete signed shared observation, players can still
+learn of newer upstream releases: Core compares that observation with the
+release the player set up, or with the registration time, and Desktop shows the
+result as information only (see
+[shared observations](UPSTREAM-OBSERVATIONS.md#shared-observations-in-preliminary-package-browsing)).
 
 A standalone Linux AppImage release may use a version-bearing asset filename.
 When its port declares exactly one AppImage basename and no runtime subdirectory,
@@ -3651,6 +3828,51 @@ A released reader must verify the game contract before publication. A player
 label requires a fresh successful scoped selector result and must expire after
 a later failed operation, withdrawal or scope change. Prior local update
 snapshots remain available as history.
+
+### Qualification setup coverage
+
+A passed `automated_lifecycle` record in `source_catalog.qualification[]` may list
+`setup_coverage`: the managed steps that run exercised on its exact artifact
+(`install`, `verify`, `launch`, `update`, `rollback`, `backup_restore`,
+`removal_preservation`, `interrupted_recovery`). List a step only when the run
+performed it; a reinstall counts as `install`, a responsive start and ordinary
+close as `launch`; a no-op update, a refused rollback, an update from an adopted
+copy of the same release, and removing an external registration count as
+nothing. Catalog validation refuses the list on any other record kind or outcome,
+and requires its known steps to be distinct and in declaration order. Released
+readers ignore the optional field. A reader that meets a step it does not know
+parses it as unrecognized, still accepts the catalog, and derives nothing from
+that step; this repository's own catalog may list known steps only. Because signed catalog updates may
+not rewrite existing qualification records, coverage for an existing record
+reaches clients with an application release or a new record.
+
+Recommendations turn the combined coverage of passed lifecycle records on the
+offered artifact, platform and port into one setup observation
+([policy](reference/port-recommendation-policy.md#portcove-setup-qualification)),
+with the record's reviewed immutable evidence URL as its source. Install, verify
+and launch support level 3; adding update and rollback, level 4; adding backup and
+restore, removal preservation and interrupted recovery, level 5. Fewer steps, or a
+record without the list, supply no setup evidence. `method` prose never sets a
+level, and launch coverage is never gameplay.
+
+To plan re-qualification (#9649), refresh and export the authenticated listing
+directory with a client (`portcove --json catalog listings > LISTINGS.json` after
+`catalog listing-refresh`), then run
+`node scripts/requalification-targets.mts --listings LISTINGS.json [--catalog CATALOG.json] [--platform PLATFORM] [--json]`
+(defaults: this repository's `catalog.json` and `windows-x86-64`). It lists every
+group of two or more managed ports of one game edition on the platform;
+user-prepared ports have no observed upstream release and are left out, so a
+managed port whose only rival is user-prepared is not listed. For each port it
+takes the candidate release on the default channel (`stable` when listed,
+otherwise the first channel: the newest prerelease for a beta-only port) and
+reports `current` when passed lifecycle records on that release combine to
+install, verify and launch, as recommendations require; `stale` when only another
+release has that; `never` when none does; `unobserved` when the listing has no
+release on that channel; and `unknown` with a reason for rolling tags and several
+tag streams, whose candidate a tag cannot name. A port in several edition groups
+counts once. It reads only those two files, executes nothing, and refuses a failed
+CLI response or a file without listings. Platform asset selection is not repeated:
+the real run asks Core for the exact offered release and artifact.
 
 ### Qualification evidence preparation
 
@@ -5139,7 +5361,7 @@ included) and decide every generated release window alike
 The observer feeds the rule. For a source whose consumers are all
 descriptive listings, its configuration keeps release text
 (`release_text: "listing-window"`), and its facts keep, for each of the
-newest four published releases (`releaseTextWindow`, the listing
+newest four published releases (`releaseTextWindow`, the repository
 observation window), the release name and of the body only the line the rule
 judges (`text: { title, line, line_complete }`), so keeping less never
 changes a statement. A source's kept text is bounded by the checkpoint's
@@ -5169,6 +5391,20 @@ retained before the observer kept text (until its source is next observed)
 leaves those releases' text unobserved. A port with more than one completed
 projection in one source is reported in the read's `gaps`, never chosen
 between. The handoff does not carry the text.
+
+A descriptive listing whose GitHub release URL names a slash-delimited tag
+namespace shows up to four published releases from that same namespace.
+The observer admits their asset reads alongside the repository-wide window
+using the existing provider budget. The publisher rejects a previously
+retained window containing a different namespace and waits for current scoped
+evidence. Package-facts reproduction still uses the repository-wide window
+and its release text to assess other product lines.
+
+The audited namespace change preserves the previous whole-repository scope
+binding for listing-only sources whose listings all use the repository
+window. Mixed and namespaced sources keep the shipped v3 binding. The
+compatibility rule is tied to the exact reviewed projector and platform
+inventory. It preserves the existing observation clocks and freshness rules.
 
 Unobserved text is UNKNOWN optional evidence, never a statement either way,
 and the fit never offers a release on it: an offered release whose text is
@@ -6032,6 +6268,33 @@ upstream release downloads the worker already reads. The dispatch input
 bypasses nothing: without the variable it can only dry-run, and a dry run
 never reaches the jobs that hold the App's key.
 
+The schedule fires hourly. GitHub drops or delays many scheduled slots, and a
+green batch merges only when a later run reaches `merge`, so a six-hourly
+schedule left batches waiting most of a day. The concurrency group never
+cancels a running batch, and GitHub keeps at most one pending run, so slots
+that arrive during a run collapse into one. A dispatch queued while a run is
+active is usually replaced by the next scheduled slot, so dispatch when no
+run is active.
+
+GitHub also fires few of this repository's scheduled slots at all: on
+2026-11-29 and 2026-11-30 the batch went more than ten hours without a
+scheduled run. So, by owner decision on
+[#1422](https://github.com/boburning/portcove/issues/1422), the batch also
+starts when the `CI` workflow completes for a push to this repository's
+`main` (`workflow_run`). That run uses `main`'s own copy of this workflow,
+and `gate` admits a CI completion only when its event is `push`, its branch
+is `main` and its head repository is this repository. The branch filter
+alone would also match a fork's pull request from a branch named `main`.
+Such a run is a live run like a scheduled one. The concurrency group
+collapses the many CI completions into one running and one pending batch. A
+CI completion that `gate` will refuse gets its own throwaway concurrency
+group, so it can never replace a pending batch run.
+
+While a batch pull request is open, no scheduled or live run
+derives a new batch: it evaluates the pull request at `gate` and merges it
+at `merge` once green. Otherwise retained inspections limit byte reads to new
+or changed releases.
+
 Each run, in one concurrency group (`listing-facts-batch`):
 
 1. Any open issue titled `Listing facts batch stopped: …` stops the run.
@@ -6104,10 +6367,40 @@ Each run, in one concurrency group (`listing-facts-batch`):
    `automation/listing-facts-batch-<run id>` and opened as a pull request by
    the job's App, after the deliver job checks, before it mints the token,
    that the applied patch and facts table are the ones the outputs record
-   names. Its required checks start on their own. Only then is the worker
-   state saved.
+   names. Before minting, delivery checks the patch against the current
+   protected main. It qualifies only the exact data-only composition, with
+   unchanged baseline facts, enrollment and qualification rules. If these
+   checks fail or main advances during qualification, delivery preserves the
+   artifacts and leaves the worker state in place. A verified change to the
+   baseline or main tip before credentials are minted defers the batch to the
+   next fresh run. An opened pull request runs
+   its required checks normally. Only after it opens is the worker state saved.
 5. Stop conditions and the freshness alert are filed; a deriving run also
    publishes the exception queues.
+
+The combining job also keeps its inspection receipts as a 14-day
+`listing-facts-inspections` artifact, overwritten by a re-run of the same
+run. The repository's
+Actions cache can exceed GitHub's 10 GB limit, and GitHub then evicts older
+entries. When the cache misses, the next deriving run restores the newest
+unexpired receipts artifact by that name. One repository-wide lookup finds
+it however many runs came between. The run it comes from must be a run of this
+workflow on this repository's `main`, started by the schedule, main's CI
+completion or a dispatch. Artifacts
+kept before the stable name, named
+`listing-facts-inspections-<run id>-<attempt>`, are still read from the 30
+most recent runs. It checks the archive against the digest GitHub records for the
+artifact. `attach-inspections` then validates the receipts under the same
+rules as cached ones.
+
+If both are missing, the next deriving run can recover
+inspection receipts from the newest verified proposal in its five most recent
+worker history records. It verifies the appointed App, repository, source workflow and
+facts-table digest from the retained outputs. The current worker uses the
+receipts only when the repository ID, asset digests and parser versions still
+match. It still derives fresh facts and reproduces eligible entries through
+the existing qualification path. An absent or unverified proposal leaves the
+normal inspection path available.
 
 ###### Accumulated observations
 
@@ -6300,7 +6593,8 @@ or that removes this refusal, is held only by review.
 A change claims to be a batch when its branch is a batch branch or it
 changes the table's `provenance`. CI then also holds it to the path allowlist
 and checks the provenance against the run it names: that run must be this
-repository's batch workflow, started by the schedule or a dispatch, on `main`
+repository's batch workflow, started by the schedule, main's CI completion
+(`workflow_run`) or a dispatch, on `main`
 at the recorded source commit, the pull request branch must be that run's
 batch branch, and the run's retained `inputs.json` must have the recorded
 digest and match the observations and state retained beside it. The
@@ -6514,8 +6808,18 @@ its issue is closed; close that pull request too.
 For a rule-version stop, the workflow records the exact parser, generator
 and classifier versions from the CLI in the prepare job. A missing version
 receipt or unreadable retained history stops the run.
-Restore worker state and run history together. If cached history is missing
-after a recorded stop or delivery, recover the bound pair before retrying.
+Before it builds the CLI, the worker restores state and run history together
+from the latest accepted checkpoint. The workflow retains that pair for 30
+days after successful proposal delivery, an accepted run with no change, or
+an accepted transient reproduction. The last case retains the previous
+cursor with the new history. For earlier runs it can use the exact legacy
+cache key or recover a first-attempt delivery handoff bound to the committed
+facts. If the latest accepted checkpoint cannot be authenticated, recover
+that pair before retrying.
+After an interrupted derivation or delivery, let the schedule start a fresh
+run or use the existing dispatch. A rerun of the earlier attempt cannot
+derive or persist worker progress because an intervening run may have moved
+the cursor without changing the committed facts.
 Review the held run's batch artifact and delta. When the version change is
 the only stop and the batch passed its other checks, the stop issue records
 the transition and the prior run that it applies to. An authorized person
@@ -6537,12 +6841,12 @@ records a time ahead of the clock, the job files
 the job, whose next batch is the remedy. Every job and every step has a
 finite timeout, and each job's timeout is at least the sum of its steps', so
 a slow step fails inside the job and the stop assessment still runs. These
-are harness budgets, not limits on what lands: the plan job 130 minutes (the
+are harness budgets, not limits on what lands: the plan job 135 minutes (the
 CLI build 30, the plan 30); each `inspect` shard the hosted job's 360-minute
 limit, with the worker's deadline set to that limit less the shard's other
 steps (330 minutes); each `reproduce` shard 125 minutes, the sum of its
 steps, whose reproduction step (90) outlasts the shared
-`reproductionDeadlineMinutes` (85); `combine` 80; `decide` 120; the deliver
+`reproductionDeadlineMinutes` (85); `combine` 82; `decide` 120; the deliver
 job 45; `merge` 45; `gate` 20; `notify` 30.
 
 When a stop issue cannot be filed (a spent quota, the step's deadline),
@@ -6570,7 +6874,9 @@ while an App's events start them like a person's. So a batch pull request is
 an ordinary pull request: its required checks and the `pull_request_target`
 `closing-inventory` check start on their own, and a merged batch starts
 `main` CI and the catalog publication that follows a green `main` run. There
-is one CI path, with no second trigger, personal token or recurring dispatch.
+is one CI path for the batch pull request, with no extra CI trigger, personal
+token or recurring dispatch. (The batch workflow itself also starts on `main`
+CI completion; see the scheduled facts batch job.)
 
 - Only `deliver` and `merge` declare the `facts-batch` environment, whose
   deployment-branch policy admits only `main`, and only they can read its
@@ -8259,6 +8565,12 @@ the assessment. A known provider ID conflicting with collected metadata refuses
 the proposal even when its URL is unchanged. Unavailable provider metadata does
 not become a verified identity. Failure retains accepted input files.
 
+For a listing-only GitHub relocation, preparation retains a public repository's
+immutable ID and moves an unchanged release URL on its old project path to the
+verified new path. The release URL keeps its feed, latest or tag selector. A URL
+on a distinct repository remains its own release feed. Historical evidence and
+setup links keep their authored URLs.
+
 Reversal appends a new reviewed decision from the current identity to the retained
 earlier identity. Never delete a failed or accepted event to make a transition
 pass. Generation checks internal chain consistency; direct file edits and
@@ -8468,6 +8780,25 @@ format while preserving older serialized documents. Signed listing delivery
 retains the same publisher, revision, integrity, atomic selection and recovery
 boundary. Unsupported or invalid replacement data does not replace last-good
 cached listings or grant managed operations.
+
+Listing format 22 adds optional inert `project_popularity`: GitHub stars of the
+listing's own GitHub project repository, with its numeric identity, canonical
+location, outcome (`observed`, `unavailable` or `held`), exact count, attempt,
+last success and freshness clocks. Absent is unknown and zero is a real count.
+A held identity has no count; an unavailable attempt may keep the last-good
+count with its original clock. Older formats refuse it and Core's export removes
+it. It is never an operation, admission, quality or recommendation input
+([collection](UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars)).
+
+Listing format 23 adds optional inert `upstream_mod_support`: a reviewed README
+line in which the listing's own GitHub project states that the port supports
+mods, for a listing that names no mod website. It carries the repository's
+numeric identity and canonical location, the README path and Git blob, the
+1-based line, the SHA-256 of the normalized line, and observation and freshness
+clocks. Core refuses it beside any `mod_portals`, for a non-GitHub project, and
+in older formats; export removes it. It is an explanation, never a website,
+browse, install, update or folder grant
+([statements](UPSTREAM-OBSERVATIONS.md#reviewed-mod-support-statements)).
 
 Listing format8 adds supported GitLab descriptive observations with existing provider-qualified
 project/tag release identities and numeric generic registry file identities. GitHub IDs

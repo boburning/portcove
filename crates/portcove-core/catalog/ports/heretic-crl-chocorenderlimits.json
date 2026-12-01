@@ -13,6 +13,20 @@
       "evidence_urls": ["https://github.com/JNechaevsky/CRL"],
       "source_editions": []
     },
-    "original_game_title": "Heretic"
+    "original_game_title": "Heretic",
+    "artwork": {
+      "game_id": 6362,
+      "cover_id": 76355,
+      "image_id": "co1mwz",
+      "image_sha256": "2e4af7089e82b680fb16c4f894c8c3ac09ccb469d296fd7322c2b0d67921fc04",
+      "game_slug": "heretic",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/JNechaevsky/CRL/blob/fefe575ab063a3ed7f1ad457981f461276666c16/README.md#L5"
+    ]
   }
 }

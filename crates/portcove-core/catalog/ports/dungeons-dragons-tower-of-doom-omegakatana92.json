@@ -11,10 +11,28 @@
       "format_version": 1,
       "id": "dungeons-and-dragons-tower-of-doom",
       "evidence_urls": [
-        "https://github.com/omegakatana92/Dungeons-and-Dragons-Tower-of-Doom-Recomp"
+        "https://github.com/omegakatana92/Dungeons-and-Dragons-Tower-of-Doom-Recomp",
+        "https://github.com/omegakatana92/Dungeons-and-Dragons-Tower-of-Doom-Recomp/blob/f090a5150022229c174022d07e419765458bbfb8/README.md#L72-L81"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dungeons-and-dragons-tower-of-doom-cps-2-europe-940412",
+          "title": "Dungeons & Dragons: Tower of Doom (CPS-2, Europe 940412, MAME ddtod)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Dungeons-and-Dragons-Tower-of-Doom-Recomp/blob/f090a5150022229c174022d07e419765458bbfb8/README.md#L72-L81"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Dungeons & Dragons: Tower of Doom"
+    "original_game_title": "Dungeons & Dragons: Tower of Doom",
+    "artwork": {
+      "game_id": 39328,
+      "cover_id": 101627,
+      "image_id": "co26ez",
+      "image_sha256": "ea02bdf06ec6fbe48a772ed73ab76d301e64afce134c62804c274f23d6e34cbe",
+      "game_slug": "dungeons-and-dragons-tower-of-doom",
+      "match_kind": "underlying-game"
+    }
   }
 }

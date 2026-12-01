@@ -432,6 +432,19 @@ enum Case<'a> {
 /// (release tag, SHA-256, asset name).
 type ReviewedFile = (&'static str, &'static str, &'static str);
 
+const OPENBGI_REVIEWED_FILES: &[ReviewedFile] = &[
+    (
+        "v1.0",
+        "59f8292aa0cd5dd9b3e374e7297f0cc3ccdb5547862f7a061b4176078573c66c",
+        "openbgi-1.0-windows-x86_64.zip",
+    ),
+    (
+        "v1.0",
+        "a3f3dd6e030374ae962487f8d867fe1bc81f76b0c4cf0ff0cff40fe408fce442",
+        "openbgi-1.0-linux-x86_64.tar.gz",
+    ),
+];
+
 /// Listing rows that gained a reviewed download permit for exact files after
 /// the migration: (port, [(release tag, SHA-256, asset name)]). Each keeps its
 /// whole-listing hold.
@@ -441,7 +454,16 @@ type ReviewedFile = (&'static str, &'static str, &'static str);
 /// - linewars-ii-sdl3: lead decision under the #6090 freeware exception and
 ///   the bundled-fonts note for the v1.0.0 desktop archives.
 /// - OpenSpideyPS1: the two game-specific ZIP streams share a repository.
-const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
+/// - OpenBGI: the five playable Windows game editions share two engine-only v1.0 archives.
+pub(crate) const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
+    ("arcana-alchemia-openbgi", OPENBGI_REVIEWED_FILES),
+    ("haruka-ao-no-hanayome-ni-openbgi", OPENBGI_REVIEWED_FILES),
+    (
+        "madohi-shiroki-no-kamikakushi-openbgi",
+        OPENBGI_REVIEWED_FILES,
+    ),
+    ("nekotsuku-sakura-openbgi", OPENBGI_REVIEWED_FILES),
+    ("yumahorome-openbgi", OPENBGI_REVIEWED_FILES),
     (
         "chameleon-twist-recompiled",
         &[(
@@ -625,7 +647,21 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
         let [hold] = listing.restrictions.as_slice() else {
             panic!("{}: expected one overlay hold", listing.id);
         };
-        assert_eq!(hold.scope.releases.len(), 11, "{}", listing.id);
+        let reviewed_overlays = [
+            "test-2026-11-19-windows",
+            "test-2026-11-19-windows-2",
+            "test-2026-11-19-windows-3",
+            "test-2026-11-22-windows",
+            "test-2026-11-22-windows-2",
+            "test-2026-11-22-windows-3",
+            "test-2026-11-26-windows",
+            "test-2026-11-26-windows-2",
+            "test-2026-11-27-windows",
+            "test-2026-11-27-windows-2",
+            "test-2026-11-27-windows-3",
+            "test-2026-11-28-windows",
+        ];
+        assert_eq!(hold.scope.releases, reviewed_overlays, "{}", listing.id);
         let rules = EffectiveRestrictions::of(&catalog, &listing.id);
         let offer = |tag| {
             RestrictionSubject::deferred(RestrictedOperation::Download)
@@ -636,7 +672,7 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
                     asset_name: Some("CPS2Recomp-windows-x64.zip"),
                 })
         };
-        for tag in &hold.scope.releases {
+        for tag in reviewed_overlays {
             let requested = offer(tag);
             assert!(rules.evaluate(&requested).is_held(), "{} {tag}", listing.id);
             assert!(
@@ -696,7 +732,7 @@ fn migration_is_behavior_preserving() {
         .map(|listing| listing.id.clone())
         .collect();
     assert_eq!(managed.len(), 5, "managed holds");
-    assert_eq!(listed.len(), 158, "listing restrictions");
+    assert_eq!(listed.len(), 196, "listing restrictions");
     for listing in catalog.listings() {
         // Every row is typed; none relies on reader normalization.
         assert_eq!(
@@ -894,7 +930,11 @@ fn an_unseen_identity_gains_a_scoped_permit_through_data_alone() {
     );
     assert!(restrictions.evaluate(&bytes(SHA_B)).is_held());
     // Older readers still see the whole legacy hold.
-    let legacy = changed.listing_document().export_format(14).unwrap();
+    let legacy = changed
+        .listing_document()
+        .legacy_fixture()
+        .export_format(14)
+        .unwrap();
     let exported = legacy.listings.iter().find(|l| l.id == id).unwrap();
     assert!(exported.restrictions.is_empty());
     assert_eq!(
@@ -908,6 +948,7 @@ fn a_format_14_reader_refuses_typed_restrictions_and_a_diverging_legacy_string()
     let catalog = Catalog::embedded().unwrap();
     let document = catalog
         .listing_document()
+        .legacy_fixture()
         .export_format(RESTRICTION_LISTING_FORMAT)
         .unwrap();
     let mut older = document.clone();
@@ -1261,4 +1302,114 @@ fn the_fresh_adoption_gate_changes_no_shipped_decision() {
         }
     }
     assert!(route_wide > 0);
+}
+
+#[test]
+fn download_hold_summary_reports_the_extent_that_applies_on_this_platform() {
+    use DownloadHoldExtent as E;
+    let windows = Some(Platform::WindowsX86_64);
+    let scoped = |scope: serde_json::Value| {
+        let mut hold = whole_download_hold();
+        hold.scope = serde_json::from_value(scope).unwrap();
+        hold.tracking_issue = Some(2913);
+        hold
+    };
+
+    assert_eq!(listing_set(Vec::new()).download_hold_on(windows), None);
+
+    let whole = listing_set(vec![whole_download_hold()])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        whole,
+        DownloadHoldSummary {
+            extent: E::Listing,
+            offer_withheld: true,
+            reason: RestrictionReason::BundledGameData,
+            explanation: "Sibling packages bundle game data.".into(),
+            tracking_issue: None,
+        }
+    );
+
+    let platform = listing_set(vec![scoped(json!({"platforms": ["windows-x86-64"]}))]);
+    let held = platform.download_hold_on(windows).unwrap();
+    assert_eq!((held.extent, held.offer_withheld), (E::Platform, true));
+    assert_eq!(held.tracking_issue, Some(2913));
+    // A hold on another platform does not reach this device.
+    assert_eq!(platform.download_hold_on(Some(Platform::LinuxX86_64)), None);
+    assert_eq!(platform.download_hold_on(None), None);
+
+    // Release and package holds leave the rest of the offer to its own checks.
+    let releases = listing_set(vec![scoped(json!({"releases": ["0.1.0"]}))])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        (releases.extent, releases.offer_withheld),
+        (E::Releases, false)
+    );
+    let packages = listing_set(vec![scoped(
+        json!({"artifacts": [{"version": "v1", "sha256": SHA_A}]}),
+    )])
+    .download_hold_on(windows)
+    .unwrap();
+    assert_eq!(
+        (packages.extent, packages.offer_withheld),
+        (E::Packages, false)
+    );
+    let other_platform_release = listing_set(vec![scoped(
+        json!({"platforms": ["linux-x86-64"], "releases": ["0.1.0"]}),
+    )]);
+    assert_eq!(other_platform_release.download_hold_on(windows), None);
+
+    // A whole hold that an exact permit may cancel still offers reviewed files.
+    let reviewed = listing_set(vec![whole_download_hold(), artifact_permit(SHA_A)])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(
+        (reviewed.extent, reviewed.offer_withheld),
+        (E::ReviewedPackagesOnly, false)
+    );
+
+    // A hold on an input Core cannot resolve fails closed for the whole offer.
+    let input = listing_set(vec![scoped(json!({"inputs": ["source-profile"]}))])
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!((input.extent, input.offer_withheld), (E::Listing, true));
+}
+
+#[test]
+fn download_hold_summary_matches_the_offer_gate_and_reads_both_carriers() {
+    let windows = Some(Platform::WindowsX86_64);
+    let managed = EffectiveRestrictions {
+        managed: vec![whole_download_hold()],
+        listing: Vec::new(),
+    };
+    let summary = managed.download_hold_on(windows).unwrap();
+    assert!(summary.offer_withheld);
+    // Every withheld summary agrees with the offer's own gate.
+    for restrictions in [
+        managed,
+        listing_set(vec![whole_download_hold()]),
+        listing_set(vec![whole_download_hold(), artifact_permit(SHA_B)]),
+    ] {
+        let subject =
+            RestrictionSubject::deferred(RestrictedOperation::Download).on(Platform::WindowsX86_64);
+        assert_eq!(
+            restrictions
+                .download_hold_on(windows)
+                .is_some_and(|hold| hold.offer_withheld),
+            restrictions.evaluate(&subject).is_held()
+        );
+    }
+    // An untyped legacy string is a whole-listing hold with the reader-only code.
+    let legacy = listing_set(normalize_legacy_listing(Some("Held for review.")))
+        .download_hold_on(windows)
+        .unwrap();
+    assert_eq!(legacy.reason, RestrictionReason::LegacyUnclassified);
+    assert_eq!(legacy.explanation, "Held for review.");
+    let encoded = serde_json::to_value(&legacy).unwrap();
+    assert_eq!(
+        encoded,
+        json!({"extent": "listing", "offer_withheld": true, "reason": "legacy-unclassified", "explanation": "Held for review."})
+    );
 }

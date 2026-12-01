@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "head-over-heels-head-over-heels",
+    "project_url": "https://github.com/dougmencken/HeadOverHeels",
+    "name": "Head over Heels / Head over Heels (dougmencken)",
+    "summary": "The free and open source remake of the game “Head over Heels”",
+    "issue_number": 6985,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "head-over-heels",
+      "evidence_urls": ["https://github.com/dougmencken/HeadOverHeels"],
+      "source_editions": []
+    },
+    "original_game_title": "Head over Heels"
+  }
+}

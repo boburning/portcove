@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Paper Mario"
+    "original_game_title": "Paper Mario",
+    "artwork": {
+      "game_id": 3340,
+      "cover_id": 80830,
+      "image_id": "co1qda",
+      "image_sha256": "4a74019838ee30a7ee187f1017d3da8e050aa127714b0363ed1f9bd07d168421",
+      "game_slug": "paper-mario",
+      "match_kind": "underlying-game"
+    }
   }
 }

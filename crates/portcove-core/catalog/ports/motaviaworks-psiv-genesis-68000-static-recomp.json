@@ -10,9 +10,29 @@
     "original_game": {
       "format_version": 1,
       "id": "phantasy-star-iv-the-end-of-the-millennium",
-      "evidence_urls": ["https://github.com/MotaviaWorks/PSIVRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/MotaviaWorks/PSIVRecomp",
+        "https://github.com/MotaviaWorks/PSIVRecomp/blob/b01cd1047318a0402f115fd7833643184d6cc088/README.md#L10-L11"
+      ],
+      "source_editions": [
+        {
+          "id": "phantasy-star-iv-the-end-of-the-millennium-genesis-usa-gm-mk-1307-00",
+          "title": "Phantasy Star IV: The End of the Millennium (Genesis, USA GM MK-1307-00)",
+          "system": "mega-drive-genesis",
+          "evidence_urls": [
+            "https://github.com/MotaviaWorks/PSIVRecomp/blob/b01cd1047318a0402f115fd7833643184d6cc088/README.md#L10-L11"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Phantasy Star IV: The End of the Millennium"
+    "original_game_title": "Phantasy Star IV: The End of the Millennium",
+    "artwork": {
+      "game_id": 1230,
+      "cover_id": 114374,
+      "image_id": "co2g92",
+      "image_sha256": "a462ebe6e327b73aeff63e7e4e48d41a1f3d52f3db966bd7207c6f7f5104807e",
+      "game_slug": "phantasy-star-iv-the-end-of-the-millennium",
+      "match_kind": "underlying-game"
+    }
   }
 }

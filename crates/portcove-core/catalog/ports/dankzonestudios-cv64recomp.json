@@ -11,8 +11,25 @@
       "format_version": 1,
       "id": "castlevania-64",
       "evidence_urls": ["https://github.com/DankZoneStudios/CV64Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "castlevania-64-nintendo-64-north-america",
+          "title": "Castlevania 64 (Nintendo 64, North America)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/DankZoneStudios/CV64Recomp/blob/0011b40965424648054be647f08ee0e62625adf0/README.md#L38-L41"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Castlevania 64"
+    "original_game_title": "Castlevania 64",
+    "artwork": {
+      "game_id": 1130,
+      "cover_id": 254531,
+      "image_id": "co5geb",
+      "image_sha256": "94957861353e4721e22923b1bc2c0d8b910da0912148d1400cc0e6b1e3f869fb",
+      "game_slug": "castlevania--2",
+      "match_kind": "underlying-game"
+    }
   }
 }

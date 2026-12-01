@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/YAPhoa/theatrhythm-fbl-pc"],
       "source_editions": []
     },
-    "original_game_title": "Theatrhythm Final Bar Line"
+    "original_game_title": "Theatrhythm Final Bar Line",
+    "artwork": {
+      "game_id": 217556,
+      "cover_id": 344290,
+      "image_id": "co7dnm",
+      "image_sha256": "f758352ef46c85a8957b4bec6203db956abe630860f4d7e1200173d3a7b22a89",
+      "game_slug": "theatrhythm-final-bar-line",
+      "match_kind": "underlying-game"
+    }
   }
 }

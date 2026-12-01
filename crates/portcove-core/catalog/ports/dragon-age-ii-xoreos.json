@@ -4,15 +4,48 @@
     "id": "dragon-age-ii-xoreos",
     "project_url": "https://github.com/xoreos/xoreos",
     "name": "Dragon Age II / xoreos (xoreos)",
-    "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+    "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
     "issue_number": 7315,
     "listed_at": "2026-11-24",
     "original_game": {
       "format_version": 1,
       "id": "dragon-age-ii",
       "evidence_urls": ["https://github.com/xoreos/xoreos"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+          ],
+          "system": "windows",
+          "title": "Dragon Age II (Windows game data)",
+          "id": "dragon-age-ii-windows"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+          ],
+          "system": "xbox-360",
+          "title": "Dragon Age II (Xbox 360 game data)",
+          "id": "dragon-age-ii-xbox-360"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage2/probes.cpp#L65-L121"
+          ],
+          "system": "playstation-3",
+          "title": "Dragon Age II (PlayStation 3 game data)",
+          "id": "dragon-age-ii-playstation-3"
+        }
+      ]
     },
-    "original_game_title": "Dragon Age II"
+    "original_game_title": "Dragon Age II",
+    "artwork": {
+      "game_id": 78,
+      "cover_id": 122977,
+      "image_id": "co2mw1",
+      "image_sha256": "1bcc0d63c269a6ffe56dd53b2b8b348655bf9c236175d4bd6615cfc4137d69c6",
+      "game_slug": "dragon-age-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

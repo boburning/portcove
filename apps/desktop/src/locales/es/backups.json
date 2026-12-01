@@ -67,6 +67,7 @@
     "emptyDescription": "Aquí aparecerá una copia de seguridad cuando respaldes las partidas y los ajustes administrados de esta instalación.",
     "loadFailed": "No se pudo cargar el historial de copias de seguridad",
     "loading": "Cargando el historial de copias de seguridad",
+    "mostRecent": "Más reciente",
     "notLoadedYet": "La lista de copias de seguridad aún no se ha cargado.",
     "refresh": "Actualizar el historial de copias de seguridad",
     "refreshing": "Actualizando el historial de copias de seguridad",

@@ -74,17 +74,6 @@ export async function bundleWindowsSourcePreparation(sourceRoot: string, outputR
   ]);
 }
 
-/** Reuse the maintained dependency-free Node packaging for the native release
- * worker. The compiler job never produces this trusted executable. */
-export async function bundleApplicationReleasePrivate(sourceRoot: string, outputRoot: string) {
-  return bundleFixedControllerEntries(sourceRoot, outputRoot, [
-    {
-      source: "scripts/application-release-private.mts",
-      output: "application-release-private.bundle.mjs",
-    },
-  ]);
-}
-
 /** The sealed issuer receives one command-only file and needs no package tree. */
 export async function bundleSealedCheckSdkIssuer(sourceRoot: string, outputRoot: string) {
   const importer = pathToFileURL(path.join(sourceRoot, "scripts/github-client.mts"));

@@ -81,6 +81,7 @@ pub use setup_discovery::{SetupLaunchTarget, SetupLaunchTargets};
 mod external_relink;
 mod installation_route_change;
 pub use installation_route_change::{ManagedRouteChangePreview, ManagedRouteChangeResult};
+mod external_upstream;
 #[cfg(test)]
 mod generated_cache_tests;
 mod ghostship_compatibility;
@@ -97,6 +98,7 @@ mod shipwright_persistence_tests;
 mod upstream_managed_setup_mechanism_tests;
 mod user_selected;
 pub(crate) use backups::{BackupDeletionPhase, RestorePhase};
+pub use external_upstream::{ExternalUpstreamBasis, ExternalUpstreamRelease};
 mod advisories;
 mod archive_data_transition;
 mod capabilities;
@@ -740,6 +742,44 @@ impl PortcoveService {
             .collect::<Vec<_>>();
         for install in &installs {
             if !install.path.is_dir() {
+                // A planned version an interrupted cleanup moved aside is not
+                // stale metadata: finishing or cancelling the cleanup owns it.
+                let cleanup = crate::installation_reclamation::pending_reclamation(
+                    &self.library,
+                    &install.port_id,
+                )
+                .ok()
+                .flatten()
+                .filter(|pending| {
+                    pending.problem.is_some()
+                        || pending
+                            .generations
+                            .iter()
+                            .any(|generation| generation.install_id == install.id)
+                });
+                if let Some(pending) = cleanup {
+                    items.push(RepairItem {
+                        kind: RepairItemKind::CleanupPending,
+                        operation_id: None,
+                        port_id: Some(install.port_id.clone()),
+                        path: Some(install.path.clone()),
+                        message: format!(
+                            "an interrupted cleanup of old versions moved installed version {} aside",
+                            install.id
+                        ),
+                        proposed_action: match pending.plan_sha256 {
+                            Some(plan) => format!(
+                                "finish it with `installation reclaim {} --expected-plan {plan}`, or cancel it with `installation reclaim-abandon {}` to move the folder back",
+                                install.port_id, install.port_id
+                            ),
+                            None => format!(
+                                "cancel it with `installation reclaim-abandon {}`",
+                                install.port_id
+                            ),
+                        },
+                    });
+                    continue;
+                }
                 items.push(RepairItem {
                     kind: RepairItemKind::MissingRegisteredPath,
                     operation_id: None,
@@ -3204,6 +3244,7 @@ impl PortcoveService {
             update,
         ];
         crate::acquisition_restriction::assess_port_actions(&self.catalog, &mut status);
+        status.external_upstream_release = self.external_upstream_release(&status);
         if pending_downloads.contains(&status.port_id) {
             for assessment in &mut status.port_actions {
                 if matches!(
@@ -3270,7 +3311,7 @@ impl PortcoveService {
             .await
     }
 
-    fn saved_package_variant(
+    pub(crate) fn saved_package_variant(
         port: &PortDefinition,
         channel: ReleaseChannel,
         platform: Platform,
@@ -3687,15 +3728,13 @@ impl PortcoveService {
                             .await;
                         // A rate-limited lookup is unknown, never "no newer release":
                         // the check is not recorded and stays first for the next one.
-                        if let Err(error) = &ordinary
-                            && crate::failure::is_rate_limited(error)
-                        {
-                            return Err(ordinary.err().expect("checked above"));
+                        match ordinary {
+                            Err(error) if crate::failure::is_rate_limited(&error) => Err(error),
+                            result => Ok(result
+                                .ok()
+                                .filter(|latest| latest.release.version != release.release.version)
+                                .map(|latest| latest.release.version)),
                         }
-                        Ok(ordinary
-                            .ok()
-                            .filter(|latest| latest.release.version != release.release.version)
-                            .map(|latest| latest.release.version))
                     })
                     .await?
             } else {
@@ -4731,15 +4770,7 @@ impl PortcoveService {
             .with_cartridge_build_source(source.as_ref())?
             .with_runtime_source(source.as_ref())?;
         let managed = self
-            .managed_preparation(
-                port,
-                &qualification,
-                source,
-                bios,
-                platform,
-                reporter.operation,
-                &mut *reporter.emit,
-            )
+            .managed_preparation(port, &qualification, source, bios, platform, reporter)
             .await?;
         let staged_activation = settings_activation
             || port.adapter == AdapterKind::NativePortable
@@ -5133,8 +5164,7 @@ impl PortcoveService {
         source: Option<SourceRecord>,
         bios: Option<SourceRecord>,
         platform: Platform,
-        operation: &OperationCoordinator,
-        emit: &mut F,
+        reporter: &mut OperationReporter<'_, F>,
     ) -> Result<Option<crate::PsxManagedPreparation>>
     where
         F: FnMut(OperationEvent),
@@ -5177,8 +5207,13 @@ impl PortcoveService {
             .unwrap_or(hint)
             .to_string();
         let toolchain = qualification.psx_toolchain(&port.id)?;
-        let toolchain_root =
-            crate::psx::ensure_toolchain(&self.library, &toolchain, operation, emit).await?;
+        let toolchain_root = crate::psx::ensure_toolchain(
+            &self.library,
+            &toolchain,
+            reporter.operation,
+            &mut *reporter.emit,
+        )
+        .await?;
         let runtime_source_directory = (port.runtime_source_materialization
             == Some(crate::RuntimeSourceMaterialization::PsxRawSet))
         .then(|| port.runtime_source_filename.as_ref().map(PathBuf::from))
@@ -5902,6 +5937,7 @@ impl PortcoveService {
         self.catalog.port(port_id)?;
         self.preflight_dfu_runtime_ownership(port_id)?;
         crate::retained_build::require_no_references(&self.library.connection()?, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         let mut installs = self
             .library
             .all_installs()?
@@ -9461,7 +9497,7 @@ mod tests {
                 vec![ReleaseChannel::Stable, ReleaseChannel::Rolling],
             ),
             (
-                "g-diffuser",
+                "blizz127-brave-fencer-musashi-decomp-port",
                 vec![ReleaseChannel::Stable, ReleaseChannel::Beta],
             ),
         ];
@@ -9532,24 +9568,39 @@ mod tests {
             crate::ErrorCode::Unsupported
         );
         service
-            .set_channel("g-diffuser", ReleaseChannel::Stable)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Stable,
+            )
             .unwrap();
         let guard = library
-            .try_lock_port("g-diffuser", "fixture-operation")
+            .try_lock_port(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                "fixture-operation",
+            )
             .unwrap();
         assert!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .is_err()
         );
         assert_eq!(
-            service.status("g-diffuser").unwrap().channel,
+            service
+                .status("blizz127-brave-fencer-musashi-decomp-port")
+                .unwrap()
+                .channel,
             ReleaseChannel::Stable
         );
         drop(guard);
         assert_eq!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .unwrap()
                 .channel,
             ReleaseChannel::Beta
@@ -10359,6 +10410,176 @@ mod tests {
         port_ids
     }
 
+    /// Scheduled checks run only for installed games that are due, share one
+    /// in-flight check with the player's own, leave a throttled game waiting for
+    /// its reset and never run while the player turned them off.
+    #[tokio::test]
+    async fn scheduled_checks_ask_only_for_due_installed_games() {
+        use crate::{
+            AutomaticUpdateCheckOutcome as Outcome, AutomaticUpdateCheckTrigger as Trigger,
+        };
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &provider, &temporary.path().join("probe"), 3)
+                .await;
+        assert_eq!(port_ids.len(), 3);
+        let install = |port_id: &str| InstallRecord {
+            id: format!("{port_id}-install"),
+            port_id: port_id.into(),
+            version: "1.0.0".into(),
+            path: library
+                .versions_dir()
+                .join(port_id)
+                .join(format!("{port_id}-install")),
+            channel: ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: ArtifactIdentity {
+                asset_name: format!("{port_id}-1.0.0.zip"),
+                sha256: hex::encode(Sha256::digest(format!("{port_id}:1.0.0"))),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: PathBuf::new(),
+            runtime: None,
+        };
+        // Two installed games; the third is only in the catalog and is never checked.
+        let (first, second) = (port_ids[0].clone(), port_ids[1].clone());
+        library.register_install(&install(&first), true).unwrap();
+        library.register_install(&install(&second), true).unwrap();
+        let preferences =
+            crate::HostPreferenceStore::new(temporary.path().join("preferences.json")).unwrap();
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+
+        preferences
+            .set_automatic_installed_update_checks(false)
+            .unwrap();
+        let off = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(off.outcome, Outcome::TurnedOff);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        preferences
+            .set_automatic_installed_update_checks(true)
+            .unwrap();
+
+        // A check already in flight (the player's own) is never overlapped.
+        {
+            let _running = crate::automatic_update_checks::CHECK_GUARD.lock().await;
+            let skipped = service
+                .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                    None
+                })
+                .await
+                .unwrap();
+            assert_eq!(skipped.outcome, Outcome::AlreadyRunning);
+            assert!(provider.calls.lock().unwrap().is_empty());
+        }
+
+        let checked = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(checked.outcome, Outcome::Checked);
+        let mut reached = provider.calls.lock().unwrap().clone();
+        reached.sort();
+        let mut installed = vec![first.clone(), second.clone()];
+        installed.sort();
+        assert_eq!(reached, installed);
+        assert!(
+            checked
+                .results
+                .iter()
+                .all(|(_, result)| result.as_ref().is_ok_and(|check| check.update_available))
+        );
+        let checked_at = library.update_checked_at().unwrap();
+        let earliest = installed.iter().map(|id| checked_at[id]).min().unwrap();
+        assert_eq!(
+            checked.next_due_at,
+            Some(earliest + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS)
+        );
+        // The result is the durable snapshot a later status read presents.
+        assert!(service.status(&first).unwrap().last_update_check.is_some());
+
+        // Fresh results are not asked for again, even after a reconnect.
+        provider.calls.lock().unwrap().clear();
+        for trigger in [Trigger::Periodic, Trigger::Reconnected] {
+            let fresh = service
+                .check_installed_updates_automatically(&preferences, trigger, || async {
+                    panic!("the allowance is read only when a GitHub game is due")
+                })
+                .await
+                .unwrap();
+            assert_eq!(fresh.outcome, Outcome::NothingDue);
+            assert_eq!(fresh.next_due_at, checked.next_due_at);
+        }
+        assert!(provider.calls.lock().unwrap().is_empty());
+
+        // The player's check uses the same path and still checks everything.
+        let manual = service.check_installed_updates().await.unwrap();
+        assert_eq!(manual.len(), 2);
+        assert_eq!(provider.calls.lock().unwrap().len(), 2);
+        let manually_checked_at = library.update_checked_at().unwrap();
+        let earliest_manual_check = installed
+            .iter()
+            .map(|id| manually_checked_at[id])
+            .min()
+            .unwrap();
+        let next_due_after_manual =
+            earliest_manual_check + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS;
+
+        // A throttled game keeps its previous snapshot and waits for the stated reset.
+        let third = port_ids[2].clone();
+        library.register_install(&install(&third), true).unwrap();
+        provider.allowance.store(0, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let throttled = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(throttled.outcome, Outcome::Checked);
+        assert_eq!(
+            provider.calls.lock().unwrap().as_slice(),
+            std::slice::from_ref(&third)
+        );
+        assert!(
+            throttled.results[0]
+                .1
+                .as_ref()
+                .is_err_and(|error| error.update_check_deferral().is_some())
+        );
+        assert!(service.status(&third).unwrap().last_update_check.is_none());
+        provider.allowance.store(usize::MAX, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let waiting = service
+            .check_installed_updates_automatically(&preferences, Trigger::Reconnected, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(waiting.outcome, Outcome::NothingDue);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        assert_eq!(
+            waiting.next_due_at,
+            Some(next_due_after_manual.min(4_000_000_000))
+        );
+    }
+
     /// One game always fails for a lasting reason (its repository is gone). Its
     /// failed check reached a verdict, so with five requests per window it does
     /// not hold the front of every window: the second window goes to games the
@@ -10777,7 +10998,7 @@ mod tests {
         let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
         let first = service.check_updates([broken.clone()]).await.unwrap();
         assert!(first[0].1.is_err());
-        assert!(library.update_checked_at().unwrap().get(&broken).is_none());
+        assert!(!library.update_checked_at().unwrap().contains_key(&broken));
         assert!(
             library
                 .update_check_attempted_at()
@@ -18921,7 +19142,7 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let source_root = temporary.path().join("owned-source-set");
         fs::create_dir(&source_root).unwrap();
-        let mut document = Catalog::embedded().unwrap().authoritative_document();
+        let mut document = crate::catalog::managed_route_fixture_document();
         let host = Platform::current().unwrap();
         let executable_name = if host == Platform::WindowsX86_64 {
             "owned-game.exe"
@@ -23982,7 +24203,7 @@ fn main() {
         let platform = Platform::current().unwrap();
         if !Catalog::embedded()
             .unwrap()
-            .port("g-diffuser")
+            .port("blizz127-brave-fencer-musashi-decomp-port")
             .unwrap()
             .platforms
             .contains(&platform)
@@ -23993,14 +24214,20 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let path = library
             .versions_dir()
-            .join("g-diffuser")
+            .join("blizz127-brave-fencer-musashi-decomp-port")
             .join("a".repeat(64));
         fs::create_dir_all(&path).unwrap();
-        write_host_test_executable(&path, "g-diffuser");
-        register_existing_test_install(&library, "g-diffuser", "v1", &path, true);
+        write_host_test_executable(&path, "blizz127-brave-fencer-musashi-decomp-port");
+        register_existing_test_install(
+            &library,
+            "blizz127-brave-fencer-musashi-decomp-port",
+            "v1",
+            &path,
+            true,
+        );
         let blocker = release_blocker("v2");
         let service = PortcoveService::with_provider(library.clone(), blocker.provider).unwrap();
-        let reconcile = service.reconcile("g-diffuser", |_| {});
+        let reconcile = service.reconcile("blizz127-brave-fencer-musashi-decomp-port", |_| {});
         tokio::pin!(reconcile);
         let deadline = tokio::time::sleep(RELEASE_START_TIMEOUT);
         let channel = tokio::select! {
@@ -24012,7 +24239,10 @@ fn main() {
         assert_eq!(channel, ReleaseChannel::Stable);
 
         library
-            .set_channel("g-diffuser", ReleaseChannel::Beta)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Beta,
+            )
             .unwrap();
         blocker.resume.send(()).unwrap();
 

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "tokyo-mirage-sessions-fe-encore",
+    "origin": {
+      "project_url": "https://github.com/godofknife/TMSRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1469111261"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "tokyo-mirage-sessions-fe-encore-tmsrecomp",
+    "project_url": "https://github.com/godofknife/TMSRecomp",
+    "name": "Tokyo Mirage Sessions #FE Encore (Nintendo Switch) / TMSRecomp",
+    "summary": "Tokyo Mirage Sessions #FE Encore, recompiled to run natively on Windows and Linux / Steam Deck (experimental) (static recompilation, Vulkan, no emulator). Bring your own game.",
+    "issue_number": 9132,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "tokyo-mirage-sessions-fe-encore",
+      "evidence_urls": ["https://github.com/godofknife/TMSRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Tokyo Mirage Sessions #FE Encore"
+  }
+}

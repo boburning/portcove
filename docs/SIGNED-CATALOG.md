@@ -136,7 +136,7 @@ catalog measured 4,263,284 bytes, the compact catalog 3,271,875 bytes and its
 representative signed envelope 3,449,316 bytes. The generated listing
 directory measured 6,449,993 bytes. The complete retained graph remains
 available for existing installs and rollback. A per-port retention redesign
-requires separate work. Once the lead activates the [listing-body window](RELEASING.md#catalog-listing-body-window), superseded listing bodies leave the served tree. They stay in `gh-pages` Git history, and the listing-floor ledger keeps what history verification derives from them. Metadata, current and previous bodies, and pinned publications stay served. Metadata stale across two or more publications inside the 600-second Pages cache window can name a pruned body and get a 404; the client treats that as an incomplete delivery and recovers on its next refresh.
+requires separate work. Once the lead activates the [listing-body window](RELEASING.md#catalog-listing-body-window), superseded listing bodies leave the served tree. They stay in `gh-pages` Git history (publications before the Pages source switch) or in Pages generation artifacts and pins (after it; [Pages hosting](RELEASING.md#pages-hosting-generations-and-pages-state)), and the listing-floor ledger keeps what history verification derives from them. Metadata, current and previous bodies, and pinned publications stay served. Metadata stale across two or more publications inside the 600-second Pages cache window can name a pruned body and get a 404; the client treats that as an incomplete delivery and recovers on its next refresh.
 
 ### Reader generations
 
@@ -145,7 +145,25 @@ bind every publication it must still read: the publisher keeps honoring them
 until a newer generation is released, the released-reader gate verifies it,
 and the publisher is changed to depend on it. The current generation advertises
 its limits as `listing_delivery_limits` in `capabilities`; older readers omit
-the field. Listing formats and bounds by released reader (from each tag's
+the field. From the first release containing #9653, a reader refuses a newer
+listing format as unsupported ("listing format N is not supported") before it
+decodes any row, so a format that adds row fields cannot surface as a row parse
+error. Earlier readers decode rows first, so such a format reaches them as a
+parse error (Preview 22 with format 22, for example). One gate,
+`require_supported_listing_format`, serves delivered, bundled and inspected
+directories and the manifest's `listing_format`. From the first release
+containing #9655, the refusal has these parts:
+
+- the details `listing_format` and `supported_listing_format`;
+- a "These catalog listings use a newer format. Update Portcove to read them"
+  explanation (`listing_format_newer`) for manual refresh and
+  `catalog inspect-listings`;
+- the serving state `requires_newer_portcove` for automatic refresh, which
+  replaces `verification_failed`. It is reported even when known definitions
+  refresh in the same check, and Desktop shows update copy for it rather than
+  "verified".
+
+A manifest `update_required` refusal is presented the same way. Listing formats and bounds by released reader (from each tag's
 `types.rs`, `listing_delivery.rs` and `portcove-listing-carrier`):
 
 | Released reader                                             | Listing formats | Compact carrier | Legacy target | Compact decoded, record | Entry count                |
@@ -532,11 +550,14 @@ raise; an ordinary compact publication does not select or probe it.
 The compact carrier is published first, or raised to a newer listing format,
 only after preparation verifies that the current released preview reads it.
 `--official-released-reader` selects that reader from the protected
-`gh-pages` Preview pointer (`updates/preview/latest.json`, which also follows
-newer Beta and Stable releases) and verifies it without credentials. The
-pointer is read from the commit checked out in the Pages worktree that holds
-`--prior`, the same commit the prior catalog comes from, never from a
-remote-tracking ref:
+Preview pointer (`updates/preview/latest.json`, which also follows newer Beta
+and Stable releases) and verifies it without credentials. The pointer is read
+from the commit checked out in the Pages worktree that holds `--prior`, the same
+commit the prior catalog comes from, never from a remote-tracking ref. That
+worktree is `gh-pages` under the branch Pages source, and a deterministic local
+commit of the verified `pages-state` generation under the GitHub Actions source
+([Pages hosting](RELEASING.md#pages-hosting-generations-and-pages-state)); URLs,
+formats and the client contract are the same either way:
 
 - The version must not be listed in `updates/withdrawn.json`. An absent file
   lists no version.
@@ -1044,6 +1065,332 @@ The released readers' limits can change only with a new reader release.
 Removed with the cutover: the publisher's legacy byte-budget fitting, which
 omitted optional observations and non-required rows to fit 8 MiB, and the
 legacy hold successor's byte check.
+
+### Chunked listing manifest reader
+
+Core reads the chunked listing manifest of
+[catalog distribution phase 2](design/CATALOG-DISTRIBUTION-SCALING.md#36-reader-algorithm-phase-2)
+(design PR 4, #9641). It is inert: nothing publishes
+`policy/official/catalog.manifest.json` yet (the publisher is design PR 6), and
+with no manifest named every listing path behaves as before. Readers from this
+generation advertise `catalog.chunked-manifest-v1` in
+`listing_delivery_carriers`; the released-reader gate reads that capability
+before a publisher may depend on it.
+
+- **Trust.** The manifest is an `official-policy` target, acquired like the
+  compact carrier, within the 2,362,672-byte manifest bound. Its objects are
+  outside TUF. Each is named by stored length and SHA-256 and fetched only from
+  `objects/sha256/<digest>.jsonl.gz` beside the targets base
+  (`catalog/objects/sha256/` for the official source). The URL comes from the
+  validated digest, never from manifest text.
+- **Carrier choice.** The manifest is used when it is named and this reader
+  accepts it. A newer schema, feature, listing format or bound is
+  `update_required`; then compact is used while it is still named. Otherwise the
+  stored listings stay, and the player is told to update Portcove to receive
+  catalog updates.
+- **Before any object fetch.** The reader checks the manifest format, the
+  partitions, the aggregate against its sums and this release's bounds, the
+  listing format and the element budget. It also checks freshness, the replay
+  floor and the revision rule.
+- **Revision rule.** One listing revision floor spans every carrier. A
+  candidate must exceed the highest stored revision. An equal revision is
+  admitted only as an exact retry: the same manifest digest, or, for the legacy
+  and compact carriers, the same decoded bytes. An equal revision across the
+  manifest and another carrier is refused in both directions.
+- **Publisher requirement (design PR 6).** While compact and the manifest are
+  both named, every publication must give the manifest a revision above
+  compact's. Otherwise a reader holding a compact revision above the manifest
+  refuses the manifest as a lower revision and never falls back. Its compact
+  provenance is then not renewed, so it drops to bundled within the metadata
+  expiry.
+- **Fetch.** Only absent objects are fetched, eight at a time. Each has a 20 s
+  request timeout and a 120 s progress timeout, under an overall deadline of
+  120 s plus planned stored bytes at 32 KiB/s, capped at 30 minutes. Metadata
+  and the manifest keep the existing 120 s acquisition limit.
+- **Verification and staging.** The carrier decoders verify each object's
+  stored and decoded identity, header and records. The object is then staged
+  in `catalog_object`, keyed by stored SHA-256, without authority. Staged
+  objects survive a refused, cancelled or timed-out attempt. A scheduled
+  refresh's 25 s limit therefore still makes progress for the next run. Before
+  fetching, the reader drops staged objects its plan does not name, so the
+  staged set never exceeds one generation. A local storage error, such as a
+  busy library, is `incomplete` and retryable.
+- **Assembly.** Rows are joined by `assemble_listings`. The result becomes a
+  canonical listing delivery document (schema 1, the manifest's revision,
+  withdrawals and `listing_format`). Core's compact parser and validators then
+  check it. They refuse, among other things, a generation that both lists and
+  withdraws one ID ("invalid or conflicting listing withdrawal").
+- **Adoption.** One `Immediate` transaction re-checks the floors. It upserts
+  `listing_manifest_selection` (the manifest, the assembled document and its
+  digest, provenance and revision) and advances `replay_floor_json`. It marks
+  the named objects active, collects objects named by neither the active nor
+  the previous manifest (and staged objects older than 7 days), and clears the
+  recorded refusal. An exact retry collects no active object, so the previous
+  generation's objects stay. A partial generation is never adopted.
+- **Read path.** Each load reads the assembled document and re-checks its
+  digests. It never reassembles chunks. The stored carrier with the highest
+  revision is loaded; a corrupt or expired selection falls back to bundled, as
+  a stored compact row does.
+- **Refusals.** A refusal leaves listings, floors and active objects unchanged.
+  It records one typed code in `listing_manifest_attempt`: `incomplete`,
+  `verification`, `unsupported`, `update_required` or `deadline`.
+  `catalog listing-status` and Desktop's `get_listing_delivery_status` report
+  it as `listing_manifest.last_failure`. Refusals inside the admission
+  transaction are recorded too. The `listing_manifest` field is absent until a
+  manifest is adopted or refused. A compact or legacy adoption clears the
+  record. The exception is a compact fallback from an `update_required`
+  manifest, which keeps that refusal, because compact still delivers until
+  the publisher drops it. The record's `compact_fallback` says whether compact
+  was still published at that attempt; a refusal of an acquired manifest
+  generation during admission records `false`. `catalog listing-status` says updates
+  are "still arriving" only while it is true. A stored compact selection that
+  is no longer published does not count.
+- **Storage.** Library schema 81 adds `catalog_object`,
+  `listing_manifest_selection` and `listing_manifest_attempt`. The migration is
+  additive, and older executables refuse the newer library rather than lose the
+  selection. The tables' `CHECK` constraints freeze this reader generation's
+  object, manifest and assembled-document bounds. A later generation that
+  raises them must rebuild those tables in its own migration. Schema 82 adds
+  `listing_manifest_attempt.compact_fallback`.
+
+The manifest carries `listing_format`, the listing directory format of its
+descriptive records, because a compact body states the format in its directory
+and each record's meaning depends on it. PR 4 added this field to the PR 3
+format; nothing had published it.
+
+**Interruption (T-INT).** Fault injection fails each step in process. A
+process-kill test, `a_process_killed_at_each_step_leaves_one_whole_generation`,
+aborts a child test process at each step through a test-only kill point:
+`planned`, `staged:1`, `fetched`, `assembled`, `adopting` (before commit) and
+`adopted` (after commit). A fresh library handle must then find one whole
+generation and unchanged floors, and the next process adopts the new
+generation or finds it already adopted.
+
+Not yet covered by this reader:
+
+- the listing safety floor (design PR SF), so a fallback to bundled behaves
+  like the compact fallback today;
+- the publisher's `--manifest` preparation, `objects/` overlay,
+  `--return-to-compact` and rehearsal (design PR 6, #9700).
+
+**Signer and history rules for the manifest (#9700, part 1).** The release
+tools already treat `catalog.manifest.json` as a listing carrier, inert until a
+publication names it:
+
+- **Reading it.** It is read under `MAX_MANIFEST_BYTES`, must be canonical, and
+  its identity is the digest of its bytes. It joins the shared revision map, so
+  a revision seen on the manifest and on a body carrier is refused as
+  equivocation.
+- **Beside compact.** It requires compact, carries a revision above compact's,
+  and keeps every compact withdrawal. Once a manifest is published, a changed
+  compact must also exceed the manifest floor (every changed carrier takes a
+  revision above all carriers). Otherwise a reader that adopted the manifest
+  and falls back to compact would refuse it as a rollback.
+- **After publication.** Its floor rises monotonically with its withdrawals. A
+  return to compact must exceed the last manifest revision and keep every
+  manifest withdrawal.
+- **Pruning (#9700, part 3c).** The manifest is a windowed carrier like
+  compact. The body window keeps the current and previous manifest bodies, the
+  newest revision and pinned bodies, and prunes the rest once the published
+  floor ledger describes them. The ledger records manifest entries under the
+  manifest's own byte bound. History verification takes a pruned manifest's
+  floor from its entry. The newest manifest body must stay served, so its
+  ledger entry can never stand in for it. Manifest objects are retained
+  separately (design PR R).
+- **Prior bound.** The prior tree's manifest is authenticated under
+  `MAX_MANIFEST_BYTES`, not the 65,536-byte policy bound, so a published
+  manifest above 64 KiB does not stop later runs.
+
+**Inspection and signing of a staged manifest (#9700, part 2).**
+
+- **Core.** `catalog inspect-definition-publication` accepts
+  `catalog.manifest.json` under `MAX_MANIFEST_BYTES` (in bytes and when walking
+  a directory), but only:
+  - beside compact;
+  - canonical;
+  - in a listing format this reader supports;
+  - above compact's revision;
+  - with every compact withdrawal.
+
+  It reports an optional `listing_manifest` identity: target, revision,
+  SHA-256, object count and withdrawal count. A publication without a manifest
+  reports exactly as before.
+
+- **Signer.** It signs the manifest only when that identity matches the
+  bundle's manifest exactly, including its object count.
+- **Objects.** Objects are outside TUF; the publisher's overlay and anonymous
+  readback check them (part 3).
+- **History checkpoints.** While a schema-1 history checkpoint is active, a
+  manifest is refused, because adding a carrier needs the schema-2 checkpoint
+  (design 6.5).
+
+**Preparing a manifest (#9700, part 3a).** `listing-observation-delivery.mts`
+stages the manifest only with `--manifest`. That flag is off by default, and
+turning it on in `catalog-publish.yml` is the owner's activation step (L4).
+
+- **Encoding.** The keyless `portcove-release-tools encode-listing-manifest`
+  command encodes the staged compact listing. It keeps the prior manifest's
+  layout and writes the manifest and its digest-named objects into a new
+  directory. Before writing anything, it decodes every object and checks that
+  the result reassembles to exactly the compact directory and withdrawals.
+  The command refuses a revision that is not above both compact and the prior
+  manifest, and a compact listing that drops a prior manifest withdrawal.
+- **Revisions.** An unchanged compact keeps its bytes and revision, and the
+  exact prior manifest is republished. A changed compact rises above the prior
+  manifest, and the new manifest is one revision above it.
+- **Renewals and stops.** A renewal republishes exactly the prior carriers:
+  the prior manifest or none, never a new one. A manifest that cannot be
+  encoded is a listing stop (`manifest_encoding`). Like any other listing
+  stop, it renews the prior listing targets while the rest of the catalog
+  publishes. Validation scratch stages do not encode; only the final stage
+  does.
+- **Carrier changes are explicit.** A run with neither flag refuses a prior
+  publication that carries a manifest, so the carrier set readers follow never
+  changes silently. `--return-to-compact` drops the manifest and publishes
+  compact above its revision. If a stop keeps the manifest, the report records
+  `listing_manifest_return_pending`.
+- **Report.** The run report's `listing_manifest` gives the manifest identity
+  and its `source`: `renewal`, `unchanged-compact` or `encoded`. An encoded
+  manifest also reports the object count, the new objects, the stored bytes
+  and the object directory.
+- **Cover proof.** The released-reader cover proof reads the staged bundle,
+  including the manifest, under the manifest's own bound. The official
+  released reader inspects that bundle, so activation (L4) also needs an
+  official Preview whose `inspect-definition-publication` accepts the
+  manifest: the first Preview after part 2.
+
+**Serving manifest objects (#9700, part 3b).** Objects are outside TUF and are
+served at `catalog/objects/sha256/<digest>.jsonl.gz`, beside `targets/`.
+
+- **Carry.** `catalog-listing-objects.mts stage` copies the staged manifest's
+  encoded objects into the catalog work, checking each one's digest and length
+  against the manifest.
+- **Overlay.** `catalog-pages-overlay.mts` requires `--listing-objects`. This
+  run's signed `official-policy` metadata decides what must be served, not the
+  carried state. When it names a manifest:
+  - the carried identity must be that exact manifest;
+  - every object the manifest names must be served;
+  - an object already served must match its digest and length;
+  - a new object is written once and never replaced.
+
+  If anything would be missing, the run fails before the push. A carry for a
+  manifest that this run did not sign also fails.
+
+- **Readback.** The readback job fetches the signed manifest and every object
+  anonymously. An object stays verified once it has been fetched, so later
+  attempts fetch only the rest. If an object is still unverified at the end of
+  the readback window, the run fails. Other readback lag keeps its existing
+  warning or receipt error.
+- **Not repository content.** Like `browse/` and the floor ledger, `objects/`
+  is a served extra. The publisher's prior copy and the history verifier
+  ignore it.
+- **Retention.** Generation retention for objects is design PR R. Until then
+  every object stays served.
+
+**Activation rehearsal (#9700).** This rehearsal shows that a built reader
+adopts what the real encoder produces from the live compact body. It reads
+nothing private and publishes nothing:
+
+1. Copy the live compact body. Find its digest in the current
+   `official-policy` metadata on Pages, fetch
+   `catalog/targets/<digest>.policy/official/catalog.listings.compact.json`,
+   and check the digest.
+2. Encode it with `portcove-release-tools encode-listing-manifest`. The config
+   names the compact body, a revision one above it, the current time and a new
+   output directory.
+3. Run the ignored machine-contract test
+   `listing_manifest_activation_rehearsal_over_a_live_compact_body` with
+   `PORTCOVE_REHEARSAL_COMPACT` (the body) and
+   `PORTCOVE_REHEARSAL_MANIFEST_DIR` (the encoder output), as absolute paths
+   because Cargo runs the test from `crates/portcove-cli`, through the guarded
+   route that shares the heavy Rust test slot:
+
+   ```bash
+   PORTCOVE_REHEARSAL_COMPACT=/absolute/compact.json \
+   PORTCOVE_REHEARSAL_MANIFEST_DIR=/absolute/encoder-output \
+     node scripts/run-rust-tests.mts --guard-command cargo test --locked -p portcove-cli \
+     --features qualification-fixtures --test machine_contract \
+     listing_frozen_binary_contract::listing_manifest_activation_rehearsal_over_a_live_compact_body \
+     -- --ignored --exact
+   ```
+
+   A fixture-signed repository serves the compact body over loopback, then the
+   compact body and the manifest together. The built reader must:
+   - adopt both;
+   - select the manifest at its revision;
+   - fetch each object exactly once;
+   - export the same listing directory through both carriers.
+
+| Date       | Live compact                                                                  | Manifest                                                                                                                                                                                                                                                                                                                                                                                                                      | Result                                                                                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal                             | Local standalone `portcove-release-tools` build (flate2 `miniz_oxide`; decoding evidence only): revision 143, 38,562 bytes, 156 objects (4,776,840 stored bytes)                                                                                                                                                                                                                                                              | Passed: identical export through both carriers; each object fetched once. A corrupted object failed the refresh.                                                           |
+| 2026-12-01 | Revision 142, format 23, 3,152 rows, 1 withdrawal (SHA-256 `228d289e…4eef54`) | **Production publisher encoder** (combined `portcove-cli` + `portcove-release-tools` build, flate2 `zlib-rs`): hosted `catalog-tools` artifact 15480889150 (zip SHA-256 `a49fea88…2bccb`, binary SHA-256 `9482ed43…5593`, built from `5c80e405`). Manifest SHA-256 `bd8cc164271540bd9bc0e6043ba3b5afe7dbc0c593ad77d987575e982195069d` (revision 143, 38,563 bytes, issued at 1796133692), 156 objects, 4,880,273 stored bytes | Passed: identical export through both carriers, each object fetched once. A copy with one object byte flipped failed with "stored object bytes do not match the manifest". |
+
+The publisher's own staging around the encoder is covered by the
+`listing-compact-activation-rehearsal.test.mts` manifest tests and by Core
+inspection.
+
+**Listing manifest activation (L4, owner).** On every run that publishes,
+`catalog-publish.yml` reads the owner-set repository variable
+`PORTCOVE_LISTING_MANIFEST`:
+
+| Value    | Publisher flag        | Effect                                                                                                                                                               |
+| -------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| unset    | none                  | Compact alone. A run refuses if the prior publication carries a manifest.                                                                                            |
+| `on`     | `--manifest`          | The manifest is published beside compact.                                                                                                                            |
+| `return` | `--return-to-compact` | While a manifest is published, it is dropped and compact rises above it. Once none is published, runs publish compact alone and emit a notice to unset the variable. |
+| other    | none                  | The run fails before the bundle is prepared.                                                                                                                         |
+
+Because scheduled runs read the value too, it is a lasting switch, not a
+one-run input. A run that fails here also stops the twice-daily timestamp
+renewal, and installed clients see the catalog expire within about a day. So
+never leave the switch in a state that refuses.
+
+1. **Preconditions.** Check these yourself; the workflow does not enforce
+   them:
+   - The official released reader (the Preview the publisher selects)
+     contains #9703. Older readers keep using compact beside the manifest.
+   - The rehearsal above has passed.
+2. **Activate.** Set the variable to `on` and dispatch `catalog-publish`.
+   Then check the run:
+   - `listing_manifest.source` in the work artifact's
+     `observation-projection.json` is `encoded`;
+   - the readback job fetched the signed manifest and every object
+     anonymously. It fails the run if any object is not served.
+3. **Keep or return.** Leave the variable at `on`. To go back:
+   - Set it to `return`.
+   - After a run whose `observation-projection.json` reports
+     `listing_manifest_returned: true`, unset the variable. If the report says
+     `listing_manifest_return_pending` instead, the run renewed the manifest;
+     keep `return` until a later run reports the return.
+   - Never unset the variable while a manifest is published: the next run
+     refuses.
+
+**Frozen-binary addition (T-ADD).** The machine-contract test
+`a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`
+runs one built `portcove` binary against a signed repository that gains
+listings after the binary was built. It covers:
+
+- a compact publication, then a compact addition;
+- a manifest publication, where every object is fetched once;
+- a manifest addition, where only the objects the addition changed are
+  fetched.
+
+The repository comes from `portcove_core::qualification_listing`, which only
+`qualification-fixtures` builds contain. The test is compiled only with the
+CLI's own `qualification-fixtures` feature, so ordinary workspace test and
+clippy builds keep Core's production configuration. Hosted CI runs it in one
+dedicated step of the Linux `fast-rust-quality` job. Release builds compile
+the CLI (`cargo build --release -p portcove-cli`) and Desktop without the
+feature. Two hooks act only while `PORTCOVE_QUALIFICATION_DEFINITION_ROOT`
+names a root file:
+
+- that root replaces the compiled definition root;
+- a source whose metadata and targets are both a canonical literal loopback
+  HTTP origin replaces HTTPS. A mixed pair is refused, and a named root that
+  cannot be read is an error, not a fallback to the compiled root.
+
+TUF signatures, delegations, digests and floors still authenticate every byte.
 
 ## Capacity diagnostics and retained representations
 

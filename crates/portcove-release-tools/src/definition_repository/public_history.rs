@@ -71,11 +71,15 @@ impl PublicHistory {
         ))
     }
 
-    /// Drop served files that are not TUF repository content (visitor pages
-    /// and the listing-floor ledger), as the publisher's prior copy does.
+    /// Drop served files that are not TUF repository content (visitor pages,
+    /// the listing-floor ledger and the listing manifest's digest-named
+    /// objects), as the publisher's prior copy does.
     pub(super) fn without_served_extras(mut self) -> Self {
-        self.0
-            .retain(|name, _| !name.starts_with("browse/") && !name.starts_with("history-ledger/"));
+        self.0.retain(|name, _| {
+            !name.starts_with("browse/")
+                && !name.starts_with("history-ledger/")
+                && !name.starts_with("objects/")
+        });
         self
     }
 
@@ -144,6 +148,31 @@ mod tests {
         assert_ne!(
             PublicHistory::read(input.path()).unwrap().identities(),
             before
+        );
+    }
+
+    #[test]
+    fn served_extras_including_listing_objects_are_not_repository_content() {
+        let input = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
+        for name in [
+            "metadata/timestamp.json",
+            "browse/index.html",
+            "history-ledger/listing-floors.json",
+            "objects/sha256/a.jsonl.gz",
+        ] {
+            let file = input.path().join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, b"x").unwrap();
+        }
+        let kept = PublicHistory::read(input.path())
+            .unwrap()
+            .without_served_extras()
+            .identities();
+        assert_eq!(
+            kept.iter()
+                .map(|file| file.target.as_str())
+                .collect::<Vec<_>>(),
+            ["metadata/timestamp.json"]
         );
     }
 }

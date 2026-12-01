@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Alice: Madness Returns"
+    "original_game_title": "Alice: Madness Returns",
+    "artwork": {
+      "game_id": 1040,
+      "cover_id": 123445,
+      "image_id": "co2n91",
+      "image_sha256": "8c8c8ec078e92238851f851c8907a10dda0b8f9aa31d01aa1ece6cbcd417b088",
+      "game_slug": "alice-madness-returns",
+      "match_kind": "underlying-game"
+    }
   }
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "DiRT 2"
+    "original_game_title": "DiRT 2",
+    "artwork": {
+      "game_id": 561,
+      "cover_id": 116197,
+      "image_id": "co2hnp",
+      "image_sha256": "508b2e10996244abba80685b7b3777d14d35f71959dd8d20b4a65a9f17d0d84e",
+      "game_slug": "colin-mcrae-dirt-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

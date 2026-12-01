@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Pokémon Scarlet"
+    "original_game_title": "Pokémon Scarlet",
+    "artwork": {
+      "game_id": 191931,
+      "cover_id": 270126,
+      "image_id": "co5sfi",
+      "image_sha256": "1c56333839763bda92f97243f5041c3c4fcdbe7cb42dd4b7912d170a53a0e527",
+      "game_slug": "pokemon-scarlet",
+      "match_kind": "underlying-game"
+    }
   }
 }

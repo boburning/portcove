@@ -72,9 +72,43 @@
       "id": "the-legend-of-sword-and-fairy",
       "evidence_urls": [
         "https://github.com/sdlpal/sdlpal/blob/master/docs/README.md",
-        "https://github.com/sdlpal/sdlpal"
+        "https://github.com/sdlpal/sdlpal",
+        "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "legend-of-sword-and-fairy-dos-disk",
+          "title": "The Legend of Sword and Fairy (DOS disk edition)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+          ]
+        },
+        {
+          "id": "legend-of-sword-and-fairy-dos-cd",
+          "title": "The Legend of Sword and Fairy (DOS CD edition)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+          ]
+        },
+        {
+          "id": "legend-of-sword-and-fairy-win95-traditional",
+          "title": "The Legend of Sword and Fairy (Windows 95, Traditional Chinese)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+          ]
+        },
+        {
+          "id": "legend-of-sword-and-fairy-98-tenderness",
+          "title": "The Legend of Sword and Fairy: 98 Tenderness (Windows 95, Simplified Chinese)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/sdlpal/sdlpal/wiki/FAQ_CHS/46623bed6717be4fe426ce9cd85de67006219957"
+          ]
+        }
+      ]
     }
   },
   "integration": {

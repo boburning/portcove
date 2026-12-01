@@ -236,6 +236,107 @@ export function installSecondaryPanelProbe(options: SecondaryPanelProbeOptions) 
     const expectedDrivePath = drivePath(expected);
     return expectedDrivePath !== null && drivePath(value) === expectedDrivePath;
   };
+  const metadataPathMismatch = (value: unknown) => {
+    if (typeof value !== "string") return "metadata path missing";
+    const leaf = (value: string) => value.split(/[\\/]/u).at(-1) ?? "";
+    const observed = leaf(value);
+    const expected = [options.metadataPath, options.refusedMetadataPath].map(leaf);
+    // Report only known picker transformations. Never retain the returned path.
+    if (expected.includes(observed)) return "unexpected metadata directory";
+    if (expected.some((name) => name.toLowerCase() === observed.toLowerCase()))
+      return "unexpected metadata file name casing";
+    if (observed.toLowerCase() === "portcove-library.json")
+      return "metadata picker returned the default file name";
+    if (expected.some((name) => observed === name + ".json"))
+      return "metadata picker appended a second JSON extension";
+    if (expected.some((name) => observed === name.slice(0, -5)))
+      return "metadata picker removed the JSON extension";
+    if (expected.some((name) => observed === name + '"'))
+      return "metadata picker retained a closing quote";
+    return "unexpected metadata file name";
+  };
+  const panelIdentityMismatch = (command: string, args: Record<string, unknown>) => {
+    if (args.portId !== portId) return "port changed";
+    if (unplanned.has(command)) return "unplanned panel command";
+    if (args.profileId !== undefined && args.profileId !== setupId) return "setup changed";
+    if (args.onEvent !== undefined) return "unexpected progress channel";
+    for (const [name, value] of Object.entries(boundArguments[command] ?? {})) {
+      if (args[name] !== value) return `unexpected ${name}`;
+    }
+    if (command === "inspect_mod_recipe" && args.path !== options.recipePath)
+      return "unexpected recipe path";
+    if (command === "preview_portable_save_import" && args.path !== options.portableInputPath)
+      return "unexpected import path";
+    if (command === "export_portable_saves" && args.path !== options.portableOutputPath)
+      return "unexpected export path";
+    return undefined;
+  };
+  const panelReply = (command: string, observation: SecondaryPanelTrace) => {
+    if (command === "get_mod_setups") {
+      const mods = fixtures.mods;
+      return reply(
+        {
+          ...mods,
+          live: { ...mods.live, unmanaged: phase === "preservation" ? [fixtures.modName] : [] },
+        },
+        "ok",
+      );
+    }
+    if (phase === "provider-singleton" && command === "get_provider_project")
+      return reply({ ...fixtures.providerProject, project: readableProject }, "ok");
+    if (phase === "provider-singleton" && command === "get_mod_provider_catalog")
+      return reply({ ...providerCatalog, projects: [readableProject] }, "ok");
+    if (command === "discard_mod_recipe_review" || command === "discard_provider_install")
+      return reply(null, "ok");
+    if (refused.has(command)) {
+      observation.outcome = "refused";
+      return refusal();
+    }
+    return reply(readReplies[command], "ok");
+  };
+  const acknowledge = (
+    args: Record<string, unknown>,
+    observation: SecondaryPanelTrace,
+    deny: (reason: string) => Response,
+  ) => {
+    const notices = args.acknowledgements;
+    if (
+      !Array.isArray(notices) ||
+      notices.length !== 1 ||
+      !record(notices[0]) ||
+      notices[0].port_id !== portId ||
+      notices[0].plan_sha256 !== sha
+    )
+      return deny("unexpected acknowledgement identity");
+    acknowledgementAttempts++;
+    if (acknowledgementAttempts === 1) {
+      observation.outcome = "refused";
+      return refusal("Owned presentation acknowledgement refusal.");
+    }
+    acknowledged = true;
+    return reply(null, "ok");
+  };
+  const observeRequest = (command: string, init: RequestInit | undefined) => {
+    let args: Record<string, unknown>;
+    try {
+      if (typeof init?.body !== "string") throw new Error("Expected JSON IPC arguments");
+      const decoded: unknown = JSON.parse(init.body);
+      if (!record(decoded)) throw new Error("Expected an IPC argument object");
+      args = decoded;
+    } catch {
+      mismatches.push(`${command}: malformed arguments`);
+      trace.push({ command, port_id: null, generation: null, outcome: "refused" });
+      return undefined;
+    }
+    const observation: SecondaryPanelTrace = {
+      command,
+      port_id: typeof args.portId === "string" ? args.portId : null,
+      generation: typeof args.generation === "number" ? args.generation : null,
+      outcome: "supplied",
+    };
+    trace.push(observation);
+    return { args, observation };
+  };
   const replacement: typeof fetch = function (input, init) {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const command = targets.get(url);
@@ -246,53 +347,22 @@ export function installSecondaryPanelProbe(options: SecondaryPanelProbeOptions) 
       traceOverflowed = true;
       return Promise.resolve(refusal());
     }
-    let args: Record<string, unknown>;
-    try {
-      if (typeof init?.body !== "string") throw new Error("Expected JSON IPC arguments");
-      const decoded: unknown = JSON.parse(init.body);
-      if (!record(decoded)) throw new Error("Expected an IPC argument object");
-      args = decoded;
-    } catch {
-      mismatches.push(`${command}: malformed arguments`);
-      trace.push({ command, port_id: null, generation: null, outcome: "refused" });
-      return Promise.resolve(refusal());
-    }
-    const observation: SecondaryPanelTrace = {
-      command,
-      port_id: typeof args.portId === "string" ? args.portId : null,
-      generation: typeof args.generation === "number" ? args.generation : null,
-      outcome: "supplied",
-    };
-    trace.push(observation);
+    const observed = observeRequest(command, init);
+    if (!observed) return Promise.resolve(refusal());
+    const { args, observation } = observed;
     const deny = (reason: string) => {
       observation.outcome = "refused";
       mismatches.push(`${command}: ${reason}`);
-      return Promise.resolve(refusal());
+      return refusal();
     };
-    if (args.generation !== options.generation) return deny("generation changed");
+    if (args.generation !== options.generation) return Promise.resolve(deny("generation changed"));
     if (command === "export_library_metadata") {
       if (sameMetadataPath(args.path, options.metadataPath)) {
         observation.outcome = "forwarded";
         return original.call(window, input, init);
       }
       if (!sameMetadataPath(args.path, options.refusedMetadataPath)) {
-        if (typeof args.path !== "string") return deny("metadata path missing");
-        const leaf = (value: string) => value.split(/[\\/]/u).at(-1) ?? "";
-        const observed = leaf(args.path);
-        const expected = [options.metadataPath, options.refusedMetadataPath].map(leaf);
-        // Report only known picker transformations. Never retain the returned path.
-        if (expected.includes(observed)) return deny("unexpected metadata directory");
-        if (expected.some((name) => name.toLowerCase() === observed.toLowerCase()))
-          return deny("unexpected metadata file name casing");
-        if (observed.toLowerCase() === "portcove-library.json")
-          return deny("metadata picker returned the default file name");
-        if (expected.some((name) => observed === name + ".json"))
-          return deny("metadata picker appended a second JSON extension");
-        if (expected.some((name) => observed === name.slice(0, -5)))
-          return deny("metadata picker removed the JSON extension");
-        if (expected.some((name) => observed === name + '"'))
-          return deny("metadata picker retained a closing quote");
-        return deny("unexpected metadata file name");
+        return Promise.resolve(deny(metadataPathMismatch(args.path)));
       }
       observation.outcome = "refused";
       return Promise.resolve(refusal("Owned presentation metadata export refusal."));
@@ -305,62 +375,11 @@ export function installSecondaryPanelProbe(options: SecondaryPanelProbeOptions) 
         ),
       );
     }
-    if (command === "acknowledge_port_readiness") {
-      const notices = args.acknowledgements;
-      if (
-        !Array.isArray(notices) ||
-        notices.length !== 1 ||
-        !record(notices[0]) ||
-        notices[0].port_id !== portId ||
-        notices[0].plan_sha256 !== sha
-      )
-        return deny("unexpected acknowledgement identity");
-      acknowledgementAttempts++;
-      if (acknowledgementAttempts === 1) {
-        observation.outcome = "refused";
-        return Promise.resolve(refusal("Owned presentation acknowledgement refusal."));
-      }
-      acknowledged = true;
-      return Promise.resolve(reply(null, "ok"));
-    }
-    if (args.portId !== portId) return deny("port changed");
-    if (unplanned.has(command)) return deny("unplanned panel command");
-    if (args.profileId !== undefined && args.profileId !== setupId) return deny("setup changed");
-    if (args.onEvent !== undefined) return deny("unexpected progress channel");
-    for (const [name, value] of Object.entries(boundArguments[command] ?? {})) {
-      if (args[name] !== value) return deny(`unexpected ${name}`);
-    }
-    if (command === "inspect_mod_recipe" && args.path !== options.recipePath)
-      return deny("unexpected recipe path");
-    if (command === "preview_portable_save_import" && args.path !== options.portableInputPath)
-      return deny("unexpected import path");
-    if (command === "export_portable_saves" && args.path !== options.portableOutputPath)
-      return deny("unexpected export path");
-    if (command === "get_mod_setups") {
-      const mods = fixtures.mods;
-      return Promise.resolve(
-        reply(
-          {
-            ...mods,
-            live: { ...mods.live, unmanaged: phase === "preservation" ? [fixtures.modName] : [] },
-          },
-          "ok",
-        ),
-      );
-    }
-    if (phase === "provider-singleton" && command === "get_provider_project")
-      return Promise.resolve(
-        reply({ ...fixtures.providerProject, project: readableProject }, "ok"),
-      );
-    if (phase === "provider-singleton" && command === "get_mod_provider_catalog")
-      return Promise.resolve(reply({ ...providerCatalog, projects: [readableProject] }, "ok"));
-    if (command === "discard_mod_recipe_review" || command === "discard_provider_install")
-      return Promise.resolve(reply(null, "ok"));
-    if (refused.has(command)) {
-      observation.outcome = "refused";
-      return Promise.resolve(refusal());
-    }
-    return Promise.resolve(reply(readReplies[command], "ok"));
+    if (command === "acknowledge_port_readiness")
+      return Promise.resolve(acknowledge(args, observation, deny));
+    const mismatch = panelIdentityMismatch(command, args);
+    if (mismatch) return Promise.resolve(deny(mismatch));
+    return Promise.resolve(panelReply(command, observation));
   };
   window.fetch = replacement;
   runtime.__portcoveSecondaryPanelProbe = {

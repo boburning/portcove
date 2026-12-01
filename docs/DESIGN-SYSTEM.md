@@ -54,7 +54,7 @@ or dialog keeps that focus.
 ## Library and Discover covers and compact rows
 
 Library and Discover default independently to Covers; Compact rows uses the same entries and authoritative
-local actions. Their profile-local preferences are separate and retain read/write failure feedback. Library defaults to Title A–Z only when no saved sort exists and also offers Catalog order, Title Z–A and Recently played using recorded launch history; Discover defaults to Title A–Z when no sort is saved and offers Catalog order, Title A–Z, Title Z–A and In library first (#5058 F4; a tested-first shelf waits for a native look at the real catalog). With an observed device target, Catalog order is labeled Library & device to describe the existing deterministic library/device ranking; its explanation remains visible. No subjective recommendation or quality score is implied. Library counts port entries, including separate ports for one game, and labels those counts as ports. Discover counts explicitly identified games and ungrouped projects separately; port counts stay on each game's comparison (#5058 F3).
+local actions. Their profile-local preferences are separate and retain read/write failure feedback. Library defaults to Recently played, using recorded launch history with never-played games following by title, only when no saved sort exists, and also offers Catalog order, Title A–Z and Title Z–A; Discover defaults to Title A–Z when no sort is saved and offers Catalog order, Title A–Z, Title Z–A and In library first (#5058 F4; a tested-first shelf waits for a native look at the real catalog). With an observed device target, Catalog order is labeled Library & device to describe the existing deterministic library/device ranking; its explanation remains visible. No subjective recommendation or quality score is implied. Library counts port entries, including separate ports for one game, and labels those counts as ports. Discover counts explicitly identified games and ungrouped projects separately; port counts stay on each game's comparison (#5058 F3).
 While Library results are loading, its loading surface owns the pending explanation;
 result counts and unavailable-result copy wait for settlement. A settled unread
 result remains unavailable, and a known empty result remains distinct.
@@ -90,7 +90,7 @@ column minimum and place identity beside a contained portrait. Their status and
 primary actions span the card below. This keeps the first row actionable in a
 960×640, 1280×800 and 1366×768 windows while retaining larger artwork than compact Rows.
 Poster cover cards clamp title and project to two lines (the project to one line in desktop windows up to 760px high, expanding on hover and keyboard focus) without reserving empty lines, so chips follow each card's own identity and do not align across a row. In windows taller than 50rem and wider than 30rem each Library cover stretches to its row and pins its status/action footer to the card bottom: footers align across a row of single-port cards, and a multi-port group's footer sits above its alternatives disclosure, offset from single-port neighbors by that disclosure. Both expand on keyboard focus. Full identity wraps below
-40em. Footer actions stay beside the dominant status while the status keeps at least 4.5rem; a wider action group, such as a release-withdrawal badge with Play, wraps onto its own row instead of compressing the status. Neither overlaps the other. A ready card's Play pairs a triangle with a compact signature-red labeled button, so the primary action is recognizable on arrival; its accessible name adds the game and project ("Play: Title · Project"), as do View task and the setup/review actions. Readiness stays a compact text-and-icon cue, and updates remain secondary while the game is playable. Routine Stable is omitted from Library card chips; a non-Stable channel or a channel that differs from the selected one stays visible. Discover cards likewise omit the chip when Stable is the only offered channel and the selected channel is Stable or unset; Preview, Rolling and mixed channels stay, and the comparison dialog shows every offered channel. With an observed device target, Discover cards omit platform chips and show “Not available for Platform” only when a port lists platforms that exclude this device; without a device target the platforms stay listed. The single-port “Why this port?” view omits setup, file and update rows and the “No platform/update channel is listed” lines when they have no value; several ports keep every row aligned for comparison (#5058 F3, F5). Release-channel and platform chips and filter options are neutral: semantic green means ready to play and blue means selection or a link, so a kept update is a neutral status with its icon; original-system identity colors remain (#5058 V2). “Update saved for later” stays, because a kept version may reuse local bytes without a download. (Supersedes the quiet bordered repeated Play; see #5058 L4–L5.) Setup and review actions include a right arrow. A subtle divider separates the status/action footer from identity chips.
+40em. Footer actions stay beside the dominant status while the status keeps at least 4.5rem; a wider action group, such as a release-withdrawal badge with Play, wraps onto its own row instead of compressing the status. Neither overlaps the other. A ready card's Play pairs a triangle with a compact signature-red labeled button, so the primary action is recognizable on arrival; its accessible name adds the game and project ("Play: Title · Project"), as do View task and the setup/review actions. Readiness stays a compact text-and-icon cue, and updates remain secondary while the game is playable. Routine Stable is omitted from Library card chips; a non-Stable channel or a channel that differs from the selected one stays visible. Discover cards likewise omit the chip when Stable is the only offered channel and the selected channel is Stable or unset; Preview, Rolling and mixed channels stay, and the comparison dialog shows every offered channel. With an observed device target, Discover cards omit platform chips and show “Not available for Platform” only when a port lists platforms that exclude this device; without a device target the platforms stay listed. The single-port “Why this port?” view omits setup, file and update rows and the “No platform/update channel is listed” lines when they have no value; several ports keep every row aligned for comparison (#5058 F3, F5). With several ports, an At a glance table above the per-port cards states the cards' facts side by side (runs on, update channel, how to set it up, game files, who handles updates), one column per port; optional files stay marked optional, and a setup the card describes through launch notices points to those details. It ranks or recommends nothing, scrolls sideways when columns do not fit, and the cards below keep each port's reports, evidence and actions. Release-channel and platform chips and filter options are neutral: semantic green means ready to play and blue means selection or a link, so a kept update is a neutral status with its icon; original-system identity colors remain (#5058 V2). “Update saved for later” stays, because a kept version may reuse local bytes without a download. (Supersedes the quiet bordered repeated Play; see #5058 L4–L5.) Setup and review actions include a right arrow. A subtle divider separates the status/action footer from identity chips.
 The quick views read as underlined navigation above the search/filter toolbar.
 Artwork remains contained; neither a crop nor a provider mapping is inferred.
 
@@ -205,14 +205,29 @@ Home/End move focus; Enter/Space select. Narrow tab lists wrap so every
 section remains visible. The active section uses a labeled, underlined tab.
 Panels stay mounted to preserve drafts and reviews; inactive panels are hidden and
 inert, so they cannot receive keyboard, accessibility or controller traversal.
-Overview pairs the actual description with a narrower facts column; project status,
+Overview pairs the actual description with a narrower facts column, and its section links (Game files, Saves & backups and, for a managed installation, Versions & updates) each state that section's current observed state, with an absent or no-longer-matching update check reading as not checked and a check that found nothing reading “No update found at last check”; project status,
 compatibility qualifications and recorded checks have named disclosures. Game files owns setup, source/BIOS/tool and file observations. Saves owns
 coverage, unknowns, backup history, recovery and reviews. Backup protection and the most
-recent completed backup appear before the saved-data actions. The backup shows its recorded
+recent completed backup appear before the saved-data actions. After a complete, current history read, the newest backup is marked Most recent. The backup shows its recorded
 date, elapsed age, and file count. Installation-level paths
 and rule evidence expand through Backup check details. The workspace also supports game settings and, for
 games with reviewed mod support, setups and mods (each setup keeps its own saves and
-settings), including reviewed GameBanana installs for games with a binding. Versions & updates owns
+settings), including reviewed GameBanana installs for games with a binding. The Mods
+workspace leads with its section title, then one segmented Browse/Installed control
+beside the setup picker. Browse cover cards run artwork to the card edge; installed
+and staged-addition states share the status line above the metric and action. The
+installed list shows load-order positions when order applies, a switch per mod, and
+its version and size beside (never inside) the switch's label. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
+to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,
+setup history, retained versions and setup copies) is grouped under Setup tools below
+the list. Staged mod changes dock to the bottom of the workspace in both views as its
+last element, so reading and focus order match; Review stays neutral and the final
+Apply keeps primary emphasis. The dock also offers Show in Installed mods while
+browsing and Discard, which drops every staged change only after an inline
+confirmation that nothing has been applied. Across all game sections, staged
+unapplied changes (game settings and mods) stay visible in one summary that sticks to
+the top of the game workspace before the tabs; on Mods with only mod changes, the Mods
+dock is the single entrance. Versions & updates owns
 checks, candidate decisions, staged activation, rollback, future preferences and
 private notice choices. Manage owns installation/location/artwork/Steam/CLI,
 verification/removal and the existing reviewed managed-route transition. Unsupported routes state their actual limits and keep upstream links.
@@ -377,8 +392,14 @@ rail controls while remaining hoverable. The same destination controls retain
 accessible names and selection cues;
 the rail's Open navigation control retains the full-label modal sheet and focus
 restoration. Compact collection controls use the rail’s existing organization editor. At narrow query widths the
-Continue strip omits its decorative foreground thumbnail so identity and actions
-can use the full text width; its background, image credits and real controls remain.
+Continue strip omits its decorative foreground thumbnail and the last-played line so
+identity and actions can use the full text width; its background, image credits and
+real controls remain. Continue, and the game details hero beside its installation fact, state when the game was last played from recorded
+launch history. In windows at least 900px tall with a wide Library and suitable
+landscape artwork, Continue becomes the Library's art-led centerpiece: a larger
+title with project, last-played and actions stacked on the masked side. Shorter
+windows, including the 1280×800 reference, keep the compact strip so covers stay in
+the first view.
 Commands stays
 in the workspace top bar with one trigger. The 672–760px compact desktop shell
 uses the same 60px rail. Keep task controls
@@ -727,7 +748,13 @@ width is below 60rem, including enlarged root text, without changing
 the artwork frame. Search matches the game, project, variant and stable port ID;
 name sorting uses the game title. Matching game titles never combine cards.
 
-Library uses Title A–Z only when no sort preference exists; explicit legacy Catalog
+When observed update results show available updates the player has not paused or
+skipped, and the Updates view is not selected, one quiet line below Continue states
+how many ports have one and opens the Updates view; unchecked or unavailable counts
+show nothing. In Rows, each entry adds its installed version and when it was last
+played under the project.
+
+Library uses Recently played only when no sort preference exists; explicit legacy Catalog
 order and saved sorts remain available. Unreadable stored preferences retain Catalog
 order for explicit recovery and are not replaced without an explicit save. Discover
 retains Suggested order. Everyday
@@ -828,7 +855,7 @@ Checkbox selections use OR within a facet and AND across facets. Route-dependent
 predicates must match the same observed route. Escape closes the active popover
 before the filter panel.
 
-The Library panel places heading and help in a compact row and keeps the closed
+Checking game files is its own full-width step under the quick filters: its legend, then its setup option, platform and channel choices side by side, then its explanation, action and results. The Library panel places heading and help in a compact row and keeps the closed
 disclosure beside the footer where space allows. Library search and sort use
 13px text and 6px control corners with contrast-qualified borders and a distinct
 3px focus indicator.
@@ -1013,7 +1040,7 @@ Advanced, and About categories. Wide layouts use a 13rem category column beside
 a reading column bounded at 47.5rem. Below 56.3125rem, navigation becomes one
 horizontally scrollable category strip above the panel. In narrow Settings panels,
 scrolling a category into view leaves enough room for its full focus outline.
-Settings rows use open surfaces and dividing rules rather than a surrounding card for every group. Category changes hide rather
+Settings rows use open surfaces and dividing rules rather than a surrounding card for every group. Where a section's current state is several facts (the Library at startup folder, selection and what it applies to), they appear first as one shared label/value fact list (`FactList`) before the actions that change them; Files and capacity leads with the available space at a larger size. Category changes hide rather
 than unmount panels, preserving unsaved drafts and pending operations; they do
 not persist settings or cancel work. Focus the selected heading and reveal its
 outline below any sticky category strip, using the existing workspace scroll owner
@@ -1169,6 +1196,19 @@ external runtimes and every other outcome keep the factual "Action · Title:
 finished." notice. A successful launch shows no visible notice; its announcement
 remains. A registered external installation with a managed route offers the
 separate managed-copy review in Game files, including on the listing detail.
+When Core's `download_hold` withholds a listing's whole download offer on this
+device, the listing detail header reads "Portcove can't download this game" (or
+"… on this device" for a platform hold) instead of the recorded availability.
+Its primary action is **Use an existing installation** when Core allows that
+route, focusing the same control in Game files; otherwise it opens Game files and
+names the listing's setup guide or the project's website, whichever exists. A
+registered installation keeps its own header; its download check says the
+current installation stays as it is. The header explanation and **Download from
+upstream** use the same reason-coded copy, and the authored explanation and
+tracking issue stay in a closed **Technical details** disclosure. A version or
+package hold keeps **Set up game** and the download offer, and states only which
+part the hold covers, because Core does not know whether another version or
+package is available (#9503).
 Creating a Portcove-managed copy retains the exact installed version
 in workspace feedback. If Portcove cannot refresh the library, the player can
 retry the refresh from that feedback. Open game appears when the current

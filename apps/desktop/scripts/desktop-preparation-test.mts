@@ -1154,14 +1154,16 @@ export function libraryFooterKeyboardPoint(originSelector: string) {
   );
   if (!footer) throw new Error("The owned Library card has no enabled primary action");
   const rectangle = footer.getBoundingClientRect();
+  const viewport = { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
   const workspace = document.querySelector('main[data-focus-region="workspace"]');
-  const clip = workspace?.getBoundingClientRect();
+  const clip = workspace?.getBoundingClientRect() ?? viewport;
   const style = getComputedStyle(footer);
-  const outlineWidth = Number.parseFloat(style.outlineWidth || "0");
-  const ring =
-    style.outlineStyle === "none" || !Number.isFinite(outlineWidth) || outlineWidth <= 0
-      ? 0
-      : outlineWidth + Math.max(0, Number.parseFloat(style.outlineOffset || "0"));
+  const focusRingWidth = () => {
+    const width = Number.parseFloat(style.outlineWidth || "0");
+    if (style.outlineStyle === "none" || !Number.isFinite(width) || width <= 0) return 0;
+    return width + Math.max(0, Number.parseFloat(style.outlineOffset || "0"));
+  };
+  const ring = focusRingWidth();
   return {
     originFocused: document.activeElement === origin,
     withinCard: card.contains(document.activeElement),
@@ -1187,10 +1189,10 @@ export function libraryFooterKeyboardPoint(originSelector: string) {
     },
     ring,
     fullyVisible:
-      rectangle.top - ring >= Math.max(0, clip?.top ?? 0) - 1 &&
-      rectangle.bottom + ring <= Math.min(innerHeight, clip?.bottom ?? innerHeight) + 1 &&
-      rectangle.left - ring >= Math.max(0, clip?.left ?? 0) - 1 &&
-      rectangle.right + ring <= Math.min(innerWidth, clip?.right ?? innerWidth) + 1,
+      rectangle.top - ring >= Math.max(viewport.top, clip.top) - 1 &&
+      rectangle.bottom + ring <= Math.min(viewport.bottom, clip.bottom) + 1 &&
+      rectangle.left - ring >= Math.max(viewport.left, clip.left) - 1 &&
+      rectangle.right + ring <= Math.min(viewport.right, clip.right) + 1,
   };
 }
 
@@ -4209,6 +4211,10 @@ export async function preparationScenarios({
       };
       throw error;
     } finally {
+      await finishCancellationObservation();
+    }
+
+    async function finishCancellationObservation() {
       if (originalFailure !== undefined && startRequested) {
         const cleanup: NonNullable<typeof observations.failure_cleanup> = {
           attempted_start: true,

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Super Mario Land 2"
+    "original_game_title": "Super Mario Land 2",
+    "artwork": {
+      "game_id": 1071,
+      "cover_id": 348532,
+      "image_id": "co7gxg",
+      "image_sha256": "60023457d07d1a30801bd9006ba1a30bca1ba3f603941be8442c3309ba94c9d2",
+      "game_slug": "super-mario-land-2-6-golden-coins",
+      "match_kind": "underlying-game"
+    }
   }
 }

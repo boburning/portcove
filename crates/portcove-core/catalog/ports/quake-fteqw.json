@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "quake-fteqw",
+    "project_url": "https://github.com/fte-team/fteqw",
+    "name": "Quake / FTEQW",
+    "summary": "This is the official GitHub mirror for the FTEQW project.",
+    "issue_number": 5676,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "quake",
+      "evidence_urls": [
+        "https://github.com/boburning/portcove/issues/5676",
+        "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L13-L16",
+        "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L90-L100"
+      ],
+      "source_editions": [
+        {
+          "id": "quake-pc",
+          "title": "Quake (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L13-L16",
+            "https://github.com/fte-team/fteqw/blob/c781d13255ce72fcd24e47567244f970e1ba7c50/README.txt#L90-L100"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Quake"
+  }
+}

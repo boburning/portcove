@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Fighters Megamix"
+    "original_game_title": "Fighters Megamix",
+    "artwork": {
+      "game_id": 1550,
+      "cover_id": 211650,
+      "image_id": "co4jb6",
+      "image_sha256": "6d91345401b1aef7819eb7773282b33e388bd3bb800dab09d8d1afd154c8f159",
+      "game_slug": "fighters-megamix",
+      "match_kind": "underlying-game"
+    }
   }
 }

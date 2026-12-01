@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "burnout-3-takedown-reburn3",
+    "origin": {
+      "project_url": "https://github.com/reburndev/reburn3",
+      "repository": {
+        "host": "github.com",
+        "id": "626884701"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "burnout-3-takedown-reburn3",
+    "project_url": "https://github.com/reburndev/reburn3",
+    "name": "Burnout 3: Takedown / Reburn 3 (reburndev)",
+    "summary": "An open source reimplementation of Burnout 3: Takedown",
+    "issue_number": 7014,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "burnout-3-takedown",
+      "evidence_urls": ["https://github.com/reburndev/reburn3"],
+      "source_editions": []
+    },
+    "original_game_title": "Burnout 3: Takedown"
+  }
+}

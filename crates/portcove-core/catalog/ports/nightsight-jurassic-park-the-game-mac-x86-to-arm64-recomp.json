@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nightsight-jurassic-park-the-game-mac-x86-to-arm64-recomp",
+    "project_url": "https://github.com/NightSightProductions/JPTG-Recomp",
+    "name": "Jurassic Park: The Game (2011 Mac Steam) / NightSight JPTG",
+    "summary": "Native Apple Silicon port of Jurassic Park: The Game by static recompilation - bring your own copy",
+    "issue_number": 5886,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "jurassic-park-the-game-2011-original-mac-steam-edition",
+      "evidence_urls": [
+        "https://github.com/NightSightProductions/JPTG-Recomp",
+        "https://github.com/NightSightProductions/JPTG-Recomp/blob/7d913c41b537c4715cf869708249a979192f11c5/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "jurassic-park-the-game-2011-mac-steam",
+          "title": "Jurassic Park: The Game (2011 Mac Steam release)",
+          "system": "macos",
+          "evidence_urls": [
+            "https://github.com/NightSightProductions/JPTG-Recomp/blob/7d913c41b537c4715cf869708249a979192f11c5/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Jurassic Park: The Game (2011 original Mac Steam edition)"
+  }
+}

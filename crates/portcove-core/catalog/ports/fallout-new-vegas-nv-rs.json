@@ -13,6 +13,21 @@
       "evidence_urls": ["https://github.com/slaterain/nv-rs"],
       "source_editions": []
     },
-    "original_game_title": "Fallout: New Vegas"
+    "original_game_title": "Fallout: New Vegas",
+    "artwork": {
+      "game_id": 16,
+      "cover_id": 85752,
+      "image_id": "co1u60",
+      "image_sha256": "3a31c3e504e98aa74b0854b8bc4b295971a3dd3ee7f3b151c531e855c166fdb3",
+      "game_slug": "fallout-new-vegas",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["fallout-new-vegas"],
+    "evidence_urls": [
+      "https://github.com/slaterain/nv-rs/blob/7d22c34e6d888f46c74bf9796f5fe1bf83f0184d/README.md#L43",
+      "https://github.com/slaterain/nv-rs/blob/7d22c34e6d888f46c74bf9796f5fe1bf83f0184d/README.md#L63"
+    ]
   }
 }

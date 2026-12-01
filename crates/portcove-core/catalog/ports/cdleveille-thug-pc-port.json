@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "cdleveille-thug-pc-port",
+    "project_url": "https://github.com/cdleveille/thug-pc-port",
+    "name": "Tony Hawk's Underground (original Xbox) / thug-pc-port (cdleveille)",
+    "summary": "A native Windows and Linux port of Tony Hawk's Underground (2003), built by statically recompiling the original Xbox executable into C with the xboxrecomp toolkit.",
+    "issue_number": 8993,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "tony-hawks-underground",
+      "evidence_urls": [
+        "https://github.com/cdleveille/thug-pc-port",
+        "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-underground-xbox-usa",
+          "title": "Tony Hawk’s Underground (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/cdleveille/thug-pc-port/blob/f7a7d5a4563547e01ee9acdda9416494cd62aa23/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tony Hawk's Underground",
+    "artwork": {
+      "game_id": 2698,
+      "cover_id": 114131,
+      "image_id": "co2g2b",
+      "image_sha256": "739f4d4347d931e478de4ba422fcabd446bf04ebba90516f0bde700993a72ee6",
+      "game_slug": "tony-hawk-s-underground",
+      "match_kind": "underlying-game"
+    }
+  }
+}

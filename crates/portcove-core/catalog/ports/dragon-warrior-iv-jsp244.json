@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Dragon Warrior IV"
+    "original_game_title": "Dragon Warrior IV",
+    "artwork": {
+      "game_id": 16584,
+      "cover_id": 365159,
+      "image_id": "co7trb",
+      "image_sha256": "55f00261f16f6c5329fc8fa2eba8bf0e25947f2e10f2ee0188fd2849366710da",
+      "game_slug": "dragon-warrior-iv",
+      "match_kind": "underlying-game"
+    }
   }
 }

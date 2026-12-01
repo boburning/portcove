@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jstackzz-mk-3d-rollback-deception",
+    "project_url": "https://github.com/Jstackzz/MK-3D-rollback",
+    "name": "Mortal Kombat: Deception (original Xbox) / MK3D Rollback",
+    "summary": "3d mk games with roll back",
+    "issue_number": 8909,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mortal-kombat-deception",
+      "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
+      "source_editions": [
+        {
+          "id": "mortal-kombat-deception-xbox-4d570019",
+          "title": "Mortal Kombat: Deception (Xbox, USA, 4D570019)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mortal Kombat: Deception",
+    "artwork": {
+      "game_id": 1613,
+      "cover_id": 94066,
+      "image_id": "co20ky",
+      "image_sha256": "5fa2df9289a56d92ba938b57fdae7515aee041c954260fa4e093fb215d646876",
+      "game_slug": "mortal-kombat-deception",
+      "match_kind": "underlying-game"
+    }
+  }
+}

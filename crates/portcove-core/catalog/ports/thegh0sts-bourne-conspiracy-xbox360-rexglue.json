@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Robert Ludlum's The Bourne Conspiracy"
+    "original_game_title": "Robert Ludlum's The Bourne Conspiracy",
+    "artwork": {
+      "game_id": 1256,
+      "cover_id": 229932,
+      "image_id": "co4xf0",
+      "image_sha256": "53c089e76bd7fb467c8f402225a32b5ba5143d2568697efa2b46c6f046bb416d",
+      "game_slug": "robert-ludlums-the-bourne-conspiracy",
+      "match_kind": "underlying-game"
+    }
   }
 }

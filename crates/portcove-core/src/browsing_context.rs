@@ -568,6 +568,7 @@ mod tests {
 
     fn status(id: &str) -> PortStatus {
         PortStatus {
+            pending_reclamation: None,
             exact_release: None,
             exact_release_hold: None,
             carried_files: None,
@@ -584,6 +585,7 @@ mod tests {
             successful_launches: 0,
             readiness: None,
             last_update_check: None,
+            external_upstream_release: None,
             definition_operations: Vec::new(),
             port_actions: Vec::new(),
         }

@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  accountProviderQuota,
   observeProviderSource,
+  providerReserveBlocked,
   validateProviderProgress,
 } from "./provider-release-observation.mts";
 import type {
@@ -11,6 +13,24 @@ import type {
   ProviderCapacity,
 } from "./provider-release-observation.mts";
 import { observationHash } from "./upstream-observer.mts";
+
+void test("provider reserve without a reset clock permits a bounded reprobe", () => {
+  const now = Date.parse("2026-11-28T12:00:00Z");
+  const empty: ProviderCapacity = { remaining: null, limit: null, reset_at: null, retry_at: null };
+  for (const retry of [undefined, "86400"]) {
+    const quota = { ...empty };
+    const headers = new Headers({ "RateLimit-Remaining": "0", "RateLimit-Limit": "100" });
+    if (retry) headers.set("Retry-After", retry);
+    accountProviderQuota(quota, headers, now);
+    const next = now + (retry ? 24 : 1) * 3_600_000;
+    assert.equal(providerReserveBlocked(quota, next - 1), true);
+    assert.equal(providerReserveBlocked(quota, next), false);
+    assert.equal(quota.remaining, null);
+  }
+  const retained = { ...empty, remaining: 0, limit: 100, retry_at: new Date(now).toISOString() };
+  assert.equal(providerReserveBlocked(retained, now), false);
+});
+
 function fixture(pages = 9) {
   const source: ProviderSource = {
     key: "b".repeat(64),

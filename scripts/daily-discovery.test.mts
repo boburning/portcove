@@ -1442,6 +1442,59 @@ void test("denied malformed stale or unknown quota refresh cannot retry or autho
       assert(f.budget.usage.bytes > 18743487);
     });
 });
+void test("in-flight quota refresh preserves ordinary admission", async (t) => {
+  for (const resource of ["core", "search"] as const) {
+    await t.test(resource, async () => {
+      const now = Date.parse("2026-10-30T13:40:00Z");
+      const expired = new Date(now - 1).toISOString();
+      const fresh = new Date(now + 3600000).toISOString();
+      const budget = new DiscoveryBudget(
+        "cold",
+        () => {},
+        () => now,
+      );
+      const probeEntered = Promise.withResolvers<void>();
+      const releaseProbe = Promise.withResolvers<void>();
+      const requests: string[] = [];
+      const fetch: typeof globalThis.fetch = async (input) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        requests.push(pathname);
+        if (pathname !== "/rate_limit") return Response.json({ id: 700 });
+        probeEntered.resolve();
+        await releaseProbe.promise;
+        const quota = { limit: 5000, remaining: 4000, reset: Date.parse(fresh) / 1000 };
+        return Response.json({ resources: { core: quota, graphql: quota, search: quota } });
+      };
+      const client = await createGitHubClient(
+        discoveryGitHubScope(budget, "fixture-token", { fetch }),
+      );
+      budget.observeProvider({ resource: "core", remaining: 4000, resetAt: fresh });
+      budget.observeProvider({ resource, remaining: 1, resetAt: expired });
+      const read =
+        resource === "core"
+          ? () => client.request("GET /repos/{owner}/{repo}", { owner: "o", repo: "r" })
+          : () => client.request("GET /search/repositories", { q: "fixture" });
+      const refresh = budget.admitProvider(resource, 1, true);
+      try {
+        await Promise.race([probeEntered.promise, refresh]);
+        await assert.rejects(read(), {
+          code: resource === "core" ? "budget_exhausted" : "quota_unknown",
+        });
+        assert.deepEqual(requests, ["/rate_limit"]);
+      } finally {
+        releaseProbe.resolve();
+        await refresh;
+      }
+      assert.equal((await read()).status, 200);
+      assert.deepEqual(requests, [
+        "/rate_limit",
+        resource === "core" ? "/repos/o/r" : "/search/repositories",
+      ]);
+      assert.equal(budget.usage.requests, 2);
+    });
+  }
+});
+
 void test("quota refresh cannot spend reserved bytes expired runtime or active provider backoff", async (t) => {
   for (const mode of ["bytes", "time", "backoff"]) {
     const f = await quotaRefreshFixture(t);

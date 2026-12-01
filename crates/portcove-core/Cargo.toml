@@ -17,7 +17,8 @@ ignored-paths = [
 ]
 
 [features]
-qualification-fixtures = []
+# The signed repository fixture needs key generation and TUF timestamps.
+qualification-fixtures = ["dep:aws-lc-rs", "dep:jiff"]
 # Exposes the hidden archive extraction entry used only by the out-of-workspace
 # cargo-fuzz crate in `fuzz/`. Production builds never enable it.
 archive-fuzzing = []
@@ -30,7 +31,13 @@ required-features = ["qualification-fixtures"]
 name = "forbidden-memories-launcher-probe"
 required-features = ["qualification-fixtures"]
 
+[[example]]
+name = "windows-recovery-secure-store"
+required-features = ["qualification-fixtures"]
+
 [dependencies]
+aws-lc-rs = { version = "1.19.0", optional = true }
+jiff = { version = "0.2.46", optional = true }
 portcove-listing-carrier = { path = "../portcove-listing-carrier" }
 async-trait.workspace = true
 directories.workspace = true

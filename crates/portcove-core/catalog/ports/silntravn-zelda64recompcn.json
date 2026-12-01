@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-majoras-mask",
+    "origin": {
+      "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
+      "repository": {
+        "host": "github.com",
+        "id": "1348265919"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "silntravn-zelda64recompcn",
+    "project_url": "https://github.com/SilntRavn/Zelda64RecompCN",
+    "name": "The Legend of Zelda: Majora's Mask (N64) / Zelda64RecompCN (SilntRavn)",
+    "summary": "Chinese-localized launcher for Zelda64Recomp, the native port of The Legend of Zelda: Majora’s Mask. You supply your own copy of the game.",
+    "issue_number": 9007,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-majoras-mask",
+      "evidence_urls": ["https://github.com/SilntRavn/Zelda64RecompCN"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Majora's Mask"
+  }
+}

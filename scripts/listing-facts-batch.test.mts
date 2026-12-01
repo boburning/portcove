@@ -51,6 +51,8 @@ import {
   type NameClassifier,
 } from "./listing-package-facts.mts";
 import {
+  acceptedWorkerCheckpoint,
+  completedWorkerRuns,
   authoredSourceProblem,
   batchAllowlist,
   batchBranchPrefix,
@@ -68,6 +70,7 @@ import {
   changedEntries,
   changedPaths,
   checkerChanges,
+  deliveryRuleChanges,
   checkerPaths,
   checkerSeparationProblem,
   factsEntryCount,
@@ -79,6 +82,7 @@ import {
   batchWaitDays,
   modeViolations,
   outputsProblems,
+  restoreProposedInspections,
   collectConditions,
   expectedBatchAuthor,
   isExpectedBatchAuthor,
@@ -134,6 +138,10 @@ import {
   stopConditionNames,
   stopIssueBody,
   tableDelta,
+  inspectionsArtifactName,
+  retainedInspectionRun,
+  stableInspectionRuns,
+  retainedInspectionCandidates,
   type ProviderRelease,
   type RunRecord,
   type WorkerSummary,
@@ -490,6 +498,20 @@ void test("the facts table and the code that checks it must be separate changes 
       checker,
     ),
     ["crates/portcove-core/src/package_shape/machine.rs"],
+  );
+  const runtime = "apps/desktop/src/catalog-values.generated.ts";
+  const declaration = "apps/desktop/src/transport-types.generated.d.ts";
+  assert.deepEqual(
+    deliveryRuleChanges(
+      [
+        runtime,
+        declaration,
+        ".github/workflows/ci.yml",
+        "scripts/catalog-generated-registration.mts",
+      ],
+      [...checker, declaration],
+    ),
+    [runtime, "scripts/catalog-generated-registration.mts"],
   );
   const facts = batchAllowlist[0];
   const enrollment = batchAllowlist[1];
@@ -1356,10 +1378,14 @@ void test("a batch's provenance must name this repository's scheduled batch run 
     provenanceProblems(provenance, { ...run, event: "workflow_dispatch" }, context),
     [],
   );
+  // Main's CI completing after a push to main also starts a batch run.
+  assert.deepEqual(provenanceProblems(provenance, { ...run, event: "workflow_run" }, context), []);
   for (const [label, changed] of [
     ["path", { ...run, path: ".github/workflows/ci.yml" }],
     ["branch", { ...run, head_branch: "feature" }],
     ["event", { ...run, event: "pull_request" }],
+    ["event", { ...run, event: "push" }],
+    ["event", { ...run, event: "pull_request_target" }],
     ["sha", { ...run, head_sha: "b".repeat(40) }],
     ["repository", { ...run, repository: "someone/fork" }],
     ["id", { ...run, id: 1 }],
@@ -1475,6 +1501,83 @@ void test("a batch's provenance is bound to the facts table its run produced (F5
     outputsProblems(provenance, Buffer.from('{"format":2}'), facts).join(),
     /malformed/u,
   );
+});
+
+void test("an evicted inspection cache recovers only the exact sealed App proposal", async () => {
+  const repository = "boburning/portcove";
+  const appSlug = "portcove-facts-batch";
+  const runId = provenance.workflow_run_id;
+  const head = "a".repeat(40);
+  const bytes = Buffer.from(JSON.stringify({ ...emptyFactsTable(), provenance }));
+  const path = "crates/portcove-core/catalog/listing-package-facts.generated.json";
+  const repo = { full_name: repository };
+  const pull = {
+    head: { ref: batchBranchPrefix + runId, repo, sha: head },
+    base: { ref: "main", repo },
+    user: { type: "Bot", login: appSlug + "[bot]" },
+  };
+  const run = {
+    id: Number(runId),
+    path: batchWorkflowPath,
+    head_branch: "main",
+    head_sha: provenance.source_commit,
+    repository: repo,
+    event: "schedule",
+    status: "completed",
+    conclusion: "failure",
+  };
+  const recover = ({
+    candidate = pull,
+    producer = run,
+    table = bytes,
+    sealedBytes = bytes,
+    outputBytes = bytes,
+    dryRun = false,
+  } = {}) => {
+    const sha = createHash("sha1")
+      .update(`blob ${sealedBytes.length}\0`)
+      .update(sealedBytes)
+      .digest("hex");
+    return restoreProposedInspections({
+      runId,
+      repository,
+      appSlug,
+      read: async (route) => {
+        if (route.startsWith("/pulls?")) return [candidate];
+        if (route === `/actions/runs/${runId}`) return producer;
+        if (route === `/contents/${path}?ref=${head}`)
+          return { path, type: "file", sha, size: sealedBytes.length };
+        throw Error("Unexpected recovery request");
+      },
+      readBlob: async (id, length) => {
+        assert.equal(id, sha);
+        assert.equal(length, sealedBytes.length);
+        return table;
+      },
+      readOutputs: async (requested) => {
+        assert.equal(requested, runId);
+        return Buffer.from(
+          JSON.stringify(
+            batchOutputs({ runId, dryRun, factsTable: outputBytes, patch: Buffer.from("patch") }),
+          ),
+        );
+      },
+    });
+  };
+  assert.deepEqual(await recover(), { bytes, head });
+  assert.equal(
+    await recover({ candidate: { ...pull, user: { ...pull.user, login: "other[bot]" } } }),
+    undefined,
+  );
+  assert.equal(
+    await recover({ producer: { ...run, path: ".github/workflows/other.yml" } }),
+    undefined,
+  );
+  assert.equal(await recover({ table: Buffer.from("removed") }), undefined);
+  const malformed = Buffer.from("{");
+  assert.equal(await recover({ table: malformed, sealedBytes: malformed }), undefined);
+  assert.equal(await recover({ outputBytes: Buffer.from("another table") }), undefined);
+  assert.equal(await recover({ dryRun: true }), undefined);
 });
 
 void test("the retained inputs must carry the recorded digest and match the files beside them", () => {
@@ -2563,10 +2666,19 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   assert.equal(dispatch.inputs.dry_run!.default, true);
   assert.equal(dispatch.inputs.dry_run!.type, "boolean");
   assert.deepEqual(workflow.permissions, { contents: "read" });
-  assert.deepEqual(workflow.concurrency, {
-    group: "listing-facts-batch",
-    "cancel-in-progress": false,
-  });
+  // One shared group for every run gate can admit; a CI completion gate will
+  // refuse gets a throwaway group so it cannot replace a pending batch run.
+  assert.equal(workflow.concurrency["cancel-in-progress"], false);
+  const group = workflow.concurrency.group;
+  assert.match(group, /\|\| 'listing-facts-batch' \}\}$/u);
+  for (const clause of [
+    "github.event_name == 'workflow_run'",
+    "github.event.workflow_run.event != 'push'",
+    "github.event.workflow_run.head_branch != 'main'",
+    "github.event.workflow_run.head_repository.full_name != github.repository",
+    "format('listing-facts-batch-ignored-{0}', github.run_id)",
+  ])
+    assert.ok(group.includes(clause), clause);
   const enabled = "vars.PORTCOVE_FACTS_BATCH_ENABLED == 'true'";
   const dryRun = "github.event_name == 'workflow_dispatch' && inputs.dry_run";
   // Every job is gated: by the variable, or (read-only jobs) by a dry-run dispatch.
@@ -2620,10 +2732,12 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   assert.match(workflow.jobs.combine!.if!, /needs\.inspect\.result == 'success'/u);
   assert.doesNotMatch(text, /maxIdentities|maxBytes|cadence-hours|reproductionBudget/u);
   // A dry run never saves the worker state.
-  const save = workflow.jobs.decide!.steps.find((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+  const checkpoints = workflow.jobs.decide!.steps.filter((step) =>
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
-  assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
+  assert.equal(checkpoints.length, 2);
+  for (const save of checkpoints)
+    assert.match(String((save as { if?: string }).if), /env\.DRY_RUN != 'true'/u);
   // The merge reads commit statuses for the guarded route (U2) and checks
   // the batch composed onto the current main (D3).
   assert.equal(workflow.jobs.merge!.permissions!.statuses, "read");
@@ -2646,13 +2760,23 @@ void test("the workflow does nothing until the owner enables it and writes nothi
   const deliverSteps = workflow.jobs.deliver!.steps;
   const opened = deliverSteps.findIndex((step) => /open-pull-request/u.test(step.run ?? ""));
   const saved = deliverSteps.findIndex((step) =>
-    String(step.uses).startsWith("actions/cache/save"),
+    JSON.stringify(step).includes("listing-facts-worker-checkpoint-"),
   );
   assert.ok(
     opened >= 0 && saved > opened,
     "deliver saves the state after opening the pull request",
   );
-  assert.match(String((save as { if?: string }).if), /steps\.ready\.outputs\.ready != 'true'/u);
+  assert.ok(
+    checkpoints.some((step) =>
+      /steps\.ready\.outputs\.ready != 'true'/u.test(String((step as { if?: string }).if)),
+    ),
+  );
+  const prepareSteps = workflow.jobs.prepare!.steps;
+  const restored = prepareSteps.findIndex((step) => /worker-state-check/u.test(step.run ?? ""));
+  const build = prepareSteps.findIndex((step) => /cargo build/u.test(step.run ?? ""));
+  assert.ok(restored >= 0 && build > restored);
+  for (const job of ["prepare", "decide", "deliver"])
+    assert.match(workflow.jobs[job]!.if!, /github\.run_attempt == 1/u, job);
   // The delivered patch is the one this run recorded, and the outputs
   // record is retained for the pull-request check (F5).
   assert.match(text, /outputs-check --revision "\$commit" \\\n\s*--record/u);
@@ -2690,8 +2814,28 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
     steps: Step[];
   };
   const workflow = parse(text) as { on: Record<string, unknown>; jobs: Record<string, Job> };
-  // Triggers unchanged: the schedule and a manual dispatch only.
-  assert.deepEqual(Object.keys(workflow.on).sort(), ["schedule", "workflow_dispatch"]);
+  // Triggers: the schedule, main's CI completing, and a manual dispatch only.
+  assert.deepEqual(Object.keys(workflow.on).sort(), [
+    "schedule",
+    "workflow_dispatch",
+    "workflow_run",
+  ]);
+  assert.deepEqual(workflow.on.workflow_run, {
+    workflows: ["CI"],
+    types: ["completed"],
+    branches: ["main"],
+  });
+  // The branch filter also matches a fork's pull request from its `main`, so
+  // the gate admits a CI completion only for a push to this repository's main.
+  const gateIf = workflow.jobs.gate!.if ?? "";
+  for (const clause of [
+    "github.event_name != 'workflow_run'",
+    "github.event.workflow_run.event == 'push'",
+    "github.event.workflow_run.head_branch == 'main'",
+    "github.event.workflow_run.head_repository.full_name == github.repository",
+    "github.ref == 'refs/heads/main'",
+  ])
+    assert.ok(gateIf.includes(clause), clause);
   const mint = "actions/create-github-app-token@";
   const pinned = /^actions\/create-github-app-token@[0-9a-f]{40}$/u;
   const appJobs = ["deliver", "merge"];
@@ -2813,9 +2957,38 @@ void test("only deliver and merge mint the App token, in the facts-batch environ
   );
   // The App token opens the pull request; the state is saved only after.
   const deliver = workflow.jobs.deliver!;
+  const qualification = deliver.steps.find((step) => step.id === "batch")!;
+  const mintDeliver = deliver.steps.findIndex((step) =>
+    step.uses?.startsWith("actions/create-github-app-token@"),
+  );
+  assert.ok(deliver.steps.indexOf(qualification) < mintDeliver);
+  assert.match(qualification.run!, /--run-id "\$GITHUB_RUN_ID" --producer-sha "\$base"/u);
+  assert.match(qualification.run!, /git merge-base --is-ancestor "\$base" "\$target"/u);
+  assert.ok(
+    qualification.run!.indexOf('delivery-rules-check --base "$base" --head "$target"') >= 0 &&
+      qualification.run!.indexOf('delivery-rules-check --base "$base" --head "$target"') <
+        qualification.run!.indexOf("merge-tree --write-tree"),
+  );
+  assert.match(qualification.run!, /git diff --quiet "\$commit" "\$tree" -- "\$\{inputs\[@\]\}"/u);
+  assert.match(qualification.run!, /jq -e '\.ok == true'/u);
+  assert.match(qualification.run!, /git ls-remote --exit-code origin refs\/heads\/main/u);
   const pushed = deliver.steps.find((step) => step.name === "Push the one-commit batch branch")!;
   const opened = deliver.steps.find((step) => /open-pull-request/u.test(step.run ?? ""))!;
   assert.ok(deliver.steps.indexOf(pushed) < deliver.steps.indexOf(opened));
+  const retained = deliver.steps.find(
+    (step) => step.name === "Retain the accepted worker checkpoint",
+  )!;
+  for (const step of [deliver.steps[mintDeliver]!, pushed, opened, retained])
+    assert.equal(step.if, "steps.batch.outputs.commit != ''", step.name ?? "delivery step");
+  assert.match(
+    qualification.run!,
+    /\[ "\$status" = 1 \] \|\| exit "\$status"\s+defer_stale_batch 'Main changed/u,
+  );
+  assert.match(
+    qualification.run!,
+    /defer_stale_batch 'Main advanced[\s\S]*echo "commit=\$commit"/u,
+  );
+  assert.match(qualification.run!, /defer_stale_batch\(\) \{[^}]*exit 0/u);
   const slugCheck =
     /\[\[ "\$EXPECTED_APP_SLUG" =~ [^\n]+ && "\$APP_SLUG" == "\$EXPECTED_APP_SLUG" \]\]/u;
   for (const step of [merge.steps[bound]!, pushed]) {
@@ -2881,7 +3054,7 @@ void test("deliver and merge never execute batch or artifact content; the mint c
       assert.ok(!step.uses?.startsWith("./"), label);
       assert.doesNotMatch(
         body,
-        /\b(?:pnpm|npm|npx|yarn|corepack|cargo|make|source)\b|(?:^|[\s;&|(])(?:bash|sh|\.)\s+\S|(?:^|[\s;&|(])\.\//u,
+        /\b(?:pnpm(?!-(?:lock|workspace)\.yaml\b)|npm|npx|yarn|corepack|cargo|make|source)\b|(?:^|[\s;&|(])(?:bash|sh|\.)\s+\S|(?:^|[\s;&|(])\.\//u,
         label,
       );
       assert.doesNotMatch(
@@ -2891,11 +3064,18 @@ void test("deliver and merge never execute batch or artifact content; the mint c
       for (const match of body.matchAll(/(?:^|[\s;&|(=])node\s+(\S+)/gu)) {
         const script = match[1]!;
         if (trusted.test(script)) continue;
-        // The one exception: catalog generation in a checkout of main's tip
-        // that received only the allowlisted data files of the composition,
-        // proven equal to it before anything runs there.
-        assert.equal(name, "merge", `${label} runs ${script}`);
-        assert.equal(script, '"$RUNNER_TEMP/main/scripts/generate-catalog.mts"', label);
+        // A checkout of the protected target may run bounded checks after
+        // its exact data-only composition has been proved.
+        if (name === "merge") {
+          assert.equal(script, '"$RUNNER_TEMP/main/scripts/generate-catalog.mts"', label);
+        } else {
+          assert.equal(script, '"$RUNNER_TEMP/main/scripts/listing-facts-batch.mts"', label);
+          assert.match(
+            body.slice(match.index).split("\n", 1)[0]!,
+            /node "\$RUNNER_TEMP\/main\/scripts\/listing-facts-batch\.mts"\s+(?:verify --base "\$target" --own-run true --reproduce false|capacity --output "\$work\/delivery-capacity\.json")$/u,
+            label,
+          );
+        }
         const checked = body.indexOf(
           `test "$(git -C "$RUNNER_TEMP/main" rev-parse 'HEAD^{tree}')" = "$tree"`,
         );
@@ -3434,8 +3614,12 @@ void test("one shared reproduction deadline bounds CI, the job and each identity
       { steps: { run?: string; "timeout-minutes"?: number }[]; strategy?: Record<string, unknown> }
     >;
   };
-  // Triggers: the schedule and a manual dispatch only.
-  assert.deepEqual(Object.keys(batch.on).toSorted(), ["schedule", "workflow_dispatch"]);
+  // Triggers: the schedule, main's CI completing, and a manual dispatch only.
+  assert.deepEqual(Object.keys(batch.on).toSorted(), [
+    "schedule",
+    "workflow_dispatch",
+    "workflow_run",
+  ]);
   const own = batch.jobs.reproduce!.steps.find((item) => item.run?.includes("verify --cli"))!;
   assert.doesNotMatch(own.run!, /--deadline-minutes/u);
   assert.ok(own["timeout-minutes"]! > reproductionDeadlineMinutes);
@@ -4136,22 +4320,47 @@ void test("the workflow retains inspections independently and binds reuse to the
     jobs: Record<
       string,
       {
+        permissions?: Record<string, string>;
         steps: {
           id?: string;
           name?: string;
           if?: string;
           run?: string;
-          with?: { path?: string; key?: string };
+          uses?: string;
+          "continue-on-error"?: boolean;
+          with?: {
+            path?: string;
+            key?: string;
+            name?: string;
+            "retention-days"?: number;
+            overwrite?: boolean;
+          };
         }[];
       }
     >;
   };
   const { prepare, inspect, combine, decide } = workflow.jobs;
-  const restored = prepare!.steps.find(
+  assert.deepEqual(prepare?.permissions, {
+    contents: "read",
+    actions: "read",
+    "pull-requests": "read",
+  });
+  const restored = prepare.steps.find(
     (step) => step.name === "Restore independent archive inspection evidence",
   );
   const saved = combine!.steps.find(
     (step) => step.name === "Retain completed inspections before generating any catalog change",
+  );
+  const recovery = prepare.steps.find(
+    (step) => step.name === "Recover sealed proposal inspections when the cache is missing",
+  );
+  const inputs = prepare.steps.find((step) => step.id === "inputs");
+  assert.ok(restored && recovery && inputs);
+  assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(recovery));
+  assert.ok(prepare.steps.indexOf(recovery) < prepare.steps.indexOf(inputs));
+  assert.match(
+    recovery.run ?? "",
+    /! -s "\$WORK\/inspection-receipts\/facts\.json"[\s\S]*restore-proposed-inspections/u,
   );
   assert.equal(restored?.with?.path, "work/listing-facts-batch/inspection-receipts/facts.json");
   assert.equal(saved?.with?.path, restored?.with?.path);
@@ -4159,10 +4368,32 @@ void test("the workflow retains inspections independently and binds reuse to the
   assert.match(saved?.if ?? "", /env\.DRY_RUN != 'true'/u);
   const generate = combine!.steps.findIndex((step) => step.id === "generate");
   assert.ok(saved && combine!.steps.indexOf(saved) < generate);
-  assert.match(
-    prepare!.steps.find((step) => step.id === "inputs")?.run ?? "",
-    /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u,
+  // The cache can be evicted; the same receipts are kept as a run artifact and
+  // restored by exact name, only from this repository's own main runs, before
+  // the sealed-proposal recovery, and moved into place only when complete.
+  const kept = combine!.steps.find(
+    (step) => step.name === "Keep completed inspections where cache eviction cannot reach them",
   );
+  const fromArtifact = prepare.steps.find(
+    (step) =>
+      step.name === "Restore retained inspections from an earlier run when the cache was evicted",
+  );
+  assert.ok(kept && fromArtifact);
+  assert.match(kept.uses ?? "", /^actions\/upload-artifact@[0-9a-f]{40}$/u);
+  assert.match(kept.if ?? "", /env\.DRY_RUN != 'true'/u);
+  assert.equal(kept.with?.path, restored?.with?.path);
+  // One stable name, overwritten by a re-run, found by one repository read.
+  assert.equal(kept.with?.name, inspectionsArtifactName);
+  assert.equal(kept.with?.overwrite, true);
+  assert.ok(combine!.steps.indexOf(kept) < generate);
+  assert.equal(fromArtifact["continue-on-error"], true);
+  assert.ok(prepare.steps.indexOf(restored) < prepare.steps.indexOf(fromArtifact));
+  assert.ok(prepare.steps.indexOf(fromArtifact) < prepare.steps.indexOf(recovery));
+  assert.match(
+    fromArtifact.run ?? "",
+    /listing-facts-batch\.mts restore-retained-inspections[\s\S]*--run-id "\$GITHUB_RUN_ID" --run-attempt "\$GITHUB_RUN_ATTEMPT"[\s\S]*--output "\$WORK\/inspection-receipts\/facts\.json"/u,
+  );
+  assert.match(inputs.run ?? "", /attach-inspections[\s\S]*listing-facts-batch\.mts inputs/u);
   assert.match(
     inspect!.steps.find((step) => step.name === "Inspect this shard's identities")?.run ?? "",
     /inputs\/state-before\.json[\s\S]*state\.inspection_receipts = receipts/u,
@@ -4264,12 +4495,68 @@ void test("the decide job withholds refused identities and re-checks the batch b
   assert.equal(ready.if, "needs.combine.result == 'success'");
   const save = steps.find(
     (step) =>
-      step.with?.key?.startsWith("listing-facts-batch-v2-") &&
+      step.with?.name?.startsWith("listing-facts-worker-checkpoint-") &&
       step.if?.includes("steps.effective.outputs.material == 'false'"),
   );
   assert.match(save?.if ?? "", /needs\.combine\.result == 'success'/u);
   assert.equal(ready.env!.MATERIAL, "${{ steps.effective.outputs.material }}");
   assert.match(ready.env!.REPRODUCE!, /steps\.withhold\.outcome == 'failure' && 'failure'/u);
+});
+
+void test("worker checkpoint recovery distinguishes committed proposals from handoffs", () => {
+  const open = { name: "Open the batch pull request", conclusion: "success" };
+  const upload = { name: "Retain the accepted worker checkpoint", conclusion: "failure" };
+  const noChange = { name: "Retain the accepted no-change checkpoint", conclusion: "success" };
+  const legacy = {
+    name: "Persist the run history of a transient reproduction",
+    conclusion: "success",
+  };
+  assert.equal(
+    acceptedWorkerCheckpoint([
+      {
+        name: "decide",
+        steps: [{ name: "Hand the worker state to delivery", conclusion: "success" }],
+      },
+    ]),
+    undefined,
+  );
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open, upload] }]), "accepted");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [open] }]), "legacy-delivery");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "deliver", steps: [upload] }]), undefined);
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [legacy] }]), "legacy-cache");
+  assert.equal(acceptedWorkerCheckpoint([{ name: "decide", steps: [noChange] }]), "accepted");
+  assert.throws(
+    () =>
+      acceptedWorkerCheckpoint([
+        { name: "decide", steps: [noChange] },
+        { name: "deliver", steps: [open, upload] },
+      ]),
+    /conflicting accepted checkpoints/u,
+  );
+});
+
+void test("worker recovery checks later completions and paginates past gate-only runs", async () => {
+  const run = (number: number, status: string, second: number, attempt = 1) => ({
+    workflow_id: 7,
+    run_number: number,
+    run_attempt: attempt,
+    status,
+    updated_at: `2026-11-30T19:00:${String(second).padStart(2, "0")}Z`,
+  });
+  const first = Array.from({ length: 100 }, (_, offset) => run(103 - offset, "queued", 0));
+  first[0] = run(103, "completed", 15);
+  first[1] = run(102, "completed", 20);
+  const second = [run(3, "completed", 22, 2), run(2, "queued", 23, 2), run(1, "completed", 7)];
+  const inventory = (remaining: typeof second) => (page: number) =>
+    Promise.resolve({ total_count: 103, workflow_runs: page === 1 ? first : remaining });
+  const collect = async (remaining: typeof second) => {
+    const runs = [];
+    for await (const completed of completedWorkerRuns(7, inventory(remaining)))
+      runs.push(completed.run_number);
+    return runs;
+  };
+  assert.deepEqual(await collect(second), [2, 3, 102, 103, 1]);
+  await assert.rejects(collect(second.slice(1)), /missing or duplicate identities/u);
 });
 
 void test("repeat refusals wait behind other entries, and an unbuilt withheld batch is its own stop (#1422 2)", () => {
@@ -4439,4 +4726,91 @@ void test("reproduction transfer reports partial and missing shard measurements 
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+void test("retained inspections come only from this repository's own main runs, newest attempt first", () => {
+  const repo = "boburning/portcove";
+  const run = (id: number, attempt: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    run_attempt: attempt,
+    head_branch: "main",
+    event: "schedule",
+    head_repository: { full_name: repo },
+    path: ".github/workflows/listing-facts-batch.yml",
+    ...extra,
+  });
+  const runs = {
+    workflow_runs: [
+      run(50, 3),
+      run(40, 2, { event: "workflow_dispatch" }),
+      run(30, 1, { head_branch: "feature" }),
+      run(20, 1, { head_repository: { full_name: "fork/portcove" } }),
+      run(10, 1, { event: "push" }),
+      run(5, 1),
+    ],
+  };
+  // The current run (50, attempt 3) offers only its own earlier attempts.
+  assert.deepEqual(retainedInspectionCandidates(runs, repo, { runId: "50", attempt: 3 }), [
+    { runId: "50", name: "listing-facts-inspections-50-2" },
+    { runId: "50", name: "listing-facts-inspections-50-1" },
+    { runId: "40", name: "listing-facts-inspections-40-2" },
+    { runId: "40", name: "listing-facts-inspections-40-1" },
+    { runId: "5", name: "listing-facts-inspections-5-1" },
+  ]);
+  // A first attempt offers nothing of its own.
+  assert.deepEqual(
+    retainedInspectionCandidates({ workflow_runs: [run(7, 1)] }, repo, { runId: "7", attempt: 1 }),
+    [],
+  );
+  assert.deepEqual(retainedInspectionCandidates(undefined, repo, { runId: "1", attempt: 1 }), []);
+});
+
+void test("the stable receipts artifact is taken only from this repository's own main runs", () => {
+  const artifact = (
+    id: number,
+    extra: Record<string, unknown> = {},
+    run: Record<string, unknown> = {},
+  ) => ({
+    name: "listing-facts-inspections",
+    expired: false,
+    workflow_run: { id, head_branch: "main", repository_id: 1, head_repository_id: 1, ...run },
+    ...extra,
+  });
+  assert.deepEqual(
+    stableInspectionRuns({
+      artifacts: [
+        artifact(90),
+        artifact(80, { expired: true }),
+        artifact(70, {}, { head_branch: "feature" }),
+        artifact(60, {}, { head_repository_id: 2 }),
+        artifact(50, { name: "listing-facts-inspections-50-1" }),
+        artifact(90),
+        artifact(40),
+      ],
+    }),
+    ["90", "40"],
+  );
+  assert.deepEqual(stableInspectionRuns(undefined), []);
+  const repo = "boburning/portcove";
+  const run = {
+    id: 90,
+    run_attempt: 1,
+    head_branch: "main",
+    event: "schedule",
+    head_repository: { full_name: repo },
+    path: ".github/workflows/listing-facts-batch.yml",
+  };
+  assert.equal(retainedInspectionRun(run, repo), true);
+  assert.equal(retainedInspectionRun({ ...run, path: ".github/workflows/ci.yml" }, repo), false);
+  const { path: _path, ...withoutPath } = run;
+  assert.equal(retainedInspectionRun(withoutPath, repo), false);
+  assert.equal(
+    retainedInspectionRun({ ...run, path: "dynamic/pages/pages-build-deployment" }, repo),
+    false,
+  );
+  assert.equal(retainedInspectionRun({ ...run, event: "push" }, repo), false);
+  assert.equal(
+    retainedInspectionRun({ ...run, head_repository: { full_name: "fork/portcove" } }, repo),
+    false,
+  );
 });

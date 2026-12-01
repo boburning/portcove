@@ -10,9 +10,30 @@
     "original_game": {
       "format_version": 1,
       "id": "dragon-ball-z-budokai-tenkaichi-2",
-      "evidence_urls": ["https://github.com/RexxColder/BT2-Recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/RexxColder/BT2-Recomp",
+        "https://github.com/RexxColder/BT2-Recomp/blob/b94171a47f15931f9757bae466646610d81630ce/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dragon-ball-z-budokai-tenkaichi-2-playstation-2-slus-21441",
+          "title": "Dragon Ball Z: Budokai Tenkaichi 2 (PlayStation 2 USA, SLUS-21441)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/oric212/BT2-Recomp/blob/f4baf8999117622e8232220758794a641e4575c1/README.md",
+            "https://github.com/RexxColder/BT2-Recomp/blob/b94171a47f15931f9757bae466646610d81630ce/README.md"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 2"
+    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 2",
+    "artwork": {
+      "game_id": 2252,
+      "cover_id": 85800,
+      "image_id": "co1u7c",
+      "image_sha256": "de7b0fe1e4a083e0a22b6fdfc7349aa2e1c6c0c0d56f1d07bb1bcf6f389abb1e",
+      "game_slug": "dragon-ball-z-budokai-tenkaichi-2",
+      "match_kind": "underlying-game"
+    }
   }
 }

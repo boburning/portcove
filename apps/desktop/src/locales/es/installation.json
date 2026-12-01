@@ -96,6 +96,53 @@
     "volumeUnknown_many": "<games/> necesitan {{required}} de espacio temporal en la misma unidad. Se desconoce su espacio libre; cada juego se comprueba antes de ejecutarse.",
     "volumeUnknown_other": "<games/> necesitan {{required}} de espacio temporal en la misma unidad. Se desconoce su espacio libre; cada juego se comprueba antes de ejecutarse."
   },
+  "downloadHold": {
+    "details": {
+      "summary": "Detalles técnicos",
+      "tracking": "Incidencia de seguimiento #{{issue}}"
+    },
+    "lead": {
+      "listing": "Portcove no puede descargar este juego.",
+      "packages": "Portcove no puede descargar algunos paquetes de este juego.",
+      "platform": "Portcove no puede descargar este juego en este dispositivo.",
+      "releases": "Portcove no puede descargar algunas versiones de este juego.",
+      "reviewedPackagesOnly": "Portcove solo puede descargar paquetes revisados de este juego."
+    },
+    "next": {
+      "existing": "Si ya tienes el juego, elige Usar una instalación existente.",
+      "otherPackages": "Esto no afecta a los demás paquetes del juego.",
+      "otherReleases": "Esto no afecta a otras versiones.",
+      "projectWebsite": "Consulta el sitio web del proyecto para la configuración.",
+      "registered": "Tu instalación actual no cambia.",
+      "reviewedPackages": "Esto no afecta a los paquetes que Portcove ha revisado.",
+      "setupGuide": "Sigue la guía de configuración del proyecto para obtener el juego."
+    },
+    "openGameFiles": "Abrir Archivos del juego",
+    "reason": {
+      "bundledGameData": "Los paquetes incluyen archivos originales del juego y no se ha confirmado el permiso para descargarlos.",
+      "knownDefectiveArtifact": "Un problema conocido afecta a estos paquetes.",
+      "legacyRightsReview": "El permiso para descargar estos paquetes sigue en revisión.",
+      "legacyUnclassified": "El catálogo no indica un motivo concreto.",
+      "noUsefulRoute": "Estos paquetes no ofrecen una copia utilizable de este juego.",
+      "packageFactsUnresolved": "Portcove aún no ha confirmado el paquete correcto ni sus condiciones.",
+      "safetyEvidenceMismatch": "La comprobación de seguridad publicada por el proyecto no coincide con estos paquetes.",
+      "thirdPartyComponentTerms": "Los paquetes incluyen partes de otros autores y sus condiciones no están confirmadas.",
+      "upstreamOwnedRoute": "El proyecto ofrece sus propias descargas y su configuración.",
+      "upstreamProhibition": "Las condiciones del proyecto limitan cómo se pueden compartir estos paquetes.",
+      "upstreamTransitionUnreviewed": "El proyecto cambió cómo publica sus paquetes y Portcove aún no ha revisado el cambio."
+    },
+    "release": {
+      "lead": {
+        "releases": "Portcove no puede descargar las versiones marcadas como No disponible.",
+        "reviewedPackagesOnly": "Las versiones marcadas como No disponible no tienen ningún paquete revisado por Portcove."
+      },
+      "unavailable": "{{tag}} · No disponible"
+    },
+    "status": {
+      "listing": "Portcove no puede descargar este juego",
+      "platform": "Portcove no puede descargar este juego en este dispositivo"
+    }
+  },
   "managedRoute": {
     "cancel": "Cancelar",
     "checkAgain": "Volver a comprobar",

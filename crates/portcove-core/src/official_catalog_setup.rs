@@ -250,7 +250,9 @@ pub enum OfficialCatalogAutomaticOutcome {
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct OfficialCatalogAutomaticRefresh {
     pub outcome: OfficialCatalogAutomaticOutcome,
-    /// What the location served, when `outcome` is `unavailable`.
+    /// What the location served, when `outcome` is `unavailable`. A
+    /// `refreshed` outcome carries `requires_newer_portcove` when definitions
+    /// refreshed but the published listings need a newer Portcove.
     pub serving: Option<DefinitionDeliveryServing>,
     /// The selected descriptive directory, if present when the refresh completed.
     pub status: Option<crate::ListingDeliveryStatus>,
@@ -276,7 +278,7 @@ async fn refresh_automatically<T, F>(
     emit: impl FnMut(crate::OperationEvent),
 ) -> Result<OfficialCatalogAutomaticRefresh>
 where
-    T: tough::Transport + Send + Sync + 'static,
+    T: tough::Transport + Clone + Send + Sync + 'static,
     F: Fn() -> Result<(DefinitionRepositorySource, T)>,
 {
     use OfficialCatalogAutomaticOutcome::*;
@@ -294,6 +296,9 @@ where
     // Both operations read the same authenticated repository snapshot, and
     // retain their existing independent admission and replay checks.
     let (source, transport) = connect()?;
+    let objects_transport = transport.clone();
+    let objects_base =
+        super::super::listing_delivery::manifest::objects_base(&source.targets_base_url)?;
     let deadline = tokio::time::Instant::now() + super::super::super::ACQUISITION_TIMEOUT;
     let repository = tokio::time::timeout_at(
         deadline,
@@ -316,7 +321,15 @@ where
     };
     let listings = tokio::time::timeout_at(
         deadline.min(tokio::time::Instant::now() + SCHEDULED_LISTING_TIMEOUT),
-        super::super::listing_delivery::acquire_admissible(service.library(), &repository, root),
+        super::super::listing_delivery::acquire_admissible(
+            service.library(),
+            &repository,
+            root,
+            super::super::listing_delivery::manifest::ObjectSource {
+                transport: &objects_transport,
+                base: &objects_base,
+            },
+        ),
     )
     .await
     .unwrap_or_else(|_| {
@@ -358,9 +371,14 @@ where
     {
         return Ok(unavailable(&error));
     }
+    // Verified definitions never hide that listings need a newer Portcove.
+    let serving = listing_failure
+        .as_ref()
+        .filter(|error| crate::catalog::listings::requires_newer_listing_reader(error))
+        .map(|_| DefinitionDeliveryServing::RequiresNewerPortcove);
     Ok(OfficialCatalogAutomaticRefresh {
         outcome: Refreshed,
-        serving: None,
+        serving,
         status: status.or_else(|| service.library().listing_delivery_status().ok()),
     })
 }
@@ -567,6 +585,9 @@ pub enum DefinitionDeliveryServing {
     Expired,
     /// Something was served but did not authenticate.
     VerificationFailed,
+    /// Authenticated listings need a newer Portcove: a newer listing format,
+    /// or a chunked manifest this release refuses as `update_required`.
+    RequiresNewerPortcove,
     /// This build appoints no official catalog location.
     NotConfigured,
 }
@@ -581,6 +602,7 @@ impl DefinitionDeliveryServing {
             Self::Unreachable => "unreachable",
             Self::Expired => "expired",
             Self::VerificationFailed => "verification_failed",
+            Self::RequiresNewerPortcove => "requires_newer_portcove",
             Self::NotConfigured => "not_configured",
         }
     }
@@ -660,6 +682,9 @@ pub(crate) fn delivery_serving(error: &PortcoveError) -> DefinitionDeliveryServi
         error.code,
         error.details.get("delivery").map(String::as_str),
     ) {
+        _ if crate::catalog::listings::requires_newer_listing_reader(error) => {
+            DefinitionDeliveryServing::RequiresNewerPortcove
+        }
         (_, Some("expired")) => DefinitionDeliveryServing::Expired,
         (crate::ErrorCode::Network, Some("not_served")) => DefinitionDeliveryServing::NotServed,
         (crate::ErrorCode::Network, Some("incomplete")) => DefinitionDeliveryServing::Incomplete,

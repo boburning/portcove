@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bdragoncore-pommy-recomp",
+    "project_url": "https://github.com/bdragoncore/pommy-recomp",
+    "name": "Bomberman 64: The Second Attack! (N64) / pommy-recomp (bdragoncore)",
+    "summary": "A native PC port of Bomberman 64: The Second Attack!, statically recompiled with N64Recomp",
+    "issue_number": 9001,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "bomberman-64-the-second-attack",
+      "evidence_urls": ["https://github.com/bdragoncore/pommy-recomp"],
+      "source_editions": [
+        {
+          "id": "bomberman-64-the-second-attack-nintendo-64-usa-v2-0",
+          "title": "Bomberman 64: The Second Attack! (Nintendo 64, USA v2.0)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L39-L41",
+            "https://github.com/bdragoncore/pommy-recomp/blob/0ba26ac1658130f750c2ed3a04ab632df1e2a79e/README.md#L85-L88"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Bomberman 64: The Second Attack!",
+    "artwork": {
+      "game_id": 3452,
+      "cover_id": 277948,
+      "image_id": "co5ygs",
+      "image_sha256": "e47bab542dd9f8717a4cef233ee8cd9c651e3a37528119c49f5ea346b8290000",
+      "game_slug": "bomberman-64-the-second-attack",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -339,22 +339,27 @@ void test("real retained decisions preserve Star Fox history and release authori
   });
   const { ports: _ports, ...shared } = authored.catalog;
   // This comparison checks the resulting catalog and directory without lineage.
-  const legacy = authored.records.map((record) => {
+  const legacy = authored.authored.map((record) => {
     const { upstream_lineage: _lineage, ...explicit } = record;
     return explicit;
   });
-  const withoutMetadata = assembleCatalogRecords(shared, legacy);
+  const withoutMetadata = assembleCatalogRecords(
+    shared,
+    legacy,
+    authored.generation.facts,
+    authored.mod_ecosystems,
+  );
   assert.deepEqual(withoutMetadata.catalog, authored.catalog);
   assert.deepEqual(withoutMetadata.directory, authored.directory);
 });
 
 void test("lineage metadata never changes runtime projections, accepted releases or qualification", () => {
   const authored = readCatalogSource(sourceRoot);
-  const existing = authored.records.find(
+  const existing = authored.authored.find(
     (record) => record.integration && record.listing.issue_number,
   )!;
   assert.ok(existing);
-  const records = structuredClone(authored.records);
+  const records = structuredClone(authored.authored);
   const changed = records.find((record) => record.listing.id === existing.listing.id)!;
   changed.upstream_lineage = {
     format_version: 1,
@@ -364,7 +369,12 @@ void test("lineage metadata never changes runtime projections, accepted releases
   };
   const baseline = JSON.stringify(authored.catalog);
   const { ports: _ports, ...shared } = authored.catalog;
-  const result = assembleCatalogRecords(shared, records);
+  const result = assembleCatalogRecords(
+    shared,
+    records,
+    authored.generation.facts,
+    authored.mod_ecosystems,
+  );
   assert.equal(JSON.stringify(result.catalog), baseline);
   assert.deepEqual(result.directory, authored.directory);
   assert.deepEqual(changed.integration, existing.integration);
@@ -387,7 +397,7 @@ function preparationFixture(record: AuthoredPort) {
 function metadataFetcher(id: number, name = "fixture/moved"): typeof fetch {
   return async () =>
     Response.json(
-      { id, full_name: name, name: "Fixture", description: "A fixture." },
+      { id, full_name: name, name: "Fixture", description: "A fixture.", private: false },
       { status: 200 },
     );
 }
@@ -407,6 +417,12 @@ void test("production preparation accepts reviewed location change without rewri
     });
     assert.deepEqual(result.report.lineage.current, moved);
     assert.deepEqual(readFileSync(fixture.recordFile), retained);
+    assert.equal(result.report.operational_changed, false);
+    assert.deepEqual(result.report.changed_records, [candidate.listing.id]);
+    assert.deepEqual(
+      JSON.parse(readFileSync(result.report.files.catalog, "utf8")),
+      JSON.parse(readFileSync(join(fixture.catalogRoot, "catalog.json"), "utf8")),
+    );
     const output = result.report.files.records.find((entry) => entry.id === candidate.listing.id);
     assert.ok(output);
     const proposed = checkedAuthoredPort(JSON.parse(readFileSync(output.path, "utf8")));
@@ -414,6 +430,39 @@ void test("production preparation accepts reviewed location change without rewri
   } finally {
     fixture.clean();
   }
+});
+
+void test("preparing a generated registration keeps its existing user-prepared release route", async (t) => {
+  const id = "1080-snowboarding-thebradshaw-native-recomp";
+  const project = "thebradshaw/1080-Snowboarding-decomp";
+  const root = mkdtempSync(join(tmpdir(), "portcove-generated-prepare-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const retained = readFileSync(join(sourceRoot, "ports", `${id}.json`));
+  const requests: string[] = [];
+  const result = await preparePort({
+    catalogRoot: sourceRoot,
+    outputDirectory: join(root, "proposal"),
+    id,
+    route: "download",
+    facts: {
+      fetcher: async (input) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        requests.push(url.pathname);
+        assert.equal(url.pathname, `/repos/${project}`);
+        return Response.json({ id: 123, full_name: project, name: "1080 Snowboarding" });
+      },
+    },
+    artwork: { inspectGame: () => [] },
+  });
+  assert.deepEqual(requests, [`/repos/${project}`]);
+  assert.equal(result.report.route, "existing-integration");
+  assert.deepEqual(
+    result.report.declarative_authoring.projections.map(({ field }) => field),
+    ["external_registration_v1"],
+  );
+  assert.equal(result.report.operational_changed, false);
+  assert.deepEqual(result.report.files.records, []);
+  assert.deepEqual(readFileSync(join(sourceRoot, "ports", `${id}.json`)), retained);
 });
 
 void test("production preparation refuses origin changes and live name reuse while retaining inputs", async () => {

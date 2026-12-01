@@ -69,6 +69,7 @@ pub(super) fn check_listings(
     proposal: &Files,
     prior_legacy: Option<(&ListingFloor, &[u8])>,
     prior_compact: Option<&ListingFloor>,
+    prior_manifest: Option<&ListingFloor>,
 ) -> Result<()> {
     use portcove_listing_carrier::{COMPACT_TARGET, LEGACY_TARGET};
 
@@ -138,6 +139,45 @@ pub(super) fn check_listings(
         } else {
             "catalog historical listing revision rollback/equivocation"
         });
+    }
+    if let (Some(prior), Some(compact)) = (prior_manifest, &next.compact) {
+        // Design 3.2: every carrier a publication changes takes a revision above
+        // the maximum over all carriers. A changed compact below the manifest
+        // floor would be refused as a rollback by every reader that adopted the
+        // manifest and later falls back to compact (3.6 step 2).
+        let changed = prior_compact.is_none_or(|old| old.decoded_sha256 != compact.decoded_sha256);
+        if changed && compact.revision <= prior.revision {
+            return invalid("catalog changed compact listing must exceed the manifest revision");
+        }
+    }
+    if let Some(prior) = prior_manifest {
+        // A published manifest raised every capable reader's floor. Its
+        // successor rises with the same withdrawals; a return to compact
+        // (`--return-to-compact`) must exceed the manifest revision and keep
+        // every manifest withdrawal, so no reader is held back or resurrects a
+        // withdrawn row (design 3.7).
+        let (successor, carrier) = match (&next.manifest, &next.compact) {
+            (Some(manifest), _) => (manifest, "manifest"),
+            (None, Some(compact)) => (compact, "compact"),
+            (None, None) => {
+                return invalid("catalog listing manifest cannot be withdrawn without compact");
+            }
+        };
+        if successor.revision < prior.revision
+            || (successor.revision == prior.revision
+                && (carrier != "manifest" || successor.decoded_sha256 != prior.decoded_sha256))
+        {
+            return invalid(if carrier == "manifest" {
+                "catalog listing manifest revision rollback/equivocation"
+            } else {
+                "catalog return to compact must exceed the manifest revision"
+            });
+        }
+        if !prior.withdrawn_ids.is_subset(&successor.withdrawn_ids) {
+            return invalid(
+                "catalog listing successor removed an authenticated manifest withdrawal",
+            );
+        }
     }
     Ok(())
 }

@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "C-12: Final Resistance"
+    "original_game_title": "C-12: Final Resistance",
+    "artwork": {
+      "game_id": 26753,
+      "cover_id": 488585,
+      "image_id": "coagzt",
+      "image_sha256": "9f9c2fde54045656d773dab5a49b70615af5fc626c7f2fc68e012d35aa033111",
+      "game_slug": "c-12-final-resistance",
+      "match_kind": "underlying-game"
+    }
   }
 }

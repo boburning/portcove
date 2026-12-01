@@ -475,7 +475,7 @@ async function fixture(
   };
 }
 
-async function partialFixture(count = 3, stopIndex = count - 1) {
+async function partialFixture(count = 3, stopIndex = count - 1, transportTimeoutMs?: number) {
   const f = await fixture(
     Array.from({ length: count }, (_, i) => ({
       ...candidate,
@@ -485,6 +485,9 @@ async function partialFixture(count = 3, stopIndex = count - 1) {
       port_key: `${candidate.port_key}-${i}`,
       repository_id: candidate.repository_id + i,
     })),
+    1,
+    undefined,
+    transportTimeoutMs,
   );
   const inventory = f.bridge.inventory.bind(f.bridge);
   f.bridge.inventory = (cache, full) => {
@@ -1394,6 +1397,12 @@ for (const count of [29, 48])
       // The full receipt and every intermediate round trip use the real SDK.
       // Leave room under the test timeout for status and recovery assertions.
       const f = await fixture(candidates, 1, undefined, 180_000);
+      const duplicates = f.bridge.duplicates.bind(f.bridge);
+      const catalogSnapshots = new Set<Parameters<typeof duplicates>[3]>();
+      f.bridge.duplicates = (...args) => {
+        catalogSnapshots.add(args[3]);
+        return duplicates(...args);
+      };
       const inventory = f.bridge.inventory.bind(f.bridge);
       f.bridge.inventory = (cache, full) => {
         if (full) throw new Error(`Fixture full doctor input unavailable: ${"界".repeat(1500)}`);
@@ -1403,6 +1412,8 @@ for (const count of [29, 48])
         f.bridge.process(f.request, f.all()),
         /Fixture full doctor input unavailable/u,
       );
+      assert.equal(catalogSnapshots.size, 1);
+      assert(!catalogSnapshots.has(undefined));
       assert.equal(f.creations, count);
       const status = await f.bridge.status(f.request, f.all());
       assert.equal(status.status, "blocked");
@@ -1456,8 +1467,13 @@ void test("denied hosted Project write access prevents issue creation", async ()
   assert.equal(f.creations, 0);
 });
 
-async function reconciliationFixture(count = 3, stopIndex = count - 1, ambiguous = false) {
-  const f = await partialFixture(count, stopIndex);
+async function reconciliationFixture(
+  count = 3,
+  stopIndex = count - 1,
+  ambiguous = false,
+  transportTimeoutMs?: number,
+) {
+  const f = await partialFixture(count, stopIndex, transportTimeoutMs);
   const sourceBody = f.request.body;
   const receipt = [...f.comments.values()].find((c) =>
     c.body.startsWith("<!-- portcove-hosted-intake-receipt:100 -->"),
@@ -1537,36 +1553,41 @@ void test("owner reconciliation preserves six owners and ambiguous intent, then 
   assert.equal(f.creations, 9);
   assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
 });
-void test("nineteen-candidate reconciliation reserves growth once and still requires full doctor", async () => {
-  const f = await reconciliationFixture(19, 15);
-  const owners = f.issues.map((issue) => issue.number);
-  const inventory = f.bridge.inventory.bind(f.bridge);
-  let fullRequired = false;
-  f.bridge.inventory = (cache, full) => {
-    if (full) {
-      fullRequired = true;
-      throw new Error("Required full doctor input is unavailable");
-    }
-    return inventory(cache, full);
-  };
-  await assert.rejects(f.bridge.process(f.successor, f.all()), /Required full doctor input/u);
-  assert(fullRequired);
-  assert.equal(f.creations, 19);
-  const comment = f
-    .all()
-    .find((c) => c.body.startsWith("<!-- portcove-hosted-intake-receipt:101 -->"))!;
-  const receipt = JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!) as {
-    status: string;
-    delivery: { status: string; created_issue: number }[];
-  };
-  assert.equal(receipt.status, "incomplete");
-  assert.deepEqual(
-    receipt.delivery.slice(0, 15).map((d) => d.created_issue),
-    owners,
-  );
-  assert(receipt.delivery.every((d) => d.status === "delivered"));
-  assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
-});
+void test(
+  "nineteen-candidate reconciliation reserves growth once and still requires full doctor",
+  { timeout: 150_000 },
+  async () => {
+    // The predecessor and successor share one mock SDK deadline across both receipt chains.
+    const f = await reconciliationFixture(19, 15, false, 120_000);
+    const owners = f.issues.map((issue) => issue.number);
+    const inventory = f.bridge.inventory.bind(f.bridge);
+    let fullRequired = false;
+    f.bridge.inventory = (cache, full) => {
+      if (full) {
+        fullRequired = true;
+        throw new Error("Required full doctor input is unavailable");
+      }
+      return inventory(cache, full);
+    };
+    await assert.rejects(f.bridge.process(f.successor, f.all()), /Required full doctor input/u);
+    assert(fullRequired);
+    assert.equal(f.creations, 19);
+    const comment = f
+      .all()
+      .find((c) => c.body.startsWith("<!-- portcove-hosted-intake-receipt:101 -->"))!;
+    const receipt = JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!) as {
+      status: string;
+      delivery: { status: string; created_issue: number }[];
+    };
+    assert.equal(receipt.status, "incomplete");
+    assert.deepEqual(
+      receipt.delivery.slice(0, 15).map((d) => d.created_issue),
+      owners,
+    );
+    assert(receipt.delivery.every((d) => d.status === "delivered"));
+    assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
+  },
+);
 void test("an oversized logical batch refuses before publishing a receipt or creating issues", async () => {
   const f = await fixture(
     Array.from({ length: 70 }, (_, i) => ({

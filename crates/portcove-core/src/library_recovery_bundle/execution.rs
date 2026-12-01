@@ -1081,29 +1081,40 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     #[test]
-    #[ignore = "requires a private 80 MiB Linux test filesystem"]
+    #[ignore = "requires a private and bounded test filesystem"]
     fn a_full_filesystem_leaves_the_exact_recovery_copy_resumable() {
         use std::io::{self, Read};
 
-        const TEST_CAPACITY: u64 = 80 * 1024 * 1024;
+        const MIB: u64 = 1024 * 1024;
+        #[cfg(target_os = "linux")]
         const COPY_HEADROOM: u64 = 256 * 1024;
+        #[cfg(windows)]
+        const COPY_HEADROOM: u64 = 512 * 1024;
         let test_mount = std::env::var_os("PORTCOVE_RECOVERY_TEST_MOUNT")
             .expect("set PORTCOVE_RECOVERY_TEST_MOUNT to the empty private test filesystem");
         let test_mount = Path::new(&test_mount);
-        assert_eq!(fs4::total_space(test_mount).unwrap(), TEST_CAPACITY);
-        assert_eq!(fs4::available_space(test_mount).unwrap(), TEST_CAPACITY);
+        let capacity = fs4::total_space(test_mount).unwrap();
+        let available = fs4::available_space(test_mount).unwrap();
+        #[cfg(target_os = "linux")]
+        assert_eq!((capacity, available), (80 * MIB, 80 * MIB));
+        #[cfg(windows)]
+        assert!((64 * MIB..=96 * MIB).contains(&capacity) && available >= 64 * MIB);
+        assert!(test_mount.is_absolute());
         assert!(fs::read_dir(test_mount).unwrap().next().is_none());
         let volume = tempfile::tempdir_in(test_mount).unwrap();
         let workspace = tempfile::tempdir().unwrap();
         let source = workspace.path().join("library");
         let destination = volume.path().join("bundle");
+        let prefix_path = "user/a-completed.bin";
         let user_file = source.join("user/progress.bin");
         let service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
         let source_id = service.library().identity().unwrap();
         let fixture = vec![0xa5; 2 * 1024 * 1024];
+        let prefix = vec![0x52; 16 * 1024];
         fs::create_dir_all(source.join("user")).unwrap();
+        fs::write(source.join(prefix_path), &prefix).unwrap();
         fs::write(&user_file, &fixture).unwrap();
         let plan = service.plan_library_recovery_bundle(&destination).unwrap();
         drop(service);
@@ -1129,7 +1140,13 @@ mod tests {
                             io::copy(&mut io::repeat(0).take(bytes), &mut reservation).unwrap(),
                             bytes
                         );
-                        assert_eq!(fs4::available_space(volume.path()).unwrap(), COPY_HEADROOM);
+                        #[cfg(windows)]
+                        reservation.as_file().sync_all().unwrap();
+                        let remaining = fs4::available_space(volume.path()).unwrap();
+                        #[cfg(target_os = "linux")]
+                        assert_eq!(remaining, COPY_HEADROOM);
+                        #[cfg(windows)]
+                        assert!((128 * 1024..=COPY_HEADROOM).contains(&remaining));
                         capacity_occupied = true;
                     }
                 }
@@ -1138,13 +1155,19 @@ mod tests {
         )
         .unwrap_err();
         assert!(capacity_occupied);
-        assert!(copied > 0 && copied < fixture.len() as u64);
+        assert!(copied > prefix.len() as u64 && copied < (prefix.len() + fixture.len()) as u64);
         assert_eq!(error.code, crate::ErrorCode::State);
-        let disk_full = io::Error::from_raw_os_error(libc::ENOSPC).to_string();
+        #[cfg(target_os = "linux")]
+        let disk_full_codes = [libc::ENOSPC];
+        #[cfg(windows)]
+        let disk_full_codes = [39, 112]; // ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL.
         assert!(
-            error.message == disk_full
-                || error.message.starts_with(&format!("{disk_full} at path ")),
-            "expected the kernel's ENOSPC during the copy, got {error}"
+            disk_full_codes.into_iter().any(|code| {
+                let message = io::Error::from_raw_os_error(code).to_string();
+                error.message == message
+                    || error.message.starts_with(&format!("{message} at path "))
+            }),
+            "expected the kernel's storage-full error during the copy, got {error}"
         );
         let presentation = error.report().presentation;
         assert_eq!(presentation.presentation_key, "storage_full");
@@ -1153,11 +1176,31 @@ mod tests {
         let intent = read_creation_intent(stage).unwrap();
         assert_eq!(intent.plan.plan_sha256, plan.plan_sha256);
         assert!(!destination.exists());
-        assert!(!stage.join(PAYLOAD_DIR).join(MANIFEST_FILE).exists());
+        let staged_payload = stage.join(PAYLOAD_DIR);
+        let staged_content = staged_payload.join(CONTENT_DIR);
+        assert!(!staged_payload.join(MANIFEST_FILE).exists());
+        assert!(!staged_content.join("user/progress.bin").exists());
+        let staged_prefix = staged_content.join(prefix_path);
+        assert_eq!(fs::read(&staged_prefix).unwrap(), prefix);
+        let mut prefix_identity = Some(same_file::Handle::from_path(&staged_prefix).unwrap());
         assert_eq!(fs::read(&user_file).unwrap(), fixture);
 
         drop(reservation);
-        let resumed = PortcoveService::resume_library_recovery_bundle(stage).unwrap();
+        let resumed =
+            PortcoveService::resume_library_recovery_bundle_with_progress(stage, |phase| {
+                if matches!(phase, LibraryRecoveryProgress::Verifying)
+                    && let Some(original) = prefix_identity.take()
+                {
+                    assert_eq!(
+                        same_file::Handle::from_path(&staged_prefix).unwrap(),
+                        original
+                    );
+                    // Windows requires descendant handles to close before the payload rename.
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert!(prefix_identity.is_none());
         assert_eq!(resumed.source_library_id, source_id);
         assert_eq!(resumed.bundle_id, intent.bundle_id.to_string());
         let inspected = PortcoveService::inspect_library_recovery_bundle_for_plan(
@@ -1166,6 +1209,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(inspected.bundle_id, resumed.bundle_id);
+        let final_prefix = destination.join(CONTENT_DIR).join(prefix_path);
+        assert_eq!(fs::read(&final_prefix).unwrap(), prefix);
         assert_eq!(
             fs::read(destination.join(CONTENT_DIR).join("user/progress.bin")).unwrap(),
             fixture

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "sin-and-punishment-n64",
+    "origin": {
+      "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
+      "repository": {
+        "host": "github.com",
+        "id": "1437521703"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "vistalargagames-sin-and-punishment-quest-vr",
+    "project_url": "https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR",
+    "name": "Sin & Punishment (N64) / Sin-and-Punishment-Quest-VR (VistaLargaGames)",
+    "summary": "VR recompilation of Sin and Punishment (N64), with a Windows PC VR build beside the Quest APK. Requires a PC VR headset and your own copy of the game.",
+    "issue_number": 9085,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "sin-and-punishment",
+      "evidence_urls": ["https://github.com/VistaLargaGames/Sin-and-Punishment-Quest-VR"],
+      "source_editions": []
+    },
+    "original_game_title": "Sin and Punishment"
+  }
+}

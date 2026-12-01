@@ -1,6 +1,13 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { Menu } from "@base-ui/react/menu";
-import { ArrowLeft, ArrowRight, ArrowUpRight, FileText, MoreHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Clock3,
+  FileText,
+  MoreHorizontal,
+} from "lucide-react";
 import type { TFunction } from "i18next";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAppTranslation } from "../localization";
@@ -216,8 +223,10 @@ export function DetailLayout({
   initialSection,
   readiness,
   installation,
+  lastPlayed,
   action,
   attention,
+  stagedChanges,
   close,
   steam,
   children,
@@ -243,8 +252,15 @@ export function DetailLayout({
   initialSection: DetailSection;
   readiness: ReactNode;
   installation: string;
+  /** "Last played …" from recorded launch history, when known. */
+  lastPlayed?: string | undefined;
   action: (reveal: RevealDetailSection) => ReactNode;
   attention?: ((reveal: RevealDetailSection) => ReactNode) | undefined;
+  /**
+   * Staged, unapplied changes across sections. Sticks to the top of the
+   * workspace while any section scrolls, so drafts stay visible off their tab.
+   */
+  stagedChanges?: ((reveal: RevealDetailSection, selected: DetailSection) => ReactNode) | undefined;
   close: () => void;
   steam?: boolean | undefined;
   children: (
@@ -359,6 +375,15 @@ export function DetailLayout({
             <span className="text-pc-muted-foreground" data-installation-fact>
               {installation}
             </span>
+            {lastPlayed && (
+              <span
+                className="inline-flex items-center gap-1.5 text-pc-muted-foreground"
+                data-last-played
+              >
+                <Clock3 aria-hidden="true" className="size-3.5" />
+                {lastPlayed}
+              </span>
+            )}
           </div>
           <div className="detail-header-actions mt-4 flex flex-wrap items-center gap-2">
             {action(reveal)}
@@ -421,6 +446,9 @@ export function DetailLayout({
         </div>
       </GameHero>
       {attention && <div className="detail-attention my-3 text-sm">{attention(reveal)}</div>}
+      {stagedChanges && (
+        <div className="detail-staged-changes">{stagedChanges(reveal, selected)}</div>
+      )}
       <Tabs.Root value={selected} onValueChange={selectSection} className="detail-tabs">
         <div className="detail-section-picker">
           <ChoiceSelect

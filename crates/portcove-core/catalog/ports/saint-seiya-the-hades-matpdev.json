@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Saint Seiya: The Hades"
+    "original_game_title": "Saint Seiya: The Hades",
+    "artwork": {
+      "game_id": 23113,
+      "cover_id": 161199,
+      "image_id": "co3gdr",
+      "image_sha256": "84723039fa317db57ce1b831a8347627bf22f13fb7b86b0c3f9fa497fbd8c4fa",
+      "game_slug": "saint-seiya-the-hades",
+      "match_kind": "underlying-game"
+    }
   }
 }

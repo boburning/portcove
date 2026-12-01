@@ -14,6 +14,7 @@ mod artwork_store;
 mod artwork_tests;
 mod auth;
 mod authorization;
+mod automatic_update_checks;
 mod browsing_context;
 mod bug_report;
 mod cancellation;
@@ -113,6 +114,11 @@ mod process;
 mod provider_observation;
 mod providers;
 mod target_inspection;
+pub use automatic_update_checks::{
+    AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS, AUTOMATIC_UPDATE_CHECK_RETRY_SECONDS,
+    AutomaticCheckAllowance, AutomaticUpdateCheck, AutomaticUpdateCheckOutcome,
+    AutomaticUpdateCheckTrigger,
+};
 pub use provider_observation::inspect_provider_observation;
 mod dfu_mod;
 mod disc_filesystem;
@@ -150,6 +156,8 @@ mod provider_binding;
 mod provider_browse;
 mod provider_client;
 pub use provider_binding::ModProviderBinding;
+mod installation_reclamation;
+mod provider_artwork;
 mod provider_http;
 mod provider_install;
 mod provider_update;
@@ -159,6 +167,8 @@ mod quaddicted;
 mod quake_mod_browser;
 #[cfg(feature = "qualification-fixtures")]
 mod qualification_checkpoint;
+#[cfg(feature = "qualification-fixtures")]
+pub mod qualification_listing;
 mod recipe;
 mod recomp_companion_review;
 mod recomp_mod;
@@ -221,9 +231,9 @@ mod windows_user_access;
 mod zip_read;
 
 pub use acquisition_restriction::{
-    AcquisitionRestriction, ReconsiderCondition, RestrictedArtifact, RestrictedComponent,
-    RestrictedOperation, RestrictionCarrier, RestrictionEffect, RestrictionReason,
-    RestrictionScope,
+    AcquisitionRestriction, DownloadHoldExtent, DownloadHoldSummary, ReconsiderCondition,
+    RestrictedArtifact, RestrictedComponent, RestrictedOperation, RestrictionCarrier,
+    RestrictionEffect, RestrictionReason, RestrictionScope,
 };
 pub use activity_diagnostics::{ActivityDiagnostic, DiagnosticStream};
 pub use adapter::{Adapter, AdapterRegistry, LaunchSpecRequest};
@@ -298,7 +308,9 @@ pub use definition_publication::{
     DefinitionPublicationFile, DefinitionPublicationIdentity, DefinitionPublicationInspection,
     inspect_definition_publication, inspect_definition_publication_bytes,
 };
-pub use definition_repository::publisher_policy::listing_delivery::ListingDeliveryStatus;
+pub use definition_repository::publisher_policy::listing_delivery::{
+    ListingDeliveryStatus, ListingManifestAttempt, ListingManifestFailure, ListingManifestStatus,
+};
 pub use definition_repository::{
     AuthenticatedDefinitionCandidate, AuthenticatedDefinitionProvenance,
     DefinitionReplayDisposition, DefinitionReplayFloor, DefinitionRepositorySource,
@@ -373,6 +385,12 @@ pub use host_tools::{
 };
 pub use import_execution::LibraryImportResult;
 pub use install::{InstallQualification, InstallRequest, Installer, VerificationReport};
+pub use installation_reclamation::{
+    InstallationGeneration, InstallationGenerationHold, InstallationGenerationHoldReason,
+    InstallationGenerationInventory, InstallationReclamationAbandonment,
+    InstallationReclamationPlan, InstallationReclamationResult, PendingReclamation,
+    PendingReclamationGeneration, ReclaimableGeneration, UnrestoredGeneration,
+};
 pub use jakmods::{
     JAKMODS_SETUP_URL, JakModsBuild, JakModsBuildStatus, JakModsCatalog, JakModsProject,
     JakModsProjectKind, JakModsRelease, jakmods_game,
@@ -425,7 +443,7 @@ pub use package_shape::{
 pub use port_recommendation::{
     PORT_RECOMMENDATION_POLICY, PortRecommendationAssessment, PortRecommendationInput,
     PortRecommendationStatus, RecommendationCandidate, RecommendationCandidateAssessment,
-    RecommendationClaim, RecommendationContext, RecommendationDimension,
+    RecommendationClaim, RecommendationCondition, RecommendationContext, RecommendationDimension,
     RecommendationDimensionAssessment, RecommendationDimensionState, RecommendationEvidence,
     RecommendationEvidenceAssessment, RecommendationEvidenceDisposition,
     RecommendationEvidenceKind, RecommendationOperationEligibility, RecommendationReason,
@@ -513,26 +531,26 @@ pub use service::{
     CatalogDownloadCoverage, CatalogDownloadPreview, CatalogDownloadRefusal,
     CatalogDownloadRelease, CatalogDownloadReleaseId, CatalogDownloadRequest,
     CatalogForeignAssetId, CatalogForeignReleaseId, CatalogPackageAssessment, ExactReleaseReview,
-    GITHUB_LAUNCHER_FORMAT_REVISION, INSTALL_BATCH_FORMAT_VERSION, IdentifiedLaunchRequest,
-    InstallBatchCapacity, InstallBatchItem, InstallBatchItemState, InstallBatchRecord,
-    InstallBatchRequestItem, InstallBatchReview, InstallBatchReviewItem, InstallBatchSummary,
-    InstallBatchVolume, InstallOverrides, InstallationProtection, LaunchBehavior,
-    LaunchEntryBehavior, LauncherAppsRootOrigin, LauncherEntryHints, LauncherEntryStatus,
-    LauncherKind, LauncherLibraryEntry, LauncherLibraryInventory, LauncherLibrarySkippedEntry,
-    LauncherModInventory, MAX_INSTALL_BATCH_ITEMS, MAX_PORT_INTENT_ASSESSMENTS,
-    MAX_ROOT_SETUP_BASELINE, MAX_ROOT_SETUPS_PER_PASS, MAX_STANDING_SETUP_ATTEMPTS,
-    ManagedRouteChangePreview, ManagedRouteChangeResult, PORT_INTENT_FORMAT_VERSION,
-    PendingSetupBinding, PendingSetupInvalidation, PendingSetupMessage, PendingSetupProgress,
-    PendingSetupRecord, PendingSetupStage, PendingSetupStageKind, PendingSetupState,
-    PlayerDataProtection, PortCapabilityFeature, PortCapabilityNotice, PortCapabilityReport,
-    PortCapabilityRoute, PortIntent, PortIntentAssessment, PortIntentAssessments, PortIntentMode,
-    PortIntentSource, PortMaintenance, PortReadiness, PortReadinessAcknowledgement,
-    PortRemovalPreview, PortcoveService, ProtectionDeclaration, ProtectionInstallRole,
-    QUIVER_FORMAT_REVISION, RECENTLY_PLAYED_LIMIT, ROOT_SETUP_FORMAT_VERSION, RecentlyPlayedGame,
-    RetainedSetupBytes, RootSetupConsent, RootSetupEnrollment, RootSetupFailure,
-    RootSetupImplementation, RootSetupWaiting, SelectedSetupResult, SetupLaunchTarget,
-    SetupLaunchTargets, StandingSetupFailure, StandingSetupResult, UpstreamSetupHandoff,
-    pending_setup_message,
+    ExternalUpstreamBasis, ExternalUpstreamRelease, GITHUB_LAUNCHER_FORMAT_REVISION,
+    INSTALL_BATCH_FORMAT_VERSION, IdentifiedLaunchRequest, InstallBatchCapacity, InstallBatchItem,
+    InstallBatchItemState, InstallBatchRecord, InstallBatchRequestItem, InstallBatchReview,
+    InstallBatchReviewItem, InstallBatchSummary, InstallBatchVolume, InstallOverrides,
+    InstallationProtection, LaunchBehavior, LaunchEntryBehavior, LauncherAppsRootOrigin,
+    LauncherEntryHints, LauncherEntryStatus, LauncherKind, LauncherLibraryEntry,
+    LauncherLibraryInventory, LauncherLibrarySkippedEntry, LauncherModInventory,
+    MAX_INSTALL_BATCH_ITEMS, MAX_PORT_INTENT_ASSESSMENTS, MAX_ROOT_SETUP_BASELINE,
+    MAX_ROOT_SETUPS_PER_PASS, MAX_STANDING_SETUP_ATTEMPTS, ManagedRouteChangePreview,
+    ManagedRouteChangeResult, PORT_INTENT_FORMAT_VERSION, PendingSetupBinding,
+    PendingSetupInvalidation, PendingSetupMessage, PendingSetupProgress, PendingSetupRecord,
+    PendingSetupStage, PendingSetupStageKind, PendingSetupState, PlayerDataProtection,
+    PortCapabilityFeature, PortCapabilityNotice, PortCapabilityReport, PortCapabilityRoute,
+    PortIntent, PortIntentAssessment, PortIntentAssessments, PortIntentMode, PortIntentSource,
+    PortMaintenance, PortReadiness, PortReadinessAcknowledgement, PortRemovalPreview,
+    PortcoveService, ProtectionDeclaration, ProtectionInstallRole, QUIVER_FORMAT_REVISION,
+    RECENTLY_PLAYED_LIMIT, ROOT_SETUP_FORMAT_VERSION, RecentlyPlayedGame, RetainedSetupBytes,
+    RootSetupConsent, RootSetupEnrollment, RootSetupFailure, RootSetupImplementation,
+    RootSetupWaiting, SelectedSetupResult, SetupLaunchTarget, SetupLaunchTargets,
+    StandingSetupFailure, StandingSetupResult, UpstreamSetupHandoff, pending_setup_message,
 };
 pub use signed_catalog::{
     CatalogFallbackCode, CatalogOrigin, CatalogProvenance, CatalogTrustKey, SignedCatalogEnvelope,

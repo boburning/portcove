@@ -11,8 +11,61 @@
       "format_version": 1,
       "id": "fable-ii",
       "evidence_urls": ["https://github.com/Fable2Recomp/Fable-Return-to-Albion"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "fable-ii-xbox-360-media-716f0a0d",
+          "title": "Fable II (Xbox 360, USA/Europe, 716F0A0D)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+          ]
+        },
+        {
+          "id": "fable-ii-xbox-360-media-05fbecea",
+          "title": "Fable II (Xbox 360, Russia, 05FBECEA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+          ]
+        },
+        {
+          "id": "fable-ii-xbox-360-media-772e8ee8",
+          "title": "Fable II (Xbox 360, Spain, 772E8EE8)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+          ]
+        },
+        {
+          "id": "fable-ii-xbox-360-media-51f48e54",
+          "title": "Fable II (Xbox 360, Italy, 51F48E54)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/README.md",
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+          ]
+        },
+        {
+          "id": "fable-ii-xbox-360-media-1358b1a4",
+          "title": "Fable II (Xbox 360, France, 1358B1A4)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Fable2Recomp/Fable-Return-to-Albion/blob/a385b81b06440bd4bbce93fcb03f09117cafc32d/Godot/src/launcher/core/SupportedGame.cs"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Fable II"
+    "original_game_title": "Fable II",
+    "artwork": {
+      "game_id": 522,
+      "cover_id": 90809,
+      "image_id": "co1y2h",
+      "image_sha256": "14efd3dfd2ba8beb181f666abbaf175dfcfba79b3253aa38d505528011489735",
+      "game_slug": "fable-ii",
+      "match_kind": "underlying-game"
+    }
   }
 }

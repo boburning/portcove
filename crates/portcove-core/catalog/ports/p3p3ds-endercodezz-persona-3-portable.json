@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "persona-3-portable",
       "evidence_urls": ["https://github.com/endercodezz/P3P3DS"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "persona-3-portable-playstation-portable-ulus10512",
+          "title": "Persona 3 Portable (PlayStation Portable USA, ULUS10512)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/endercodezz/P3P3DS/blob/ce587d47d9c8f9a2fc7d0fcbf551750dea8f72d4/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

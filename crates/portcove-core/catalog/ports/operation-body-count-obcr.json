@@ -10,9 +10,37 @@
     "original_game": {
       "format_version": 1,
       "id": "operation-body-count",
-      "evidence_urls": ["https://github.com/jeddhor/OBCR"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/jeddhor/OBCR",
+        "https://github.com/jeddhor/OBCR/blob/9335e0c440cb7110b39e1cf15c9e03898948b515/README.md#L149-L174"
+      ],
+      "source_editions": [
+        {
+          "id": "operation-body-count-dos-cd",
+          "title": "Operation Body Count (DOS CD, BCCD.EXE)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/jeddhor/OBCR/blob/9335e0c440cb7110b39e1cf15c9e03898948b515/README.md#L149-L174"
+          ]
+        },
+        {
+          "id": "operation-body-count-dos-retail-floppy",
+          "title": "Operation Body Count (DOS retail floppy, COUNT.EXE)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/jeddhor/OBCR/blob/9335e0c440cb7110b39e1cf15c9e03898948b515/README.md#L149-L174"
+          ]
+        }
+      ]
     },
-    "original_game_title": "Operation Body Count"
+    "original_game_title": "Operation Body Count",
+    "artwork": {
+      "game_id": 8690,
+      "cover_id": 161606,
+      "image_id": "co3gp2",
+      "image_sha256": "a893a8e71e0e69da6ff1aaca37133d0db98c6b90652c0874c9dc106419f4bc46",
+      "game_slug": "operation-body-count",
+      "match_kind": "underlying-game"
+    }
   }
 }

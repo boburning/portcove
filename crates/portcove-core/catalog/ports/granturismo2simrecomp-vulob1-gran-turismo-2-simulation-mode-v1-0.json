@@ -32,7 +32,16 @@
       "format_version": 1,
       "id": "gran-turismo-2",
       "evidence_urls": ["https://github.com/VuloB1/GranTurismo2SimRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gran-turismo-2-ps1-usa-simulation-v1-0-scus-94488",
+          "title": "Gran Turismo 2 (PlayStation USA, Simulation Mode v1.0, SCUS-94488)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/VuloB1/GranTurismo2SimRecomp/blob/e54a818bc86b8a6b1778f4d19998cb26e496a058/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

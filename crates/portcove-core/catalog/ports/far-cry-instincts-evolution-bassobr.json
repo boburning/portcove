@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Far Cry Instincts: Evolution"
+    "original_game_title": "Far Cry Instincts: Evolution",
+    "artwork": {
+      "game_id": 22584,
+      "cover_id": 253821,
+      "image_id": "co5ful",
+      "image_sha256": "a772f7dff041ac2e2e90dd0c594228569c93ea34ba00393ae7ca488616627d1f",
+      "game_slug": "far-cry-instincts-evolution",
+      "match_kind": "underlying-game"
+    }
   }
 }

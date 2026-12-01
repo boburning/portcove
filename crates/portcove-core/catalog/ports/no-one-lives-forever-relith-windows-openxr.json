@@ -13,6 +13,14 @@
       "evidence_urls": ["https://github.com/alex-nax/relith"],
       "source_editions": []
     },
-    "original_game_title": "The Operative: No One Lives Forever"
+    "original_game_title": "The Operative: No One Lives Forever",
+    "artwork": {
+      "game_id": 897,
+      "cover_id": 418593,
+      "image_id": "co8yzl",
+      "image_sha256": "7c578b7efe6af0759a510642efe091b74b5098ded0ea56af7d05cf99077e1569",
+      "game_slug": "the-operative-no-one-lives-forever",
+      "match_kind": "underlying-game"
+    }
   }
 }

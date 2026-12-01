@@ -20,6 +20,14 @@
         }
       ]
     },
-    "original_game_title": "Magical Pop'n"
+    "original_game_title": "Magical Pop'n",
+    "artwork": {
+      "game_id": 9671,
+      "cover_id": 207854,
+      "image_id": "co4gdq",
+      "image_sha256": "957ed5d2b9f4289bb357c8e91edf5bf85eedfd7c3daf787a1b63e9518378b72d",
+      "game_slug": "magical-popn",
+      "match_kind": "underlying-game"
+    }
   }
 }

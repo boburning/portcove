@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ace-combat-6-gracemeria-recomp",
+    "project_url": "https://github.com/Dipshet/GracemeriaRecomp",
+    "name": "Ace Combat 6: Fires of Liberation / GracemeriaRecomp",
+    "summary": "Native PC port of Ace Combat 6: Fires of Liberation using XenonRecomp",
+    "issue_number": 8786,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ace-combat-6-fires-of-liberation",
+      "evidence_urls": [
+        "https://github.com/Dipshet/GracemeriaRecomp",
+        "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "ace-combat-6-fires-of-liberation-xbox-360-north-america",
+          "title": "Ace Combat 6: Fires of Liberation (Xbox 360 North America, 4E4D07D1)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Dipshet/GracemeriaRecomp/blob/bebd1aa425f953a2d6936ebd5699741b5a24566d/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Ace Combat 6: Fires of Liberation",
+    "artwork": {
+      "game_id": 5476,
+      "cover_id": 129981,
+      "image_id": "co2sal",
+      "image_sha256": "4c96dc0b2df555f04889240e43fcc2a6b1d9a39efddb2c11c0900c487f04ba70",
+      "game_slug": "ace-combat-6-fires-of-liberation",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-22447-d5e231bdedce56a11698bb3521fd3901cc6bd8e722eb627a73db998fdb931a12",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-6-fires-of-liberation",
+          "source_edition_id": "ace-combat-6-fires-of-liberation-xbox-360-north-america"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/b8qroarcsveo8rxw6pyy.png",
+        "sha256": "082622eaf00d64e7818bce5ad601bf239781d2b4f5aad65adda0e983c4ab320b",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-6-fires-of-liberation",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 5476,
+          "record_id": 22447,
+          "kind": "screenshot",
+          "image_id": "b8qroarcsveo8rxw6pyy",
+          "game_slug": "ace-combat-6-fires-of-liberation"
+        }
+      }
+    ]
+  }
+}
