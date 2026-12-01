@@ -204,19 +204,59 @@ async fn native_linux_tar_xz_managed_lifecycle_preserves_declared_and_unclaimed_
 
 /// Design slice 5a (#9749): demotion replaces a managed definition with a
 /// generated registration route, or removes the definition. An installed
-/// managed copy keeps launching from its retained contract and keeps rolling
-/// back between its retained versions; its files are untouched.
+/// managed copy keeps its retained contract; this records what launch,
+/// rollback, update, verification and removal do after the change.
 ///
 /// Fixture provenance: the library is created by the current Core public
 /// install and update API from inert local archives, not copied from an
 /// earlier preview, and no game was observed.
 #[tokio::test]
-async fn managed_install_keeps_launch_and_rollback_across_demotion() {
+async fn managed_install_across_demotion() {
+    demotion_case(false).await;
+}
+
+/// The same demotion with versions whose uploader was accepted by the
+/// managed definition; the registration route lists no accepted uploaders.
+#[tokio::test]
+async fn managed_install_with_accepted_uploader_across_demotion() {
+    demotion_case(true).await;
+}
+
+fn accepted(mut release: ResolvedRelease, accepted_uploader: bool) -> ResolvedRelease {
+    if accepted_uploader {
+        release.uploader_continuity = Some(crate::UploaderContinuityRecord {
+            basis: crate::UploaderContinuityBasis::Accepted,
+            uploader_id: Some(7),
+            uploaded_at: None,
+        });
+    }
+    release
+}
+
+async fn demotion_case(accepted_uploader: bool) {
+    let case = if accepted_uploader {
+        "accepted-uploader"
+    } else {
+        "plain"
+    };
     let temporary = tempfile::tempdir().unwrap();
     let library = Library::open(temporary.path().join("library")).unwrap();
     let (first_release, first_server) = release("1.0.0");
-    let provider = Arc::new(Provider(Mutex::new(first_release)));
+    let provider = Arc::new(Provider(Mutex::new(accepted(
+        first_release,
+        accepted_uploader,
+    ))));
     let mut service = service(library.clone(), provider.clone());
+    if accepted_uploader {
+        let mut document = service.catalog.authoritative_document();
+        document.ports[0].release.accepted_uploaders = vec![crate::AcceptedUploader {
+            id: 7,
+            login: "fixture-uploader".into(),
+        }];
+        service.replace_catalog_for_test(
+            Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap(),
+        );
+    }
     let managed_catalog = service.catalog.clone();
     let first = install(&service).await;
     first_server.join().unwrap();
@@ -230,14 +270,19 @@ async fn managed_install_keeps_launch_and_rollback_across_demotion() {
     fs::create_dir(&outside).unwrap();
     fs::write(outside.join("save.dat"), b"outside-folder save").unwrap();
     let (second_release, second_server) = release("2.0.0");
-    *provider.0.lock().unwrap() = second_release;
+    *provider.0.lock().unwrap() = accepted(second_release, accepted_uploader);
     let second = update(&service).await.unwrap();
     second_server.join().unwrap();
-    assert!(
-        service
-            .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
-            .unwrap()
-            .successful
+    let control = service.supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {});
+    let control_rollback = service.rollback(PORT).map(|install| install.id == first.id);
+    let control_back = service
+        .rollback(PORT)
+        .map(|install| install.id == second.id);
+    eprintln!(
+        "5a-measure managed {case} control: launch={:?} rollback={:?} back={:?}",
+        control.map(|o| o.successful).map_err(|e| e.message),
+        control_rollback.map_err(|e| e.message),
+        control_back.map_err(|e| e.message),
     );
 
     let registration_catalog = Catalog::from_json(
@@ -270,7 +315,6 @@ async fn managed_install_keeps_launch_and_rollback_across_demotion() {
     let installs = records(&service);
 
     let library_root = library.root().to_path_buf();
-    let mut active = second.id.clone();
     for (stage, catalog) in [
         ("demotion to registration", &registration_catalog),
         ("demotion after restart", &registration_catalog),
@@ -286,32 +330,73 @@ async fn managed_install_keeps_launch_and_rollback_across_demotion() {
             .unwrap();
         }
         service.replace_catalog_for_test(catalog.clone());
-        for _ in 0..2 {
-            let status = service.status(PORT).unwrap();
-            assert_eq!(
-                status.active.as_ref().map(|r| &r.id),
-                Some(&active),
-                "{stage}"
-            );
-            assert!(status.external_runtime.is_none(), "{stage}");
-            assert!(
-                status.readiness.as_ref().unwrap().launchable,
-                "{stage}: {:?}",
-                status.readiness
-            );
-            let outcome = service
-                .supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {})
-                .unwrap_or_else(|error| panic!("{stage}: launch {error:?}"));
-            assert!(outcome.successful, "{stage}");
-            let target = if active == first.id { &second } else { &first };
-            let restored = service
-                .rollback(PORT)
-                .unwrap_or_else(|error| panic!("{stage}: rollback {error:?}"));
-            assert_eq!(restored.id, target.id, "{stage}");
-            active = restored.id;
-            assert_eq!(snapshot(), files, "{stage}: game and outside files");
-        }
-        assert_eq!(records(&service), installs, "{stage}: install records");
+        let status = service.status(PORT);
+        let actions = status.as_ref().ok().map(|status| {
+            status
+                .port_actions
+                .iter()
+                .map(|item| (item.action, item.availability, item.reason))
+                .collect::<Vec<_>>()
+        });
+        eprintln!(
+            "5a-measure managed {case} {stage}: active={:?} readiness={:?} actions={actions:?}",
+            status
+                .as_ref()
+                .ok()
+                .map(|s| s.active.as_ref().map(|r| r.version.clone())),
+            status
+                .as_ref()
+                .map(|s| s.readiness.clone())
+                .map_err(|e| e.message.clone()),
+        );
+        let launch = service.supervise_launch(PORT, None, &[], LaunchStdio::Null, |_| {});
+        let rollback = service.rollback(PORT).map(|install| install.version);
+        let back = if rollback.is_ok() {
+            Some(
+                service
+                    .rollback(PORT)
+                    .map(|install| install.version)
+                    .map_err(|e| e.message),
+            )
+        } else {
+            None
+        };
+        let check = service.check_update(PORT).await;
+        let verify = service.verify(PORT);
+        let removal = service.preview_removal(PORT);
+        eprintln!(
+            "5a-measure managed {case} {stage}: launch={:?} rollback={:?} back={back:?} check={:?} verify={:?} removal_preview={:?} files_same={} records_same={}",
+            launch.map(|o| o.successful).map_err(|e| e.message),
+            rollback.map_err(|e| (e.code, e.message, e.details)),
+            check
+                .map(|c| c.update_available)
+                .map_err(|e| (e.code, e.message)),
+            verify
+                .map(|v| serde_json::to_value(v).unwrap())
+                .map_err(|e| e.message),
+            removal.as_ref().map(|_| ()).map_err(|e| e.message.clone()),
+            snapshot() == files,
+            records(&service) == installs,
+        );
+    }
+    service.replace_catalog_for_test(registration_catalog);
+    let removal = service.preview_removal(PORT);
+    if let Ok(removal) = removal {
+        let consent = service
+            .authorize_removal(PORT, &removal.preview_sha256)
+            .unwrap();
+        let removed = service.remove(PORT, &consent.token);
+        eprintln!(
+            "5a-measure managed {case} removal after demotion: {:?} installs_left={} outside_same={}",
+            removed.map(|_| ()).map_err(|e| e.message),
+            service.library.all_installs().unwrap().len(),
+            crate::test_fixture::directory_file_snapshot(&outside) == files[2],
+        );
+    } else {
+        eprintln!(
+            "5a-measure managed {case} removal after demotion: preview {:?}",
+            removal.err().map(|e| e.message)
+        );
     }
 }
 

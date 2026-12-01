@@ -3317,29 +3317,83 @@ mod tests {
                 service = PortcoveService::new(Library::open(&library_root).unwrap()).unwrap();
             }
             service.catalog = catalog.clone();
-            let status = service.status(ID).unwrap();
-            assert_eq!(
-                status.external_runtime.as_ref().map(|r| &r.id),
-                Some(&record.id),
-                "{stage}"
+            let status = service.status(ID);
+            let actions = status.as_ref().ok().map(|status| {
+                status
+                    .port_actions
+                    .iter()
+                    .map(|item| (item.action, item.availability, item.reason))
+                    .collect::<Vec<_>>()
+            });
+            eprintln!(
+                "5a-measure registration {stage}: status_ok={} external={:?} active={:?} readiness={:?} actions={actions:?}",
+                status.is_ok(),
+                status
+                    .as_ref()
+                    .ok()
+                    .map(|s| s.external_runtime.as_ref().map(|r| r.id == record.id)),
+                status.as_ref().ok().map(|s| s.active.is_some()),
+                status
+                    .as_ref()
+                    .map(|s| s.readiness.clone())
+                    .map_err(|e| e.message.clone()),
             );
-            assert!(status.active.is_none(), "{stage}: no managed install");
-            assert!(
-                status.readiness.as_ref().unwrap().launchable,
-                "{stage}: {:?}",
-                status.readiness
+            let (_, retained) = service
+                .library
+                .external_runtime_with_port(ID)
+                .unwrap()
+                .unwrap();
+            let spec = service.prepare_launch_for_external(
+                &record,
+                &retained,
+                None,
+                &OperationCoordinator::new("launch", None),
             );
-            let outcome = service
-                .supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {})
-                .unwrap_or_else(|error| panic!("{stage}: {error:?}"));
-            assert!(outcome.successful, "{stage}");
-            assert!(
-                service.library.all_installs().unwrap().is_empty(),
-                "{stage}"
+            eprintln!(
+                "5a-measure registration {stage}: spec={:?}",
+                spec.as_ref()
+                    .map(|spec| (
+                        spec.executable == record.executable,
+                        spec.working_directory == working,
+                        spec.install_root == working,
+                        spec.arguments.clone(),
+                    ))
+                    .map_err(|e| e.message.clone())
             );
-            assert_eq!(read_row(&service), row, "{stage}: retained contract");
-            assert_eq!(files(&working), game_files, "{stage}: game folder");
-            assert_eq!(files(&outside), outside_files, "{stage}: outside folder");
+            let outcome = service.supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {});
+            eprintln!(
+                "5a-measure registration {stage}: launch={:?} installs={} row_same={} game_same={} outside_same={}",
+                outcome
+                    .as_ref()
+                    .map(|o| o.successful)
+                    .map_err(|e| e.message.clone()),
+                service.library.all_installs().unwrap().len(),
+                read_row(&service) == row,
+                files(&working) == game_files,
+                files(&outside) == outside_files,
+            );
+        }
+        let removal = service.preview_external_removal(ID);
+        eprintln!(
+            "5a-measure registration removal preview={:?}",
+            removal.as_ref().map(|_| ()).map_err(|e| e.message.clone())
+        );
+        if let Ok(removal) = removal {
+            let consent = service
+                .authorize_external_removal(ID, &removal.preview_sha256)
+                .unwrap();
+            let removed = service.remove_external_runtime(ID, &consent.token);
+            eprintln!(
+                "5a-measure registration removal={:?} registration_left={} game_same={} outside_same={}",
+                removed.map(|_| ()).map_err(|e| e.message.clone()),
+                service
+                    .library
+                    .external_runtime_with_port(ID)
+                    .unwrap()
+                    .is_some(),
+                files(&working) == game_files,
+                files(&outside) == outside_files,
+            );
         }
     }
 

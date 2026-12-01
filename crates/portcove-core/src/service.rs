@@ -16621,6 +16621,64 @@ fn main() {
         );
     }
 
+    /// Design slice 5a (#9749): an accepted-package (prepared) registration
+    /// whose definition later becomes a managed `native-portable` route, and
+    /// then leaves the catalog. Records what readiness, the resolved launch
+    /// specification and the retained registration row do. Fixture only: the
+    /// registered program is inert bytes and is never started.
+    #[test]
+    fn prepared_registration_across_promotion_measurement() {
+        let (_temporary, mut service, record) = external_location_fixture();
+        fs::write(record.path.join("player-save"), b"player data").unwrap();
+        let row = || -> (String, String) {
+            service.library.connection().unwrap().query_row(
+                "SELECT record_json, retained_catalog_json FROM external_runtime_registrations WHERE port_id = ?1",
+                [&record.port_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            ).unwrap()
+        };
+        let before = row();
+        let platform = Platform::current().unwrap();
+        let mut promoted = service.catalog().authoritative_document();
+        let port = &mut promoted.ports[0];
+        port.adapter = AdapterKind::NativePortable;
+        port.release = serde_json::from_value(serde_json::json!({
+            "repository": "example/game",
+            "asset_hints": {(serde_json::to_value(platform).unwrap().as_str().unwrap()): ["fixture"]}
+        }))
+        .unwrap();
+        let promoted = Catalog::from_json(&serde_json::to_string(&promoted).unwrap());
+        eprintln!(
+            "5a-measure prepared promoted catalog: {:?}",
+            promoted.as_ref().map(|_| ()).map_err(|e| e.message.clone())
+        );
+        let mut without = service.catalog().authoritative_document();
+        without.ports.retain(|port| port.id != record.port_id);
+        let without = Catalog::from_json(&serde_json::to_string(&without).unwrap()).unwrap();
+        let mut stages = vec![("demotion without a definition", without)];
+        if let Ok(promoted) = promoted {
+            stages.insert(0, ("promotion", promoted));
+        }
+        for (stage, catalog) in stages {
+            service.replace_catalog_for_test(catalog);
+            let status = service.status(&record.port_id);
+            let spec = prepare_external_location_fixture_launch(&service, &record);
+            eprintln!(
+                "5a-measure prepared {stage}: readiness={:?} spec={:?} row_same={} save={:?}",
+                status
+                    .map(|s| s.readiness.map(|r| (r.launchable, r.blockers)))
+                    .map_err(|e| e.message),
+                spec.map(|spec| (
+                    spec.executable == record.executable,
+                    spec.install_root == record.path
+                ))
+                .map_err(|e| e.message),
+                row() == before,
+                fs::read(record.path.join("player-save")).unwrap() == b"player data",
+            );
+        }
+    }
+
     #[test]
     fn external_location_retained_only_missing_root_remains_held_and_removable() {
         let (_temporary, mut service, record) = external_location_fixture();
