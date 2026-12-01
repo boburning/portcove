@@ -127,10 +127,7 @@ fn rules(value: serde_json::Value) -> EffectiveRestrictions {
 /// first published release of the channel in this namespace and stream, with
 /// Preview's rule of that time (the newest prerelease, else the newest stable
 /// release), which the publication observer's projection still uses (#9702).
-fn previous_selection<'a>(
-    releases: &'a [GithubRelease],
-    channel: ReleaseChannel,
-) -> Option<&'a str> {
+fn previous_selection(releases: &[GithubRelease], channel: ReleaseChannel) -> Option<&str> {
     crate::release::select_observation_channel_candidate(
         releases,
         channel,
