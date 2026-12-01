@@ -1173,8 +1173,11 @@ void test("a port index counts only while its latest complete read names the rep
   // Hints count only once bound to the repository's immutable ID.
   const bind = (value: ReturnType<typeof mergeExternalList>) => {
     value.hints[known]!.resolution = { status: "queued", id: 1, checked_at: t0 };
-    if (value.hints[dropped])
+    value.hints[known]!.bound_id = 1;
+    if (value.hints[dropped]) {
       value.hints[dropped].resolution = { status: "queued", id: 2, checked_at: t0 };
+      value.hints[dropped].bound_id = 2;
+    }
     return value;
   };
   let state = mergeExternalList(
@@ -1254,6 +1257,28 @@ void test("a port index counts only while its latest complete read names the rep
     "b",
   );
   assert.ok(parseExternalLeadState(JSON.parse(JSON.stringify(skewed))));
+});
+void test("a repository that takes over an indexed path earns none of its index credit", () => {
+  const at = "2026-11-01T00:00:00.000Z";
+  const key = "https://github.com/ports/reused";
+  let state = retainLeadResults(parseLeadState(undefined), [item(7, "ports/reused")], at, "search");
+  state = linkExternalHints(
+    {
+      ...state,
+      external: mergeExternalList(undefined, "portsdr", parsePortsdrPage(portsdr([key])), at, "p"),
+    },
+    at,
+  );
+  assert.equal(state.external?.hints[key]?.bound_id, 7);
+  assert.equal(currentPortIndexes(state.external, key, 7, at).length, 1);
+  // Repository 7 moves away and repository 9 is created at the old path.
+  state = retainLeadResults(state, [item(7, "ports/renamed")], at, "search");
+  state = retainLeadResults(state, [item(9, "ports/reused")], at, "search");
+  state = linkExternalHints(state, at);
+  assert.equal(state.external?.hints[key]?.resolution?.id, 9);
+  assert.equal(state.external?.hints[key]?.bound_id, 7);
+  assert.deepEqual(currentPortIndexes(state.external, key, 9, at), []);
+  assert.deepEqual(currentPortIndexes(state.external, key, 7, at), []);
 });
 void test("hint resolution binds only the listed path's primary ID with per-hint retry clocks", () => {
   let state = retainLeadResults(

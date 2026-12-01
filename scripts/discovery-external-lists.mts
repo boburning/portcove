@@ -334,6 +334,11 @@ export interface ExternalHint {
    * no longer names it once this is older than the list's `completed_at`.
    */
   list_observed?: Record<string, string>;
+  /**
+   * The first repository ID linked to this path. Port-index admission counts
+   * only for it, so a repository that later takes over the path earns nothing.
+   */
+  bound_id?: number;
   source_entries?: Record<string, ExternalSourceEntry[]>;
   /** One changes-only primary research handoff, acknowledged by lead-dispose. */
   source_change?: { fingerprint: string; observed_at: string };
@@ -445,11 +450,13 @@ export function currentPortIndexes(
   now: string,
 ): CurrentPortIndex[] {
   const hint = state?.hints[key];
-  // The hint must be bound to this repository ID: a reused path earns no credit.
+  // The hint must be linked to this repository ID now and have been bound to it
+  // first: a repository that later takes over the path earns no credit.
   if (
     !state ||
     !hint ||
     !clock(now) ||
+    hint.bound_id !== repositoryId ||
     hint.resolution?.status !== "queued" ||
     hint.resolution.id !== repositoryId
   )
@@ -887,6 +894,11 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
         ))
     )
       throw new Error("Invalid retained external list observation");
+    if (
+      raw.bound_id !== undefined &&
+      (!Number.isSafeInteger(raw.bound_id) || Number(raw.bound_id) <= 0)
+    )
+      throw new Error("Invalid retained external hint binding");
     if (
       raw.source_change !== undefined &&
       (!isRecord(raw.source_change) ||

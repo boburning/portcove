@@ -501,6 +501,11 @@ export function linkExternalHints(state: LeadState, observedAt: string): LeadSta
       lead.status = "pending";
     }
     lead.external_lists = [...new Set([...(lead.external_lists ?? []), ...hint.lists])].sort();
+    // The first repository ID linked to this path; a later owner of the path never replaces it.
+    hint.bound_id ??=
+      hint.resolution?.status === "queued" && hint.resolution.id !== undefined
+        ? hint.resolution.id
+        : lead.id;
     if (hint.resolution?.status !== "queued" || hint.resolution.id !== lead.id)
       hint.resolution = { status: "queued", id: lead.id, checked_at: observedAt };
   }
