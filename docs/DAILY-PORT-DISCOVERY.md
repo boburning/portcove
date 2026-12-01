@@ -1459,6 +1459,9 @@ work, the transport permits one charged, authenticated `GET /rate_limit` per quo
 generation, capped at one request and 16 KiB inside the existing time, byte and
 backoff bounds. All required resource observations must be complete and fresh;
 failed, malformed or stale observations stop without retrying the pending request.
+The quota probe uses a dedicated transport reservation. Concurrent requests with
+an expired observation defer until fresh capacity is known. A resource with no
+prior observation retains its existing bounded startup allowance.
 A previously admitted successful response remains recordable across a quota reset;
 the next operation requires fresh capacity. This does not change ambiguous POST
 recovery, physical envelopes or the requirement to retain confirmed identities.
