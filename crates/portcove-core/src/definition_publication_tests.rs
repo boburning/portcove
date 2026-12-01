@@ -457,3 +457,116 @@ fn a_refused_listing_target_is_a_verification_refusal_for_either_carrier() {
     );
     assert_eq!(code(&files), crate::ErrorCode::Verification);
 }
+
+/// Design PR 6: a chunked manifest is publishable only beside compact,
+/// canonical, in a supported listing format and above compact's revision.
+#[test]
+fn publication_inspects_a_manifest_only_beside_and_above_compact() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let mut files = BTreeMap::from([(
+        INDEX.into(),
+        br#"{"index_schema":1,"definitions":[],"contents":[]}"#.to_vec(),
+    )]);
+    files.insert(
+        portcove_listing_carrier::LEGACY_TARGET.into(),
+        include_bytes!("testdata/listing-observation-delivery.generated.json").to_vec(),
+    );
+    files.insert(
+        portcove_listing_carrier::COMPACT_TARGET.into(),
+        include_bytes!("testdata/compact-listing-delivery.generated.json").to_vec(),
+    );
+    let rows = [json!({"id": "manifest-row", "name": "Manifest row"})];
+    let manifest = |revision: u64, format: u32| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: format,
+                issued_at: 1,
+                withdrawn_ids: &[],
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let format = crate::catalog::listings::MAX_LISTING_FORMAT;
+    let staged = manifest(2, format);
+    files.insert(MANIFEST_TARGET.into(), staged.clone());
+    let report = inspect_definition_publication_bytes(&files).unwrap();
+    let identity = report.listing_manifest.unwrap();
+    assert_eq!(identity.target, MANIFEST_TARGET);
+    assert_eq!(identity.revision, 2);
+    assert_eq!(identity.sha256, hash(&staged));
+    assert!(identity.object_count > 0);
+    assert!(
+        report
+            .files
+            .iter()
+            .any(|file| file.target == MANIFEST_TARGET)
+    );
+
+    // Not above compact (revision 1), a newer listing format, or non-canonical.
+    for refused in [manifest(1, format), manifest(2, format + 1), {
+        let mut padded = staged.clone();
+        padded.push(b' ');
+        padded
+    }] {
+        files.insert(MANIFEST_TARGET.into(), refused);
+        assert!(inspect_definition_publication_bytes(&files).is_err());
+    }
+    // Every compact withdrawal must stay withdrawn in the manifest.
+    let withdrawn_compact = {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        use flate2::{Compression, write::GzEncoder};
+        use std::io::Write as _;
+        let (decoded, _) =
+            portcove_listing_carrier::decode(&files[portcove_listing_carrier::COMPACT_TARGET])
+                .unwrap();
+        let mut document: Value = serde_json::from_slice(&decoded).unwrap();
+        document["withdrawn_ids"] = json!(["withdrawn-row"]);
+        // Above legacy's revision, so only the manifest rule decides.
+        document["revision"] = json!(2);
+        let bytes = serde_json::to_vec(&document).unwrap();
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&bytes).unwrap();
+        serde_json::to_vec(&json!({
+            "carrier": portcove_listing_carrier::COMPACT_CARRIER,
+            "decoded_bytes": bytes.len(),
+            "decoded_sha256": hash(&bytes),
+            "gzip_base64": STANDARD.encode(encoder.finish().unwrap()),
+        }))
+        .unwrap()
+    };
+    let compact = files
+        .insert(
+            portcove_listing_carrier::COMPACT_TARGET.into(),
+            withdrawn_compact,
+        )
+        .unwrap();
+    let above = |withdrawn: &[String]| {
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: 3,
+                listing_format: format,
+                issued_at: 1,
+                withdrawn_ids: withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    // Control: a manifest that keeps the compact withdrawal is accepted.
+    files.insert(MANIFEST_TARGET.into(), above(&["withdrawn-row".to_owned()]));
+    inspect_definition_publication_bytes(&files).unwrap();
+    // The same manifest without it is refused by the withdrawal rule alone.
+    files.insert(MANIFEST_TARGET.into(), above(&[]));
+    assert!(inspect_definition_publication_bytes(&files).is_err());
+    files.insert(portcove_listing_carrier::COMPACT_TARGET.into(), compact);
+    // Never without compact.
+    files.insert(MANIFEST_TARGET.into(), staged);
+    files.remove(portcove_listing_carrier::COMPACT_TARGET);
+    assert!(inspect_definition_publication_bytes(&files).is_err());
+}

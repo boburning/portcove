@@ -1198,6 +1198,26 @@ publication names it:
 - **Prior bound.** The prior tree's manifest is authenticated under
   `MAX_MANIFEST_BYTES`, not the 65,536-byte policy bound, so a published
   manifest above 64 KiB does not stop later runs.
+
+**Inspection and signing of a staged manifest (#9700, part 2).**
+
+- **Core.** `catalog inspect-definition-publication` accepts
+  `catalog.manifest.json` under `MAX_MANIFEST_BYTES` (in bytes and when walking
+  a directory), but only:
+  - beside compact;
+  - canonical;
+  - in a listing format this reader supports;
+  - above compact's revision;
+  - with every compact withdrawal.
+
+  It reports an optional `listing_manifest` identity: target, revision,
+  SHA-256, object count and withdrawal count. A publication without a manifest
+  reports exactly as before.
+
+- **Signer.** It signs the manifest only when that identity matches the
+  bundle's manifest exactly, including its object count.
+- **Objects.** Objects are outside TUF; the publisher's overlay and anonymous
+  readback check them (part 3).
 - **History checkpoints.** While a schema-1 history checkpoint is active, a
   manifest is refused, because adding a carrier needs the schema-2 checkpoint
   (design 6.5).

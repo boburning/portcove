@@ -2628,3 +2628,72 @@ fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
         "{failure}"
     );
 }
+
+/// Design PR 6: the signer allows the manifest target only as Core inspected
+/// it: exact digest, revision and withdrawal count, beside compact.
+#[tokio::test]
+async fn signer_allows_a_manifest_only_as_core_inspected_it() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let fixture = Fixture::new().await;
+    replace_listing_directory(&fixture, 1);
+    select_compact(&fixture, 2, false, false);
+    let root = fixture.root().join("bundle");
+    let payload: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.join(portcove_listing_carrier::LEGACY_TARGET)).unwrap(),
+    )
+    .unwrap();
+    let withdrawn = payload["withdrawn_ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    let rows = [json!({"id": "manifest-row", "name": "Manifest row"})];
+    let bytes = encode_manifest(
+        &ManifestInput {
+            listing_revision: 3,
+            listing_format: 15,
+            issued_at: 1,
+            withdrawn_ids: &withdrawn,
+            listings: &rows,
+        },
+        None,
+    )
+    .unwrap()
+    .bytes;
+    let path = root.join(MANIFEST_TARGET);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, &bytes).unwrap();
+    let files = io::tree(&root, BUNDLE_FILES, BUNDLE_MAX).unwrap();
+    let mut report: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.root().join("inspection.json")).unwrap()).unwrap();
+    report["files"] = json!(bundle::identities(&files));
+    // Core's report without the manifest identity: the target is unreferenced.
+    assert!(bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).is_err());
+    report["listing_manifest"] = json!({
+        "target": MANIFEST_TARGET,
+        "revision": 3,
+        "sha256": sha(&bytes),
+        "object_count": portcove_listing_carrier::manifest::decode_manifest(&bytes)
+            .unwrap()
+            .aggregate
+            .objects,
+        "withdrawn_count": withdrawn.len(),
+    });
+    let (signed, _) = bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).unwrap();
+    assert!(signed.contains_key(MANIFEST_TARGET));
+    for (field, value) in [
+        ("sha256", json!("0".repeat(64))),
+        ("revision", json!(4)),
+        ("withdrawn_count", json!(withdrawn.len() + 1)),
+        ("object_count", json!(99)),
+        ("target", json!("policy/official/other.json")),
+    ] {
+        let mut changed = report.clone();
+        changed["listing_manifest"][field] = value;
+        assert!(
+            bundle::inspect(&root, &serde_json::to_vec(&changed).unwrap()).is_err(),
+            "{field}"
+        );
+    }
+}
