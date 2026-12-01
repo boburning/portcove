@@ -56,8 +56,8 @@ The workspace signing SDK dependency tree resolves make-fetch-happen 16.0.2 and
 cacache 21.0.2, whose published dependencies select glob 14 directly. The workspace
 localization CLI also consumes glob 14 and minimatch 11. The development glob
 regression exercises both installed consumers. The separate Renovate tooling
-client still declares glob 13.0.6 and minimatch 10.2.6 and retains its own
-security overrides.
+client still declares glob 13.0.6 and minimatch 10.2.6. Verify the applicable
+overrides in each separately generated tooling-client graph.
 
 Root pnpm `patches/*.patch` changes, including removal, select the complete UI
 suite. Their bytes also invalidate format, UI and release evidence fingerprints.
