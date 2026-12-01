@@ -179,9 +179,12 @@ fn cps2_rows_with_and_without_a_definition_never_recommend_a_held_overlay() {
                 Some("v2.0.0"),
                 "{id}"
             );
+            // On 2026-11-30 the newer stable v2.0.0 is the Preview offer too
+            // (#9702): Preview takes the newest offerable release of either
+            // kind.
             assert_eq!(
                 pick(&scope, &history, ReleaseChannel::Beta),
-                Some("v1.6.0-beta.7"),
+                Some("v2.0.0"),
                 "{id}"
             );
             // The three fresh test builds stay offered.
@@ -262,13 +265,21 @@ fn the_fallback_applies_only_where_listing_rules_exist() {
     for platform in [WINDOWS, Platform::LinuxX86_64, Platform::MacosAarch64] {
         let unrestricted = scope(None, platform);
         for history in &histories {
-            for channel in [ReleaseChannel::Stable, ReleaseChannel::Beta] {
-                assert_eq!(
-                    pick(&unrestricted, history, channel),
-                    previous_selection(history, channel),
-                    "{platform:?} {channel:?}"
-                );
-            }
+            assert_eq!(
+                pick(&unrestricted, history, ReleaseChannel::Stable),
+                previous_selection(history, ReleaseChannel::Stable),
+                "{platform:?}"
+            );
+            // Preview offers the newest published release of either kind
+            // (#9702) whether or not listing rules exist.
+            assert_eq!(
+                pick(&unrestricted, history, ReleaseChannel::Beta),
+                history
+                    .iter()
+                    .find(|release| !release.draft)
+                    .map(|release| release.tag_name.as_str()),
+                "{platform:?}"
+            );
             for release in history {
                 assert_eq!(unrestricted.release_hold(release), None);
             }
@@ -283,7 +294,7 @@ fn the_fallback_applies_only_where_listing_rules_exist() {
 }
 
 #[test]
-fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
+fn preview_offers_the_newest_offerable_release_of_either_kind() {
     // An exact-package hold on each prerelease's only Windows package.
     let releases = [
         release(5, "v3.0.0-beta.1", true, &["game-windows-x64.zip"], true),
@@ -308,7 +319,8 @@ fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
         pick(&scoped, &releases, ReleaseChannel::Stable),
         Some("v2.1.0")
     );
-    // An older offerable prerelease wins over the stable fallback.
+    // A newer offerable stable release wins over an older offerable
+    // prerelease (#9702).
     let newest_preview = rules(json!([{
         "id":"defective","effect":"hold","operations":["download"],
         "scope":{"artifacts":[held(5, "v3.0.0-beta.1")]},
@@ -317,7 +329,27 @@ fn beta_falls_back_to_stable_only_when_no_prerelease_is_offerable() {
     let scoped = scope(Some(&newest_preview), WINDOWS);
     assert_eq!(
         pick(&scoped, &releases, ReleaseChannel::Beta),
+        Some("v2.1.0")
+    );
+    // With the newer stable releases also held, the older offerable
+    // prerelease is the newest offerable release.
+    let newer = rules(json!([{
+        "id":"defective","effect":"hold","operations":["download"],
+        "scope":{"artifacts":[held(5, "v3.0.0-beta.1")]},
+        "reason":"known-defective-artifact","explanation":"Defective."
+    }, {
+        "id":"withdrawn","effect":"hold","operations":["download"],
+        "scope":{"releases":["v2.1.0","v2.0.0"]},
+        "reason":"known-defective-artifact","explanation":"Defective."
+    }]));
+    let scoped = scope(Some(&newer), WINDOWS);
+    assert_eq!(
+        pick(&scoped, &releases, ReleaseChannel::Beta),
         Some("v2.0.0-beta.1")
+    );
+    assert_eq!(
+        pick(&scoped, &releases, ReleaseChannel::Stable),
+        Some("v1.0.0")
     );
     // Stable steps over a held stable release to the newest offerable one.
     let stable = rules(json!([{

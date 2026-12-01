@@ -1603,7 +1603,9 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .map(|id| json!({
                 "id":id,
                 "tag_name":if channel == ReleaseChannel::Rolling && id == 115 { "nightly".into() } else { format!("v{id}") },
-                "draft":false,
+                // Preview takes the window's newest release of either kind
+                // (#9702), so only drafts before it make Preview read on.
+                "draft":channel == ReleaseChannel::Beta && id < 115,
                 "prerelease":if channel == ReleaseChannel::Stable { id < 115 } else { channel == ReleaseChannel::Beta && id == 115 },
                 "published_at":null,"assets":[]
             }))
@@ -1615,7 +1617,13 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .unwrap();
         assert_eq!(selected, Some(115), "{channel:?}");
         assert_eq!(candidates[0].release_id, 115);
-        assert_eq!(summaries.len(), 11, "recent ten plus selected channel");
+        // Drafts are never listed.
+        let listed = if channel == ReleaseChannel::Beta {
+            1
+        } else {
+            11
+        };
+        assert_eq!(summaries.len(), listed, "recent ten plus selected channel");
         assert_eq!(summaries.last().unwrap().id, 115);
         assert!(
             !coverage.release_history_complete,
@@ -1628,7 +1636,7 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
 }
 
 #[tokio::test]
-async fn preview_falls_back_only_after_bounded_complete_channel_observation() {
+async fn preview_takes_a_stable_release_from_the_browse_window() {
     let github = GithubFixture::new(archive(), None, None);
     *github.releases.lock().unwrap() = (1..=120)
         .map(|id| json!({"id":id,"tag_name":format!("v{id}"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
@@ -1638,10 +1646,12 @@ async fn preview_falls_back_only_after_bounded_complete_channel_observation() {
         .catalog_download_options("owner/game", None, ReleaseChannel::Beta, None, &[])
         .await
         .unwrap();
+    // #9702: no older release of either kind can be newer than the window's
+    // newest stable release, so Preview reads only the window and its assets.
     assert_eq!(selected, Some(1));
     assert_eq!(summaries.len(), 10);
     assert!(!coverage.release_history_complete);
-    assert_eq!(github.requests.load(Ordering::SeqCst), 4);
+    assert_eq!(github.requests.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
@@ -4203,7 +4213,8 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
             )
             .is_none()
     );
-    assert!(
+    // The window's stable release is the Preview offer too (#9702).
+    assert_eq!(
         provider
             .observed_catalog_download_options(
                 &listing,
@@ -4213,7 +4224,8 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
                 Default::default(),
                 time::OffsetDateTime::now_utc()
             )
-            .is_none()
+            .map(|options| options.3),
+        Some(Some(7))
     );
     listing.upstream_observation.as_mut().unwrap().releases[0].assets[0].url =
         "https://foreign.invalid/game.zip".into();
@@ -4229,6 +4241,69 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
             )
             .is_none()
     );
+}
+
+#[tokio::test]
+async fn browse_observation_offers_the_newest_release_of_either_kind_on_preview() {
+    let (_temporary, service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let provider = github.provider.clone();
+    drop(github);
+    let base = service.catalog.listing(&request.port_id).unwrap().clone();
+    let release = |id: u64, version: &str, prerelease: bool| {
+        json!({
+            "id":id,"version":version,
+            "release_url":format!("https://github.com/owner/game/releases/tag/{version}"),
+            "published_at":"2026-01-01T00:00:00Z","provider_prerelease":prerelease,
+            "assets_complete":true,
+            "assets":[{"id":id * 10,"name":"game.zip",
+                "url":format!("https://github.com/owner/game/releases/download/{version}/game.zip"),
+                "size":42,"sha256":null,"platform_hints":[]}]
+        })
+    };
+    for (releases, beta, stable) in [
+        // tmcleroy/cps2recomp on 2026-11-30.
+        (
+            vec![
+                release(9, "v2.0.0", false),
+                release(8, "v1.6.0-beta.7", true),
+            ],
+            9,
+            9,
+        ),
+        (
+            vec![
+                release(9, "v2.1.0-beta.1", true),
+                release(8, "v2.0.0", false),
+            ],
+            9,
+            8,
+        ),
+    ] {
+        let mut listing = base.clone();
+        shared_browse_observation(&mut listing, "complete", 0);
+        listing.upstream_observation.as_mut().unwrap().releases =
+            serde_json::from_value(json!(releases)).unwrap();
+        for (channel, expected) in [
+            (ReleaseChannel::Beta, beta),
+            (ReleaseChannel::Stable, stable),
+        ] {
+            assert_eq!(
+                provider
+                    .observed_catalog_download_options(
+                        &listing,
+                        None,
+                        channel,
+                        None,
+                        Default::default(),
+                        time::OffsetDateTime::now_utc()
+                    )
+                    .map(|options| options.3),
+                Some(Some(expected)),
+                "{channel:?}"
+            );
+        }
+    }
 }
 
 const SCOPED_HOLD: &str = "Sibling packages bundle original game data.";

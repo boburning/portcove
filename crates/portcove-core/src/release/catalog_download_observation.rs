@@ -33,10 +33,9 @@ impl GithubReleaseProvider {
                 })
             }),
         }?;
-        // A bounded window cannot establish that no older preview exists.
-        if selected.is_none() && channel == ReleaseChannel::Beta && !is_beta_release(chosen) {
-            return None;
-        }
+        // The newest-first window decides every channel when it holds a
+        // selectable release: on Preview no older release of either kind can
+        // be newer (#9702).
         let chosen_observation = observation
             .releases
             .iter()
