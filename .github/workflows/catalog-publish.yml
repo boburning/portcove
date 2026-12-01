@@ -256,6 +256,16 @@ jobs:
             echo "::error::Wait for a CI-green main commit that supports guarded catalog publication"
             exit 1
           fi
+          # Staging and readback always use the selected checkout, even with
+          # the manifest off. Refuse older tools before building or signing.
+          listing_objects=scripts/catalog-listing-objects.mts
+          if [ ! -f "$listing_objects" ] ||
+            ! grep -qF 'command === "stage"' "$listing_objects" ||
+            ! grep -qF 'command === "readback"' "$listing_objects" ||
+            ! grep -qF '"listing-objects":' scripts/catalog-pages-overlay.mts; then
+            echo "::error::Wait for a CI-green main commit that supports listing-object staging, overlay and readback"
+            exit 1
+          fi
           # Source skew (#1422): this workflow runs from main's head, but the
           # publish and readback jobs run the selected CI-green source's Pages
           # helper and composite action, which may predate them. Every

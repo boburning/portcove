@@ -5315,6 +5315,8 @@ void test("a selected source older than the Pages helpers publishes gh-pages as 
   const guard = steps.find(({ name }) => name === "Require a compatible CI-green source")!;
   const selected = steps.findIndex(({ id }) => id === "commit");
   assert.ok(selected >= 0 && steps.indexOf(guard) > selected);
+  const build = steps.findIndex(({ name }) => name === "Build the catalog tools");
+  assert.ok(build > steps.indexOf(guard));
   const run = (cwd: string, site: Record<string, string>) => {
     const output = path.join(mkdtempSync(path.join(os.tmpdir(), "guard-out-")), "out");
     writeFileSync(output, "");
@@ -5355,6 +5357,21 @@ void test("a selected source older than the Pages helpers publishes gh-pages as 
       mkdirSync(path.dirname(path.join(older, file)), { recursive: true });
       writeFileSync(path.join(older, file), "");
     }
+    // Run 46571791250 selected the pre-#9722 tools and reached listing-object
+    // staging after building. An incomplete object route must stop at the source guard.
+    const assertObjectRouteRefused = () => {
+      const refused = run(older, branch);
+      assert.equal(refused.status, 1, refused.stdout);
+      assert.match(refused.stdout, /supports listing-object staging, overlay and readback/u);
+      assert.equal(refused.output, "");
+    };
+    const objects = path.join(older, "scripts/catalog-listing-objects.mts");
+    assertObjectRouteRefused();
+    writeFileSync(objects, 'if (command === "stage") {}');
+    assertObjectRouteRefused();
+    writeFileSync(objects, 'if (command === "stage") {} else if (command === "readback") {}');
+    assertObjectRouteRefused();
+    writeFileSync(path.join(older, "scripts/catalog-pages-overlay.mts"), '"listing-objects": {}');
     // Branch source, pre-switch pointer: publish as before, mirror unavailable.
     const legacy = run(older, branch);
     assert.equal(legacy.status, 0, legacy.stdout);
