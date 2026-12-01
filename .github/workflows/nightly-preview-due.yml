@@ -1,0 +1,107 @@
+# Starts the nightly preview from green `main` CI once it is due (#9713, owner
+# decision 2026-12-01). GitHub delivers this repository's schedules 4-13 hours
+# late, so a green `CI` push run on `main` dispatches `nightly-preview.yml`
+# (`started_by: ci-due`) when the newest `nightly-*-preview.*` tag is at least
+# 20 hours old. The nightly re-checks the same gate inside its own concurrency
+# group, so two dispatches cannot build two previews within 20 hours, and its
+# daily schedule remains the backstop for a day without a green push.
+#
+# This workflow builds, signs and publishes nothing. It checks out no code: the
+# gate is inline shell that reads tags from the public repository without a
+# token. Only its job holds `actions: write`, to dispatch. While the publishing
+# pause has the nightly disabled it dispatches nothing and reports a notice, so
+# it never needs pausing itself (docs/REPOSITORY-SETTINGS.md).
+name: Nightly preview due
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  # Simultaneous admitted CI completions queue; the next one re-reads the tags.
+  # A completion that the job never admits must not replace a queued one.
+  group: >-
+    ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+    'nightly-preview-due' || 'nightly-preview-due-ineligible' }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Decide whether a preview is due
+        id: due
+        env:
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+          PERIOD_HOURS: "20"
+        run: |
+          set -euo pipefail
+          decide() {
+            echo "due=$1" >> "$GITHUB_OUTPUT"
+            echo "Preview due: $1 ($2)" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          unreadable() {
+            echo "::warning title=Preview due gate::$1; no preview starts, the next green CI run asks again"
+            decide false "$1"
+            exit 0
+          }
+          git init -q "$RUNNER_TEMP/gate"
+          git -C "$RUNNER_TEMP/gate" fetch -q --no-tags --depth=1 --filter=tree:0 "$REPOSITORY_URL" \
+            '+refs/tags/nightly-*:refs/tags/nightly-*' || unreadable "the nightly-* tags were unreadable"
+          newest=$(git -C "$RUNNER_TEMP/gate" for-each-ref --sort=-taggerdate --count=1 \
+            --format='%(taggerdate:unix) %(refname:short)' 'refs/tags/nightly-*-preview.*') ||
+            unreadable "the nightly-* tag dates were unreadable"
+          if [ -z "$newest" ]; then
+            decide true "no preview tag exists"
+            exit 0
+          fi
+          tagged=${newest%% *}
+          case "$tagged" in '' | *[!0-9]*) unreadable "${newest#* } has no tagger date" ;; esac
+          age=$(( $(date +%s) - tagged ))
+          if [ "$age" -lt 0 ]; then
+            unreadable "${newest#* } is dated in the future"
+          elif [ "$age" -ge $(( PERIOD_HOURS * 3600 )) ]; then
+            decide true "${newest#* } is $(( age / 3600 )) h old; period ${PERIOD_HOURS} h"
+          else
+            decide false "${newest#* } is $(( age / 3600 )) h old; period ${PERIOD_HOURS} h"
+          fi
+      - name: Dispatch the nightly preview unless it is paused
+        if: steps.due.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          state() {
+            gh api "repos/$REPOSITORY/actions/workflows/nightly-preview.yml" --jq .state 2>/dev/null || echo unreadable
+          }
+          current=$(state)
+          if [ "$current" != active ] && [ "$current" != unreadable ]; then
+            echo "::notice title=Nightly preview not dispatched::nightly-preview.yml is $current (for example the publishing pause); nothing dispatched"
+            exit 0
+          fi
+          if gh workflow run nightly-preview.yml --repo "$REPOSITORY" --ref main -f started_by=ci-due; then
+            echo "Dispatched nightly-preview.yml (started_by: ci-due)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # A pause that disabled the nightly after the read above refuses the
+          # dispatch; anything else fails this run.
+          current=$(state)
+          if [ "$current" != active ] && [ "$current" != unreadable ]; then
+            echo "::notice title=Nightly preview not dispatched::nightly-preview.yml became $current; nothing dispatched"
+            exit 0
+          fi
+          echo "::error title=Nightly preview not dispatched::the dispatch failed while nightly-preview.yml is $current"
+          exit 1

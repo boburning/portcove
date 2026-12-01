@@ -232,7 +232,9 @@ function registerCitations(register: string) {
   const cited = new Set<string>();
   const problems: string[] = [];
   const cite = (file: string, names: string[]) => {
-    if (!/^(?:crates|apps|scripts)\/[\w./-]+$/u.test(file)) problems.push(`not a path: ${file}`);
+    // Workflow files hold workflow-level bounds such as a due period (#9713).
+    if (!/^(?:crates|apps|scripts|\.github\/workflows)\/[\w./-]+$/u.test(file))
+      problems.push(`not a path: ${file}`);
     for (const name of names) cited.add(`${file} ${name}`);
   };
   let section = "";

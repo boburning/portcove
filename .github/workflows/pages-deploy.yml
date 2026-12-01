@@ -19,10 +19,9 @@
 #
 # Driver (S1): scheduled events in this repository arrive hours late or not at
 # all, so the reconcile runs on the completion of every producer run
-# (`workflow_run`), whatever its conclusion; the six-hourly schedule is only a
-# backstop (#9713). A producer run whose jobs were all skipped (catalog
-# publication after pull-request CI), or whose only run job was a nightly `due`
-# gate that started nothing, is ignored. The `workflow_run` reconcile uses the
+# (`workflow_run`), whatever its conclusion; the hourly schedule is only a
+# backstop. A producer run whose jobs were all skipped (catalog publication
+# after pull-request CI) is ignored. The `workflow_run` reconcile uses the
 # reconciler budget (150), so it also heals a chain whose producer mirrors
 # deferred; it never rehearses (dispatch and schedule do). Its run name names
 # the producer run attempt (`after producer run <id> attempt <n>`). Only a run
@@ -100,7 +99,7 @@ jobs:
       (github.event_name != 'workflow_run' || inputs.called == true ||
       (github.event.workflow_run.head_repository.full_name == github.repository && (
       (github.event.workflow_run.path == '.github/workflows/catalog-publish.yml' && contains(fromJSON('["push","schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event)) ||
-      (github.event.workflow_run.path == '.github/workflows/nightly-preview.yml' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event.workflow_run.event)) ||
+      (github.event.workflow_run.path == '.github/workflows/nightly-preview.yml' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event)) ||
       (github.event.workflow_run.path == '.github/workflows/app-release.yml' && contains(fromJSON('["push"]'), github.event.workflow_run.event)) ||
       (github.event.workflow_run.path == '.github/workflows/withdraw-release.yml' && contains(fromJSON('["workflow_dispatch"]'), github.event.workflow_run.event)))))
     runs-on: ubuntu-24.04

@@ -1191,9 +1191,10 @@ and explicit readback remain authoritative after every event.
 The `intel-rust-tests-<attempt>` archive transfers compiled tests from the Apple
 Silicon producer to both Intel test partitions. It is not a release artifact.
 `Cleanup consumed Intel transfers` runs trusted default-branch code after
-qualification or release completion and hourly. Direct pull request and push CI runs
+qualification or release completion and on a six-hourly schedule, which GitHub
+delivers hours late ([#9713](https://github.com/boburning/portcove/issues/9713)). Direct pull request and push CI runs
 execute fast mode and produce no Intel transfers, so they do not trigger it. Completion events inspect the
-triggering run's artifacts only; hourly cleanup and manual dispatch without a run
+triggering run's artifacts only; scheduled cleanup and manual dispatch without a run
 ID sweep exact names `intel-rust-tests-1` through `intel-rust-tests-4`. That is
 bounded recovery, not an exhaustive repository artifact inventory. A later
 attempt missed by the sweep can be retried with `--run-id <id>` or the manual

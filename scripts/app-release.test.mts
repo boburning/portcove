@@ -537,8 +537,6 @@ function nightlyRunner(state: {
   noFeedWrite?: string[];
   /** Per candidate: lacks only this one file. */
   missingFile?: Record<string, string>;
-  /** Per candidate: Pages provenance admits no CI-started (`workflow_run`) nightly. */
-  preCiStart?: string[];
   workspace?: string;
 }) {
   const head = "c".repeat(40);
@@ -560,12 +558,6 @@ function nightlyRunner(state: {
           state.noFeedWrite?.some((sha) => spec.startsWith(sha))
           ? alias
           : `${alias}; command === "feed-write"`;
-      }
-      if (spec.endsWith(":scripts/pages-site.mts")) {
-        const events = state.preCiStart?.some((sha) => spec.startsWith(sha))
-          ? '"schedule", "workflow_dispatch"'
-          : '"schedule", "workflow_dispatch", "workflow_run"';
-        return `  ".github/workflows/nightly-preview.yml": {\n    events: [${events}],\n    ref: "main",\n  },`;
       }
       shown.push(spec);
       return `[workspace]\nmembers = []\n\n[workspace.package]\nversion = "${state.workspace ?? "0.1.0"}"\n`;
@@ -645,31 +637,6 @@ void test("each Pages requirement alone keeps a nightly candidate from being tag
   // Control: the same candidate with all three is tagged.
   const complete = nightlyRunner({});
   const tagged = await nightlyPreview(conclusions({ [old]: "success" }), complete.run);
-  assert.ok("tag" in tagged && tagged.commit === old);
-});
-
-void test("a CI-started nightly never tags a commit whose Pages provenance rejects it", async () => {
-  // #9713: the feed step composes with the candidate's own pages-site.mts, whose
-  // producerWorkflows must admit the run's `workflow_run` event.
-  const old = "d".repeat(40);
-  const fake = nightlyRunner({ preCiStart: [old] });
-  const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run, "workflow_run");
-  assert.ok("skipped" in result);
-  assert.match(result.skipped, /ddddddddd predates CI-started previews/u);
-  assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
-  // The same candidate is tagged by the schedule or by hand, and a newer one
-  // is tagged from CI.
-  for (const event of ["schedule", "workflow_dispatch"]) {
-    const scheduled = nightlyRunner({ preCiStart: [old] });
-    const tagged = await nightlyPreview(conclusions({ [old]: "success" }), scheduled.run, event);
-    assert.ok("tag" in tagged && tagged.commit === old, event);
-  }
-  const current = nightlyRunner({});
-  const tagged = await nightlyPreview(
-    conclusions({ [old]: "success" }),
-    current.run,
-    "workflow_run",
-  );
   assert.ok("tag" in tagged && tagged.commit === old);
 });
 
@@ -1522,6 +1489,72 @@ void test("the Linux AppImage build checks its WebKitGTK floor before bundling",
   );
 });
 
+void test("green main CI dispatches the nightly only when due, and the nightly re-checks (#9713)", async () => {
+  const nightly = await readWorkflow("nightly-preview.yml");
+  const dispatcher = await readWorkflow("nightly-preview-due.yml");
+  // The nightly keeps its events; only a `ci-due` dispatch and the schedule
+  // pass the gate, and a manual run always runs.
+  assert.deepEqual(Object.keys(nightly.on).sort(), ["schedule", "workflow_dispatch"]);
+  assert.deepEqual(nightly.on.workflow_dispatch, {
+    inputs: {
+      started_by: {
+        description:
+          "Leave empty for a manual run, which always runs. `ci-due` is set only by nightly-preview-due.yml and re-checks the 20-hour gate.",
+        type: "string",
+        default: "",
+      },
+    },
+  });
+  assert.deepEqual(nightly.concurrency, { group: "nightly-preview", "cancel-in-progress": false });
+  const due = nightly.jobs.due!;
+  assert.equal(due.if, "github.ref == 'refs/heads/main'");
+  assert.deepEqual(due.permissions, {});
+  assert.equal(due.steps?.length, 1);
+  const nightlyGate = due.steps?.[0];
+  assert.match(
+    nightlyGate?.run ?? "",
+    /if \[ "\$EVENT" = workflow_dispatch \] && \[ "\$STARTED_BY" != ci-due \]; then\n\s+decide true "a manual run always runs"/u,
+  );
+  assert.equal(nightlyGate?.env?.PERIOD_HOURS, "20");
+
+  // The dispatcher: only a green push CI run of this repository's main.
+  assert.deepEqual(Object.keys(dispatcher.on), ["workflow_run"]);
+  assert.deepEqual(dispatcher.on.workflow_run, {
+    workflows: ["CI"],
+    types: ["completed"],
+    branches: ["main"],
+  });
+  assert.deepEqual(dispatcher.permissions, {});
+  assert.equal(dispatcher.concurrency?.["cancel-in-progress"], false);
+  assert.deepEqual(Object.keys(dispatcher.jobs), ["dispatch"]);
+  const job = dispatcher.jobs.dispatch!;
+  assert.equal(
+    job.if?.replace(/\s+/gu, " ").trim(),
+    "github.ref == 'refs/heads/main' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository",
+  );
+  assert.deepEqual(job.permissions, { actions: "write" });
+  const serialized = JSON.stringify(dispatcher);
+  assert.doesNotMatch(serialized, /actions\/checkout|secrets\./u);
+  // No triggering-run value reaches a shell or an environment.
+  for (const step of job.steps ?? []) {
+    assert.doesNotMatch(step.run ?? "", /\$\{\{/u);
+    assert.doesNotMatch(JSON.stringify(step.env ?? {}), /workflow_run/u);
+  }
+  const [gate, dispatch] = job.steps ?? [];
+  assert.equal(gate?.env?.PERIOD_HOURS, "20");
+  // One gate: the tag read and the period decision are the nightly's own lines.
+  const shared = (script: string | undefined) => script?.slice(script.indexOf("git init -q"));
+  assert.ok(shared(gate?.run)?.startsWith("git init -q"));
+  assert.equal(shared(gate?.run), shared(nightlyGate?.run));
+  assert.equal(dispatch?.if, "steps.due.outputs.due == 'true'");
+  assert.match(
+    dispatch?.run ?? "",
+    /gh workflow run nightly-preview\.yml --repo "\$REPOSITORY" --ref main -f started_by=ci-due/u,
+  );
+  // A disabled (paused) nightly is a notice, not a failure.
+  assert.match(dispatch?.run ?? "", /"\$current" != active[^\n]*\n\s+echo "::notice/u);
+});
+
 void test("release workflows keep the signing key behind owner tags and main", async () => {
   const release = await readWorkflow("app-release.yml");
   const build = await readWorkflow("app-release-build.yml");
@@ -1548,44 +1581,12 @@ void test("release workflows keep the signing key behind owner tags and main", a
     assert.equal(classifyRelease(version).environment, environment);
 
   // The nightly signs only from main, always in release, and only for previews.
-  // #9713: a green CI push run on main starts it once the newest preview tag is
-  // 20 hours old; the schedule is a backstop through the same gate.
-  assert.deepEqual(Object.keys(nightly.on).sort(), [
-    "schedule",
-    "workflow_dispatch",
-    "workflow_run",
-  ]);
-  assert.deepEqual(nightly.on.workflow_run, {
-    workflows: ["CI"],
-    types: ["completed"],
-    branches: ["main"],
-  });
-  const due = nightly.jobs.due!;
-  for (const condition of [
-    "github.event.workflow_run.conclusion == 'success'",
-    "github.event.workflow_run.event == 'push'",
-    "github.event.workflow_run.head_branch == 'main'",
-    "github.event.workflow_run.head_repository.full_name == github.repository",
-  ])
-    assert.ok(due.if?.includes(condition), condition);
-  assert.deepEqual(due.permissions, {});
-  assert.equal(due.steps?.length, 1);
-  assert.doesNotMatch(JSON.stringify(due), /actions\/checkout|secrets\.|github\.token/u);
-  const gate = due.steps?.[0];
-  assert.match(gate?.run ?? "", /PERIOD_HOURS \* 3600/u);
-  assert.equal(gate?.env?.PERIOD_HOURS, "20");
+  assert.deepEqual(Object.keys(nightly.on).sort(), ["schedule", "workflow_dispatch"]);
   assert.equal(
     nightly.jobs.prepare!.if,
     "github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'",
   );
   assert.equal(nightly.jobs.prepare!.needs, "due");
-  // Every admitted run shares one group; a CI completion that `due` never
-  // admits cannot replace a queued preview. Nothing cancels a running preview.
-  assert.equal(nightly.concurrency!["cancel-in-progress"], false);
-  assert.match(
-    nightly.concurrency!.group,
-    /'nightly-preview' \|\| 'nightly-preview-ineligible-ci'/u,
-  );
   assert.equal(nightly.jobs.release!.uses, "./.github/workflows/app-release-build.yml");
   // GitHub gives a called workflow its environment's secrets only when the
   // caller passes them; without that the signing key is empty (v0.1.0-preview.1).
@@ -1898,43 +1899,6 @@ void test("nightly reporter isolates issue permissions and replays the triggerin
   assert.deepEqual(botIssue?.assignees, [{ login: "boburning" }]);
   assert.equal(warnings.length, 1);
   assert.equal(comments.length, 1);
-
-  // #9713: a CI-started or scheduled run replaced while it waited for the
-  // concurrency group has no jobs and is not a failure; a manual one still is.
-  const infos: string[] = [];
-  const quiet = {
-    ...github,
-    paginate: (route: string, params: { attempt_number?: number }) => {
-      if (route === "jobs") return [];
-      return github.paginate(route, params);
-    },
-  };
-  const replaced = async (event: string) => {
-    await execute.runInNewContext({
-      github: quiet,
-      context: {
-        repo: { owner: "boburning", repo: "portcove" },
-        payload: { workflow_run: { ...run, id: 44324930999, run_attempt: 1, event } },
-      },
-      core: {
-        info: (message: string) => infos.push(message),
-        warning: (message: string) => warnings.push(message),
-        summary: { addRaw: () => ({ write: async () => {} }) },
-      },
-      process: { env: { GITHUB_SERVER_URL: "https://github.com" } },
-    });
-  };
-  const createdBody = () => created?.body;
-  created = undefined;
-  for (const event of ["workflow_run", "schedule"]) {
-    await replaced(event);
-    assert.equal(createdBody(), undefined, event);
-  }
-  assert.equal(infos.length, 2);
-  existing = false;
-  botIssue = undefined;
-  await replaced("workflow_dispatch");
-  assert.match(createdBody() ?? "", /Trigger: workflow_dispatch/u);
 });
 
 void test("the feed publish step writes changed feeds, keeps unchanged ones and fails closed on any feed-write failure", async (t) => {
