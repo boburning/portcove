@@ -147,6 +147,55 @@ it.each([1366, 414])(
   },
 );
 
+it("compares every port's facts side by side above the detailed cards", async () => {
+  await page.viewport(1366, 900);
+  const { root } = installSiblingListingFixture();
+  initializeLocalization(["en"]);
+  await render(
+    <LocalizationProvider api={desktopApi}>
+      <App />
+    </LocalizationProvider>,
+    { container: root },
+  );
+  await page.getByRole("button", { name: "Discover", exact: true }).click();
+  await page.getByRole("textbox", { name: "Search Discover" }).fill("Original fixture game");
+  await page.getByRole("button", { name: "Compare ports", exact: true }).click();
+  const glance = page.getByRole("table", { name: "At a glance" });
+  await expect.element(glance).toBeVisible();
+  const table = glance.element() as HTMLTableElement;
+  // The first column header names the facts column for assistive technology.
+  const columns = [...table.querySelectorAll("thead th")].slice(1).map((cell) => cell.textContent);
+  const cards = document.querySelectorAll(".port-comparison-grid > *").length;
+  expect(columns).toHaveLength(cards);
+  expect(cards).toBeGreaterThan(1);
+  expect([...table.querySelectorAll("tbody th")].map((cell) => cell.textContent)).toEqual([
+    "Runs on",
+    "Update channel",
+    "How to set it up",
+    "Game files",
+    "Who handles updates",
+  ]);
+  for (const row of table.querySelectorAll("tbody tr"))
+    expect(row.querySelectorAll("td")).toHaveLength(cards);
+  // Each cell states the same fact as that port's card below it.
+  const cell = (label: string, column: number) =>
+    [...table.querySelectorAll("tbody tr")]
+      .find((row) => row.querySelector("th")?.textContent === label)
+      ?.querySelectorAll("td")
+      [column]?.textContent?.trim();
+  const cardFact = (card: Element, heading: string) =>
+    [...card.querySelectorAll("h4")]
+      .find((title) => title.textContent === heading)
+      ?.nextElementSibling?.textContent?.trim();
+  [...document.querySelectorAll(".port-comparison-grid > *")].forEach((card, column) => {
+    for (const label of ["How to set it up", "Who handles updates"]) {
+      const fact = cardFact(card, label);
+      expect(fact).toBeTruthy();
+      expect(cell(label, column)).toBe(fact);
+    }
+  });
+});
+
 it("removes a filtered sibling Favorite through listing details and rereads it on remount", async () => {
   await page.viewport(1366, 900);
   const { ids, root } = installSiblingListingFixture();

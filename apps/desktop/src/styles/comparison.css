@@ -108,3 +108,48 @@
     }
   }
 }
+
+@layer components {
+  /* Side-by-side facts; scrolls sideways rather than squeezing many ports. */
+  .comparison-glance {
+    margin-block-end: var(--space-4);
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .comparison-glance table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .comparison-glance caption {
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .comparison-glance :is(th, td) {
+    min-inline-size: 10rem;
+    padding: var(--space-2) var(--space-3);
+    border-block-start: 1px solid var(--color-border-subtle);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .comparison-glance thead th {
+    font-weight: 600;
+  }
+
+  .comparison-glance tbody th {
+    min-inline-size: 8rem;
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .comparison-glance td > p {
+    margin: 0;
+  }
+}

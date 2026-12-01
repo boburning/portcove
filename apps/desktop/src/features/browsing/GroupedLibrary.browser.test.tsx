@@ -857,10 +857,16 @@ it("omits empty rows from a single-port review while a comparison keeps every ro
   const headings = rows();
   for (const row of ["How to set it up", "Required files", "Who handles updates"])
     expect(headings.filter((heading) => heading === row)).toHaveLength(2);
-  expect(dialogText().split("No platform is listed.")).toHaveLength(3);
-  expect(dialogText().split("No update channel is listed.")).toHaveLength(3);
-  expect(dialogText()).toContain("Unavailable in this catalog");
-  expect(dialogText()).toContain("Requirements are not listed here.");
+  // Each card keeps its absences; the At a glance table states them once more per port.
+  const cardsText =
+    document.querySelector("[role=dialog] .port-comparison-grid")?.textContent ?? "";
+  expect(cardsText.split("No platform is listed.")).toHaveLength(3);
+  expect(cardsText.split("No update channel is listed.")).toHaveLength(3);
+  expect(cardsText).toContain("Unavailable in this catalog");
+  expect(cardsText).toContain("Requirements are not listed here.");
+  const glanceText = document.querySelector("[role=dialog] .comparison-glance")?.textContent ?? "";
+  expect(glanceText.split("No platform is listed.")).toHaveLength(3);
+  expect(glanceText.split("No update channel is listed.")).toHaveLength(3);
 });
 
 it("keeps stable game presentation while selected actions and file drops use the exact implementation", async () => {
