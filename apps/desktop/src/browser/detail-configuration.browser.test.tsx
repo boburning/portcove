@@ -230,7 +230,7 @@ it("keeps the selected mod setup and settings draft through version and save tas
     exact: true,
   });
   await expect.element(activeSetup.getByText("textures.o2r", { exact: true })).toBeVisible();
-  const toggleMod = activeSetup.getByRole("checkbox", { name: "textures.o2r", exact: true });
+  const toggleMod = activeSetup.getByRole("switch", { name: "textures.o2r", exact: true });
   await toggleMod.click();
   await expect.element(toggleMod).not.toBeChecked();
   await modsPanel.getByText("Setups", { exact: true }).click();

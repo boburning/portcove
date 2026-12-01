@@ -629,6 +629,35 @@ describe("desktop components", () => {
     expect(html).not.toContain('class="scrim"');
   });
 
+  it("states when the game was last played beside the installation fact, only when known", () => {
+    const status: PortStatus = {
+      ...portStatus(),
+      active: installRecord(),
+      last_launched_at: Math.floor(Date.now() / 1000) - 2 * 24 * 60 * 60,
+      readiness: { launchable: true, blockers: [], pending_setup: false },
+    };
+    const played = renderToStaticMarkup(
+      <DetailPanel
+        port={{ ...port, source_profile: null }}
+        sourcePath=""
+        setSourcePath={vi.fn()}
+        actions={actions}
+        status={status}
+      />,
+    );
+    expect(played).toMatch(/data-last-played[^>]*>.*Last played 2 days ago/);
+    const never = renderToStaticMarkup(
+      <DetailPanel
+        port={{ ...port, source_profile: null }}
+        sourcePath=""
+        setSourcePath={vi.fn()}
+        actions={actions}
+        status={{ ...status, last_launched_at: null }}
+      />,
+    );
+    expect(never).not.toContain("data-last-played");
+  });
+
   it("labels presentation omitted by an older catalog", () => {
     const html = renderToStaticMarkup(
       <DetailPanel

@@ -653,6 +653,14 @@ function ModCatalogResults({
   const { t } = useAppTranslation("gameSettings");
   return (
     <>
+      {layout === "rows" && visible.length > 0 && (
+        // Visual column labels; each row already names its own facts.
+        <div className="mod-catalog-columns" aria-hidden="true">
+          <span>{t("mods.workspace.columnMod")}</span>
+          <span>{t(`mods.workspace.columnMetric.${sort}`)}</span>
+          {installed && <span>{t("mods.workspace.columnStatus")}</span>}
+        </div>
+      )}
       <ul className="mod-catalog-results" data-layout={layout}>
         {visible.map((project) => {
           const content = (
