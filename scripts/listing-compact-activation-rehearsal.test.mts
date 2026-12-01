@@ -1602,7 +1602,7 @@ void test("projection stops at the released readers' listing-count and record bo
 /** Release-tools stand-in: the fixture verifier, plus an encoder whose
  * manifest names the exact staged compact. The real encoder is tested in
  * release-tools; these tests cover the publisher's carrier decisions. */
-function manifestTools(file: string) {
+function manifestTools(file: string, failEncoding = false) {
   writeFileSync(
     file,
     `#!${process.execPath}
@@ -1612,6 +1612,7 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const [command, configPath] = process.argv.slice(2);
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 if (command === "encode-listing-manifest") {
+  if (${failEncoding}) { process.stderr.write("fixture encoder refuses"); process.exit(3); }
   const base = path.dirname(configPath);
   const compact = fs.readFileSync(path.join(base, config.compact));
   const prior = config.prior_manifest ? fs.readFileSync(path.join(base, config.prior_manifest)) : null;
@@ -1661,6 +1662,7 @@ async function manifestRun(
     compact?: Buffer;
     manifest?: Buffer;
     flags: { manifest?: boolean; returnToCompact?: boolean };
+    failEncoding?: boolean;
   },
 ) {
   const fixture = fixtureWorkspace(t);
@@ -1680,7 +1682,7 @@ async function manifestRun(
     prior,
     output,
     cli: fixture.cli,
-    tools: manifestTools(path.join(fixture.root, "tools", "release-tools")),
+    tools: manifestTools(path.join(fixture.root, "tools", "release-tools"), options.failEncoding),
     root: fixture.rootFile,
     offlineTargets: fixture.offlineTargets,
     observe: false,
@@ -1746,7 +1748,7 @@ void test("the first manifest is encoded above the compact it was built from", a
   assert.equal(manifest.prior, null);
   const reported = run.report.listing_manifest as Record<string, unknown>;
   assert.equal(reported.revision, 4);
-  assert.equal(reported.renewed, false);
+  assert.equal(reported.source, "encoded");
   assert.equal(reported.objects, 1);
   assert.ok(
     readFileSync(
@@ -1769,7 +1771,7 @@ void test("an unchanged compact keeps the exact prior manifest; a change rises a
   });
   assert.deepEqual(kept.read(compactListingDeliveryTarget), kept.compact);
   assert.deepEqual(kept.read(manifestTarget), priorManifest(9));
-  assert.equal((kept.report.listing_manifest as { renewed: boolean }).renewed, true);
+  assert.equal((kept.report.listing_manifest as { source: string }).source, "unchanged-compact");
 
   const changed = await manifestRun(t, {
     directory: changedDirectory,
@@ -1829,4 +1831,45 @@ void test("the publisher's manifest bound is the carrier's manifest bound", asyn
       number("MAX_LISTING_ENTRIES") * (number("MAX_WITHDRAWN_ID_BYTES") + 3) +
       number("MANIFEST_FIXED_BYTES"),
   );
+});
+
+void test("a manifest that cannot be encoded stops only the listing, and the renewal adds no carrier", async (t) => {
+  const run = await manifestRun(t, {
+    directory: changedDirectory,
+    flags: { manifest: true },
+    failEncoding: true,
+  });
+  assert.equal(run.report.listing_publication_stopped?.code, "manifest_encoding");
+  // The exact prior compact is renewed and no manifest is introduced.
+  assert.deepEqual(run.read(compactListingDeliveryTarget), run.compact);
+  assert.equal(run.read(manifestTarget), null);
+  assert.equal(run.report.listing_manifest, undefined);
+});
+
+void test("a listing stop renews a published manifest exactly", async (t) => {
+  const run = await manifestRun(t, {
+    compact: await projectedCompact(t),
+    manifest: priorManifest(9),
+    flags: { manifest: true },
+    directory: changedDirectory,
+    failEncoding: true,
+  });
+  assert.equal(run.report.listing_publication_stopped?.code, "manifest_encoding");
+  assert.deepEqual(run.read(manifestTarget), priorManifest(9));
+  assert.equal((run.report.listing_manifest as { source: string }).source, "renewal");
+});
+
+void test("the cover proof's bundle reader accepts the listing manifest under its own bound", async (t) => {
+  const { readCatalogPublicationBundle } = await import("./release-catalog-inspection.mts");
+  const root = mkdtempSync(path.join(tmpdir(), "portcove-manifest-bundle-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.join(root, "definitions"));
+  mkdirSync(path.join(root, "policy/official"), { recursive: true });
+  writeFileSync(path.join(root, "definitions/index.json"), "{}");
+  // Above the 65,536-byte bound of other policy targets.
+  const manifest = Buffer.alloc(70_000, 0x20);
+  writeFileSync(path.join(root, manifestTarget), manifest);
+  const files = await readCatalogPublicationBundle(root, performance.now() + 30_000, true);
+  assert.deepEqual(files.get(manifestTarget), manifest);
+  await assert.rejects(readCatalogPublicationBundle(root, performance.now() + 30_000, false));
 });

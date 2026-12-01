@@ -2287,6 +2287,9 @@ export async function prepareObservationBundle(options: {
     projected: { bytes: Buffer; changed: boolean },
     destinationRoot: string,
     scheduledCheckpoint = scheduledCoverPublication,
+    /** Validation scratch stages check Core's view of the listing only; the
+     * final stage encodes the manifest once. */
+    withManifest = true,
   ) => {
     const wire = renewal
       ? compactWire
@@ -2301,16 +2304,31 @@ export async function prepareObservationBundle(options: {
       writeFileSync(path.join(destinationRoot, compactListingDeliveryTarget), wire, {
         flag: "wx",
       });
-    // A renewal, or an unchanged compact, keeps the exact prior manifest; a
+    // A renewal keeps exactly the prior carriers: the prior manifest or none,
+    // never a new one. An unchanged compact keeps the exact prior manifest; a
     // changed compact gets a new manifest above it. A return drops it.
-    const manifest =
-      priorManifestWire && (renewal || (options.manifest && wire && compactWire?.equals(wire)))
-        ? { bytes: priorManifestWire, objects: null, report: null }
-        : options.manifest && wire
-          ? encodeManifest(
-              wire,
-              delivery(parseCatalogSource(projected.bytes.toString("utf8"))).revision + 1,
-            )
+    const manifest = renewal
+      ? priorManifestWire && {
+          bytes: priorManifestWire,
+          objects: null,
+          report: null,
+          source: "renewal" as const,
+        }
+      : priorManifestWire && options.manifest && wire && compactWire?.equals(wire)
+        ? {
+            bytes: priorManifestWire,
+            objects: null,
+            report: null,
+            source: "unchanged-compact" as const,
+          }
+        : options.manifest && wire && withManifest
+          ? {
+              ...encodeManifest(
+                wire,
+                delivery(parseCatalogSource(projected.bytes.toString("utf8"))).revision + 1,
+              ),
+              source: "encoded" as const,
+            }
           : null;
     if (manifest)
       writeFileSync(path.join(destinationRoot, listingManifestTarget), manifest.bytes, {
@@ -2375,7 +2393,7 @@ export async function prepareObservationBundle(options: {
           const candidate = project(observations);
           const scratch = path.join(workspace, `validation-${++validationRun}`);
           try {
-            stage(candidate, scratch);
+            stage(candidate, scratch, scheduledCoverPublication, false);
             return true;
           } catch (error) {
             if (error instanceof CoreInspectionRefusal) return false;
@@ -2399,7 +2417,7 @@ export async function prepareObservationBundle(options: {
         try {
           const proposed = project(admitted, undefined, undefined, mediaDefaults, proposedCovers);
           if (!proposed.bytes.equals(projected.bytes)) {
-            stage(proposed, scratch, proposedCoverPublication);
+            stage(proposed, scratch, proposedCoverPublication, false);
             scheduledCovers = proposedCovers;
             scheduledCoverPublication = proposedCoverPublication;
             projected = proposed;
@@ -2419,7 +2437,7 @@ export async function prepareObservationBundle(options: {
         try {
           const proposed = project(admitted, undefined, undefined, proposedMedia);
           if (!proposed.bytes.equals(projected.bytes)) {
-            stage(proposed, scratch);
+            stage(proposed, scratch, scheduledCoverPublication, false);
             mediaDefaults = proposedMedia;
             projected = proposed;
           }
@@ -2665,7 +2683,7 @@ export async function prepareObservationBundle(options: {
             sha256: hash(stagedManifest.bytes),
             bytes: stagedManifest.bytes.length,
             revision: listingManifestRevision(stagedManifest.bytes),
-            renewed: stagedManifest.report === null,
+            source: stagedManifest.source,
             ...(stagedManifest.report && stagedManifest.objects
               ? {
                   objects: stagedManifest.report.objects,
@@ -2678,6 +2696,8 @@ export async function prepareObservationBundle(options: {
           },
         }
       : {}),
+    // A stop or renewal that kept the manifest leaves the return pending.
+    ...(options.returnToCompact && stagedManifest ? { listing_manifest_return_pending: true } : {}),
     ...(options.returnToCompact && !stagedManifest ? { listing_manifest_returned: true } : {}),
     legacy_target: {
       sha256: hash(legacyWire),
