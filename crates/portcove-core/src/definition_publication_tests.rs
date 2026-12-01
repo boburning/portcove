@@ -570,3 +570,47 @@ fn publication_inspects_a_manifest_only_beside_and_above_compact() {
     files.remove(portcove_listing_carrier::COMPACT_TARGET);
     assert!(inspect_definition_publication_bytes(&files).is_err());
 }
+
+/// A manifest above the 65,536-byte bound of other policy targets is read
+/// under its own bound when inspection walks a staged directory (#9700).
+#[test]
+fn directory_inspection_reads_a_manifest_above_the_policy_bound() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::from([(
+        INDEX.into(),
+        br#"{"index_schema":1,"definitions":[],"contents":[]}"#.to_vec(),
+    )]);
+    files.insert(
+        portcove_listing_carrier::LEGACY_TARGET.into(),
+        include_bytes!("testdata/listing-observation-delivery.generated.json").to_vec(),
+    );
+    files.insert(
+        portcove_listing_carrier::COMPACT_TARGET.into(),
+        include_bytes!("testdata/compact-listing-delivery.generated.json").to_vec(),
+    );
+    let withdrawn: Vec<String> = (0..8_000).map(|n| format!("withdrawn-{n:05}")).collect();
+    let manifest = encode_manifest(
+        &ManifestInput {
+            listing_revision: 2,
+            listing_format: crate::catalog::listings::MAX_LISTING_FORMAT,
+            issued_at: 1,
+            withdrawn_ids: &withdrawn,
+            listings: &[json!({"id": "manifest-row", "name": "Manifest row"})],
+        },
+        None,
+    )
+    .unwrap()
+    .bytes;
+    assert!(manifest.len() > 65_536, "{}", manifest.len());
+    files.insert(MANIFEST_TARGET.into(), manifest.clone());
+    let root = tempfile::tempdir().unwrap();
+    for (target, bytes) in &files {
+        let path = root.path().join(target);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    let report = inspect_definition_publication(root.path()).unwrap();
+    let identity = report.listing_manifest.unwrap();
+    assert_eq!(identity.sha256, hash(&manifest));
+    assert_eq!(identity.withdrawn_count, 8_000);
+}

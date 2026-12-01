@@ -1189,12 +1189,14 @@ publication names it:
 - **After publication.** Its floor rises monotonically with its withdrawals. A
   return to compact must exceed the last manifest revision and keep every
   manifest withdrawal.
-- **Pruning.** Manifest bodies are never pruned by the body window, so the
-  floor ledger keeps describing only legacy and compact. Every manifest body
-  therefore stays in the served tree: about 300 KB a day at today's size and up
-  to about 1.6 MB a day at ten times. Design 6.1 keeps only the current and
-  previous body of each live carrier, so a manifest window and ledger support
-  are required before activation (#9700).
+- **Pruning (#9700, part 3c).** The manifest is a windowed carrier like
+  compact. The body window keeps the current and previous manifest bodies, the
+  newest revision and pinned bodies, and prunes the rest once the published
+  floor ledger describes them. The ledger records manifest entries under the
+  manifest's own byte bound. History verification takes a pruned manifest's
+  floor from its entry. The newest manifest body must stay served, so its
+  ledger entry can never stand in for it. Manifest objects are retained
+  separately (design PR R).
 - **Prior bound.** The prior tree's manifest is authenticated under
   `MAX_MANIFEST_BYTES`, not the 65,536-byte policy bound, so a published
   manifest above 64 KiB does not stop later runs.

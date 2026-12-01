@@ -94,8 +94,8 @@ pub(super) struct ListingRevision {
 }
 
 /// A listing carrier this publisher signs: the legacy and compact bodies and,
-/// in phase 2, the chunked manifest. The manifest is never pruned by the body
-/// window, so the floor ledger keeps describing only the two body carriers.
+/// in phase 2, the chunked manifest. The body window prunes and the floor
+/// ledger describes all three.
 pub(super) fn is_listing_carrier(target: &str) -> bool {
     portcove_listing_carrier::is_listing_target(target)
         || target == portcove_listing_carrier::manifest::MANIFEST_TARGET
