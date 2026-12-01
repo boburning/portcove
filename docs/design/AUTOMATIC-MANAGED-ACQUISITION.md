@@ -593,10 +593,14 @@ the generated registration back (or nothing, where none fits). For players:
   and per-version data, and keeps launching and rolling back to retained
   versions; no update is offered while no managed definition exists;
 - removal uses the existing removal review;
-- where no definition fits and the game leaves the catalog, the same holds
-  from the saved contracts: rollback to versions already retained on disk,
-  removal review, and an update check that answers "no update" (owner
-  decision on [#9749](https://github.com/boburning/portcove/issues/9749));
+- where no definition fits and the game leaves the catalog (or stays listed
+  without a definition), the same holds from the saved contracts: rollback to
+  versions already retained on disk while their saved definition identity
+  permits a retained launch, removal review, and an update check that
+  answers "no update" (owner decision on
+  [#9749](https://github.com/boburning/portcove/issues/9749)). A client on its
+  embedded fallback catalog treats a game known only from the signed catalog
+  the same way and still honours a revocation it already admitted;
 - if the identity is promoted again later, the next managed definition is at
   a higher revision and its pins must equal the retained identities (library
   schema 36), so a re-promotion can never repin different bytes.

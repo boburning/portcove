@@ -295,6 +295,13 @@ async fn demotion_case(accepted_uploader: bool) {
     )
     .unwrap();
     let without_definition = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#).unwrap();
+    // The other way a port leaves the catalog: still listed, no definition.
+    let listing_only = Catalog::from_json(r#"{"schema_version":1,"ports":[]}"#)
+        .unwrap()
+        .with_listing_document(Catalog::embedded().unwrap().listing_document().clone())
+        .unwrap();
+    assert!(listing_only.listing(PORT).is_ok());
+    assert!(listing_only.port(PORT).is_err());
     let snapshot = || {
         [&first.path, &second.path, &outside]
             .map(|root| crate::test_fixture::directory_file_snapshot(root))
@@ -311,6 +318,7 @@ async fn demotion_case(accepted_uploader: bool) {
         ("demotion to registration", &registration_catalog),
         ("demotion after restart", &registration_catalog),
         ("demotion without a definition", &without_definition),
+        ("listed without a definition", &listing_only),
         ("promotion again", &managed_catalog),
     ] {
         if stage.ends_with("after restart") {
@@ -335,7 +343,7 @@ async fn demotion_case(accepted_uploader: bool) {
             "{stage}"
         );
         assert!(service.verify(PORT).unwrap().valid, "{stage}");
-        let has_definition = !std::ptr::eq(catalog, &without_definition);
+        let has_definition = catalog.port(PORT).is_ok();
         if accepted_uploader && std::ptr::eq(catalog, &registration_catalog) {
             // 5a conflict (row 5, kept by decision on #9749): an accepted
             // uploader is re-checked against the current definition

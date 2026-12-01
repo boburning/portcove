@@ -4250,7 +4250,8 @@ only. No title, id or hand-kept list appears in it.
 A route change never moves installed state. A player who registered a copy
 keeps that registration when the identity later receives a managed route, and
 a managed install keeps its retained versions when the identity returns to
-this route or leaves the catalog. Core reads both from contracts saved at
+this route or leaves the catalog, including when it stays listed without a
+definition. Core reads both from contracts saved at
 registration or install time
 ([when a definition changes kind](ARCHITECTURE.md#when-a-definition-changes-kind)).
 

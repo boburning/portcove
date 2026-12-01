@@ -1432,16 +1432,23 @@ when it was registered or installed, never the current definition:
   a managed install keeps launching, verifying, rolling back in both
   directions between its retained versions, answering an update check and
   offering removal review, with install records and version, persistent and
-  outside files unchanged. When the port leaves the current catalog, the same
-  holds from the saved contracts (owner decision on #9749): rollback reaches
-  only a version already retained on disk, still under the per-port lock,
-  identity and critical-file verification and persistent-data synchronization
-  of every rollback, and only while that version's saved definition identity
-  permits a retained launch, so a revoked or held identity stays refused. The
-  update check answers "no update" from the installed version without reading
-  a provider or recording a snapshot, status offers no install or update for
-  that port, and removal review and removal behave as for a present port.
-  An id that is neither in the catalog nor installed remains unknown.
+  outside files unchanged. When the port leaves the current catalog, including
+  when it is still listed without a definition, the same holds from the saved
+  contracts (owner decision on #9749): rollback reaches only a version already
+  retained on disk, still under the per-port lock, identity and critical-file
+  verification and persistent-data synchronization of every rollback. Where
+  that version's retained contract carries a definition identity, rollback
+  requires the identity to permit a retained launch of that version exactly as
+  launch assesses it (including a grant's launch checks), so a revoked or held
+  identity stays refused. A legacy retained contract without an identity gets
+  no publisher check on this path, as at launch. The update check answers
+  "no update" from the installed version without reading a provider or
+  recording a snapshot, status offers no install or update for that port, and
+  removal review and removal behave as for a present port. An id that is
+  neither in the catalog nor installed remains unknown. While a client runs on
+  its embedded fallback catalog, a game known only from the signed catalog
+  takes this path too; its update check answers "no update", and a
+  revocation the library already admitted is still honoured.
 
 Two limits remain. A version whose uploader was accepted through
 `accepted_uploaders` is re-checked against the current definition, so after

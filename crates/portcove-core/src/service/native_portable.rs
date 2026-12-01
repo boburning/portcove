@@ -3951,6 +3951,11 @@ mod tests {
             [&first.path, &second.path, &outside]
                 .map(|root| crate::test_fixture::directory_file_snapshot(root))
         };
+        // As in the Linux test, one rollback each way under the managed
+        // definition first, so the snapshot already includes any per-version
+        // data markers the first version change writes.
+        assert_eq!(service.rollback(ID).unwrap().id, first.id);
+        assert_eq!(service.rollback(ID).unwrap().id, second.id);
         let files = snapshot();
 
         service.replace_catalog_for_test(registration.clone());

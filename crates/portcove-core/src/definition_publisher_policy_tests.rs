@@ -3576,6 +3576,84 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
             crate::library_transfer::reviewed_tree(&user).unwrap(),
             user_tree
         );
+
+        // The game leaves the catalog (owner decision on #9749): rollback in
+        // both directions between the retained curated versions, judged by
+        // their saved contracts and this schema 4 grant's launch checks.
+        let left = |service: &PortcoveService| {
+            let mut document = service.catalog().authoritative_document();
+            document.ports.retain(|port| port.id != ID);
+            if let Some(sources) = document.source_catalog.as_mut() {
+                sources.contracts.retain(|contract| contract.port_id != ID);
+                sources
+                    .qualification
+                    .retain(|record| record.scope.port_id != ID);
+            }
+            Catalog::from_json(&serde_json::to_string(&document).unwrap()).unwrap()
+        };
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        service.replace_catalog_for_test(left(&service));
+        assert!(service.catalog().port(ID).is_err());
+        let snapshot = || {
+            delivered
+                .iter()
+                .map(|install| crate::test_fixture::directory_file_snapshot(&install.path))
+                .chain([crate::test_fixture::directory_file_snapshot(&user)])
+                .collect::<Vec<_>>()
+        };
+        let files = snapshot();
+        let active = library.status(ID, ReleaseChannel::Stable).unwrap();
+        let (current, other) = (active.active.unwrap().id, active.previous.unwrap().id);
+        let status = service.status(ID).unwrap();
+        let rollback = status
+            .port_actions
+            .iter()
+            .find(|item| item.action == crate::PortAction::Rollback)
+            .unwrap();
+        assert_eq!(
+            rollback.availability,
+            crate::PortActionAvailability::Allowed
+        );
+        assert_eq!(service.rollback(ID).unwrap().id, other);
+        assert_eq!(service.rollback(ID).unwrap().id, current);
+        assert_eq!(snapshot(), files);
+
+        // A real publisher revocation, admitted through the policy path,
+        // still refuses that rollback and moves nothing.
+        let stored: String = library
+            .connection()
+            .unwrap()
+            .query_row(
+                "SELECT policy_json FROM definition_publisher_admission WHERE stable_id=?1",
+                [ID],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let mut revocation: serde_json::Value = serde_json::from_str(&stored).unwrap();
+        revocation["policy_revision"] = 4.into();
+        revocation["decision"] = serde_json::json!({"status": "revoked"});
+        publish(&fixture, &key, 6, &revocation).await;
+        let revoked = acquire_policy(&fixture, &root, ID).await.unwrap();
+        assert!(
+            library
+                .apply_definition_publisher_policy(&revoked, None)
+                .unwrap()
+        );
+        let mut service = PortcoveService::new(library.clone()).unwrap();
+        service.replace_catalog_for_test(left(&service));
+        let status = service.status(ID).unwrap();
+        let rollback = status
+            .port_actions
+            .iter()
+            .find(|item| item.action == crate::PortAction::Rollback)
+            .unwrap();
+        assert_eq!(rollback.availability, crate::PortActionAvailability::Held);
+        let error = service.rollback(ID).unwrap_err();
+        assert_eq!(error.details["definition_reason"], "publisher_revoked");
+        let after = library.status(ID, ReleaseChannel::Stable).unwrap();
+        assert_eq!(after.active.unwrap().id, current);
+        assert_eq!(after.previous.unwrap().id, other);
+        assert_eq!(snapshot(), files);
         return;
     }
     if matches!(

@@ -5398,8 +5398,10 @@ impl PortcoveService {
         // rollback through its current route. A port that left the current
         // catalog keeps rollback to a version already retained in this
         // library, judged by that version's saved contract (owner decision on
-        // #9749); the saved definition identity must still permit a retained
-        // launch, so a revoked or held identity stays refused.
+        // #9749). A saved definition identity, when the version has one, must
+        // permit a retained launch of that version exactly as launch assesses
+        // it, so a revoked or held identity stays refused. A legacy retained
+        // contract without an identity gets no publisher check, as at launch.
         let left_catalog = self
             .port_left_catalog_with_managed_install(port_id)
             .map_err(|error| RollbackTargetFailure {
@@ -5417,15 +5419,21 @@ impl PortcoveService {
                 })?
                 .definition_selection(port_id)
                 .cloned();
-            self.require_definition_identity(
-                identity.as_ref(),
-                DefinitionOperationContext::observed(DefinitionOperation::Launch, true, true),
-            )
-            .map_err(|error| RollbackTargetFailure {
-                reason: PortActionReason::DefinitionIneligible,
-                error,
-                definition: None,
-            })?;
+            // The same context launch uses for this version, including its
+            // verified launch subject where the grant requires one.
+            let context = self
+                .managed_launch_context(identity.as_ref(), previous)
+                .map_err(|error| RollbackTargetFailure {
+                    reason: PortActionReason::InvalidInstallation,
+                    error,
+                    definition: None,
+                })?;
+            self.require_definition_identity(identity.as_ref(), context)
+                .map_err(|error| RollbackTargetFailure {
+                    reason: PortActionReason::DefinitionIneligible,
+                    error,
+                    definition: None,
+                })?;
         }
         let active_version = active.map(|install| install.version.as_str());
         let compatibility = if verify_original {
