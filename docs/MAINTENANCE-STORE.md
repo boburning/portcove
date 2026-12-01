@@ -904,9 +904,18 @@ through the official released client (#9678, audit A22):
 
 1. It acquires the Preview the publisher selects with
    `acquireScheduledCatalogReader`, which verifies its attestation and checks
-   that its source is on protected main.
-2. In one fresh, isolated library, it runs `catalog listing-refresh`,
-   `catalog listing-status` and `catalog inspect-definition-delivery`.
+   that its source is on protected main. The binary's digest is rechecked
+   before it is made executable.
+2. In one fresh, isolated library, it follows the real-client sequence in
+   [Signed catalog](SIGNED-CATALOG.md): `catalog definition-authority`, then
+   `--apply` with the reviewed plan, then `catalog listing-refresh` against the
+   appointed Pages metadata and targets, then `catalog listing-status`.
+3. It runs `catalog inspect-definition-delivery`, the client's own read of the
+   appointed definition location. That command opens no library.
+
+The client runs with only `PATH`, the host's proxy and certificate settings,
+and a private home and temporary directory. It never receives the collector's
+database URL or tokens.
 
 A complete `released-client` run records one observation of subject
 `client:preview`. It holds:
@@ -915,16 +924,18 @@ A complete `released-client` run records one observation of subject
 - the adopted listing revision, whether it is selected, the listing count,
   and the carrier (`manifest` or compact/legacy);
 - the fallback code;
-- the verified definition timestamp version, the index SHA-256 and every
-  definition's revision.
+- the definition location's serving status. When it is `verified`, the
+  observation also holds the timestamp version, the index SHA-256 and every
+  definition's revision. Any other status (for example `not_served` or
+  `requires_newer_portcove`) is recorded as that status, not as a failure.
 
 These cases make the run `failed`, with a `source:released-client` gap and no
 fact, so the previous observation stays current:
 
-- a refused refresh (`refresh-refused`);
-- an unreadable status (`listing-unreadable`);
-- an unverified definition location (`definitions-<serving>`);
-- a reader that could not be acquired (`acquisition=unavailable`).
+- refused provisioning or a refused refresh (`refresh-refused`);
+- no adopted listing revision (`listing-unreadable`);
+- a reader that could not be acquired or run (revision
+  `released-client;unavailable`).
 
 An unknown is never recorded as zero. The cohort report (#9678, later phase)
 joins this observation to candidate assessment and publication.
