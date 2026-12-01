@@ -33,6 +33,36 @@ describe("backup history presentation", () => {
     expect(html).not.toContain("3333333333");
   });
 
+  it("marks the most recent backup only after a complete, current read", () => {
+    const backups = [3, 9, 5].map((created, index) => ({
+      id: `backup-${index}`,
+      port_id: port.id,
+      path: `backups/sample/${index}`,
+      created_at: created,
+      file_count: 1,
+      size: 1024,
+      sha256: `${index}`.repeat(64),
+    }));
+    const render = (status: "current" | "failed", problems = 0) =>
+      renderToStaticMarkup(
+        <BackupHistory
+          backups={backups}
+          restore={vi.fn()}
+          remove={vi.fn()}
+          readState={{ status, hasInventory: true }}
+          problems={Array.from(
+            { length: problems },
+            () => ({ path: "x", reason: "unreadable" }) as never,
+          )}
+        />,
+      );
+    const current = render("current");
+    expect(current.match(/data-most-recent-backup/gu)).toHaveLength(1);
+    expect(current).toMatch(/data-backup-id="backup-1"[^]*?data-most-recent-backup/u);
+    expect(render("failed")).not.toContain("data-most-recent-backup");
+    expect(render("current", 1)).not.toContain("data-most-recent-backup");
+  });
+
   it("uses count-aware backup wording and keeps checksum identity in technical details", () => {
     const backup = {
       id: "backup-1",

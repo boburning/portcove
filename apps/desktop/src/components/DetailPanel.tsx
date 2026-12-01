@@ -81,6 +81,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  History,
   Layers,
   ShieldCheck,
   Wrench,
@@ -4397,6 +4398,20 @@ function DetailOverviewActions({
           </span>
           <Icon glyph={ArrowUpRight} />
         </Button>
+        {model.status?.active && !model.status.external_runtime && (
+          <Button
+            variant="ghost"
+            className="grid min-h-22.5 items-start justify-start gap-x-3.5 gap-y-4.25 rounded-[0.625rem] border-pc-border bg-pc-surface p-4.5 text-start"
+            onClick={() => reveal("versions")}
+          >
+            <Icon glyph={History} size="lg" />
+            <span>
+              <strong>Versions & updates</strong>
+              <small>{overviewVersionsStatus(model.status)}</small>
+            </span>
+            <Icon glyph={ArrowUpRight} />
+          </Button>
+        )}
       </div>
       {model.openActivity && (
         <div className="detail-history-resource">
@@ -4409,6 +4424,16 @@ function DetailOverviewActions({
       )}
     </>
   );
+}
+
+/** The managed installation's update state as observed; an absent check stays unchecked. */
+function overviewVersionsStatus(status: PortStatus) {
+  if (status.staged) return `Update ${status.staged.version} saved for later`;
+  const check = currentUpdateSnapshot(status)?.check;
+  if (!check) return "Updates not checked yet";
+  return check.update_available
+    ? `Update ${check.release.version} available at last check`
+    : "Up to date at last check";
 }
 
 function DetailOverviewSection({ model }: { model: Parameters<typeof DetailBody>[0] }) {

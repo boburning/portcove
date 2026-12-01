@@ -658,6 +658,32 @@ describe("desktop components", () => {
     expect(never).not.toContain("data-last-played");
   });
 
+  it("states the managed installation's update state on the Overview versions card", () => {
+    const base: PortStatus = {
+      ...portStatus(),
+      active: installRecord(),
+      readiness: { launchable: true, blockers: [], pending_setup: false },
+    };
+    const render = (status: PortStatus) =>
+      renderToStaticMarkup(
+        <DetailPanel
+          port={{ ...port, source_profile: null }}
+          sourcePath=""
+          setSourcePath={vi.fn()}
+          actions={actions}
+          status={status}
+        />,
+      );
+    expect(render(base)).toContain("Updates not checked yet");
+    const staged = render({
+      ...base,
+      staged: { ...installRecord(), version: "1.3", staged: true },
+    });
+    expect(staged).toContain("Update 1.3 saved for later");
+    const external = render({ ...base, active: null });
+    expect(external).not.toContain("Updates not checked yet");
+  });
+
   it("labels presentation omitted by an older catalog", () => {
     const html = renderToStaticMarkup(
       <DetailPanel
