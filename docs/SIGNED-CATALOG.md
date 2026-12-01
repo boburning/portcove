@@ -1250,13 +1250,40 @@ turning it on in `catalog-publish.yml` is the owner's activation step (L4).
 - **Report.** The run report's `listing_manifest` gives the manifest identity
   and its `source`: `renewal`, `unchanged-compact` or `encoded`. An encoded
   manifest also reports the object count, the new objects, the stored bytes
-  and the object directory. Serving those objects from Pages, with anonymous
-  readback, is part 3b. Until then, the flag must stay off.
+  and the object directory.
 - **Cover proof.** The released-reader cover proof reads the staged bundle,
   including the manifest, under the manifest's own bound. The official
   released reader inspects that bundle, so activation (L4) also needs an
   official Preview whose `inspect-definition-publication` accepts the
   manifest: the first Preview after part 2.
+
+**Serving manifest objects (#9700, part 3b).** Objects are outside TUF and are
+served at `catalog/objects/sha256/<digest>.jsonl.gz`, beside `targets/`.
+
+- **Carry.** `catalog-listing-objects.mts stage` copies the staged manifest's
+  encoded objects into the catalog work, checking each one's digest and length
+  against the manifest.
+- **Overlay.** `catalog-pages-overlay.mts` requires `--listing-objects`. This
+  run's signed `official-policy` metadata decides what must be served, not the
+  carried state. When it names a manifest:
+  - the carried identity must be that exact manifest;
+  - every object the manifest names must be served;
+  - an object already served must match its digest and length;
+  - a new object is written once and never replaced.
+
+  If anything would be missing, the run fails before the push. A carry for a
+  manifest that this run did not sign also fails.
+
+- **Readback.** The readback job fetches the signed manifest and every object
+  anonymously. An object stays verified once it has been fetched, so later
+  attempts fetch only the rest. If an object is still unverified at the end of
+  the readback window, the run fails. Other readback lag keeps its existing
+  warning or receipt error.
+- **Not repository content.** Like `browse/` and the floor ledger, `objects/`
+  is a served extra. The publisher's prior copy and the history verifier
+  ignore it.
+- **Retention.** Generation retention for objects is design PR R. Until then
+  every object stays served.
 
 **Frozen-binary addition (T-ADD).** The machine-contract test
 `a_frozen_binary_receives_later_additions_through_compact_then_the_manifest`

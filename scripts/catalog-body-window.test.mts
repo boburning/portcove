@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
@@ -19,6 +27,7 @@ import {
   policyListings,
   retainBodies,
 } from "./catalog-body-window.mts";
+import { listingObjectsReadback, stageListingObjects } from "./catalog-listing-objects.mts";
 import { overlayCatalogPages } from "./catalog-pages-overlay.mts";
 import {
   parsePublicationPins,
@@ -596,5 +605,187 @@ void test("the full-restore filter lists every listing body retained signed meta
   assert.deepEqual(
     output.trim().split("\n"),
     [1, 2].map((revision) => bodyPath(legacy, sha(body(revision)))).sort(),
+  );
+});
+
+/** A signed manifest naming two objects, the assembled repository holding it,
+ * and the carried work directory (`catalog-listing-objects.mts stage`). */
+function manifestFixture(t: TestContext, signed = true) {
+  const fixture = overlayFixture(t, null);
+  const objects = [Buffer.from("chunk object"), Buffer.from("freshness object")];
+  const [chunk, freshness] = objects.map((bytes) => ({ sha256: sha(bytes), length: bytes.length }));
+  const manifest = Buffer.from(
+    JSON.stringify({
+      manifest_schema: 1,
+      aggregate: { objects: 2 },
+      streams: [{ chunks: [chunk] }, { chunks: [] }],
+      freshness,
+    }),
+  );
+  const name = `targets/${sha(manifest)}.policy/official/catalog.manifest.json`;
+  put(fixture.repository, name, manifest.toString());
+  const report = fixture.report as {
+    files: { target: string; bytes: number; sha256: string }[];
+    repository_sha256: string;
+  };
+  // This run's signed policy (version 5) names the manifest.
+  const policyName = "metadata/5.official-policy.json";
+  const signedPolicy = policy(5) as { signed: { targets: Record<string, unknown> } };
+  if (signed)
+    signedPolicy.signed.targets["policy/official/catalog.manifest.json"] = {
+      length: manifest.length,
+      hashes: { sha256: sha(manifest) },
+    };
+  const policyBytes = JSON.stringify(signedPolicy);
+  put(fixture.repository, policyName, policyBytes);
+  report.files = [
+    ...report.files.filter((file) => file.target !== policyName),
+    { target: name, bytes: manifest.length, sha256: sha(manifest) },
+    { target: policyName, bytes: Buffer.byteLength(policyBytes), sha256: sha(policyBytes) },
+  ].sort((a, b) => (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
+  report.repository_sha256 = sha(JSON.stringify(report.files));
+  const carried = path.join(temp(t), "listing-objects");
+  put(carried, "manifest.json", {
+    schema_version: 1,
+    target: "policy/official/catalog.manifest.json",
+    sha256: sha(manifest),
+    bytes: manifest.length,
+  });
+  const object = (bytes: Buffer) => `objects/sha256/${sha(bytes)}.jsonl.gz`;
+  return { ...fixture, objects, object, carried, manifest, name };
+}
+
+void test("the overlay serves every object the signed manifest names, once", async (t) => {
+  const fixture = manifestFixture(t);
+  const [chunk, freshness] = fixture.objects as [Buffer, Buffer];
+  // One object is already served by an earlier generation; one is new.
+  put(fixture.prior, fixture.object(freshness), freshness.toString());
+  put(fixture.carried, fixture.object(chunk), chunk.toString());
+  const result = await overlayCatalogPages(
+    fixture.prior,
+    treeDigest(fixture.prior),
+    fixture.repository,
+    fixture.report,
+    { mode: "all" },
+    fixture.carried,
+  );
+  assert.ok(result.changed.includes(fixture.object(chunk)));
+  assert.ok(!result.changed.includes(fixture.object(freshness)));
+  assert.deepEqual(readFileSync(path.join(fixture.prior, fixture.object(chunk))), chunk);
+  // When the signed policy names no manifest, nothing about objects changes.
+  const plain = manifestFixture(t, false);
+  put(plain.prior, plain.object(freshness), freshness.toString());
+  const untouched = await overlayCatalogPages(
+    plain.prior,
+    treeDigest(plain.prior),
+    plain.repository,
+    plain.report,
+  );
+  assert.ok(!untouched.changed.some((name) => name.startsWith("objects/")));
+});
+
+void test("the overlay refuses a missing, altered or unsigned listing object", async (t) => {
+  const run = (fixture: ReturnType<typeof manifestFixture>) =>
+    overlayCatalogPages(
+      fixture.prior,
+      treeDigest(fixture.prior),
+      fixture.repository,
+      fixture.report,
+      { mode: "all" },
+      fixture.carried,
+    );
+  const missing = manifestFixture(t);
+  put(missing.carried, missing.object(missing.objects[0]!), missing.objects[0]!.toString());
+  await assert.rejects(run(missing), /names an object that would not be served/u);
+
+  const altered = manifestFixture(t);
+  for (const bytes of altered.objects)
+    put(altered.carried, altered.object(bytes), bytes.toString());
+  put(altered.prior, altered.object(altered.objects[1]!), "different bytes");
+  await assert.rejects(run(altered), /differs from the signed manifest/u);
+
+  const unsigned = manifestFixture(t);
+  rmSync(path.join(unsigned.repository, unsigned.name));
+  const report = unsigned.report as { files: { target: string }[]; repository_sha256: string };
+  report.files = report.files.filter((file) => file.target !== unsigned.name);
+  report.repository_sha256 = sha(JSON.stringify(report.files));
+  await assert.rejects(run(unsigned), /not in the assembled receipt/u);
+
+  // Signed metadata, not carried state, decides: a signed manifest whose
+  // objects were not carried fails, and so does a carry nobody signed.
+  const uncarried = manifestFixture(t);
+  rmSync(path.join(uncarried.carried, "manifest.json"));
+  await assert.rejects(run(uncarried), /were not carried to the overlay/u);
+  // A mistyped carry path is the same failure.
+  await assert.rejects(
+    overlayCatalogPages(
+      uncarried.prior,
+      treeDigest(uncarried.prior),
+      uncarried.repository,
+      uncarried.report,
+      { mode: "all" },
+      path.join(uncarried.carried, "missing"),
+    ),
+    /were not carried to the overlay/u,
+  );
+  const unnamed = manifestFixture(t, false);
+  await assert.rejects(run(unnamed), /did not sign/u);
+});
+
+void test("listing object staging carries new objects and readback names every one", async (t) => {
+  const fixture = manifestFixture(t);
+  const [chunk, freshness] = fixture.objects as [Buffer, Buffer];
+  const observation = temp(t);
+  const bundle = temp(t);
+  const work = temp(t);
+  put(bundle, "policy/official/catalog.manifest.json", fixture.manifest.toString());
+  put(observation, `out/catalog/${fixture.object(chunk)}`, chunk.toString());
+  put(observation, "report.json", {
+    listing_manifest: {
+      target: "policy/official/catalog.manifest.json",
+      sha256: sha(fixture.manifest),
+      bytes: fixture.manifest.length,
+      source: "encoded",
+      object_root: "out",
+    },
+  });
+  const staged = await stageListingObjects({ observation, bundle, work });
+  assert.deepEqual(staged, { manifest: sha(fixture.manifest), carried: 1 });
+  assert.deepEqual(readFileSync(path.join(work, "listing-objects", fixture.object(chunk))), chunk);
+  await assert.rejects(stageListingObjects({ observation, bundle, work }), /already exist/u);
+  cpSync(fixture.repository, path.join(work, "repository"), { recursive: true });
+  assert.deepEqual(await listingObjectsReadback(work), [
+    `catalog/${fixture.name} ${sha(fixture.manifest)} ${fixture.manifest.length}`,
+    `catalog/${fixture.object(chunk)} ${sha(chunk)} ${chunk.length}`,
+    `catalog/${fixture.object(freshness)} ${sha(freshness)} ${freshness.length}`,
+  ]);
+  // A renewal carries no objects but still names the manifest it renewed.
+  const renewalWork = temp(t);
+  const renewed = temp(t);
+  put(renewed, "report.json", {
+    listing_manifest: {
+      target: "policy/official/catalog.manifest.json",
+      sha256: sha(fixture.manifest),
+      bytes: fixture.manifest.length,
+      source: "renewal",
+    },
+  });
+  assert.deepEqual(await stageListingObjects({ observation: renewed, bundle, work: renewalWork }), {
+    manifest: sha(fixture.manifest),
+    carried: 0,
+  });
+  assert.ok(existsSync(path.join(renewalWork, "listing-objects", "manifest.json")));
+  // An encoded object whose bytes differ from the manifest is refused.
+  put(observation, `out/catalog/${fixture.object(freshness)}`, "altered");
+  await assert.rejects(
+    stageListingObjects({ observation, bundle, work: temp(t) }),
+    /differs from the signed manifest/u,
+  );
+  // A staged manifest whose bytes differ from the report is refused.
+  const other = temp(t);
+  put(bundle, "policy/official/catalog.manifest.json", "{}");
+  await assert.rejects(
+    stageListingObjects({ observation, bundle, work: other }),
+    /differs from its report/u,
   );
 });

@@ -248,9 +248,12 @@ void test("public browsing stays inside whole-tree concurrency identity but outs
   site(prior, {});
   put(prior, "targets/data.json", "immutable target");
   put(prior, "browse/index.html", "<h1>Development catalog</h1>");
+  put(prior, "objects/sha256/" + "a".repeat(64) + ".jsonl.gz", "listing object");
   const before = treeDigest(prior);
   copyPriorRepository(prior, tuf);
   assert.equal(existsSync(path.join(tuf, "browse")), false);
+  // Listing manifest objects are served extras, never repository content.
+  assert.equal(existsSync(path.join(tuf, "objects")), false);
   assert.equal(readFileSync(path.join(tuf, "targets/data.json"), "utf8"), "immutable target");
   assert.equal(
     readFileSync(path.join(tuf, "metadata/timestamp.json"), "utf8"),
@@ -1332,7 +1335,17 @@ void test("the existing Pages readback emits the receipt only after matching liv
   const readback = steps[index]!.run!;
   assert.match(
     readback,
-    /\[ "\$actual" = "\$expected" \][^\n]+\[ "\$sample_actual" = "\$sample_expected" \] && \[ "\$history_verified" = true \]; then\s+echo [^\n]+\s+if node scripts\/catalog-publication-receipt\.mts/u,
+    /\[ "\$actual" = "\$expected" \][^\n]+\[ "\$sample_actual" = "\$sample_expected" \] && \[ "\$history_verified" = true \] && \[ "\$listing_verified" = true \]; then\s+echo [^\n]+\s+if node scripts\/catalog-publication-receipt\.mts/u,
+  );
+  // Every listing manifest object is read back anonymously; a missing one
+  // fails the run rather than warning.
+  assert.match(
+    readback,
+    /listing_readback=\$\(node scripts\/catalog-listing-objects\.mts readback /u,
+  );
+  assert.match(
+    readback,
+    /if \[ -n "\$listing_unverified" \]; then\n\s+echo "::error::Pages did not serve the listing manifest[^]*?\n\s+exit 1/u,
   );
   assert.equal(readback.match(/receipt=true/gu)?.length, 1);
   assert.match(readback, /report\.cover_approvals \? "true" : "false"/u);
@@ -5427,4 +5440,18 @@ void test("without the Pages helpers the workflow revision's controller gates ev
     run?.includes("pages-site.mts readback"),
   )!;
   assert.equal(proof.if, "needs.deploy.result == 'cancelled'");
+});
+
+void test("listing manifest objects are carried in prepare and overlaid in publish", () => {
+  const workflow = read("catalog-publish.yml");
+  const prepare = workflow.jobs.prepare!.steps!.map(({ run }) => run ?? "").join("\n");
+  assert.match(
+    prepare,
+    /node scripts\/catalog-listing-objects\.mts stage --observation "\$RUNNER_TEMP\/observation-bundle" \\\n\s+--bundle "\$BUNDLE" --work "\$RUNNER_TEMP\/catalog-work"/u,
+  );
+  const publish = workflow.jobs.publish!.steps!.map(({ run }) => run ?? "").join("\n");
+  assert.match(
+    publish,
+    /catalog-pages-overlay\.mts[^]*?--listing-objects "\$RUNNER_TEMP\/catalog-work\/listing-objects"/u,
+  );
 });

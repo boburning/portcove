@@ -405,6 +405,9 @@ jobs:
             node scripts/catalog-publish.mts limit-signer-history --work "$RUNNER_TEMP/catalog-work"
           fi
           cp "$RUNNER_TEMP/observation-bundle/report.json" "$RUNNER_TEMP/catalog-work/observation-projection.json"
+          # A staged listing manifest's encoded objects travel with the work for the overlay.
+          node scripts/catalog-listing-objects.mts stage --observation "$RUNNER_TEMP/observation-bundle" \
+            --bundle "$BUNDLE" --work "$RUNNER_TEMP/catalog-work"
           mkdir -p "$RUNNER_TEMP/catalog-tools"
           cp target/release/portcove-release-tools "$RUNNER_TEMP/catalog-tools/"
       # The capacity guard with the staged compact target's own signed
@@ -597,7 +600,8 @@ jobs:
             node scripts/catalog-pages-overlay.mts --site site --prior "$PRIOR_DIGEST" \
               --repository "$repository" --receipt "$RUNNER_TEMP/catalog-work/assembly-report.json" \
               --retain-bodies "$RETAIN_BODIES" --ledger "$RUNNER_TEMP/catalog-work/listing-floors.json" \
-              --pins release/catalog-publication-pins.json --history-mode "$HISTORY_MODE"
+              --pins release/catalog-publication-pins.json --history-mode "$HISTORY_MODE" \
+              --listing-objects "$RUNNER_TEMP/catalog-work/listing-objects"
             if [ -n "$HISTORY_MODE" ]; then
               node scripts/catalog-publish.mts stage-history --site site \
                 --work "$RUNNER_TEMP/catalog-work" --prior-history "$PRIOR_HISTORY_DIGEST"
@@ -790,6 +794,10 @@ jobs:
           if [ -n "$HISTORY_MODE" ]; then
             history_readback=$(node scripts/catalog-publish.mts history-readback --work "$RUNNER_TEMP/catalog-work")
           fi
+          # The published listing manifest and every object it names; a missing
+          # object fails the run.
+          listing_readback=$(node scripts/catalog-listing-objects.mts readback --work "$RUNNER_TEMP/catalog-work")
+          listing_unverified=$listing_readback
           url="https://boburning.github.io/portcove/catalog/metadata/timestamp.json"
           deadline=$((SECONDS + 900))
           require_approval_receipt=$(node --input-type=module -e '
@@ -821,7 +829,19 @@ jobs:
                 break
               fi
             done <<< "$history_readback"
-            if [ "$actual" = "$expected" ] && [ "$browse_actual" = "$browse_expected" ] && [ "$inputs_actual" = "$inputs_expected" ] && [ "$sample_actual" = "$sample_expected" ] && [ "$history_verified" = true ]; then
+            # Objects verified on an earlier attempt stay verified; only the
+            # rest are fetched again.
+            listing_pending=
+            while read -r listing_file listing_sha listing_max; do
+              if [ -z "$listing_file" ]; then continue; fi
+              if [ "$(fetch_digest "https://boburning.github.io/portcove/$listing_file?run=$GITHUB_RUN_ID-$attempt" "$listing_max")" != "$listing_sha" ]; then
+                listing_pending+="$listing_file $listing_sha $listing_max"$'\n'
+              fi
+            done <<< "$listing_unverified"
+            listing_unverified=$listing_pending
+            listing_verified=false
+            if [ -z "$listing_unverified" ]; then listing_verified=true; fi
+            if [ "$actual" = "$expected" ] && [ "$browse_actual" = "$browse_expected" ] && [ "$inputs_actual" = "$inputs_expected" ] && [ "$sample_actual" = "$sample_expected" ] && [ "$history_verified" = true ] && [ "$listing_verified" = true ]; then
               echo "Pages serves the published timestamp and generated catalog pages."
               if node scripts/catalog-publication-receipt.mts --work "$RUNNER_TEMP/catalog-work" \
                 --output "$RUNNER_TEMP/catalog-publication-live-readback.json" \
@@ -837,6 +857,10 @@ jobs:
             if [ "$remaining" -gt 30 ]; then remaining=30; fi
             sleep "$remaining"
           done
+          if [ -n "$listing_unverified" ]; then
+            echo "::error::Pages did not serve the listing manifest and every object it names within 15 minutes."
+            exit 1
+          fi
           if [ "$require_approval_receipt" = true ]; then
             echo "::error::Pages did not serve the exact signed cover approval receipt within 15 minutes."
             exit 1
